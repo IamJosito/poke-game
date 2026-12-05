@@ -1,14 +1,45 @@
+import { snapshotHtml } from '../testing/html';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { AUTH_URL } from '../services/auth.service';
+import { storeSession } from '../testing/session';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {
-  it('offers a link to the Pokédex', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  afterEach(() => localStorage.clear());
+
+  async function setup() {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
     const fixture = TestBed.createComponent(HomeComponent);
     await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const links = () => [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    return { fixture, element, links, http: TestBed.inject(HttpTestingController) };
+  }
 
-    expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/pokedex');
-    expect(fixture.nativeElement.innerHTML).toMatchSnapshot();
+  it('invites guests to log in or sign up', async () => {
+    const { element, links } = await setup();
+
+    expect(links()).toEqual(['/login', '/register']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('greets a logged in user and lets them log out', async () => {
+    storeSession();
+    const { fixture, element, links, http } = await setup();
+    http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+
+    expect(links()).toEqual(['/pokedex']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    element.querySelector('button')!.click();
+    http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(links()).toEqual(['/login', '/register']));
+    await fixture.whenStable();
   });
 });

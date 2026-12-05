@@ -27,6 +27,10 @@ class UserRepository(private val database: Database) {
     /** Usernames are matched regardless of case. */
     suspend fun findByUsername(username: String): User? = query { find(username) }
 
+    suspend fun findById(id: Long): User? = query {
+        Users.selectAll().where { Users.id eq id }.singleOrNull()?.toUser()
+    }
+
     private fun find(username: String): User? = Users
         .selectAll()
         .where { Users.username.lowerCase() eq username.lowercase() }

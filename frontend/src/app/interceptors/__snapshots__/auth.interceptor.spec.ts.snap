@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`authInterceptor > sends the token only to our API 1`] = `
+{
+  "api": "Bearer ash-token",
+  "explicit": "Bearer explicit",
+  "pokeApi": null,
+}
+`;

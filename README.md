@@ -82,21 +82,25 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 
 | Endpoint | Description |
 | --- | --- |
-| `GET /api/captures` | Captured Pokédex numbers |
-| `PUT /api/captures/{id}` | Capture a Pokémon (201 the first time, 200 after, 400 if the id is missing or invalid) |
-| `POST /api/auth/register` | Create a user from `username`, `email` and `password` (201, 400 if invalid, 409 if taken) |
-| `POST /api/auth/login` | Check `username` and `password` (200, or 401 if they do not match) |
+| `POST /api/auth/register` | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken) |
+| `POST /api/auth/login` | Log in with `username` and `password` (200 with a session, or 401 if they do not match) |
+| `POST /api/auth/logout` | End the session of the token sent (204) |
+| `GET /api/auth/me` | The logged in user (401 without a valid session) |
+| `GET /api/captures` | Pokédex numbers captured by the logged in user |
+| `PUT /api/captures/{id}` | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid) |
 
-Login only checks the credentials: there are no sessions yet, so every capture still belongs to a single local player.
+Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees and adds their own captures.
 
-Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password.
+Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
 ### Frontend and backend together
 
 1. Start the API with one of the options above.
 2. In `frontend/`, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`frontend/proxy.conf.json`).
-3. Open http://localhost:4200/pokedex and click a silhouette: it is revealed once the API has saved it.
-4. Reload the page, or open http://localhost:8080/api/captures, to see it was stored.
+3. Open http://localhost:4200, sign up, and click a silhouette in the Pokédex: it is revealed once the API has saved it.
+4. Reload the page, or log out and back in, to see it was stored for your user only.
+
+The session is kept in the browser's `localStorage`, so it survives reloads. The Pokédex needs a session; without one it sends you to the login page.
 
 This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 
@@ -130,4 +134,4 @@ Render's free plan puts a service to sleep after 15 minutes without traffic, and
 
 Neon is deliberately allowed to suspend after 5 idle minutes: it wakes up by itself with the next query, and keeping it awake all month would exceed the free compute quota. So nothing periodic may query the database: Render's health check and the keep-alive use `/health`, which does not touch the database, and the connection pool closes idle connections. `/health/db` queries it, so do not point an uptime monitor there. A request that gets no answer from the database within 30 seconds fails instead of hanging.
 
-The deployed API has no login, so anyone who knows its URL can read and add captures.
+Captures need a session, but login has no rate limiting yet.

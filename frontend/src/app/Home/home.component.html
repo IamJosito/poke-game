@@ -1,12 +1,33 @@
 <div class="min-h-screen flex flex-col items-center justify-center gap-10 p-6">
   <h1 class="text-6xl text-red-600 font-pokefont text-center">Welcome to PokeGame</h1>
 
-  <nav aria-label="Main menu">
-    <a
-      routerLink="/pokedex"
-      class="block rounded-xl bg-red-600 px-12 py-4 text-2xl font-bold text-white hover:bg-red-800"
-    >
-      Pokédex
-    </a>
+  <nav aria-label="Main menu" class="flex min-h-40 flex-col items-center gap-4">
+    @if (ready()) {
+      @if (authStore.user(); as user) {
+        <p class="text-xl">
+          Hi, <strong>{{ user.username }}</strong>
+        </p>
+        <a
+          routerLink="/pokedex"
+          class="block rounded-xl bg-red-600 px-12 py-4 text-2xl font-bold text-white hover:bg-red-800"
+        >
+          Pokédex
+        </a>
+        <p-button
+          label="Log out"
+          severity="secondary"
+          [text]="true"
+          (onClick)="authStore.logout()"
+        />
+      } @else {
+        <a
+          routerLink="/login"
+          class="block rounded-xl bg-red-600 px-12 py-4 text-2xl font-bold text-white hover:bg-red-800"
+        >
+          Log in
+        </a>
+        <a routerLink="/register" class="font-bold text-purple-500 underline">Sign up</a>
+      }
+    }
   </nav>
 </div>

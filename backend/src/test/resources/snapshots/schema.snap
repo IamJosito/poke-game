@@ -1,14 +1,13 @@
 captured_pokemons.user_id bigint not null
 captured_pokemons.pokemon_id integer not null
 captured_pokemons.captured_at timestamp with time zone not null
-refresh_tokens.id bigint not null
-refresh_tokens.user_id bigint not null
-refresh_tokens.token_hash character varying not null
-refresh_tokens.created_at timestamp with time zone not null
-refresh_tokens.expires_at timestamp with time zone not null
-refresh_tokens.revoked_at timestamp with time zone null
+sessions.id bigint not null
+sessions.user_id bigint not null
+sessions.token_hash character varying not null
+sessions.created_at timestamp with time zone not null
+sessions.expires_at timestamp with time zone not null
 users.id bigint not null
 users.username character varying not null
 users.password_hash character varying not null
 users.created_at timestamp with time zone not null
-users.email_hash character varying null
+users.email_hash character varying not null

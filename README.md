@@ -4,11 +4,14 @@ A Pokédex built with Angular where Pokémon are caught by winning minigames. Da
 
 ## Requirements
 
-Node 24 (see `.nvmrc`) and npm.
+Node 24 (see `frontend/.nvmrc`) and npm.
 
 ## Getting started
 
+The Angular app lives in `frontend/`:
+
 ```bash
+cd frontend
 npm ci
 npm start
 ```
@@ -16,6 +19,8 @@ npm start
 Open http://localhost:4200.
 
 ## Scripts
+
+Run them in `frontend/`.
 
 | Command | Description |
 | --- | --- |
@@ -65,7 +70,7 @@ There is no login yet: every capture belongs to a single local player.
 ### Frontend and backend together
 
 1. Start the API with one of the options above.
-2. In the root, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`proxy.conf.json`).
+2. In `frontend/`, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`frontend/proxy.conf.json`).
 3. Open http://localhost:4200/pokedex and click a silhouette: it is revealed once the API has saved it.
 4. Reload the page, or open http://localhost:8080/api/captures, to see it was stored.
 

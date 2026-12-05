@@ -1,0 +1,31 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`web app manifest > opens the installed game without the bars of the browser 1`] = `
+{
+  "background_color": "#4a8ee8",
+  "display": "fullscreen",
+  "icons": [
+    {
+      "sizes": "512x512",
+      "src": "favico.png",
+      "type": "image/png",
+    },
+    {
+      "sizes": "192x192",
+      "src": "assets/icons/icon-192.png",
+      "type": "image/png",
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "assets/icons/icon-maskable-512.png",
+      "type": "image/png",
+    },
+  ],
+  "name": "PokeGame",
+  "scope": "/",
+  "short_name": "PokeGame",
+  "start_url": "/",
+  "theme_color": "#6aa0f5",
+}
+`;

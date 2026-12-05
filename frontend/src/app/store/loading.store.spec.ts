@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { typeIconUrl } from '../shared/TypeLabel/type-style';
 import { fakeImages } from '../testing/image';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -39,7 +40,7 @@ describe('LoadingStore', () => {
         TestBed.tick();
         expect(store.active()).toBe(false);
       });
-    const names = () => fake.urls().map((url) => url.split('/pokemon/')[1]);
+    const names = () => fake.urls().flatMap((url) => url.split('/pokemon/')[1] ?? []);
     return { ...fake, store, http, flushList, flushCaptures, ready, names };
   }
 
@@ -67,6 +68,16 @@ describe('LoadingStore', () => {
 
     expect(names()).toMatchSnapshot();
     expect(new Set(names()).size).toBe(names().length);
+  });
+
+  it('loads the landscapes and the type labels of the minigame', async () => {
+    const { flushList, ready, urls } = setup();
+
+    flushList();
+    await ready();
+
+    expect(urls()).toContain('assets/backgrounds/volcano.svg');
+    expect(urls()).toContain(typeIconUrl('fire'));
   });
 
   it('spares the data of users who ask for it', async () => {

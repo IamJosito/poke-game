@@ -46,7 +46,9 @@ describe('PokemonDetailComponent', () => {
 
     const text = () => element.textContent!.replace(/\s+/g, ' ');
     expect(text()).toContain('No. 002 Pikachu');
-    expect(text()).toContain('Electric');
+    const types = () =>
+      [...element.querySelectorAll('app-type-label')].map((label) => label.textContent!.trim());
+    expect(types()).toEqual(['Electric']);
     expect(text()).toContain('0.4 m');
     expect(text()).toContain('♂ 50% · ♀ 50%');
     expect(text()).toContain('Total125');
@@ -60,7 +62,7 @@ describe('PokemonDetailComponent', () => {
     TestBed.inject(LanguageService).use('es');
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
-    expect(text()).toContain('Eléctrico');
+    expect(types()).toEqual(['Eléctrico']);
     expect(text()).toContain('Electricidad Estática');
   });
 

@@ -236,6 +236,11 @@
     "special-defense": "Sp. Def",
     "speed": "Speed"
   },
+  "fullscreen": {
+    "enter": "Full screen",
+    "exit": "Exit full screen",
+    "help": "To play without the browser bars, add PokeGame to your home screen: open the share or browser menu and choose “Add to Home Screen”."
+  },
   "menu": {
     "label": "Trainer menu",
     "trainerCard": "Trainer card",

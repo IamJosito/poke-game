@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SessionStorageService } from '../../services/session-storage.service';
+import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
 import { TrainerMenuComponent } from '../TrainerMenu/trainer-menu';
@@ -20,6 +21,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
     PokeBallComponent,
     LanguageSelectorComponent,
     TrainerMenuComponent,
+    FullscreenButtonComponent,
   ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })

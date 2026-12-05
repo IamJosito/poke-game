@@ -12,44 +12,30 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslationKey } from '../../i18n/translations';
-import { PokemonType, StatName } from '../../models/pokemon-detail.model';
+import { StatName } from '../../models/pokemon-detail.model';
 import { Pokemon } from '../../models/pokemon.model';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SpriteViewerComponent } from '../SpriteViewer/sprite-viewer';
 
 /** Highest base stat a Pokémon can have, which fills its bar */
 const MAX_STAT = 255;
-
-/** Dark enough for the white text on them */
-const TYPE_COLORS: Record<PokemonType, string> = {
-  normal: '#6d6d4e',
-  fire: '#b8461a',
-  water: '#3763c2',
-  electric: '#8a6d00',
-  grass: '#3d7a28',
-  ice: '#2b7575',
-  fighting: '#a82a22',
-  poison: '#8a348a',
-  ground: '#85631c',
-  flying: '#6650b0',
-  psychic: '#b8305b',
-  bug: '#5f6d18',
-  rock: '#746322',
-  ghost: '#5a4580',
-  dragon: '#5a2ad1',
-  dark: '#574437',
-  steel: '#5f5f80',
-  fairy: '#9c416d',
-};
 
 /** Modal over the Pokédex with the details of a caught Pokémon */
 @Component({
   selector: 'app-pokemon-detail',
   templateUrl: './pokemon-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, PercentPipe, NgOptimizedImage, SpriteViewerComponent],
+  imports: [
+    TranslatePipe,
+    DecimalPipe,
+    PercentPipe,
+    NgOptimizedImage,
+    SpriteViewerComponent,
+    TypeLabelComponent,
+  ],
 })
 export class PokemonDetailComponent {
   private readonly service = inject(PokemonDetailService);
@@ -87,14 +73,6 @@ export class PokemonDetailComponent {
   constructor() {
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
-  }
-
-  protected typeLabel(type: PokemonType): TranslationKey {
-    return `types.${type}`;
-  }
-
-  protected typeColor(type: PokemonType): string {
-    return TYPE_COLORS[type];
   }
 
   protected statLabel(stat: StatName): TranslationKey {

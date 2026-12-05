@@ -34,6 +34,15 @@ describe('temper', () => {
     ).toMatchSnapshot();
   });
 
+  it('moves without jumps, even the fastest pokemon from one frame to the next', () => {
+    const frames = Array.from({ length: 60 * 60 }, (_, i) => i / 60);
+    for (const temper of TEMPERS) {
+      const path = frames.map((time) => wildPosition(temper, 160, time));
+      const steps = path.slice(1).map((p, i) => Math.hypot(p.x - path[i].x, p.y - path[i].y));
+      expect(Math.max(...steps), temper).toBeLessThan(0.17);
+    }
+  });
+
   it('moves faster species sooner', () => {
     expect(wildPosition('calm', 160, 1)).toEqual(wildPosition('calm', 999, 1));
     expect(wildPosition('calm', 160, 1).x).toBeGreaterThan(wildPosition('calm', 20, 1).x);

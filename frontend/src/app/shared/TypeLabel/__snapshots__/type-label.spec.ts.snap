@@ -1,0 +1,80 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TypeLabelComponent > has an icon and a colour for every type 1`] = `
+{
+  "bug": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/7.png",
+    "#91a119",
+  ],
+  "dark": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/17.png",
+    "#50413f",
+  ],
+  "dragon": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/16.png",
+    "#5060e1",
+  ],
+  "electric": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/13.png",
+    "#fac000",
+  ],
+  "fairy": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/18.png",
+    "#ef70ef",
+  ],
+  "fighting": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/2.png",
+    "#ff8000",
+  ],
+  "fire": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/10.png",
+    "#e62829",
+  ],
+  "flying": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/3.png",
+    "#81b9ef",
+  ],
+  "ghost": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/8.png",
+    "#704170",
+  ],
+  "grass": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/12.png",
+    "#3fa129",
+  ],
+  "ground": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/5.png",
+    "#915121",
+  ],
+  "ice": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/15.png",
+    "#3fd8ff",
+  ],
+  "normal": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/1.png",
+    "#9fa19f",
+  ],
+  "poison": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/4.png",
+    "#9141cb",
+  ],
+  "psychic": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/14.png",
+    "#ef4179",
+  ],
+  "rock": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/6.png",
+    "#afa981",
+  ],
+  "steel": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/9.png",
+    "#60a1b8",
+  ],
+  "water": [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/11.png",
+    "#2980ef",
+  ],
+}
+`;
+
+exports[`TypeLabelComponent > shows the icon and the name of the type, following the language 1`] = `"<span class="flex h-6 items-center gap-0.5 overflow-hidden rounded-full pr-3 text-xs font-bold uppercase text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)] sm:h-7 sm:text-sm" style="background-color: rgb(230, 40, 41);"><img alt="" width="60" height="60" loading="eager" class="h-6 w-6 sm:h-7 sm:w-7" fetchpriority="auto" decoding="auto" ng-img="true" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/10.png"> Fire </span>"`;

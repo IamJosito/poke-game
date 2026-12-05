@@ -126,6 +126,8 @@ describe('CaptureAnimator', () => {
     animator.reset(stage);
     expect(stage.target.style.opacity).toBe('');
     expect(stage.ball.style.transform).toBe('');
+    await animator.appear(stage);
+    expect(stage.target.style.opacity).toBe('1');
   });
 
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
@@ -139,6 +141,27 @@ describe('CaptureAnimator', () => {
     expect(stage.target.style.opacity).toBe('1');
     await animator.flee(stage);
     expect(stage.target.style.opacity).toBe('0');
+  });
+
+  it('draws the waves of an impact around the ball, never moving the overlay', async () => {
+    const { animator, stage } = setup(true);
+    const at = (element: Element, left: number, top: number, width: number, height: number) =>
+      vi
+        .spyOn(element, 'getBoundingClientRect')
+        .mockReturnValue({ left, top, width, height } as DOMRect);
+    at(stage.overlay, 0, 0, 400, 800);
+    at(stage.ball, 80, 180, 40, 40);
+    const backgrounds: Record<string, string> = {};
+
+    for (const impact of ['shockwave', 'ripple', 'implosion', 'darkness'] as const) {
+      animator.reset(stage);
+      await animator.absorb(stage, { ...DEFAULT_BALL.animation, impact }, TO);
+      backgrounds[impact] = stage.overlay.style.background;
+      expect(stage.overlay.style.transform).toBe('');
+      expect(stage.overlay.style.scale).toBe('');
+    }
+
+    expect(backgrounds).toMatchSnapshot();
   });
 
   it('plays the moves of every ball, without motion when asked to', async () => {

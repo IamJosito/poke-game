@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`habitat > gives every type a landscape 1`] = `
+{
+  "bug": "url("assets/backgrounds/meadow.svg")",
+  "dark": "url("assets/backgrounds/cave.svg")",
+  "dragon": "url("assets/backgrounds/cave.svg")",
+  "electric": "url("assets/backgrounds/meadow.svg")",
+  "fairy": "url("assets/backgrounds/meadow.svg")",
+  "fighting": "url("assets/backgrounds/cave.svg")",
+  "fire": "url("assets/backgrounds/volcano.svg")",
+  "flying": "url("assets/backgrounds/meadow.svg")",
+  "ghost": "url("assets/backgrounds/cave.svg")",
+  "grass": "url("assets/backgrounds/meadow.svg")",
+  "ground": "url("assets/backgrounds/cave.svg")",
+  "ice": "url("assets/backgrounds/snow.svg")",
+  "normal": "url("assets/backgrounds/meadow.svg")",
+  "poison": "url("assets/backgrounds/cave.svg")",
+  "psychic": "url("assets/backgrounds/meadow.svg")",
+  "rock": "url("assets/backgrounds/cave.svg")",
+  "steel": "url("assets/backgrounds/cave.svg")",
+  "water": "url("assets/backgrounds/sea.svg")",
+}
+`;

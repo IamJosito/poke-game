@@ -1,8 +1,17 @@
 <app-screen [heading]="'minigames.heading' | translate" backLink="/">
-  <div class="mx-auto grid max-w-5xl gap-4 p-4 md:grid-cols-2 md:items-start">
-    <app-circle-catch />
+  <!-- On a phone the game takes the whole screen, with the next ones further down. On larger
+       screens it stops growing, so the Pokémon stays on the ground of the landscape -->
+  <div
+    class="mx-auto flex h-full max-w-5xl flex-col gap-4 p-2 sm:p-4 md:grid md:h-auto md:min-h-full md:grid-cols-2 md:content-center"
+  >
+    <app-circle-catch
+      class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0"
+    />
 
-    <ul [attr.aria-label]="'minigames.upcoming' | translate" class="flex flex-col gap-3">
+    <ul
+      [attr.aria-label]="'minigames.upcoming' | translate"
+      class="flex flex-col gap-3 pb-2 md:self-start"
+    >
       @for (game of upcoming; track game.nameKey) {
         <li class="rounded-l-full rounded-r-xl bg-dex-cream py-3 pl-10 pr-4 text-gray-700 shadow">
           <div class="flex flex-wrap items-center justify-between gap-2">

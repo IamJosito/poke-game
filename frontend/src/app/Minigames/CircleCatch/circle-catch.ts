@@ -9,14 +9,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Button } from 'primeng/button';
+import { Subscription } from 'rxjs';
 import { TranslationKey } from '../../i18n/translations';
-import { PokemonType } from '../../models/pokemon-detail.model';
+import { PokemonDetail } from '../../models/pokemon-detail.model';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
@@ -35,6 +37,7 @@ import {
   ThrowQuality,
   throwQuality,
 } from './capture-rules';
+import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
   clampDrag,
@@ -72,9 +75,15 @@ const RING_COLORS: Record<Difficulty, string> = {
   selector: 'app-circle-catch',
   templateUrl: './circle-catch.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, Button, PokemonArtworkComponent, BallDialogComponent],
+  imports: [
+    TranslatePipe,
+    Button,
+    PokemonArtworkComponent,
+    TypeLabelComponent,
+    BallDialogComponent,
+  ],
   host: {
-    class: 'block min-w-0',
+    class: 'flex min-w-0 flex-col',
     '(document:keydown.enter)': 'throwByKey($event)',
     '(document:keydown.space)': 'throwByKey($event)',
   },
@@ -85,8 +94,11 @@ export class CircleCatchComponent {
   protected readonly language = inject(LanguageService).language;
   private readonly details = inject(PokemonDetailService);
   private readonly animator = inject(CaptureAnimator);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
 
+  /** The whole card, with the landscape behind it */
+  private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
   private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
   private readonly ballElement = viewChild<ElementRef<HTMLElement>>('ballElement');
   private readonly ballButton = viewChild<ElementRef<HTMLButtonElement>>('ballButton');
@@ -105,21 +117,25 @@ export class CircleCatchComponent {
   protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
   protected readonly feedback = signal<Feedback | null>(null);
 
-  private readonly wildId = signal<number | null>(null);
+  /** The Pokémon in front of the trainer, only once everything about it is known */
+  private readonly encounter = signal<{ id: number; detail: PokemonDetail } | null>(null);
   protected readonly wild = computed(
-    () => this.pokemonStore.pokemons().find(({ id }) => id === this.wildId()) ?? null,
+    () => this.pokemonStore.pokemons().find(({ id }) => id === this.encounter()?.id) ?? null,
   );
+  protected readonly wildDetail = computed(() => this.encounter()?.detail ?? null);
   protected readonly uncaught = computed(() =>
     this.pokemonStore.pokemons().filter(({ id }) => !this.captureStore.capturedIds().has(id)),
   );
-  protected readonly detail = rxResource({
-    params: () => this.wildId() ?? undefined,
-    stream: ({ params }) => this.details.detail(params),
-  });
-  // Reading value() of a failed resource throws, so check hasValue() first
-  protected readonly wildDetail = computed(() =>
-    this.detail.hasValue() ? this.detail.value() : null,
-  );
+  /** The next Pokémon is on its way; the current one stays until it arrives */
+  protected readonly searching = signal(false);
+  /** The Pokémon whose details could not be loaded */
+  protected readonly failedId = signal<number | null>(null);
+  private lookup: Subscription | null = null;
+
+  /** Where the wild Pokémon is found, which sets the landscape */
+  protected readonly habitat = computed(() => habitatOf(this.wildDetail()?.types ?? []));
+  protected readonly background = computed(() => habitatImage(this.habitat()));
+  protected readonly ground = computed(() => habitatGround(this.habitat()));
 
   /** The next throw, as the balls see it */
   protected readonly context = computed(() => {
@@ -134,7 +150,7 @@ export class CircleCatchComponent {
   });
   protected readonly temper = computed(() => {
     const detail = this.wildDetail();
-    return detail ? temperOf(this.wildId()!, detail.captureRate) : null;
+    return detail ? temperOf(this.encounter()!.id, detail.captureRate) : null;
   });
   /** How hard the next catch is before aiming, which colours the ring */
   protected readonly difficulty = computed(() => {
@@ -147,7 +163,6 @@ export class CircleCatchComponent {
   protected readonly qualityKey = (name: Exclude<ThrowQuality['name'], 'normal'>): TranslationKey =>
     `capture.${name}`;
   protected readonly difficultyKey = (level: Difficulty): TranslationKey => `capture.${level}`;
-  protected readonly typeKey = (type: PokemonType): TranslationKey => `types.${type}`;
   protected readonly feedbackKey = (feedback: Feedback): TranslationKey => `capture.${feedback}`;
   protected readonly temperKey = (temper: Temper): TranslationKey =>
     temper === 'wild' ? 'capture.untamed' : `capture.${temper}`;
@@ -186,19 +201,44 @@ export class CircleCatchComponent {
     // It loses the focus on every throw, and "Look for another" would keep it
     afterRenderEffect(() => {
       const button = this.ballButton()?.nativeElement;
-      const ready = !!this.wildDetail() && this.phase() === 'aiming' && !this.choosing();
+      const ready =
+        !!this.wildDetail() && this.phase() === 'aiming' && !this.choosing() && !this.searching();
       const focused = document.activeElement;
       if (button && ready && (focused === document.body || focused?.matches('[data-another]'))) {
         button.focus({ preventScroll: true });
       }
     });
-    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+    this.destroyRef.onDestroy(() => (this.destroyed = true));
   }
 
   /** Picks a random uncaught Pokémon, a different one than the current one if possible */
   protected search(): void {
-    const others = this.uncaught().filter(({ id }) => id !== this.wildId());
+    const others = this.uncaught().filter(({ id }) => id !== this.encounter()?.id);
     const pool = others.length ? others : this.uncaught();
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    if (next) {
+      this.lookFor(next.id);
+    }
+  }
+
+  /** Asks for the details first, so the Pokémon, its landscape and its types show at once */
+  protected lookFor(id: number): void {
+    this.searching.set(true);
+    this.failedId.set(null);
+    this.lookup?.unsubscribe();
+    this.lookup = this.details
+      .detail(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => this.meet(id, detail),
+        error: () => {
+          this.searching.set(false);
+          this.failedId.set(id);
+        },
+      });
+  }
+
+  private meet(id: number, detail: PokemonDetail): void {
     const stage = this.stage();
     if (stage) {
       this.animator.reset(stage);
@@ -209,7 +249,8 @@ export class CircleCatchComponent {
     this.feedback.set(null);
     this.phase.set('aiming');
     this.motion?.resume();
-    this.wildId.set(pool[Math.floor(Math.random() * pool.length)]?.id ?? null);
+    this.encounter.set({ id, detail });
+    this.searching.set(false);
   }
 
   protected choose(ball: BallDefinition): void {
@@ -292,7 +333,9 @@ export class CircleCatchComponent {
   }
 
   private canThrow(): boolean {
-    return this.phase() === 'aiming' && !this.isCaught() && !!this.wildDetail();
+    return (
+      this.phase() === 'aiming' && !this.searching() && !this.isCaught() && !!this.wildDetail()
+    );
   }
 
   private isCaught(): boolean {
@@ -359,6 +402,7 @@ export class CircleCatchComponent {
       void this.captureStore.capture(pokemon.id);
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
+      void this.animator.appear(stage);
       this.phase.set('landed');
       return;
     }
@@ -376,7 +420,7 @@ export class CircleCatchComponent {
   }
 
   private stage(): Stage | null {
-    const scene = this.scene()?.nativeElement;
+    const scene = this.zone()?.nativeElement;
     const ball = this.ballElement()?.nativeElement;
     const mover = this.mover()?.nativeElement;
     const target = this.target()?.nativeElement;

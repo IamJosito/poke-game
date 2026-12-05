@@ -1,8 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { App, musicFor } from './app';
+import { SoundService } from './sound/sound.service';
 import { FIRST_GENERATION_URL } from './services/pokemon.service';
 import { LOADING_TIMINGS } from './store/loading.store';
 import { fakeImages } from './testing/image';
@@ -31,6 +32,21 @@ describe('App', () => {
     await vi.waitFor(() => expect(element.querySelector('router-outlet')).not.toBeNull());
     expect(element.querySelector('app-loading-screen')).toBeNull();
     expect(element.innerHTML).toMatchSnapshot();
+  });
+
+  it('changes the tune when the player moves to another section', async () => {
+    const empty = { path: '**', children: [] };
+    TestBed.configureTestingModule({
+      providers: [provideRouter([empty]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const playMusic = vi.spyOn(TestBed.inject(SoundService), 'playMusic');
+    TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/pokedex');
+    await router.navigateByUrl('/minigames');
+    await router.navigateByUrl('/settings');
+    expect(playMusic.mock.calls.flat()).toEqual(['pokedex', 'wild', 'menu']);
   });
 
   it('plays the tune of each section', () => {

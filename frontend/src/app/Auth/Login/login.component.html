@@ -1,4 +1,4 @@
-<app-screen heading="Log in" backLink="/">
+<app-screen [heading]="'common.logIn' | translate" backLink="/">
   <div class="flex min-h-full p-4">
     <form
       class="m-auto flex w-full max-w-sm flex-col gap-4 rounded-3xl border-8 border-dex-frame bg-white p-6 shadow-lg"
@@ -8,12 +8,12 @@
     >
       @if (authStore.error(); as error) {
         <div role="alert">
-          <p-message severity="error">{{ error }}</p-message>
+          <p-message severity="error">{{ error | translate }}</p-message>
         </div>
       }
 
       <div class="flex flex-col gap-1">
-        <label for="login-username" class="font-bold">Username</label>
+        <label for="login-username" class="font-bold">{{ 'auth.username' | translate }}</label>
         <input
           pInputText
           id="login-username"
@@ -22,12 +22,12 @@
           [invalid]="form.controls.username.invalid && form.controls.username.touched"
         />
         @if (form.controls.username.invalid && form.controls.username.touched) {
-          <small class="text-red-600">Enter your username</small>
+          <small class="text-red-600">{{ 'auth.enterUsername' | translate }}</small>
         }
       </div>
 
       <div class="flex flex-col gap-1">
-        <label for="login-password" class="font-bold">Password</label>
+        <label for="login-password" class="font-bold">{{ 'auth.password' | translate }}</label>
         <p-password
           inputId="login-password"
           formControlName="password"
@@ -38,21 +38,23 @@
           [invalid]="form.controls.password.invalid && form.controls.password.touched"
         />
         @if (form.controls.password.invalid && form.controls.password.touched) {
-          <small class="text-red-600">Enter your password</small>
+          <small class="text-red-600">{{ 'auth.enterPassword' | translate }}</small>
         }
       </div>
 
       <p-button
         type="submit"
-        label="Log in"
+        [label]="'common.logIn' | translate"
         severity="danger"
         [loading]="authStore.pending()"
         [fluid]="true"
       />
 
       <p class="text-center">
-        New here?
-        <a routerLink="/register" class="font-bold text-purple-500 underline">Create an account</a>
+        {{ 'auth.newHere' | translate }}
+        <a routerLink="/register" class="font-bold text-purple-500 underline">{{
+          'auth.createAnAccount' | translate
+        }}</a>
       </p>
     </form>
   </div>

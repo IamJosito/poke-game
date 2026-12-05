@@ -7,12 +7,22 @@ import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { AuthStore } from '../../store/auth.store';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Message, Password, ScreenComponent],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    Button,
+    InputText,
+    Message,
+    Password,
+    ScreenComponent,
+  ],
 })
 export class LoginComponent implements OnDestroy {
   protected readonly authStore = inject(AuthStore);

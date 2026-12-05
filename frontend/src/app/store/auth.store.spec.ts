@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { authErrorMessage, AuthStore } from './auth.store';
+import { authErrorKey, AuthStore } from './auth.store';
 
 describe('AuthStore', () => {
   afterEach(() => localStorage.clear());
@@ -95,7 +95,7 @@ describe('AuthStore', () => {
 
   it('turns API errors into messages', () => {
     const error = (status: number, body: unknown = null) =>
-      authErrorMessage(new HttpErrorResponse({ status, error: body }));
+      authErrorKey(new HttpErrorResponse({ status, error: body }));
 
     expect({
       offline: error(0),
@@ -104,7 +104,7 @@ describe('AuthStore', () => {
       unauthorized: error(401),
       conflict: error(409),
       server: error(500),
-      unknown: authErrorMessage(new Error('boom')),
+      unknown: authErrorKey(new Error('boom')),
     }).toMatchSnapshot();
   });
 });

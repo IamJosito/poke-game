@@ -32,7 +32,7 @@ exports[`CaptureStore > captures a pokemon once the API has saved it > saving 1`
 exports[`CaptureStore > exposes a load error and recovers on reload 1`] = `
 {
   "capturedIds": [],
-  "loadError": "Could not load your captures",
+  "loadError": "errors.loadCaptures",
   "releaseError": null,
   "releasingIds": [],
   "saveError": null,
@@ -46,7 +46,7 @@ exports[`CaptureStore > keeps the pokemon captured when releasing fails 1`] = `
     25,
   ],
   "loadError": null,
-  "releaseError": "Could not release the Pokémon",
+  "releaseError": "errors.release",
   "releasingIds": [],
   "saveError": null,
   "savingIds": [],
@@ -59,7 +59,7 @@ exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
-  "saveError": "Could not save the capture",
+  "saveError": "errors.saveCapture",
   "savingIds": [],
 }
 `;

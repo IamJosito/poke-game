@@ -1,4 +1,4 @@
-<app-screen heading="Loading">
+<app-screen [heading]="'loading.heading' | translate">
   <div class="flex min-h-full flex-col items-center justify-center gap-6 p-4">
     <div
       class="w-full max-w-xl overflow-hidden rounded-3xl border-8 border-dex-frame bg-dex-stripes shadow-lg"
@@ -23,12 +23,12 @@
     </div>
 
     <p class="game-panel rounded-xl px-4 py-2 text-center text-lg font-bold text-dex-ink">
-      {{ phrase() }}
+      {{ phrase() | translate }}
     </p>
 
     <div
       role="progressbar"
-      aria-label="Loading PokeGame"
+      [attr.aria-label]="'loading.progress' | translate"
       aria-valuemin="0"
       aria-valuemax="100"
       [attr.aria-valuenow]="progress()"

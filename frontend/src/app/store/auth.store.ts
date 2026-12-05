@@ -1,3 +1,4 @@
+import { TranslationKey } from '../i18n/translations';
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -17,33 +18,35 @@ import { SessionStorageService } from '../services/session-storage.service';
 
 type AuthState = {
   pending: boolean;
-  error: string | null;
+  error: TranslationKey | null;
 };
 
 const initialState: AuthState = { pending: false, error: null };
 
-export function authErrorMessage(error: unknown): string {
+/** Validation messages of the API, which only answers in English */
+const API_ERRORS: Record<string, TranslationKey> = {
+  'username must have 3 to 30 letters, digits or underscores': 'errors.usernameRules',
+  'email is not valid': 'errors.invalidEmail',
+  'password must have at least 8 characters': 'errors.passwordTooShort',
+  'password must not exceed 72 bytes': 'errors.passwordTooLong',
+};
+
+export function authErrorKey(error: unknown): TranslationKey {
   if (!(error instanceof HttpErrorResponse)) {
-    return 'Something went wrong. Please try again';
+    return 'errors.unknown';
   }
   switch (error.status) {
     case 0:
-      return 'Could not reach the server. Please try again';
+      return 'errors.offline';
     case 400:
-      return typeof error.error?.error === 'string'
-        ? capitalize(error.error.error)
-        : 'Please check the form';
+      return API_ERRORS[error.error?.error] ?? 'errors.checkForm';
     case 401:
-      return 'Invalid username or password';
+      return 'errors.invalidCredentials';
     case 409:
-      return 'That username or email is already in use';
+      return 'errors.alreadyInUse';
     default:
-      return 'Something went wrong. Please try again';
+      return 'errors.unknown';
   }
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export const AuthStore = signalStore(
@@ -69,7 +72,7 @@ export const AuthStore = signalStore(
         await store._router.navigateByUrl('/');
         return true;
       } catch (error) {
-        patchState(store, { error: authErrorMessage(error) });
+        patchState(store, { error: authErrorKey(error) });
         return false;
       } finally {
         patchState(store, { pending: false });

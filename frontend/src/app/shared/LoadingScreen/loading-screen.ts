@@ -9,19 +9,21 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { TranslationKey } from '../../i18n/translations';
 import { menuIconUrl } from '../../transformer/pokemon.transformer';
 import { ScreenComponent } from '../Screen/screen.component';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 export const PHRASE_INTERVAL_MS = 2500;
 
-export const LOADING_PHRASES = [
-  'Packing Poké Balls...',
-  'Walking through the tall grass...',
-  'Asking Professor Oak for the Pokédex...',
-  'Waking up a Snorlax...',
-  'Untangling Tangela’s vines...',
-  'Healing the team at the Pokémon Center...',
-  'Looking for the bicycle voucher...',
+export const LOADING_PHRASES: TranslationKey[] = [
+  'loading.pokeBalls',
+  'loading.tallGrass',
+  'loading.professorOak',
+  'loading.snorlax',
+  'loading.tangela',
+  'loading.pokemonCenter',
+  'loading.bikeVoucher',
 ];
 
 /** Bulbasaur, Charmander, Squirtle and Pikachu walk while the app loads */
@@ -31,7 +33,7 @@ const WALKER_IDS = [1, 4, 7, 25];
   selector: 'app-loading-screen',
   templateUrl: './loading-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, ScreenComponent],
+  imports: [TranslatePipe, NgOptimizedImage, ScreenComponent],
   host: { class: 'block' },
 })
 export class LoadingScreenComponent {

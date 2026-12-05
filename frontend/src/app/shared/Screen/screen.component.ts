@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
  * Frame shared by every page: title bar, body and bottom bar. Project extra content with
@@ -10,7 +12,7 @@ import { PokeBallComponent } from '../PokeBall/poke-ball';
   selector: 'app-screen',
   templateUrl: './screen.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PokeBallComponent],
+  imports: [TranslatePipe, RouterLink, PokeBallComponent, LanguageSelectorComponent],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })
 export class ScreenComponent {

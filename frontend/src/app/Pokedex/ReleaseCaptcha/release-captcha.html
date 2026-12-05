@@ -8,13 +8,13 @@
   <div class="flex flex-col gap-3">
     <div class="game-panel rounded-2xl p-3 text-center">
       <h2 id="release-captcha-title" class="text-lg font-bold text-dex-ink">
-        Release {{ pokemon().displayName }}?
+        {{ 'captcha.title' | translate: { name: pokemon().displayName } }}
       </h2>
       <p class="text-gray-700">
-        Prove you are a trainer: select every square with {{ pokemon().displayName }}.
+        {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
       </p>
       @if (failed()) {
-        <p class="font-bold text-red-600" role="alert">Not quite, try this new board.</p>
+        <p class="font-bold text-red-600" role="alert">{{ 'captcha.failed' | translate }}</p>
       }
     </div>
 
@@ -41,14 +41,16 @@
     </ul>
 
     <div class="flex flex-wrap justify-center gap-2">
-      <button type="button" class="screen-action" (click)="cancel()">Cancel</button>
+      <button type="button" class="screen-action" (click)="cancel()">
+        {{ 'common.cancel' | translate }}
+      </button>
       <button
         type="button"
         class="game-button !px-4 !py-1 !text-base disabled:!cursor-not-allowed"
         [disabled]="!picked().size"
         (click)="verify()"
       >
-        Release {{ pokemon().displayName }}
+        {{ 'captcha.confirm' | translate: { name: pokemon().displayName } }}
       </button>
     </div>
   </div>

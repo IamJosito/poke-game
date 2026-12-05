@@ -3,13 +3,14 @@ import { Button } from 'primeng/button';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { CaptureStore } from '../../store/capture.store';
 import { PokemonStore } from '../../store/pokemon.store';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
 /** Temporary way of capturing until the real minigames exist: one throw always succeeds */
 @Component({
   selector: 'app-wild-encounter',
   templateUrl: './wild-encounter.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, PokemonArtworkComponent],
+  imports: [TranslatePipe, Button, PokemonArtworkComponent],
   host: { class: 'block' },
 })
 export class WildEncounterComponent {

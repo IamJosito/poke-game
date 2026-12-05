@@ -2,7 +2,7 @@
 @for (current of [pokemon()]; track current.id) {
   <img
     [ngSrc]="current.artworkUrl"
-    [alt]="discovered() ? current.displayName : 'Unknown Pokémon'"
+    [alt]="discovered() ? current.displayName : ('pokedex.unknownPokemon' | translate)"
     [class.brightness-0]="!discovered()"
     class="h-full max-h-80 w-auto max-w-full object-contain"
     width="320"

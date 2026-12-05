@@ -19,6 +19,7 @@ import {
 } from '@ngrx/signals';
 import { MENU_MINIGAMES_ID, MENU_POKEDEX_ID } from '../Home/menu-artwork';
 import { HABITAT_IMAGES } from '../Minigames/CircleCatch/habitat';
+import { REFLEX_IMAGES } from '../Minigames/ReflexCatch/reflex-scene';
 import { ImageCacheService } from '../services/image-cache.service';
 import { ImagePreloaderService } from '../services/image-preloader.service';
 import { SessionStorageService } from '../services/session-storage.service';
@@ -122,6 +123,7 @@ export const LoadingStore = signalStore(
         // So a landscape and the types are there the moment a Pokémon appears
         ...POKEMON_TYPES.map(typeIconUrl),
         ...HABITAT_IMAGES,
+        ...REFLEX_IMAGES,
         ...artworks.map((pokemon) => pokemon.artworkUrl),
       ];
       await store._preloader.preload(urls, {

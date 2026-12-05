@@ -92,8 +92,12 @@
     "wildTitle": "Hierba alta",
     "upcoming": "Próximos minijuegos",
     "comingSoon": "Próximamente",
-    "reflexesName": "Reflejos",
-    "reflexesDescription": "Reacciona antes de que el Pokémon huya."
+    "captureBarName": "Barra de captura (Skill Check)",
+    "captureBarDescription": "Detén el marcador en la zona correcta de la barra.",
+    "rangerName": "Pokémon Ranger",
+    "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
+    "newsTitle": "En próximas actualizaciones",
+    "news": "Llega la Tienda, y las Poké Balls dejarán de ser infinitas."
   },
   "capture": {
     "title": "Círculo menguante",
@@ -142,7 +146,24 @@
     "wrong": "¡Has fallado! Prueba con un nuevo patrón.",
     "lights": "Luces",
     "light": "Luz {number}",
-    "attempts": "Intentos: {count}",
+    "attempts": "Intentos: {count}"
+  },
+  "reflex": {
+    "title": "Captura por reflejos",
+    "appeared": "¡Un {name} salvaje apareció!",
+    "start": "Empezar",
+    "wait": "Prepárate...",
+    "now": "¡Ahora! ¡Púlsalo!",
+    "hit": "¡Bien! Ahí vuelve...",
+    "escaped": "¡Demasiado lento! Se ha escabullido.",
+    "early": "¡Antes de tiempo! Espera a verlo.",
+    "goal": "Púlsalo cada vez que aparezca.",
+    "keys": "O pulsa Espacio o Intro cuando lo veas.",
+    "target": "Pulsar a {name}",
+    "hits": "{hits} de {total} toques",
+    "attempts": "Intentos: {count}"
+  },
+  "rarity": {
     "common": "Común",
     "uncommon": "Poco común",
     "rare": "Raro",

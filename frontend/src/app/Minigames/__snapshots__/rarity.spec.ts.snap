@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`rarity > ranks the species by how hard they are to catch 1`] = `
+[
+  "rarity.common",
+  "rarity.common",
+  "rarity.uncommon",
+  "rarity.rare",
+  "rarity.legendary",
+]
+`;

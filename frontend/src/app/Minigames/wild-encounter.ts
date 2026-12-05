@@ -8,7 +8,7 @@ import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 
 /** The minigames that can be played so far */
-export const MINIGAMES = ['circle', 'memory'] as const;
+export const MINIGAMES = ['circle', 'memory', 'reflex'] as const;
 
 export type Minigame = (typeof MINIGAMES)[number];
 

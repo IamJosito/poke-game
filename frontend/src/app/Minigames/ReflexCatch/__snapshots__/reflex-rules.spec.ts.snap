@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reflex rules > makes rarer Pokémon quicker and smaller, and asks for more taps 1`] = `
+{
+  "common": {
+    "appearances": 3,
+    "size": 112,
+    "visibleMs": 1600,
+  },
+  "legendary": {
+    "appearances": 7,
+    "size": 64,
+    "visibleMs": 750,
+  },
+  "rare": {
+    "appearances": 5,
+    "size": 80,
+    "visibleMs": 1000,
+  },
+  "uncommon": {
+    "appearances": 4,
+    "size": 96,
+    "visibleMs": 1300,
+  },
+}
+`;

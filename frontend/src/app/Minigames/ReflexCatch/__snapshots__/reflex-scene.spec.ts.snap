@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reflex scenes > hides each Pokémon where its first type lives 1`] = `
+[
+  {
+    "ground": "#245c34",
+    "habitat": "meadow",
+    "image": "url("assets/backgrounds/reflex/meadow.svg")",
+  },
+  {
+    "ground": "#221a2e",
+    "habitat": "cave",
+    "image": "url("assets/backgrounds/reflex/cave.svg")",
+  },
+  {
+    "ground": "#241114",
+    "habitat": "volcano",
+    "image": "url("assets/backgrounds/reflex/volcano.svg")",
+  },
+  {
+    "ground": "#0a2f55",
+    "habitat": "sea",
+    "image": "url("assets/backgrounds/reflex/sea.svg")",
+  },
+  {
+    "ground": "#cfe3f4",
+    "habitat": "snow",
+    "image": "url("assets/backgrounds/reflex/snow.svg")",
+  },
+]
+`;
+
+exports[`reflex scenes > lists a drawing for every scene, to download them ahead of time 1`] = `
+[
+  "assets/backgrounds/reflex/meadow.svg",
+  "assets/backgrounds/reflex/cave.svg",
+  "assets/backgrounds/reflex/volcano.svg",
+  "assets/backgrounds/reflex/sea.svg",
+  "assets/backgrounds/reflex/snow.svg",
+]
+`;

@@ -159,6 +159,45 @@
       );
     }
 
+    /* Light around the Pokémon of the reflex minigame, so it stands out on any scene */
+    .reflex-halo {
+      background: radial-gradient(closest-side, rgb(255 255 255 / 75%) 45%, transparent);
+    }
+
+    .reflex-pop {
+      background: radial-gradient(closest-side, rgb(255 255 255 / 70%) 40%, transparent);
+      animation: effect-pop 0.14s ease-out;
+    }
+
+    /* Ring left where the Pokémon was tapped */
+    .reflex-burst {
+      border: 6px solid #fff;
+      border-radius: 9999px;
+      animation: reflex-burst 0.4s ease-out forwards;
+    }
+
+    @keyframes reflex-burst {
+      from {
+        transform: scale(0.4);
+      }
+
+      to {
+        opacity: 0;
+        transform: scale(1.3);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reflex-pop {
+        animation: none;
+      }
+
+      .reflex-burst {
+        animation: none;
+        opacity: 0.6;
+      }
+    }
+
     /* A key of the keyboard named in a hint */
     .key-cap {
       @apply rounded-md border-2 border-b-4 border-dex-ink bg-dex-cream px-1.5 font-notosans text-xs font-bold text-dex-ink;

@@ -42,6 +42,7 @@ Backend en `backend/`: Kotlin, Ktor, Exposed, Flyway y PostgreSQL. Cada cambio d
 
 - Rama `Task-N` creada desde `dev`, commit `Task-N: Description`, PR a `dev`.
 - `master` es lo publicado: sin push directo, solo recibe PRs desde `dev`, con merge commit (sin squash ni rebase).
+- La versión de la app (SemVer) está en `frontend/package.json`: se sube solo al preparar una publicación, anotándola en `CHANGELOG.md` y en las notas del parche (`PatchNotes/releases.ts`) (ver "Versioning" en el README).
 - Tests `*.spec.ts` junto al archivo. Sin llamadas reales a la API en tests.
 - Con SSR, `localStorage` y `window` no existen en el servidor: úsalos solo en el navegador.
 - Repo público: nunca subas tokens, claves ni `.env`.

@@ -52,5 +52,9 @@
         }
       }
     </nav>
+
+    <a routerLink="/patch-notes" class="screen-action text-sm" data-version>
+      {{ 'home.version' | translate: { version } }} · {{ 'patch.heading' | translate }}
+    </a>
   </div>
 </app-screen>

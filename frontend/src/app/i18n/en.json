@@ -8,7 +8,8 @@
     "register": "Sign up | PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Minigames | PokeGame",
-    "settings": "Settings | PokeGame"
+    "settings": "Settings | PokeGame",
+    "patchNotes": "Patch notes | PokeGame"
   },
   "common": {
     "back": "Back",
@@ -23,12 +24,13 @@
     "close": "Close"
   },
   "home": {
+    "version": "Version {version}",
     "heading": "Main menu",
     "welcome": "Welcome to PokeGame",
     "greeting": "Hi,",
     "pokedexDescription": "Browse the Pokémon you have caught.",
-    "minigamesTitle": "Capture minigames",
-    "minigamesDescription": "Play to catch new Pokémon."
+    "storyTitle": "Story mode",
+    "storyDescription": "Move your adventure forward by winning the capture minigames."
   },
   "auth": {
     "username": "Username",
@@ -96,8 +98,23 @@
     "captureBarDescription": "Stop the marker inside the right zone of the bar.",
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
-    "newsTitle": "In future updates",
-    "news": "The Shop is coming, and Poké Balls will no longer be unlimited."
+    "newsTitle": "In future updates"
+  },
+  "news": {
+    "shopName": "Shop",
+    "shopDescription": "Buy characters and styles for your trainer card.",
+    "ballsName": "Poké Ball inventory",
+    "ballsDescription": "Poké Balls will no longer be unlimited.",
+    "pokemonName": "More Pokémon",
+    "pokemonDescription": "New Pokémon to catch.",
+    "marketName": "Market",
+    "marketDescription": "Buy and sell duplicate Pokémon to earn money.",
+    "reputationName": "Reputation",
+    "reputationDescription": "Make a name for yourself as a trainer.",
+    "shinyName": "Shiny Pokémon",
+    "shinyDescription": "Catch shiny Pokémon.",
+    "arcadeName": "Arcade mode",
+    "arcadeDescription": "A new way to play the minigames."
   },
   "capture": {
     "title": "Shrinking circle",
@@ -386,5 +403,34 @@
     "spiral": "Whirl",
     "stars": "Starburst",
     "trail": "Trail"
+  },
+  "patch": {
+    "heading": "Patch notes"
+  },
+  "release100": {
+    "date": "December 6, 2026",
+    "summary": "First version: this is everything you can do right now.",
+    "storyTitle": "Story mode",
+    "storyGrass": "A wild Pokémon appears in the tall grass with one of the three minigames at random.",
+    "storyCircle": "Shrinking circle: throw the ball at a Pokémon that moves according to how wild it is.",
+    "storyBalls": "38 Poké Balls, each with its own catch strength and animation.",
+    "storyMemory": "Memory sequence: repeat patterns of 3 to 10 lights depending on its rarity.",
+    "storyReflex": "Reflex capture: tap it 3 to 7 times before it hides.",
+    "storyScenery": "Landscapes that change with the type of the Pokémon.",
+    "pokedexTitle": "Pokédex",
+    "pokedexList": "The 151 first generation Pokémon in a handheld-style Pokédex.",
+    "pokedexDetail": "A detail window with types, description, stats, abilities and evolutions.",
+    "pokedexSprites": "Sprites of every generation: male or female, normal or shiny.",
+    "pokedexRelease": "Release a Pokémon after solving a captcha.",
+    "customTitle": "Customization",
+    "customCard": "A trainer card with your data and the Pokémon you have caught.",
+    "customCharacters": "Choose among 40 characters and 4 card styles; some are still locked.",
+    "customSound": "Effects, music and volume settings, and a mute button.",
+    "generalTitle": "And also",
+    "generalAccount": "Your own account, where your captures are saved.",
+    "generalMusic": "Original music and sound effects.",
+    "generalLanguages": "Available in English and Spanish.",
+    "generalPhones": "Made for phones, with full screen.",
+    "generalLoading": "A loading screen that downloads data and images before you start."
   }
 }

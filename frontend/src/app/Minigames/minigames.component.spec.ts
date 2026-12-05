@@ -46,8 +46,17 @@ describe('MinigamesComponent', () => {
 
     expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
     expect(element.querySelector(GAMES)).toBeNull();
-    expect(element.querySelectorAll('li')).toHaveLength(2);
-    expect(element.querySelector('[data-news]')!.textContent).toContain('Shop');
+    expect(element.querySelectorAll('[data-coming] > ul li')).toHaveLength(2);
+    const news = [...element.querySelectorAll('[data-news] li strong')];
+    expect(news.map((name) => name.textContent!.trim())).toEqual([
+      'Shop:',
+      'Poké Ball inventory:',
+      'More Pokémon:',
+      'Market:',
+      'Reputation:',
+      'Shiny Pokémon:',
+      'Arcade mode:',
+    ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

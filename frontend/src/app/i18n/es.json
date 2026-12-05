@@ -8,7 +8,8 @@
     "register": "Registro | PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Minijuegos | PokeGame",
-    "settings": "Ajustes | PokeGame"
+    "settings": "Ajustes | PokeGame",
+    "patchNotes": "Notas del parche | PokeGame"
   },
   "common": {
     "back": "Volver",
@@ -23,12 +24,13 @@
     "close": "Cerrar"
   },
   "home": {
+    "version": "Versión {version}",
     "heading": "Menú principal",
     "welcome": "Te damos la bienvenida a PokeGame",
     "greeting": "Hola,",
     "pokedexDescription": "Consulta los Pokémon que has capturado.",
-    "minigamesTitle": "Minijuegos de captura",
-    "minigamesDescription": "Juega para capturar nuevos Pokémon."
+    "storyTitle": "Modo historia",
+    "storyDescription": "Avanza en tu aventura superando los minijuegos de captura."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -96,8 +98,23 @@
     "captureBarDescription": "Detén el marcador en la zona correcta de la barra.",
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
-    "newsTitle": "En próximas actualizaciones",
-    "news": "Llega la Tienda, y las Poké Balls dejarán de ser infinitas."
+    "newsTitle": "En próximas actualizaciones"
+  },
+  "news": {
+    "shopName": "Tienda",
+    "shopDescription": "Compra personajes y estilos para tu tarjeta de entrenador.",
+    "ballsName": "Inventario de Poké Balls",
+    "ballsDescription": "Las Poké Balls dejarán de ser infinitas.",
+    "pokemonName": "Más Pokémon",
+    "pokemonDescription": "Habrá nuevos Pokémon para capturar.",
+    "marketName": "Mercado",
+    "marketDescription": "Compra y vende Pokémon repetidos para ganar dinero.",
+    "reputationName": "Reputación",
+    "reputationDescription": "Hazte un nombre como entrenador.",
+    "shinyName": "Pokémon variocolor",
+    "shinyDescription": "Captura Pokémon shiny.",
+    "arcadeName": "Modo arcade",
+    "arcadeDescription": "Una nueva forma de jugar a los minijuegos."
   },
   "capture": {
     "title": "Círculo menguante",
@@ -386,5 +403,34 @@
     "spiral": "Remolino",
     "stars": "Estallido",
     "trail": "Estela"
+  },
+  "patch": {
+    "heading": "Notas del parche"
+  },
+  "release100": {
+    "date": "6 de diciembre de 2026",
+    "summary": "Primera versión: esto es todo lo que puedes hacer ahora mismo.",
+    "storyTitle": "Modo historia",
+    "storyGrass": "En la hierba alta aparece un Pokémon salvaje con uno de los tres minijuegos al azar.",
+    "storyCircle": "Círculo menguante: lanza la ball a un Pokémon que se mueve según lo salvaje que sea.",
+    "storyBalls": "38 Poké Balls, cada una con su fuerza de captura y su animación.",
+    "storyMemory": "Secuencia de memoria: repite patrones de 3 a 10 luces según su rareza.",
+    "storyReflex": "Captura por reflejos: púlsalo de 3 a 7 veces antes de que se esconda.",
+    "storyScenery": "Paisajes que cambian según el tipo del Pokémon.",
+    "pokedexTitle": "Pokédex",
+    "pokedexList": "Los 151 Pokémon de la primera generación en una Pokédex estilo consola.",
+    "pokedexDetail": "Ficha con tipos, descripción, estadísticas, habilidades y evoluciones.",
+    "pokedexSprites": "Sprites de todas las generaciones: macho o hembra, normal o variocolor.",
+    "pokedexRelease": "Libera un Pokémon tras superar un captcha.",
+    "customTitle": "Personalización",
+    "customCard": "Tarjeta de entrenador con tus datos y tus Pokémon capturados.",
+    "customCharacters": "Elige entre 40 personajes y 4 estilos de tarjeta; algunos aún están bloqueados.",
+    "customSound": "Ajustes de efectos, música y volumen, y un botón para silenciar.",
+    "generalTitle": "Y además",
+    "generalAccount": "Cuenta propia: tus capturas se guardan en ella.",
+    "generalMusic": "Música y efectos de sonido originales.",
+    "generalLanguages": "Disponible en español e inglés.",
+    "generalPhones": "Pensado para móviles, con pantalla completa.",
+    "generalLoading": "Pantalla de carga que descarga datos e imágenes antes de empezar."
   }
 }

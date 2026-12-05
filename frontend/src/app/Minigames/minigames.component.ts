@@ -38,4 +38,12 @@ export class MinigamesComponent {
     { nameKey: 'minigames.captureBarName', descriptionKey: 'minigames.captureBarDescription' },
     { nameKey: 'minigames.rangerName', descriptionKey: 'minigames.rangerDescription' },
   ];
+  /** Features announced for future updates, besides the minigames above */
+  protected readonly news = (
+    ['shop', 'balls', 'pokemon', 'market', 'reputation', 'shiny', 'arcade'] as const
+  ).map((id) => ({
+    id,
+    nameKey: `news.${id}Name` as const,
+    descriptionKey: `news.${id}Description` as const,
+  }));
 }

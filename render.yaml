@@ -23,3 +23,6 @@ services:
         sync: false
       - key: POSTGRES_PASSWORD
         sync: false
+      # Secret that hashes user emails. Render creates it; never change it afterwards.
+      - key: EMAIL_HASH_KEY
+        generateValue: true

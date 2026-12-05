@@ -58,7 +58,8 @@ jobs:
           timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1; do sleep 1; done'
           docker run -d --name api --network smoke -p 8080:8080 \
             -e DATABASE_URL=postgresql://postgres:smoke@db:5432/postgres \
-            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke pokegame-api
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke \
+            -e EMAIL_HASH_KEY=smoke-test-only-email-hash-key-0123 pokegame-api
           curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
       - name: API logs
         if: failure()

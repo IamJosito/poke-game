@@ -56,7 +56,7 @@ Kotlin and Ktor API in `backend/`, with a PostgreSQL schema for users, logins an
 With Docker:
 
 ```bash
-cp .env.example .env   # then set POSTGRES_PASSWORD
+cp .env.example .env   # then set POSTGRES_PASSWORD and add EMAIL_HASH_KEY
 docker compose up -d
 cd backend
 ./gradlew run
@@ -64,14 +64,20 @@ cd backend
 
 Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embedded PostgreSQL. Its data is kept in `backend/.local-db`; delete that folder to start over.
 
+`EMAIL_HASH_KEY` is a random secret of at least 32 characters (`openssl rand -base64 32`). `runLocal` does not need it.
+
 Check it at http://localhost:8080/health. Database migrations run on startup.
 
 | Endpoint | Description |
 | --- | --- |
 | `GET /api/captures` | Captured Pokédex numbers |
 | `PUT /api/captures/{id}` | Capture a Pokémon (201 the first time, 200 after, 400 if the id is missing or invalid) |
+| `POST /api/auth/register` | Create a user from `username`, `email` and `password` (201, 400 if invalid, 409 if taken) |
+| `POST /api/auth/login` | Check `username` and `password` (200, or 401 if they do not match) |
 
-There is no login yet: every capture belongs to a single local player.
+Login only checks the credentials: there are no sessions yet, so every capture still belongs to a single local player.
+
+Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password.
 
 ### Frontend and backend together
 
@@ -99,6 +105,8 @@ First time only:
 | `DATABASE_URL` | The Neon connection string |
 | `POSTGRES_USER` | The user in that string |
 | `POSTGRES_PASSWORD` | The password in that string |
+
+Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email hashes would stop matching.
 
 The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
 

@@ -9,6 +9,6 @@ refresh_tokens.expires_at timestamp with time zone not null
 refresh_tokens.revoked_at timestamp with time zone null
 users.id bigint not null
 users.username character varying not null
-users.email character varying not null
 users.password_hash character varying not null
 users.created_at timestamp with time zone not null
+users.email_hash character varying null

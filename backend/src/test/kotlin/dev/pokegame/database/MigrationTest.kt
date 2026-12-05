@@ -20,21 +20,33 @@ class MigrationTest {
     fun `usernames are unique regardless of case`() {
         startPostgres().use { postgres ->
             migrate(postgres.postgresDatabase)
-            postgres.postgresDatabase.insertUser("Ash", "ash@example.com")
+            postgres.postgresDatabase.insertUser("Ash", "first-hash")
 
             assertFailsWith<java.sql.SQLException> {
-                postgres.postgresDatabase.insertUser("ash", "other@example.com")
+                postgres.postgresDatabase.insertUser("ash", "second-hash")
             }
         }
     }
 
-    private fun DataSource.insertUser(username: String, email: String) {
+    @Test
+    fun `an email belongs to a single user`() {
+        startPostgres().use { postgres ->
+            migrate(postgres.postgresDatabase)
+            postgres.postgresDatabase.insertUser("Ash", "same-hash")
+
+            assertFailsWith<java.sql.SQLException> {
+                postgres.postgresDatabase.insertUser("Misty", "same-hash")
+            }
+        }
+    }
+
+    private fun DataSource.insertUser(username: String, emailHash: String) {
         connection.use { connection ->
             connection.prepareStatement(
-                "INSERT INTO users (username, email, password_hash) VALUES (?, ?, 'hash')",
+                "INSERT INTO users (username, email_hash, password_hash) VALUES (?, ?, 'hash')",
             ).use { statement ->
                 statement.setString(1, username)
-                statement.setString(2, email)
+                statement.setString(2, emailHash)
                 statement.executeUpdate()
             }
         }

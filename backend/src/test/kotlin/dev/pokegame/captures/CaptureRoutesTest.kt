@@ -7,6 +7,7 @@ import dev.pokegame.database.migrate
 import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
+import dev.pokegame.support.testEmailHasher
 import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.statement.HttpResponse
@@ -53,7 +54,7 @@ class CaptureRoutesTest {
             createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
                 migrate(dataSource)
                 testApplication {
-                    application { configureApi(dataSource) }
+                    application { configureApi(dataSource, testEmailHasher) }
                     block()
                 }
             }

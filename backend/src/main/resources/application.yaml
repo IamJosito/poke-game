@@ -9,3 +9,7 @@ database:
   url: "$DATABASE_URL:jdbc:postgresql://localhost:5432/pokegame"
   user: "$POSTGRES_USER:pokegame"
   password: "$POSTGRES_PASSWORD"
+
+security:
+  # Secret used to hash emails, at least 32 characters. Changing it orphans stored hashes.
+  emailHashKey: "$EMAIL_HASH_KEY"

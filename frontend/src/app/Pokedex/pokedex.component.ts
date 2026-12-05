@@ -15,6 +15,7 @@ import { Pokemon } from '../models/pokemon.model';
 import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 import { PokemonArtworkComponent } from '../shared/PokemonArtwork/pokemon-artwork';
 import { ScreenComponent } from '../shared/Screen/screen.component';
+import { SoundService } from '../sound/sound.service';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokedexEntryComponent } from './PokedexEntry/pokedex-entry';
@@ -45,6 +46,7 @@ const PAGE_SIZE = 8;
 export class PokedexComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
+  private readonly sound = inject(SoundService);
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly selectedIndex = signal(0);
@@ -77,21 +79,27 @@ export class PokedexComponent {
 
   protected release(pokemon: Pokemon): void {
     this.releaseCandidate.set(null);
+    this.sound.play('release');
     this.captureStore.release(pokemon.id);
   }
 
   /** Only caught Pokémon have details to show */
   protected openDetail(pokemon: Pokemon | null): void {
     if (pokemon && this.captureStore.capturedIds().has(pokemon.id)) {
+      this.sound.play('open');
       this.detailed.set(pokemon);
     }
   }
 
   protected closeDetail(): void {
+    this.sound.play('close');
     this.detailed.set(null);
   }
 
   protected select(index: number): void {
+    if (index !== this.selectedIndex()) {
+      this.sound.play('cursor');
+    }
     this.selectedIndex.set(index);
   }
 

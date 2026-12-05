@@ -241,6 +241,15 @@
     "exit": "Exit full screen",
     "help": "To play without the browser bars, add PokeGame to your home screen: open the share or browser menu and choose “Add to Home Screen”."
   },
+  "sound": {
+    "heading": "Sound",
+    "effects": "Sound effects",
+    "music": "Music",
+    "volume": "Volume",
+    "unlock": "Sound starts with your first tap or key press.",
+    "mute": "Mute sound",
+    "unmute": "Turn sound on"
+  },
   "menu": {
     "label": "Trainer menu",
     "trainerCard": "Trainer card",

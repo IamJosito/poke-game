@@ -21,8 +21,8 @@ Frontend (en `frontend/`):
 - `npm ci`: instalar
 - `npm start`: servidor en http://localhost:4200
 - `npm run format`: formatear
-- `npm run test:ci`: tests una vez
-- `npm run check`: formato, tests y build (lo mismo que CI)
+- `npm run test:ci`: tests una vez, con cobertura mínima del 80%
+- `npm run check`: formato, tests con cobertura y build (lo mismo que CI)
 
 Backend:
 

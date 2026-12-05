@@ -4,6 +4,7 @@ import { SessionStorageService } from '../../services/session-storage.service';
 import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
+import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
 import { TrainerMenuComponent } from '../TrainerMenu/trainer-menu';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -22,6 +23,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
     LanguageSelectorComponent,
     TrainerMenuComponent,
     FullscreenButtonComponent,
+    SoundToggleComponent,
   ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })

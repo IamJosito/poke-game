@@ -117,7 +117,9 @@ describe('CaptureAnimator', () => {
     gsap.globalTimeline.timeScale(20);
     await animator.absorb(stage, ultra, TO);
     expect(stage.target.style.opacity).toBe('0');
-    await animator.shake(stage, ultra, 2);
+    const onShake = vi.fn();
+    await animator.shake(stage, ultra, 2, onShake);
+    expect(onShake).toHaveBeenCalledTimes(2);
     await animator.shake(stage, ultra, 0);
     confetti.fire.mockClear();
     await animator.celebrate(stage, ultra);

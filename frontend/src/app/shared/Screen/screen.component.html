@@ -27,10 +27,13 @@
     @if (trainerMenu() && user()) {
       <app-trainer-menu />
     }
+    <app-sound-toggle />
     <app-fullscreen-button />
   </div>
   <ng-content select="[screenActions]" />
   @if (backLink(); as link) {
-    <a [routerLink]="link" class="screen-action">{{ 'common.back' | translate }}</a>
+    <a [routerLink]="link" class="screen-action" data-sound="back">{{
+      'common.back' | translate
+    }}</a>
   }
 </footer>

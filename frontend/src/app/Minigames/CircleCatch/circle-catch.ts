@@ -16,6 +16,7 @@ import { TranslationKey } from '../../i18n/translations';
 import { PokemonDetail } from '../../models/pokemon-detail.model';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
+import { SoundService } from '../../sound/sound.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -96,6 +97,7 @@ export class CircleCatchComponent {
   private readonly animator = inject(CaptureAnimator);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
+  private readonly sound = inject(SoundService);
 
   /** The whole card, with the landscape behind it */
   private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
@@ -251,6 +253,7 @@ export class CircleCatchComponent {
     this.motion?.resume();
     this.encounter.set({ id, detail });
     this.searching.set(false);
+    this.sound.play('appear');
   }
 
   protected choose(ball: BallDefinition): void {
@@ -307,6 +310,9 @@ export class CircleCatchComponent {
     const stage = this.stage();
     if (stage) {
       this.feedback.set(feedback);
+      if (feedback === 'tooSoft') {
+        this.sound.play('tooSoft');
+      }
       void this.animator.snapBack(stage.ball);
     }
   }
@@ -366,6 +372,7 @@ export class CircleCatchComponent {
     this.feedback.set(null);
     this.lastQuality.set(null);
     this.throws.update((count) => count + 1);
+    this.sound.play('throw');
 
     await this.animator.fly(stage, animation, from, landing);
     if (this.destroyed) {
@@ -375,6 +382,7 @@ export class CircleCatchComponent {
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
     if (distance > HIT_RADIUS) {
+      this.sound.play('miss');
       await this.animator.miss(stage, landing);
       this.animator.rest(stage.ball);
       this.feedback.set('missed');
@@ -390,13 +398,15 @@ export class CircleCatchComponent {
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');
+    this.sound.play('hit');
 
     await this.animator.absorb(stage, animation, landing);
-    await this.animator.shake(stage, animation, outcome.shakes);
+    await this.animator.shake(stage, animation, outcome.shakes, () => this.sound.play('shake'));
 
     if (outcome.caught) {
       // No celebration for a player who has left, but the Pokémon is still theirs
       if (!this.destroyed) {
+        this.sound.play('caught');
         await this.animator.celebrate(stage, animation);
       }
       void this.captureStore.capture(pokemon.id);
@@ -407,8 +417,10 @@ export class CircleCatchComponent {
       return;
     }
 
+    this.sound.play('breakOut');
     await this.animator.breakOut(stage);
     if (fled) {
+      this.sound.play('fled');
       await this.animator.flee(stage);
       this.phase.set('fled');
       return;

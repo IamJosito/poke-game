@@ -1,0 +1,111 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`music > keeps each tune as it was composed 1`] = `
+[
+  {
+    "length": 14.545,
+    "music": "menu",
+    "notes": 130,
+    "start": [
+      {
+        "at": 0,
+        "frequency": 659.26,
+        "length": 0.38636363636363635,
+        "volume": 0.14,
+        "wave": "square",
+      },
+      {
+        "at": 0.45454545454545453,
+        "frequency": 783.99,
+        "length": 0.19318181818181818,
+        "volume": 0.14,
+        "wave": "square",
+      },
+      {
+        "at": 0.6818181818181818,
+        "frequency": 1046.5,
+        "length": 0.19318181818181818,
+        "volume": 0.14,
+        "wave": "square",
+      },
+      {
+        "at": 0.9090909090909091,
+        "frequency": 987.77,
+        "length": 0.38636363636363635,
+        "volume": 0.14,
+        "wave": "square",
+      },
+    ],
+  },
+  {
+    "length": 20,
+    "music": "pokedex",
+    "notes": 40,
+    "start": [
+      {
+        "at": 0,
+        "frequency": 440,
+        "length": 0.53125,
+        "volume": 0.3,
+        "wave": "triangle",
+      },
+      {
+        "at": 0.625,
+        "frequency": 523.25,
+        "length": 0.53125,
+        "volume": 0.3,
+        "wave": "triangle",
+      },
+      {
+        "at": 1.25,
+        "frequency": 698.46,
+        "length": 0.53125,
+        "volume": 0.3,
+        "wave": "triangle",
+      },
+      {
+        "at": 1.875,
+        "frequency": 659.26,
+        "length": 0.53125,
+        "volume": 0.3,
+        "wave": "triangle",
+      },
+    ],
+  },
+  {
+    "length": 12.632,
+    "music": "wild",
+    "notes": 181,
+    "start": [
+      {
+        "at": 0,
+        "frequency": 440,
+        "length": 0.16776315789473684,
+        "volume": 0.12,
+        "wave": "square",
+      },
+      {
+        "at": 0.19736842105263158,
+        "frequency": 523.25,
+        "length": 0.16776315789473684,
+        "volume": 0.12,
+        "wave": "square",
+      },
+      {
+        "at": 0.39473684210526316,
+        "frequency": 659.26,
+        "length": 0.16776315789473684,
+        "volume": 0.12,
+        "wave": "square",
+      },
+      {
+        "at": 0.5921052631578947,
+        "frequency": 880,
+        "length": 0.3355263157894737,
+        "volume": 0.12,
+        "wave": "square",
+      },
+    ],
+  },
+]
+`;

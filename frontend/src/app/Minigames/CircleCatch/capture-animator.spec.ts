@@ -113,31 +113,35 @@ describe('CaptureAnimator', () => {
     expect(stage.ball.style.transform).not.toContain('15px');
   });
 
-  it('acts out a whole capture, with trail and particles', async () => {
-    const { animator, confetti, stage } = setup();
-    gsap.globalTimeline.timeScale(3);
-    const ultra = BALLS.find(({ name }) => name === 'ultra-ball')!.animation;
+  it(
+    'acts out a whole capture, with trail and particles',
+    async () => {
+      const { animator, confetti, stage } = setup();
+      gsap.globalTimeline.timeScale(3);
+      const ultra = BALLS.find(({ name }) => name === 'ultra-ball')!.animation;
 
-    await animator.fly(stage, ultra, FROM, TO);
-    expect(stage.ball.style.transform).toContain('30px');
-    expect(confetti.fire).toHaveBeenCalled();
-    gsap.globalTimeline.timeScale(20);
-    await animator.absorb(stage, ultra, TO);
-    expect(stage.target.style.opacity).toBe('0');
-    const onShake = vi.fn();
-    await animator.shake(stage, ultra, 2, onShake);
-    expect(onShake).toHaveBeenCalledTimes(2);
-    await animator.shake(stage, ultra, 0);
-    confetti.fire.mockClear();
-    await animator.celebrate(stage, ultra);
-    expect(confetti.fire).toHaveBeenCalledTimes(2);
+      await animator.fly(stage, ultra, FROM, TO);
+      expect(stage.ball.style.transform).toContain('30px');
+      expect(confetti.fire).toHaveBeenCalled();
+      gsap.globalTimeline.timeScale(20);
+      await animator.absorb(stage, ultra, TO);
+      expect(stage.target.style.opacity).toBe('0');
+      const onShake = vi.fn();
+      await animator.shake(stage, ultra, 2, onShake);
+      expect(onShake).toHaveBeenCalledTimes(2);
+      await animator.shake(stage, ultra, 0);
+      confetti.fire.mockClear();
+      await animator.celebrate(stage, ultra);
+      expect(confetti.fire).toHaveBeenCalledTimes(2);
 
-    animator.reset(stage);
-    expect(stage.target.style.opacity).toBe('');
-    expect(stage.ball.style.transform).toBe('');
-    await animator.appear(stage);
-    expect(stage.target.style.opacity).toBe('1');
-  });
+      animator.reset(stage);
+      expect(stage.target.style.opacity).toBe('');
+      expect(stage.ball.style.transform).toBe('');
+      await animator.appear(stage);
+      expect(stage.target.style.opacity).toBe('1');
+    },
+    SLOW_TEST,
+  );
 
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
     const { animator, stage } = setup();

@@ -1,0 +1,25 @@
+# Roadmap
+
+## Task-2: Project setup and fixes
+
+- [x] CI, Prettier, first tests, Claude Code configuration
+- [x] Dependency security updates
+- [x] Component, store, service and style fixes
+- [x] Lazy loaded route to keep the initial bundle under 500 kB
+
+## MVP
+
+- [ ] Task-3: Pokédex list
+- [ ] Task-4: Pokémon detail view
+- [ ] Task-5: Captured state saved in LocalStorage
+- [ ] Task-6: Capture minigame (shrinking circle)
+
+## Known issues
+
+- `text-redDark-500` in the home title is not a defined color, so the title shows in the default color
+- Remaining `npm audit` warnings are in development dependencies
+
+## Later
+
+- v2: rarity, dynamic difficulty, Poké Ball types, capture stats
+- v3: radar search, experience, achievements, ranking, animations

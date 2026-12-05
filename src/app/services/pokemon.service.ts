@@ -8,9 +8,9 @@ import { PokemonModel } from '../models/pokemon.model';
 export class PokemonService {
   private readonly http = inject(HttpClient);
 
-  private apiUrl = 'https://pokeapi.co/api/v2/';
+  private readonly apiUrl = 'https://pokeapi.co/api/v2';
 
   getPokemons() {
-    return this.http.get<PokemonModel>(`${this.apiUrl}\pokemon?limit=151`);
+    return this.http.get<PokemonModel>(`${this.apiUrl}/pokemon?limit=151`);
   }
 }

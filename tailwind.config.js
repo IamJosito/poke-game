@@ -37,7 +37,7 @@ module.exports = {
       },
       fontFamily: {
         pokefont: ['Pokefont', 'sans-serif'],
-        notosans: ['NotoSans', 'sans-serif'],
+        notosans: ['"Noto Sans"', 'sans-serif'],
       },
     },
   },

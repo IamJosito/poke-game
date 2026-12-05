@@ -9,6 +9,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # Must not query the database, or Neon would never suspend
     healthCheckPath: /health
     # Deploys each push to the branch once CI is green
     autoDeployTrigger: checksPass
@@ -23,3 +24,6 @@ services:
         sync: false
       - key: POSTGRES_PASSWORD
         sync: false
+      # Secret that hashes user emails. Render creates it; never change it afterwards.
+      - key: EMAIL_HASH_KEY
+        generateValue: true

@@ -1,11 +1,16 @@
 package dev.pokegame
 
+import dev.pokegame.auth.EmailHasher
+import dev.pokegame.auth.authRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.keepalive.keepAlive
+import dev.pokegame.users.UserRepository
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
@@ -16,19 +21,27 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
 
 fun Application.module() {
+    // Read before opening the database, so a missing or short key fails right away
+    val emails = EmailHasher(environment.config.property("security.emailHashKey").getString())
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource)
+    configureApi(dataSource, emails)
+    // Only Render provides a public URL, so nothing is scheduled elsewhere
+    environment.config.propertyOrNull("keepAlive.url")?.getString()
+        ?.takeIf { it.isNotBlank() }
+        ?.let { keepAlive(it) }
 }
 
-fun Application.configureApi(dataSource: DataSource) {
+fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
+    val sessions = SessionRepository(database)
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database))
+        captureRoutes(CaptureRepository(database), sessions)
+        authRoutes(UserRepository(database), emails, sessions)
     }
 }

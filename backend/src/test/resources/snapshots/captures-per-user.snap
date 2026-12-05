@@ -1,0 +1,5 @@
+ash captures 25 -> 201 {"pokemonId":25}
+misty captures 25 -> 201 {"pokemonId":25}
+misty captures 120 -> 201 {"pokemonId":120}
+ash list -> 200 {"pokemonIds":[25]}
+misty list -> 200 {"pokemonIds":[25,120]}

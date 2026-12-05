@@ -1,0 +1,52 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AuthStore > logs in, keeps the session and opens the Pokédex > logged in 1`] = `
+{
+  "error": null,
+  "isLoggedIn": true,
+  "pending": false,
+  "user": {
+    "id": 1,
+    "username": "ash",
+  },
+}
+`;
+
+exports[`AuthStore > logs in, keeps the session and opens the Pokédex > pending 1`] = `
+{
+  "error": null,
+  "isLoggedIn": false,
+  "pending": true,
+  "user": null,
+}
+`;
+
+exports[`AuthStore > logs out even when the API cannot be reached 1`] = `
+{
+  "error": null,
+  "isLoggedIn": false,
+  "pending": false,
+  "user": null,
+}
+`;
+
+exports[`AuthStore > shows why a login failed and clears it on demand 1`] = `
+{
+  "error": "Invalid username or password",
+  "isLoggedIn": false,
+  "pending": false,
+  "user": null,
+}
+`;
+
+exports[`AuthStore > turns API errors into messages 1`] = `
+{
+  "conflict": "That username or email is already in use",
+  "invalid": "Email is not valid",
+  "invalidWithoutBody": "Please check the form",
+  "offline": "Could not reach the server. Please try again",
+  "server": "Something went wrong. Please try again",
+  "unauthorized": "Invalid username or password",
+  "unknown": "Something went wrong. Please try again",
+}
+`;

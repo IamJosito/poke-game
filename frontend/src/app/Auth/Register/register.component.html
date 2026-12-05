@@ -1,0 +1,89 @@
+<div class="min-h-screen flex items-center justify-center p-6">
+  <form
+    class="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-gray-200 p-6 shadow"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
+    <h1 class="text-center text-4xl text-red-600 font-pokefont">Sign up</h1>
+
+    @if (authStore.error(); as error) {
+      <div role="alert">
+        <p-message severity="error">{{ error }}</p-message>
+      </div>
+    }
+
+    <div class="flex flex-col gap-1">
+      <label for="register-username" class="font-bold">Username</label>
+      <input
+        pInputText
+        id="register-username"
+        formControlName="username"
+        autocomplete="username"
+        [invalid]="showError('username')"
+      />
+      @if (showError('username')) {
+        <small class="text-red-600">3 to 30 letters, digits or underscores</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="register-email" class="font-bold">Email</label>
+      <input
+        pInputText
+        id="register-email"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [invalid]="showError('email')"
+      />
+      @if (showError('email')) {
+        <small class="text-red-600">Enter a valid email</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="register-password" class="font-bold">Password</label>
+      <p-password
+        inputId="register-password"
+        formControlName="password"
+        autocomplete="new-password"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        [invalid]="showError('password')"
+      />
+      @if (showError('password')) {
+        @if (form.controls.password.hasError('maxBytes')) {
+          <small class="text-red-600">The password is too long</small>
+        } @else {
+          <small class="text-red-600">At least {{ minPasswordLength }} characters</small>
+        }
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="register-confirm-password" class="font-bold">Repeat the password</label>
+      <p-password
+        inputId="register-confirm-password"
+        formControlName="confirmPassword"
+        autocomplete="new-password"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        [invalid]="showError('confirmPassword') || showMismatch"
+      />
+      @if (showMismatch) {
+        <small class="text-red-600">The passwords do not match</small>
+      }
+    </div>
+
+    <p-button type="submit" label="Create account" [loading]="authStore.pending()" [fluid]="true" />
+
+    <p class="text-center">
+      Already have an account?
+      <a routerLink="/login" class="font-bold text-purple-500 underline">Log in</a>
+    </p>
+    <a routerLink="/" class="text-center text-sm underline">Back to menu</a>
+  </form>
+</div>

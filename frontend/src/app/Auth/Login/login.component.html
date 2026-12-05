@@ -1,0 +1,54 @@
+<div class="min-h-screen flex items-center justify-center p-6">
+  <form
+    class="flex w-full max-w-sm flex-col gap-4 rounded-xl border border-gray-200 p-6 shadow"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
+    <h1 class="text-center text-4xl text-red-600 font-pokefont">Log in</h1>
+
+    @if (authStore.error(); as error) {
+      <div role="alert">
+        <p-message severity="error">{{ error }}</p-message>
+      </div>
+    }
+
+    <div class="flex flex-col gap-1">
+      <label for="login-username" class="font-bold">Username</label>
+      <input
+        pInputText
+        id="login-username"
+        formControlName="username"
+        autocomplete="username"
+        [invalid]="form.controls.username.invalid && form.controls.username.touched"
+      />
+      @if (form.controls.username.invalid && form.controls.username.touched) {
+        <small class="text-red-600">Enter your username</small>
+      }
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="login-password" class="font-bold">Password</label>
+      <p-password
+        inputId="login-password"
+        formControlName="password"
+        autocomplete="current-password"
+        [feedback]="false"
+        [toggleMask]="true"
+        [fluid]="true"
+        [invalid]="form.controls.password.invalid && form.controls.password.touched"
+      />
+      @if (form.controls.password.invalid && form.controls.password.touched) {
+        <small class="text-red-600">Enter your password</small>
+      }
+    </div>
+
+    <p-button type="submit" label="Log in" [loading]="authStore.pending()" [fluid]="true" />
+
+    <p class="text-center">
+      New here?
+      <a routerLink="/register" class="font-bold text-purple-500 underline">Create an account</a>
+    </p>
+    <a routerLink="/" class="text-center text-sm underline">Back to menu</a>
+  </form>
+</div>

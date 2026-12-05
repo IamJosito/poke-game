@@ -1,0 +1,9 @@
+{
+  "name": "poke-game",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/dev.mjs",
+    "start:docker": "node scripts/dev.mjs start --docker",
+    "test": "node scripts/dev.mjs test"
+  }
+}

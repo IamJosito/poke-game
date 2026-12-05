@@ -6,6 +6,18 @@ A Pokédex built with Angular where Pokémon are caught by winning minigames. Da
 
 Node 24 (see `frontend/.nvmrc`) and npm.
 
+## Run everything
+
+From the repository root, with Node 24 and JDK 21:
+
+| Command | Description |
+| --- | --- |
+| `npm start` | Start the database, the API and the frontend; Ctrl+C stops them |
+| `npm run start:docker` | The same with the PostgreSQL from Docker Compose (needs `.env`, see [Backend](#backend)) |
+| `npm test` | Run the frontend, backend and script checks |
+
+By default the database is an embedded PostgreSQL, so Docker and `.env` are not needed. Frontend dependencies are installed if missing. Open http://localhost:4200/pokedex once it says it is ready.
+
 ## Getting started
 
 The Angular app lives in `frontend/`:
@@ -56,7 +68,7 @@ Kotlin and Ktor API in `backend/`, with a PostgreSQL schema for users, logins an
 With Docker:
 
 ```bash
-cp .env.example .env   # then set POSTGRES_PASSWORD
+cp .env.example .env   # then set POSTGRES_PASSWORD and add EMAIL_HASH_KEY
 docker compose up -d
 cd backend
 ./gradlew run
@@ -64,21 +76,31 @@ cd backend
 
 Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embedded PostgreSQL. Its data is kept in `backend/.local-db`; delete that folder to start over.
 
-Check it at http://localhost:8080/health. Database migrations run on startup.
+`EMAIL_HASH_KEY` is a random secret of at least 32 characters (`openssl rand -base64 32`). `runLocal` does not need it.
+
+Check it at http://localhost:8080/health, or http://localhost:8080/health/db to include the database. Database migrations run on startup.
 
 | Endpoint | Description |
 | --- | --- |
-| `GET /api/captures` | Captured Pokédex numbers |
-| `PUT /api/captures/{id}` | Capture a Pokémon (201 the first time, 200 after, 400 if the id is missing or invalid) |
+| `POST /api/auth/register` | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken) |
+| `POST /api/auth/login` | Log in with `username` and `password` (200 with a session, or 401 if they do not match) |
+| `POST /api/auth/logout` | End the session of the token sent (204) |
+| `GET /api/auth/me` | The logged in user (401 without a valid session) |
+| `GET /api/captures` | Pokédex numbers captured by the logged in user |
+| `PUT /api/captures/{id}` | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid) |
 
-There is no login yet: every capture belongs to a single local player.
+Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees and adds their own captures.
+
+Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
 ### Frontend and backend together
 
 1. Start the API with one of the options above.
 2. In `frontend/`, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`frontend/proxy.conf.json`).
-3. Open http://localhost:4200/pokedex and click a silhouette: it is revealed once the API has saved it.
-4. Reload the page, or open http://localhost:8080/api/captures, to see it was stored.
+3. Open http://localhost:4200, sign up, and click a silhouette in the Pokédex: it is revealed once the API has saved it.
+4. Reload the page, or log out and back in, to see it was stored for your user only.
+
+The session is kept in the browser's `localStorage`, so it survives reloads. The Pokédex needs a session; without one it sends you to the login page.
 
 This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 
@@ -100,10 +122,16 @@ First time only:
 | `POSTGRES_USER` | The user in that string |
 | `POSTGRES_PASSWORD` | The password in that string |
 
+Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email hashes would stop matching.
+
 The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
 
-After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health` against a temporary database.
+After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health/db` against a temporary database.
 
-On Render's free plan the service sleeps after 15 minutes without traffic, and the next request takes about a minute.
+#### Staying awake on the free plans
 
-The deployed API has no login, so anyone who knows its URL can read and add captures.
+Render's free plan puts a service to sleep after 15 minutes without traffic, and waking it takes about a minute. To avoid that, the API requests its own public URL (`RENDER_EXTERNAL_URL`, set by Render) at `/health` every 10 minutes. One service running all month fits in the 750 free hours of a Render workspace; a second free service would not. The task cannot wake a service that is already stopped, which a deploy or a manual restart does.
+
+Neon is deliberately allowed to suspend after 5 idle minutes: it wakes up by itself with the next query, and keeping it awake all month would exceed the free compute quota. So nothing periodic may query the database: Render's health check and the keep-alive use `/health`, which does not touch the database, and the connection pool closes idle connections. `/health/db` queries it, so do not point an uptime monitor there. A request that gets no answer from the database within 30 seconds fails instead of hanging.
+
+Captures need a session, but login has no rate limiting yet.

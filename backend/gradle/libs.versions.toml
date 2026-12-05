@@ -6,6 +6,7 @@ flyway = "13.13.0"
 hikari = "7.1.0"
 postgresql = "42.7.15"
 logback = "1.6.8"
+bcrypt = "0.10.2"
 kover = "0.9.11"
 embedded-postgres = "2.2.3"
 embedded-postgres-binaries = "18.6.0"
@@ -24,6 +25,7 @@ flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql", versio
 hikari = { module = "com.zaxxer:HikariCP", version.ref = "hikari" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+bcrypt = { module = "at.favre.lib:bcrypt", version.ref = "bcrypt" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
 embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embedded-postgres" }
 embedded-postgres-binaries = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "embedded-postgres-binaries" }

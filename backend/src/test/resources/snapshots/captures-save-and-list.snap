@@ -1,0 +1,5 @@
+list -> 200 {"pokemonIds":[]}
+capture 25 -> 201 {"pokemonId":25}
+capture 1 -> 201 {"pokemonId":1}
+capture 25 again -> 200 {"pokemonId":25}
+list -> 200 {"pokemonIds":[1,25]}

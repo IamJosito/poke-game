@@ -1,0 +1,6 @@
+capture without id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+capture with empty id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+capture 0 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+capture -3 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+capture pikachu -> 400 {"error":"pokemonId is required and must be a positive integer"}
+list -> 200 {"pokemonIds":[]}

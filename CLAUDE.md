@@ -6,10 +6,17 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 
 - Responde en español. Código, commits y PRs en inglés.
 - Antes de proponer una solución, mira cómo está hecho en el repo.
-- No hagas commit, push ni añadas dependencias sin que lo pida.
+- Cada tarea pedida en un chat nuevo que cambie archivos termina en una PR, sin que lo pida:
+  1. Antes de editar, crea la rama `Task-N` (el siguiente número libre) desde `origin/dev`. Si la carpeta tiene cambios sin commit de otra tarea, trabaja en un worktree aparte.
+  2. Al terminar, ejecuta las comprobaciones. Si fallan, no subas nada y avísame.
+  3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla. Si `gh` no está disponible, ábrela desde el navegador.
+  4. Los cambios posteriores del mismo chat van a la misma rama y PR. Nunca hagas el merge.
+- Fuera de ese flujo, no hagas commit ni push sin que lo pida. No añadas dependencias sin que lo pida.
 - A la hora de crear los tests tener en cuenta que se deben de crear con una snapshot y tener mas de un 80% de coverage en caso de ser mucho lio.
 
 ## Comandos
+
+Frontend (en `frontend/`):
 
 - `npm ci`: instalar
 - `npm start`: servidor en http://localhost:4200
@@ -17,9 +24,19 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 - `npm run test:ci`: tests una vez
 - `npm run check`: formato, tests y build (lo mismo que CI)
 
+Backend:
+
+- `docker compose up -d` (en la raíz, requiere `.env`): Postgres local
+- En `backend/`, `./gradlew run`: API en http://localhost:8080
+- En `backend/`, `./gradlew runLocal`: API con PostgreSQL embebido (sin Docker), datos en `backend/.local-db`
+- En `backend/`, `./gradlew check`: tests y cobertura mínima del 80% (no necesita Docker)
+- En `backend/`, `./gradlew test -PupdateSnapshots`: actualizar snapshots
+
 ## Stack
 
-Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21, Tailwind 3, Vitest.
+Frontend en `frontend/`: Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21, Tailwind 3, Vitest.
+
+Backend en `backend/`: Kotlin, Ktor, Exposed, Flyway y PostgreSQL. Cada cambio de esquema va en una migración nueva en `backend/src/main/resources/db/migration`.
 
 ## Convenciones
 

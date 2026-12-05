@@ -15,7 +15,7 @@ data class DatabaseConfig(
         )
 
         /**
-         * Hosting providers such as Render give `postgresql://user:password@host/database`,
+         * Database providers such as Neon give `postgresql://user:password@host/database`,
          * which the JDBC driver rejects. The credentials are dropped because they are read
          * from their own properties.
          */

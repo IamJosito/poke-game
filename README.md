@@ -80,15 +80,24 @@ The proxy only exists in the dev server, not in the production SSR server.
 
 ### Deployment
 
-The API is deployed to [Render](https://render.com) from `render.yaml`, which creates a Docker web service (`backend/Dockerfile`) and a PostgreSQL database.
+The API is deployed to [Render](https://render.com) from `render.yaml` as a Docker web service (`backend/Dockerfile`). The PostgreSQL database is hosted on [Neon](https://neon.com).
 
-First time only: in the Render dashboard, choose **New > Blueprint**, connect this repository with the `master` branch and apply it.
+First time only:
+
+1. Create a Neon project in the Frankfurt region (`aws-eu-central-1`) and copy its direct connection string (connection pooling off).
+2. In the Render dashboard, choose **New > Blueprint** and connect this repository with the `master` branch.
+3. Fill in the variables Render asks for, then apply the Blueprint:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | The Neon connection string |
+| `POSTGRES_USER` | The user in that string |
+| `POSTGRES_PASSWORD` | The password in that string |
+
+The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
 
 After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health` against a temporary database.
 
-Limits of the free plan:
-
-- The service sleeps after 15 minutes without traffic, and the next request takes about a minute.
-- The database expires 30 days after it is created. Upgrade it to keep the data.
+On Render's free plan the service sleeps after 15 minutes without traffic, and the next request takes about a minute.
 
 The deployed API has no login, so anyone who knows its URL can read and add captures.

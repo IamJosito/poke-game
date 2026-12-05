@@ -1,14 +1,4 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
-databases:
-  - name: pokegame-db
-    plan: free
-    region: frankfurt
-    postgresMajorVersion: "18"
-    databaseName: pokegame
-    user: pokegame
-    # Only reachable from Render's private network
-    ipAllowList: []
-
 services:
   - type: web
     name: pokegame-api
@@ -25,16 +15,11 @@ services:
     buildFilter:
       paths:
         - backend/**
+    # The database is hosted on Neon. Render asks for these when the Blueprint is created.
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: pokegame-db
-          property: connectionString
+        sync: false
       - key: POSTGRES_USER
-        fromDatabase:
-          name: pokegame-db
-          property: user
+        sync: false
       - key: POSTGRES_PASSWORD
-        fromDatabase:
-          name: pokegame-db
-          property: password
+        sync: false

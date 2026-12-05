@@ -12,6 +12,8 @@ class DatabaseConfigTest {
             "postgresql://user:secret@db-host:5432/pokegame",
             "postgres://user:secret@db-host/pokegame",
             "postgresql://db-host/pokegame?sslmode=require",
+            // The shape Neon gives
+            "postgresql://user:secret@ep-name.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
         )
 
         val result = urls.joinToString("\n") { url ->

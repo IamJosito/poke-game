@@ -140,7 +140,7 @@ exports[`main > shows the usage 1`] = `
 {
   "code": 0,
   "trace": [
-    "log: Usage: node scripts/dev.mjs [command] [options]\\n\\nCommands:\\n  start   Start the database, the API and the frontend (default). Ctrl+C stops them.\\n  test    Run the frontend, backend and script checks\\n  help    Show this message\\n\\nOptions:\\n  --docker   start only: use the PostgreSQL from Docker Compose (needs .env)\\n             instead of the embedded one"
+    "log: Usage, from the repository root:\\n\\n  npm start              Start the database, the API and the frontend. Ctrl+C stops them.\\n  npm run start:docker   The same with the PostgreSQL from Docker Compose (needs .env)\\n  npm test               Run the frontend, backend and script checks"
   ]
 }
 `;

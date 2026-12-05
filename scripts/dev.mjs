@@ -1,4 +1,4 @@
-// Runs or tests the whole project locally: `node scripts/dev.mjs help`
+// Runs or tests the whole project locally: `npm start` and `npm test` in the repository root
 import { pathToFileURL } from 'node:url';
 import { createSystem } from './system.mjs';
 
@@ -9,16 +9,11 @@ const WEB = { name: 'frontend', port: 4200, url: 'http://localhost:4200' };
 const READY_TIMEOUT_MS = 10 * 60 * 1000;
 const POLL_MS = 1000;
 
-export const USAGE = `Usage: node scripts/dev.mjs [command] [options]
+export const USAGE = `Usage, from the repository root:
 
-Commands:
-  start   Start the database, the API and the frontend (default). Ctrl+C stops them.
-  test    Run the frontend, backend and script checks
-  help    Show this message
-
-Options:
-  --docker   start only: use the PostgreSQL from Docker Compose (needs .env)
-             instead of the embedded one`;
+  npm start              Start the database, the API and the frontend. Ctrl+C stops them.
+  npm run start:docker   The same with the PostgreSQL from Docker Compose (needs .env)
+  npm test               Run the frontend, backend and script checks`;
 
 export function parseArgs(argv) {
   const options = argv.filter((arg) => arg.startsWith('-'));

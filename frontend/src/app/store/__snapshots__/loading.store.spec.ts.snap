@@ -4,8 +4,6 @@ exports[`LoadingStore > loads every image of a logged in user before opening the
 [
   "1.png",
   "2.png",
-  "other/official-artwork/25.png",
-  "other/official-artwork/143.png",
   "other/official-artwork/1.png",
   "other/official-artwork/2.png",
 ]
@@ -15,7 +13,5 @@ exports[`LoadingStore > loads the list and the images a guest can see before ope
 [
   "1.png",
   "2.png",
-  "other/official-artwork/25.png",
-  "other/official-artwork/143.png",
 ]
 `;

@@ -109,7 +109,14 @@
         <h2 id="news-title" class="font-bold text-dex-ink">
           {{ 'minigames.newsTitle' | translate }}
         </h2>
-        <p class="text-sm text-gray-700">{{ 'minigames.news' | translate }}</p>
+        <ul class="mt-1 flex flex-col gap-1 text-sm text-gray-700">
+          @for (item of news; track item.id) {
+            <li>
+              <strong>{{ item.nameKey | translate }}:</strong>
+              {{ item.descriptionKey | translate }}
+            </li>
+          }
+        </ul>
       </aside>
     </div>
   </div>

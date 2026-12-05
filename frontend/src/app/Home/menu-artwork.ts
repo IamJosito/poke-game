@@ -1,3 +1,3 @@
-/** Pokémon drawn on the cards of the main menu */
-export const MENU_POKEDEX_ID = 25;
-export const MENU_MINIGAMES_ID = 143;
+/** Drawings on the cards of the main menu */
+export const MENU_POKEDEX_IMAGE = 'assets/menu/pokedex.svg';
+export const MENU_STORY_IMAGE = 'assets/menu/story.svg';

@@ -4,8 +4,8 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { AuthStore } from '../store/auth.store';
-import { artworkUrl } from '../transformer/pokemon.transformer';
-import { MENU_MINIGAMES_ID, MENU_POKEDEX_ID } from './menu-artwork';
+import { APP_VERSION } from '../version';
+import { MENU_POKEDEX_IMAGE, MENU_STORY_IMAGE } from './menu-artwork';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 type Section = {
@@ -23,18 +23,19 @@ type Section = {
 })
 export class HomeComponent {
   protected readonly authStore = inject(AuthStore);
+  protected readonly version = APP_VERSION;
   protected readonly sections: Section[] = [
     {
       link: '/pokedex',
       titleKey: 'common.pokedex',
       descriptionKey: 'home.pokedexDescription',
-      imageUrl: artworkUrl(MENU_POKEDEX_ID),
+      imageUrl: MENU_POKEDEX_IMAGE,
     },
     {
       link: '/minigames',
-      titleKey: 'home.minigamesTitle',
-      descriptionKey: 'home.minigamesDescription',
-      imageUrl: artworkUrl(MENU_MINIGAMES_ID),
+      titleKey: 'home.storyTitle',
+      descriptionKey: 'home.storyDescription',
+      imageUrl: MENU_STORY_IMAGE,
     },
   ];
   /**

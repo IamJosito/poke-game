@@ -44,3 +44,22 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: sh ./gradlew check
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t pokegame-api backend
+      - name: Smoke test the image
+        run: |
+          docker network create smoke
+          docker run -d --name db --network smoke -e POSTGRES_PASSWORD=smoke postgres:18
+          timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1; do sleep 1; done'
+          docker run -d --name api --network smoke -p 8080:8080 \
+            -e DATABASE_URL=postgresql://postgres:smoke@db:5432/postgres \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke pokegame-api
+          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health
+      - name: API logs
+        if: failure()
+        run: docker logs api

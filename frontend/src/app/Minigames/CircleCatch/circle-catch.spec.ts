@@ -6,7 +6,15 @@ import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service'
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
-import { flushPokemonDetail } from '../../testing/pokemon-detail';
+import {
+  ABILITY_URLS,
+  apiAbilities,
+  apiEvolutionChain,
+  apiPokemon,
+  apiSpecies,
+  CHAIN_URL,
+  flushPokemonDetail,
+} from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { CaptureAnimator } from './capture-animator';
@@ -148,6 +156,24 @@ describe('CircleCatchComponent', () => {
     expect(find('[data-ring]')).toBeNull();
     expect(find('[data-change-ball]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('shows the landscape where the wild pokemon lives', async () => {
+    const { fixture, http, find, button } = await setup();
+    const zone = () => find('[data-habitat]')!;
+    expect(zone().dataset['habitat']).toBe('meadow');
+
+    button('Search the tall grass')!.click();
+    TestBed.tick();
+    const fire = { ...apiPokemon(), types: [{ slot: 1, type: { name: 'fire', url: '' } }] };
+    http.expectOne(`${POKEMON_URL}/1`).flush(fire);
+    http.expectOne(`${SPECIES_URL}/1`).flush(apiSpecies());
+    http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
+    apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
+    await fixture.whenStable();
+
+    expect(zone().dataset['habitat']).toBe('volcano');
+    expect(zone().style.backgroundImage).toContain('assets/backgrounds/volcano.svg');
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {

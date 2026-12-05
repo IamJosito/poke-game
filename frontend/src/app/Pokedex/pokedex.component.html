@@ -1,5 +1,5 @@
 <app-screen [heading]="'pokedex.heading' | translate" backLink="/">
-  <div screenStatus class="flex gap-3 font-bold text-white">
+  <div screenStatus class="flex gap-2 font-bold text-white sm:gap-3">
     <p class="flex items-center gap-3 rounded-full bg-dex-ink py-1 pl-2 pr-5">
       <app-poke-ball class="h-6 w-6" />
       <span class="sr-only">{{ 'pokedex.caughtCount' | translate }}</span>
@@ -12,7 +12,7 @@
     </p>
   </div>
 
-  <div class="mx-auto flex h-full max-w-6xl flex-col gap-3 p-3">
+  <div class="mx-auto flex h-full max-w-6xl flex-col gap-2 p-2 sm:gap-3 sm:p-3">
     @if (captureStore.loadError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
         <p class="text-red-600" role="alert">{{ error | translate }}</p>
@@ -42,17 +42,21 @@
     } @else if (selected(); as pokemon) {
       @let discovered = captureStore.capturedIds().has(pokemon.id);
       <div
-        class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
+        class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-2 md:gap-4 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
       >
         <section
           [attr.aria-label]="'pokedex.selected' | translate"
-          class="flex w-full max-w-xs flex-col gap-4 self-center justify-self-center rounded-3xl border-8 border-dex-frame bg-dex-stripes px-6 py-6 shadow-lg md:gap-6 md:px-8 md:py-8"
+          class="flex w-full items-center gap-2 self-center justify-self-center rounded-2xl border-4 border-dex-frame bg-dex-stripes p-2 shadow-lg md:max-w-xs md:flex-col md:gap-6 md:rounded-3xl md:border-8 md:px-8 md:py-8"
         >
-          <app-pokemon-artwork class="h-28 md:h-48" [pokemon]="pokemon" [discovered]="discovered" />
+          <app-pokemon-artwork
+            class="h-24 w-24 shrink-0 md:h-48 md:w-full"
+            [pokemon]="pokemon"
+            [discovered]="discovered"
+          />
           <div
-            class="game-panel flex w-full max-w-sm flex-col items-center gap-1 self-center rounded-2xl p-2 text-center"
+            class="game-panel flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl p-2 text-center md:w-full md:flex-none"
           >
-            <h2 class="text-xl font-bold text-dex-ink md:text-2xl">
+            <h2 class="text-base font-bold text-dex-ink md:text-2xl">
               <span class="mr-2 tabular-nums"
                 >{{ 'pokedex.number' | translate }} {{ pokemon.id | number: '3.0-0' }}</span
               >
@@ -60,18 +64,26 @@
             </h2>
             @if (discovered) {
               @let releasing = captureStore.releasingIds().includes(pokemon.id);
-              <p class="font-bold text-green-700">{{ 'pokedex.caught' | translate }}</p>
-              <button type="button" class="screen-action" (click)="openDetail(pokemon)">
-                {{ 'pokedex.viewDetails' | translate }}
-              </button>
-              <button
-                type="button"
-                class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white disabled:cursor-wait disabled:opacity-60"
-                [disabled]="releasing"
-                (click)="askToRelease(pokemon)"
-              >
-                {{ (releasing ? 'pokedex.releasing' : 'pokedex.release') | translate }}
-              </button>
+              <p class="text-sm font-bold text-green-700 md:text-base">
+                {{ 'pokedex.caught' | translate }}
+              </p>
+              <div class="flex flex-wrap justify-center gap-1 md:flex-col md:items-center">
+                <button
+                  type="button"
+                  class="screen-action text-sm md:text-base"
+                  (click)="openDetail(pokemon)"
+                >
+                  {{ 'pokedex.viewDetails' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white disabled:cursor-wait disabled:opacity-60"
+                  [disabled]="releasing"
+                  (click)="askToRelease(pokemon)"
+                >
+                  {{ (releasing ? 'pokedex.releasing' : 'pokedex.release') | translate }}
+                </button>
+              </div>
             } @else {
               <a routerLink="/minigames" class="font-bold text-dex-red underline">
                 {{ 'pokedex.catchIt' | translate }}

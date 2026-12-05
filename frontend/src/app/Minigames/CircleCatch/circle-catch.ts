@@ -35,6 +35,7 @@ import {
   ThrowQuality,
   throwQuality,
 } from './capture-rules';
+import { habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
   clampDrag,
@@ -74,7 +75,7 @@ const RING_COLORS: Record<Difficulty, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, Button, PokemonArtworkComponent, BallDialogComponent],
   host: {
-    class: 'block min-w-0',
+    class: 'flex min-w-0 flex-col',
     '(document:keydown.enter)': 'throwByKey($event)',
     '(document:keydown.space)': 'throwByKey($event)',
   },
@@ -87,6 +88,8 @@ export class CircleCatchComponent {
   private readonly animator = inject(CaptureAnimator);
   protected readonly inventory = inject(BallInventoryService);
 
+  /** The whole card, with the landscape behind it */
+  private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
   private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
   private readonly ballElement = viewChild<ElementRef<HTMLElement>>('ballElement');
   private readonly ballButton = viewChild<ElementRef<HTMLButtonElement>>('ballButton');
@@ -120,6 +123,10 @@ export class CircleCatchComponent {
   protected readonly wildDetail = computed(() =>
     this.detail.hasValue() ? this.detail.value() : null,
   );
+
+  /** Where the wild Pokémon is found, which sets the landscape */
+  protected readonly habitat = computed(() => habitatOf(this.wildDetail()?.types ?? []));
+  protected readonly background = computed(() => habitatImage(this.habitat()));
 
   /** The next throw, as the balls see it */
   protected readonly context = computed(() => {
@@ -376,7 +383,7 @@ export class CircleCatchComponent {
   }
 
   private stage(): Stage | null {
-    const scene = this.scene()?.nativeElement;
+    const scene = this.zone()?.nativeElement;
     const ball = this.ballElement()?.nativeElement;
     const mover = this.mover()?.nativeElement;
     const target = this.target()?.nativeElement;

@@ -1,5 +1,5 @@
 <div
-  class="flex items-center rounded-l-full border-4 py-1 pr-1"
+  class="flex items-center rounded-l-full border-2 py-0.5 pr-1 sm:border-4 sm:py-1"
   [class]="selected() ? 'border-dex-red bg-dex-red' : 'border-transparent'"
 >
   <span class="w-4 text-center sm:w-6 text-white" aria-hidden="true">{{
@@ -11,14 +11,14 @@
       selected() ? 'bg-dex-orange text-white ring-2 ring-white' : 'bg-dex-cream text-gray-700'
     "
   >
-    <app-poke-ball class="h-7 w-7" [filled]="discovered()" />
+    <app-poke-ball class="h-6 w-6 sm:h-7 sm:w-7" [filled]="discovered()" />
     <img
       [ngSrc]="pokemon().spriteUrl"
       alt=""
       loading="eager"
       [class.brightness-0]="!discovered()"
       [class.opacity-60]="!discovered()"
-      class="[image-rendering:pixelated]"
+      class="h-11 w-11 [image-rendering:pixelated] sm:h-14 sm:w-14"
       width="56"
       height="56"
     />

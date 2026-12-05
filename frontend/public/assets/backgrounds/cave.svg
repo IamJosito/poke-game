@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+<defs>
+<linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3047"/><stop offset="1" stop-color="#6a5560"/></linearGradient><linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a705f"/><stop offset="1" stop-color="#473736"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#b9a0c8" stop-opacity="0.75"/><stop offset="1" stop-color="#b9a0c8" stop-opacity="0"/></radialGradient>
+</defs>
+<rect y="0" width="400" height="600" fill="url(#rock)"/>
+<ellipse cx="200" cy="170" rx="190" ry="150" fill="url(#glow)"/>
+<path d="M0 0H400V60L370 140L345 55L300 40L275 115L250 35L190 30L170 85L150 28L105 45L80 150L52 60L25 100L0 70Z" fill="#2b2233"/>
+<path d="M0 150Q40 190 30 290L0 330ZM400 140Q350 200 372 290L400 340Z" fill="#2b2233"/>
+<path d="M0 285Q100 235 200 262Q300 232 400 280V600H0Z" fill="url(#floor)"/>
+<ellipse cx="200" cy="275" rx="130" ry="28" fill="#5e4a41"/><ellipse cx="200" cy="270" rx="122" ry="23" fill="#a58a72"/>
+<path d="M18 330L42 235L68 330ZM338 345L360 270L388 345Z" fill="#4a3a45"/>
+<ellipse cx="40" cy="400" rx="26" ry="12" fill="#4a3a3c"/><ellipse cx="36" cy="396" rx="18.2" ry="7.199999999999999" fill="#7d655a"/>
+<ellipse cx="350" cy="430" rx="34" ry="15" fill="#4a3a3c"/><ellipse cx="346" cy="426" rx="23.799999999999997" ry="9" fill="#7d655a"/>
+<ellipse cx="90" cy="540" rx="46" ry="20" fill="#4a3a3c"/><ellipse cx="86" cy="536" rx="32.199999999999996" ry="12" fill="#7d655a"/>
+<ellipse cx="310" cy="560" rx="30" ry="13" fill="#4a3a3c"/><ellipse cx="306" cy="556" rx="21" ry="7.8" fill="#7d655a"/>
+<ellipse cx="205" cy="470" rx="12" ry="6" fill="#4a3a3c"/><ellipse cx="201" cy="466" rx="8.399999999999999" ry="3.5999999999999996" fill="#7d655a"/>
+<path d="M52 179l9 17l-9 20l-9 -20zM65 197l7 10l-7 13l-7 -13z" fill="#7de3ff" opacity="0.85"/>
+<path d="M362 209l9 17l-9 20l-9 -20zM375 227l7 10l-7 13l-7 -13z" fill="#c79bff" opacity="0.85"/>
+<path d="M375 479l9 17l-9 20l-9 -20zM388 497l7 10l-7 13l-7 -13z" fill="#7de3ff" opacity="0.85"/>
+</svg>

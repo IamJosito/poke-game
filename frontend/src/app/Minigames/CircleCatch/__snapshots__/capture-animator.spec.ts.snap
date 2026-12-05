@@ -147,3 +147,12 @@ exports[`CaptureAnimator > draws every burst 1`] = `
   ],
 }
 `;
+
+exports[`CaptureAnimator > draws the waves of an impact around the ball, never moving the overlay 1`] = `
+{
+  "darkness": "radial-gradient(circle at 25% 25%, rgb(232, 64, 58) 0 24px, rgb(5, 1, 15) 260px)",
+  "implosion": "radial-gradient(circle at 25% 25%, transparent 0px, rgb(232, 64, 58) 0px, transparent 30px)",
+  "ripple": "repeating-radial-gradient(circle at 25% 25%, transparent 78px 96px, rgb(232, 64, 58) 100px, transparent 104px)",
+  "shockwave": "radial-gradient(circle at 25% 25%, transparent 216px, rgb(232, 64, 58) 360px, transparent 503.99999999999994px)",
+}
+`;

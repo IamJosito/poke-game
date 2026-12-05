@@ -81,38 +81,77 @@ const IMPACTS: Record<ImpactStyle, Impact> = {
       .to(overlay, { opacity: 0.9, duration: 0.08 })
       .to(overlay, { opacity: 0, duration: 0.25 });
   },
-  shockwave: (timeline, { overlay }, color) => {
-    const background = `radial-gradient(circle, transparent 25%, ${color} 40%, transparent 55%)`;
-    timeline
-      .set(overlay, { background })
-      .fromTo(overlay, { scale: 0.2, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.45 });
+  shockwave: (timeline, stage, color) => {
+    const at = hitPoint(stage);
+    const wave = (radius: number) =>
+      `radial-gradient(circle at ${at}, transparent ${radius * 0.6}px, ${color} ${radius}px, transparent ${radius * 1.4}px)`;
+    timeline.set(stage.overlay, { opacity: 1 });
+    spread(timeline, stage.overlay, wave, [20, reach(stage)], 0.45);
+    timeline.to(stage.overlay, { opacity: 0, duration: 0.25 }, '-=0.25');
   },
   quake: (timeline, { scene }) => {
     timeline.to(scene, { x: 10, duration: 0.05, repeat: 7, yoyo: true }).set(scene, { x: 0 });
   },
-  darkness: (timeline, { overlay }, color) => {
-    const background = `radial-gradient(circle, ${color} 0 8%, #05010f 65%)`;
+  darkness: (timeline, stage, color) => {
+    const { overlay } = stage;
+    const background = `radial-gradient(circle at ${hitPoint(stage)}, ${color} 0 24px, #05010f 260px)`;
     timeline
       .set(overlay, { background })
       .to(overlay, { opacity: 0.85, duration: 0.3 })
       .to(overlay, { opacity: 0, duration: 0.4 });
   },
-  ripple: (timeline, { overlay }, color) => {
-    const background = `repeating-radial-gradient(circle, transparent 0 16px, ${color} 16px 20px)`;
-    timeline
-      .set(overlay, { background })
-      .fromTo(overlay, { scale: 0.4, opacity: 0.7 }, { scale: 1.4, opacity: 0, duration: 0.7 });
+  ripple: (timeline, stage, color) => {
+    const at = hitPoint(stage);
+    const rings = (shift: number) =>
+      `repeating-radial-gradient(circle at ${at}, transparent ${shift}px ${shift + 18}px, ${color} ${shift + 22}px, transparent ${shift + 26}px)`;
+    timeline.set(stage.overlay, { opacity: 0.7 });
+    spread(timeline, stage.overlay, rings, [0, 78], 0.7);
+    timeline.to(stage.overlay, { opacity: 0, duration: 0.35 }, '-=0.35');
   },
-  implosion: (timeline, { scene, overlay }, color) => {
-    const background = `radial-gradient(circle, transparent 15%, ${color} 70%)`;
+  implosion: (timeline, stage, color) => {
+    const { scene, overlay } = stage;
+    const at = hitPoint(stage);
+    // A soft ring of energy that closes on the ball
+    const vortex = (radius: number) =>
+      `radial-gradient(circle at ${at}, transparent ${radius * 0.35}px, ${color} ${radius}px, transparent ${radius * 1.8 + 30}px)`;
+    timeline.set(overlay, { opacity: 0 }).to(overlay, { opacity: 0.85, duration: 0.2 });
+    spread(timeline, overlay, vortex, [reach(stage), 0], 0.5, '<');
     timeline
-      .set(overlay, { background })
-      .fromTo(overlay, { scale: 2, opacity: 0 }, { scale: 0.6, opacity: 1, duration: 0.45 })
       .to(overlay, { opacity: 0, duration: 0.2 })
       .to(scene, { x: 6, duration: 0.05, repeat: 5, yoyo: true })
       .set(scene, { x: 0 });
   },
 };
+
+/** Where the ball hit, as a position of the gradients drawn on the overlay */
+function hitPoint({ ball, overlay }: Stage): string {
+  const { x, y } = particleOrigin(ball, overlay);
+  return `${x * 100}% ${y * 100}%`;
+}
+
+/** Radius that takes a wave out of sight */
+function reach({ scene }: Stage): number {
+  return scene.clientWidth || 360;
+}
+
+/**
+ * Grows or shrinks a circle drawn on the overlay. The overlay itself stays still: scaling it
+ * would show its corners as a coloured box moving over the scene.
+ */
+function spread(
+  timeline: gsap.core.Timeline,
+  overlay: HTMLElement,
+  background: (radius: number) => string,
+  [from, to]: [number, number],
+  duration: number,
+  position?: gsap.Position,
+): void {
+  const state = { radius: from };
+  const draw = () => gsap.set(overlay, { background: background(state.radius) });
+  timeline
+    .call(draw)
+    .to(state, { radius: to, duration, ease: 'power1.in', onUpdate: draw }, position);
+}
 
 /** Particle bursts around the ball; `origin` is in screen fractions, as confetti wants it */
 export const BURSTS: Record<BurstStyle, (origin: Point) => Options[]> = {

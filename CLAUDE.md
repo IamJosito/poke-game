@@ -6,7 +6,12 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 
 - Responde en español. Código, commits y PRs en inglés.
 - Antes de proponer una solución, mira cómo está hecho en el repo.
-- No hagas commit, push ni añadas dependencias sin que lo pida.
+- Cada tarea pedida en un chat nuevo que cambie archivos termina en una PR, sin que lo pida:
+  1. Antes de editar, crea la rama `Task-N` (el siguiente número libre) desde `origin/dev`. Si la carpeta tiene cambios sin commit de otra tarea, trabaja en un worktree aparte.
+  2. Al terminar, ejecuta las comprobaciones. Si fallan, no subas nada y avísame.
+  3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla. Si `gh` no está disponible, ábrela desde el navegador.
+  4. Los cambios posteriores del mismo chat van a la misma rama y PR. Nunca hagas el merge.
+- Fuera de ese flujo, no hagas commit ni push sin que lo pida. No añadas dependencias sin que lo pida.
 - A la hora de crear los tests tener en cuenta que se deben de crear con una snapshot y tener mas de un 80% de coverage en caso de ser mucho lio.
 
 ## Comandos

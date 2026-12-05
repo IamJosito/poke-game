@@ -1,61 +1,87 @@
 @let colors = cardStyle().colors;
-<article
-  class="trainer-card relative overflow-hidden rounded-3xl border-8 border-black p-4 shadow-2xl sm:p-6"
-  [style.--card-background]="colors.background"
-  [style.--card-accent]="colors.accent"
-  [style.--card-row]="colors.row"
-  [style.--card-ink]="colors.ink"
-  [attr.data-style]="cardStyle().id"
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  aria-labelledby="trainer-card-title"
+  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 text-base backdrop:bg-black/60"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
 >
-  <app-poke-ball class="pointer-events-none absolute -left-10 -top-16 h-80 w-80 opacity-10" />
+  <article
+    class="trainer-card relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-8 border-black shadow-2xl"
+    [style.--card-background]="colors.background"
+    [style.--card-accent]="colors.accent"
+    [style.--card-row]="colors.row"
+    [style.--card-ink]="colors.ink"
+    [attr.data-style]="cardStyle().id"
+  >
+    <app-poke-ball class="pointer-events-none absolute -left-10 -top-16 h-80 w-80 opacity-10" />
 
-  <header class="relative mb-4 flex flex-wrap items-center justify-between gap-2">
-    <h2
-      class="flex items-center gap-3 text-2xl font-bold uppercase text-[var(--card-accent)] sm:text-3xl"
-    >
-      <app-poke-ball class="h-8 w-8" />
-      {{ 'trainer.cardTitle' | translate }}
-      <app-poke-ball class="h-8 w-8" />
-    </h2>
-    <p
-      class="flex gap-1 text-3xl leading-none text-yellow-300"
-      role="img"
-      [attr.aria-label]="'trainer.stars' | translate: { earned: 0, total: stars.length }"
-    >
-      @for (star of stars; track $index) {
-        <span aria-hidden="true">☆</span>
+    <header class="relative flex items-center gap-3 px-4 py-3 sm:px-6">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2
+          id="trainer-card-title"
+          class="flex items-center gap-3 text-xl font-bold uppercase text-[var(--card-accent)] sm:text-3xl"
+        >
+          <app-poke-ball class="h-7 w-7" />
+          {{ 'trainer.cardTitle' | translate }}
+          <app-poke-ball class="hidden h-7 w-7 sm:block" />
+        </h2>
+        <p
+          class="flex gap-1 text-2xl leading-none text-yellow-300 sm:text-3xl"
+          role="img"
+          [attr.aria-label]="'trainer.stars' | translate: { earned: 0, total: stars.length }"
+        >
+          @for (star of stars; track $index) {
+            <span aria-hidden="true">☆</span>
+          }
+        </p>
+      </div>
+      <button
+        type="button"
+        class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+        data-testid="close-card"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="relative flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
+      @if (trainerStore.saveError(); as error) {
+        <p class="game-panel rounded-xl p-2 text-center text-red-600" role="alert">
+          {{ error | translate }}
+        </p>
       }
-    </p>
-  </header>
 
-  @switch (face()) {
-    @case ('front') {
-      <div class="relative grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <dl class="flex flex-col gap-2">
+      <div class="grid shrink-0 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <dl class="flex flex-col justify-between gap-2">
           <div class="card-row">
             <dt>{{ 'trainer.idNumber' | translate }}</dt>
             <dd>{{ trainerId() }}</dd>
           </div>
           <div class="card-row">
             <dt>{{ 'trainer.name' | translate }}</dt>
-            <dd class="truncate">{{ user().username }}</dd>
+            <dd class="truncate">{{ user()?.username }}</dd>
           </div>
-          <div class="card-row mt-3">
+          <div class="card-row">
             <dt>{{ 'trainer.money' | translate }}</dt>
             <dd>₽{{ money | number }}</dd>
           </div>
-          <div class="card-row mt-3">
+          <div class="card-row">
             <dt>{{ 'common.pokedex' | translate }}</dt>
             <dd>{{ caught().length }} Pokémon</dd>
           </div>
-          <div class="card-row mt-6">
+          <div class="card-row">
             <dt>{{ 'trainer.playTime' | translate }}</dt>
             <dd>—</dd>
           </div>
           <div class="card-row">
             <dt>{{ 'trainer.adventureStarted' | translate }}</dt>
             <dd>
-              @if (user().createdAt; as createdAt) {
+              @if (user()?.createdAt; as createdAt) {
                 {{ createdAt | date: dateFormat() }}
               } @else {
                 —
@@ -68,46 +94,61 @@
           </div>
         </dl>
 
-        <figure class="flex flex-col items-center justify-end rounded-2xl bg-white/10 p-3">
-          <img
-            [ngSrc]="spriteUrl()"
-            [alt]="spriteName()"
-            width="80"
-            height="80"
-            priority
-            class="h-60 w-60 object-contain [image-rendering:pixelated]"
-          />
-          <figcaption class="text-center text-xs text-white">
-            @if (sprite().artist; as artist) {
+        <figure class="flex flex-col items-center gap-1">
+          <button
+            #characterButton
+            type="button"
+            class="group flex w-full flex-1 flex-col items-center justify-end gap-2 rounded-2xl border-4 border-transparent bg-white/10 p-3 hover:border-[var(--card-accent)] hover:bg-white/20 focus-visible:border-[var(--card-accent)]"
+            data-testid="change-character"
+            aria-haspopup="dialog"
+            (click)="openPicker()"
+          >
+            <img
+              [ngSrc]="spriteUrl()"
+              [alt]="spriteName()"
+              width="80"
+              height="80"
+              priority
+              class="h-44 w-44 object-contain transition-transform [image-rendering:pixelated] group-hover:scale-105"
+            />
+            <span class="rounded-full bg-white px-3 text-sm font-bold text-dex-ink">
+              ✎ {{ 'trainer.changeCharacter' | translate }}
+            </span>
+          </button>
+          @if (sprite().artist; as artist) {
+            <figcaption class="text-center text-xs text-white">
               {{ 'credits.spriteBy' | translate: { artist } }}
-            } @else {
-              {{ 'credits.uncredited' | translate }}
-            }
-          </figcaption>
+            </figcaption>
+          }
         </figure>
       </div>
-    }
-    @case ('medals') {
-      <section class="relative flex flex-col items-center gap-4 py-6">
-        <h3 class="text-xl font-bold text-white">{{ 'trainer.medals' | translate }}</h3>
-        <ul class="grid grid-cols-4 gap-4">
+
+      <section class="shrink-0">
+        <h3 class="card-heading">{{ 'trainer.medals' | translate }}</h3>
+        <ul class="grid grid-cols-4 justify-items-center gap-2 sm:grid-cols-8">
           @for (slot of medals; track slot) {
             <li
-              class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-dashed border-white/40 text-xl font-bold text-white/60"
+              class="flex h-12 w-12 items-center justify-center rounded-full border-4 border-dashed border-white/40 font-bold text-white/60"
               [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"
             >
               ?
             </li>
           }
         </ul>
-        <p class="text-center text-white">{{ 'trainer.medalsSoon' | translate }}</p>
+        <p class="mt-1 text-center text-sm text-white">{{ 'trainer.medalsSoon' | translate }}</p>
       </section>
-    }
-    @case ('pokemon') {
-      <section class="relative">
-        <h3 class="mb-2 text-xl font-bold text-white">{{ 'trainer.caughtPokemon' | translate }}</h3>
+
+      <section class="shrink-0">
+        <h3 class="card-heading">{{ 'trainer.caughtPokemon' | translate }}</h3>
         @if (caught().length) {
-          <ul class="grid max-h-96 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-6">
+          <!-- Room on the right so the scrollbar never covers the last column. Focusable,
+               so the list can be scrolled with the keyboard -->
+          <ul
+            class="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-4 [scrollbar-gutter:stable] sm:grid-cols-6"
+            data-testid="caught"
+            tabindex="0"
+            [attr.aria-label]="'trainer.caughtPokemon' | translate"
+          >
             @for (pokemon of caught(); track pokemon.id) {
               <li class="flex flex-col items-center rounded-xl bg-[var(--card-row)] p-1">
                 <img
@@ -125,14 +166,48 @@
             }
           </ul>
         } @else {
-          <p class="py-8 text-center text-white">
+          <p class="py-3 text-center text-white">
             {{ 'trainer.noPokemon' | translate }}
-            <a routerLink="/minigames" class="font-bold underline">
+            <a routerLink="/minigames" class="font-bold underline" (click)="close()">
               {{ 'pokedex.catchIt' | translate }}
             </a>
           </p>
         }
       </section>
-    }
-  }
-</article>
+
+      <section class="shrink-0">
+        <h3 class="card-heading">{{ 'trainer.cardStyle' | translate }}</h3>
+        <ul class="flex flex-wrap justify-center gap-3">
+          @for (style of cardStyles; track style.id) {
+            <li>
+              <button
+                type="button"
+                class="card-swatch"
+                [attr.data-card-style]="style.id"
+                [attr.aria-pressed]="cardStyle().id === style.id"
+                [disabled]="style.price > 0"
+                [attr.title]="style.price > 0 ? ('trainer.shopSoon' | translate) : null"
+                (click)="trainerStore.change({ cardStyle: style.id })"
+              >
+                <span
+                  class="h-8 w-14 rounded-lg border-4"
+                  aria-hidden="true"
+                  [style.background-color]="style.colors.background"
+                  [style.border-color]="style.colors.accent"
+                ></span>
+                <span class="font-bold">{{ style.name[language()] }}</span>
+                @if (style.price > 0) {
+                  <span class="text-xs">🔒 ₽{{ style.price | number }}</span>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </article>
+</dialog>
+
+@if (pickingCharacter()) {
+  <app-character-picker (closed)="closePicker()" />
+}

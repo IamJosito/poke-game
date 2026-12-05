@@ -15,19 +15,24 @@ describe('TrainerMenuComponent', () => {
     vi.restoreAllMocks();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
+      imports: [TrainerMenuComponent],
       providers: [
         provideRouter([{ path: 'settings', children: [] }]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
     });
+    // The trainer card is a deferred block
+    await TestBed.compileComponents();
   });
 
   async function setup(trainerSprite: string | null = null) {
     storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, trainerSprite } });
     const fixture = TestBed.createComponent(TrainerMenuComponent);
+    // Focus only moves to elements of the document
+    document.body.appendChild(fixture.nativeElement);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const toggle = () => element.querySelector<HTMLButtonElement>(':scope > button')!;
@@ -43,14 +48,15 @@ describe('TrainerMenuComponent', () => {
     const { element, toggle, menu, press } = await setup('lyra');
 
     expect(menu()).toBeNull();
-    expect(element.querySelector('img')?.getAttribute('src')).toContain('/trainers/lyra.png');
+    expect(element.querySelector('img')?.getAttribute('src')).toBe('/assets/trainers/lyra.png');
 
     await press(toggle());
 
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
-    expect([...menu()!.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
-      '/trainer',
-      '/settings',
+    expect([...menu()!.querySelectorAll('a, button')].map((o) => o.textContent!.trim())).toEqual([
+      'Trainer card',
+      'Settings',
+      'Log out',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
@@ -81,6 +87,22 @@ describe('TrainerMenuComponent', () => {
     await press(toggle());
     await press(menu()!.querySelector<HTMLAnchorElement>('a[href="/settings"]')!);
     expect(menu()).toBeNull();
+  });
+
+  it('opens the trainer card over the screen and closes it again', async () => {
+    const { element, toggle, menu, press } = await setup();
+    const dialog = () => element.querySelector('app-trainer-card dialog');
+
+    await press(toggle());
+    // The card keeps requesting its data, so the app is not stable while it is open
+    menu()!.querySelector<HTMLButtonElement>('[data-testid="open-card"]')!.click();
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    expect(menu()).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="close-card"]')!.click();
+    TestBed.tick();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(toggle());
   });
 
   it('logs the trainer out', async () => {

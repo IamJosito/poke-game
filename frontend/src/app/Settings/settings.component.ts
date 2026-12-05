@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { LanguageSelectorComponent } from '../shared/LanguageSelector/language-selector';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { artistCredits, SPRITES_SOURCE } from '../Trainer/catalog/catalog';
@@ -10,7 +9,7 @@ import { trainerSpriteName } from '../transformer/trainer.transformer';
   selector: 'app-settings',
   templateUrl: './settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ScreenComponent, LanguageSelectorComponent],
+  imports: [TranslatePipe, ScreenComponent],
 })
 export class SettingsComponent {
   protected readonly source = SPRITES_SOURCE;

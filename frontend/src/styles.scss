@@ -39,6 +39,8 @@
     .trainer-card {
       background: repeating-linear-gradient(transparent 0 3px, rgb(255 255 255 / 6%) 3px 5px)
         var(--card-background);
+      /* Inherited by the lists that scroll inside the card */
+      scrollbar-color: var(--card-accent) transparent;
     }
 
     /* Line of the trainer card: a label and its value */
@@ -55,9 +57,19 @@
       @apply rounded-xl px-3 py-1 text-left font-bold hover:bg-dex-cream;
     }
 
+    /* Title of a part of the trainer card */
+    .card-heading {
+      @apply mb-2 text-lg font-bold text-[var(--card-accent)];
+    }
+
+    /* Colours a trainer card can take */
+    .card-swatch {
+      @apply flex h-full flex-col items-center gap-1 rounded-xl border-4 border-transparent px-3 py-1 text-sm text-white enabled:hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-white aria-pressed:bg-white/20 aria-pressed:enabled:hover:border-white;
+    }
+
     /* Something a trainer can wear */
     .picker-option {
-      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 p-2 text-sm enabled:hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100;
+      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-sm enabled:hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100;
     }
 
     .detail-heading {

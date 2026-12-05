@@ -1,4 +1,5 @@
-export const TRAINER_SPRITES_URL = 'https://play.pokemonshowdown.com/sprites/trainers';
+/** Sprites bundled with the app in `public/assets/trainers` (not hotlinked) */
+export const TRAINER_SPRITES_URL = '/assets/trainers';
 
 /** Sprite of the trainers who never chose one */
 export const DEFAULT_SPRITE_ID = 'red';

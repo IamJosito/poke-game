@@ -10,8 +10,6 @@ export const TRAINER_SPRITES: readonly TrainerSprite[] = trainerSprites.sprites;
 export const CARD_STYLES: readonly CardStyle[] = cardStyles.styles;
 export const SPRITES_SOURCE = { url: trainerSprites.source, notice: trainerSprites.notice };
 
-export const FREE_SPRITES = TRAINER_SPRITES.filter((sprite) => sprite.price === 0);
-
 const spritesById = new Map(TRAINER_SPRITES.map((sprite) => [sprite.id, sprite]));
 
 export function findSprite(id: string): TrainerSprite {

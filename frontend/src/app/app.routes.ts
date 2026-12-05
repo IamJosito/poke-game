@@ -34,12 +34,6 @@ export const routes: Routes = [
       import('./Minigames/minigames.component').then((m) => m.MinigamesComponent),
   },
   {
-    path: 'trainer',
-    title: 'titles.trainer',
-    canActivate: [authGuard],
-    loadComponent: () => import('./Trainer/trainer.component').then((m) => m.TrainerComponent),
-  },
-  {
     path: 'settings',
     title: 'titles.settings',
     canActivate: [authGuard],

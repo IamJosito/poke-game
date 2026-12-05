@@ -8,7 +8,6 @@
     "register": "Sign up | PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Minigames | PokeGame",
-    "trainer": "Trainer card | PokeGame",
     "settings": "Settings | PokeGame"
   },
   "common": {
@@ -217,7 +216,6 @@
     "settings": "Settings"
   },
   "trainer": {
-    "heading": "Trainer card",
     "cardTitle": "Trainer card",
     "stars": "{earned} of {total} stars",
     "idNumber": "ID No.",
@@ -226,15 +224,14 @@
     "playTime": "Play time",
     "adventureStarted": "Adventure started",
     "hallOfFame": "Hall of Fame debut",
-    "faces": "Sides of the card",
-    "front": "Card",
     "medals": "Medals",
-    "pokemon": "Pokémon",
     "lockedMedal": "Medal {number}, not earned yet",
     "medalsSoon": "You will earn medals by completing tasks. Coming soon.",
     "caughtPokemon": "Caught Pokémon",
     "noPokemon": "You have not caught any Pokémon yet.",
-    "character": "Your character",
+    "changeCharacter": "Change character",
+    "chooseCharacter": "Choose your character",
+    "backToCard": "Back to the card",
     "moreInShop": "More characters will be sold in the shop.",
     "cardStyle": "Card style",
     "shopSoon": "Shop coming soon"
@@ -247,7 +244,6 @@
     "heading": "Credits",
     "spriteBy": "Sprite by {artist}",
     "by": "by {artist}",
-    "uncredited": "Sprite from Pokémon Showdown, no artist listed",
     "trainerSprites": "Trainer sprites from",
     "pokemonImages": "Pokémon data and images from",
     "trademarks": "Pokémon and the material of its games belong to Nintendo, Game Freak and Creatures. This is a non-commercial fan project.",

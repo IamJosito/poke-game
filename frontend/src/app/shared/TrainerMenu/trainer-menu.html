@@ -7,9 +7,9 @@
     @if (authStore.user(); as user) {
       <p class="truncate px-3 py-1 font-bold text-dex-ink">{{ user.username }}</p>
     }
-    <a routerLink="/trainer" class="menu-option" (click)="open.set(false)">
+    <button type="button" class="menu-option" data-testid="open-card" (click)="openCard()">
       {{ 'menu.trainerCard' | translate }}
-    </a>
+    </button>
     <a routerLink="/settings" class="menu-option" (click)="open.set(false)">
       {{ 'menu.settings' | translate }}
     </a>
@@ -17,6 +17,13 @@
       {{ 'common.logOut' | translate }}
     </button>
   </nav>
+}
+
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
+@if (cardOpen()) {
+  @defer (on immediate) {
+    <app-trainer-card (closed)="closeCard()" />
+  }
 }
 
 <button

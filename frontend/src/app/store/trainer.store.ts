@@ -34,6 +34,9 @@ export const TrainerStore = signalStore(
     cardStyleId: computed(() => _session.user()?.cardStyle ?? null),
   })),
   withMethods((store) => ({
+    dismissError(): void {
+      patchState(store, { saveError: null });
+    },
     /** The new look only shows once the API has saved it */
     async change(changes: TrainerChanges): Promise<void> {
       const token = store._session.token();

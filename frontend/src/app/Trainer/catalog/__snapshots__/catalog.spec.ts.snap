@@ -2,19 +2,10 @@
 
 exports[`trainer catalogs > credit every artist with all their sprites 1`] = `
 [
-  "kyledove: 619",
-  "Brumirage: 75",
-  "Beliot419: 57",
-  "ZacWeavile: 47",
-  "Gnomowladny: 27",
-  "Horo: 9",
-  "Grapo: 7",
-  "hyo-oppa: 4",
-  "Fifty Shades of Rez: 1",
-  "Flamibane: 1",
-  "RADU: 1",
-  "Selena: 1",
-  "wisteriapurple: 1",
+  "Brumirage: 8",
+  "Beliot419: 7",
+  "kyledove: 7",
+  "hyo-oppa: 2",
 ]
 `;
 

@@ -7,7 +7,6 @@ exports[`TranslatedTitleStrategy > titles every page in the current language 1`]
   "Sign up | PokeGame / Registro | PokeGame",
   "Pokédex | PokeGame / Pokédex | PokeGame",
   "Minigames | PokeGame / Minijuegos | PokeGame",
-  "Trainer card | PokeGame / Tarjeta de entrenador | PokeGame",
   "Settings | PokeGame / Ajustes | PokeGame",
 ]
 `;

@@ -1,0 +1,11 @@
+ktor:
+  deployment:
+    port: "$PORT:8080"
+  application:
+    modules:
+      - dev.pokegame.ApplicationKt.module
+
+database:
+  url: "$DATABASE_URL:jdbc:postgresql://localhost:5432/pokegame"
+  user: "$POSTGRES_USER:pokegame"
+  password: "$POSTGRES_PASSWORD"

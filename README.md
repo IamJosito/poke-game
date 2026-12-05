@@ -37,3 +37,18 @@ Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `/revisar`.
+
+## Backend
+
+Kotlin and Ktor API in `backend/`, with a PostgreSQL schema for users, logins and captured Pokémon. Requires JDK 21 and Docker.
+
+```bash
+cp .env.example .env   # then set POSTGRES_PASSWORD
+docker compose up -d
+cd backend
+./gradlew run
+```
+
+Check it at http://localhost:8080/health. Database migrations run on startup.
+
+`./gradlew check` runs the tests and requires 80% coverage. Tests start their own temporary PostgreSQL, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.

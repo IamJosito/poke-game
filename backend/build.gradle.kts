@@ -1,0 +1,61 @@
+plugins {
+    application
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.kover)
+}
+
+kotlin {
+    jvmToolchain(21)
+}
+
+application {
+    mainClass = "io.ktor.server.netty.EngineMain"
+}
+
+dependencies {
+    implementation(libs.ktor.server.core)
+    implementation(libs.ktor.server.netty)
+    implementation(libs.ktor.server.config.yaml)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.json)
+    implementation(libs.exposed.core)
+    implementation(libs.exposed.jdbc)
+    implementation(libs.flyway.core)
+    implementation(libs.flyway.postgresql)
+    implementation(libs.hikari)
+    implementation(libs.postgresql)
+    implementation(libs.logback)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.ktor.server.test.host)
+    testImplementation(libs.embedded.postgres)
+    testImplementation(platform(libs.embedded.postgres.binaries))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // ./gradlew test -PupdateSnapshots rewrites the stored snapshots
+    systemProperty("updateSnapshots", providers.gradleProperty("updateSnapshots").isPresent)
+}
+
+// Gives `./gradlew run` the same variables Docker Compose reads from the root .env file
+tasks.named<JavaExec>("run") {
+    val envFile = rootDir.resolve("../.env")
+    if (envFile.exists()) {
+        envFile.readLines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") && "=" in it }
+            .forEach { environment(it.substringBefore("="), it.substringAfter("=")) }
+    }
+}
+
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(80)
+            }
+        }
+    }
+}

@@ -17,9 +17,18 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 - `npm run test:ci`: tests una vez
 - `npm run check`: formato, tests y build (lo mismo que CI)
 
+Backend:
+
+- `docker compose up -d` (en la raíz, requiere `.env`): Postgres local
+- En `backend/`, `./gradlew run`: API en http://localhost:8080
+- En `backend/`, `./gradlew check`: tests y cobertura mínima del 80% (no necesita Docker)
+- En `backend/`, `./gradlew test -PupdateSnapshots`: actualizar snapshots
+
 ## Stack
 
 Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21, Tailwind 3, Vitest.
+
+Backend en `backend/`: Kotlin, Ktor, Exposed, Flyway y PostgreSQL. Cada cambio de esquema va en una migración nueva en `backend/src/main/resources/db/migration`.
 
 ## Convenciones
 

@@ -48,3 +48,9 @@ Thumbs.db
 .env.*
 .claude/settings.local.json
 CLAUDE.local.md
+!.env.example
+
+# Backend
+/backend/.gradle
+/backend/.kotlin
+/backend/build

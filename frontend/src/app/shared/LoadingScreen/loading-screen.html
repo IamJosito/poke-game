@@ -1,0 +1,43 @@
+<app-screen heading="Loading">
+  <div class="flex min-h-full flex-col items-center justify-center gap-6 p-4">
+    <div
+      class="w-full max-w-xl overflow-hidden rounded-3xl border-8 border-dex-frame bg-dex-stripes shadow-lg"
+      aria-hidden="true"
+    >
+      <div class="flex items-end justify-center gap-2 px-2 pt-6 sm:gap-4">
+        @for (url of walkers; track url) {
+          <!-- Mirrored to walk to the right, like the progress bar -->
+          <img
+            [ngSrc]="url"
+            alt=""
+            class="h-16 w-16 -scale-x-100 [image-rendering:pixelated] sm:h-24 sm:w-24"
+            width="32"
+            height="32"
+            priority
+          />
+        }
+      </div>
+      <div
+        class="-mt-3 h-8 border-t-4 border-green-800 bg-[repeating-linear-gradient(90deg,#5cb85c_0_24px,#4aa34a_24px_48px)] motion-safe:animate-ground"
+      ></div>
+    </div>
+
+    <p class="game-panel rounded-xl px-4 py-2 text-center text-lg font-bold text-dex-ink">
+      {{ phrase() }}
+    </p>
+
+    <div
+      role="progressbar"
+      aria-label="Loading PokeGame"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="progress()"
+      class="h-7 w-full max-w-xl overflow-hidden rounded-full border-4 border-dex-ink bg-white"
+    >
+      <div class="h-full bg-dex-orange transition-[width]" [style.width.%]="progress()"></div>
+    </div>
+    <p class="rounded-full bg-dex-ink px-4 py-1 font-bold tabular-nums text-white">
+      {{ progress() }}%
+    </p>
+  </div>
+</app-screen>

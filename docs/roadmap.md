@@ -17,6 +17,7 @@
 ## Interface
 
 - [x] Task-19: Main menu after logging in, handheld-style Pokédex and a section for the capture minigames (with a temporary wild encounter until they exist), and releasing Pokémon after a captcha
+- [x] Task-20: Loading screen that downloads the data and images before showing the app
 
 ## Backend
 

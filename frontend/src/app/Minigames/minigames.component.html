@@ -15,6 +15,12 @@
           class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(14rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
         />
       }
+      @case ('reflex') {
+        <!-- Needs a wide scene, so on a phone held sideways it takes both columns -->
+        <app-reflex-catch
+          class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(13.5rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+        />
+      }
       @default {
         <section
           aria-labelledby="wild-title"
@@ -85,22 +91,27 @@
       }
     }
 
-    <ul
-      [attr.aria-label]="'minigames.upcoming' | translate"
-      class="flex flex-col gap-3 pb-2 md:self-start"
-    >
-      @for (game of upcoming; track game.nameKey) {
-        <li class="rounded-l-full rounded-r-xl bg-dex-cream py-3 pl-10 pr-4 text-gray-700 shadow">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold">{{ game.nameKey | translate }}</h2>
-            <span class="rounded-full bg-gray-600 px-3 text-sm font-bold text-white">
-              {{ 'minigames.comingSoon' | translate }}
-            </span>
-          </div>
-          <p class="text-sm">{{ game.descriptionKey | translate }}</p>
-        </li>
-      }
-    </ul>
+    <div class="flex flex-col gap-3 pb-2 md:self-start" data-coming>
+      <ul [attr.aria-label]="'minigames.upcoming' | translate" class="flex flex-col gap-3">
+        @for (game of upcoming; track game.nameKey) {
+          <li class="rounded-l-full rounded-r-xl bg-dex-cream py-3 pl-10 pr-4 text-gray-700 shadow">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-lg font-bold">{{ game.nameKey | translate }}</h2>
+              <span class="rounded-full bg-gray-600 px-3 text-sm font-bold text-white">
+                {{ 'minigames.comingSoon' | translate }}
+              </span>
+            </div>
+            <p class="text-sm">{{ game.descriptionKey | translate }}</p>
+          </li>
+        }
+      </ul>
+      <aside aria-labelledby="news-title" class="game-panel rounded-xl px-4 py-2" data-news>
+        <h2 id="news-title" class="font-bold text-dex-ink">
+          {{ 'minigames.newsTitle' | translate }}
+        </h2>
+        <p class="text-sm text-gray-700">{{ 'minigames.news' | translate }}</p>
+      </aside>
+    </div>
   </div>
 
   <div screenActions class="flex flex-wrap items-center gap-3">

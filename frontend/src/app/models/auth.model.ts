@@ -1,6 +1,11 @@
 export type User = {
   id: number;
   username: string;
+  /** ISO 8601 instant. Missing in sessions stored before trainer cards existed */
+  createdAt?: string;
+  /** `null` until the trainer chooses one */
+  trainerSprite?: string | null;
+  cardStyle?: string | null;
 };
 
 /** Body of `POST /api/auth/login` */

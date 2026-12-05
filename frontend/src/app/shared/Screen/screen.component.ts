@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SessionStorageService } from '../../services/session-storage.service';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
+import { TrainerMenuComponent } from '../TrainerMenu/trainer-menu';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
@@ -12,11 +14,22 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-screen',
   templateUrl: './screen.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, PokeBallComponent, LanguageSelectorComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    PokeBallComponent,
+    LanguageSelectorComponent,
+    TrainerMenuComponent,
+  ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })
 export class ScreenComponent {
+  /** Logged in users get their trainer menu in the bottom left corner */
+  protected readonly user = inject(SessionStorageService).user;
+
   readonly heading = input.required<string>();
   /** Route of the "Back" action, which is hidden without it */
   readonly backLink = input<string | null>(null);
+  /** Off where the user cannot go anywhere yet, like the loading screen */
+  readonly trainerMenu = input(true);
 }

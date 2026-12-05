@@ -19,6 +19,10 @@
 - [x] Task-19: Main menu after logging in, handheld-style Pokédex and a section for the capture minigames (with a temporary wild encounter until they exist), and releasing Pokémon after a captcha
 - [x] Task-20: Loading screen that downloads the data and images before showing the app
 - [x] Task-22: Detail window over the Pokédex for caught Pokémon: types, description, stats, abilities, evolutions and the sprites of every generation (male or female, normal or shiny)
+- [x] Task-23: Trainer menu in the bottom left corner (trainer card, settings and log out), trainer card dialog with a choice of character and card style, 40 bundled sprites, and local catalogs with prices and credits
+- [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
+- [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
+- [ ] More settings (to be decided)
 
 ## Backend
 

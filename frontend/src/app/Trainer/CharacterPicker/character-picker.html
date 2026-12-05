@@ -1,0 +1,68 @@
+@let colors = cardStyle().colors;
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  aria-labelledby="character-picker-title"
+  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 text-base backdrop:bg-black/60"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
+>
+  <article
+    class="trainer-card flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-8 border-black shadow-2xl"
+    [style.--card-background]="colors.background"
+    [style.--card-accent]="colors.accent"
+    [style.--card-row]="colors.row"
+    [style.--card-ink]="colors.ink"
+  >
+    <!-- Outside the scrolling list, so the way back is always in sight -->
+    <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <h2 id="character-picker-title" class="text-xl font-bold text-[var(--card-accent)]">
+        {{ 'trainer.chooseCharacter' | translate }}
+      </h2>
+      <button type="button" class="chip" data-testid="back-to-card" (click)="close()">
+        ◀ {{ 'trainer.backToCard' | translate }}
+      </button>
+      @if (trainerStore.saveError(); as error) {
+        <p class="game-panel w-full rounded-xl p-2 text-center text-red-600" role="alert">
+          {{ error | translate }}
+        </p>
+      }
+    </header>
+
+    <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4 [scrollbar-gutter:stable]">
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        @for (character of characters; track character.id) {
+          <li>
+            <button
+              type="button"
+              class="picker-option"
+              [attr.data-sprite]="character.id"
+              [attr.aria-pressed]="sprite().id === character.id"
+              [disabled]="character.price > 0"
+              (click)="trainerStore.change({ trainerSprite: character.id })"
+            >
+              <img
+                [ngSrc]="character.url"
+                alt=""
+                width="80"
+                height="80"
+                class="h-20 w-20 object-contain [image-rendering:pixelated]"
+              />
+              <span class="w-full truncate font-bold">{{ character.name }}</span>
+              @if (character.artist; as artist) {
+                <span class="w-full truncate text-xs text-gray-600">
+                  {{ 'credits.by' | translate: { artist } }}
+                </span>
+              }
+              @if (character.price > 0) {
+                <span class="text-xs font-bold">🔒 ₽{{ character.price | number }}</span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+      <p class="text-center text-sm text-white">{{ 'trainer.moreInShop' | translate }}</p>
+    </div>
+  </article>
+</dialog>

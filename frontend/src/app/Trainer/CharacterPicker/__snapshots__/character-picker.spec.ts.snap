@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CharacterPickerComponent > offers every sprite, with the paid ones locked until there is a shop 1`] = `"<img alt="" width="80" height="80" class="h-20 w-20 object-contain [image-rendering:pixelated]" loading="lazy" fetchpriority="auto" decoding="auto" ng-img="true" src="/assets/trainers/red.png"><span class="w-full truncate font-bold">Red</span><!--container--><!--container-->"`;
+
+exports[`CharacterPickerComponent > offers every sprite, with the paid ones locked until there is a shop 2`] = `"<h2 id="character-picker-title" class="text-xl font-bold text-[var(--card-accent)]"> Choose your character </h2><button type="button" data-testid="back-to-card" class="chip"> ◀ Back to the card </button><!--container-->"`;

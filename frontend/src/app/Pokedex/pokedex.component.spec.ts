@@ -10,6 +10,7 @@ import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
+import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { PokedexComponent } from './pokedex.component';
 
 describe('PokedexComponent', () => {
@@ -189,7 +190,7 @@ describe('PokedexComponent', () => {
     http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    button('Log out')!.click();
+    logOutFromTrainerMenu(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
   });
 });

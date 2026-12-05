@@ -15,7 +15,6 @@ import { Pokemon } from '../models/pokemon.model';
 import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 import { PokemonArtworkComponent } from '../shared/PokemonArtwork/pokemon-artwork';
 import { ScreenComponent } from '../shared/Screen/screen.component';
-import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokedexEntryComponent } from './PokedexEntry/pokedex-entry';
@@ -46,7 +45,6 @@ const PAGE_SIZE = 8;
 export class PokedexComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
-  protected readonly authStore = inject(AuthStore);
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly selectedIndex = signal(0);

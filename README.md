@@ -10,11 +10,11 @@ Node 24 (see `frontend/.nvmrc`) and npm.
 
 From the repository root, with Node 24 and JDK 21:
 
-| Command | Description |
-| --- | --- |
-| `npm start` | Start the database, the API and the frontend; Ctrl+C stops them |
+| Command                | Description                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `npm start`            | Start the database, the API and the frontend; Ctrl+C stops them                          |
 | `npm run start:docker` | The same with the PostgreSQL from Docker Compose (needs `.env`, see [Backend](#backend)) |
-| `npm test` | Run the frontend, backend and script checks |
+| `npm test`             | Run the frontend, backend and script checks                                              |
 
 By default the database is an embedded PostgreSQL, so Docker and `.env` are not needed. Frontend dependencies are installed if missing. Open http://localhost:4200/pokedex once it says it is ready.
 
@@ -34,11 +34,11 @@ Open http://localhost:4200.
 
 Run them in `frontend/`.
 
-| Command | Description |
-| --- | --- |
-| `npm run format` | Format the code |
-| `npm run test:ci` | Run tests once |
-| `npm run check` | Format check, tests and build (same as CI) |
+| Command           | Description                                |
+| ----------------- | ------------------------------------------ |
+| `npm run format`  | Format the code                            |
+| `npm run test:ci` | Run tests once                             |
+| `npm run check`   | Format check, tests and build (same as CI) |
 
 ## Workflow
 
@@ -56,6 +56,15 @@ Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.
 
 Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment).
+
+## Trainer cards
+
+Logged in users open their trainer card, a dialog with their data, medals and caught Pokémon, from the menu in the bottom left corner. Pressing the character on the card opens another dialog to change it. What a trainer can wear is listed in local catalogs in `frontend/src/app/Trainer/catalog/`, with the price of each item in the future shop (0 is free) and who has to be credited:
+
+- `trainer-sprites.json`: the [Pokémon Showdown trainer sprites](https://play.pokemonshowdown.com/sprites/trainers/), of which 40 are bundled in `frontend/public/assets/trainers/` exactly as downloaded. Many are fan-made: their artists must be credited and the images must not be edited without permission. The app shows the artist next to each sprite and lists them all in Settings.
+- `card-styles.json`: the colours of the cards.
+
+The API only checks the shape of the chosen identifiers. A shop will have to keep prices and purchases in the backend.
 
 ## Claude Code
 
@@ -80,17 +89,18 @@ Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embe
 
 Check it at http://localhost:8080/health, or http://localhost:8080/health/db to include the database. Database migrations run on startup.
 
-| Endpoint | Description |
-| --- | --- |
-| `POST /api/auth/register` | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken) |
-| `POST /api/auth/login` | Log in with `username` and `password` (200 with a session, or 401 if they do not match) |
-| `POST /api/auth/logout` | End the session of the token sent (204) |
-| `GET /api/auth/me` | The logged in user (401 without a valid session) |
-| `GET /api/captures` | Pokédex numbers captured by the logged in user |
-| `PUT /api/captures/{id}` | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid) |
-| `DELETE /api/captures/{id}` | Release a Pokémon of the logged in user (204 even if it was not captured, 400 if the id is missing or invalid) |
+| Endpoint                    | Description                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/register`   | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken)            |
+| `POST /api/auth/login`      | Log in with `username` and `password` (200 with a session, or 401 if they do not match)                                             |
+| `POST /api/auth/logout`     | End the session of the token sent (204)                                                                                             |
+| `GET /api/auth/me`          | The logged in user (401 without a valid session)                                                                                    |
+| `PATCH /api/trainer`        | Change `trainerSprite`, `cardStyle` or both for the logged in user (200 with the user, 400 if nothing or something invalid is sent) |
+| `GET /api/captures`         | Pokédex numbers captured by the logged in user                                                                                      |
+| `PUT /api/captures/{id}`    | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid)                       |
+| `DELETE /api/captures/{id}` | Release a Pokémon of the logged in user (204 even if it was not captured, 400 if the id is missing or invalid)                      |
 
-Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
+Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash", "createdAt": "2026-12-05T10:00:00Z", "trainerSprite": null, "cardStyle": null } }`; `/api/auth/me` answers that same user. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 
 Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
@@ -117,10 +127,10 @@ First time only:
 2. In the Render dashboard, choose **New > Blueprint** and connect this repository with the `master` branch.
 3. Fill in the variables Render asks for, then apply the Blueprint:
 
-| Variable | Value |
-| --- | --- |
-| `DATABASE_URL` | The Neon connection string |
-| `POSTGRES_USER` | The user in that string |
+| Variable            | Value                       |
+| ------------------- | --------------------------- |
+| `DATABASE_URL`      | The Neon connection string  |
+| `POSTGRES_USER`     | The user in that string     |
 | `POSTGRES_PASSWORD` | The password in that string |
 
 Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email hashes would stop matching.

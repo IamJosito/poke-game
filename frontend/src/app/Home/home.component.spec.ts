@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { storeSession } from '../testing/session';
+import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent', () => {
@@ -37,7 +38,7 @@ describe('HomeComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    element.querySelector<HTMLButtonElement>('[screenActions] button')!.click();
+    logOutFromTrainerMenu(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(links()).toEqual(['/login', '/register']));
     await fixture.whenStable();

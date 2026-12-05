@@ -21,6 +21,9 @@
 <footer
   class="flex min-h-14 flex-wrap items-center justify-end gap-3 border-t-4 border-white/60 bg-dex-bar px-4 py-2 text-sm"
 >
+  @if (trainerMenu() && user()) {
+    <app-trainer-menu class="mr-auto" />
+  }
   <ng-content select="[screenActions]" />
   @if (backLink(); as link) {
     <a [routerLink]="link" class="screen-action">{{ 'common.back' | translate }}</a>

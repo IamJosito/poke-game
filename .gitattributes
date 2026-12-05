@@ -1,3 +1,5 @@
+# Prettier expects LF, also in Windows checkouts
+frontend/** text=auto eol=lf
 backend/gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary

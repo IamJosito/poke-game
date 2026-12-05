@@ -1,0 +1,246 @@
+exports[`main > can be stopped while the API starts 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "run [.]: java -version",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Stopping...",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database"
+  ]
+}
+`;
+
+exports[`main > does not start over a busy port 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Error: Port 4200 is already in use. Stop that process to start the frontend."
+  ]
+}
+`;
+
+exports[`main > gives up if the API never answers 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Stopping...",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database",
+    "log: Error: The API did not answer at http://127.0.0.1:8080/health"
+  ]
+}
+`;
+
+exports[`main > installs the frontend dependencies when missing 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "run [.]: java -version",
+    "log: Installing frontend dependencies...",
+    "run [frontend]: npm ci",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Starting the frontend...",
+    "start [frontend]: npm start",
+    "log: \\nReady. Press Ctrl+C to stop everything.\\n  Frontend   http://localhost:4200/pokedex\\n  API        http://127.0.0.1:8080/health\\n  Database   embedded, stored in backend/.local-db\\n",
+    "log: Stopping...",
+    "stop: npm start",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database"
+  ]
+}
+`;
+
+exports[`main > keeps checking after a failure and reports it 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: \\n=== Checking frontend ===",
+    "run [frontend]: npm run check",
+    "log: \\n=== Checking backend ===",
+    "run [backend]: sh ./gradlew check --console=plain",
+    "log: \\n=== Checking scripts ===",
+    "run [.]: node --test \\"scripts/*.spec.mjs\\"",
+    "log: \\n=== Summary ===",
+    "log: FAIL  frontend",
+    "log: PASS  backend",
+    "log: PASS  scripts"
+  ]
+}
+`;
+
+exports[`main > needs .env for --docker 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "run [.]: docker compose version",
+    "log: Error: Missing .env: copy .env.example to .env and fill it in."
+  ]
+}
+`;
+
+exports[`main > needs Docker Compose for --docker 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "run [.]: docker compose version",
+    "log: Error: Docker Compose not found."
+  ]
+}
+`;
+
+exports[`main > needs Java 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Error: Java not found. Install JDK 21."
+  ]
+}
+`;
+
+exports[`main > reports a wrong command 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "log: Error: Unknown command: deploy"
+  ]
+}
+`;
+
+exports[`main > runs every check 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "run [.]: java -version",
+    "log: \\n=== Checking frontend ===",
+    "run [frontend]: npm run check",
+    "log: \\n=== Checking backend ===",
+    "run [backend]: .\\\\gradlew.bat check --console=plain",
+    "log: \\n=== Checking scripts ===",
+    "run [.]: node --test \\"scripts/*.spec.mjs\\"",
+    "log: \\n=== Summary ===",
+    "log: PASS  frontend",
+    "log: PASS  backend",
+    "log: PASS  scripts"
+  ]
+}
+`;
+
+exports[`main > shows the usage 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "log: Usage: node scripts/dev.mjs [command] [options]\\n\\nCommands:\\n  start   Start the database, the API and the frontend (default). Ctrl+C stops them.\\n  test    Run the frontend, backend and script checks\\n  help    Show this message\\n\\nOptions:\\n  --docker   start only: use the PostgreSQL from Docker Compose (needs .env)\\n             instead of the embedded one"
+  ]
+}
+`;
+
+exports[`main > starts everything with the Docker database 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "run [.]: java -version",
+    "run [.]: docker compose version",
+    "log: Starting PostgreSQL with Docker Compose...",
+    "run [.]: docker compose up -d --wait db",
+    "log: Starting the API...",
+    "start [backend]: sh ./gradlew run --console=plain",
+    "log: Starting the frontend...",
+    "start [frontend]: npm start",
+    "log: \\nReady. Press Ctrl+C to stop everything.\\n  Frontend   http://localhost:4200/pokedex\\n  API        http://127.0.0.1:8080/health\\n  Database   localhost:5432 (Docker Compose)\\n",
+    "log: Stopping...",
+    "stop: npm start",
+    "stop: sh ./gradlew run --console=plain",
+    "run [.]: docker compose stop db"
+  ]
+}
+`;
+
+exports[`main > starts everything with the embedded database 1`] = `
+{
+  "code": 0,
+  "trace": [
+    "run [.]: java -version",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Starting the frontend...",
+    "start [frontend]: npm start",
+    "log: \\nReady. Press Ctrl+C to stop everything.\\n  Frontend   http://localhost:4200/pokedex\\n  API        http://127.0.0.1:8080/health\\n  Database   embedded, stored in backend/.local-db\\n",
+    "log: Stopping...",
+    "stop: npm start",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database"
+  ]
+}
+`;
+
+exports[`main > stops everything if the frontend dies later 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Starting the frontend...",
+    "start [frontend]: npm start",
+    "log: \\nReady. Press Ctrl+C to stop everything.\\n  Frontend   http://localhost:4200/pokedex\\n  API        http://127.0.0.1:8080/health\\n  Database   embedded, stored in backend/.local-db\\n",
+    "log: Stopping...",
+    "stop: npm start",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database",
+    "log: Error: The frontend stopped with exit code 3"
+  ]
+}
+`;
+
+exports[`main > stops if the API dies while starting 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Starting the API with an embedded PostgreSQL...",
+    "start [backend]: sh ./gradlew runLocal --console=plain",
+    "log: Stopping...",
+    "stop: sh ./gradlew runLocal --console=plain",
+    "stop embedded database",
+    "log: Error: The API stopped with exit code 1"
+  ]
+}
+`;
+
+exports[`main > stops if the Docker database fails 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "run [.]: docker compose version",
+    "log: Starting PostgreSQL with Docker Compose...",
+    "run [.]: docker compose up -d --wait db",
+    "log: Stopping...",
+    "run [.]: docker compose stop db",
+    "log: Error: Could not start the database"
+  ]
+}
+`;
+
+exports[`main > stops if the dependencies cannot be installed 1`] = `
+{
+  "code": 1,
+  "trace": [
+    "run [.]: java -version",
+    "log: Installing frontend dependencies...",
+    "run [frontend]: npm ci",
+    "log: Error: npm ci failed"
+  ]
+}
+`;

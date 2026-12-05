@@ -6,6 +6,18 @@ A Pokédex built with Angular where Pokémon are caught by winning minigames. Da
 
 Node 24 (see `frontend/.nvmrc`) and npm.
 
+## Run everything
+
+From the repository root, with Node 24 and JDK 21:
+
+| Command | Description |
+| --- | --- |
+| `node scripts/dev.mjs` | Start the database, the API and the frontend; Ctrl+C stops them |
+| `node scripts/dev.mjs start --docker` | The same with the PostgreSQL from Docker Compose (needs `.env`, see [Backend](#backend)) |
+| `node scripts/dev.mjs test` | Run the frontend, backend and script checks |
+
+By default the database is an embedded PostgreSQL, so Docker and `.env` are not needed. Frontend dependencies are installed if missing. Open http://localhost:4200/pokedex once it says it is ready.
+
 ## Getting started
 
 The Angular app lives in `frontend/`:

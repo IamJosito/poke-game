@@ -46,6 +46,13 @@ module.exports = {
           950: '#3d3600',
         },
       },
+      // Ground of the loading screen: it moves in steps, like the pixel art on it
+      keyframes: {
+        ground: { to: { backgroundPositionX: '-48px' } },
+      },
+      animation: {
+        ground: 'ground 0.8s steps(8) infinite',
+      },
       backgroundImage: {
         'dex-stripes': 'repeating-linear-gradient(#ffffff 0 12px, #cfe6f8 12px 24px)',
       },

@@ -1,0 +1,41 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { snapshotHtml } from '../../testing/html';
+import { LOADING_PHRASES, LoadingScreenComponent, PHRASE_INTERVAL_MS } from './loading-screen';
+
+describe('LoadingScreenComponent', () => {
+  afterEach(() => vi.useRealTimers());
+
+  async function setup() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(LoadingScreenComponent);
+    fixture.componentRef.setInput('progress', 40);
+    await fixture.whenStable();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the walking pokemon and the progress', async () => {
+    const { element } = await setup();
+
+    expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('40');
+    expect(element.querySelectorAll('img[alt=""]')).toHaveLength(4);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('changes the phrase while the user waits and starts over at the end', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const { fixture, element } = await setup();
+    const shows = (phrase: string) => expect(element.textContent).toContain(phrase);
+
+    shows(LOADING_PHRASES[0]);
+    vi.advanceTimersByTime(PHRASE_INTERVAL_MS);
+    await fixture.whenStable();
+    shows(LOADING_PHRASES[1]);
+    vi.advanceTimersByTime(PHRASE_INTERVAL_MS * (LOADING_PHRASES.length - 1));
+    await fixture.whenStable();
+    shows(LOADING_PHRASES[0]);
+
+    fixture.destroy();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

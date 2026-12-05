@@ -46,6 +46,7 @@ export const CaptureStore = signalStore(
       releasedIds().forEach((id) => ids.delete(id));
       return ids;
     }),
+    loading: computed(() => _resource.isLoading()),
     loadError: computed(() => (_resource.error() ? 'Could not load your captures' : null)),
   })),
   withMethods((store) => ({

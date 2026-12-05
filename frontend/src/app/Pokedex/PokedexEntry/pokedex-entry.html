@@ -15,6 +15,7 @@
     <img
       [ngSrc]="pokemon().spriteUrl"
       alt=""
+      loading="eager"
       [class.brightness-0]="!discovered()"
       [class.opacity-60]="!discovered()"
       class="[image-rendering:pixelated]"

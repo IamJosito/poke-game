@@ -3,9 +3,8 @@ import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } f
 import { RouterLink } from '@angular/router';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { AuthStore } from '../store/auth.store';
-
-const ARTWORK_URL =
-  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork';
+import { artworkUrl } from '../transformer/pokemon.transformer';
+import { MENU_MINIGAMES_ID, MENU_POKEDEX_ID } from './menu-artwork';
 
 @Component({
   selector: 'app-home',
@@ -20,13 +19,13 @@ export class HomeComponent {
       link: '/pokedex',
       title: 'Pokédex',
       description: 'Browse the Pokémon you have caught.',
-      imageUrl: `${ARTWORK_URL}/25.png`,
+      imageUrl: artworkUrl(MENU_POKEDEX_ID),
     },
     {
       link: '/minigames',
       title: 'Capture minigames',
       description: 'Play to catch new Pokémon.',
-      imageUrl: `${ARTWORK_URL}/143.png`,
+      imageUrl: artworkUrl(MENU_MINIGAMES_ID),
     },
   ];
   /**

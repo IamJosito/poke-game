@@ -13,8 +13,17 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 @Serializable
 data class HealthResponse(val status: String, val database: String)
 
+@Serializable
+data class LivenessResponse(val status: String)
+
 fun Route.healthRoutes(database: Database) {
+    // Called every few seconds by Render and by the keep-alive task, so it must not query the
+    // database: Neon would never suspend and its monthly compute quota would run out
     get("/health") {
+        call.respond(LivenessResponse(status = "ok"))
+    }
+    // On demand only: it wakes the database up
+    get("/health/db") {
         if (database.isReachable()) {
             call.respond(HealthResponse(status = "ok", database = "up"))
         } else {

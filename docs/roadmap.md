@@ -24,6 +24,7 @@
 - [x] Connect the Angular app to the API (dev proxy)
 - [x] Task-14: Automatic backend deployment on Render
 - [x] Task-13: Deploy the frontend to Vercel from `master` and forward `/api` to Render
+- [x] Task-18: Keep the API awake on Render while letting the Neon database suspend
 
 ## Known issues
 

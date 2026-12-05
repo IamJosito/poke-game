@@ -1,0 +1,5 @@
+maximumPoolSize=10
+minimumIdle=0
+idleTimeoutMs=60000
+keepaliveTimeMs=0
+socketTimeoutSeconds=30

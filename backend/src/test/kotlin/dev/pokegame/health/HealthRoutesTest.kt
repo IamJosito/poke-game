@@ -16,7 +16,24 @@ import kotlin.test.assertEquals
 
 class HealthRoutesTest {
     @Test
-    fun `health returns 503 when the database goes away`() {
+    fun `health answers without a database`() {
+        val postgres = startPostgres()
+        createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
+            postgres.close()
+
+            testApplication {
+                application { configureApi(dataSource, testEmailHasher) }
+
+                val response = client.get("/health")
+
+                assertEquals(HttpStatusCode.OK, response.status)
+                assertMatchesSnapshot("health-live", response.bodyAsText())
+            }
+        }
+    }
+
+    @Test
+    fun `database health returns 503 when the database goes away`() {
         val postgres = startPostgres()
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             dataSource.connectionTimeout = 500
@@ -25,7 +42,7 @@ class HealthRoutesTest {
             testApplication {
                 application { configureApi(dataSource, testEmailHasher) }
 
-                val response = client.get("/health")
+                val response = client.get("/health/db")
 
                 assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
                 assertMatchesSnapshot("health-down", response.bodyAsText())

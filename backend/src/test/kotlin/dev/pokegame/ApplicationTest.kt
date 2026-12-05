@@ -27,7 +27,7 @@ class ApplicationTest {
                 }
                 application { module() }
 
-                val response = client.get("/health")
+                val response = client.get("/health/db")
 
                 assertEquals(HttpStatusCode.OK, response.status)
                 assertMatchesSnapshot("health-up", response.bodyAsText())

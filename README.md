@@ -78,7 +78,7 @@ Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embe
 
 `EMAIL_HASH_KEY` is a random secret of at least 32 characters (`openssl rand -base64 32`). `runLocal` does not need it.
 
-Check it at http://localhost:8080/health. Database migrations run on startup.
+Check it at http://localhost:8080/health, or http://localhost:8080/health/db to include the database. Database migrations run on startup.
 
 | Endpoint | Description |
 | --- | --- |
@@ -122,8 +122,12 @@ Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email has
 
 The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
 
-After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health` against a temporary database.
+After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health/db` against a temporary database.
 
-On Render's free plan the service sleeps after 15 minutes without traffic, and the next request takes about a minute.
+#### Staying awake on the free plans
+
+Render's free plan puts a service to sleep after 15 minutes without traffic, and waking it takes about a minute. To avoid that, the API requests its own public URL (`RENDER_EXTERNAL_URL`, set by Render) at `/health` every 10 minutes. One service running all month fits in the 750 free hours of a Render workspace; a second free service would not. The task cannot wake a service that is already stopped, which a deploy or a manual restart does.
+
+Neon is deliberately allowed to suspend after 5 idle minutes: it wakes up by itself with the next query, and keeping it awake all month would exceed the free compute quota. So nothing periodic may query the database: Render's health check and the keep-alive use `/health`, which does not touch the database, and the connection pool closes idle connections. `/health/db` queries it, so do not point an uptime monitor there. A request that gets no answer from the database within 30 seconds fails instead of hanging.
 
 The deployed API has no login, so anyone who knows its URL can read and add captures.

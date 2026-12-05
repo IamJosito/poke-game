@@ -1,0 +1,25 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: pokegame-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Deploys each push to the branch once CI is green
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+    # The database is hosted on Neon. Render asks for these when the Blueprint is created.
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false

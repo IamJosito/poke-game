@@ -77,3 +77,27 @@ There is no login yet: every capture belongs to a single local player.
 The proxy only exists in the dev server, not in the production SSR server.
 
 `./gradlew check` runs the tests and requires 80% coverage. Tests start their own temporary PostgreSQL, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.
+
+### Deployment
+
+The API is deployed to [Render](https://render.com) from `render.yaml` as a Docker web service (`backend/Dockerfile`). The PostgreSQL database is hosted on [Neon](https://neon.com).
+
+First time only:
+
+1. Create a Neon project in the Frankfurt region (`aws-eu-central-1`) and copy its direct connection string (connection pooling off).
+2. In the Render dashboard, choose **New > Blueprint** and connect this repository with the `master` branch.
+3. Fill in the variables Render asks for, then apply the Blueprint:
+
+| Variable | Value |
+| --- | --- |
+| `DATABASE_URL` | The Neon connection string |
+| `POSTGRES_USER` | The user in that string |
+| `POSTGRES_PASSWORD` | The password in that string |
+
+The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
+
+After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health` against a temporary database.
+
+On Render's free plan the service sleeps after 15 minutes without traffic, and the next request takes about a minute.
+
+The deployed API has no login, so anyone who knows its URL can read and add captures.

@@ -9,9 +9,21 @@ data class DatabaseConfig(
 ) {
     companion object {
         fun from(config: ApplicationConfig) = DatabaseConfig(
-            url = config.property("database.url").getString(),
+            url = toJdbcUrl(config.property("database.url").getString()),
             user = config.property("database.user").getString(),
             password = config.property("database.password").getString(),
         )
+
+        /**
+         * Database providers such as Neon give `postgresql://user:password@host/database`,
+         * which the JDBC driver rejects. The credentials are dropped because they are read
+         * from their own properties.
+         */
+        private fun toJdbcUrl(url: String): String {
+            if (!url.startsWith("postgres://") && !url.startsWith("postgresql://")) return url
+
+            val location = url.substringAfter("://").substringAfterLast('@')
+            return "jdbc:postgresql://$location"
+        }
     }
 }

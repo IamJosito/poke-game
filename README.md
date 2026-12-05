@@ -39,6 +39,12 @@ Pull requests from other contributors need the code owner's approval.
 
 Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 
+## Deployment
+
+The frontend is deployed on Vercel (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.
+
+Only the prerendered static site is published. The backend is not deployed yet, so captures cannot be loaded or saved in production.
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `/revisar`.

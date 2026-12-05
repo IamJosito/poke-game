@@ -26,6 +26,7 @@ Backend:
 
 - `docker compose up -d` (en la raíz, requiere `.env`): Postgres local
 - En `backend/`, `./gradlew run`: API en http://localhost:8080
+- En `backend/`, `./gradlew runLocal`: API con PostgreSQL embebido (sin Docker), datos en `backend/.local-db`
 - En `backend/`, `./gradlew check`: tests y cobertura mínima del 80% (no necesita Docker)
 - En `backend/`, `./gradlew test -PupdateSnapshots`: actualizar snapshots
 

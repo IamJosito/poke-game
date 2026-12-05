@@ -54,3 +54,5 @@ CLAUDE.local.md
 /backend/.gradle
 /backend/.kotlin
 /backend/build
+/backend/.local-db
+/backend/bin

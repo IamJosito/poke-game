@@ -1,0 +1,107 @@
+<div
+  class="flex h-52 items-center justify-center rounded-2xl border-4 border-dex-frame bg-dex-stripes p-3"
+>
+  @if (current(); as set) {
+    <!-- A new image per address, so the previous one never shows under the new choice -->
+    @for (shown of [{ url: image() }]; track shown.url) {
+      <img
+        [src]="shown.url"
+        [alt]="name()"
+        class="h-full w-full object-contain"
+        [class.[image-rendering:pixelated]]="set.pixelated"
+      />
+    }
+  } @else {
+    <p class="font-bold text-gray-700">{{ 'detail.noSprites' | translate }}</p>
+  }
+</div>
+
+@if (current(); as set) {
+  <div class="flex flex-wrap justify-center gap-3">
+    <div role="group" [attr.aria-label]="'detail.gender' | translate" class="flex gap-1">
+      @if (femaleRatio() === null) {
+        <span class="chip">{{ 'detail.genderless' | translate }}</span>
+      } @else {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="gender() === 'male'"
+          [disabled]="femaleRatio() === 1"
+          (click)="gender.set('male')"
+        >
+          ♂ {{ 'detail.male' | translate }}
+        </button>
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="gender() === 'female'"
+          [disabled]="femaleRatio() === 0"
+          (click)="gender.set('female')"
+        >
+          ♀ {{ 'detail.female' | translate }}
+        </button>
+      }
+    </div>
+    <div role="group" [attr.aria-label]="'detail.color' | translate" class="flex gap-1">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="!shiny()"
+        (click)="wantsShiny.set(false)"
+      >
+        {{ 'detail.normal' | translate }}
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="shiny()"
+        [disabled]="!set.shiny"
+        (click)="wantsShiny.set(true)"
+      >
+        ✨ {{ 'detail.shiny' | translate }}
+      </button>
+    </div>
+  </div>
+
+  <p class="min-h-5 text-center text-sm text-gray-600" role="status">
+    @if (!set.shiny) {
+      {{ 'detail.noShiny' | translate }}
+    }
+    @if (sameAsMale()) {
+      {{ 'detail.sameAsMale' | translate }}
+    }
+  </p>
+
+  <div
+    role="group"
+    [attr.aria-label]="'detail.generation' | translate"
+    class="flex flex-wrap justify-center gap-1"
+  >
+    @for (generation of generations(); track generation) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="generation === set.generation"
+        (click)="showGeneration(generation)"
+      >
+        {{ generationLabel(generation) | translate }}
+      </button>
+    }
+  </div>
+  <div
+    role="group"
+    [attr.aria-label]="'detail.game' | translate"
+    class="flex flex-wrap justify-center gap-1 border-t-2 border-gray-200 pt-3"
+  >
+    @for (game of games(); track game.game) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="game === set"
+        (click)="current.set(game)"
+      >
+        {{ game.game | translate }}
+      </button>
+    }
+  </div>
+}

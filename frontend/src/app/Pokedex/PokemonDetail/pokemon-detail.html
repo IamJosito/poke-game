@@ -1,0 +1,180 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  aria-labelledby="pokemon-detail-title"
+  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 backdrop:bg-black/60"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
+>
+  <article
+    class="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-8 border-dex-frame bg-dex-sky shadow-2xl"
+  >
+    <header class="flex items-center gap-3 border-b-4 border-dex-ink bg-dex-bar px-4 py-2">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+        <h2
+          id="pokemon-detail-title"
+          class="truncate text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl"
+        >
+          <span class="mr-2 tabular-nums"
+            >{{ 'pokedex.number' | translate }} {{ pokemon().id | number: '3.0-0' }}</span
+          >
+          {{ pokemon().displayName }}
+        </h2>
+        @if (resource.hasValue()) {
+          <ul class="flex gap-2" [attr.aria-label]="'detail.types' | translate">
+            @for (type of resource.value().types; track type) {
+              <li
+                class="rounded-full border-2 border-white px-3 text-sm font-bold uppercase text-white"
+                [style.background-color]="typeColor(type)"
+              >
+                {{ typeLabel(type) | translate }}
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <button
+        type="button"
+        class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="min-h-0 overflow-y-auto p-3">
+      @if (resource.isLoading()) {
+        <p class="p-8 text-center text-xl font-bold text-white" role="status">
+          {{ 'detail.loading' | translate }}
+        </p>
+      } @else if (resource.error()) {
+        <div class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6">
+          <p class="text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+          <button type="button" class="screen-action" (click)="resource.reload()">
+            {{ 'common.retry' | translate }}
+          </button>
+        </div>
+      } @else if (resource.hasValue()) {
+        @let detail = resource.value();
+        <div class="grid items-start gap-3 md:grid-cols-2">
+          <div class="flex flex-col gap-3">
+            <section class="game-panel rounded-2xl p-3">
+              <app-sprite-viewer
+                [name]="pokemon().displayName"
+                [sprites]="detail.sprites"
+                [femaleRatio]="detail.femaleRatio"
+              />
+            </section>
+
+            <section class="game-panel rounded-2xl p-3">
+              <h3 class="detail-heading">{{ 'detail.evolutions' | translate }}</h3>
+              <ol class="flex flex-wrap items-center justify-center gap-2">
+                @for (stage of evolutionStages(); track $index) {
+                  @if (!$first) {
+                    <li class="font-bold text-dex-ink" aria-hidden="true">▶</li>
+                  }
+                  <li class="flex flex-wrap justify-center gap-1">
+                    @for (member of stage; track member.id) {
+                      @let known = capturedIds().has(member.id);
+                      <figure
+                        class="flex w-20 flex-col items-center rounded-xl p-1"
+                        [class.bg-dex-cream]="member.id === pokemon().id"
+                      >
+                        <img
+                          [ngSrc]="member.spriteUrl"
+                          alt=""
+                          loading="eager"
+                          class="[image-rendering:pixelated]"
+                          [class.brightness-0]="!known"
+                          [class.opacity-60]="!known"
+                          width="64"
+                          height="64"
+                        />
+                        <figcaption class="w-full truncate text-center text-xs font-bold">
+                          {{ known ? member.displayName : '???' }}
+                        </figcaption>
+                      </figure>
+                    }
+                  </li>
+                }
+              </ol>
+            </section>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <section class="game-panel flex flex-col gap-3 rounded-2xl p-3">
+              <p class="font-bold text-dex-ink">{{ detail.genus[language()] }}</p>
+              <p class="text-gray-700">{{ detail.description[language()] }}</p>
+              <dl class="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <dt class="detail-term">{{ 'detail.height' | translate }}</dt>
+                  <dd>{{ detail.heightMeters | number: '1.1-1' }} m</dd>
+                </div>
+                <div>
+                  <dt class="detail-term">{{ 'detail.weight' | translate }}</dt>
+                  <dd>{{ detail.weightKilograms | number: '1.1-1' }} kg</dd>
+                </div>
+                <div>
+                  <dt class="detail-term">{{ 'detail.gender' | translate }}</dt>
+                  <dd>
+                    @if (detail.femaleRatio === null) {
+                      {{ 'detail.genderless' | translate }}
+                    } @else {
+                      ♂ {{ 1 - detail.femaleRatio | percent: '1.0-1' }} · ♀
+                      {{ detail.femaleRatio | percent: '1.0-1' }}
+                    }
+                  </dd>
+                </div>
+                <div>
+                  <dt class="detail-term">{{ 'detail.captureRate' | translate }}</dt>
+                  <dd>{{ detail.captureRate }} / 255</dd>
+                </div>
+                <div class="col-span-2">
+                  <dt class="detail-term">{{ 'detail.abilities' | translate }}</dt>
+                  @for (ability of detail.abilities; track $index) {
+                    <dd>
+                      {{ ability.name[language()] }}
+                      @if (ability.hidden) {
+                        <span class="text-gray-500"
+                          >({{ 'detail.hiddenAbility' | translate }})</span
+                        >
+                      }
+                    </dd>
+                  }
+                </div>
+              </dl>
+            </section>
+
+            <section class="game-panel rounded-2xl p-3">
+              <h3 class="detail-heading">{{ 'detail.stats' | translate }}</h3>
+              <dl class="flex flex-col gap-1 text-sm">
+                @for (stat of detail.stats; track stat.name) {
+                  <div class="flex items-center gap-2">
+                    <dt class="detail-term w-24 shrink-0">
+                      {{ statLabel(stat.name) | translate }}
+                    </dt>
+                    <dd class="flex flex-1 items-center gap-2">
+                      <span class="w-8 text-right tabular-nums">{{ stat.value }}</span>
+                      <span class="h-2 flex-1 rounded-full bg-gray-200" aria-hidden="true">
+                        <span
+                          class="block h-full rounded-full bg-dex-orange"
+                          [style.width.%]="statWidth(stat.value)"
+                        ></span>
+                      </span>
+                    </dd>
+                  </div>
+                }
+                <div class="flex items-center gap-2 border-t-2 border-gray-200 pt-1 font-bold">
+                  <dt class="w-24 shrink-0 text-dex-ink">{{ 'detail.total' | translate }}</dt>
+                  <dd class="w-8 text-right tabular-nums">{{ total() }}</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      }
+    </div>
+  </article>
+</dialog>

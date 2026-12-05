@@ -1,0 +1,19 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SpriteViewerComponent > changes generation, game, gender and color 1`] = `
+[
+  "Gen I: https://sprites.test/red-transparent.png",
+  "Gen IV: https://sprites.test/platinum.png",
+  "♀ Female: https://sprites.test/platinum-female.png",
+  "✨ Shiny: https://sprites.test/platinum-female-shiny.png",
+  "♂ Male: https://sprites.test/platinum-shiny.png",
+  "Gen V > Black / White (animated): https://sprites.test/black-animated-shiny.png",
+  "Gen I: https://sprites.test/red-transparent.png",
+  "Gen IV: https://sprites.test/platinum-shiny.png",
+  "Normal: https://sprites.test/platinum.png",
+]
+`;
+
+exports[`SpriteViewerComponent > changes generation, game, gender and color 2`] = `"<div class="flex h-52 items-center justify-center rounded-2xl border-4 border-dex-frame bg-dex-stripes p-3"><img class="h-full w-full object-contain [image-rendering:pixelated]" src="https://sprites.test/platinum.png" alt="Pikachu"><!--container--><!--container--><!--container--></div><div class="flex flex-wrap justify-center gap-3"><div role="group" class="flex gap-1" aria-label="Gender"><!--container--><button type="button" class="chip" aria-pressed="true"> ♂ Male </button><button type="button" class="chip" aria-pressed="false"> ♀ Female </button><!--container--></div><div role="group" class="flex gap-1" aria-label="Color"><button type="button" class="chip" aria-pressed="true"> Normal </button><button type="button" class="chip" aria-pressed="false"> ✨ Shiny </button></div></div><p role="status" class="min-h-5 text-center text-sm text-gray-600"><!--container--><!--container--></p><div role="group" class="flex flex-wrap justify-center gap-1" aria-label="Generation"><button type="button" class="chip" aria-pressed="false"> Modern </button><button type="button" class="chip" aria-pressed="false"> Gen I </button><button type="button" class="chip" aria-pressed="true"> Gen IV </button><button type="button" class="chip" aria-pressed="false"> Gen V </button><!--container--></div><div role="group" class="flex flex-wrap justify-center gap-1 border-t-2 border-gray-200 pt-3" aria-label="Game"><button type="button" class="chip" aria-pressed="true"> Platinum </button><!--container--></div><!--container-->"`;
+
+exports[`SpriteViewerComponent > starts with the official artwork 1`] = `"<div class="flex h-52 items-center justify-center rounded-2xl border-4 border-dex-frame bg-dex-stripes p-3"><img class="h-full w-full object-contain" src="https://sprites.test/artwork.png" alt="Pikachu"><!--container--><!--container--><!--container--></div><div class="flex flex-wrap justify-center gap-3"><div role="group" class="flex gap-1" aria-label="Gender"><!--container--><button type="button" class="chip" aria-pressed="true"> ♂ Male </button><button type="button" class="chip" aria-pressed="false"> ♀ Female </button><!--container--></div><div role="group" class="flex gap-1" aria-label="Color"><button type="button" class="chip" aria-pressed="true"> Normal </button><button type="button" class="chip" disabled="" aria-pressed="false"> ✨ Shiny </button></div></div><p role="status" class="min-h-5 text-center text-sm text-gray-600"> This game has no shiny sprites. <!--container--><!--container--></p><div role="group" class="flex flex-wrap justify-center gap-1" aria-label="Generation"><button type="button" class="chip" aria-pressed="true"> Modern </button><button type="button" class="chip" aria-pressed="false"> Gen I </button><button type="button" class="chip" aria-pressed="false"> Gen IV </button><button type="button" class="chip" aria-pressed="false"> Gen V </button><!--container--></div><div role="group" class="flex flex-wrap justify-center gap-1 border-t-2 border-gray-200 pt-3" aria-label="Game"><button type="button" class="chip" aria-pressed="true"> Official artwork </button><!--container--></div><!--container-->"`;

@@ -52,6 +52,7 @@ describe('CircleCatchComponent', () => {
       celebrate: move(),
       breakOut: move(),
       flee: move(),
+      appear: move(),
       rest: vi.fn(),
       reset: vi.fn(),
     };

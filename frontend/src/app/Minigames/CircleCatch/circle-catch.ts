@@ -366,6 +366,7 @@ export class CircleCatchComponent {
       void this.captureStore.capture(pokemon.id);
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
+      void this.animator.appear(stage);
       this.phase.set('landed');
       return;
     }

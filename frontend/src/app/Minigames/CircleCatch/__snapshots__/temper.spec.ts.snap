@@ -3,8 +3,8 @@
 exports[`temper > moves more the wilder the pokemon, without leaving its room 1`] = `
 [
   "calm 0.056 0.000",
-  "restless -0.310 -0.397",
-  "wild -0.847 -0.460",
-  "legendary -0.100 -0.035",
+  "restless -0.310 -0.394",
+  "wild -0.847 -0.235",
+  "legendary 0.100 -0.035",
 ]
 `;

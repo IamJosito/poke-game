@@ -315,6 +315,13 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
+  /** The Pokémon shows up again, growing instead of popping into place */
+  async appear({ target }: Stage): Promise<void> {
+    const hidden = { scale: 0.3, opacity: 0 };
+    const shown = { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out' };
+    await this.play(gsap.timeline().fromTo(target, hidden, shown));
+  }
+
   async flee({ target }: Stage): Promise<void> {
     const timeline = gsap
       .timeline()

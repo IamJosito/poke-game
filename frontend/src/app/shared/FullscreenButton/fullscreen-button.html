@@ -1,0 +1,28 @@
+@if (visible) {
+  @if (help()) {
+    <p
+      id="fullscreen-help"
+      role="status"
+      class="game-panel absolute bottom-full left-0 z-40 mb-3 w-60 rounded-2xl p-3 text-sm"
+    >
+      {{ 'fullscreen.help' | translate }}
+    </p>
+  }
+  <button
+    type="button"
+    class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow hover:brightness-125"
+    [attr.aria-label]="(active() ? 'fullscreen.exit' : 'fullscreen.enter') | translate"
+    [title]="(active() ? 'fullscreen.exit' : 'fullscreen.enter') | translate"
+    (click)="toggle()"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path [attr.d]="active() ? icons.compress : icons.expand" />
+    </svg>
+  </button>
+}

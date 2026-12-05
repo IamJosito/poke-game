@@ -126,6 +126,8 @@ describe('CaptureAnimator', () => {
     animator.reset(stage);
     expect(stage.target.style.opacity).toBe('');
     expect(stage.ball.style.transform).toBe('');
+    await animator.appear(stage);
+    expect(stage.target.style.opacity).toBe('1');
   });
 
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {

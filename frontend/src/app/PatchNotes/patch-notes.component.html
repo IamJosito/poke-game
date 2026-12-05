@@ -1,0 +1,25 @@
+<app-screen [heading]="'patch.heading' | translate" backLink="/">
+  <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
+    @for (release of releases; track release.version) {
+      <article class="game-panel flex flex-col gap-3 rounded-2xl p-3 sm:p-5">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="game-title rounded-full bg-dex-red px-4 py-1 text-xl font-bold text-white">
+            {{ 'home.version' | translate: { version: release.version } }}
+          </h2>
+          <p class="text-sm text-gray-600">{{ release.dateKey | translate }}</p>
+        </header>
+        <p class="text-gray-700">{{ release.summaryKey | translate }}</p>
+        @for (section of release.sections; track section.titleKey) {
+          <section>
+            <h3 class="detail-heading">{{ section.titleKey | translate }}</h3>
+            <ul class="flex list-disc flex-col gap-1 pl-5 text-gray-700">
+              @for (item of section.itemKeys; track item) {
+                <li>{{ item | translate }}</li>
+              }
+            </ul>
+          </section>
+        }
+      </article>
+    }
+  </div>
+</app-screen>

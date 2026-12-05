@@ -51,6 +51,15 @@ Pull requests from other contributors need the code owner's approval.
 
 Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 
+## Versioning
+
+The app follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. A release with new features raises `MINOR`, one with only fixes raises `PATCH`, and `MAJOR` is kept for changes that remake the game or break saved data.
+
+The number lives in `frontend/package.json` and is shown in the main menu. To release a new one, in the pull request that prepares it:
+
+1. In `frontend/`, `npm version minor --no-git-tag-version` (or `patch`, `major`).
+2. Describe it in [CHANGELOG.md](CHANGELOG.md) and in the patch notes page: a new entry in `frontend/src/app/PatchNotes/releases.ts` with its texts in `i18n/`.
+
 ## Frontend deployment
 
 The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.

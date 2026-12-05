@@ -30,6 +30,12 @@
 - [ ] Poké Ball inventory (how balls are earned and spent), so balls stop being unlimited; until then every ball is unlimited
 - [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
+- [x] Task-30: Version 1.0.0: version shown in the main menu, with a changelog and a patch notes page, new drawings for the main menu cards (Pokédex and story mode), and the next features announced in the minigames page
+- [ ] More Pokémon to catch (only the first generation for now)
+- [ ] Market to buy and sell duplicate Pokémon and earn money (needs several captures of the same Pokémon)
+- [ ] Reputation system
+- [ ] Shiny Pokémon captures
+- [ ] Arcade mode
 - [ ] More settings (to be decided)
 
 ## Backend

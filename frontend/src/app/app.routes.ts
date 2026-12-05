@@ -39,5 +39,11 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),
   },
+  {
+    path: 'patch-notes',
+    title: 'titles.patchNotes',
+    loadComponent: () =>
+      import('./PatchNotes/patch-notes.component').then((m) => m.PatchNotesComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

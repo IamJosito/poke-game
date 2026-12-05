@@ -16,6 +16,7 @@ import {
   flushPokemonDetail,
 } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
+import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { CaptureAnimator } from './capture-animator';
 import { CircleCatchComponent } from './circle-catch';
@@ -48,7 +49,10 @@ describe('CircleCatchComponent', () => {
       fly: vi.fn((..._: unknown[]) => Promise.resolve()),
       miss: move(),
       absorb: move(),
-      shake: move(),
+      shake: vi.fn((_stage: unknown, _animation: unknown, times: number, onShake = () => {}) => {
+        Array.from({ length: times }, () => onShake());
+        return Promise.resolve();
+      }),
       celebrate: move(),
       breakOut: move(),
       flee: move(),
@@ -100,6 +104,9 @@ describe('CircleCatchComponent', () => {
       Object.defineProperties(event, { pointerId: { value: id }, timeStamp: { value: time } });
       ball().dispatchEvent(event);
     };
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    /** Sounds of the game so far, without the clicks of its buttons */
+    const sounds = () => play.mock.calls.flat().filter((effect) => effect !== 'select');
     /** Drags the ball upwards at the given speed, and lets go */
     const flick = async (speed = 1200) => {
       pointer('pointerdown', 500, 0);
@@ -122,12 +129,13 @@ describe('CircleCatchComponent', () => {
 
     return {
       ...{ fixture, element, http, animator, find, button, click, meet, message },
-      ...{ ball, pointer, flick, choose, until },
+      ...{ ball, pointer, flick, choose, until, sounds },
     };
   }
 
   it('catches a pokemon with a well aimed and timed flick', async () => {
-    const { element, http, animator, find, button, meet, message, flick, until } = await setup();
+    const { element, http, animator, find, button, meet, message, flick, until, sounds } =
+      await setup();
 
     await meet();
     expect(message()).toBe('A wild ??? appeared!');
@@ -151,7 +159,14 @@ describe('CircleCatchComponent', () => {
       { x: 0, y: -260 },
     ]);
     expect(animator.motion.pause).toHaveBeenCalled();
-    expect(animator.shake).toHaveBeenCalledWith(expect.anything(), expect.anything(), 3);
+    expect(animator.shake).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      3,
+      expect.any(Function),
+    );
+    // Each moment of the catch has its sound; the search button clicks on its own
+    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'shake', 'shake', 'shake', 'caught']);
     expect(animator.celebrate).toHaveBeenCalled();
     expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
     expect(find('[data-ring]')).toBeNull();
@@ -181,7 +196,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {
-    const { animator, find, ball, meet, flick, until } = await setup();
+    const { animator, find, ball, meet, flick, until, sounds } = await setup();
     await meet();
     animator.gap.x = 120;
 
@@ -190,13 +205,14 @@ describe('CircleCatchComponent', () => {
     await until('You missed! The ball did not touch the Pokémon.');
     expect(animator.miss).toHaveBeenCalled();
     expect(animator.absorb).not.toHaveBeenCalled();
+    expect(sounds()).toEqual(['appear', 'throw', 'miss']);
     expect(animator.motion.pause).not.toHaveBeenCalled();
     expect(find('[data-quality]')).toBeNull();
     expect(ball().disabled).toBe(false);
   });
 
   it('gives no bonus for hitting outside the ring, and the pokemon can break free', async () => {
-    const { animator, find, meet, flick, until } = await setup();
+    const { animator, find, meet, flick, until, sounds } = await setup();
     const random = vi.mocked(Math.random);
     await meet();
     animator.gap.x = 55;
@@ -208,6 +224,7 @@ describe('CircleCatchComponent', () => {
     expect(animator.breakOut).toHaveBeenCalled();
     expect(animator.flee).not.toHaveBeenCalled();
     expect(animator.motion.resume).toHaveBeenCalled();
+    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'breakOut']);
     expect(find('[data-quality]')).toBeNull();
   });
 
@@ -242,11 +259,12 @@ describe('CircleCatchComponent', () => {
   });
 
   it('springs back when the drag is too soft or interrupted', async () => {
-    const { fixture, animator, meet, message, flick, pointer } = await setup();
+    const { fixture, animator, meet, message, flick, pointer, sounds } = await setup();
     await meet();
 
     await flick(100);
     expect(message()).toBe('Flick upwards faster to throw it.');
+    expect(sounds()).toEqual(['appear', 'tooSoft']);
     expect(animator.snapBack).toHaveBeenCalledTimes(1);
 
     animator.drag.mockClear();
@@ -257,6 +275,8 @@ describe('CircleCatchComponent', () => {
     pointer('pointercancel', 500, 20);
     await fixture.whenStable();
     expect(animator.snapBack).toHaveBeenCalledTimes(2);
+    // Only a soft flick says so
+    expect(sounds()).toEqual(['appear', 'tooSoft']);
     expect(animator.drag).not.toHaveBeenCalled();
     expect(animator.fly).not.toHaveBeenCalled();
   });
@@ -303,7 +323,8 @@ describe('CircleCatchComponent', () => {
   });
 
   it('loses a pokemon that flees, and looks for another', async () => {
-    const { animator, ball, find, button, meet, message, flick, pointer, until } = await setup();
+    const { animator, ball, find, button, meet, message, flick, pointer, until, sounds } =
+      await setup();
     const random = vi.mocked(Math.random);
     await meet();
     // The first check of the ball fails, and then it runs away
@@ -313,6 +334,7 @@ describe('CircleCatchComponent', () => {
 
     await until('The wild Pokémon fled.');
     expect(animator.flee).toHaveBeenCalled();
+    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'breakOut', 'fled']);
     expect(ball().disabled).toBe(true);
     expect(find('[data-change-ball]')).toBeNull();
     pointer('pointerdown', 500, 0);

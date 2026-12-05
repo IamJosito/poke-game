@@ -1,0 +1,54 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tone > tunes notes to A4 = 440 Hz, with sharps and flats 1`] = `
+[
+  440,
+  880,
+  261.63,
+  554.37,
+  554.37,
+  233.08,
+  82.41,
+]
+`;
+
+exports[`tone > writes notes, slides, noise and arpeggios as tones, and measures them 1`] = `
+[
+  {
+    "at": 0,
+    "frequency": 523.25,
+    "length": 0.1,
+    "volume": 0.25,
+    "wave": "square",
+  },
+  {
+    "at": 0.1,
+    "frequency": 200,
+    "length": 0.2,
+    "to": 400,
+    "volume": 0.5,
+    "wave": "sine",
+  },
+  {
+    "at": 0.3,
+    "frequency": 0,
+    "length": 0.05,
+    "volume": 0.2,
+    "wave": "noise",
+  },
+  {
+    "at": 0.35,
+    "frequency": 523.25,
+    "length": 0.1,
+    "volume": 0.25,
+    "wave": "triangle",
+  },
+  {
+    "at": 0.44999999999999996,
+    "frequency": 659.26,
+    "length": 0.1,
+    "volume": 0.25,
+    "wave": "triangle",
+  },
+]
+`;

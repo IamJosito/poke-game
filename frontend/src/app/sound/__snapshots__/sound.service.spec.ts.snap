@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SoundService > plays each tone of an effect with its own envelope 1`] = `
+{
+  "envelope": [
+    [
+      "set",
+      0.0001,
+      10.01,
+    ],
+    [
+      "linear",
+      0.25,
+      10.015,
+    ],
+    [
+      "exponential",
+      0.0001,
+      10.26,
+    ],
+  ],
+  "frequency": [
+    [
+      "set",
+      260,
+      10.01,
+    ],
+    [
+      "exponential",
+      900,
+      10.26,
+    ],
+  ],
+  "start": [
+    [
+      10.01,
+    ],
+  ],
+  "stop": [
+    [
+      10.28,
+    ],
+  ],
+}
+`;

@@ -281,11 +281,18 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
-  async shake({ ball }: Stage, { wobble }: BallAnimation, times: number): Promise<void> {
+  /** The ball wobbles on the ground, calling `onShake` as each wobble starts */
+  async shake(
+    { ball }: Stage,
+    { wobble }: BallAnimation,
+    times: number,
+    onShake: () => void = () => undefined,
+  ): Promise<void> {
     const timeline = gsap.timeline();
     for (let shake = 0; shake < times; shake++) {
       timeline
-        .to(ball, { rotation: -wobble, duration: 0.12 }, '+=0.35')
+        .call(onShake, undefined, '+=0.35')
+        .to(ball, { rotation: -wobble, duration: 0.12 })
         .to(ball, { rotation: wobble, duration: 0.2 })
         .to(ball, { rotation: 0, duration: 0.12 });
     }

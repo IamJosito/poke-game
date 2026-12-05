@@ -12,6 +12,9 @@ import {
 
 const FROM = { x: 0, y: -20 };
 const TO = { x: 30, y: -200 };
+/** A busy CI runner, measuring coverage, takes several times longer than usual */
+const SLOW = { timeout: 5000 };
+const SLOW_TEST = 20_000;
 
 describe('CaptureAnimator', () => {
   afterEach(() => {
@@ -66,23 +69,27 @@ describe('CaptureAnimator', () => {
     expect(ring.size()).toBe(stopped);
   });
 
-  it('moves the pokemon until it is paused or stopped', async () => {
-    const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(10);
-    Object.defineProperty(stage.scene, 'clientWidth', { value: 500 });
+  it(
+    'moves the pokemon until it is paused or stopped',
+    async () => {
+      const { animator, stage } = setup();
+      gsap.globalTimeline.timeScale(10);
+      Object.defineProperty(stage.scene, 'clientWidth', { value: 500 });
 
-    const motion = animator.startMovement(stage.scene, stage.mover, 'wild', 90);
-    await vi.waitFor(() => expect(stage.mover.style.transform).toContain('translate'));
-    motion.pause();
-    const paused = stage.mover.style.transform;
-    await pause();
-    expect(stage.mover.style.transform).toBe(paused);
-    motion.resume();
-    await vi.waitFor(() => expect(stage.mover.style.transform).not.toBe(paused));
-    motion.stop();
-    animator.rest(stage.mover);
-    expect(stage.mover.style.transform).toBe('');
-  });
+      const motion = animator.startMovement(stage.scene, stage.mover, 'wild', 90);
+      await vi.waitFor(() => expect(stage.mover.style.transform).toContain('translate'), SLOW);
+      motion.pause();
+      const paused = stage.mover.style.transform;
+      await pause();
+      expect(stage.mover.style.transform).toBe(paused);
+      motion.resume();
+      await vi.waitFor(() => expect(stage.mover.style.transform).not.toBe(paused), SLOW);
+      motion.stop();
+      animator.rest(stage.mover);
+      expect(stage.mover.style.transform).toBe('');
+    },
+    SLOW_TEST,
+  );
 
   it('measures from the middle of one element to another', () => {
     const { animator, stage } = setup();
@@ -166,21 +173,25 @@ describe('CaptureAnimator', () => {
     expect(backgrounds).toMatchSnapshot();
   });
 
-  it('plays the moves of every ball, without motion when asked to', async () => {
-    const { animator, confetti, stage } = setup(true);
+  it(
+    'plays the moves of every ball, without motion when asked to',
+    async () => {
+      const { animator, confetti, stage } = setup(true);
 
-    for (const { animation } of BALLS) {
-      animator.reset(stage);
-      await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
-      await animator.absorb(stage, animation, TO);
-      await animator.shake(stage, animation, 3);
-      await animator.celebrate(stage, animation);
-      await animator.breakOut(stage);
-      await animator.flee(stage);
-    }
+      for (const { animation } of BALLS) {
+        animator.reset(stage);
+        await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
+        await animator.absorb(stage, animation, TO);
+        await animator.shake(stage, animation, 3);
+        await animator.celebrate(stage, animation);
+        await animator.breakOut(stage);
+        await animator.flee(stage);
+      }
 
-    expect(confetti.fire).not.toHaveBeenCalled();
-  });
+      expect(confetti.fire).not.toHaveBeenCalled();
+    },
+    SLOW_TEST,
+  );
 
   it('bursts from the sides of the game, not from the edges of the page', async () => {
     const { animator, confetti, stage } = setup();

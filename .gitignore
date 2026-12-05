@@ -56,3 +56,6 @@ CLAUDE.local.md
 /backend/build
 /backend/.local-db
 /backend/bin
+
+# Vercel
+.vercel

@@ -39,6 +39,12 @@ Pull requests from other contributors need the code owner's approval.
 
 Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 
+## Frontend deployment
+
+The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.
+
+Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment).
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `/revisar`.
@@ -74,7 +80,7 @@ There is no login yet: every capture belongs to a single local player.
 3. Open http://localhost:4200/pokedex and click a silhouette: it is revealed once the API has saved it.
 4. Reload the page, or open http://localhost:8080/api/captures, to see it was stored.
 
-The proxy only exists in the dev server, not in the production SSR server.
+This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 
 `./gradlew check` runs the tests and requires 80% coverage. Tests start their own temporary PostgreSQL, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.
 

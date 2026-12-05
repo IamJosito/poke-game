@@ -1,0 +1,35 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { App } from './app';
+import { FIRST_GENERATION_URL } from './services/pokemon.service';
+import { LOADING_TIMINGS } from './store/loading.store';
+import { fakeImages } from './testing/image';
+import { pokemonListResponse } from './testing/pokemon';
+
+describe('App', () => {
+  it('shows the loading screen until everything is ready', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        fakeImages({ automatic: true }).provider,
+        { provide: LOADING_TIMINGS, useValue: { minimumMs: 0, maximumMs: 5000 } },
+      ],
+    });
+    const fixture = TestBed.createComponent(App);
+    TestBed.tick();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('app-loading-screen')).not.toBeNull();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne(FIRST_GENERATION_URL)
+      .flush(pokemonListResponse('bulbasaur'));
+
+    await vi.waitFor(() => expect(element.querySelector('router-outlet')).not.toBeNull());
+    expect(element.querySelector('app-loading-screen')).toBeNull();
+    expect(element.innerHTML).toMatchSnapshot();
+  });
+});

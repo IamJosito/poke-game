@@ -1,0 +1,35 @@
+<div
+  class="flex items-center rounded-l-full border-4 py-1 pr-1"
+  [class]="selected() ? 'border-dex-red bg-dex-red' : 'border-transparent'"
+>
+  <span class="w-4 text-center sm:w-6 text-white" aria-hidden="true">{{
+    selected() ? '▶' : ''
+  }}</span>
+  <div
+    class="flex min-w-0 flex-1 items-center gap-2 rounded-l-full px-2 sm:gap-3 sm:px-3 shadow-sm"
+    [class]="
+      selected() ? 'bg-dex-orange text-white ring-2 ring-white' : 'bg-dex-cream text-gray-700'
+    "
+  >
+    <app-poke-ball class="h-7 w-7" [filled]="discovered()" />
+    <img
+      [ngSrc]="pokemon().spriteUrl"
+      alt=""
+      loading="eager"
+      [class.brightness-0]="!discovered()"
+      [class.opacity-60]="!discovered()"
+      class="[image-rendering:pixelated]"
+      width="56"
+      height="56"
+    />
+    <span class="whitespace-nowrap text-sm font-bold tabular-nums sm:text-base">
+      {{ 'pokedex.number' | translate }} {{ pokemon().id | number: '3.0-0' }}
+    </span>
+    <span class="truncate font-bold sm:text-lg">{{
+      discovered() ? pokemon().displayName : '???'
+    }}</span>
+    <span class="sr-only">{{
+      (discovered() ? 'pokedex.caught' : 'pokedex.notCaught') | translate
+    }}</span>
+  </div>
+</div>

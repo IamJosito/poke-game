@@ -1,0 +1,57 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="release-captcha-title"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 shadow-2xl backdrop:bg-black/60"
+  (cancel)="cancel($event)"
+>
+  <div class="flex flex-col gap-3">
+    <div class="game-panel rounded-2xl p-3 text-center">
+      <h2 id="release-captcha-title" class="text-lg font-bold text-dex-ink">
+        {{ 'captcha.title' | translate: { name: pokemon().displayName } }}
+      </h2>
+      <p class="text-gray-700">
+        {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
+      </p>
+      @if (failed()) {
+        <p class="font-bold text-red-600" role="alert">{{ 'captcha.failed' | translate }}</p>
+      }
+    </div>
+
+    <ul class="grid grid-cols-3 gap-2">
+      @for (entry of board(); track $index) {
+        <li>
+          <button
+            type="button"
+            class="game-panel flex aspect-square w-full items-center justify-center rounded-xl aria-pressed:border-4 aria-pressed:border-dex-red aria-pressed:bg-dex-cream"
+            [attr.aria-pressed]="picked().has($index)"
+            (click)="toggle($index)"
+          >
+            <img
+              [ngSrc]="entry.spriteUrl"
+              [alt]="entry.displayName"
+              loading="eager"
+              class="[image-rendering:pixelated]"
+              width="80"
+              height="80"
+            />
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div class="flex flex-wrap justify-center gap-2">
+      <button type="button" class="screen-action" (click)="cancel()">
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="game-button !px-4 !py-1 !text-base disabled:!cursor-not-allowed"
+        [disabled]="!picked().size"
+        (click)="verify()"
+      >
+        {{ 'captcha.confirm' | translate: { name: pokemon().displayName } }}
+      </button>
+    </div>
+  </div>
+</dialog>

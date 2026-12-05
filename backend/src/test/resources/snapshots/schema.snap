@@ -11,3 +11,5 @@ users.username character varying not null
 users.password_hash character varying not null
 users.created_at timestamp with time zone not null
 users.email_hash character varying not null
+users.trainer_sprite character varying null
+users.card_style character varying null

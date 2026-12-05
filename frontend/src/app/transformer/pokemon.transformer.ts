@@ -15,6 +15,19 @@ export function toPokemonList(response: NamedApiResourceList): Pokemon[] {
   return response.results.map(toPokemon);
 }
 
+export function artworkUrl(id: number): string {
+  return `${SPRITES_URL}/other/official-artwork/${id}.png`;
+}
+
+export function spriteUrl(id: number): string {
+  return `${SPRITES_URL}/${id}.png`;
+}
+
+/** Animated 32x32 menu icon (APNG), looking to the left */
+export function menuIconUrl(id: number): string {
+  return `${SPRITES_URL}/versions/generation-v/icons/animated/${id}.png`;
+}
+
 function toPokemon({ name, url }: NamedApiResource): Pokemon {
   const id = toId(url);
 
@@ -22,13 +35,13 @@ function toPokemon({ name, url }: NamedApiResource): Pokemon {
     id,
     name,
     displayName: SPECIAL_NAMES[name] ?? capitalize(name),
-    artworkUrl: `${SPRITES_URL}/other/official-artwork/${id}.png`,
-    spriteUrl: `${SPRITES_URL}/${id}.png`,
+    artworkUrl: artworkUrl(id),
+    spriteUrl: spriteUrl(id),
   };
 }
 
-// The list endpoint has no id field, only a URL ending in `/{id}/`
-function toId(url: string): number {
+// API resources have no id field, only a URL ending in `/{id}/`
+export function toId(url: string): number {
   const match = url.match(/\/(\d+)\/?$/);
 
   if (!match) {

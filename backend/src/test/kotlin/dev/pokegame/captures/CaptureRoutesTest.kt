@@ -5,6 +5,7 @@ import dev.pokegame.support.describe
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.statement.HttpResponse
@@ -42,6 +43,38 @@ class CaptureRoutesTest {
     }
 
     @Test
+    fun `releasing a pokemon only removes it from its owner`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
+        val exchanges = listOf(
+            "ash captures 25" to capture(ash, "25"),
+            "ash captures 1" to capture(ash, "1"),
+            "misty captures 25" to capture(misty, "25"),
+            "ash releases 25" to release(ash, "25"),
+            "ash releases 25 again" to release(ash, "25"),
+            "ash list" to list(ash),
+            "misty list" to list(misty),
+            "ash captures 25 again" to capture(ash, "25"),
+        )
+
+        assertMatchesSnapshot("captures-release", describe(exchanges))
+    }
+
+    @Test
+    fun `releasing needs a valid session and a valid id`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "release without token" to client.delete("/api/captures/25"),
+            "release with unknown token" to release("not-a-token", "25"),
+            "release without id" to release(ash, ""),
+            "release 0" to release(ash, "0"),
+            "release pikachu" to release(ash, "pikachu"),
+        )
+
+        assertMatchesSnapshot("captures-release-rejected", describe(exchanges))
+    }
+
+    @Test
     fun `captures need a valid session`() = withApi {
         val exchanges = listOf(
             "list without token" to client.get("/api/captures"),
@@ -74,6 +107,9 @@ class CaptureRoutesTest {
     /** [id] is appended as is, so "" and "/" test a missing id. */
     private suspend fun ApplicationTestBuilder.capture(token: String, id: String) =
         client.put("/api/captures" + (if (id.isEmpty() || id == "/") id else "/$id")) { bearerAuth(token) }
+
+    private suspend fun ApplicationTestBuilder.release(token: String, id: String) =
+        client.delete("/api/captures" + (if (id.isEmpty()) id else "/$id")) { bearerAuth(token) }
 
     private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
         exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")

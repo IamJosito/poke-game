@@ -4,8 +4,9 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.sessions.sessionToken
-import dev.pokegame.users.User
 import dev.pokegame.users.UserRepository
+import dev.pokegame.users.UserResponse
+import dev.pokegame.users.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -23,9 +24,6 @@ class RegisterRequest(val username: String, val email: String, val password: Str
 
 @Serializable
 class LoginRequest(val username: String, val password: String)
-
-@Serializable
-data class UserResponse(val id: Long, val username: String)
 
 /** The token goes in `Authorization: Bearer <token>` on every later request. */
 @Serializable
@@ -102,5 +100,3 @@ private fun validate(request: RegisterRequest): String? {
         else -> null
     }
 }
-
-private fun User.toResponse() = UserResponse(id, username)

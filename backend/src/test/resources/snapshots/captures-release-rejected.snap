@@ -1,0 +1,5 @@
+release without token -> 401 {"error":"login required"}
+release with unknown token -> 401 {"error":"login required"}
+release without id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+release 0 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+release pikachu -> 400 {"error":"pokemonId is required and must be a positive integer"}

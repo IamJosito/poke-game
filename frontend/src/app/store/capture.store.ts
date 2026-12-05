@@ -1,3 +1,4 @@
+import { TranslationKey } from '../i18n/translations';
 import { computed, effect, inject, untracked } from '@angular/core';
 import {
   patchState,
@@ -16,10 +17,21 @@ type CaptureState = {
   /** Captures confirmed by the API during this session */
   savedIds: number[];
   savingIds: number[];
-  saveError: string | null;
+  saveError: TranslationKey | null;
+  /** Releases confirmed by the API during this session */
+  releasedIds: number[];
+  releasingIds: number[];
+  releaseError: TranslationKey | null;
 };
 
-const initialState: CaptureState = { savedIds: [], savingIds: [], saveError: null };
+const initialState: CaptureState = {
+  savedIds: [],
+  savingIds: [],
+  saveError: null,
+  releasedIds: [],
+  releasingIds: [],
+  releaseError: null,
+};
 
 export const CaptureStore = signalStore(
   { providedIn: 'root' },
@@ -29,11 +41,16 @@ export const CaptureStore = signalStore(
     const _session = inject(SessionStorageService);
     return { _service, _session, _resource: _service.capturedIdsResource(_session.token) };
   }),
-  withComputed(({ _resource, savedIds }) => ({
-    capturedIds: computed(
-      () => new Set([...(_resource.hasValue() ? _resource.value() : []), ...savedIds()]),
+  withComputed(({ _resource, savedIds, releasedIds }) => ({
+    capturedIds: computed(() => {
+      const ids = new Set([...(_resource.hasValue() ? _resource.value() : []), ...savedIds()]);
+      releasedIds().forEach((id) => ids.delete(id));
+      return ids;
+    }),
+    loading: computed(() => _resource.isLoading()),
+    loadError: computed((): TranslationKey | null =>
+      _resource.error() ? 'errors.loadCaptures' : null,
     ),
-    loadError: computed(() => (_resource.error() ? 'Could not load your captures' : null)),
   })),
   withMethods((store) => ({
     /** A Pokémon only counts as captured once the API has saved it */
@@ -51,13 +68,48 @@ export const CaptureStore = signalStore(
       try {
         await firstValueFrom(store._service.save(pokemonId));
         if (store._session.token() === token) {
-          patchState(store, ({ savedIds }) => ({ savedIds: [...savedIds, pokemonId] }));
+          patchState(store, ({ savedIds, releasedIds }) => ({
+            savedIds: [...savedIds, pokemonId],
+            releasedIds: releasedIds.filter((id) => id !== pokemonId),
+          }));
         }
       } catch {
-        patchState(store, { saveError: 'Could not save the capture' });
+        patchState(store, { saveError: 'errors.saveCapture' });
       } finally {
         patchState(store, ({ savingIds }) => ({
           savingIds: savingIds.filter((id) => id !== pokemonId),
+        }));
+      }
+    },
+    /** A Pokémon stays captured until the API has deleted it */
+    async release(pokemonId: number): Promise<void> {
+      const token = store._session.token();
+      if (
+        !token ||
+        !store.capturedIds().has(pokemonId) ||
+        store.releasingIds().includes(pokemonId)
+      ) {
+        return;
+      }
+
+      patchState(store, ({ releasingIds }) => ({
+        releasingIds: [...releasingIds, pokemonId],
+        releaseError: null,
+      }));
+
+      try {
+        await firstValueFrom(store._service.release(pokemonId));
+        if (store._session.token() === token) {
+          patchState(store, ({ savedIds, releasedIds }) => ({
+            savedIds: savedIds.filter((id) => id !== pokemonId),
+            releasedIds: [...releasedIds, pokemonId],
+          }));
+        }
+      } catch {
+        patchState(store, { releaseError: 'errors.release' });
+      } finally {
+        patchState(store, ({ releasingIds }) => ({
+          releasingIds: releasingIds.filter((id) => id !== pokemonId),
         }));
       }
     },

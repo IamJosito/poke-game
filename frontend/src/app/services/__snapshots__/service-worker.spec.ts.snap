@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`service worker > downloads each image only once 1`] = `
+[
+  [
+    "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png",
+    {
+      "credentials": "omit",
+      "mode": "cors",
+    },
+  ],
+]
+`;

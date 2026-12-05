@@ -1,0 +1,104 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PokemonDetailService > asks for each pokemon only once 1`] = `
+{
+  "abilities": [
+    {
+      "hidden": false,
+      "name": {
+        "en": "Static",
+        "es": "Electricidad Estática",
+      },
+    },
+    {
+      "hidden": true,
+      "name": {
+        "en": "lightning-rod",
+        "es": "lightning-rod",
+      },
+    },
+  ],
+  "captureRate": 190,
+  "description": {
+    "en": "It stores electricity in its cheeks.",
+    "es": "Almacena electricidad.",
+  },
+  "evolutionStages": [
+    [
+      1,
+    ],
+    [
+      2,
+      3,
+    ],
+  ],
+  "femaleRatio": 0.5,
+  "genus": {
+    "en": "Mouse Pokémon",
+    "es": "Pokémon Ratón",
+  },
+  "heightMeters": 0.4,
+  "id": 25,
+  "sprites": [
+    {
+      "female": null,
+      "femaleShiny": null,
+      "game": "games.officialArtwork",
+      "generation": "modern",
+      "normal": "https://sprites.test/artwork.png",
+      "pixelated": false,
+      "shiny": null,
+    },
+    {
+      "female": null,
+      "femaleShiny": null,
+      "game": "games.redBlue",
+      "generation": "i",
+      "normal": "https://sprites.test/red-transparent.png",
+      "pixelated": true,
+      "shiny": null,
+    },
+    {
+      "female": "https://sprites.test/platinum-female.png",
+      "femaleShiny": "https://sprites.test/platinum-female-shiny.png",
+      "game": "games.platinum",
+      "generation": "iv",
+      "normal": "https://sprites.test/platinum.png",
+      "pixelated": true,
+      "shiny": "https://sprites.test/platinum-shiny.png",
+    },
+    {
+      "female": "https://sprites.test/black-female.png",
+      "femaleShiny": "https://sprites.test/black-female-shiny.png",
+      "game": "games.blackWhite",
+      "generation": "v",
+      "normal": "https://sprites.test/black.png",
+      "pixelated": true,
+      "shiny": "https://sprites.test/black-shiny.png",
+    },
+    {
+      "female": "https://sprites.test/black-animated-female.png",
+      "femaleShiny": "https://sprites.test/black-animated-female-shiny.png",
+      "game": "games.blackWhiteAnimated",
+      "generation": "v",
+      "normal": "https://sprites.test/black-animated.png",
+      "pixelated": true,
+      "shiny": "https://sprites.test/black-animated-shiny.png",
+    },
+  ],
+  "stats": [
+    {
+      "name": "hp",
+      "value": 35,
+    },
+    {
+      "name": "speed",
+      "value": 90,
+    },
+  ],
+  "types": [
+    "electric",
+  ],
+  "weightKilograms": 6,
+}
+`;

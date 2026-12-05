@@ -11,6 +11,7 @@ import dev.pokegame.health.healthRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.users.UserRepository
+import dev.pokegame.users.trainerRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
@@ -39,9 +40,11 @@ fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {
         json()
     }
     val sessions = SessionRepository(database)
+    val users = UserRepository(database)
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions)
-        authRoutes(UserRepository(database), emails, sessions)
+        authRoutes(users, emails, sessions)
+        trainerRoutes(users, sessions)
     }
 }

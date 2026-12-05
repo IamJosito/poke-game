@@ -1,16 +1,23 @@
-import { snapshotHtml } from '../testing/html';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
-import { storeSession } from '../testing/session';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { CaptureStore } from '../store/capture.store';
+import { snapshotHtml } from '../testing/html';
+import { pokemonListResponse } from '../testing/pokemon';
+import { flushPokemonDetail } from '../testing/pokemon-detail';
+import { storeSession } from '../testing/session';
+import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { PokedexComponent } from './pokedex.component';
 
 describe('PokedexComponent', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
 
   beforeEach(() => {
     storeSession();
@@ -19,63 +26,171 @@ describe('PokedexComponent', () => {
     });
   });
 
-  function setup() {
+  function setup(captured: number[] = []) {
     const fixture = TestBed.createComponent(PokedexComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    const element = fixture.nativeElement as HTMLElement;
+    const button = (label: string) =>
+      [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    const load = async (...names: string[]) => {
+      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+      await fixture.whenStable();
+    };
+    const click = async (label: string) => {
+      button(label)!.click();
+      await fixture.whenStable();
+    };
 
-    return { fixture, element: fixture.nativeElement as HTMLElement, http };
+    const heading = () => element.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim();
+    const rows = () => [...element.querySelectorAll<HTMLElement>('[role="option"]')];
+    const press = async (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      element.querySelector('[role="listbox"]')!.dispatchEvent(event);
+      await fixture.whenStable();
+      return event;
+    };
+
+    return { fixture, element, http, button, load, click, heading, rows, press };
   }
 
-  it('shows a card for every loaded pokemon', async () => {
-    const { fixture, element, http } = setup();
+  it('lists every pokemon and shows the first one', async () => {
+    const { element, heading, rows, load } = setup([1]);
     expect(element.querySelector('[role="status"]')).not.toBeNull();
 
-    http.expectOne(FIRST_GENERATION_URL).flush({
-      count: 2,
-      next: null,
-      previous: null,
-      results: [
-        { name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' },
-        { name: 'ivysaur', url: 'https://pokeapi.co/api/v2/pokemon/2/' },
-      ],
-    });
-    await fixture.whenStable();
+    await load('bulbasaur', 'ivysaur');
 
-    expect(element.querySelectorAll('app-pokemon-card')).toHaveLength(2);
+    expect(rows()).toHaveLength(2);
+    expect(heading()).toBe('No. 001 Bulbasaur');
+    expect(element.querySelector('[data-testid="caught-count"]')?.textContent).toBe('1');
+    expect(element.querySelector('[data-testid="total-count"]')?.textContent).toBe('2');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('unlocks a pokemon when it is clicked', async () => {
-    const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush({
-      count: 1,
-      next: null,
-      previous: null,
-      results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
-    });
+  it('selects a pokemon with a click and hides the undiscovered ones', async () => {
+    const { fixture, element, heading, rows, load } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+
+    rows()[1].click();
     await fixture.whenStable();
 
-    element.querySelector<HTMLButtonElement>('li > button')!.click();
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
-    await fixture.whenStable();
-
-    expect(element.querySelector('li > button')).toBeNull();
-    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Bulbasaur');
+    expect(heading()).toBe('No. 002 ???');
+    expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    expect(element.querySelector('section a')?.getAttribute('href')).toBe('/minigames');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('lets the user retry when the request fails', async () => {
-    const { fixture, element, http } = setup();
+  it('moves through the list with the keyboard without leaving it', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `pokemon${index + 1}`);
+    const { heading, load, press } = setup(names.map((_, index) => index + 1));
+    await load(...names);
+    const visited: string[] = [];
+
+    for (const key of ['ArrowUp', 'ArrowDown', 'PageDown', 'PageDown', 'PageUp', 'End', 'Home']) {
+      expect((await press(key)).defaultPrevented).toBe(true);
+      visited.push(`${key}: ${heading()}`);
+    }
+
+    expect(visited).toMatchSnapshot();
+    expect((await press('a')).defaultPrevented).toBe(false);
+  });
+
+  it('opens the details of a caught pokemon and closes them', async () => {
+    const { fixture, element, http, button, load, rows, press } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+    const modal = () => element.querySelector('app-pokemon-detail');
+    const close = async () => {
+      element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await fixture.whenStable();
+    };
+
+    // Stable only once the requests are answered, hence no `click` helper here
+    button('View details')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(modal()?.querySelector('h2')?.textContent).toContain('Bulbasaur');
+    await close();
+    expect(modal()).toBeNull();
+
+    await press('Enter');
+    expect(modal()).not.toBeNull();
+    await close();
+
+    rows()[0].dispatchEvent(new MouseEvent('dblclick'));
+    await fixture.whenStable();
+    expect(modal()).not.toBeNull();
+    await close();
+
+    // An undiscovered Pokémon keeps its secrets
+    await press('ArrowDown');
+    await press('Enter');
+    expect(button('View details')).toBeUndefined();
+    expect(modal()).toBeNull();
+  });
+
+  it('releases a caught pokemon only after its captcha is solved', async () => {
+    const { fixture, element, http, button, load, click } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+    const dialog = () => element.querySelector('dialog');
+    const pickBulbasaur = async () => {
+      element
+        .querySelectorAll<HTMLImageElement>('dialog img[alt="Bulbasaur"]')
+        .forEach((image) => image.closest('button')!.click());
+      await fixture.whenStable();
+    };
+
+    await click('Release');
+    await click('Cancel');
+    expect(dialog()).toBeNull();
+
+    await click('Release');
+    await pickBulbasaur();
+    await click('Release Bulbasaur');
+
+    expect(dialog()).toBeNull();
+    expect(button('Releasing...')?.disabled).toBe(true);
+    http.expectOne(`${CAPTURES_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
+    await vi.waitFor(() =>
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not release'),
+    );
+
+    await click('Release');
+    await pickBulbasaur();
+    await click('Release Bulbasaur');
+    http.expectOne(`${CAPTURES_URL}/1`).flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor(() => expect(element.querySelector('h2')?.textContent).toContain('???'));
+  });
+
+  it('lets the user retry when the pokemon cannot be loaded', async () => {
+    const { fixture, element, http, click } = setup();
 
     http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
 
-    element.querySelector<HTMLButtonElement>('[role="alert"] + p-button button')!.click();
+    element.querySelector<HTMLButtonElement>('p-button button')!.click();
     TestBed.tick();
     http.expectOne(FIRST_GENERATION_URL);
+  });
+
+  it('lets the user retry when the captures cannot be loaded, and log out', async () => {
+    const { fixture, element, http, button, load } = setup();
+    await load('bulbasaur');
+    TestBed.inject(CaptureStore).reload();
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('captures');
+
+    button('Retry')!.click();
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    logOutFromTrainerMenu(element);
+    http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
   });
 });

@@ -1,0 +1,19 @@
+<div
+  role="group"
+  [attr.aria-label]="'language.label' | translate"
+  class="flex gap-1 rounded-full border-4 border-dex-ink bg-dex-ink shadow"
+>
+  @for (option of languages; track option.code) {
+    <button
+      type="button"
+      class="rounded-full px-2 py-1 text-sm font-bold uppercase text-white hover:brightness-125 aria-pressed:bg-dex-orange sm:px-3"
+      [lang]="option.code"
+      [title]="option.name"
+      [attr.aria-label]="option.name"
+      [attr.aria-pressed]="languageService.language() === option.code"
+      (click)="languageService.use(option.code)"
+    >
+      {{ option.code }}
+    </button>
+  }
+</div>

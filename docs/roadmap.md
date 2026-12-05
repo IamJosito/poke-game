@@ -20,8 +20,8 @@
 - [ ] Register, login, refresh and logout (bcrypt, JWT and refresh tokens)
 - [x] Save and list captured Pokémon (single local player until login exists)
 - [x] Connect the Angular app to the API (dev proxy)
-- [ ] Proxy `/api` in the production SSR server
 - [x] Task-14: Automatic backend deployment on Render
+- [x] Task-13: Deploy the frontend to Vercel from `master` and forward `/api` to Render
 
 ## Known issues
 

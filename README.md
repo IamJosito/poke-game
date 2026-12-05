@@ -1,59 +1,32 @@
-# Frontend
+# Poke Game
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.13.
+A Pokédex built with Angular where Pokémon are caught by winning minigames. Data from [PokeAPI](https://pokeapi.co).
 
-## Development server
+## Requirements
 
-To start a local development server, run:
+Node 24 (see `.nvmrc`) and npm.
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Getting started
 
 ```bash
-ng generate component component-name
+npm ci
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Open http://localhost:4200.
 
-```bash
-ng generate --help
-```
+## Scripts
 
-## Building
+| Command | Description |
+| --- | --- |
+| `npm run format` | Format the code |
+| `npm run test:ci` | Run tests once |
+| `npm run check` | Format check, tests and build (same as CI) |
 
-To build the project run:
+## Workflow
 
-```bash
-ng build
-```
+Branch `Task-N`, commit `Task-N: Description`, pull request to `master`. Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Claude Code
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `/revisar`.

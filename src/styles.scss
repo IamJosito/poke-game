@@ -1,4 +1,4 @@
-@import "primeicons/primeicons.css";
+@import 'primeicons/primeicons.css';
 
 @tailwind base;
 @tailwind components;
@@ -30,6 +30,5 @@
 }
 
 body {
-  @apply bg-purple-500
+  @apply bg-purple-500;
 }
-

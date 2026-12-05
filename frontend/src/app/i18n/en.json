@@ -1,0 +1,116 @@
+{
+  "language": {
+    "label": "Language"
+  },
+  "titles": {
+    "home": "PokeGame",
+    "login": "Log in | PokeGame",
+    "register": "Sign up | PokeGame",
+    "pokedex": "Pokédex | PokeGame",
+    "minigames": "Minigames | PokeGame"
+  },
+  "common": {
+    "back": "Back",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "logIn": "Log in",
+    "signUp": "Sign up",
+    "logOut": "Log out",
+    "pokedex": "Pokédex",
+    "minigames": "Minigames",
+    "loadingPokemon": "Loading Pokémon..."
+  },
+  "home": {
+    "heading": "Main menu",
+    "welcome": "Welcome to PokeGame",
+    "greeting": "Hi,",
+    "pokedexDescription": "Browse the Pokémon you have caught.",
+    "minigamesTitle": "Capture minigames",
+    "minigamesDescription": "Play to catch new Pokémon."
+  },
+  "auth": {
+    "username": "Username",
+    "email": "Email",
+    "password": "Password",
+    "repeatPassword": "Repeat the password",
+    "createAccount": "Create account",
+    "newHere": "New here?",
+    "createAnAccount": "Create an account",
+    "haveAccount": "Already have an account?",
+    "enterUsername": "Enter your username",
+    "enterPassword": "Enter your password",
+    "usernameRules": "3 to 30 letters, digits or underscores",
+    "invalidEmail": "Enter a valid email",
+    "passwordTooLong": "The password is too long",
+    "passwordTooShort": "At least {min} characters",
+    "passwordMismatch": "The passwords do not match"
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again",
+    "offline": "Could not reach the server. Please try again",
+    "checkForm": "Please check the form",
+    "invalidCredentials": "Invalid username or password",
+    "alreadyInUse": "That username or email is already in use",
+    "usernameRules": "Username must have 3 to 30 letters, digits or underscores",
+    "invalidEmail": "Email is not valid",
+    "passwordTooShort": "Password must have at least 8 characters",
+    "passwordTooLong": "Password must not exceed 72 bytes",
+    "loadPokemon": "Could not load the Pokémon list",
+    "loadCaptures": "Could not load your captures",
+    "saveCapture": "Could not save the capture",
+    "release": "Could not release the Pokémon"
+  },
+  "pokedex": {
+    "heading": "Kanto Pokédex",
+    "caughtCount": "Caught:",
+    "totalCount": "Total:",
+    "selected": "Selected Pokémon",
+    "list": "Pokémon list",
+    "number": "No.",
+    "caught": "Caught",
+    "notCaught": "Not caught",
+    "release": "Release",
+    "releasing": "Releasing...",
+    "catchIt": "Catch it in the minigames",
+    "choose": "Choose",
+    "unknownPokemon": "Unknown Pokémon"
+  },
+  "captcha": {
+    "title": "Release {name}?",
+    "instructions": "Prove you are a trainer: select every square with {name}.",
+    "failed": "Not quite, try this new board.",
+    "confirm": "Release {name}"
+  },
+  "minigames": {
+    "heading": "Capture minigames",
+    "upcoming": "Upcoming minigames",
+    "comingSoon": "Coming soon",
+    "circleName": "Shrinking circle",
+    "circleDescription": "Throw the ball when the circle is at its smallest.",
+    "memoryName": "Memory sequence",
+    "memoryDescription": "Repeat a sequence that keeps growing.",
+    "reflexesName": "Reflexes",
+    "reflexesDescription": "React before the Pokémon runs away."
+  },
+  "encounter": {
+    "title": "Wild encounter",
+    "caught": "Gotcha! {name} was caught!",
+    "appeared": "A wild ??? appeared!",
+    "throwBall": "Throw Poké Ball",
+    "another": "Look for another",
+    "intro": "Walk into the tall grass and see what appears.",
+    "search": "Search the tall grass",
+    "allCaught": "You caught them all!"
+  },
+  "loading": {
+    "heading": "Loading",
+    "progress": "Loading PokeGame",
+    "pokeBalls": "Packing Poké Balls...",
+    "tallGrass": "Walking through the tall grass...",
+    "professorOak": "Asking Professor Oak for the Pokédex...",
+    "snorlax": "Waking up a Snorlax...",
+    "tangela": "Untangling Tangela’s vines...",
+    "pokemonCenter": "Healing the team at the Pokémon Center...",
+    "bikeVoucher": "Looking for the bicycle voucher..."
+  }
+}

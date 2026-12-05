@@ -1,16 +1,19 @@
-<app-screen heading="Main menu">
+<app-screen [heading]="'home.heading' | translate">
   <div class="flex min-h-full flex-col items-center justify-center gap-8 p-6">
     <p
       class="text-center font-pokefont text-5xl text-dex-frame [text-shadow:0_4px_0_#1f4f9e] sm:text-7xl"
     >
-      Welcome to PokeGame
+      {{ 'home.welcome' | translate }}
     </p>
 
-    <nav aria-label="Main menu" class="flex min-h-64 w-full max-w-3xl flex-col items-center gap-4">
+    <nav
+      [attr.aria-label]="'home.heading' | translate"
+      class="flex min-h-64 w-full max-w-3xl flex-col items-center gap-4"
+    >
       @if (ready()) {
         @if (authStore.user(); as user) {
           <p class="rounded-full bg-dex-ink px-6 py-1 text-xl text-white">
-            Hi, <strong>{{ user.username }}</strong>
+            {{ 'home.greeting' | translate }} <strong>{{ user.username }}</strong>
           </p>
           <ul class="grid w-full gap-4 sm:grid-cols-2">
             @for (section of sections; track section.link) {
@@ -23,18 +26,18 @@
                   <span
                     class="game-title rounded-full bg-dex-red px-6 py-1 text-2xl font-bold text-white"
                   >
-                    {{ section.title }}
+                    {{ section.titleKey | translate }}
                   </span>
                   <span class="game-panel rounded-xl px-3 py-1 text-gray-700">
-                    {{ section.description }}
+                    {{ section.descriptionKey | translate }}
                   </span>
                 </a>
               </li>
             }
           </ul>
         } @else {
-          <a routerLink="/login" class="game-button">Log in</a>
-          <a routerLink="/register" class="screen-action">Sign up</a>
+          <a routerLink="/login" class="game-button">{{ 'common.logIn' | translate }}</a>
+          <a routerLink="/register" class="screen-action">{{ 'common.signUp' | translate }}</a>
         }
       }
     </nav>
@@ -42,7 +45,9 @@
 
   <div screenActions>
     @if (ready() && authStore.user()) {
-      <button type="button" class="screen-action" (click)="authStore.logout()">Log out</button>
+      <button type="button" class="screen-action" (click)="authStore.logout()">
+        {{ 'common.logOut' | translate }}
+      </button>
     }
   </div>
 </app-screen>

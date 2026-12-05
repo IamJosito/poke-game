@@ -32,7 +32,7 @@ exports[`AuthStore > logs out even when the API cannot be reached 1`] = `
 
 exports[`AuthStore > shows why a login failed and clears it on demand 1`] = `
 {
-  "error": "Invalid username or password",
+  "error": "errors.invalidCredentials",
   "isLoggedIn": false,
   "pending": false,
   "user": null,
@@ -41,12 +41,12 @@ exports[`AuthStore > shows why a login failed and clears it on demand 1`] = `
 
 exports[`AuthStore > turns API errors into messages 1`] = `
 {
-  "conflict": "That username or email is already in use",
-  "invalid": "Email is not valid",
-  "invalidWithoutBody": "Please check the form",
-  "offline": "Could not reach the server. Please try again",
-  "server": "Something went wrong. Please try again",
-  "unauthorized": "Invalid username or password",
-  "unknown": "Something went wrong. Please try again",
+  "conflict": "errors.alreadyInUse",
+  "invalid": "errors.invalidEmail",
+  "invalidWithoutBody": "errors.checkForm",
+  "offline": "errors.offline",
+  "server": "errors.unknown",
+  "unauthorized": "errors.invalidCredentials",
+  "unknown": "errors.unknown",
 }
 `;

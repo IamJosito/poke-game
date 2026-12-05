@@ -1,24 +1,26 @@
-<app-screen heading="Capture minigames" backLink="/">
+<app-screen [heading]="'minigames.heading' | translate" backLink="/">
   <div class="mx-auto grid max-w-5xl gap-4 p-4 md:grid-cols-2 md:items-start">
     <app-wild-encounter />
 
-    <ul aria-label="Upcoming minigames" class="flex flex-col gap-3">
-      @for (game of upcoming; track game.name) {
+    <ul [attr.aria-label]="'minigames.upcoming' | translate" class="flex flex-col gap-3">
+      @for (game of upcoming; track game.nameKey) {
         <li class="rounded-l-full rounded-r-xl bg-dex-cream py-3 pl-10 pr-4 text-gray-700 shadow">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold">{{ game.name }}</h2>
+            <h2 class="text-lg font-bold">{{ game.nameKey | translate }}</h2>
             <span class="rounded-full bg-gray-600 px-3 text-sm font-bold text-white">
-              Coming soon
+              {{ 'minigames.comingSoon' | translate }}
             </span>
           </div>
-          <p class="text-sm">{{ game.description }}</p>
+          <p class="text-sm">{{ game.descriptionKey | translate }}</p>
         </li>
       }
     </ul>
   </div>
 
   <div screenActions class="flex flex-wrap items-center gap-3">
-    <a routerLink="/pokedex" class="screen-action">Pokédex</a>
-    <button type="button" class="screen-action" (click)="authStore.logout()">Log out</button>
+    <a routerLink="/pokedex" class="screen-action">{{ 'common.pokedex' | translate }}</a>
+    <button type="button" class="screen-action" (click)="authStore.logout()">
+      {{ 'common.logOut' | translate }}
+    </button>
   </div>
 </app-screen>

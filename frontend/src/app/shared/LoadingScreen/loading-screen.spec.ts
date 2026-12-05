@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TranslationKey } from '../../i18n/translations';
+import { LanguageService } from '../../services/language.service';
 import { snapshotHtml } from '../../testing/html';
 import { LOADING_PHRASES, LoadingScreenComponent, PHRASE_INTERVAL_MS } from './loading-screen';
 
@@ -25,7 +27,9 @@ describe('LoadingScreenComponent', () => {
   it('changes the phrase while the user waits and starts over at the end', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { fixture, element } = await setup();
-    const shows = (phrase: string) => expect(element.textContent).toContain(phrase);
+    const language = TestBed.inject(LanguageService);
+    const shows = (phrase: TranslationKey) =>
+      expect(element.textContent).toContain(language.translate(phrase));
 
     shows(LOADING_PHRASES[0]);
     vi.advanceTimersByTime(PHRASE_INTERVAL_MS);

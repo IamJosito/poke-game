@@ -20,6 +20,7 @@ import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokedexEntryComponent } from './PokedexEntry/pokedex-entry';
 import { ReleaseCaptchaComponent } from './ReleaseCaptcha/release-captcha';
+import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 /** Rows skipped with Page Up and Page Down */
 const PAGE_SIZE = 8;
@@ -29,6 +30,7 @@ const PAGE_SIZE = 8;
   templateUrl: './pokedex.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TranslatePipe,
     DecimalPipe,
     RouterLink,
     Button,

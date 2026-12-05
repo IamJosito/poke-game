@@ -61,7 +61,7 @@ describe('PokedexComponent', () => {
     await load('bulbasaur', 'ivysaur');
 
     expect(rows()).toHaveLength(2);
-    expect(heading()).toBe('N.º 001 Bulbasaur');
+    expect(heading()).toBe('No. 001 Bulbasaur');
     expect(element.querySelector('[data-testid="caught-count"]')?.textContent).toBe('1');
     expect(element.querySelector('[data-testid="total-count"]')?.textContent).toBe('2');
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -74,7 +74,7 @@ describe('PokedexComponent', () => {
     rows()[1].click();
     await fixture.whenStable();
 
-    expect(heading()).toBe('N.º 002 ???');
+    expect(heading()).toBe('No. 002 ???');
     expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
     expect(element.querySelector('section a')?.getAttribute('href')).toBe('/minigames');
     expect(snapshotHtml(element)).toMatchSnapshot();

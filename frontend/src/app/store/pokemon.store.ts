@@ -1,3 +1,4 @@
+import { TranslationKey } from '../i18n/translations';
 import { computed, inject } from '@angular/core';
 import { signalStore, withComputed, withMethods, withProps } from '@ngrx/signals';
 import { PokemonService } from '../services/pokemon.service';
@@ -11,7 +12,7 @@ export const PokemonStore = signalStore(
     // Reading value() of a failed resource throws, so check hasValue() first
     pokemons: computed(() => (_resource.hasValue() ? _resource.value() : [])),
     loading: computed(() => _resource.isLoading()),
-    error: computed(() => (_resource.error() ? 'Could not load the Pokémon list' : null)),
+    error: computed((): TranslationKey | null => (_resource.error() ? 'errors.loadPokemon' : null)),
   })),
   withMethods(({ _resource }) => ({
     reload(): void {

@@ -6,31 +6,41 @@
     id="encounter-title"
     class="game-title rounded-full bg-dex-ink px-6 py-1 text-xl font-bold text-white"
   >
-    Wild encounter
+    {{ 'encounter.title' | translate }}
   </h2>
 
   @if (captureStore.loadError(); as error) {
     <div class="game-panel flex items-center gap-3 rounded-xl p-2">
-      <p class="text-red-600" role="alert">{{ error }}</p>
-      <p-button label="Retry" size="small" (onClick)="captureStore.reload()" />
+      <p class="text-red-600" role="alert">{{ error | translate }}</p>
+      <p-button
+        [label]="'common.retry' | translate"
+        size="small"
+        (onClick)="captureStore.reload()"
+      />
     </div>
   }
   @if (captureStore.saveError(); as error) {
-    <p class="game-panel rounded-xl px-4 py-2 text-red-600" role="alert">{{ error }}</p>
+    <p class="game-panel rounded-xl px-4 py-2 text-red-600" role="alert">{{ error | translate }}</p>
   }
 
   @if (pokemonStore.loading()) {
-    <p class="game-panel rounded-xl px-4 py-2" role="status">Loading Pokémon...</p>
+    <p class="game-panel rounded-xl px-4 py-2" role="status">
+      {{ 'common.loadingPokemon' | translate }}
+    </p>
   } @else if (pokemonStore.error(); as error) {
     <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-4">
-      <p class="text-red-600" role="alert">{{ error }}</p>
-      <p-button label="Retry" (onClick)="pokemonStore.reload()" />
+      <p class="text-red-600" role="alert">{{ error | translate }}</p>
+      <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
     </div>
   } @else if (wild(); as pokemon) {
     @let caught = captureStore.capturedIds().has(pokemon.id);
     <app-pokemon-artwork class="h-56" [pokemon]="pokemon" [discovered]="caught" />
     <p class="game-panel rounded-xl px-4 py-2 text-lg font-bold" aria-live="polite">
-      {{ caught ? 'Gotcha! ' + pokemon.displayName + ' was caught!' : 'A wild ??? appeared!' }}
+      {{
+        caught
+          ? ('encounter.caught' | translate: { name: pokemon.displayName })
+          : ('encounter.appeared' | translate)
+      }}
     </p>
     <div class="flex flex-wrap justify-center gap-3">
       @if (!caught) {
@@ -40,17 +50,23 @@
           [disabled]="captureStore.savingIds().includes(pokemon.id)"
           (click)="captureStore.capture(pokemon.id)"
         >
-          Throw Poké Ball
+          {{ 'encounter.throwBall' | translate }}
         </button>
       }
       @if (uncaught().length) {
-        <button type="button" class="screen-action" (click)="search()">Look for another</button>
+        <button type="button" class="screen-action" (click)="search()">
+          {{ 'encounter.another' | translate }}
+        </button>
       }
     </div>
   } @else if (uncaught().length) {
-    <p class="game-panel rounded-xl px-4 py-2">Walk into the tall grass and see what appears.</p>
-    <button type="button" class="game-button" (click)="search()">Search the tall grass</button>
+    <p class="game-panel rounded-xl px-4 py-2">{{ 'encounter.intro' | translate }}</p>
+    <button type="button" class="game-button" (click)="search()">
+      {{ 'encounter.search' | translate }}
+    </button>
   } @else {
-    <p class="game-panel rounded-xl px-4 py-2 text-lg font-bold">You caught them all!</p>
+    <p class="game-panel rounded-xl px-4 py-2 text-lg font-bold">
+      {{ 'encounter.allCaught' | translate }}
+    </p>
   }
 </section>

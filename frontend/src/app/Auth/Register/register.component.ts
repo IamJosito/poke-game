@@ -14,12 +14,22 @@ import {
   passwordsMatch,
   USERNAME_PATTERN,
 } from '../auth-validators';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
 @Component({
   selector: 'app-register',
   templateUrl: './register.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Message, Password, ScreenComponent],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    Button,
+    InputText,
+    Message,
+    Password,
+    ScreenComponent,
+  ],
 })
 export class RegisterComponent implements OnDestroy {
   protected readonly authStore = inject(AuthStore);

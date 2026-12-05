@@ -1,15 +1,17 @@
-<header
-  class="flex flex-wrap items-center justify-between gap-3 border-b-4 border-dex-ink bg-dex-bar px-4 py-2"
->
-  <div
-    class="flex items-center gap-3 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-1 shadow"
-  >
-    <app-poke-ball class="h-6 w-6" />
-    <h1 class="text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
-      {{ heading() }}
-    </h1>
+<header class="flex items-start gap-3 border-b-4 border-dex-ink bg-dex-bar px-4 py-2">
+  <!-- Wraps on its own, so the language selector never leaves the top right corner -->
+  <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
+    <div
+      class="flex items-center gap-3 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-1 shadow"
+    >
+      <app-poke-ball class="h-6 w-6" />
+      <h1 class="text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
+        {{ heading() }}
+      </h1>
+    </div>
+    <ng-content select="[screenStatus]" />
   </div>
-  <ng-content select="[screenStatus]" />
+  <app-language-selector class="mt-1" />
 </header>
 
 <main class="min-h-0 flex-1 overflow-y-auto">
@@ -21,6 +23,6 @@
 >
   <ng-content select="[screenActions]" />
   @if (backLink(); as link) {
-    <a [routerLink]="link" class="screen-action">Back</a>
+    <a [routerLink]="link" class="screen-action">{{ 'common.back' | translate }}</a>
   }
 </footer>

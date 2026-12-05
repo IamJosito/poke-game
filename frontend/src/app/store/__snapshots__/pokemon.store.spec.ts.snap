@@ -2,7 +2,7 @@
 
 exports[`PokemonStore > exposes an error and recovers on reload > failed 1`] = `
 {
-  "error": "Could not load the Pokémon list",
+  "error": "errors.loadPokemon",
   "loading": false,
   "pokemons": [],
 }

@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Pokemon } from '../../models/pokemon.model';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
 const SQUARES = 9;
 const MIN_MATCHES = 2;
@@ -41,7 +42,7 @@ function buildBoard(target: Pokemon, pool: Pokemon[]): Pokemon[] {
   selector: 'app-release-captcha',
   templateUrl: './release-captcha.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage],
+  imports: [TranslatePipe, NgOptimizedImage],
 })
 export class ReleaseCaptchaComponent {
   readonly pokemon = input.required<Pokemon>();

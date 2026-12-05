@@ -23,11 +23,13 @@
       height="56"
     />
     <span class="whitespace-nowrap text-sm font-bold tabular-nums sm:text-base">
-      N.º {{ pokemon().id | number: '3.0-0' }}
+      {{ 'pokedex.number' | translate }} {{ pokemon().id | number: '3.0-0' }}
     </span>
     <span class="truncate font-bold sm:text-lg">{{
       discovered() ? pokemon().displayName : '???'
     }}</span>
-    <span class="sr-only">{{ discovered() ? 'Caught' : 'Not caught' }}</span>
+    <span class="sr-only">{{
+      (discovered() ? 'pokedex.caught' : 'pokedex.notCaught') | translate
+    }}</span>
   </div>
 </div>

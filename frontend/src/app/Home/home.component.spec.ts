@@ -37,9 +37,19 @@ describe('HomeComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    element.querySelector('button')!.click();
+    element.querySelector<HTMLButtonElement>('[screenActions] button')!.click();
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(links()).toEqual(['/login', '/register']));
     await fixture.whenStable();
+  });
+
+  it('translates the whole page when the language changes', async () => {
+    const { fixture, element } = await setup();
+
+    element.querySelector<HTMLButtonElement>('button[lang="es"]')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Menú principal');
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });

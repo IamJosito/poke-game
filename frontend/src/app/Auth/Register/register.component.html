@@ -1,4 +1,4 @@
-<app-screen heading="Sign up" backLink="/">
+<app-screen [heading]="'common.signUp' | translate" backLink="/">
   <div class="flex min-h-full p-4">
     <form
       class="m-auto flex w-full max-w-sm flex-col gap-4 rounded-3xl border-8 border-dex-frame bg-white p-6 shadow-lg"
@@ -8,12 +8,12 @@
     >
       @if (authStore.error(); as error) {
         <div role="alert">
-          <p-message severity="error">{{ error }}</p-message>
+          <p-message severity="error">{{ error | translate }}</p-message>
         </div>
       }
 
       <div class="flex flex-col gap-1">
-        <label for="register-username" class="font-bold">Username</label>
+        <label for="register-username" class="font-bold">{{ 'auth.username' | translate }}</label>
         <input
           pInputText
           id="register-username"
@@ -22,12 +22,12 @@
           [invalid]="showError('username')"
         />
         @if (showError('username')) {
-          <small class="text-red-600">3 to 30 letters, digits or underscores</small>
+          <small class="text-red-600">{{ 'auth.usernameRules' | translate }}</small>
         }
       </div>
 
       <div class="flex flex-col gap-1">
-        <label for="register-email" class="font-bold">Email</label>
+        <label for="register-email" class="font-bold">{{ 'auth.email' | translate }}</label>
         <input
           pInputText
           id="register-email"
@@ -37,12 +37,12 @@
           [invalid]="showError('email')"
         />
         @if (showError('email')) {
-          <small class="text-red-600">Enter a valid email</small>
+          <small class="text-red-600">{{ 'auth.invalidEmail' | translate }}</small>
         }
       </div>
 
       <div class="flex flex-col gap-1">
-        <label for="register-password" class="font-bold">Password</label>
+        <label for="register-password" class="font-bold">{{ 'auth.password' | translate }}</label>
         <p-password
           inputId="register-password"
           formControlName="password"
@@ -54,15 +54,19 @@
         />
         @if (showError('password')) {
           @if (form.controls.password.hasError('maxBytes')) {
-            <small class="text-red-600">The password is too long</small>
+            <small class="text-red-600">{{ 'auth.passwordTooLong' | translate }}</small>
           } @else {
-            <small class="text-red-600">At least {{ minPasswordLength }} characters</small>
+            <small class="text-red-600">{{
+              'auth.passwordTooShort' | translate: { min: minPasswordLength }
+            }}</small>
           }
         }
       </div>
 
       <div class="flex flex-col gap-1">
-        <label for="register-confirm-password" class="font-bold">Repeat the password</label>
+        <label for="register-confirm-password" class="font-bold">{{
+          'auth.repeatPassword' | translate
+        }}</label>
         <p-password
           inputId="register-confirm-password"
           formControlName="confirmPassword"
@@ -73,21 +77,23 @@
           [invalid]="showError('confirmPassword') || showMismatch"
         />
         @if (showMismatch) {
-          <small class="text-red-600">The passwords do not match</small>
+          <small class="text-red-600">{{ 'auth.passwordMismatch' | translate }}</small>
         }
       </div>
 
       <p-button
         type="submit"
-        label="Create account"
+        [label]="'auth.createAccount' | translate"
         severity="danger"
         [loading]="authStore.pending()"
         [fluid]="true"
       />
 
       <p class="text-center">
-        Already have an account?
-        <a routerLink="/login" class="font-bold text-purple-500 underline">Log in</a>
+        {{ 'auth.haveAccount' | translate }}
+        <a routerLink="/login" class="font-bold text-purple-500 underline">{{
+          'common.logIn' | translate
+        }}</a>
       </p>
     </form>
   </div>

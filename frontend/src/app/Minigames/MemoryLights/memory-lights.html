@@ -1,0 +1,189 @@
+<section
+  aria-labelledby="memory-title"
+  class="memory-room relative isolate flex flex-1 flex-col items-center gap-2 overflow-clip rounded-3xl border-4 border-dex-pill p-2 text-center shadow-lg [container-type:inline-size] sm:gap-3 sm:border-8 sm:p-4"
+>
+  <h2
+    id="memory-title"
+    class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl [@media(max-height:600px)]:sr-only"
+  >
+    {{ 'memory.title' | translate }}
+  </h2>
+
+  @if (captureStore.loadError(); as error) {
+    <div class="game-panel flex items-center gap-3 rounded-xl p-2">
+      <p class="text-red-600" role="alert">{{ error | translate }}</p>
+      <p-button
+        [label]="'common.retry' | translate"
+        size="small"
+        (onClick)="captureStore.reload()"
+      />
+    </div>
+  }
+  @if (captureStore.saveError(); as error) {
+    <p class="game-panel rounded-xl px-4 py-2 text-red-600" role="alert">{{ error | translate }}</p>
+  }
+
+  @if (encounter.wild(); as pokemon) {
+    @let caught = captureStore.capturedIds().has(pokemon.id);
+    @let saving = captureStore.savingIds().includes(pokemon.id);
+    @let playing = phase() === 'showing' || phase() === 'repeating';
+
+    <!-- A column; on a phone held sideways the lights move to the right of the rest -->
+    <div
+      class="flex w-full flex-1 flex-col items-center gap-2 sm:gap-3 [@media(orientation:landscape)_and_(max-height:600px)]:grid [@media(orientation:landscape)_and_(max-height:600px)]:grid-cols-[minmax(0,1fr)_auto] [@media(orientation:landscape)_and_(max-height:600px)]:grid-rows-[minmax(0,1fr)_auto_auto] [@media(orientation:landscape)_and_(max-height:600px)]:justify-items-center [@media(orientation:landscape)_and_(max-height:600px)]:gap-1 [@media(orientation:landscape)_and_(max-height:600px)]:gap-x-2"
+    >
+      <div
+        class="flex min-h-32 w-full flex-1 items-center justify-center self-stretch [@media(max-height:600px)]:min-h-20 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:600px)]:row-start-1"
+      >
+        <div
+          class="relative h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:600px)]:h-20 [@media(max-height:600px)]:w-20"
+        >
+          <!-- Light behind the Pokémon, whose silhouette would be lost in the dark -->
+          <div class="memory-halo pointer-events-none absolute -inset-6 -z-10"></div>
+          @if (phase() !== 'fled') {
+            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught" />
+          }
+        </div>
+      </div>
+
+      <div
+        role="group"
+        [attr.aria-label]="'memory.lights' | translate"
+        class="grid shrink-0 select-none grid-cols-3 [@media(orientation:landscape)_and_(max-height:600px)]:gap-2 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:600px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:600px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:600px)]:self-center [@media(orientation:landscape)_and_(max-height:600px)]:px-2 gap-[clamp(0.5rem,4cqw,1.5rem)] rounded-3xl border-4 border-white bg-dex-ink/90 px-4 py-2 shadow-lg sm:py-3"
+      >
+        @for (column of columns; track $index) {
+          <div class="flex flex-col items-center justify-center gap-2 sm:gap-3">
+            @for (light of column; track light.index) {
+              <button
+                type="button"
+                class="flex h-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] w-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] touch-manipulation items-center justify-center rounded-full border-4 border-white/80 text-sm font-bold text-white transition duration-100 [text-shadow:0_1px_2px_black] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white enabled:active:scale-95 disabled:cursor-default"
+                [style.background-color]="light.color"
+                [class.brightness-50]="lit() !== light.index"
+                [class.scale-110]="lit() === light.index"
+                [style.box-shadow]="
+                  lit() === light.index ? '0 0 24px 8px ' + light.color : 'inset 0 -4px 8px #0006'
+                "
+                [attr.aria-label]="'memory.light' | translate: { number: light.index + 1 }"
+                [attr.aria-keyshortcuts]="light.index + 1"
+                [attr.data-lit]="lit() === light.index ? '' : null"
+                [attr.data-light]="light.index"
+                [disabled]="phase() !== 'repeating' || encounter.searching()"
+                (click)="press(light.index)"
+                data-silent
+              >
+                <span class="[@media(pointer:coarse)]:hidden" aria-hidden="true">
+                  {{ light.index + 1 }}
+                </span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- What changes below the scene keeps its room, so the card never grows or shrinks -->
+      <div
+        class="game-panel flex h-20 w-full max-w-md shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-2 sm:h-24 sm:px-4 [@media(orientation:landscape)_and_(max-height:600px)]:!px-1 [@media(max-height:600px)]:h-[4.75rem] [@media(max-height:600px)]:gap-0.5 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-1"
+        aria-live="polite"
+      >
+        @if (encounter.failedId(); as failedId) {
+          <p class="text-sm text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+          <button
+            type="button"
+            class="screen-action text-sm"
+            (click)="encounter.lookFor(failedId)"
+            data-retry
+          >
+            {{ 'common.retry' | translate }}
+          </button>
+        } @else {
+          <p
+            class="text-sm font-bold leading-tight sm:text-lg [@media(orientation:landscape)_and_(max-height:600px)]:!text-sm"
+            data-message
+          >
+            @if (encounter.searching()) {
+              {{ 'detail.loading' | translate }}
+            } @else if (caught) {
+              {{ 'capture.caught' | translate: { name: pokemon.displayName } }}
+            } @else if (phase() === 'showing') {
+              {{ 'memory.watch' | translate }}
+            } @else if (phase() === 'repeating') {
+              {{ 'memory.yourTurn' | translate }}
+            } @else if (phase() === 'fled') {
+              {{ 'capture.fled' | translate }}
+            } @else if (phase() === 'landed') {
+              {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
+            } @else if (failed()) {
+              {{ 'memory.wrong' | translate }}
+            } @else {
+              {{ 'capture.appeared' | translate }}
+            }
+          </p>
+          @if (!caught && phase() !== 'fled') {
+            <div class="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+              <span class="flex gap-1" aria-hidden="true">
+                @for (done of progress(); track $index) {
+                  <span
+                    class="h-2.5 w-2.5 rounded-full border-2 border-dex-ink"
+                    [class.bg-dex-ink]="done"
+                    data-mark
+                  ></span>
+                }
+              </span>
+              <span class="text-xs" data-attempts>{{
+                'memory.attempts' | translate: { count: attempts() }
+              }}</span>
+            </div>
+          }
+          @if (encounter.detail(); as detail) {
+            <div
+              class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm [@media(orientation:landscape)_and_(max-height:600px)]:gap-x-1 [@media(orientation:landscape)_and_(max-height:600px)]:!text-xs"
+            >
+              @for (type of detail.types; track type) {
+                <app-type-label [type]="type" />
+              }
+              @if (!caught && phase() !== 'fled') {
+                @if (rarity(); as kind) {
+                  <span class="font-bold text-dex-ink" data-rarity>{{
+                    rarityKey(kind) | translate
+                  }}</span>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div
+        class="flex h-11 w-full shrink-0 items-center justify-center gap-2 sm:h-12 sm:gap-3 [@media(max-height:600px)]:h-9 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-1"
+      >
+        @if (!caught && phase() === 'ready') {
+          <button
+            type="button"
+            class="game-button !px-4 !py-0.5 !text-base sm:!px-8 sm:!py-1 sm:!text-lg"
+            [disabled]="encounter.searching()"
+            (click)="show()"
+            data-show
+          >
+            {{ (failed() ? 'memory.again' : 'memory.show') | translate }}
+          </button>
+        }
+        @if (!caught && !saving && phase() === 'landed') {
+          <button type="button" class="game-button" (click)="captureStore.capture(pokemon.id)">
+            {{ 'capture.saveAgain' | translate }}
+          </button>
+        }
+        @if (encounter.uncaught().length && !playing) {
+          <button
+            type="button"
+            class="screen-action shrink-0 text-sm"
+            [disabled]="encounter.searching()"
+            (click)="encounter.search()"
+            data-another
+          >
+            {{ 'capture.another' | translate }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</section>

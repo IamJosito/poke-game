@@ -182,6 +182,20 @@ describe('CaptureAnimator', () => {
     expect(confetti.fire).not.toHaveBeenCalled();
   });
 
+  it('bursts from the sides of the game, not from the edges of the page', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+    vi.spyOn(stage.scene, 'getBoundingClientRect').mockReturnValue({
+      left: window.innerWidth * 0.25,
+      right: window.innerWidth * 0.5,
+    } as DOMRect);
+    const quick = BALLS.find(({ name }) => name === 'quick-ball')!.animation;
+
+    await animator.celebrate(stage, quick);
+
+    expect(confetti.fire.mock.calls.map(([options]) => options.origin.x)).toEqual([0.25, 0.5]);
+  });
+
   it('draws each text particle once', async () => {
     const { animator, confetti, stage } = setup();
     gsap.globalTimeline.timeScale(20);

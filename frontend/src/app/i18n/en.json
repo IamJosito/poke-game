@@ -89,10 +89,9 @@
   },
   "minigames": {
     "heading": "Capture minigames",
+    "wildTitle": "Tall grass",
     "upcoming": "Upcoming minigames",
     "comingSoon": "Coming soon",
-    "memoryName": "Memory sequence",
-    "memoryDescription": "Repeat a sequence that keeps growing.",
     "reflexesName": "Reflexes",
     "reflexesDescription": "React before the Pokémon runs away."
   },
@@ -133,6 +132,21 @@
     "restless": "Restless",
     "untamed": "Very wild",
     "legendary": "Legendary!"
+  },
+  "memory": {
+    "title": "Memory sequence",
+    "show": "Show pattern",
+    "again": "Show a new pattern",
+    "watch": "Watch the pattern...",
+    "yourTurn": "Your turn! Repeat the pattern.",
+    "wrong": "Wrong light! Try a new pattern.",
+    "lights": "Lights",
+    "light": "Light {number}",
+    "attempts": "Attempts: {count}",
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "legendary": "Legendary"
   },
   "loading": {
     "heading": "Loading",

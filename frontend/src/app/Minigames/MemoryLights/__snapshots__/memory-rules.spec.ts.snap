@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`memory rules > makes longer and faster patterns for rarer Pokémon 1`] = `
+{
+  "common": {
+    "gapMs": 280,
+    "length": 3,
+    "litMs": 600,
+  },
+  "legendary": {
+    "gapMs": 130,
+    "length": 10,
+    "litMs": 260,
+  },
+  "rare": {
+    "gapMs": 170,
+    "length": 7,
+    "litMs": 360,
+  },
+  "uncommon": {
+    "gapMs": 220,
+    "length": 5,
+    "litMs": 480,
+  },
+}
+`;

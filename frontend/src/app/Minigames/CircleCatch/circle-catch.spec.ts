@@ -19,6 +19,7 @@ import { storeSession } from '../../testing/session';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { CaptureAnimator } from './capture-animator';
+import { WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent } from './circle-catch';
 import { Point } from './throw-physics';
 
@@ -71,6 +72,7 @@ describe('CircleCatchComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        WildEncounter,
         { provide: CaptureAnimator, useValue: animator },
       ],
     });
@@ -90,9 +92,14 @@ describe('CircleCatchComponent', () => {
       button(label)!.click();
       await fixture.whenStable();
     };
-    /** Looks for a wild Pokémon and answers the requests for its details */
-    const meet = async (label = 'Search the tall grass', id = 1) => {
-      button(label)!.click();
+    const encounter = TestBed.inject(WildEncounter);
+    /** Looks for a wild Pokémon, or presses a button that does, and answers the requests */
+    const meet = async (label?: string, id = 1) => {
+      if (label) {
+        button(label)!.click();
+      } else {
+        encounter.search();
+      }
       TestBed.tick();
       flushPokemonDetail(http, id);
       await fixture.whenStable();
@@ -128,7 +135,7 @@ describe('CircleCatchComponent', () => {
     };
 
     return {
-      ...{ fixture, element, http, animator, find, button, click, meet, message },
+      ...{ fixture, element, http, animator, encounter, find, button, click, meet, message },
       ...{ ball, pointer, flick, choose, until, sounds },
     };
   }
@@ -175,12 +182,10 @@ describe('CircleCatchComponent', () => {
   });
 
   it('shows the landscape where the wild pokemon lives', async () => {
-    const { fixture, http, find, button } = await setup();
+    const { fixture, http, find, encounter } = await setup();
     const zone = () => find('[data-habitat]')!;
-    expect(zone().dataset['habitat']).toBe('meadow');
-    expect(zone().style.backgroundImage).toContain('assets/backgrounds/meadow.svg');
 
-    button('Search the tall grass')!.click();
+    encounter.search();
     TestBed.tick();
     const fire = { ...apiPokemon(), types: [{ slot: 1, type: { name: 'fire', url: '' } }] };
     http.expectOne(`${POKEMON_URL}/1`).flush(fire);
@@ -425,7 +430,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('retries the details that could not be loaded', async () => {
-    const { fixture, element, http, find, button, ball, meet, flick } = await setup();
+    const { fixture, element, http, find, button, ball, meet } = await setup();
     const fail = async (id: number) => {
       // The other request is cancelled by the failure; taking it leaves nothing behind
       http.expectOne(`${SPECIES_URL}/${id}`);
@@ -441,13 +446,7 @@ describe('CircleCatchComponent', () => {
       expect(find('[role="alert"]')).toBeNull();
     };
 
-    button('Search the tall grass')!.click();
-    TestBed.tick();
-    expect(button('Loading details...')!.disabled).toBe(true);
-    await fail(1);
-    await retry(1);
-    expect(ball().disabled).toBe(false);
-
+    await meet();
     // With a Pokémon already there, the error takes the place of its message
     button('Look for another')!.click();
     TestBed.tick();
@@ -455,11 +454,5 @@ describe('CircleCatchComponent', () => {
     expect(find('[data-message]')).toBeNull();
     await retry(2);
     expect(ball().disabled).toBe(false);
-  });
-
-  it('celebrates when there is nothing left to catch', async () => {
-    const { element } = await setup([1], ['bulbasaur']);
-
-    expect(element.textContent).toContain('You caught them all!');
   });
 });

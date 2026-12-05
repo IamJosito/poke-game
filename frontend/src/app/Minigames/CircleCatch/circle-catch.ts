@@ -1,0 +1,388 @@
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Button } from 'primeng/button';
+import { TranslationKey } from '../../i18n/translations';
+import { PokemonType } from '../../models/pokemon-detail.model';
+import { LanguageService } from '../../services/language.service';
+import { PokemonDetailService } from '../../services/pokemon-detail.service';
+import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { CaptureStore } from '../../store/capture.store';
+import { PokemonStore } from '../../store/pokemon.store';
+import { BallDialogComponent } from './BallDialog/ball-dialog';
+import { BallInventoryService } from './ball-inventory.service';
+import { ballSpriteUrl } from './balls/ball-catalog';
+import { BallDefinition } from './balls/ball.model';
+import { CaptureAnimator, Motion, Ring, Stage } from './capture-animator';
+import {
+  captureContext,
+  catchChance,
+  difficulty,
+  Difficulty,
+  fleeChance,
+  ringSeconds,
+  rollThrow,
+  ThrowQuality,
+  throwQuality,
+} from './capture-rules';
+import { Temper, temperOf } from './temper';
+import {
+  clampDrag,
+  HIT_RADIUS,
+  IDEAL_FLICK,
+  isThrow,
+  landingPoint,
+  Point,
+  releaseVelocity,
+  Sample,
+} from './throw-physics';
+
+/** `landed`: the ball closed over the Pokémon, which stays caught once the API saves it */
+type Phase = 'aiming' | 'flying' | 'catching' | 'landed' | 'fled';
+
+/** What the last throw did, until the next one */
+type Feedback = 'brokeFree' | 'missed' | 'tooSoft';
+
+/** Radius of the ring at its largest, and how much of the ball counts as inside it */
+const RING_RADIUS = 72;
+const BALL_EDGE = 16;
+
+const RING_COLORS: Record<Difficulty, string> = {
+  easy: '#2ecc71',
+  medium: '#f1c40f',
+  hard: '#f7941d',
+  extreme: '#e8403a',
+};
+
+/**
+ * Capture minigame: the trainer flicks a ball at a wild Pokémon that moves around, with a
+ * circle closing over it. Landing inside a small circle makes a better throw.
+ */
+@Component({
+  selector: 'app-circle-catch',
+  templateUrl: './circle-catch.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, Button, PokemonArtworkComponent, BallDialogComponent],
+  host: {
+    class: 'block min-w-0',
+    '(document:keydown.enter)': 'throwByKey($event)',
+    '(document:keydown.space)': 'throwByKey($event)',
+  },
+})
+export class CircleCatchComponent {
+  protected readonly pokemonStore = inject(PokemonStore);
+  protected readonly captureStore = inject(CaptureStore);
+  protected readonly language = inject(LanguageService).language;
+  private readonly details = inject(PokemonDetailService);
+  private readonly animator = inject(CaptureAnimator);
+  protected readonly inventory = inject(BallInventoryService);
+
+  private readonly scene = viewChild<ElementRef<HTMLElement>>('scene');
+  private readonly ballElement = viewChild<ElementRef<HTMLElement>>('ballElement');
+  private readonly ballButton = viewChild<ElementRef<HTMLButtonElement>>('ballButton');
+  private readonly anchor = viewChild<ElementRef<HTMLElement>>('anchor');
+  private readonly mover = viewChild<ElementRef<HTMLElement>>('mover');
+  private readonly target = viewChild<ElementRef<HTMLElement>>('target');
+  private readonly overlay = viewChild<ElementRef<HTMLElement>>('overlay');
+  private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
+
+  protected readonly ball = signal(this.inventory.lastThrown());
+  protected readonly choosing = signal(false);
+  protected readonly ballSprite = computed(() => ballSpriteUrl(this.ball()));
+  protected readonly phase = signal<Phase>('aiming');
+  /** Throws already made at the current Pokémon */
+  private readonly throws = signal(0);
+  protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
+  protected readonly feedback = signal<Feedback | null>(null);
+
+  private readonly wildId = signal<number | null>(null);
+  protected readonly wild = computed(
+    () => this.pokemonStore.pokemons().find(({ id }) => id === this.wildId()) ?? null,
+  );
+  protected readonly uncaught = computed(() =>
+    this.pokemonStore.pokemons().filter(({ id }) => !this.captureStore.capturedIds().has(id)),
+  );
+  protected readonly detail = rxResource({
+    params: () => this.wildId() ?? undefined,
+    stream: ({ params }) => this.details.detail(params),
+  });
+  // Reading value() of a failed resource throws, so check hasValue() first
+  protected readonly wildDetail = computed(() =>
+    this.detail.hasValue() ? this.detail.value() : null,
+  );
+
+  /** The next throw, as the balls see it */
+  protected readonly context = computed(() => {
+    const detail = this.wildDetail();
+    return detail
+      ? captureContext(detail, this.captureStore.capturedIds(), this.throws() + 1, new Date())
+      : null;
+  });
+  private readonly power = computed(() => {
+    const context = this.context();
+    return context ? this.ball().power(context) : null;
+  });
+  protected readonly temper = computed(() => {
+    const detail = this.wildDetail();
+    return detail ? temperOf(this.wildId()!, detail.captureRate) : null;
+  });
+  /** How hard the next catch is before aiming, which colours the ring */
+  protected readonly difficulty = computed(() => {
+    const detail = this.wildDetail();
+    const power = this.power();
+    return detail && power !== null ? difficulty(catchChance(detail.captureRate, power)) : null;
+  });
+  protected readonly ringColor = computed(() => RING_COLORS[this.difficulty() ?? 'easy']);
+
+  protected readonly qualityKey = (name: Exclude<ThrowQuality['name'], 'normal'>): TranslationKey =>
+    `capture.${name}`;
+  protected readonly difficultyKey = (level: Difficulty): TranslationKey => `capture.${level}`;
+  protected readonly typeKey = (type: PokemonType): TranslationKey => `types.${type}`;
+  protected readonly feedbackKey = (feedback: Feedback): TranslationKey => `capture.${feedback}`;
+  protected readonly temperKey = (temper: Temper): TranslationKey =>
+    temper === 'wild' ? 'capture.untamed' : `capture.${temper}`;
+
+  private ring: Ring | null = null;
+  private motion: Motion | null = null;
+  /** The finger or mouse holding the ball */
+  private drag: { pointer: number; start: Point; offset: Point; samples: Sample[] } | null = null;
+  private destroyed = false;
+
+  constructor() {
+    // A ring closes whenever there is one on screen; its speed depends on the species
+    afterRenderEffect((onCleanup) => {
+      const element = this.ringElement()?.nativeElement;
+      const detail = this.wildDetail();
+      if (element && detail) {
+        const ring = this.animator.startRing(element, ringSeconds(detail.captureRate));
+        this.ring = ring;
+        onCleanup(() => ring.stop());
+      }
+    });
+    // The Pokémon moves while it is wild; how much depends on the species
+    afterRenderEffect((onCleanup) => {
+      const scene = this.scene()?.nativeElement;
+      const mover = this.mover()?.nativeElement;
+      const detail = this.wildDetail();
+      const temper = this.temper();
+      if (scene && mover && detail && temper) {
+        const speed = detail.stats.find(({ name }) => name === 'speed')?.value ?? 0;
+        const motion = this.animator.startMovement(scene, mover, temper, speed);
+        this.motion = motion;
+        onCleanup(() => motion.stop());
+      }
+    });
+    // Hands the keyboard to the ball whenever it can be thrown and nothing else holds it.
+    // It loses the focus on every throw, and "Look for another" would keep it
+    afterRenderEffect(() => {
+      const button = this.ballButton()?.nativeElement;
+      const ready = !!this.wildDetail() && this.phase() === 'aiming' && !this.choosing();
+      const focused = document.activeElement;
+      if (button && ready && (focused === document.body || focused?.matches('[data-another]'))) {
+        button.focus({ preventScroll: true });
+      }
+    });
+    inject(DestroyRef).onDestroy(() => (this.destroyed = true));
+  }
+
+  /** Picks a random uncaught Pokémon, a different one than the current one if possible */
+  protected search(): void {
+    const others = this.uncaught().filter(({ id }) => id !== this.wildId());
+    const pool = others.length ? others : this.uncaught();
+    const stage = this.stage();
+    if (stage) {
+      this.animator.reset(stage);
+      this.animator.rest(stage.mover);
+    }
+    this.throws.set(0);
+    this.lastQuality.set(null);
+    this.feedback.set(null);
+    this.phase.set('aiming');
+    this.motion?.resume();
+    this.wildId.set(pool[Math.floor(Math.random() * pool.length)]?.id ?? null);
+  }
+
+  protected choose(ball: BallDefinition): void {
+    this.ball.set(ball);
+    this.choosing.set(false);
+  }
+
+  protected grab(event: PointerEvent): void {
+    if (!this.canThrow()) {
+      return;
+    }
+    event.preventDefault();
+    // Keeps receiving the drag outside the ball; missing in the test DOM
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    const start = { x: event.clientX, y: event.clientY };
+    this.drag = {
+      pointer: event.pointerId,
+      start,
+      offset: { x: 0, y: 0 },
+      samples: [{ ...start, time: event.timeStamp }],
+    };
+    this.feedback.set(null);
+  }
+
+  protected pull(event: PointerEvent): void {
+    const stage = this.stage();
+    if (this.drag?.pointer !== event.pointerId || !stage) {
+      return;
+    }
+    const { start, samples } = this.drag;
+    const moved = { x: event.clientX - start.x, y: event.clientY - start.y };
+    this.drag.offset = clampDrag(moved, stage.scene.clientWidth / 2);
+    samples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
+    this.animator.drag(stage.ball, this.drag.offset);
+  }
+
+  protected letGo(event: PointerEvent): void {
+    if (this.drag?.pointer !== event.pointerId) {
+      return;
+    }
+    this.pull(event);
+    const { offset, samples } = this.drag;
+    this.drag = null;
+    const velocity = releaseVelocity(samples);
+    if (isThrow(velocity)) {
+      void this.throwBall(offset, velocity);
+    } else {
+      this.dropDrag('tooSoft');
+    }
+  }
+
+  protected dropDrag(feedback: Feedback | null = null): void {
+    this.drag = null;
+    const stage = this.stage();
+    if (stage) {
+      this.feedback.set(feedback);
+      void this.animator.snapBack(stage.ball);
+    }
+  }
+
+  /**
+   * Space or Enter, on the ball or with nothing focused: a throw straight ahead, which still
+   * has to be timed. On any other control the key belongs to that control.
+   */
+  protected throwByKey(event: Event): void {
+    const target = event.target;
+    const elsewhere =
+      target instanceof Element &&
+      !this.ballElement()?.nativeElement.contains(target) &&
+      !!target.closest('a, button, input, select, textarea, summary, dialog, [tabindex]');
+    if (elsewhere || this.choosing() || this.drag || !this.canThrow()) {
+      return;
+    }
+    // Space would scroll the page
+    event.preventDefault();
+    // A key held down throws only once
+    if (!(event as KeyboardEvent).repeat) {
+      void this.throwBall({ x: 0, y: 0 }, { x: 0, y: -IDEAL_FLICK });
+    }
+  }
+
+  private canThrow(): boolean {
+    return this.phase() === 'aiming' && !this.isCaught() && !!this.wildDetail();
+  }
+
+  private isCaught(): boolean {
+    const pokemon = this.wild();
+    return !!pokemon && this.captureStore.capturedIds().has(pokemon.id);
+  }
+
+  /**
+   * The flight is aimed on release, but it is on arrival that the Pokémon has to be there
+   * and the size of the ring counts. Then the outcome is rolled and acted out.
+   */
+  private async throwBall(from: Point, velocity: Point): Promise<void> {
+    const pokemon = this.wild();
+    const detail = this.wildDetail();
+    const anchor = this.anchor()?.nativeElement;
+    const stage = this.stage();
+    const power = this.power();
+    if (!pokemon || !detail || !anchor || !stage || power === null) {
+      return;
+    }
+
+    const ball = this.ball();
+    const { animation } = ball;
+    const toAnchor = this.animator.offset(stage.ball, anchor);
+    const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
+    this.inventory.remember(ball);
+    this.phase.set('flying');
+    this.feedback.set(null);
+    this.lastQuality.set(null);
+    this.throws.update((count) => count + 1);
+
+    await this.animator.fly(stage, animation, from, landing);
+    if (this.destroyed) {
+      return;
+    }
+
+    const gap = this.animator.offset(stage.ball, stage.mover);
+    const distance = Math.hypot(gap.x, gap.y);
+    if (distance > HIT_RADIUS) {
+      await this.animator.miss(stage, landing);
+      this.animator.rest(stage.ball);
+      this.feedback.set('missed');
+      this.phase.set('aiming');
+      return;
+    }
+
+    const ringSize = this.ring?.size() ?? 1;
+    const insideRing = distance <= ringSize * RING_RADIUS + BALL_EDGE;
+    const quality = throwQuality(insideRing ? ringSize : 1);
+    const outcome = rollThrow(catchChance(detail.captureRate, power, quality.bonus));
+    const fled = !outcome.caught && Math.random() < fleeChance(detail.captureRate);
+    this.motion?.pause();
+    this.lastQuality.set(quality.name);
+    this.phase.set('catching');
+
+    await this.animator.absorb(stage, animation, landing);
+    await this.animator.shake(stage, animation, outcome.shakes);
+
+    if (outcome.caught) {
+      // No celebration for a player who has left, but the Pokémon is still theirs
+      if (!this.destroyed) {
+        await this.animator.celebrate(stage, animation);
+      }
+      void this.captureStore.capture(pokemon.id);
+      this.animator.reset(stage);
+      this.animator.rest(stage.mover);
+      this.phase.set('landed');
+      return;
+    }
+
+    await this.animator.breakOut(stage);
+    if (fled) {
+      await this.animator.flee(stage);
+      this.phase.set('fled');
+      return;
+    }
+    this.animator.reset(stage);
+    this.motion?.resume();
+    this.feedback.set('brokeFree');
+    this.phase.set('aiming');
+  }
+
+  private stage(): Stage | null {
+    const scene = this.scene()?.nativeElement;
+    const ball = this.ballElement()?.nativeElement;
+    const mover = this.mover()?.nativeElement;
+    const target = this.target()?.nativeElement;
+    const overlay = this.overlay()?.nativeElement;
+    return scene && ball && mover && target && overlay
+      ? { scene, ball, mover, target, overlay }
+      : null;
+  }
+}

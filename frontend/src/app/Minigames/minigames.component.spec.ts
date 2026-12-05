@@ -25,93 +25,30 @@ describe('MinigamesComponent', () => {
     });
   });
 
-  function setup(captured: number[] = []) {
+  function setup() {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     const element = fixture.nativeElement as HTMLElement;
-    const button = (label: string) =>
-      [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
-    const load = async (...names: string[]) => {
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
-      await fixture.whenStable();
-    };
-    const click = async (label: string) => {
-      button(label)!.click();
-      await fixture.whenStable();
-    };
-
-    const text = () => element.querySelector('app-wild-encounter')!.textContent!;
-
-    return { fixture, element, http, button, load, click, text };
+    return { fixture, element, http };
   }
 
-  it('offers the encounter and announces the upcoming games', async () => {
-    const { element, load } = setup();
-    await load('bulbasaur');
-
-    expect(element.querySelectorAll('li')).toHaveLength(3);
-    expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
-  it('catches a wild pokemon', async () => {
-    const { fixture, element, http, button, load, click, text } = setup();
-    await load('bulbasaur');
-
-    await click('Search the tall grass');
-    expect(text()).toContain('A wild ??? appeared!');
-    button('Throw Poké Ball')!.click();
-    TestBed.tick();
-    expect(button('Throw Poké Ball')!.disabled).toBe(true);
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
-    await vi.waitFor(() => expect(text()).toContain('Gotcha! Bulbasaur was caught!'));
+  it('offers the capture minigame and announces the upcoming ones', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
-    expect(button('Look for another')).toBeUndefined();
+    expect(element.querySelector('app-circle-catch')).not.toBeNull();
+    expect(element.querySelectorAll('li')).toHaveLength(2);
     expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
-  it('looks for a different uncaught pokemon', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    const { element, load, click } = setup([1]);
-    await load('bulbasaur', 'ivysaur', 'venusaur');
-    const shown = () => element.querySelector('app-pokemon-artwork img')!.getAttribute('src');
-
-    await click('Search the tall grass');
-    expect(shown()).toContain('/2.png');
-    await click('Look for another');
-    expect(shown()).toContain('/3.png');
-  });
-
-  it('keeps the wild pokemon when the capture cannot be saved', async () => {
-    const { fixture, element, http, button, load, click, text } = setup();
-    await load('bulbasaur');
-
-    await click('Search the tall grass');
-    await click('Look for another');
-    button('Throw Poké Ball')!.click();
-    http.expectOne(`${CAPTURES_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
-    await vi.waitFor(() =>
-      expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not save'),
-    );
-    await fixture.whenStable();
-
-    expect(text()).toContain('A wild ??? appeared!');
-  });
-
-  it('celebrates when there is nothing left to catch', async () => {
-    const { load, text } = setup([1]);
-    await load('bulbasaur');
-
-    expect(text()).toContain('You caught them all!');
   });
 
   it('lets the user retry failed requests, and log out', async () => {
-    const { fixture, element, http, button } = setup();
+    const { fixture, element, http } = setup();
     const retry = () => {
-      element.querySelector<HTMLButtonElement>('app-wild-encounter p-button button')!.click();
+      element.querySelector<HTMLButtonElement>('app-circle-catch p-button button')!.click();
       TestBed.tick();
     };
 

@@ -1,0 +1,193 @@
+import { TestBed } from '@angular/core/testing';
+import { gsap } from 'gsap';
+import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
+import {
+  BURSTS,
+  CaptureAnimator,
+  CONFETTI,
+  REDUCED_MOTION,
+  SMALLEST_RING,
+  Stage,
+} from './capture-animator';
+
+const FROM = { x: 0, y: -20 };
+const TO = { x: 30, y: -200 };
+
+describe('CaptureAnimator', () => {
+  afterEach(() => {
+    gsap.globalTimeline.timeScale(1);
+    document.body.innerHTML = '';
+  });
+
+  function setup(reducedMotion = false) {
+    const confetti = {
+      fire: vi.fn(),
+      clear: vi.fn(),
+      textShape: vi.fn(() => ({ type: 'bitmap' })),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: CONFETTI, useValue: confetti },
+        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+      ],
+    });
+    const element = () => document.body.appendChild(document.createElement('div'));
+    const stage: Stage = {
+      scene: element(),
+      ball: element(),
+      mover: element(),
+      target: element(),
+      overlay: element(),
+    };
+    return { animator: TestBed.inject(CaptureAnimator), confetti, stage };
+  }
+
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+  it('draws every burst', () => {
+    expect(
+      Object.fromEntries(
+        Object.entries(BURSTS).map(([name, burst]) => [name, burst({ x: 0.5, y: 0.25 })]),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  it('closes the ring until it is stopped', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+
+    const ring = animator.startRing(stage.target, 2);
+    expect(ring.size()).toBe(1);
+    await vi.waitFor(() => expect(ring.size()).toBeLessThan(0.9));
+    expect(ring.size()).toBeGreaterThanOrEqual(SMALLEST_RING);
+    ring.stop();
+    const stopped = ring.size();
+    await pause();
+    expect(ring.size()).toBe(stopped);
+  });
+
+  it('moves the pokemon until it is paused or stopped', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(10);
+    Object.defineProperty(stage.scene, 'clientWidth', { value: 500 });
+
+    const motion = animator.startMovement(stage.scene, stage.mover, 'wild', 90);
+    await vi.waitFor(() => expect(stage.mover.style.transform).toContain('translate'));
+    motion.pause();
+    const paused = stage.mover.style.transform;
+    await pause();
+    expect(stage.mover.style.transform).toBe(paused);
+    motion.resume();
+    await vi.waitFor(() => expect(stage.mover.style.transform).not.toBe(paused));
+    motion.stop();
+    animator.rest(stage.mover);
+    expect(stage.mover.style.transform).toBe('');
+  });
+
+  it('measures from the middle of one element to another', () => {
+    const { animator, stage } = setup();
+    const at = (element: Element, left: number, top: number) =>
+      vi
+        .spyOn(element, 'getBoundingClientRect')
+        .mockReturnValue({ left, top, width: 10, height: 20 } as DOMRect);
+    at(stage.ball, 100, 300);
+    at(stage.mover, 130, 100);
+
+    expect(animator.offset(stage.ball, stage.mover)).toEqual({ x: 30, y: -200 });
+  });
+
+  it('follows the finger, and springs back', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(10);
+
+    animator.drag(stage.ball, { x: 15, y: -40 });
+    expect(stage.ball.style.transform).toContain('15px');
+    await animator.snapBack(stage.ball);
+    expect(stage.ball.style.transform).not.toContain('15px');
+  });
+
+  it('acts out a whole capture, with trail and particles', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(3);
+    const ultra = BALLS.find(({ name }) => name === 'ultra-ball')!.animation;
+
+    await animator.fly(stage, ultra, FROM, TO);
+    expect(stage.ball.style.transform).toContain('30px');
+    expect(confetti.fire).toHaveBeenCalled();
+    gsap.globalTimeline.timeScale(20);
+    await animator.absorb(stage, ultra, TO);
+    expect(stage.target.style.opacity).toBe('0');
+    await animator.shake(stage, ultra, 2);
+    await animator.shake(stage, ultra, 0);
+    confetti.fire.mockClear();
+    await animator.celebrate(stage, ultra);
+    expect(confetti.fire).toHaveBeenCalledTimes(2);
+
+    animator.reset(stage);
+    expect(stage.target.style.opacity).toBe('');
+    expect(stage.ball.style.transform).toBe('');
+  });
+
+  it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+
+    await animator.miss(stage, TO);
+    expect(stage.ball.style.opacity).toBe('0');
+    await animator.absorb(stage, DEFAULT_BALL.animation, TO);
+    await animator.breakOut(stage);
+    expect(stage.target.style.opacity).toBe('1');
+    await animator.flee(stage);
+    expect(stage.target.style.opacity).toBe('0');
+  });
+
+  it('plays the moves of every ball, without motion when asked to', async () => {
+    const { animator, confetti, stage } = setup(true);
+
+    for (const { animation } of BALLS) {
+      animator.reset(stage);
+      await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
+      await animator.absorb(stage, animation, TO);
+      await animator.shake(stage, animation, 3);
+      await animator.celebrate(stage, animation);
+      await animator.breakOut(stage);
+      await animator.flee(stage);
+    }
+
+    expect(confetti.fire).not.toHaveBeenCalled();
+  });
+
+  it('draws each text particle once', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+    const love = BALLS.find(({ name }) => name === 'love-ball')!.animation;
+
+    await animator.celebrate(stage, love);
+    await animator.celebrate(stage, love);
+
+    expect(confetti.textShape.mock.calls).toEqual([['❤', '#fd79a8']]);
+  });
+
+  it('keeps the particles inside a canvas when the stage has one', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 200,
+      height: 100,
+    } as DOMRect);
+
+    await animator.celebrate({ ...stage, canvas }, DEFAULT_BALL.animation);
+    animator.clear(canvas);
+
+    const [options, target] = confetti.fire.mock.calls[0];
+    // The ball of the test is at the corner of the screen, left and above the canvas
+    expect(options.origin).toEqual({ x: -0.5, y: -1 });
+    expect(target).toBe(canvas);
+    // Slower than over the page, or they would leave the canvas at once
+    expect(options.startVelocity).toBe(BURSTS.fountain({ x: 0, y: 0 })[0].startVelocity! / 2);
+    expect(confetti.clear).toHaveBeenCalledWith(canvas);
+  });
+});

@@ -9,6 +9,7 @@ describe('toMinimumPokemon', () => {
       next: null,
       previous: null,
       results: [{ name: 'pikachu', url }],
+      id: 25,
     });
 
     expect(pokemon.name).toBe('Pikachu');

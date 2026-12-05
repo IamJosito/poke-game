@@ -1,0 +1,10 @@
+<p-card class="block w-64">
+  <div class="flex flex-col items-center gap-4">
+    <img
+      [src]="pokemon().officialPokemonArt"
+      [alt]="pokemon().name"
+      class="w-48 h-48 object-contain"
+    />
+    <h2 class="text-3xl text-redDark-500 font-pokefont text-center">{{ pokemon().name }}</h2>
+  </div>
+</p-card>

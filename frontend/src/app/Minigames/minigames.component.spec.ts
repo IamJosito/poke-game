@@ -4,10 +4,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
+import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
+import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { MinigamesComponent } from './minigames.component';
@@ -25,30 +27,100 @@ describe('MinigamesComponent', () => {
     });
   });
 
-  function setup() {
+  function setup(captured: number[] = []) {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, http };
   }
 
-  it('offers the capture minigame and announces the upcoming ones', async () => {
+  it('opens in the tall grass and announces the upcoming minigame', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
-    expect(element.querySelector('app-circle-catch')).not.toBeNull();
-    expect(element.querySelectorAll('li')).toHaveLength(2);
+    expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
+    expect(element.querySelector('app-circle-catch, app-memory-lights')).toBeNull();
+    expect(element.querySelectorAll('li')).toHaveLength(1);
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it.each([
+    { roll: 0, game: 'app-circle-catch' },
+    { roll: 0.99, game: 'app-memory-lights' },
+  ])('brings $game with a wild pokemon when the draw says so', async ({ roll, game }) => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    vi.spyOn(Math, 'random').mockReturnValue(roll);
+
+    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+
+    expect(element.querySelector(game)).not.toBeNull();
+    expect(element.querySelector('[data-tall-grass]')).toBeNull();
+    expect(element.querySelectorAll('app-circle-catch, app-memory-lights')).toHaveLength(1);
+  });
+
+  it('changes minigame with the next pokemon', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await fixture.whenStable();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const meet = async (selector: string, id: number) => {
+      element.querySelector<HTMLButtonElement>(selector)!.click();
+      TestBed.tick();
+      flushPokemonDetail(http, id);
+      await fixture.whenStable();
+    };
+    await meet('[data-search]', 1);
+
+    random.mockReturnValue(0.99);
+    await meet('[data-another]', 2);
+
+    expect(element.querySelector('app-memory-lights')).not.toBeNull();
+    expect(element.querySelector('app-circle-catch')).toBeNull();
+  });
+
+  it('retries a wild pokemon that could not be loaded', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const search = () => element.querySelector<HTMLButtonElement>('[data-search]')!;
+
+    search().click();
+    TestBed.tick();
+    expect(search().disabled).toBe(true);
+    http.expectOne(`${SPECIES_URL}/1`);
+    http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('details');
+
+    element.querySelector<HTMLButtonElement>('[data-retry]')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(element.querySelector('app-circle-catch')).not.toBeNull();
+  });
+
+  it('celebrates when there is nothing left to catch', async () => {
+    const { fixture, element, http } = setup([1]);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+
+    expect(element.textContent).toContain('You caught them all!');
   });
 
   it('lets the user retry failed requests, and log out', async () => {
     const { fixture, element, http } = setup();
     const retry = () => {
-      element.querySelector<HTMLButtonElement>('app-circle-catch p-button button')!.click();
+      element.querySelector<HTMLButtonElement>('[data-tall-grass] p-button button')!.click();
       TestBed.tick();
     };
 

@@ -263,6 +263,51 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "sine",
     },
   ],
+  "light1": [
+    {
+      "at": 0,
+      "frequency": 523.25,
+      "length": 0.2,
+      "volume": 0.4,
+      "wave": "triangle",
+    },
+  ],
+  "light2": [
+    {
+      "at": 0,
+      "frequency": 587.33,
+      "length": 0.2,
+      "volume": 0.4,
+      "wave": "triangle",
+    },
+  ],
+  "light3": [
+    {
+      "at": 0,
+      "frequency": 659.26,
+      "length": 0.2,
+      "volume": 0.4,
+      "wave": "triangle",
+    },
+  ],
+  "light4": [
+    {
+      "at": 0,
+      "frequency": 783.99,
+      "length": 0.2,
+      "volume": 0.4,
+      "wave": "triangle",
+    },
+  ],
+  "light5": [
+    {
+      "at": 0,
+      "frequency": 880,
+      "length": 0.2,
+      "volume": 0.4,
+      "wave": "triangle",
+    },
+  ],
   "miss": [
     {
       "at": 0,
@@ -435,6 +480,22 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "to": 380,
       "volume": 0.2,
       "wave": "sine",
+    },
+  ],
+  "wrong": [
+    {
+      "at": 0,
+      "frequency": 155.56,
+      "length": 0.12,
+      "volume": 0.22,
+      "wave": "sawtooth",
+    },
+    {
+      "at": 0.13,
+      "frequency": 130.81,
+      "length": 0.25,
+      "volume": 0.22,
+      "wave": "sawtooth",
     },
   ],
 }

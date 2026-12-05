@@ -11,17 +11,13 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Button } from 'primeng/button';
-import { Subscription } from 'rxjs';
 import { TranslationKey } from '../../i18n/translations';
-import { PokemonDetail } from '../../models/pokemon-detail.model';
 import { LanguageService } from '../../services/language.service';
-import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { SoundService } from '../../sound/sound.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
-import { PokemonStore } from '../../store/pokemon.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl } from './balls/ball-catalog';
@@ -38,6 +34,7 @@ import {
   ThrowQuality,
   throwQuality,
 } from './capture-rules';
+import { WildEncounter } from '../wild-encounter';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
@@ -90,10 +87,8 @@ const RING_COLORS: Record<Difficulty, string> = {
   },
 })
 export class CircleCatchComponent {
-  protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   protected readonly language = inject(LanguageService).language;
-  private readonly details = inject(PokemonDetailService);
   private readonly animator = inject(CaptureAnimator);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
@@ -119,20 +114,14 @@ export class CircleCatchComponent {
   protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
   protected readonly feedback = signal<Feedback | null>(null);
 
-  /** The Pokémon in front of the trainer, only once everything about it is known */
-  private readonly encounter = signal<{ id: number; detail: PokemonDetail } | null>(null);
-  protected readonly wild = computed(
-    () => this.pokemonStore.pokemons().find(({ id }) => id === this.encounter()?.id) ?? null,
-  );
-  protected readonly wildDetail = computed(() => this.encounter()?.detail ?? null);
-  protected readonly uncaught = computed(() =>
-    this.pokemonStore.pokemons().filter(({ id }) => !this.captureStore.capturedIds().has(id)),
-  );
-  /** The next Pokémon is on its way; the current one stays until it arrives */
-  protected readonly searching = signal(false);
-  /** The Pokémon whose details could not be loaded */
-  protected readonly failedId = signal<number | null>(null);
-  private lookup: Subscription | null = null;
+  private readonly encounter = inject(WildEncounter);
+  protected readonly wild = this.encounter.wild;
+  protected readonly wildDetail = this.encounter.detail;
+  protected readonly uncaught = this.encounter.uncaught;
+  protected readonly searching = this.encounter.searching;
+  protected readonly failedId = this.encounter.failedId;
+  protected readonly search = this.encounter.search;
+  protected readonly lookFor = this.encounter.lookFor;
 
   /** Where the wild Pokémon is found, which sets the landscape */
   protected readonly habitat = computed(() => habitatOf(this.wildDetail()?.types ?? []));
@@ -152,7 +141,7 @@ export class CircleCatchComponent {
   });
   protected readonly temper = computed(() => {
     const detail = this.wildDetail();
-    return detail ? temperOf(this.encounter()!.id, detail.captureRate) : null;
+    return detail ? temperOf(detail.id, detail.captureRate) : null;
   });
   /** How hard the next catch is before aiming, which colours the ring */
   protected readonly difficulty = computed(() => {
@@ -176,6 +165,7 @@ export class CircleCatchComponent {
   private destroyed = false;
 
   constructor() {
+    this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     // A ring closes whenever there is one on screen; its speed depends on the species
     afterRenderEffect((onCleanup) => {
       const element = this.ringElement()?.nativeElement;
@@ -213,34 +203,7 @@ export class CircleCatchComponent {
     this.destroyRef.onDestroy(() => (this.destroyed = true));
   }
 
-  /** Picks a random uncaught Pokémon, a different one than the current one if possible */
-  protected search(): void {
-    const others = this.uncaught().filter(({ id }) => id !== this.encounter()?.id);
-    const pool = others.length ? others : this.uncaught();
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    if (next) {
-      this.lookFor(next.id);
-    }
-  }
-
-  /** Asks for the details first, so the Pokémon, its landscape and its types show at once */
-  protected lookFor(id: number): void {
-    this.searching.set(true);
-    this.failedId.set(null);
-    this.lookup?.unsubscribe();
-    this.lookup = this.details
-      .detail(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (detail) => this.meet(id, detail),
-        error: () => {
-          this.searching.set(false);
-          this.failedId.set(id);
-        },
-      });
-  }
-
-  private meet(id: number, detail: PokemonDetail): void {
+  private meet(): void {
     const stage = this.stage();
     if (stage) {
       this.animator.reset(stage);
@@ -251,9 +214,6 @@ export class CircleCatchComponent {
     this.feedback.set(null);
     this.phase.set('aiming');
     this.motion?.resume();
-    this.encounter.set({ id, detail });
-    this.searching.set(false);
-    this.sound.play('appear');
   }
 
   protected choose(ball: BallDefinition): void {

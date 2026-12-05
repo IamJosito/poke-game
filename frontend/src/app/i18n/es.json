@@ -89,10 +89,9 @@
   },
   "minigames": {
     "heading": "Minijuegos de captura",
+    "wildTitle": "Hierba alta",
     "upcoming": "Próximos minijuegos",
     "comingSoon": "Próximamente",
-    "memoryName": "Secuencia de memoria",
-    "memoryDescription": "Repite una secuencia que no deja de crecer.",
     "reflexesName": "Reflejos",
     "reflexesDescription": "Reacciona antes de que el Pokémon huya."
   },
@@ -133,6 +132,21 @@
     "restless": "Inquieto",
     "untamed": "Muy salvaje",
     "legendary": "¡Legendario!"
+  },
+  "memory": {
+    "title": "Secuencia de memoria",
+    "show": "Ver patrón",
+    "again": "Ver otro patrón",
+    "watch": "Observa el patrón...",
+    "yourTurn": "¡Tu turno! Repite el patrón.",
+    "wrong": "¡Has fallado! Prueba con un nuevo patrón.",
+    "lights": "Luces",
+    "light": "Luz {number}",
+    "attempts": "Intentos: {count}",
+    "common": "Común",
+    "uncommon": "Poco común",
+    "rare": "Raro",
+    "legendary": "Legendario"
   },
   "loading": {
     "heading": "Cargando",

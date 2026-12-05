@@ -19,7 +19,13 @@ export type SoundEffect =
   | 'breakOut'
   | 'fled'
   | 'appear'
-  | 'release';
+  | 'release'
+  | 'light1'
+  | 'light2'
+  | 'light3'
+  | 'light4'
+  | 'light5'
+  | 'wrong';
 
 export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   /** A button or a link */
@@ -74,4 +80,12 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     ...arpeggio(['C6', 'A5', 'F5', 'D5', 'A4'], 0, 0.08, 'triangle', 0.3),
     slide(800, 2400, 0.4, 0.4, 'sine', 0.12),
   ],
+  /** Each light of the memory minigame has its own note, so patterns can be heard too */
+  light1: [note('C5', 0, 0.2, 'triangle', 0.4)],
+  light2: [note('D5', 0, 0.2, 'triangle', 0.4)],
+  light3: [note('E5', 0, 0.2, 'triangle', 0.4)],
+  light4: [note('G5', 0, 0.2, 'triangle', 0.4)],
+  light5: [note('A5', 0, 0.2, 'triangle', 0.4)],
+  /** A light pressed out of turn */
+  wrong: [note('Eb3', 0, 0.12, 'sawtooth', 0.22), note('C3', 0.13, 0.25, 'sawtooth', 0.22)],
 };

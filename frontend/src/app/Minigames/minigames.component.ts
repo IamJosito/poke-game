@@ -1,19 +1,38 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Button } from 'primeng/button';
 import { TranslationKey } from '../i18n/translations';
 import { ScreenComponent } from '../shared/Screen/screen.component';
-import { CircleCatchComponent } from './CircleCatch/circle-catch';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { CaptureStore } from '../store/capture.store';
+import { PokemonStore } from '../store/pokemon.store';
+import { CircleCatchComponent } from './CircleCatch/circle-catch';
+import { habitatGround, habitatImage } from './CircleCatch/habitat';
+import { MemoryLightsComponent } from './MemoryLights/memory-lights';
+import { WildEncounter } from './wild-encounter';
 
+/** The tall grass, where each wild Pokémon comes with one of the minigames */
 @Component({
   selector: 'app-minigames',
   templateUrl: './minigames.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, ScreenComponent, CircleCatchComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    Button,
+    ScreenComponent,
+    CircleCatchComponent,
+    MemoryLightsComponent,
+  ],
+  providers: [WildEncounter],
 })
 export class MinigamesComponent {
+  protected readonly pokemonStore = inject(PokemonStore);
+  protected readonly captureStore = inject(CaptureStore);
+  protected readonly encounter = inject(WildEncounter);
+  protected readonly background = habitatImage('meadow');
+  protected readonly ground = habitatGround('meadow');
   protected readonly upcoming: { nameKey: TranslationKey; descriptionKey: TranslationKey }[] = [
-    { nameKey: 'minigames.memoryName', descriptionKey: 'minigames.memoryDescription' },
     { nameKey: 'minigames.reflexesName', descriptionKey: 'minigames.reflexesDescription' },
   ];
 }

@@ -153,16 +153,19 @@ function spread(
     .to(state, { radius: to, duration, ease: 'power1.in', onUpdate: draw }, position);
 }
 
+/** Left and right edges of the game, as fractions of the width, like the origins of confetti */
+type Sides = [left: number, right: number];
+
 /** Particle bursts around the ball; `origin` is in screen fractions, as confetti wants it */
-export const BURSTS: Record<BurstStyle, (origin: Point) => Options[]> = {
+export const BURSTS: Record<BurstStyle, (origin: Point, sides?: Sides) => Options[]> = {
   fountain: (origin) => [{ origin, particleCount: 80, spread: 60, startVelocity: 35 }],
   ring: (origin) => [{ origin, particleCount: 90, spread: 360, startVelocity: 22, gravity: 0.3 }],
   rain: ({ x }) => [
     { origin: { x, y: 0 }, particleCount: 90, spread: 140, startVelocity: 15, angle: 270 },
   ],
-  sides: ({ y }) => [
-    { origin: { x: 0, y }, particleCount: 50, angle: 55, spread: 55, startVelocity: 45 },
-    { origin: { x: 1, y }, particleCount: 50, angle: 125, spread: 55, startVelocity: 45 },
+  sides: ({ y }, [left, right] = [0, 1]) => [
+    { origin: { x: left, y }, particleCount: 50, angle: 55, spread: 55, startVelocity: 45 },
+    { origin: { x: right, y }, particleCount: 50, angle: 125, spread: 55, startVelocity: 45 },
   ],
   spiral: (origin) =>
     [18, 90, 162, 234, 306].map((angle) => ({
@@ -300,9 +303,11 @@ export class CaptureAnimator {
   }
 
   /** The ball clicks shut and bursts into its own particles */
-  async celebrate({ ball, canvas }: Stage, animation: BallAnimation): Promise<void> {
+  async celebrate({ scene, ball, canvas }: Stage, animation: BallAnimation): Promise<void> {
     if (!this.reducedMotion()) {
-      for (const burst of BURSTS[animation.burst](particleOrigin(ball, canvas))) {
+      // A canvas is the whole game; over the page, the game is only where the scene is
+      const sides = canvas ? undefined : sidesOf(scene);
+      for (const burst of BURSTS[animation.burst](particleOrigin(ball, canvas), sides)) {
         this.fire({ ...burst, ...this.look(animation) }, canvas);
       }
     }
@@ -413,6 +418,12 @@ export class CaptureAnimator {
 function center(element: Element): Point {
   const { left, top, width, height } = element.getBoundingClientRect();
   return { x: left + width / 2, y: top + height / 2 };
+}
+
+function sidesOf(element: Element): Sides {
+  const { left, right } = element.getBoundingClientRect();
+  const width = window.innerWidth || 1;
+  return [left / width, right / width];
 }
 
 /** The middle of an element as fractions of the canvas, or of the screen without one */

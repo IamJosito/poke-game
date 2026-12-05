@@ -1,45 +1,116 @@
-<div class="mx-auto max-w-6xl p-6">
-  <div class="flex items-center justify-between">
-    <a routerLink="/" class="font-bold text-purple-500 underline">Back to menu</a>
-    <p-button label="Log out" severity="secondary" [text]="true" (onClick)="authStore.logout()" />
+<app-screen heading="Kanto Pokédex" backLink="/">
+  <div screenStatus class="flex gap-3 font-bold text-white">
+    <p class="flex items-center gap-3 rounded-full bg-dex-ink py-1 pl-2 pr-5">
+      <app-poke-ball class="h-6 w-6" />
+      <span class="sr-only">Caught:</span>
+      <span data-testid="caught-count">{{ captureStore.capturedIds().size }}</span>
+    </p>
+    <p class="flex items-center gap-3 rounded-full bg-dex-ink py-1 pl-2 pr-5">
+      <app-poke-ball class="h-6 w-6" [filled]="false" />
+      <span class="sr-only">Total:</span>
+      <span data-testid="total-count">{{ pokemonStore.pokemons().length }}</span>
+    </p>
   </div>
-  <h1 class="my-6 text-5xl text-red-600 font-pokefont text-center">Pokédex</h1>
 
-  @if (captureStore.loadError(); as error) {
-    <div class="mb-4 flex flex-col items-center gap-2">
-      <p class="text-red-600" role="alert">{{ error }}</p>
-      <p-button label="Retry" (onClick)="captureStore.reload()" />
-    </div>
-  }
-  @if (captureStore.saveError(); as error) {
-    <p class="mb-4 text-center text-red-600" role="alert">{{ error }}</p>
-  }
+  <div class="mx-auto flex h-full max-w-6xl flex-col gap-3 p-3">
+    @if (captureStore.loadError(); as error) {
+      <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
+        <p class="text-red-600" role="alert">{{ error }}</p>
+        <p-button label="Retry" size="small" (onClick)="captureStore.reload()" />
+      </div>
+    }
 
-  @if (pokemonStore.loading()) {
-    <p class="text-center" role="status">Loading Pokémon...</p>
-  } @else if (pokemonStore.error(); as error) {
-    <div class="flex flex-col items-center gap-4">
-      <p class="text-red-600" role="alert">{{ error }}</p>
-      <p-button label="Retry" (onClick)="pokemonStore.reload()" />
-    </div>
-  } @else {
-    <ul class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
-      @for (pokemon of pokemonStore.pokemons(); track pokemon.id) {
-        @let discovered = captureStore.capturedIds().has(pokemon.id);
-        <li class="relative">
-          <app-pokemon-card [pokemon]="pokemon" [discovered]="discovered" [priority]="$index < 6" />
-          <!-- Temporary: a click captures until the minigame exists -->
-          @if (!discovered) {
-            <button
-              type="button"
-              class="absolute inset-0 w-full cursor-pointer rounded-xl disabled:cursor-wait"
-              [attr.aria-label]="'Capture Pokémon number ' + pokemon.id"
-              [disabled]="captureStore.savingIds().includes(pokemon.id)"
-              (click)="captureStore.capture(pokemon.id)"
-            ></button>
+    @if (captureStore.releaseError(); as error) {
+      <div class="game-panel flex justify-center rounded-xl p-2">
+        <p class="text-red-600" role="alert">{{ error }}</p>
+      </div>
+    }
+
+    @if (pokemonStore.loading()) {
+      <p class="m-auto text-xl font-bold text-white" role="status">Loading Pokémon...</p>
+    } @else if (pokemonStore.error(); as error) {
+      <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
+        <p class="text-red-600" role="alert">{{ error }}</p>
+        <p-button label="Retry" (onClick)="pokemonStore.reload()" />
+      </div>
+    } @else if (selected(); as pokemon) {
+      @let discovered = captureStore.capturedIds().has(pokemon.id);
+      <div
+        class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-4 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
+      >
+        <section
+          aria-label="Selected Pokémon"
+          class="flex w-full max-w-xs flex-col gap-4 self-center justify-self-center rounded-3xl border-8 border-dex-frame bg-dex-stripes px-6 py-6 shadow-lg md:gap-6 md:px-8 md:py-8"
+        >
+          <app-pokemon-artwork class="h-28 md:h-48" [pokemon]="pokemon" [discovered]="discovered" />
+          <div
+            class="game-panel flex w-full max-w-sm flex-col items-center gap-1 self-center rounded-2xl p-2 text-center"
+          >
+            <h2 class="text-xl font-bold text-dex-ink md:text-2xl">
+              <span class="mr-2 tabular-nums">N.º {{ pokemon.id | number: '3.0-0' }}</span>
+              {{ discovered ? pokemon.displayName : '???' }}
+            </h2>
+            @if (discovered) {
+              @let releasing = captureStore.releasingIds().includes(pokemon.id);
+              <p class="font-bold text-green-700">Caught</p>
+              <button
+                type="button"
+                class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white disabled:cursor-wait disabled:opacity-60"
+                [disabled]="releasing"
+                (click)="askToRelease(pokemon)"
+              >
+                {{ releasing ? 'Releasing...' : 'Release' }}
+              </button>
+            } @else {
+              <a routerLink="/minigames" class="font-bold text-dex-red underline">
+                Catch it in the minigames
+              </a>
+            }
+          </div>
+        </section>
+
+        <!-- The listbox handles the keyboard for its options -->
+        <ul
+          #list
+          role="listbox"
+          tabindex="0"
+          aria-label="Pokémon list"
+          [attr.aria-activedescendant]="'pokedex-entry-' + pokemon.id"
+          class="min-h-0 overflow-y-auto rounded-xl pr-1 [scrollbar-color:#e8403a_#1f4f9e] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+          (keydown)="onKeydown($event)"
+        >
+          @for (entry of pokemonStore.pokemons(); track entry.id) {
+            <li
+              role="option"
+              [id]="'pokedex-entry-' + entry.id"
+              [attr.aria-selected]="entry.id === pokemon.id"
+              class="mb-1 cursor-pointer"
+              (click)="select($index)"
+            >
+              <app-pokedex-entry
+                [pokemon]="entry"
+                [discovered]="captureStore.capturedIds().has(entry.id)"
+                [selected]="entry.id === pokemon.id"
+              />
+            </li>
           }
-        </li>
-      }
-    </ul>
+        </ul>
+      </div>
+    }
+  </div>
+
+  @if (releaseCandidate(); as candidate) {
+    <app-release-captcha
+      [pokemon]="candidate"
+      [pool]="pokemonStore.pokemons()"
+      (solved)="release(candidate)"
+      (cancelled)="cancelRelease()"
+    />
   }
-</div>
+
+  <div screenActions class="flex flex-wrap items-center gap-3">
+    <span class="hidden font-bold text-white sm:inline">↑ ↓ Choose</span>
+    <a routerLink="/minigames" class="screen-action">Minigames</a>
+    <button type="button" class="screen-action" (click)="authStore.logout()">Log out</button>
+  </div>
+</app-screen>

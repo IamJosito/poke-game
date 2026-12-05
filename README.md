@@ -88,8 +88,9 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 | `GET /api/auth/me` | The logged in user (401 without a valid session) |
 | `GET /api/captures` | Pokédex numbers captured by the logged in user |
 | `PUT /api/captures/{id}` | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid) |
+| `DELETE /api/captures/{id}` | Release a Pokémon of the logged in user (204 even if it was not captured, 400 if the id is missing or invalid) |
 
-Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees and adds their own captures.
+Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 
 Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
@@ -97,7 +98,7 @@ Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of th
 
 1. Start the API with one of the options above.
 2. In `frontend/`, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`frontend/proxy.conf.json`).
-3. Open http://localhost:4200, sign up, and click a silhouette in the Pokédex: it is revealed once the API has saved it.
+3. Open http://localhost:4200, sign up, go to the capture minigames and throw a Poké Ball: the Pokémon is revealed in the Pokédex once the API has saved it. Releasing it from the Pokédex, after solving a captcha, hides it again.
 4. Reload the page, or log out and back in, to see it was stored for your user only.
 
 The session is kept in the browser's `localStorage`, so it survives reloads. The Pokédex needs a session; without one it sends you to the login page.

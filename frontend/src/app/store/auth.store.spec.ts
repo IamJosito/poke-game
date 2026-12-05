@@ -27,7 +27,7 @@ describe('AuthStore', () => {
     return { store, http, router, state, session: TestBed.inject(SessionStorageService) };
   }
 
-  it('logs in, keeps the session and opens the Pokédex', async () => {
+  it('logs in, keeps the session and opens the main menu', async () => {
     const { store, http, router, state, session } = setup();
 
     const login = store.login({ username: 'ash', password: 'pikachu-1234' });
@@ -40,7 +40,7 @@ describe('AuthStore', () => {
     expect(await login).toBe(true);
     expect(state()).toMatchSnapshot('logged in');
     expect(session.token()).toBe('ash-token');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/pokedex');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('registers and logs in at once', async () => {

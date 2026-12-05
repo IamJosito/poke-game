@@ -21,7 +21,7 @@ describe('auth guards', () => {
     return { auth: run(authGuard), guest: run(guestGuard) };
   }
 
-  it('sends guests to the login page and users to the Pokédex', () => {
+  it('sends guests to the login page and users to the main menu', () => {
     expect({ guest: decide(false) }).toMatchSnapshot();
   });
 

@@ -33,4 +33,8 @@ export class CaptureService {
   save(pokemonId: number): Observable<unknown> {
     return this.http.put(`${CAPTURES_URL}/${pokemonId}`, null);
   }
+
+  release(pokemonId: number): Observable<unknown> {
+    return this.http.delete(`${CAPTURES_URL}/${pokemonId}`);
+  }
 }

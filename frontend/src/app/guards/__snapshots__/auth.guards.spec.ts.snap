@@ -4,12 +4,12 @@ exports[`auth guards > lets logged in users reach their pages 1`] = `
 {
   "user": {
     "auth": "true",
-    "guest": "/pokedex",
+    "guest": "/",
   },
 }
 `;
 
-exports[`auth guards > sends guests to the login page and users to the Pokédex 1`] = `
+exports[`auth guards > sends guests to the login page and users to the main menu 1`] = `
 {
   "guest": {
     "auth": "/login",

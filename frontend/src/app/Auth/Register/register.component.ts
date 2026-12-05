@@ -5,6 +5,7 @@ import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
+import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { AuthStore } from '../../store/auth.store';
 import {
   MAX_EMAIL_LENGTH,
@@ -18,7 +19,7 @@ import {
   selector: 'app-register',
   templateUrl: './register.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Message, Password],
+  imports: [ReactiveFormsModule, RouterLink, Button, InputText, Message, Password, ScreenComponent],
 })
 export class RegisterComponent implements OnDestroy {
   protected readonly authStore = inject(AuthStore);

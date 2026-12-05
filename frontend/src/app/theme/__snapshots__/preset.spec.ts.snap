@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PokeGamePreset > styles the components in use, each with its tokens 1`] = `
+[
+  "button",
+  "inputtext",
+  "message",
+  "password",
+]
+`;

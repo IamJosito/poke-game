@@ -5,6 +5,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        // Palette of the game screens
+        dex: {
+          sky: '#4a8ee8',
+          bar: '#6aa0f5',
+          ink: '#1f4f9e',
+          pill: '#8fe3f7',
+          cream: '#fcefb4',
+          frame: '#f7d94c',
+          orange: '#f7941d',
+          red: '#e8403a',
+        },
         purple: {
           0: '#ffffff',
           50: '#f3f5ff',
@@ -34,6 +45,9 @@ module.exports = {
           900: '#665a00',
           950: '#3d3600',
         },
+      },
+      backgroundImage: {
+        'dex-stripes': 'repeating-linear-gradient(#ffffff 0 12px, #cfe6f8 12px 24px)',
       },
       fontFamily: {
         pokefont: ['Pokefont', 'sans-serif'],

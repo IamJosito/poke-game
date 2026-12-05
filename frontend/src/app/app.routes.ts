@@ -26,5 +26,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./Pokedex/pokedex.component').then((m) => m.PokedexComponent),
   },
+  {
+    path: 'minigames',
+    title: 'Minigames | PokeGame',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./Minigames/minigames.component').then((m) => m.MinigamesComponent),
+  },
   { path: '**', redirectTo: '' },
 ];

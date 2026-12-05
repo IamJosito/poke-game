@@ -14,6 +14,10 @@
 - [ ] Task-5: Captured state saved in LocalStorage
 - [ ] Task-6: Capture minigame (shrinking circle)
 
+## Interface
+
+- [x] Task-19: Main menu after logging in, handheld-style Pokédex and a section for the capture minigames (with a temporary wild encounter until they exist), and releasing Pokémon after a captcha
+
 ## Backend
 
 - [x] Task-9: Ktor project, PostgreSQL schema, migrations and health check
@@ -29,7 +33,6 @@
 
 ## Known issues
 
-- `text-redDark-500` in the home title is not a defined color, so the title shows in the default color
 - Remaining `npm audit` warnings are in development dependencies
 
 ## Later

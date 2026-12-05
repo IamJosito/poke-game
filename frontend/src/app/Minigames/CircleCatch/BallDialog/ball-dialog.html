@@ -1,0 +1,111 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="ball-dialog-title"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(40rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 shadow-2xl backdrop:bg-black/60"
+  (cancel)="close($event)"
+  (pointerdown)="press($event)"
+  (click)="clickOutside($event)"
+  (scroll)="tip.set(null)"
+>
+  <div class="flex flex-col gap-3">
+    <div class="game-panel flex items-center justify-between gap-3 rounded-2xl p-3">
+      <h2 id="ball-dialog-title" class="text-lg font-bold text-dex-ink">
+        {{ 'capture.chooseBall' | translate }}
+      </h2>
+      <button type="button" class="screen-action" (click)="close()" data-close>
+        {{ 'common.close' | translate }}
+      </button>
+    </div>
+
+    <div class="flex justify-center gap-2">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="view() === 'balls'"
+        (click)="showBalls()"
+        data-tab="balls"
+      >
+        {{ 'effects.tabBalls' | translate }}
+      </button>
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="view() === 'info'"
+        (click)="showInfo()"
+        data-tab="info"
+      >
+        {{ 'effects.tabInfo' | translate }}
+      </button>
+    </div>
+
+    @if (view() === 'info') {
+      <app-effect-guide [balls]="balls()" [start]="asked()" />
+    } @else {
+      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        @for (option of options(); track option.ball.id) {
+          @let chosenOne = option.ball.id === selected().id;
+          <li class="picker-card" [class.picker-card-chosen]="chosenOne">
+            <!-- Its ::after makes the whole card choose the ball, except the pills above it -->
+            <button
+              type="button"
+              class="flex flex-col items-center gap-1 after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-4 focus-visible:after:outline-dex-orange"
+              [attr.aria-pressed]="chosenOne"
+              (click)="chosen.emit(option.ball)"
+              data-select
+            >
+              <img
+                [ngSrc]="spriteUrl(option.ball)"
+                alt=""
+                width="48"
+                height="48"
+                class="h-12 w-12 [image-rendering:pixelated]"
+              />
+              <span class="text-sm font-bold">{{ option.ball.label[language()] }}</span>
+              <span class="text-gray-600">{{ option.ball.hint[language()] }}</span>
+            </button>
+            <!-- What will be seen on the throw, a pill for each effect -->
+            <ul
+              class="pointer-events-none mt-auto flex flex-wrap items-center justify-center gap-1"
+              [attr.aria-label]="'effects.label' | translate"
+              data-effects
+            >
+              @for (effect of option.effects; track effect.kind) {
+                <li>
+                  <button
+                    type="button"
+                    class="effect-pill pointer-events-auto relative z-[1]"
+                    [class]="effect.tint"
+                    [attr.aria-describedby]="isExplained(effect, option.ball) ? 'effect-tip' : null"
+                    (mouseenter)="explain($event, effect, option.ball)"
+                    (focus)="explain($event, effect, option.ball)"
+                    (mouseleave)="tip.set(null)"
+                    (blur)="tip.set(null)"
+                    (click)="showInfo({ effect, ball: option.ball })"
+                    data-effect
+                  >
+                    <app-effect-icon [symbol]="effect.symbol" />
+                    {{ effect.nameKey | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (option.power !== null) {
+              <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-power>
+                {{
+                  option.power === 'sure'
+                    ? ('capture.guaranteed' | translate)
+                    : ('capture.power' | translate: { value: option.power })
+                }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (tip(); as shown) {
+    <app-effect-tooltip id="effect-tip" [effect]="shown.effect" [anchor]="shown.anchor" />
+  }
+</dialog>

@@ -12,7 +12,7 @@
 - [ ] Task-3: Pokédex list
 - [ ] Task-4: Pokémon detail view
 - [ ] Task-5: Captured state saved in LocalStorage
-- [ ] Task-6: Capture minigame (shrinking circle)
+- [x] Task-6: Capture minigame (shrinking circle), done in Task-25
 
 ## Interface
 
@@ -20,6 +20,8 @@
 - [x] Task-20: Loading screen that downloads the data and images before showing the app
 - [x] Task-22: Detail window over the Pokédex for caught Pokémon: types, description, stats, abilities, evolutions and the sprites of every generation (male or female, normal or shiny)
 - [x] Task-23: Trainer menu in the bottom left corner (trainer card, settings and log out), trainer card dialog with a choice of character and card style, 40 bundled sprites, and local catalogs with prices and credits
+- [x] Task-25: Shrinking circle minigame: the ball is dragged and flicked at a Pokémon that moves according to how wild it is, with the 38 Poké Balls of PokeAPI chosen in a dialog, each with its own catch strength and animation
+- [ ] Poké Ball inventory (how balls are earned and spent); for now every ball is unlimited
 - [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
 - [ ] More settings (to be decided)
@@ -43,5 +45,5 @@
 
 ## Later
 
-- v2: rarity, dynamic difficulty, Poké Ball types, capture stats
+- v2: rarity, dynamic difficulty, capture stats
 - v3: radar search, experience, achievements, ranking, animations

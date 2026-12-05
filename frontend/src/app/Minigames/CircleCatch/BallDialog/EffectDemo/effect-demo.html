@@ -1,0 +1,29 @@
+<div
+  #scene
+  class="relative h-64 w-full overflow-hidden rounded-2xl border-4 border-dex-ink bg-gradient-to-b from-sky-300 via-sky-100 to-lime-300"
+>
+  <div #mover class="absolute left-1/2 top-12 -ml-8 h-16 w-16">
+    <div
+      #target
+      class="flex h-full w-full items-center justify-center rounded-full bg-slate-900 text-3xl font-bold text-white"
+      aria-hidden="true"
+    >
+      ?
+    </div>
+  </div>
+  <div #overlay class="pointer-events-none absolute inset-0 opacity-0"></div>
+  <div #thrown class="absolute bottom-4 left-1/2 -ml-6 h-12 w-12">
+    <img
+      [src]="spriteUrl(ball())"
+      alt=""
+      width="48"
+      height="48"
+      class="h-full w-full [image-rendering:pixelated]"
+    />
+  </div>
+  <!-- A modal dialog covers the particles of the page, so the demo has its own -->
+  <canvas #canvas class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+</div>
+@if (still) {
+  <p class="mt-1 text-xs text-gray-600" data-still>{{ 'effects.reducedMotion' | translate }}</p>
+}

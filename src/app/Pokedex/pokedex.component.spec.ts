@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CAPTURES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { PokedexComponent } from './pokedex.component';
 
@@ -15,12 +16,10 @@ describe('PokedexComponent', () => {
   function setup() {
     const fixture = TestBed.createComponent(PokedexComponent);
     TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
 
-    return {
-      fixture,
-      element: fixture.nativeElement as HTMLElement,
-      http: TestBed.inject(HttpTestingController),
-    };
+    return { fixture, element: fixture.nativeElement as HTMLElement, http };
   }
 
   it('shows a card for every loaded pokemon', async () => {
@@ -39,6 +38,25 @@ describe('PokedexComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelectorAll('app-pokemon-card')).toHaveLength(2);
+    expect(element.innerHTML).toMatchSnapshot();
+  });
+
+  it('unlocks a pokemon when it is clicked', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
+    });
+    await fixture.whenStable();
+
+    element.querySelector<HTMLButtonElement>('li > button')!.click();
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
+    await fixture.whenStable();
+
+    expect(element.querySelector('li > button')).toBeNull();
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Bulbasaur');
     expect(element.innerHTML).toMatchSnapshot();
   });
 

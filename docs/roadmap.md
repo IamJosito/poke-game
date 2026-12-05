@@ -18,8 +18,9 @@
 
 - [x] Task-9: Ktor project, PostgreSQL schema, migrations and health check
 - [ ] Register, login, refresh and logout (bcrypt, JWT and refresh tokens)
-- [ ] Save and list captured Pokémon
-- [ ] Connect the Angular app to the API (CORS or dev proxy)
+- [x] Save and list captured Pokémon (single local player until login exists)
+- [x] Connect the Angular app to the API (dev proxy)
+- [ ] Proxy `/api` in the production SSR server
 
 ## Known issues
 

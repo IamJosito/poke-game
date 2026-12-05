@@ -1,0 +1,44 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CaptureStore > captures a pokemon once the API has saved it > saved 1`] = `
+{
+  "capturedIds": [
+    1,
+    25,
+  ],
+  "loadError": null,
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > captures a pokemon once the API has saved it > saving 1`] = `
+{
+  "capturedIds": [
+    1,
+  ],
+  "loadError": null,
+  "saveError": null,
+  "savingIds": [
+    25,
+  ],
+}
+`;
+
+exports[`CaptureStore > exposes a load error and recovers on reload 1`] = `
+{
+  "capturedIds": [],
+  "loadError": "Could not load your captures",
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
+{
+  "capturedIds": [],
+  "loadError": null,
+  "saveError": "Could not save the capture",
+  "savingIds": [],
+}
+`;

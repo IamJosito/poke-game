@@ -40,7 +40,9 @@ Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `
 
 ## Backend
 
-Kotlin and Ktor API in `backend/`, with a PostgreSQL schema for users, logins and captured Pokémon. Requires JDK 21 and Docker.
+Kotlin and Ktor API in `backend/`, with a PostgreSQL schema for users, logins and captured Pokémon. Requires JDK 21, plus Docker unless you use `runLocal`.
+
+With Docker:
 
 ```bash
 cp .env.example .env   # then set POSTGRES_PASSWORD
@@ -49,6 +51,24 @@ cd backend
 ./gradlew run
 ```
 
+Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embedded PostgreSQL. Its data is kept in `backend/.local-db`; delete that folder to start over.
+
 Check it at http://localhost:8080/health. Database migrations run on startup.
+
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/captures` | Captured Pokédex numbers |
+| `PUT /api/captures/{id}` | Capture a Pokémon (201 the first time, 200 after, 400 if the id is missing or invalid) |
+
+There is no login yet: every capture belongs to a single local player.
+
+### Frontend and backend together
+
+1. Start the API with one of the options above.
+2. In the root, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`proxy.conf.json`).
+3. Open http://localhost:4200/pokedex and click a silhouette: it is revealed once the API has saved it.
+4. Reload the page, or open http://localhost:8080/api/captures, to see it was stored.
+
+The proxy only exists in the dev server, not in the production SSR server.
 
 `./gradlew check` runs the tests and requires 80% coverage. Tests start their own temporary PostgreSQL, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.

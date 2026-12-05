@@ -50,6 +50,15 @@ tasks.named<JavaExec>("run") {
     }
 }
 
+// The API on an embedded PostgreSQL, for development without Docker
+tasks.register<JavaExec>("runLocal") {
+    group = "application"
+    description = "Runs the API with an embedded PostgreSQL stored in .local-db"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.pokegame.LocalServerKt"
+    workingDir = projectDir
+}
+
 kover {
     reports {
         verify {

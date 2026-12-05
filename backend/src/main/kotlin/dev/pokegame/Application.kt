@@ -1,5 +1,7 @@
 package dev.pokegame
 
+import dev.pokegame.captures.CaptureRepository
+import dev.pokegame.captures.captureRoutes
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
@@ -27,5 +29,6 @@ fun Application.configureApi(dataSource: DataSource) {
     }
     routing {
         healthRoutes(database)
+        captureRoutes(CaptureRepository(database))
     }
 }

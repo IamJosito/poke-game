@@ -2,6 +2,16 @@
   <a routerLink="/" class="font-bold text-purple-500 underline">Back to menu</a>
   <h1 class="my-6 text-5xl text-red-600 font-pokefont text-center">Pokédex</h1>
 
+  @if (captureStore.loadError(); as error) {
+    <div class="mb-4 flex flex-col items-center gap-2">
+      <p class="text-red-600" role="alert">{{ error }}</p>
+      <p-button label="Retry" (onClick)="captureStore.reload()" />
+    </div>
+  }
+  @if (captureStore.saveError(); as error) {
+    <p class="mb-4 text-center text-red-600" role="alert">{{ error }}</p>
+  }
+
   @if (pokemonStore.loading()) {
     <p class="text-center" role="status">Loading Pokémon...</p>
   } @else if (pokemonStore.error(); as error) {
@@ -12,8 +22,19 @@
   } @else {
     <ul class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
       @for (pokemon of pokemonStore.pokemons(); track pokemon.id) {
-        <li>
-          <app-pokemon-card [pokemon]="pokemon" [priority]="$index < 6" />
+        @let discovered = captureStore.capturedIds().has(pokemon.id);
+        <li class="relative">
+          <app-pokemon-card [pokemon]="pokemon" [discovered]="discovered" [priority]="$index < 6" />
+          <!-- Temporary: a click captures until the minigame exists -->
+          @if (!discovered) {
+            <button
+              type="button"
+              class="absolute inset-0 w-full cursor-pointer rounded-xl disabled:cursor-wait"
+              [attr.aria-label]="'Capture Pokémon number ' + pokemon.id"
+              [disabled]="captureStore.savingIds().includes(pokemon.id)"
+              (click)="captureStore.capture(pokemon.id)"
+            ></button>
+          }
         </li>
       }
     </ul>

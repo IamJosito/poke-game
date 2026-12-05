@@ -1,7 +1,7 @@
 import { MinimumPokemon, PokemonModel } from '../models/pokemon.model';
 
 export function toMinimumPokemon(pokemonModel: PokemonModel): MinimumPokemon[] {
-  const pokemonResults = pokemonModel.results as MinimumPokemon[];
+  const pokemonResults = pokemonModel.results;
   return pokemonResults.map((pok) => ({
     name: capitalizeFirstLetter(pok.name),
     url: pok.url,

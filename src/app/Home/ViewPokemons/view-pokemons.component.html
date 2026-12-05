@@ -10,8 +10,8 @@
     <p-select
       [(ngModel)]="selectedPokemon"
       [loading]="loading()"
-      [options]="pokemonsNames()"
-      [placeholder]=""
+      [options]="pokemons()"
+      placeholder="Select a pokemon"
       class="mt-4 w-6/12 md:w-56"
       optionLabel="name"
     >
@@ -30,5 +30,8 @@
         </div>
       </ng-template>
     </p-select>
+    @if (error()) {
+      <p class="mt-4 text-red-600 text-center" role="alert">{{ error() }}</p>
+    }
   </div>
 </p-card>

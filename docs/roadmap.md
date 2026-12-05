@@ -1,30 +1,23 @@
 # Roadmap
 
-## Task-2: Project setup
+## Task-2: Project setup and fixes
 
 - [x] CI, Prettier, first tests, Claude Code configuration
-
-## Task-3: Fix current issues
-
-- [ ] Rename component selector `foo`
-- [ ] Type `selectedPokemon` correctly
-- [ ] Spinner only while a request is running
-- [ ] Handle HTTP errors
-- [ ] Decide where `PokemonStore` is provided (root or component)
-- [ ] Type the API response instead of `results: unknown`
-- [ ] Replace `\pokemon` with `pokemon` in the service URL
-- [ ] Remove duplicated `@tailwind` directives
-- [ ] Fix the Noto Sans font (wrong file and family name)
-- [ ] Remove the empty `[placeholder]`
-- [ ] Review `npm audit`
-- [ ] Reduce the initial bundle below 500 kB
+- [x] Dependency security updates
+- [x] Component, store, service and style fixes
+- [x] Lazy loaded route to keep the initial bundle under 500 kB
 
 ## MVP
 
-- [ ] Task-4: Pokédex list
-- [ ] Task-5: Pokémon detail view
-- [ ] Task-6: Captured state saved in LocalStorage
-- [ ] Task-7: Capture minigame (shrinking circle)
+- [ ] Task-3: Pokédex list
+- [ ] Task-4: Pokémon detail view
+- [ ] Task-5: Captured state saved in LocalStorage
+- [ ] Task-6: Capture minigame (shrinking circle)
+
+## Known issues
+
+- `text-redDark-500` in the home title is not a defined color, so the title shows in the default color
+- Remaining `npm audit` warnings are in development dependencies
 
 ## Later
 

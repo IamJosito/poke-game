@@ -19,6 +19,7 @@ import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokedexEntryComponent } from './PokedexEntry/pokedex-entry';
+import { PokemonDetailComponent } from './PokemonDetail/pokemon-detail';
 import { ReleaseCaptchaComponent } from './ReleaseCaptcha/release-captcha';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
@@ -39,6 +40,7 @@ const PAGE_SIZE = 8;
     PokemonArtworkComponent,
     PokedexEntryComponent,
     ReleaseCaptchaComponent,
+    PokemonDetailComponent,
   ],
 })
 export class PokedexComponent {
@@ -55,10 +57,13 @@ export class PokedexComponent {
   /** Pokémon waiting for the captcha to be solved before it is released */
   protected readonly releaseCandidate = signal<Pokemon | null>(null);
 
+  /** Pokémon whose details are open over the Pokédex */
+  protected readonly detailed = signal<Pokemon | null>(null);
+
   constructor() {
-    // The arrow keys work as soon as the list shows up, and again after the captcha closes
+    // The arrow keys work as soon as the list shows up, and again after a dialog closes
     afterRenderEffect(() => {
-      if (!this.releaseCandidate()) {
+      if (!this.releaseCandidate() && !this.detailed()) {
         this.list()?.nativeElement.focus({ preventScroll: true });
       }
     });
@@ -77,11 +82,28 @@ export class PokedexComponent {
     this.captureStore.release(pokemon.id);
   }
 
+  /** Only caught Pokémon have details to show */
+  protected openDetail(pokemon: Pokemon | null): void {
+    if (pokemon && this.captureStore.capturedIds().has(pokemon.id)) {
+      this.detailed.set(pokemon);
+    }
+  }
+
+  protected closeDetail(): void {
+    this.detailed.set(null);
+  }
+
   protected select(index: number): void {
     this.selectedIndex.set(index);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.openDetail(this.selected());
+      return;
+    }
+
     const last = this.pokemonStore.pokemons().length - 1;
     const current = this.selectedIndex();
     const targets: Record<string, number> = {

@@ -61,6 +61,9 @@
             @if (discovered) {
               @let releasing = captureStore.releasingIds().includes(pokemon.id);
               <p class="font-bold text-green-700">{{ 'pokedex.caught' | translate }}</p>
+              <button type="button" class="screen-action" (click)="openDetail(pokemon)">
+                {{ 'pokedex.viewDetails' | translate }}
+              </button>
               <button
                 type="button"
                 class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white disabled:cursor-wait disabled:opacity-60"
@@ -94,6 +97,7 @@
               [attr.aria-selected]="entry.id === pokemon.id"
               class="mb-1 cursor-pointer"
               (click)="select($index)"
+              (dblclick)="openDetail(entry)"
             >
               <app-pokedex-entry
                 [pokemon]="entry"
@@ -116,9 +120,18 @@
     />
   }
 
+  @if (detailed(); as pokemon) {
+    <app-pokemon-detail
+      [pokemon]="pokemon"
+      [pool]="pokemonStore.pokemons()"
+      [capturedIds]="captureStore.capturedIds()"
+      (closed)="closeDetail()"
+    />
+  }
+
   <div screenActions class="flex flex-wrap items-center gap-3">
     <span class="hidden font-bold text-white sm:inline"
-      >↑ ↓ {{ 'pokedex.choose' | translate }}</span
+      >↑ ↓ {{ 'pokedex.choose' | translate }} · Enter {{ 'pokedex.details' | translate }}</span
     >
     <a routerLink="/minigames" class="screen-action">{{ 'common.minigames' | translate }}</a>
     <button type="button" class="screen-action" (click)="authStore.logout()">

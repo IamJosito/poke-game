@@ -8,6 +8,7 @@ import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
+import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { PokedexComponent } from './pokedex.component';
 
@@ -93,6 +94,40 @@ describe('PokedexComponent', () => {
 
     expect(visited).toMatchSnapshot();
     expect((await press('a')).defaultPrevented).toBe(false);
+  });
+
+  it('opens the details of a caught pokemon and closes them', async () => {
+    const { fixture, element, http, button, load, rows, press } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+    const modal = () => element.querySelector('app-pokemon-detail');
+    const close = async () => {
+      element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+      await fixture.whenStable();
+    };
+
+    // Stable only once the requests are answered, hence no `click` helper here
+    button('View details')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(modal()?.querySelector('h2')?.textContent).toContain('Bulbasaur');
+    await close();
+    expect(modal()).toBeNull();
+
+    await press('Enter');
+    expect(modal()).not.toBeNull();
+    await close();
+
+    rows()[0].dispatchEvent(new MouseEvent('dblclick'));
+    await fixture.whenStable();
+    expect(modal()).not.toBeNull();
+    await close();
+
+    // An undiscovered Pokémon keeps its secrets
+    await press('ArrowDown');
+    await press('Enter');
+    expect(button('View details')).toBeUndefined();
+    expect(modal()).toBeNull();
   });
 
   it('releases a caught pokemon only after its captcha is solved', async () => {

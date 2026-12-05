@@ -18,6 +18,7 @@
 
 - [x] Task-19: Main menu after logging in, handheld-style Pokédex and a section for the capture minigames (with a temporary wild encounter until they exist), and releasing Pokémon after a captcha
 - [x] Task-20: Loading screen that downloads the data and images before showing the app
+- [x] Task-22: Detail window over the Pokédex for caught Pokémon: types, description, stats, abilities, evolutions and the sprites of every generation (male or female, normal or shiny)
 
 ## Backend
 

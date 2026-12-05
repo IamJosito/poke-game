@@ -30,6 +30,19 @@
       @apply border-2 border-white shadow-[0_4px_10px_rgba(31,79,158,0.4)] ring-2 ring-dex-ink;
     }
 
+    /* Option of a group where one is chosen */
+    .chip {
+      @apply rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
+    }
+
+    .detail-heading {
+      @apply mb-2 text-lg font-bold text-dex-ink;
+    }
+
+    .detail-term {
+      @apply font-bold text-dex-ink;
+    }
+
     /* Buttons and links of the bottom bar of a game screen */
     .screen-action {
       @apply rounded-full bg-dex-ink px-4 py-1 font-bold text-white hover:brightness-125;

@@ -18,7 +18,8 @@
     "logOut": "Log out",
     "pokedex": "Pokédex",
     "minigames": "Minigames",
-    "loadingPokemon": "Loading Pokémon..."
+    "loadingPokemon": "Loading Pokémon...",
+    "close": "Close"
   },
   "home": {
     "heading": "Main menu",
@@ -58,7 +59,8 @@
     "loadPokemon": "Could not load the Pokémon list",
     "loadCaptures": "Could not load your captures",
     "saveCapture": "Could not save the capture",
-    "release": "Could not release the Pokémon"
+    "release": "Could not release the Pokémon",
+    "loadDetail": "Could not load the Pokémon details"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -73,7 +75,9 @@
     "releasing": "Releasing...",
     "catchIt": "Catch it in the minigames",
     "choose": "Choose",
-    "unknownPokemon": "Unknown Pokémon"
+    "unknownPokemon": "Unknown Pokémon",
+    "viewDetails": "View details",
+    "details": "Details"
   },
   "captcha": {
     "title": "Release {name}?",
@@ -112,5 +116,96 @@
     "tangela": "Untangling Tangela’s vines...",
     "pokemonCenter": "Healing the team at the Pokémon Center...",
     "bikeVoucher": "Looking for the bicycle voucher..."
+  },
+  "detail": {
+    "loading": "Loading details...",
+    "types": "Types",
+    "height": "Height",
+    "weight": "Weight",
+    "gender": "Gender",
+    "male": "Male",
+    "female": "Female",
+    "genderless": "Genderless",
+    "color": "Color",
+    "normal": "Normal",
+    "shiny": "Shiny",
+    "noShiny": "This game has no shiny sprites.",
+    "sameAsMale": "In this game the female looks like the male.",
+    "noSprites": "No sprites available",
+    "generation": "Generation",
+    "game": "Game",
+    "captureRate": "Capture rate",
+    "abilities": "Abilities",
+    "hiddenAbility": "hidden",
+    "stats": "Base stats",
+    "total": "Total",
+    "evolutions": "Evolutions"
+  },
+  "generations": {
+    "modern": "Modern",
+    "i": "Gen I",
+    "ii": "Gen II",
+    "iii": "Gen III",
+    "iv": "Gen IV",
+    "v": "Gen V",
+    "vi": "Gen VI",
+    "vii": "Gen VII",
+    "viii": "Gen VIII",
+    "ix": "Gen IX"
+  },
+  "games": {
+    "officialArtwork": "Official artwork",
+    "home": "HOME",
+    "showdown": "Animated",
+    "redBlue": "Red / Blue",
+    "yellow": "Yellow",
+    "gold": "Gold",
+    "silver": "Silver",
+    "crystal": "Crystal",
+    "rubySapphire": "Ruby / Sapphire",
+    "emerald": "Emerald",
+    "fireRedLeafGreen": "FireRed / LeafGreen",
+    "diamondPearl": "Diamond / Pearl",
+    "platinum": "Platinum",
+    "heartGoldSoulSilver": "HeartGold / SoulSilver",
+    "blackWhite": "Black / White",
+    "blackWhiteAnimated": "Black / White (animated)",
+    "xy": "X / Y",
+    "omegaRubyAlphaSapphire": "Omega Ruby / Alpha Sapphire",
+    "ultraSunUltraMoon": "Ultra Sun / Ultra Moon",
+    "letsGo": "Let’s Go",
+    "swordShield": "Sword / Shield",
+    "brilliantDiamondShiningPearl": "Brilliant Diamond / Shining Pearl",
+    "legendsArceus": "Legends: Arceus",
+    "scarletViolet": "Scarlet / Violet",
+    "legendsZa": "Legends: Z-A"
+  },
+  "types": {
+    "normal": "Normal",
+    "fire": "Fire",
+    "water": "Water",
+    "electric": "Electric",
+    "grass": "Grass",
+    "ice": "Ice",
+    "fighting": "Fighting",
+    "poison": "Poison",
+    "ground": "Ground",
+    "flying": "Flying",
+    "psychic": "Psychic",
+    "bug": "Bug",
+    "rock": "Rock",
+    "ghost": "Ghost",
+    "dragon": "Dragon",
+    "dark": "Dark",
+    "steel": "Steel",
+    "fairy": "Fairy"
+  },
+  "stats": {
+    "hp": "HP",
+    "attack": "Attack",
+    "defense": "Defense",
+    "special-attack": "Sp. Atk",
+    "special-defense": "Sp. Def",
+    "speed": "Speed"
   }
 }

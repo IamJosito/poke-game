@@ -18,7 +18,8 @@
     "logOut": "Cerrar sesión",
     "pokedex": "Pokédex",
     "minigames": "Minijuegos",
-    "loadingPokemon": "Cargando Pokémon..."
+    "loadingPokemon": "Cargando Pokémon...",
+    "close": "Cerrar"
   },
   "home": {
     "heading": "Menú principal",
@@ -58,7 +59,8 @@
     "loadPokemon": "No se ha podido cargar la lista de Pokémon",
     "loadCaptures": "No se han podido cargar tus capturas",
     "saveCapture": "No se ha podido guardar la captura",
-    "release": "No se ha podido liberar el Pokémon"
+    "release": "No se ha podido liberar el Pokémon",
+    "loadDetail": "No se han podido cargar los detalles del Pokémon"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -73,7 +75,9 @@
     "releasing": "Liberando...",
     "catchIt": "Captúralo en los minijuegos",
     "choose": "Elegir",
-    "unknownPokemon": "Pokémon desconocido"
+    "unknownPokemon": "Pokémon desconocido",
+    "viewDetails": "Ver detalles",
+    "details": "Detalles"
   },
   "captcha": {
     "title": "¿Liberar a {name}?",
@@ -112,5 +116,96 @@
     "tangela": "Desenredando las lianas de Tangela...",
     "pokemonCenter": "Curando al equipo en el Centro Pokémon...",
     "bikeVoucher": "Buscando el bono de la bici..."
+  },
+  "detail": {
+    "loading": "Cargando detalles...",
+    "types": "Tipos",
+    "height": "Altura",
+    "weight": "Peso",
+    "gender": "Género",
+    "male": "Macho",
+    "female": "Hembra",
+    "genderless": "Sin género",
+    "color": "Color",
+    "normal": "Normal",
+    "shiny": "Shiny",
+    "noShiny": "Este juego no tiene sprites shiny.",
+    "sameAsMale": "En este juego la hembra se ve igual que el macho.",
+    "noSprites": "No hay sprites disponibles",
+    "generation": "Generación",
+    "game": "Juego",
+    "captureRate": "Ratio de captura",
+    "abilities": "Habilidades",
+    "hiddenAbility": "oculta",
+    "stats": "Estadísticas base",
+    "total": "Total",
+    "evolutions": "Evoluciones"
+  },
+  "generations": {
+    "modern": "Actual",
+    "i": "Gen I",
+    "ii": "Gen II",
+    "iii": "Gen III",
+    "iv": "Gen IV",
+    "v": "Gen V",
+    "vi": "Gen VI",
+    "vii": "Gen VII",
+    "viii": "Gen VIII",
+    "ix": "Gen IX"
+  },
+  "games": {
+    "officialArtwork": "Ilustración oficial",
+    "home": "HOME",
+    "showdown": "Animado",
+    "redBlue": "Rojo / Azul",
+    "yellow": "Amarillo",
+    "gold": "Oro",
+    "silver": "Plata",
+    "crystal": "Cristal",
+    "rubySapphire": "Rubí / Zafiro",
+    "emerald": "Esmeralda",
+    "fireRedLeafGreen": "Rojo Fuego / Verde Hoja",
+    "diamondPearl": "Diamante / Perla",
+    "platinum": "Platino",
+    "heartGoldSoulSilver": "HeartGold / SoulSilver",
+    "blackWhite": "Negro / Blanco",
+    "blackWhiteAnimated": "Negro / Blanco (animado)",
+    "xy": "X / Y",
+    "omegaRubyAlphaSapphire": "Rubí Omega / Zafiro Alfa",
+    "ultraSunUltraMoon": "Ultrasol / Ultraluna",
+    "letsGo": "Let’s Go",
+    "swordShield": "Espada / Escudo",
+    "brilliantDiamondShiningPearl": "Diamante Brillante / Perla Reluciente",
+    "legendsArceus": "Leyendas: Arceus",
+    "scarletViolet": "Escarlata / Púrpura",
+    "legendsZa": "Leyendas: Z-A"
+  },
+  "types": {
+    "normal": "Normal",
+    "fire": "Fuego",
+    "water": "Agua",
+    "electric": "Eléctrico",
+    "grass": "Planta",
+    "ice": "Hielo",
+    "fighting": "Lucha",
+    "poison": "Veneno",
+    "ground": "Tierra",
+    "flying": "Volador",
+    "psychic": "Psíquico",
+    "bug": "Bicho",
+    "rock": "Roca",
+    "ghost": "Fantasma",
+    "dragon": "Dragón",
+    "dark": "Siniestro",
+    "steel": "Acero",
+    "fairy": "Hada"
+  },
+  "stats": {
+    "hp": "PS",
+    "attack": "Ataque",
+    "defense": "Defensa",
+    "special-attack": "At. Esp.",
+    "special-defense": "Def. Esp.",
+    "speed": "Velocidad"
   }
 }

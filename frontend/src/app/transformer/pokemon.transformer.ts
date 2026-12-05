@@ -40,8 +40,8 @@ function toPokemon({ name, url }: NamedApiResource): Pokemon {
   };
 }
 
-// The list endpoint has no id field, only a URL ending in `/{id}/`
-function toId(url: string): number {
+// API resources have no id field, only a URL ending in `/{id}/`
+export function toId(url: string): number {
   const match = url.match(/\/(\d+)\/?$/);
 
   if (!match) {

@@ -1,0 +1,33 @@
+<div
+  class="effect-pop relative rounded-2xl border-[3px] border-dex-ink bg-white text-center text-xs shadow-[0_8px_18px_rgba(15,35,75,0.45)]"
+>
+  <div class="rounded-t-[13px] bg-[var(--effect)] px-3 pb-5 pt-1.5 text-white">
+    <p class="font-bold uppercase tracking-wide" data-kind>{{ keys().name | translate }}</p>
+    <p>{{ keys().when | translate }}</p>
+  </div>
+  <!-- The band and button of a Poké Ball, holding the icon -->
+  <div class="relative h-0 border-t-[3px] border-dex-ink">
+    <span
+      class="absolute left-1/2 top-[-1.5px] flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-dex-ink bg-white text-[var(--effect)]"
+    >
+      <app-effect-icon [symbol]="effect().symbol" />
+    </span>
+  </div>
+  <div class="px-3 pb-2 pt-5">
+    <p class="text-sm font-bold text-[var(--effect)]">{{ effect().nameKey | translate }}</p>
+    <p class="text-gray-700">{{ effect().descriptionKey | translate }}</p>
+    <p class="mt-1 rounded-full bg-dex-cream px-2 py-0.5 font-bold text-dex-ink">
+      {{ 'effects.seeExample' | translate }}
+    </p>
+  </div>
+</div>
+<span
+  aria-hidden="true"
+  class="absolute h-3 w-3 -translate-x-1/2 rotate-45 border-dex-ink"
+  [class]="
+    position().above
+      ? '-bottom-1.5 border-b-[3px] border-r-[3px] bg-white'
+      : '-top-1.5 border-l-[3px] border-t-[3px] bg-[var(--effect)]'
+  "
+  [style.left.px]="position().arrow"
+></span>

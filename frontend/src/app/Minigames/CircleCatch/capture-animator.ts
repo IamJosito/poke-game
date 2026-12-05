@@ -1,0 +1,375 @@
+import { inject, Injectable, InjectionToken } from '@angular/core';
+import confetti, { Options, Shape } from 'canvas-confetti';
+import { gsap } from 'gsap';
+import { BallAnimation, BurstStyle, ImpactStyle } from './balls/ball.model';
+import { Temper, wildPosition } from './temper';
+import { flightFrame, flightSeconds, Point } from './throw-physics';
+
+export const CONFETTI = new InjectionToken('CONFETTI', {
+  providedIn: 'root',
+  factory: () => {
+    const cannons = new Map<HTMLCanvasElement, ReturnType<typeof confetti.create>>();
+    return {
+      /** Over the whole page, or only inside a canvas */
+      fire: (options: Options, canvas?: HTMLCanvasElement) => {
+        if (!canvas) {
+          void confetti(options);
+          return;
+        }
+        const cannon = cannons.get(canvas) ?? confetti.create(canvas, { resize: true });
+        cannons.set(canvas, cannon);
+        void cannon(options);
+      },
+      clear: (canvas: HTMLCanvasElement) => {
+        cannons.get(canvas)?.reset();
+        cannons.delete(canvas);
+      },
+      textShape: (text: string, color: string): Shape =>
+        confetti.shapeFromText({ text, color, scalar: 2 }),
+    };
+  },
+});
+
+/** Asked before every move, so changing the system setting needs no reload. Browser only. */
+export const REDUCED_MOTION = new InjectionToken<() => boolean>('REDUCED_MOTION', {
+  providedIn: 'root',
+  factory: () => () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+});
+
+/** Size of the ring when it is about to start again */
+export const SMALLEST_RING = 0.12;
+
+/** Speed of the particles inside a canvas, much smaller than the page they are made for */
+const CANVAS_SPEED = 0.5;
+
+/** How far the Pokémon can move from the middle, in pixels */
+const ROOM = { x: 170, y: 40 };
+
+export type Stage = {
+  /** Frame of the whole scene, which shakes on heavy hits */
+  scene: HTMLElement;
+  /** Waits at the bottom of the scene */
+  ball: HTMLElement;
+  /** Carries the Pokémon, and its ring, around the scene */
+  mover: HTMLElement;
+  /** The wild Pokémon */
+  target: HTMLElement;
+  /** Covers the scene, for flashes and darkness */
+  overlay: HTMLElement;
+  /** Where the particles stay; the whole page without it */
+  canvas?: HTMLCanvasElement;
+};
+
+export type Ring = {
+  /** Current size, from 1 to `SMALLEST_RING` */
+  size: () => number;
+  stop: () => void;
+};
+
+export type Motion = {
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+};
+
+type Impact = (timeline: gsap.core.Timeline, stage: Stage, color: string) => void;
+
+const IMPACTS: Record<ImpactStyle, Impact> = {
+  flash: (timeline, { overlay }) => {
+    timeline
+      .set(overlay, { background: '#ffffff' })
+      .to(overlay, { opacity: 0.9, duration: 0.08 })
+      .to(overlay, { opacity: 0, duration: 0.25 });
+  },
+  shockwave: (timeline, { overlay }, color) => {
+    const background = `radial-gradient(circle, transparent 25%, ${color} 40%, transparent 55%)`;
+    timeline
+      .set(overlay, { background })
+      .fromTo(overlay, { scale: 0.2, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.45 });
+  },
+  quake: (timeline, { scene }) => {
+    timeline.to(scene, { x: 10, duration: 0.05, repeat: 7, yoyo: true }).set(scene, { x: 0 });
+  },
+  darkness: (timeline, { overlay }, color) => {
+    const background = `radial-gradient(circle, ${color} 0 8%, #05010f 65%)`;
+    timeline
+      .set(overlay, { background })
+      .to(overlay, { opacity: 0.85, duration: 0.3 })
+      .to(overlay, { opacity: 0, duration: 0.4 });
+  },
+  ripple: (timeline, { overlay }, color) => {
+    const background = `repeating-radial-gradient(circle, transparent 0 16px, ${color} 16px 20px)`;
+    timeline
+      .set(overlay, { background })
+      .fromTo(overlay, { scale: 0.4, opacity: 0.7 }, { scale: 1.4, opacity: 0, duration: 0.7 });
+  },
+  implosion: (timeline, { scene, overlay }, color) => {
+    const background = `radial-gradient(circle, transparent 15%, ${color} 70%)`;
+    timeline
+      .set(overlay, { background })
+      .fromTo(overlay, { scale: 2, opacity: 0 }, { scale: 0.6, opacity: 1, duration: 0.45 })
+      .to(overlay, { opacity: 0, duration: 0.2 })
+      .to(scene, { x: 6, duration: 0.05, repeat: 5, yoyo: true })
+      .set(scene, { x: 0 });
+  },
+};
+
+/** Particle bursts around the ball; `origin` is in screen fractions, as confetti wants it */
+export const BURSTS: Record<BurstStyle, (origin: Point) => Options[]> = {
+  fountain: (origin) => [{ origin, particleCount: 80, spread: 60, startVelocity: 35 }],
+  ring: (origin) => [{ origin, particleCount: 90, spread: 360, startVelocity: 22, gravity: 0.3 }],
+  rain: ({ x }) => [
+    { origin: { x, y: 0 }, particleCount: 90, spread: 140, startVelocity: 15, angle: 270 },
+  ],
+  sides: ({ y }) => [
+    { origin: { x: 0, y }, particleCount: 50, angle: 55, spread: 55, startVelocity: 45 },
+    { origin: { x: 1, y }, particleCount: 50, angle: 125, spread: 55, startVelocity: 45 },
+  ],
+  spiral: (origin) =>
+    [18, 90, 162, 234, 306].map((angle) => ({
+      origin,
+      angle,
+      particleCount: 18,
+      spread: 25,
+      startVelocity: 28,
+      drift: angle < 180 ? 1 : -1,
+      gravity: 0.5,
+    })),
+  stars: (origin) => [
+    { origin, particleCount: 35, spread: 360, startVelocity: 30, gravity: 0, ticks: 70 },
+    { origin, particleCount: 20, spread: 360, startVelocity: 14, gravity: 0, ticks: 110 },
+  ],
+};
+
+/** The moves of the capture minigame, with those of each ball. Browser only. */
+@Injectable({ providedIn: 'root' })
+export class CaptureAnimator {
+  private readonly confetti = inject(CONFETTI);
+  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly shapes = new Map<string, Shape>();
+
+  /** The ring closes again and again until it is stopped. It is the game, so it always moves */
+  startRing(element: Element, seconds: number): Ring {
+    const state = { size: 1 };
+    const apply = () => gsap.set(element, { scale: state.size });
+    apply();
+    const tween = gsap.to(state, {
+      size: SMALLEST_RING,
+      duration: seconds,
+      ease: 'none',
+      repeat: -1,
+      onUpdate: apply,
+    });
+    return { size: () => state.size, stop: () => void tween.kill() };
+  }
+
+  /** The wild Pokémon moves around until it is paused. It is the game, so it always moves */
+  startMovement(scene: Element, mover: HTMLElement, temper: Temper, baseSpeed: number): Motion {
+    const clock = { seconds: 0 };
+    const apply = () => {
+      const { x, y } = wildPosition(temper, baseSpeed, clock.seconds);
+      // Never past the sides of the scene
+      const free = Math.max(0, (scene.clientWidth - mover.offsetWidth) / 2);
+      gsap.set(mover, { x: x * Math.min(ROOM.x, free), y: y * ROOM.y });
+    };
+    const tween = gsap.to(clock, { seconds: 3600, duration: 3600, ease: 'none', onUpdate: apply });
+    return {
+      pause: () => void tween.pause(),
+      resume: () => void tween.resume(),
+      stop: () => void tween.kill(),
+    };
+  }
+
+  /** Vector from the middle of one element to the middle of another, as shown right now */
+  offset(from: Element, to: Element): Point {
+    const start = center(from);
+    const end = center(to);
+    return { x: end.x - start.x, y: end.y - start.y };
+  }
+
+  /** The ball follows the finger */
+  drag(ball: Element, { x, y }: Point): void {
+    gsap.set(ball, { x, y, scale: 1.15 });
+  }
+
+  /** A drag too soft to be a throw: the ball springs back */
+  async snapBack(ball: Element): Promise<void> {
+    const back = { x: 0, y: 0, scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.5)' };
+    await this.play(gsap.timeline().to(ball, back));
+  }
+
+  /** The ball flies from where it was let go to where the player aimed */
+  async fly(stage: Stage, animation: BallAnimation, from: Point, to: Point): Promise<void> {
+    const { ball } = stage;
+    const flight = { progress: 0 };
+    const spin = Math.sign(to.x - from.x) || 1;
+    let frames = 0;
+    const timeline = gsap.timeline().to(flight, {
+      progress: 1,
+      duration: flightSeconds(animation.duration),
+      ease: 'none',
+      onUpdate: () => {
+        const frame = flightFrame(animation.flight, from, to, flight.progress);
+        gsap.set(ball, { ...frame, rotation: spin * 360 * animation.spins * flight.progress });
+        if (animation.trail && ++frames % 4 === 0) {
+          this.trail(stage, animation);
+        }
+      },
+    });
+    await this.play(timeline);
+    // The last frame, also when the motion was skipped
+    gsap.set(ball, flightFrame(animation.flight, from, to, 1));
+  }
+
+  /** The ball takes the Pokémon in and falls to the ground */
+  async absorb(stage: Stage, animation: BallAnimation, landing: Point): Promise<void> {
+    const { ball, target } = stage;
+    const timeline = gsap.timeline();
+    IMPACTS[animation.impact](timeline, stage, animation.colors[0]);
+    timeline
+      .to(target, { scale: 0, opacity: 0, y: 30, duration: 0.35, ease: 'power2.in' })
+      .to(ball, { y: landing.y + 90, rotation: 0, duration: 0.55, ease: 'bounce.out' });
+    await this.play(timeline);
+  }
+
+  /** The ball misses: it keeps going down, bounces and rolls away */
+  async miss({ ball }: Stage, landing: Point): Promise<void> {
+    const timeline = gsap
+      .timeline()
+      .to(ball, { y: landing.y + 130, duration: 0.7, ease: 'bounce.out' })
+      .to(ball, { x: landing.x * 1.25, rotation: '+=240', duration: 0.7, ease: 'none' }, 0)
+      .to(ball, { opacity: 0, duration: 0.2 });
+    await this.play(timeline);
+  }
+
+  async shake({ ball }: Stage, { wobble }: BallAnimation, times: number): Promise<void> {
+    const timeline = gsap.timeline();
+    for (let shake = 0; shake < times; shake++) {
+      timeline
+        .to(ball, { rotation: -wobble, duration: 0.12 }, '+=0.35')
+        .to(ball, { rotation: wobble, duration: 0.2 })
+        .to(ball, { rotation: 0, duration: 0.12 });
+    }
+    await this.play(timeline);
+  }
+
+  /** The ball clicks shut and bursts into its own particles */
+  async celebrate({ ball, canvas }: Stage, animation: BallAnimation): Promise<void> {
+    if (!this.reducedMotion()) {
+      for (const burst of BURSTS[animation.burst](particleOrigin(ball, canvas))) {
+        this.fire({ ...burst, ...this.look(animation) }, canvas);
+      }
+    }
+    const timeline = gsap
+      .timeline()
+      .to(ball, { scale: 1.35, duration: 0.15, yoyo: true, repeat: 1 })
+      .to({}, { duration: 0.9 });
+    await this.play(timeline);
+  }
+
+  /** The ball opens and the Pokémon comes out again */
+  async breakOut({ ball, target }: Stage): Promise<void> {
+    const timeline = gsap
+      .timeline()
+      .to(ball, { scale: 1.8, opacity: 0, duration: 0.25 })
+      .to(target, { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: 'back.out' }, '<');
+    await this.play(timeline);
+  }
+
+  async flee({ target }: Stage): Promise<void> {
+    const timeline = gsap
+      .timeline()
+      .to(target, { y: -30, duration: 0.15, yoyo: true, repeat: 1 })
+      .to(target, { x: 400, opacity: 0, duration: 0.5, ease: 'power2.in' });
+    await this.play(timeline);
+  }
+
+  /** Drops the particles of a canvas that is going away */
+  clear(canvas: HTMLCanvasElement): void {
+    this.confetti.clear(canvas);
+  }
+
+  /** Back to where the layout puts it */
+  rest(element: Element): void {
+    gsap.set(element, { clearProps: 'transform,translate,rotate,scale,opacity' });
+  }
+
+  /** Puts the scene, the ball and the Pokémon back where they were before the throw */
+  reset({ scene, ball, target, overlay }: Stage): void {
+    this.rest(ball);
+    this.rest(scene);
+    this.rest(target);
+    gsap.set(overlay, { clearProps: 'transform,translate,rotate,scale,background,opacity' });
+  }
+
+  private async play(timeline: gsap.core.Timeline): Promise<void> {
+    const finished = new Promise<void>((resolve) => {
+      timeline.eventCallback('onComplete', () => resolve());
+    });
+    // Without motion the move jumps to its end: the outcome is still shown
+    if (this.reducedMotion() || !timeline.duration()) {
+      timeline.progress(1);
+    } else {
+      await finished;
+    }
+  }
+
+  private trail({ ball, canvas }: Stage, animation: BallAnimation): void {
+    // A canvas no longer on the page, as in a demo replaced halfway, gets nothing
+    if (this.reducedMotion() || (canvas && !canvas.isConnected)) {
+      return;
+    }
+    this.fire(
+      {
+        ...this.look(animation),
+        origin: particleOrigin(ball, canvas),
+        particleCount: 3,
+        spread: 360,
+        startVelocity: 6,
+        gravity: 0.4,
+        ticks: 35,
+      },
+      canvas,
+    );
+  }
+
+  private fire(options: Options, canvas?: HTMLCanvasElement): void {
+    if (canvas) {
+      const startVelocity = (options.startVelocity ?? 45) * CANVAS_SPEED;
+      this.confetti.fire({ ...options, startVelocity }, canvas);
+    } else {
+      this.confetti.fire(options);
+    }
+  }
+
+  /** Colours and shape of the particles of a ball */
+  private look({ colors, particle }: BallAnimation): Options {
+    if (typeof particle === 'string') {
+      return { colors, shapes: [particle], zIndex: 2000 };
+    }
+    const key = `${particle.text}${colors[0]}`;
+    let shape = this.shapes.get(key);
+    if (!shape) {
+      shape = this.confetti.textShape(particle.text, colors[0]);
+      this.shapes.set(key, shape);
+    }
+    return { colors, shapes: [shape], scalar: 2, zIndex: 2000 };
+  }
+}
+
+function center(element: Element): Point {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return { x: left + width / 2, y: top + height / 2 };
+}
+
+/** The middle of an element as fractions of the canvas, or of the screen without one */
+function particleOrigin(element: Element, canvas?: Element): Point {
+  const { x, y } = center(element);
+  const { left, top, width, height } = canvas?.getBoundingClientRect() ?? {
+    left: 0,
+    top: 0,
+    width: window.innerWidth,
+    height: window.innerHeight,
+  };
+  return { x: (x - left) / (width || 1), y: (y - top) / (height || 1) };
+}

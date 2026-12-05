@@ -1,0 +1,149 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CaptureAnimator > draws every burst 1`] = `
+{
+  "fountain": [
+    {
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 80,
+      "spread": 60,
+      "startVelocity": 35,
+    },
+  ],
+  "rain": [
+    {
+      "angle": 270,
+      "origin": {
+        "x": 0.5,
+        "y": 0,
+      },
+      "particleCount": 90,
+      "spread": 140,
+      "startVelocity": 15,
+    },
+  ],
+  "ring": [
+    {
+      "gravity": 0.3,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 90,
+      "spread": 360,
+      "startVelocity": 22,
+    },
+  ],
+  "sides": [
+    {
+      "angle": 55,
+      "origin": {
+        "x": 0,
+        "y": 0.25,
+      },
+      "particleCount": 50,
+      "spread": 55,
+      "startVelocity": 45,
+    },
+    {
+      "angle": 125,
+      "origin": {
+        "x": 1,
+        "y": 0.25,
+      },
+      "particleCount": 50,
+      "spread": 55,
+      "startVelocity": 45,
+    },
+  ],
+  "spiral": [
+    {
+      "angle": 18,
+      "drift": 1,
+      "gravity": 0.5,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 18,
+      "spread": 25,
+      "startVelocity": 28,
+    },
+    {
+      "angle": 90,
+      "drift": 1,
+      "gravity": 0.5,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 18,
+      "spread": 25,
+      "startVelocity": 28,
+    },
+    {
+      "angle": 162,
+      "drift": 1,
+      "gravity": 0.5,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 18,
+      "spread": 25,
+      "startVelocity": 28,
+    },
+    {
+      "angle": 234,
+      "drift": -1,
+      "gravity": 0.5,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 18,
+      "spread": 25,
+      "startVelocity": 28,
+    },
+    {
+      "angle": 306,
+      "drift": -1,
+      "gravity": 0.5,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 18,
+      "spread": 25,
+      "startVelocity": 28,
+    },
+  ],
+  "stars": [
+    {
+      "gravity": 0,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 35,
+      "spread": 360,
+      "startVelocity": 30,
+      "ticks": 70,
+    },
+    {
+      "gravity": 0,
+      "origin": {
+        "x": 0.5,
+        "y": 0.25,
+      },
+      "particleCount": 20,
+      "spread": 360,
+      "startVelocity": 14,
+      "ticks": 110,
+    },
+  ],
+}
+`;

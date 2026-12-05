@@ -1,0 +1,367 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { CAPTURES_URL } from '../../services/capture.service';
+import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
+import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { snapshotHtml } from '../../testing/html';
+import { pokemonListResponse } from '../../testing/pokemon';
+import { flushPokemonDetail } from '../../testing/pokemon-detail';
+import { storeSession } from '../../testing/session';
+import { LAST_BALL_KEY } from './ball-inventory.service';
+import { CaptureAnimator } from './capture-animator';
+import { CircleCatchComponent } from './circle-catch';
+import { Point } from './throw-physics';
+
+describe('CircleCatchComponent', () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  /** Moves at once, over a scene whose distances the test decides */
+  function fakeAnimator() {
+    const ring = { size: vi.fn(() => 0.2), stop: vi.fn() };
+    const motion = { pause: vi.fn(), resume: vi.fn(), stop: vi.fn() };
+    const move = () => vi.fn(() => Promise.resolve());
+    /** From the ball to the Pokémon once the ball arrives */
+    const gap: Point = { x: 0, y: 0 };
+    return {
+      ring,
+      motion,
+      gap,
+      startRing: vi.fn(() => ring),
+      startMovement: vi.fn(() => motion),
+      offset: vi.fn((_: Element, to: Element) =>
+        to.classList.contains('inset-x-0') ? { x: 0, y: -200 } : { ...gap },
+      ),
+      drag: vi.fn(),
+      snapBack: move(),
+      fly: vi.fn((..._: unknown[]) => Promise.resolve()),
+      miss: move(),
+      absorb: move(),
+      shake: move(),
+      celebrate: move(),
+      breakOut: move(),
+      flee: move(),
+      rest: vi.fn(),
+      reset: vi.fn(),
+    };
+  }
+
+  async function setup(captured: number[] = [], names = ['bulbasaur', 'ivysaur', 'venusaur']) {
+    storeSession();
+    // The first uncaught Pokémon appears, and balls never fail unless a test says so
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const animator = fakeAnimator();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CaptureAnimator, useValue: animator },
+      ],
+    });
+    const fixture = TestBed.createComponent(CircleCatchComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const find = <T extends Element = HTMLElement>(selector: string) =>
+      element.querySelector<T>(selector);
+    const button = (label: string) =>
+      [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    const click = async (label: string) => {
+      button(label)!.click();
+      await fixture.whenStable();
+    };
+    /** Looks for a wild Pokémon and answers the requests for its details */
+    const meet = async (label = 'Search the tall grass', id = 1) => {
+      button(label)!.click();
+      TestBed.tick();
+      flushPokemonDetail(http, id);
+      await fixture.whenStable();
+    };
+    const message = () => find('[data-message]')!.textContent!.trim();
+    const ball = () => find<HTMLButtonElement>('[data-ball]')!;
+    const pointer = (type: string, y: number, time: number, id = 1) => {
+      const event = new MouseEvent(type, { clientX: 100, clientY: y, bubbles: true });
+      Object.defineProperties(event, { pointerId: { value: id }, timeStamp: { value: time } });
+      ball().dispatchEvent(event);
+    };
+    /** Drags the ball upwards at the given speed, and lets go */
+    const flick = async (speed = 1200) => {
+      pointer('pointerdown', 500, 0);
+      pointer('pointermove', 500 - speed * 0.05, 50);
+      pointer('pointerup', 500 - speed * 0.05, 50);
+      await fixture.whenStable();
+    };
+    const choose = async (name: string) => {
+      find<HTMLButtonElement>('[data-change-ball]')!.click();
+      await fixture.whenStable();
+      [...element.querySelectorAll<HTMLButtonElement>('app-ball-dialog li button')]
+        .find((option) => option.textContent!.includes(name))!
+        .click();
+      await fixture.whenStable();
+    };
+    const until = async (text: string) => {
+      await vi.waitFor(() => expect(message()).toBe(text));
+      await fixture.whenStable();
+    };
+
+    return {
+      ...{ fixture, element, http, animator, find, button, click, meet, message },
+      ...{ ball, pointer, flick, choose, until },
+    };
+  }
+
+  it('catches a pokemon with a well aimed and timed flick', async () => {
+    const { element, http, animator, find, button, meet, message, flick, until } = await setup();
+
+    await meet();
+    expect(message()).toBe('A wild ??? appeared!');
+    expect(animator.startRing).toHaveBeenCalledTimes(1);
+    expect(animator.startMovement).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'calm',
+      90,
+    );
+    expect(button('Throw')).toBeUndefined();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    await flick();
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
+    await until('Gotcha! Bulbasaur was caught!');
+
+    // Aimed from where it was let go, as far as the flick sends it
+    expect(animator.fly.mock.calls[0].slice(2)).toEqual([
+      { x: 0, y: -60 },
+      { x: 0, y: -260 },
+    ]);
+    expect(animator.motion.pause).toHaveBeenCalled();
+    expect(animator.shake).toHaveBeenCalledWith(expect.anything(), expect.anything(), 3);
+    expect(animator.celebrate).toHaveBeenCalled();
+    expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
+    expect(find('[data-ring]')).toBeNull();
+    expect(find('[data-change-ball]')).toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('misses when the ball arrives away from the pokemon', async () => {
+    const { animator, find, ball, meet, flick, until } = await setup();
+    await meet();
+    animator.gap.x = 120;
+
+    await flick();
+
+    await until('You missed! The ball did not touch the Pokémon.');
+    expect(animator.miss).toHaveBeenCalled();
+    expect(animator.absorb).not.toHaveBeenCalled();
+    expect(animator.motion.pause).not.toHaveBeenCalled();
+    expect(find('[data-quality]')).toBeNull();
+    expect(ball().disabled).toBe(false);
+  });
+
+  it('gives no bonus for hitting outside the ring, and the pokemon can break free', async () => {
+    const { animator, find, meet, flick, until } = await setup();
+    const random = vi.mocked(Math.random);
+    await meet();
+    animator.gap.x = 55;
+    random.mockReturnValue(0.99);
+
+    await flick();
+
+    await until('Oh no! It broke free from the ball.');
+    expect(animator.breakOut).toHaveBeenCalled();
+    expect(animator.flee).not.toHaveBeenCalled();
+    expect(animator.motion.resume).toHaveBeenCalled();
+    expect(find('[data-quality]')).toBeNull();
+  });
+
+  it('changes ball in a dialog, and keeps the last one thrown in hand', async () => {
+    const { element, find, meet, flick, choose } = await setup();
+    await meet();
+    expect(find('app-ball-dialog')).toBeNull();
+
+    await choose('Quick Ball');
+    expect(find('app-ball-dialog')).toBeNull();
+    expect(find('[data-change-ball]')!.textContent).toContain('Quick Ball');
+    expect(find<HTMLImageElement>('[data-ball] img')!.src).toContain('quick-ball.png');
+    // Choosing is not throwing
+    expect(localStorage.getItem(LAST_BALL_KEY)).toBeNull();
+
+    find<HTMLButtonElement>('[data-change-ball]')!.click();
+    TestBed.tick();
+    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    TestBed.tick();
+    expect(find('app-ball-dialog')).toBeNull();
+
+    await flick();
+    expect(localStorage.getItem(LAST_BALL_KEY)).toBe('quick-ball');
+  });
+
+  it('starts with the last ball thrown on a previous visit', async () => {
+    localStorage.setItem(LAST_BALL_KEY, 'dusk-ball');
+    const { find, meet } = await setup();
+    await meet();
+
+    expect(find('[data-change-ball]')!.textContent).toContain('Dusk Ball');
+  });
+
+  it('springs back when the drag is too soft or interrupted', async () => {
+    const { fixture, animator, meet, message, flick, pointer } = await setup();
+    await meet();
+
+    await flick(100);
+    expect(message()).toBe('Flick upwards faster to throw it.');
+    expect(animator.snapBack).toHaveBeenCalledTimes(1);
+
+    animator.drag.mockClear();
+    pointer('pointerdown', 500, 0);
+    // Another finger does not take over
+    pointer('pointermove', 100, 10, 2);
+    pointer('pointerup', 100, 10, 2);
+    pointer('pointercancel', 500, 20);
+    await fixture.whenStable();
+    expect(animator.snapBack).toHaveBeenCalledTimes(2);
+    expect(animator.drag).not.toHaveBeenCalled();
+    expect(animator.fly).not.toHaveBeenCalled();
+  });
+
+  it('is thrown with Space or Enter when no other control has the focus', async () => {
+    const { element, animator, ball, button, find, meet, until } = await setup();
+    document.body.append(element);
+    await meet();
+    animator.gap.x = 120;
+    const press = (target: EventTarget, key: string, repeat = false) => {
+      const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    expect(document.activeElement).toBe(ball());
+    expect(find('[data-keys]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Or throw it straight ahead with Space or Enter',
+    );
+
+    // Keys of other controls, and a key held down, throw nothing
+    press(button('Look for another')!, ' ');
+    press(find('[data-change-ball]')!, 'Enter');
+    expect(press(document.body, ' ', true).defaultPrevented).toBe(true);
+    expect(animator.fly).not.toHaveBeenCalled();
+
+    expect(press(document.body, ' ').defaultPrevented).toBe(true);
+    await until('You missed! The ball did not touch the Pokémon.');
+    expect(animator.fly).toHaveBeenCalledTimes(1);
+    element.remove();
+  });
+
+  it('can be thrown straight from the ball itself', async () => {
+    const { animator, ball, meet, until } = await setup();
+    await meet();
+    animator.gap.x = 120;
+
+    ball().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    await until('You missed! The ball did not touch the Pokémon.');
+    expect(animator.fly.mock.calls[0].slice(2)).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: -200 },
+    ]);
+  });
+
+  it('loses a pokemon that flees, and looks for another', async () => {
+    const { animator, ball, find, button, meet, message, flick, pointer, until } = await setup();
+    const random = vi.mocked(Math.random);
+    await meet();
+    // The first check of the ball fails, and then it runs away
+    random.mockReturnValue(0).mockReturnValueOnce(0.99);
+
+    await flick();
+
+    await until('The wild Pokémon fled.');
+    expect(animator.flee).toHaveBeenCalled();
+    expect(ball().disabled).toBe(true);
+    expect(find('[data-change-ball]')).toBeNull();
+    pointer('pointerdown', 500, 0);
+    pointer('pointerup', 100, 50);
+    ball().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(animator.fly).toHaveBeenCalledTimes(1);
+
+    random.mockReturnValue(0);
+    await meet('Look for another', 2);
+    expect(message()).toBe('A wild ??? appeared!');
+    expect(button('Look for another')).toBeDefined();
+  });
+
+  it('keeps the catch until it can be saved', async () => {
+    const { element, http, click, meet, message, flick, until } = await setup();
+    await meet();
+
+    await flick();
+    http.expectOne(`${CAPTURES_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
+    await until('Got it! The capture still has to be saved.');
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('Could not save');
+
+    await click('Save capture');
+    expect(message()).toBe('Saving the capture...');
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
+    await until('Gotcha! Bulbasaur was caught!');
+  });
+
+  it('saves the catch of a player who leaves, without celebrating', async () => {
+    const { fixture, http, animator, meet, flick } = await setup();
+    await meet();
+    let land!: () => void;
+    animator.absorb.mockReturnValue(new Promise<void>((resolve) => (land = resolve)));
+
+    await Promise.race([flick(), new Promise((resolve) => setTimeout(resolve, 20))]);
+    await vi.waitFor(() => expect(animator.absorb).toHaveBeenCalled());
+    fixture.destroy();
+    land();
+
+    await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1`));
+    expect(animator.celebrate).not.toHaveBeenCalled();
+  });
+
+  it('forgets a throw still in the air when the player leaves', async () => {
+    const { fixture, animator, meet, flick } = await setup();
+    await meet();
+    let land!: () => void;
+    animator.fly.mockReturnValue(new Promise<void>((resolve) => (land = resolve)));
+
+    await Promise.race([flick(), new Promise((resolve) => setTimeout(resolve, 20))]);
+    fixture.destroy();
+    land();
+    await Promise.resolve();
+
+    expect(animator.absorb).not.toHaveBeenCalled();
+  });
+
+  it('retries the details that could not be loaded', async () => {
+    const { fixture, element, http, button, ball } = await setup();
+    button('Search the tall grass')!.click();
+    TestBed.tick();
+    expect(element.textContent).toContain('Loading details');
+    expect(ball().disabled).toBe(true);
+    // The other request is cancelled by the failure; taking it leaves nothing behind
+    http.expectOne(`${SPECIES_URL}/1`);
+    http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(element.querySelector('[role="alert"]')!.textContent).toContain('details');
+
+    element.querySelector<HTMLButtonElement>('p-button button')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(ball().disabled).toBe(false);
+  });
+
+  it('celebrates when there is nothing left to catch', async () => {
+    const { element } = await setup([1], ['bulbasaur']);
+
+    expect(element.textContent).toContain('You caught them all!');
+  });
+});

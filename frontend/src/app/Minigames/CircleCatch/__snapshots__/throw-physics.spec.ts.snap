@@ -1,0 +1,60 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`throw physics > lands where aimed with every way of flying 1`] = `
+{
+  "arc": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": 10,
+    "y": -166.87,
+  },
+  "corkscrew": {
+    "opacity": 1,
+    "scale": 0.51,
+    "x": -60,
+    "y": -132.75,
+  },
+  "curve": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": 120.87,
+    "y": -157.5,
+  },
+  "dart": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": 10,
+    "y": -112.5,
+  },
+  "drop": {
+    "opacity": 1,
+    "scale": 1.37,
+    "x": 10,
+    "y": -223.12,
+  },
+  "float": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": -5.31,
+    "y": -166.87,
+  },
+  "lob": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": 10,
+    "y": -232.5,
+  },
+  "warp": {
+    "opacity": 0.15,
+    "scale": 0.91,
+    "x": 10,
+    "y": -148.12,
+  },
+  "zigzag": {
+    "opacity": 1,
+    "scale": 0.91,
+    "x": -80,
+    "y": -129.37,
+  },
+}
+`;

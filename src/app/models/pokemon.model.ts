@@ -1,15 +1,11 @@
-export type PokemonResource = {
+export type Pokemon = {
+  /** National Pokédex number */
+  id: number;
+  /** API identifier, e.g. `mr-mime` */
   name: string;
-  url: string;
-};
-
-export type PokemonModel = {
-  count: number;
-  next: string | null;
-  previous: string | null;
-  results: PokemonResource[];
-};
-
-export type MinimumPokemon = PokemonResource & {
-  officialPokemonArt: string;
+  displayName: string;
+  /** Official artwork (PNG) */
+  artworkUrl: string;
+  /** Small front sprite (PNG) */
+  spriteUrl: string;
 };

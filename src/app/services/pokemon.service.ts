@@ -1,16 +1,18 @@
-import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { PokemonModel } from '../models/pokemon.model';
+import { httpResource, HttpResourceRef } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { NamedApiResourceList } from '../models/pokeapi.model';
+import { Pokemon } from '../models/pokemon.model';
+import { toPokemonList } from '../transformer/pokemon.transformer';
 
-@Injectable({
-  providedIn: 'root',
-})
+export const FIRST_GENERATION_URL = 'https://pokeapi.co/api/v2/pokemon?limit=151';
+
+@Injectable({ providedIn: 'root' })
 export class PokemonService {
-  private readonly http = inject(HttpClient);
-
-  private readonly apiUrl = 'https://pokeapi.co/api/v2';
-
-  getPokemons() {
-    return this.http.get<PokemonModel>(`${this.apiUrl}/pokemon?limit=151`);
+  /** Must be called from an injection context. The request starts on its own. */
+  firstGenerationResource(): HttpResourceRef<Pokemon[]> {
+    return httpResource(() => FIRST_GENERATION_URL, {
+      defaultValue: [],
+      parse: (response) => toPokemonList(response as NamedApiResourceList),
+    });
   }
 }

@@ -1,9 +1,16 @@
-import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { PokemonStore } from './pokemon.store';
 
-const URL = 'https://pokeapi.co/api/v2/pokemon?limit=151';
+const RESPONSE = {
+  count: 1,
+  next: null,
+  previous: null,
+  results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
+};
 
 describe('PokemonStore', () => {
   beforeEach(() => {
@@ -12,35 +19,46 @@ describe('PokemonStore', () => {
     });
   });
 
-  it('is loading only while the request is running', () => {
+  function setup() {
     const store = TestBed.inject(PokemonStore);
-    expect(store.loading()).toBe(false);
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.tick();
 
-    store.fetchMinimumPokemons();
-    expect(store.loading()).toBe(true);
+    const settle = () => TestBed.inject(ApplicationRef).whenStable();
+    const state = () => ({
+      pokemons: store.pokemons(),
+      loading: store.loading(),
+      error: store.error(),
+    });
 
-    TestBed.inject(HttpTestingController)
-      .expectOne(URL)
-      .flush({
-        count: 1,
-        next: null,
-        previous: null,
-        results: [{ name: 'bulbasaur', url: 'https://pokeapi.co/api/v2/pokemon/1/' }],
-      });
+    return { store, http, settle, state };
+  }
 
-    expect(store.loading()).toBe(false);
-    expect(store.pokemons()[0].name).toBe('Bulbasaur');
+  it('loads the first generation', async () => {
+    const { http, settle, state } = setup();
+    expect(state()).toMatchSnapshot('loading');
+
+    http.expectOne(FIRST_GENERATION_URL).flush(RESPONSE);
+    await settle();
+
+    expect(state()).toMatchSnapshot('loaded');
+    http.verify();
   });
 
-  it('exposes an error when the request fails', () => {
-    const store = TestBed.inject(PokemonStore);
+  it('exposes an error and recovers on reload', async () => {
+    const { store, http, settle, state } = setup();
 
-    store.fetchMinimumPokemons();
-    TestBed.inject(HttpTestingController)
-      .expectOne(URL)
-      .flush('boom', { status: 500, statusText: 'Server Error' });
+    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    await settle();
+    expect(state()).toMatchSnapshot('failed');
 
-    expect(store.loading()).toBe(false);
-    expect(store.error()).not.toBeNull();
+    store.reload();
+    TestBed.tick();
+    http.expectOne(FIRST_GENERATION_URL).flush(RESPONSE);
+    await settle();
+
+    expect(store.error()).toBeNull();
+    expect(store.pokemons()).toHaveLength(1);
+    http.verify();
   });
 });

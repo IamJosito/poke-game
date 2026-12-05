@@ -1,0 +1,43 @@
+import { NamedApiResource, NamedApiResourceList } from '../models/pokeapi.model';
+import { Pokemon } from '../models/pokemon.model';
+
+const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+
+// First generation names that capitalizing the API identifier gets wrong
+const SPECIAL_NAMES: Record<string, string> = {
+  'nidoran-f': 'Nidoran♀',
+  'nidoran-m': 'Nidoran♂',
+  farfetchd: 'Farfetch’d',
+  'mr-mime': 'Mr. Mime',
+};
+
+export function toPokemonList(response: NamedApiResourceList): Pokemon[] {
+  return response.results.map(toPokemon);
+}
+
+function toPokemon({ name, url }: NamedApiResource): Pokemon {
+  const id = toId(url);
+
+  return {
+    id,
+    name,
+    displayName: SPECIAL_NAMES[name] ?? capitalize(name),
+    artworkUrl: `${SPRITES_URL}/other/official-artwork/${id}.png`,
+    spriteUrl: `${SPRITES_URL}/${id}.png`,
+  };
+}
+
+// The list endpoint has no id field, only a URL ending in `/{id}/`
+function toId(url: string): number {
+  const match = url.match(/\/(\d+)\/?$/);
+
+  if (!match) {
+    throw new Error(`Pokémon URL without id: ${url}`);
+  }
+
+  return Number(match[1]);
+}
+
+function capitalize(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

@@ -1,0 +1,33 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PokemonStore > exposes an error and recovers on reload > failed 1`] = `
+{
+  "error": "Could not load the Pokémon list",
+  "loading": false,
+  "pokemons": [],
+}
+`;
+
+exports[`PokemonStore > loads the first generation > loaded 1`] = `
+{
+  "error": null,
+  "loading": false,
+  "pokemons": [
+    {
+      "artworkUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png",
+      "displayName": "Bulbasaur",
+      "id": 1,
+      "name": "bulbasaur",
+      "spriteUrl": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png",
+    },
+  ],
+}
+`;
+
+exports[`PokemonStore > loads the first generation > loading 1`] = `
+{
+  "error": null,
+  "loading": true,
+  "pokemons": [],
+}
+`;

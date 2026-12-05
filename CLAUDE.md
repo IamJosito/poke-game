@@ -4,10 +4,11 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 
 ## Cómo ayudarme
 
-- Programo yo. Explica, da pistas y revisa; no edites código salvo que te lo pida.
+- Programo yo. Explica, da pistas y revisa; no edites código salvo que te lo pida y si lo editas dame los detalles de que has editado y en que archivos.
 - Responde en español. Código, commits y PRs en inglés.
 - Antes de proponer una solución, mira cómo está hecho en el repo.
 - No hagas commit, push ni añadas dependencias sin que lo pida.
+- A la hora de crear los tests tener en cuenta que se deben de crear con una snapshot y tener mas de un 80% de coverage en caso de ser mucho lio.
 
 ## Comandos
 

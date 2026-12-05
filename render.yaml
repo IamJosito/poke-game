@@ -9,6 +9,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # Must not query the database, or Neon would never suspend
     healthCheckPath: /health
     # Deploys each push to the branch once CI is green
     autoDeployTrigger: checksPass

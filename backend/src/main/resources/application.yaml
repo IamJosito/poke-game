@@ -10,6 +10,10 @@ database:
   user: "$POSTGRES_USER:pokegame"
   password: "$POSTGRES_PASSWORD"
 
+keepAlive:
+  # Public URL of this service, set by Render. Empty means no keep-alive requests.
+  url: "$RENDER_EXTERNAL_URL:"
+
 security:
   # Secret used to hash emails, at least 32 characters. Changing it orphans stored hashes.
   emailHashKey: "$EMAIL_HASH_KEY"

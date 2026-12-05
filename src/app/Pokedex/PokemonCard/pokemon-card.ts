@@ -11,6 +11,8 @@ import { Pokemon } from '../../models/pokemon.model';
 })
 export class PokemonCardComponent {
   readonly pokemon = input.required<Pokemon>();
+  /** Undiscovered Pokémon show as a black silhouette with their name hidden */
+  readonly discovered = input(false);
   /** Set it for the images visible on first paint, the rest are lazy loaded */
   readonly priority = input(false);
 }

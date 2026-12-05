@@ -1,5 +1,3 @@
-@import 'primeicons/primeicons.css';
-
 @font-face {
   font-family: 'Pokefont';
   src: url('assets/fonts/PocketMonk-15ze.ttf') format('truetype');
@@ -16,8 +14,4 @@
 @layer tailwind-utilities {
   @tailwind components;
   @tailwind utilities;
-}
-
-body {
-  @apply bg-purple-500;
 }

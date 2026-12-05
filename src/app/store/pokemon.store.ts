@@ -1,40 +1,21 @@
-import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { MinimumPokemon } from '../models/pokemon.model';
-import { inject } from '@angular/core';
+import { computed, inject } from '@angular/core';
+import { signalStore, withComputed, withMethods, withProps } from '@ngrx/signals';
 import { PokemonService } from '../services/pokemon.service';
-import { toMinimumPokemon } from '../transformer/minimum-pokemon.transformer';
-
-type PokemonState = {
-  pokemons: MinimumPokemon[];
-  loading: boolean;
-  error: string | null;
-};
-
-const INITIAL_STATE: PokemonState = {
-  pokemons: [],
-  loading: false,
-  error: null,
-};
 
 export const PokemonStore = signalStore(
   { providedIn: 'root' },
-  withState(INITIAL_STATE),
-  withMethods((store, pokemonService = inject(PokemonService)) => ({
-    fetchMinimumPokemons() {
-      if (store.loading()) {
-        return;
-      }
-
-      patchState(store, { loading: true, error: null });
-
-      pokemonService.getPokemons().subscribe({
-        next: (response) => {
-          patchState(store, { pokemons: toMinimumPokemon(response), loading: false });
-        },
-        error: () => {
-          patchState(store, { loading: false, error: 'Could not load the pokemons. Try again.' });
-        },
-      });
+  withProps(() => ({
+    _resource: inject(PokemonService).firstGenerationResource(),
+  })),
+  withComputed(({ _resource }) => ({
+    // Reading value() of a failed resource throws, so check hasValue() first
+    pokemons: computed(() => (_resource.hasValue() ? _resource.value() : [])),
+    loading: computed(() => _resource.isLoading()),
+    error: computed(() => (_resource.error() ? 'Could not load the Pokémon list' : null)),
+  })),
+  withMethods(({ _resource }) => ({
+    reload(): void {
+      _resource.reload();
     },
   })),
 );

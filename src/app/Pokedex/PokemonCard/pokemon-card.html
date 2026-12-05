@@ -1,0 +1,13 @@
+<p-card class="block h-full">
+  <div class="flex flex-col items-center gap-2">
+    <img
+      [ngSrc]="pokemon().artworkUrl"
+      [alt]="pokemon().displayName"
+      [priority]="priority()"
+      width="160"
+      height="160"
+    />
+    <span class="text-sm text-gray-600">#{{ pokemon().id | number: '3.0-0' }}</span>
+    <h2 class="text-xl font-bold text-center">{{ pokemon().displayName }}</h2>
+  </div>
+</p-card>

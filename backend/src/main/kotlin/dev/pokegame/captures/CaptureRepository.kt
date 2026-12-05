@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -9,13 +10,6 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-
-private object Users : Table("users") {
-    val id = long("id").autoIncrement()
-    val username = varchar("username", 30)
-    val email = varchar("email", 254)
-    val passwordHash = varchar("password_hash", 100)
-}
 
 private object CapturedPokemons : Table("captured_pokemons") {
     val userId = long("user_id")
@@ -59,7 +53,6 @@ class CaptureRepository(private val database: Database) {
         // Ignores the conflict when a concurrent request created it first
         Users.insertIgnore {
             it[username] = LOCAL_PLAYER
-            it[email] = "$LOCAL_PLAYER@localhost"
             it[passwordHash] = "!"
         }
         return checkNotNull(findLocalPlayerId())

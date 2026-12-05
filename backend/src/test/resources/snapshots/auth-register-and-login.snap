@@ -1,0 +1,9 @@
+register -> 201 {"id":2,"username":"ash"}
+same username -> 409 {"error":"username or email already in use"}
+same email -> 409 {"error":"username or email already in use"}
+login -> 200 {"id":2,"username":"ash"}
+login ignoring case -> 200 {"id":2,"username":"ash"}
+wrong password -> 401 {"error":"invalid username or password"}
+too long password -> 401 {"error":"invalid username or password"}
+unknown user -> 401 {"error":"invalid username or password"}
+local player -> 401 {"error":"invalid username or password"}

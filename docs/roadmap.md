@@ -17,7 +17,9 @@
 ## Backend
 
 - [x] Task-9: Ktor project, PostgreSQL schema, migrations and health check
-- [ ] Register, login, refresh and logout (bcrypt, JWT and refresh tokens)
+- [x] Task-15: Register and login with bcrypt; emails stored only as a keyed hash
+- [ ] Refresh and logout (JWT and refresh tokens), with rate limiting on login
+- [ ] Password recovery by email (needs an email provider)
 - [x] Save and list captured Pokémon (single local player until login exists)
 - [x] Connect the Angular app to the API (dev proxy)
 - [x] Task-14: Automatic backend deployment on Render

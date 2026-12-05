@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.ErrorResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -13,9 +14,6 @@ data class CaptureResponse(val pokemonId: Int)
 
 @Serializable
 data class CaptureListResponse(val pokemonIds: List<Int>)
-
-@Serializable
-data class ErrorResponse(val error: String)
 
 fun Route.captureRoutes(captures: CaptureRepository) {
     route("/api/captures") {

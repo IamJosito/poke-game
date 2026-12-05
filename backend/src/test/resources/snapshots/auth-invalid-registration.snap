@@ -1,0 +1,7 @@
+short username -> 400 {"error":"username must have 3 to 30 letters, digits or underscores"}
+reserved username -> 400 {"error":"username must have 3 to 30 letters, digits or underscores"}
+invalid email -> 400 {"error":"email is not valid"}
+too long email -> 400 {"error":"email is not valid"}
+short password -> 400 {"error":"password must have at least 8 characters"}
+too long password -> 400 {"error":"password must not exceed 72 bytes"}
+missing fields -> 400 Failed to convert request body to class dev.pokegame.auth.RegisterRequest

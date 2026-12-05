@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.hikari)
     implementation(libs.postgresql)
     implementation(libs.logback)
+    implementation(libs.bcrypt)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.server.test.host)

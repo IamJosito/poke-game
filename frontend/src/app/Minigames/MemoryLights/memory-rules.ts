@@ -1,18 +1,4 @@
-import { Temper, temperOf } from '../CircleCatch/temper';
-
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
-
-/** The same split of the species as in the capture minigame, where rarer ones are wilder */
-const RARITIES: Record<Temper, Rarity> = {
-  calm: 'common',
-  restless: 'uncommon',
-  wild: 'rare',
-  legendary: 'legendary',
-};
-
-export function rarityOf(pokemonId: number, captureRate: number): Rarity {
-  return RARITIES[temperOf(pokemonId, captureRate)];
-}
+import { Rarity } from '../rarity';
 
 export type MemoryLevel = {
   /** Lights in the pattern */

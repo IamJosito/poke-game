@@ -14,6 +14,8 @@ import { storeSession } from '../testing/session';
 import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { MinigamesComponent } from './minigames.component';
 
+const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
+
 describe('MinigamesComponent', () => {
   afterEach(() => {
     localStorage.clear();
@@ -37,20 +39,22 @@ describe('MinigamesComponent', () => {
     return { fixture, element, http };
   }
 
-  it('opens in the tall grass and announces the upcoming minigame', async () => {
+  it('opens in the tall grass and announces what is coming', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
-    expect(element.querySelector('app-circle-catch, app-memory-lights')).toBeNull();
-    expect(element.querySelectorAll('li')).toHaveLength(1);
+    expect(element.querySelector(GAMES)).toBeNull();
+    expect(element.querySelectorAll('li')).toHaveLength(2);
+    expect(element.querySelector('[data-news]')!.textContent).toContain('Shop');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it.each([
     { roll: 0, game: 'app-circle-catch' },
-    { roll: 0.99, game: 'app-memory-lights' },
+    { roll: 0.5, game: 'app-memory-lights' },
+    { roll: 0.99, game: 'app-reflex-catch' },
   ])('brings $game with a wild pokemon when the draw says so', async ({ roll, game }) => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
@@ -64,7 +68,7 @@ describe('MinigamesComponent', () => {
 
     expect(element.querySelector(game)).not.toBeNull();
     expect(element.querySelector('[data-tall-grass]')).toBeNull();
-    expect(element.querySelectorAll('app-circle-catch, app-memory-lights')).toHaveLength(1);
+    expect(element.querySelectorAll(GAMES)).toHaveLength(1);
   });
 
   it('changes minigame with the next pokemon', async () => {
@@ -80,7 +84,7 @@ describe('MinigamesComponent', () => {
     };
     await meet('[data-search]', 1);
 
-    random.mockReturnValue(0.99);
+    random.mockReturnValue(0.5);
     await meet('[data-another]', 2);
 
     expect(element.querySelector('app-memory-lights')).not.toBeNull();

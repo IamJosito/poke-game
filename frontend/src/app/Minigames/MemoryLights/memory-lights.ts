@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Button } from 'primeng/button';
-import { TranslationKey } from '../../i18n/translations';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -16,8 +15,9 @@ import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
-import { MEMORY_ATTEMPTS, MEMORY_LEVELS, randomPattern, Rarity, rarityOf } from './memory-rules';
+import { MEMORY_ATTEMPTS, MEMORY_LEVELS, randomPattern } from './memory-rules';
 
 /**
  * `ready`: waiting for the player to ask for the pattern. `landed`: the pattern was
@@ -83,7 +83,7 @@ export class MemoryLightsComponent {
     Array.from({ length: this.level()?.length ?? 0 }, (_, index) => index < this.repeated()),
   );
 
-  protected readonly rarityKey = (rarity: Rarity): TranslationKey => `memory.${rarity}`;
+  protected readonly rarityKey = rarityKey;
 
   private timers: ReturnType<typeof setTimeout>[] = [];
 

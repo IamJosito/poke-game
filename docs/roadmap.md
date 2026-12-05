@@ -24,7 +24,10 @@
 - [x] Task-26: Screens fitted to small phones (375x667), a landscape behind the capture minigame according to the type of the wild Pokémon, impact effects drawn around the ball, full screen on phones (a button, or adding the game to the home screen), smooth movements of the wild Pokémon, a capture card that keeps its size with the ground under the Pokémon on every screen, and translated type labels with their icons
 - [x] Task-27: Original sound effects and music made by a small Web Audio synthesizer (no audio files): clicks on buttons and links, blips in the Pokédex, every moment of a catch (throw, hit, wobbles, fanfare, break out, flee), a tune for the menus, the Pokédex and the wild encounters, a mute button in the bottom bar and sound settings (effects, music and volume)
 - [x] Task-28: Memory minigame: the wild Pokémon flashes a pattern over five lights to be repeated, longer and faster the rarer it is (3, 5, 7 and 10 lights), with three attempts, a note per light, keys 1 to 5 and its own background; each wild Pokémon brings one of the minigames at random
-- [ ] Poké Ball inventory (how balls are earned and spent); for now every ball is unlimited
+- [x] Task-29: Reflex minigame: the wild Pokémon shows itself, then hides and pops up around the scene to be tapped, for less time, smaller and more times the rarer it is (3, 4, 5 and 7 taps), letting it go three times and it flees; Space or Enter also tap it, with its own hiding places according to its type. The minigames page announces the capture bar, Pokémon Ranger and the shop
+- [ ] Capture bar minigame (skill check): stop a moving marker inside the right zone of a bar
+- [ ] Pokémon Ranger minigame, the most complex one: circle the Pokémon with a capture line while it attacks and breaks it
+- [ ] Poké Ball inventory (how balls are earned and spent), so balls stop being unlimited; until then every ball is unlimited
 - [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
 - [ ] More settings (to be decided)

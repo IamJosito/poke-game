@@ -1,14 +1,6 @@
-import { LIGHT_COUNT, MEMORY_LEVELS, randomPattern, rarityOf } from './memory-rules';
+import { LIGHT_COUNT, MEMORY_LEVELS, randomPattern } from './memory-rules';
 
 describe('memory rules', () => {
-  it('ranks the species by how hard they are to catch', () => {
-    expect(rarityOf(16, 255)).toBe('common');
-    expect(rarityOf(25, 150)).toBe('common');
-    expect(rarityOf(17, 120)).toBe('uncommon');
-    expect(rarityOf(1, 45)).toBe('rare');
-    expect(rarityOf(150, 3)).toBe('legendary');
-  });
-
   it('makes longer and faster patterns for rarer Pokémon', () => {
     const { common, uncommon, rare, legendary } = MEMORY_LEVELS;
     const levels = [common, uncommon, rare, legendary];

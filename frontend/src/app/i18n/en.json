@@ -92,8 +92,12 @@
     "wildTitle": "Tall grass",
     "upcoming": "Upcoming minigames",
     "comingSoon": "Coming soon",
-    "reflexesName": "Reflexes",
-    "reflexesDescription": "React before the Pokémon runs away."
+    "captureBarName": "Capture bar (Skill Check)",
+    "captureBarDescription": "Stop the marker inside the right zone of the bar.",
+    "rangerName": "Pokémon Ranger",
+    "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
+    "newsTitle": "In future updates",
+    "news": "The Shop is coming, and Poké Balls will no longer be unlimited."
   },
   "capture": {
     "title": "Shrinking circle",
@@ -142,7 +146,24 @@
     "wrong": "Wrong light! Try a new pattern.",
     "lights": "Lights",
     "light": "Light {number}",
-    "attempts": "Attempts: {count}",
+    "attempts": "Attempts: {count}"
+  },
+  "reflex": {
+    "title": "Quick reflexes",
+    "appeared": "A wild {name} appeared!",
+    "start": "Start",
+    "wait": "Get ready...",
+    "now": "Now! Tap it!",
+    "hit": "Got it! Here it comes again...",
+    "escaped": "Too slow! It got away.",
+    "early": "Too soon! Wait until you see it.",
+    "goal": "Tap it every time it shows up.",
+    "keys": "Or press Space or Enter when you see it.",
+    "target": "Tap {name}",
+    "hits": "{hits} of {total} taps",
+    "attempts": "Attempts: {count}"
+  },
+  "rarity": {
     "common": "Common",
     "uncommon": "Uncommon",
     "rare": "Rare",

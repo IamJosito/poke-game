@@ -1,7 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1100" viewBox="0 -300 400 1100">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59b7f2"/><stop offset="1" stop-color="#cdeeff"/></linearGradient><linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f7fc4"/><stop offset="1" stop-color="#69cbe0"/></linearGradient><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7e3a8"/><stop offset="1" stop-color="#e2bd72"/></linearGradient>
 </defs>
+<rect y="-300" width="400" height="301" fill="#59b7f2"/>
 <rect y="0" width="400" height="600" fill="url(#sky)"/>
 <circle cx="320" cy="70" r="32" fill="#fff3a6"/>
 <g fill="#fff" opacity="0.9" transform="translate(90 100) scale(0.9)"><ellipse rx="40" ry="16"/><circle cx="-12" cy="-10" r="18"/><circle cx="16" cy="-6" r="14"/></g>
@@ -22,4 +23,5 @@
 <ellipse cx="110" cy="540" rx="12" ry="7.199999999999999" fill="#c9a86a"/>
 <ellipse cx="280" cy="455" rx="9" ry="5.3999999999999995" fill="#c9a86a"/>
 <ellipse cx="355" cy="575" rx="14" ry="8.4" fill="#c9a86a"/>
+<rect y="599" width="400" height="201" fill="#e2bd72"/>
 </svg>

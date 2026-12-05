@@ -21,7 +21,7 @@
 - [x] Task-22: Detail window over the Pokédex for caught Pokémon: types, description, stats, abilities, evolutions and the sprites of every generation (male or female, normal or shiny)
 - [x] Task-23: Trainer menu in the bottom left corner (trainer card, settings and log out), trainer card dialog with a choice of character and card style, 40 bundled sprites, and local catalogs with prices and credits
 - [x] Task-25: Shrinking circle minigame: the ball is dragged and flicked at a Pokémon that moves according to how wild it is, with the 38 Poké Balls of PokeAPI chosen in a dialog, each with its own catch strength and animation
-- [x] Task-26: Screens fitted to small phones (375x667), a landscape behind the capture minigame according to the type of the wild Pokémon, impact effects drawn around the ball, full screen on phones (a button, or adding the game to the home screen), and smooth movements of the wild Pokémon
+- [x] Task-26: Screens fitted to small phones (375x667), a landscape behind the capture minigame according to the type of the wild Pokémon, impact effects drawn around the ball, full screen on phones (a button, or adding the game to the home screen), smooth movements of the wild Pokémon, a capture card that keeps its size with the ground under the Pokémon on every screen, and translated type labels with their icons
 - [ ] Poké Ball inventory (how balls are earned and spent); for now every ball is unlimited
 - [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date

@@ -163,6 +163,7 @@ describe('CircleCatchComponent', () => {
     const { fixture, http, find, button } = await setup();
     const zone = () => find('[data-habitat]')!;
     expect(zone().dataset['habitat']).toBe('meadow');
+    expect(zone().style.backgroundImage).toContain('assets/backgrounds/meadow.svg');
 
     button('Search the tall grass')!.click();
     TestBed.tick();
@@ -174,7 +175,9 @@ describe('CircleCatchComponent', () => {
     await fixture.whenStable();
 
     expect(zone().dataset['habitat']).toBe('volcano');
-    expect(zone().style.backgroundImage).toContain('assets/backgrounds/volcano.svg');
+    expect(find('[data-backdrop]')!.style.backgroundImage).toContain(
+      'assets/backgrounds/volcano.svg',
+    );
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {
@@ -367,22 +370,68 @@ describe('CircleCatchComponent', () => {
     expect(animator.absorb).not.toHaveBeenCalled();
   });
 
+  it('keeps the pokemon and its landscape until the next one is ready', async () => {
+    const { fixture, http, find, button, ball, meet, message } = await setup();
+    await meet();
+    const habitat = () => find('[data-habitat]')!.dataset['habitat'];
+    const artwork = () => find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src');
+    const before = artwork();
+
+    button('Look for another')!.click();
+    TestBed.tick();
+
+    expect(message()).toBe('Loading details...');
+    expect(artwork()).toBe(before);
+    expect(find('app-type-label')).not.toBeNull();
+    expect(button('Look for another')!.disabled).toBe(true);
+    expect(ball().disabled).toBe(true);
+
+    const fire = { ...apiPokemon(), types: [{ slot: 1, type: { name: 'fire', url: '' } }] };
+    http.expectOne(`${POKEMON_URL}/2`).flush(fire);
+    http.expectOne(`${SPECIES_URL}/2`).flush(apiSpecies());
+    http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
+    // The abilities were already asked for by the first one
+    http
+      .match((request) => ABILITY_URLS.includes(request.url))
+      .forEach((request, index) => request.flush(apiAbilities()[index]));
+    await fixture.whenStable();
+
+    expect(artwork()).not.toBe(before);
+    expect(habitat()).toBe('volcano');
+    expect(message()).toBe('A wild ??? appeared!');
+    expect(ball().disabled).toBe(false);
+  });
+
   it('retries the details that could not be loaded', async () => {
-    const { fixture, element, http, button, ball } = await setup();
+    const { fixture, element, http, find, button, ball, meet, flick } = await setup();
+    const fail = async (id: number) => {
+      // The other request is cancelled by the failure; taking it leaves nothing behind
+      http.expectOne(`${SPECIES_URL}/${id}`);
+      http.expectOne(`${POKEMON_URL}/${id}`).flush('boom', { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+      expect(element.querySelector('[role="alert"]')!.textContent).toContain('details');
+    };
+    const retry = async (id: number) => {
+      find<HTMLButtonElement>('[data-retry]')!.click();
+      TestBed.tick();
+      flushPokemonDetail(http, id);
+      await fixture.whenStable();
+      expect(find('[role="alert"]')).toBeNull();
+    };
+
     button('Search the tall grass')!.click();
     TestBed.tick();
-    expect(element.textContent).toContain('Loading details');
-    expect(ball().disabled).toBe(true);
-    // The other request is cancelled by the failure; taking it leaves nothing behind
-    http.expectOne(`${SPECIES_URL}/1`);
-    http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
-    await fixture.whenStable();
-    expect(element.querySelector('[role="alert"]')!.textContent).toContain('details');
+    expect(button('Loading details...')!.disabled).toBe(true);
+    await fail(1);
+    await retry(1);
+    expect(ball().disabled).toBe(false);
 
-    element.querySelector<HTMLButtonElement>('p-button button')!.click();
+    // With a Pokémon already there, the error takes the place of its message
+    button('Look for another')!.click();
     TestBed.tick();
-    flushPokemonDetail(http, 1);
-    await fixture.whenStable();
+    await fail(2);
+    expect(find('[data-message]')).toBeNull();
+    await retry(2);
     expect(ball().disabled).toBe(false);
   });
 

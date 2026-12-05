@@ -12,6 +12,13 @@ fun createDataSource(config: DatabaseConfig): HikariDataSource {
         username = config.user
         password = config.password
         maximumPoolSize = 10
+        // Neon suspends an idle database, which keeps the free plan within its monthly quota.
+        // So the pool closes unused connections and never queries them on its own.
+        minimumIdle = 0
+        idleTimeout = 60_000
+        keepaliveTime = 0
+        // Seconds to wait for an answer, so a connection that went silent cannot hang a request forever
+        addDataSourceProperty("socketTimeout", "30")
     }
     return HikariDataSource(hikari)
 }

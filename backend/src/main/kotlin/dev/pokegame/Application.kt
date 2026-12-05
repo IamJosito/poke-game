@@ -9,6 +9,7 @@ import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.users.UserRepository
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -26,6 +27,10 @@ fun Application.module() {
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
     configureApi(dataSource, emails)
+    // Only Render provides a public URL, so nothing is scheduled elsewhere
+    environment.config.propertyOrNull("keepAlive.url")?.getString()
+        ?.takeIf { it.isNotBlank() }
+        ?.let { keepAlive(it) }
 }
 
 fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {

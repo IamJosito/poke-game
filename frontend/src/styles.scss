@@ -9,9 +9,35 @@
 
 @layer tailwind-base {
   @tailwind base;
+
+  body {
+    @apply bg-dex-sky font-notosans;
+  }
 }
 
 @layer tailwind-utilities {
   @tailwind components;
   @tailwind utilities;
+
+  @layer components {
+    /* Text box that has to stand out over the striped background */
+    .game-panel {
+      @apply border-2 border-dex-ink bg-white shadow-[0_4px_10px_rgba(31,79,158,0.4)];
+    }
+
+    /* Dark title pill over the striped background */
+    .game-title {
+      @apply border-2 border-white shadow-[0_4px_10px_rgba(31,79,158,0.4)] ring-2 ring-dex-ink;
+    }
+
+    /* Buttons and links of the bottom bar of a game screen */
+    .screen-action {
+      @apply rounded-full bg-dex-ink px-4 py-1 font-bold text-white hover:brightness-125;
+    }
+
+    /* Main call to action inside a game screen */
+    .game-button {
+      @apply rounded-full border-4 border-white bg-dex-red px-8 py-2 text-lg font-bold text-white shadow-md hover:brightness-110 disabled:cursor-wait disabled:opacity-60;
+    }
+  }
 }

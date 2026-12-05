@@ -82,7 +82,7 @@ describe('RegisterComponent', () => {
     request.flush(ASH_SESSION, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
 
-    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/pokedex');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/');
   });
 
   it('explains when the username or email is taken', async () => {

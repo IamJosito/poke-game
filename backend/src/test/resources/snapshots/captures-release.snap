@@ -1,0 +1,8 @@
+ash captures 25 -> 201 {"pokemonId":25}
+ash captures 1 -> 201 {"pokemonId":1}
+misty captures 25 -> 201 {"pokemonId":25}
+ash releases 25 -> 204
+ash releases 25 again -> 204
+ash list -> 200 {"pokemonIds":[1]}
+misty list -> 200 {"pokemonIds":[25]}
+ash captures 25 again -> 201 {"pokemonId":25}

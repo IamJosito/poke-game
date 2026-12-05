@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`AuthStore > logs in, keeps the session and opens the Pokédex > logged in 1`] = `
+exports[`AuthStore > logs in, keeps the session and opens the main menu > logged in 1`] = `
 {
   "error": null,
   "isLoggedIn": true,
@@ -12,7 +12,7 @@ exports[`AuthStore > logs in, keeps the session and opens the Pokédex > logged 
 }
 `;
 
-exports[`AuthStore > logs in, keeps the session and opens the Pokédex > pending 1`] = `
+exports[`AuthStore > logs in, keeps the session and opens the main menu > pending 1`] = `
 {
   "error": null,
   "isLoggedIn": false,

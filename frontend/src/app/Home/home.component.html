@@ -1,33 +1,48 @@
-<div class="min-h-screen flex flex-col items-center justify-center gap-10 p-6">
-  <h1 class="text-6xl text-red-600 font-pokefont text-center">Welcome to PokeGame</h1>
+<app-screen heading="Main menu">
+  <div class="flex min-h-full flex-col items-center justify-center gap-8 p-6">
+    <p
+      class="text-center font-pokefont text-5xl text-dex-frame [text-shadow:0_4px_0_#1f4f9e] sm:text-7xl"
+    >
+      Welcome to PokeGame
+    </p>
 
-  <nav aria-label="Main menu" class="flex min-h-40 flex-col items-center gap-4">
-    @if (ready()) {
-      @if (authStore.user(); as user) {
-        <p class="text-xl">
-          Hi, <strong>{{ user.username }}</strong>
-        </p>
-        <a
-          routerLink="/pokedex"
-          class="block rounded-xl bg-red-600 px-12 py-4 text-2xl font-bold text-white hover:bg-red-800"
-        >
-          Pokédex
-        </a>
-        <p-button
-          label="Log out"
-          severity="secondary"
-          [text]="true"
-          (onClick)="authStore.logout()"
-        />
-      } @else {
-        <a
-          routerLink="/login"
-          class="block rounded-xl bg-red-600 px-12 py-4 text-2xl font-bold text-white hover:bg-red-800"
-        >
-          Log in
-        </a>
-        <a routerLink="/register" class="font-bold text-purple-500 underline">Sign up</a>
+    <nav aria-label="Main menu" class="flex min-h-64 w-full max-w-3xl flex-col items-center gap-4">
+      @if (ready()) {
+        @if (authStore.user(); as user) {
+          <p class="rounded-full bg-dex-ink px-6 py-1 text-xl text-white">
+            Hi, <strong>{{ user.username }}</strong>
+          </p>
+          <ul class="grid w-full gap-4 sm:grid-cols-2">
+            @for (section of sections; track section.link) {
+              <li>
+                <a
+                  [routerLink]="section.link"
+                  class="flex h-full flex-col items-center gap-2 rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange"
+                >
+                  <img [ngSrc]="section.imageUrl" alt="" width="144" height="144" priority />
+                  <span
+                    class="game-title rounded-full bg-dex-red px-6 py-1 text-2xl font-bold text-white"
+                  >
+                    {{ section.title }}
+                  </span>
+                  <span class="game-panel rounded-xl px-3 py-1 text-gray-700">
+                    {{ section.description }}
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <a routerLink="/login" class="game-button">Log in</a>
+          <a routerLink="/register" class="screen-action">Sign up</a>
+        }
       }
+    </nav>
+  </div>
+
+  <div screenActions>
+    @if (ready() && authStore.user()) {
+      <button type="button" class="screen-action" (click)="authStore.logout()">Log out</button>
     }
-  </nav>
-</div>
+  </div>
+</app-screen>

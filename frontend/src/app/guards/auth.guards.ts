@@ -20,5 +20,5 @@ function guard(allowWhenLoggedIn: boolean, redirectTo: string): CanActivateFn {
 /** Pages for logged in users: the rest go to the login page. */
 export const authGuard = guard(true, '/login');
 
-/** Login and sign up: logged in users go straight to the Pokédex. */
-export const guestGuard = guard(false, '/pokedex');
+/** Login and sign up: logged in users go straight to the main menu. */
+export const guestGuard = guard(false, '/');

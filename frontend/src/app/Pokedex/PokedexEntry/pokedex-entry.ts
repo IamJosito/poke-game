@@ -1,18 +1,20 @@
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Card } from 'primeng/card';
 import { Pokemon } from '../../models/pokemon.model';
+import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 
+/** Row of the Pokédex list */
 @Component({
-  selector: 'app-pokemon-card',
-  templateUrl: './pokemon-card.html',
+  selector: 'app-pokedex-entry',
+  templateUrl: './pokedex-entry.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Card, DecimalPipe, NgOptimizedImage],
+  imports: [DecimalPipe, NgOptimizedImage, PokeBallComponent],
+  // Positioned so the screen reader text stays inside the scrolling list
+  host: { class: 'relative block' },
 })
-export class PokemonCardComponent {
+export class PokedexEntryComponent {
   readonly pokemon = input.required<Pokemon>();
   /** Undiscovered Pokémon show as a black silhouette with their name hidden */
   readonly discovered = input(false);
-  /** Set it for the images visible on first paint, the rest are lazy loaded */
-  readonly priority = input(false);
+  readonly selected = input(false);
 }

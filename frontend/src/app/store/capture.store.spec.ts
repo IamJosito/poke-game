@@ -29,6 +29,8 @@ describe('CaptureStore', () => {
       savingIds: store.savingIds(),
       loadError: store.loadError(),
       saveError: store.saveError(),
+      releasingIds: store.releasingIds(),
+      releaseError: store.releaseError(),
     });
 
     const session = TestBed.inject(SessionStorageService);
@@ -73,6 +75,50 @@ describe('CaptureStore', () => {
     http.verify();
   });
 
+  it('releases a pokemon once the API has deleted it, and can capture it again', async () => {
+    const { store, http, state } = await setupLoaded([1, 25]);
+
+    const release = store.release(25);
+    store.release(25);
+    store.release(4);
+    expect(state()).toMatchSnapshot('releasing');
+
+    const request = http.expectOne(`${CAPTURES_URL}/25`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await release;
+    expect(state()).toMatchSnapshot('released');
+
+    const capture = store.capture(25);
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    await capture;
+    expect([...store.capturedIds()]).toEqual([1, 25]);
+    http.verify();
+  });
+
+  it('keeps the pokemon captured when releasing fails', async () => {
+    const { store, http, state } = await setupLoaded([25]);
+
+    const release = store.release(25);
+    http.expectOne(`${CAPTURES_URL}/25`).flush('boom', { status: 500, statusText: 'Error' });
+    await release;
+
+    expect(state()).toMatchSnapshot();
+    http.verify();
+  });
+
+  it('ignores a release that finishes after the session changed', async () => {
+    const { store, http, settle, session } = await setupLoaded([25]);
+
+    const release = store.release(25);
+    session.clear();
+    await settle();
+    http.expectOne(`${CAPTURES_URL}/25`).flush(null, { status: 204, statusText: 'No Content' });
+    await release;
+
+    expect(store.releasedIds()).toEqual([]);
+  });
+
   it('exposes a load error and recovers on reload', async () => {
     const { store, http, settle, state } = setup();
     http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
@@ -99,6 +145,7 @@ describe('CaptureStore', () => {
     const { store, http } = setup('browser', false);
 
     await store.capture(25);
+    await store.release(25);
 
     http.expectNone(CAPTURES_URL);
     http.expectNone(`${CAPTURES_URL}/25`);

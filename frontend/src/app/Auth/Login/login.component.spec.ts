@@ -84,6 +84,6 @@ describe('LoginComponent', () => {
     http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
     await fixture.whenStable();
 
-    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/pokedex');
+    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/');
   });
 });

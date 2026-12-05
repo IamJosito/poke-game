@@ -66,7 +66,7 @@ export const AuthStore = signalStore(
       patchState(store, { pending: true, error: null });
       try {
         store._session.save(await firstValueFrom(request));
-        await store._router.navigateByUrl('/pokedex');
+        await store._router.navigateByUrl('/');
         return true;
       } catch (error) {
         patchState(store, { error: authErrorMessage(error) });

@@ -24,12 +24,7 @@
         @if (resource.hasValue()) {
           <ul class="flex gap-2" [attr.aria-label]="'detail.types' | translate">
             @for (type of resource.value().types; track type) {
-              <li
-                class="rounded-full border-2 border-white px-3 text-sm font-bold uppercase text-white"
-                [style.background-color]="typeColor(type)"
-              >
-                {{ typeLabel(type) | translate }}
-              </li>
+              <li><app-type-label [type]="type" /></li>
             }
           </ul>
         }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1100" viewBox="0 -300 400 1100">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb6e6"/><stop offset="1" stop-color="#e6f2ff"/></linearGradient><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3f5"/></linearGradient>
+</defs>
+<rect y="-300" width="400" height="301" fill="#8fb6e6"/>
+<rect y="0" width="400" height="600" fill="url(#sky)"/>
+<path d="M-20 285L90 115L200 285ZM130 285L270 90L420 285Z" fill="#7f9cc4"/>
+<path d="M90 115L62 158L80 150L92 168L106 148L120 161ZM270 90L236 138L257 128L272 150L290 126L308 143Z" fill="#fff"/>
+<path d="M0 270Q100 225 210 265Q310 225 400 258V600H0Z" fill="url(#ground)"/>
+<path transform="translate(28 262) scale(0.8)" d="M0 -70L22 -35H11L30 -8H14L36 22H-36L-14 -8H-30L-11 -35H-22Z" fill="#2e6a68"/>
+<path transform="translate(66 280) scale(0.55)" d="M0 -70L22 -35H11L30 -8H14L36 22H-36L-14 -8H-30L-11 -35H-22Z" fill="#2e6a68"/>
+<path transform="translate(350 266) scale(0.9)" d="M0 -70L22 -35H11L30 -8H14L36 22H-36L-14 -8H-30L-11 -35H-22Z" fill="#2e6a68"/>
+<path transform="translate(386 290) scale(0.6)" d="M0 -70L22 -35H11L30 -8H14L36 22H-36L-14 -8H-30L-11 -35H-22Z" fill="#2e6a68"/>
+<ellipse cx="200" cy="275" rx="130" ry="28" fill="#b4d3ea"/><ellipse cx="200" cy="270" rx="122" ry="23" fill="#ffffff"/>
+<path d="M0 420Q120 385 250 430T400 425V600H0Z" fill="#e4f2fc"/>
+<ellipse cx="90" cy="520" rx="55" ry="18" fill="#cfe6f7"/>
+<ellipse cx="320" cy="480" rx="40" ry="13" fill="#cfe6f7"/>
+<circle cx="30" cy="40" r="2" fill="#fff"/>
+<circle cx="120" cy="70" r="3" fill="#fff"/>
+<circle cx="200" cy="30" r="4" fill="#fff"/>
+<circle cx="330" cy="55" r="2" fill="#fff"/>
+<circle cx="370" cy="160" r="3" fill="#fff"/>
+<circle cx="45" cy="180" r="4" fill="#fff"/>
+<circle cx="170" cy="150" r="2" fill="#fff"/>
+<circle cx="250" cy="200" r="3" fill="#fff"/>
+<circle cx="60" cy="350" r="4" fill="#fff"/>
+<circle cx="340" cy="380" r="2" fill="#fff"/>
+<circle cx="200" cy="520" r="3" fill="#fff"/>
+<circle cx="380" cy="540" r="4" fill="#fff"/>
+<circle cx="20" cy="580" r="2" fill="#fff"/>
+<rect y="599" width="400" height="201" fill="#e4f2fc"/>
+</svg>

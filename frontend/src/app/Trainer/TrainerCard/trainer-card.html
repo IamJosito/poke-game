@@ -1,0 +1,138 @@
+@let colors = cardStyle().colors;
+<article
+  class="trainer-card relative overflow-hidden rounded-3xl border-8 border-black p-4 shadow-2xl sm:p-6"
+  [style.--card-background]="colors.background"
+  [style.--card-accent]="colors.accent"
+  [style.--card-row]="colors.row"
+  [style.--card-ink]="colors.ink"
+  [attr.data-style]="cardStyle().id"
+>
+  <app-poke-ball class="pointer-events-none absolute -left-10 -top-16 h-80 w-80 opacity-10" />
+
+  <header class="relative mb-4 flex flex-wrap items-center justify-between gap-2">
+    <h2
+      class="flex items-center gap-3 text-2xl font-bold uppercase text-[var(--card-accent)] sm:text-3xl"
+    >
+      <app-poke-ball class="h-8 w-8" />
+      {{ 'trainer.cardTitle' | translate }}
+      <app-poke-ball class="h-8 w-8" />
+    </h2>
+    <p
+      class="flex gap-1 text-3xl leading-none text-yellow-300"
+      role="img"
+      [attr.aria-label]="'trainer.stars' | translate: { earned: 0, total: stars.length }"
+    >
+      @for (star of stars; track $index) {
+        <span aria-hidden="true">☆</span>
+      }
+    </p>
+  </header>
+
+  @switch (face()) {
+    @case ('front') {
+      <div class="relative grid gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <dl class="flex flex-col gap-2">
+          <div class="card-row">
+            <dt>{{ 'trainer.idNumber' | translate }}</dt>
+            <dd>{{ trainerId() }}</dd>
+          </div>
+          <div class="card-row">
+            <dt>{{ 'trainer.name' | translate }}</dt>
+            <dd class="truncate">{{ user().username }}</dd>
+          </div>
+          <div class="card-row mt-3">
+            <dt>{{ 'trainer.money' | translate }}</dt>
+            <dd>₽{{ money | number }}</dd>
+          </div>
+          <div class="card-row mt-3">
+            <dt>{{ 'common.pokedex' | translate }}</dt>
+            <dd>{{ caught().length }} Pokémon</dd>
+          </div>
+          <div class="card-row mt-6">
+            <dt>{{ 'trainer.playTime' | translate }}</dt>
+            <dd>—</dd>
+          </div>
+          <div class="card-row">
+            <dt>{{ 'trainer.adventureStarted' | translate }}</dt>
+            <dd>
+              @if (user().createdAt; as createdAt) {
+                {{ createdAt | date: dateFormat() }}
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="card-row">
+            <dt>{{ 'trainer.hallOfFame' | translate }}</dt>
+            <dd>—</dd>
+          </div>
+        </dl>
+
+        <figure class="flex flex-col items-center justify-end rounded-2xl bg-white/10 p-3">
+          <img
+            [ngSrc]="spriteUrl()"
+            [alt]="spriteName()"
+            width="80"
+            height="80"
+            priority
+            class="h-60 w-60 object-contain [image-rendering:pixelated]"
+          />
+          <figcaption class="text-center text-xs text-white">
+            @if (sprite().artist; as artist) {
+              {{ 'credits.spriteBy' | translate: { artist } }}
+            } @else {
+              {{ 'credits.uncredited' | translate }}
+            }
+          </figcaption>
+        </figure>
+      </div>
+    }
+    @case ('medals') {
+      <section class="relative flex flex-col items-center gap-4 py-6">
+        <h3 class="text-xl font-bold text-white">{{ 'trainer.medals' | translate }}</h3>
+        <ul class="grid grid-cols-4 gap-4">
+          @for (slot of medals; track slot) {
+            <li
+              class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-dashed border-white/40 text-xl font-bold text-white/60"
+              [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"
+            >
+              ?
+            </li>
+          }
+        </ul>
+        <p class="text-center text-white">{{ 'trainer.medalsSoon' | translate }}</p>
+      </section>
+    }
+    @case ('pokemon') {
+      <section class="relative">
+        <h3 class="mb-2 text-xl font-bold text-white">{{ 'trainer.caughtPokemon' | translate }}</h3>
+        @if (caught().length) {
+          <ul class="grid max-h-96 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-6">
+            @for (pokemon of caught(); track pokemon.id) {
+              <li class="flex flex-col items-center rounded-xl bg-[var(--card-row)] p-1">
+                <img
+                  [ngSrc]="pokemon.spriteUrl"
+                  alt=""
+                  width="64"
+                  height="64"
+                  loading="eager"
+                  class="[image-rendering:pixelated]"
+                />
+                <span class="w-full truncate text-center text-xs font-bold text-[var(--card-ink)]">
+                  {{ pokemon.displayName }}
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="py-8 text-center text-white">
+            {{ 'trainer.noPokemon' | translate }}
+            <a routerLink="/minigames" class="font-bold underline">
+              {{ 'pokedex.catchIt' | translate }}
+            </a>
+          </p>
+        }
+      </section>
+    }
+  }
+</article>

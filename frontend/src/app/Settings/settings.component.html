@@ -1,0 +1,53 @@
+<app-screen [heading]="'settings.heading' | translate" backLink="/">
+  <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
+    <section class="game-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
+      <h2 class="text-lg font-bold text-dex-ink">{{ 'language.label' | translate }}</h2>
+      <app-language-selector />
+    </section>
+
+    <p class="text-center font-bold text-white">{{ 'settings.moreSoon' | translate }}</p>
+
+    <section class="game-panel flex flex-col gap-3 rounded-2xl p-3">
+      <h2 class="detail-heading">{{ 'credits.heading' | translate }}</h2>
+      <p>
+        {{ 'credits.trainerSprites' | translate }}
+        <a
+          [href]="source.url"
+          target="_blank"
+          rel="noopener"
+          class="font-bold text-dex-ink underline"
+          >Pokémon Showdown</a
+        >.
+      </p>
+      <blockquote lang="en" class="border-l-4 border-dex-orange pl-3 text-sm text-gray-700">
+        {{ source.notice }}
+      </blockquote>
+      <p>
+        {{ 'credits.pokemonImages' | translate }}
+        <a
+          href="https://github.com/PokeAPI/sprites"
+          target="_blank"
+          rel="noopener"
+          class="font-bold text-dex-ink underline"
+          >PokeAPI</a
+        >.
+      </p>
+      <p class="text-sm text-gray-700">{{ 'credits.trademarks' | translate }}</p>
+
+      <h3 class="font-bold text-dex-ink">{{ 'credits.artists' | translate }}</h3>
+      <ul class="flex flex-col gap-1">
+        @for (credit of credits; track credit.artist) {
+          <li>
+            <details>
+              <summary class="cursor-pointer">
+                <strong>{{ credit.artist }}</strong>
+                · {{ 'credits.spriteCount' | translate: { count: credit.count } }}
+              </summary>
+              <p class="pl-4 text-sm text-gray-600">{{ credit.names }}</p>
+            </details>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</app-screen>

@@ -1,0 +1,33 @@
+{
+  "defaultStyleId": "classic",
+  "styles": [
+    {
+      "id": "classic",
+      "price": 0,
+      "artist": null,
+      "name": { "en": "Classic", "es": "Clásica" },
+      "colors": { "background": "#242440", "accent": "#f2b942", "row": "#c9c9d1", "ink": "#1c1c2e" }
+    },
+    {
+      "id": "ocean",
+      "price": 0,
+      "artist": null,
+      "name": { "en": "Ocean", "es": "Océano" },
+      "colors": { "background": "#103b5c", "accent": "#8fe3f7", "row": "#d5eef7", "ink": "#0b2a42" }
+    },
+    {
+      "id": "forest",
+      "price": 2000,
+      "artist": null,
+      "name": { "en": "Forest", "es": "Bosque" },
+      "colors": { "background": "#1d3b26", "accent": "#b5e27a", "row": "#dcead2", "ink": "#12261a" }
+    },
+    {
+      "id": "gold",
+      "price": 5000,
+      "artist": null,
+      "name": { "en": "Gold", "es": "Dorada" },
+      "colors": { "background": "#5c4308", "accent": "#ffe27a", "row": "#fff1bd", "ink": "#3d2c05" }
+    }
+  ]
+}

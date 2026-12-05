@@ -1,0 +1,40 @@
+@if (open()) {
+  <nav
+    id="trainer-menu"
+    [attr.aria-label]="'menu.label' | translate"
+    class="game-panel absolute bottom-full left-0 z-40 mb-3 flex w-56 flex-col gap-1 rounded-2xl p-2 text-base"
+  >
+    @if (authStore.user(); as user) {
+      <p class="truncate px-3 py-1 font-bold text-dex-ink">{{ user.username }}</p>
+    }
+    <a routerLink="/trainer" class="menu-option" (click)="open.set(false)">
+      {{ 'menu.trainerCard' | translate }}
+    </a>
+    <a routerLink="/settings" class="menu-option" (click)="open.set(false)">
+      {{ 'menu.settings' | translate }}
+    </a>
+    <button type="button" class="menu-option text-dex-red" (click)="authStore.logout()">
+      {{ 'common.logOut' | translate }}
+    </button>
+  </nav>
+}
+
+<button
+  #toggle
+  type="button"
+  class="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-4 border-dex-ink bg-dex-cream shadow-lg hover:border-dex-orange"
+  [attr.aria-label]="'menu.label' | translate"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? 'trainer-menu' : null"
+  (click)="open.set(!open())"
+>
+  <!-- Zoomed in on the upper half of the sprite, where the face is -->
+  <img
+    [ngSrc]="spriteUrl()"
+    alt=""
+    width="80"
+    height="80"
+    priority
+    class="h-24 w-24 max-w-none translate-y-4 object-contain [image-rendering:pixelated]"
+  />
+</button>

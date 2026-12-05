@@ -1,0 +1,189 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`trainer catalogs > credit every artist with all their sprites 1`] = `
+[
+  "kyledove: 619",
+  "Brumirage: 75",
+  "Beliot419: 57",
+  "ZacWeavile: 47",
+  "Gnomowladny: 27",
+  "Horo: 9",
+  "Grapo: 7",
+  "hyo-oppa: 4",
+  "Fifty Shades of Rez: 1",
+  "Flamibane: 1",
+  "RADU: 1",
+  "Selena: 1",
+  "wisteriapurple: 1",
+]
+`;
+
+exports[`trainer catalogs > give away the characters of the games and some card styles 1`] = `
+[
+  {
+    "artist": "hyo-oppa",
+    "id": "brendan",
+    "price": 0,
+  },
+  {
+    "artist": "Brumirage",
+    "id": "calem",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "dawn",
+    "price": 0,
+  },
+  {
+    "artist": "Beliot419",
+    "id": "elio",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "ethan",
+    "price": 0,
+  },
+  {
+    "artist": "kyledove",
+    "id": "florian-s",
+    "price": 0,
+  },
+  {
+    "artist": "Brumirage",
+    "id": "gloria",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "hilbert",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "hilda",
+    "price": 0,
+  },
+  {
+    "artist": "kyledove",
+    "id": "juliana-s",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "leaf-gen3",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "lucas",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "lyra",
+    "price": 0,
+  },
+  {
+    "artist": "hyo-oppa",
+    "id": "may",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "nate",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "red",
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "id": "rosa",
+    "price": 0,
+  },
+  {
+    "artist": "Beliot419",
+    "id": "selene",
+    "price": 0,
+  },
+  {
+    "artist": "kyledove",
+    "id": "serena",
+    "price": 0,
+  },
+  {
+    "artist": "Brumirage",
+    "id": "victor",
+    "price": 0,
+  },
+]
+`;
+
+exports[`trainer catalogs > give away the characters of the games and some card styles 2`] = `
+[
+  {
+    "artist": null,
+    "colors": {
+      "accent": "#f2b942",
+      "background": "#242440",
+      "ink": "#1c1c2e",
+      "row": "#c9c9d1",
+    },
+    "id": "classic",
+    "name": {
+      "en": "Classic",
+      "es": "Clásica",
+    },
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "colors": {
+      "accent": "#8fe3f7",
+      "background": "#103b5c",
+      "ink": "#0b2a42",
+      "row": "#d5eef7",
+    },
+    "id": "ocean",
+    "name": {
+      "en": "Ocean",
+      "es": "Océano",
+    },
+    "price": 0,
+  },
+  {
+    "artist": null,
+    "colors": {
+      "accent": "#b5e27a",
+      "background": "#1d3b26",
+      "ink": "#12261a",
+      "row": "#dcead2",
+    },
+    "id": "forest",
+    "name": {
+      "en": "Forest",
+      "es": "Bosque",
+    },
+    "price": 2000,
+  },
+  {
+    "artist": null,
+    "colors": {
+      "accent": "#ffe27a",
+      "background": "#5c4308",
+      "ink": "#3d2c05",
+      "row": "#fff1bd",
+    },
+    "id": "gold",
+    "name": {
+      "en": "Gold",
+      "es": "Dorada",
+    },
+    "price": 5000,
+  },
+]
+`;

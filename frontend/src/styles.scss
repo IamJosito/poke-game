@@ -35,6 +35,31 @@
       @apply rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
     }
 
+    /* Fine horizontal lines over the colour of the chosen trainer card */
+    .trainer-card {
+      background: repeating-linear-gradient(transparent 0 3px, rgb(255 255 255 / 6%) 3px 5px)
+        var(--card-background);
+    }
+
+    /* Line of the trainer card: a label and its value */
+    .card-row {
+      @apply flex items-center justify-between gap-3 rounded border-b-4 border-white bg-[var(--card-row)] px-3 py-1 text-[var(--card-ink)];
+    }
+
+    .card-row dd {
+      @apply font-bold tabular-nums;
+    }
+
+    /* Entry of the trainer menu */
+    .menu-option {
+      @apply rounded-xl px-3 py-1 text-left font-bold hover:bg-dex-cream;
+    }
+
+    /* Something a trainer can wear */
+    .picker-option {
+      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 p-2 text-sm enabled:hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100;
+    }
+
     .detail-heading {
       @apply mb-2 text-lg font-bold text-dex-ink;
     }

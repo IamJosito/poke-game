@@ -30,8 +30,12 @@ fun withApi(block: suspend ApplicationTestBuilder.(DataSource) -> Unit) {
 
 private val tokenPattern = Regex(""""token":"[A-Za-z0-9_-]+"""")
 
-/** Tokens are random, so snapshots show a placeholder instead. */
-fun maskTokens(text: String) = text.replace(tokenPattern, "\"token\":\"<token>\"")
+private val createdAtPattern = Regex(""""createdAt":"\d{4}-\d{2}-\d{2}T[0-9:.]+Z"""")
+
+/** Tokens are random and dates change, so snapshots show placeholders instead. */
+fun maskTokens(text: String) = text
+    .replace(tokenPattern, "\"token\":\"<token>\"")
+    .replace(createdAtPattern, "\"createdAt\":\"<date>\"")
 
 suspend fun HttpResponse.describe() = "${status.value} ${maskTokens(bodyAsText())}".trimEnd()
 

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { storeSession } from '../../testing/session';
 import { provideRouter } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
@@ -41,5 +42,15 @@ describe('LoadingScreenComponent', () => {
 
     fixture.destroy();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('has no trainer menu, even for logged in users', async () => {
+    storeSession();
+    const fixture = TestBed.createComponent(LoadingScreenComponent);
+    fixture.componentRef.setInput('progress', 0);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-trainer-menu')).toBeNull();
+    localStorage.clear();
   });
 });

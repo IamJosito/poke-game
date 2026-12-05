@@ -42,12 +42,4 @@
       }
     </nav>
   </div>
-
-  <div screenActions>
-    @if (ready() && authStore.user()) {
-      <button type="button" class="screen-action" (click)="authStore.logout()">
-        {{ 'common.logOut' | translate }}
-      </button>
-    }
-  </div>
 </app-screen>

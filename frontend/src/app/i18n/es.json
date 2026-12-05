@@ -7,7 +7,9 @@
     "login": "Iniciar sesión | PokeGame",
     "register": "Registro | PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Minijuegos | PokeGame"
+    "minigames": "Minijuegos | PokeGame",
+    "trainer": "Tarjeta de entrenador | PokeGame",
+    "settings": "Ajustes | PokeGame"
   },
   "common": {
     "back": "Volver",
@@ -60,7 +62,8 @@
     "loadCaptures": "No se han podido cargar tus capturas",
     "saveCapture": "No se ha podido guardar la captura",
     "release": "No se ha podido liberar el Pokémon",
-    "loadDetail": "No se han podido cargar los detalles del Pokémon"
+    "loadDetail": "No se han podido cargar los detalles del Pokémon",
+    "saveTrainer": "No se pudo guardar tu entrenador"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -207,5 +210,48 @@
     "special-attack": "At. Esp.",
     "special-defense": "Def. Esp.",
     "speed": "Velocidad"
+  },
+  "menu": {
+    "label": "Menú del entrenador",
+    "trainerCard": "Tarjeta de entrenador",
+    "settings": "Ajustes"
+  },
+  "trainer": {
+    "heading": "Tarjeta de entrenador",
+    "cardTitle": "Tarjeta de entrenador",
+    "stars": "{earned} de {total} estrellas",
+    "idNumber": "N.º ID",
+    "name": "Nombre",
+    "money": "Dinero",
+    "playTime": "Tiempo de juego",
+    "adventureStarted": "Inicio de la aventura",
+    "hallOfFame": "Entrada al Hall de la Fama",
+    "faces": "Caras de la tarjeta",
+    "front": "Tarjeta",
+    "medals": "Medallas",
+    "pokemon": "Pokémon",
+    "lockedMedal": "Medalla {number}, aún sin conseguir",
+    "medalsSoon": "Ganarás medallas completando tareas. Próximamente.",
+    "caughtPokemon": "Pokémon capturados",
+    "noPokemon": "Aún no has capturado ningún Pokémon.",
+    "character": "Tu personaje",
+    "moreInShop": "Habrá más personajes a la venta en la tienda.",
+    "cardStyle": "Estilo de la tarjeta",
+    "shopSoon": "Tienda próximamente"
+  },
+  "settings": {
+    "heading": "Ajustes",
+    "moreSoon": "Pronto habrá más ajustes."
+  },
+  "credits": {
+    "heading": "Créditos",
+    "spriteBy": "Sprite de {artist}",
+    "by": "de {artist}",
+    "uncredited": "Sprite de Pokémon Showdown, sin artista indicado",
+    "trainerSprites": "Sprites de entrenadores de",
+    "pokemonImages": "Datos e imágenes de Pokémon de",
+    "trademarks": "Pokémon y el material de sus juegos pertenecen a Nintendo, Game Freak y Creatures. Este es un proyecto de fans sin ánimo de lucro.",
+    "artists": "Artistas de los sprites de entrenadores",
+    "spriteCount": "Sprites: {count}"
   }
 }

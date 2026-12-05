@@ -57,6 +57,15 @@ The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, r
 
 Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment).
 
+## Trainer cards
+
+Logged in users open their trainer card from the menu in the bottom left corner. What a trainer can wear is listed in local catalogs in `frontend/src/app/Trainer/catalog/`, with the price of each item in the future shop (0 is free) and who has to be credited:
+
+- `trainer-sprites.json`: the [Pokémon Showdown trainer sprites](https://play.pokemonshowdown.com/sprites/trainers/), loaded from there. Many are fan-made: their artists must be credited and the images must not be edited without permission. The app shows the artist next to each sprite and lists them all in Settings.
+- `card-styles.json`: the colours of the cards.
+
+The API only checks the shape of the chosen identifiers. A shop will have to keep prices and purchases in the backend.
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`. Commands: `/tarea Task-N`, `/pista`, `/revisar`.
@@ -86,11 +95,12 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 | `POST /api/auth/login` | Log in with `username` and `password` (200 with a session, or 401 if they do not match) |
 | `POST /api/auth/logout` | End the session of the token sent (204) |
 | `GET /api/auth/me` | The logged in user (401 without a valid session) |
+| `PATCH /api/trainer` | Change `trainerSprite`, `cardStyle` or both for the logged in user (200 with the user, 400 if nothing or something invalid is sent) |
 | `GET /api/captures` | Pokédex numbers captured by the logged in user |
 | `PUT /api/captures/{id}` | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid) |
 | `DELETE /api/captures/{id}` | Release a Pokémon of the logged in user (204 even if it was not captured, 400 if the id is missing or invalid) |
 
-Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash" } }`. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
+Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash", "createdAt": "2026-12-05T10:00:00Z", "trainerSprite": null, "cardStyle": null } }`; `/api/auth/me` answers that same user. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 
 Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 

@@ -25,7 +25,14 @@ Open http://localhost:4200.
 
 ## Workflow
 
-Branch `Task-N`, commit `Task-N: Description`, pull request to `master`. Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
+- `dev`: development and testing.
+- `master`: published version. No direct pushes.
+
+Create a `Task-N` branch from `dev`, commit as `Task-N: Description` and open a pull request to `dev`. To publish, open a pull request from `dev` to `master` and use a merge commit (no squash or rebase).
+
+Pull requests from other contributors need the code owner's approval.
+
+Tasks are listed in [docs/roadmap.md](docs/roadmap.md).
 
 ## Claude Code
 

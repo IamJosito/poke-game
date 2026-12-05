@@ -4,7 +4,6 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 
 ## Cómo ayudarme
 
-- Programo yo. Explica, da pistas y revisa; no edites código salvo que te lo pida y si lo editas dame los detalles de que has editado y en que archivos.
 - Responde en español. Código, commits y PRs en inglés.
 - Antes de proponer una solución, mira cómo está hecho en el repo.
 - No hagas commit, push ni añadas dependencias sin que lo pida.
@@ -24,7 +23,8 @@ Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21
 
 ## Convenciones
 
-- Rama `Task-N`, commit `Task-N: Description`, PR a `master`.
+- Rama `Task-N` creada desde `dev`, commit `Task-N: Description`, PR a `dev`.
+- `master` es lo publicado: sin push directo, solo recibe PRs desde `dev`, con merge commit (sin squash ni rebase).
 - Tests `*.spec.ts` junto al archivo. Sin llamadas reales a la API en tests.
 - Con SSR, `localStorage` y `window` no existen en el servidor: úsalos solo en el navegador.
 - Repo público: nunca subas tokens, claves ni `.env`.

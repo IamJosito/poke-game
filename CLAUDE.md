@@ -16,6 +16,8 @@ Pokédex en Angular que consume https://pokeapi.co. Los Pokémon se consiguen su
 
 ## Comandos
 
+Frontend (en `frontend/`):
+
 - `npm ci`: instalar
 - `npm start`: servidor en http://localhost:4200
 - `npm run format`: formatear
@@ -32,7 +34,7 @@ Backend:
 
 ## Stack
 
-Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21, Tailwind 3, Vitest.
+Frontend en `frontend/`: Angular 21 (standalone, signals, SSR con prerender), `@ngrx/signals`, PrimeNG 21, Tailwind 3, Vitest.
 
 Backend en `backend/`: Kotlin, Ktor, Exposed, Flyway y PostgreSQL. Cada cambio de esquema va en una migración nueva en `backend/src/main/resources/db/migration`.
 

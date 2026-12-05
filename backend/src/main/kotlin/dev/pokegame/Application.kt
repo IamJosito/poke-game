@@ -8,6 +8,7 @@ import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.users.UserRepository
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -32,9 +33,10 @@ fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {
     install(ContentNegotiation) {
         json()
     }
+    val sessions = SessionRepository(database)
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database))
-        authRoutes(UserRepository(database), emails)
+        captureRoutes(CaptureRepository(database), sessions)
+        authRoutes(UserRepository(database), emails, sessions)
     }
 }

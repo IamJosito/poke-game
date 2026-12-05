@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SessionStorageService > restores the session saved by a previous visit 1`] = `
+{
+  "token": "ash-token",
+  "user": {
+    "id": 1,
+    "username": "ash",
+  },
+}
+`;

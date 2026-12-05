@@ -1,63 +1,80 @@
 package dev.pokegame.captures
 
-import dev.pokegame.config.DatabaseConfig
-import dev.pokegame.configureApi
-import dev.pokegame.database.createDataSource
-import dev.pokegame.database.migrate
 import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
-import dev.pokegame.support.startPostgres
-import dev.pokegame.support.testEmailHasher
+import dev.pokegame.support.describe
+import dev.pokegame.support.registerAndGetToken
+import dev.pokegame.support.withApi
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
-import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 
 class CaptureRoutesTest {
     @Test
     fun `captures are saved once and listed in pokedex order`() = withApi {
+        val ash = registerAndGetToken("ash")
         val exchanges = listOf(
-            "list" to client.get("/api/captures"),
-            "capture 25" to client.put("/api/captures/25"),
-            "capture 1" to client.put("/api/captures/1"),
-            "capture 25 again" to client.put("/api/captures/25"),
-            "list" to client.get("/api/captures"),
+            "list" to list(ash),
+            "capture 25" to capture(ash, "25"),
+            "capture 1" to capture(ash, "1"),
+            "capture 25 again" to capture(ash, "25"),
+            "list" to list(ash),
         )
 
         assertMatchesSnapshot("captures-save-and-list", describe(exchanges))
     }
 
     @Test
-    fun `missing or invalid pokemon ids are rejected`() = withApi {
+    fun `every user has their own captures`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
         val exchanges = listOf(
-            "capture without id" to client.put("/api/captures"),
-            "capture with empty id" to client.put("/api/captures/"),
-            "capture 0" to client.put("/api/captures/0"),
-            "capture -3" to client.put("/api/captures/-3"),
-            "capture pikachu" to client.put("/api/captures/pikachu"),
-            "list" to client.get("/api/captures"),
+            "ash captures 25" to capture(ash, "25"),
+            "misty captures 25" to capture(misty, "25"),
+            "misty captures 120" to capture(misty, "120"),
+            "ash list" to list(ash),
+            "misty list" to list(misty),
+        )
+
+        assertMatchesSnapshot("captures-per-user", describe(exchanges))
+    }
+
+    @Test
+    fun `captures need a valid session`() = withApi {
+        val exchanges = listOf(
+            "list without token" to client.get("/api/captures"),
+            "capture without token" to client.put("/api/captures/25"),
+            "list with unknown token" to list("not-a-token"),
+            "capture with unknown token" to capture("not-a-token", "25"),
+        )
+
+        assertMatchesSnapshot("captures-without-session", describe(exchanges))
+    }
+
+    @Test
+    fun `missing or invalid pokemon ids are rejected`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "capture without id" to capture(ash, ""),
+            "capture with empty id" to capture(ash, "/"),
+            "capture 0" to capture(ash, "0"),
+            "capture -3" to capture(ash, "-3"),
+            "capture pikachu" to capture(ash, "pikachu"),
+            "list" to list(ash),
         )
 
         assertMatchesSnapshot("captures-invalid-id", describe(exchanges))
     }
 
-    private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
-        exchanges
-            .map { (name, response) -> "$name -> ${response.status.value} ${response.bodyAsText()}" }
-            .joinToString("\n")
+    private suspend fun ApplicationTestBuilder.list(token: String) =
+        client.get("/api/captures") { bearerAuth(token) }
 
-    private fun withApi(block: suspend ApplicationTestBuilder.() -> Unit) {
-        startPostgres().use { postgres ->
-            createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
-                migrate(dataSource)
-                testApplication {
-                    application { configureApi(dataSource, testEmailHasher) }
-                    block()
-                }
-            }
-        }
-    }
+    /** [id] is appended as is, so "" and "/" test a missing id. */
+    private suspend fun ApplicationTestBuilder.capture(token: String, id: String) =
+        client.put("/api/captures" + (if (id.isEmpty() || id == "/") id else "/$id")) { bearerAuth(token) }
+
+    private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
+        exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")
 }

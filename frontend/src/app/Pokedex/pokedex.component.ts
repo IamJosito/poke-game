@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
+import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokemonCardComponent } from './PokemonCard/pokemon-card';
@@ -14,4 +15,5 @@ import { PokemonCardComponent } from './PokemonCard/pokemon-card';
 export class PokedexComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
+  protected readonly authStore = inject(AuthStore);
 }

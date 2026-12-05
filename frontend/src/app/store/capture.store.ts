@@ -1,14 +1,16 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject, untracked } from '@angular/core';
 import {
   patchState,
   signalStore,
   withComputed,
+  withHooks,
   withMethods,
   withProps,
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { CaptureService } from '../services/capture.service';
+import { SessionStorageService } from '../services/session-storage.service';
 
 type CaptureState = {
   /** Captures confirmed by the API during this session */
@@ -24,7 +26,8 @@ export const CaptureStore = signalStore(
   withState(initialState),
   withProps(() => {
     const _service = inject(CaptureService);
-    return { _service, _resource: _service.capturedIdsResource() };
+    const _session = inject(SessionStorageService);
+    return { _service, _session, _resource: _service.capturedIdsResource(_session.token) };
   }),
   withComputed(({ _resource, savedIds }) => ({
     capturedIds: computed(
@@ -35,7 +38,8 @@ export const CaptureStore = signalStore(
   withMethods((store) => ({
     /** A Pokémon only counts as captured once the API has saved it */
     async capture(pokemonId: number): Promise<void> {
-      if (store.capturedIds().has(pokemonId) || store.savingIds().includes(pokemonId)) {
+      const token = store._session.token();
+      if (!token || store.capturedIds().has(pokemonId) || store.savingIds().includes(pokemonId)) {
         return;
       }
 
@@ -46,7 +50,9 @@ export const CaptureStore = signalStore(
 
       try {
         await firstValueFrom(store._service.save(pokemonId));
-        patchState(store, ({ savedIds }) => ({ savedIds: [...savedIds, pokemonId] }));
+        if (store._session.token() === token) {
+          patchState(store, ({ savedIds }) => ({ savedIds: [...savedIds, pokemonId] }));
+        }
       } catch {
         patchState(store, { saveError: 'Could not save the capture' });
       } finally {
@@ -59,4 +65,13 @@ export const CaptureStore = signalStore(
       store._resource.reload();
     },
   })),
+  withHooks({
+    onInit(store) {
+      // Captures belong to one user: forget the ones of the previous session
+      effect(() => {
+        store._session.token();
+        untracked(() => patchState(store, initialState));
+      });
+    },
+  }),
 );

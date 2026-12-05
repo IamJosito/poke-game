@@ -1,12 +1,16 @@
 package dev.pokegame.auth
 
 import dev.pokegame.ErrorResponse
+import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.sessions.requireUserId
+import dev.pokegame.sessions.sessionToken
 import dev.pokegame.users.User
 import dev.pokegame.users.UserRepository
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
@@ -23,13 +27,18 @@ class LoginRequest(val username: String, val password: String)
 @Serializable
 data class UserResponse(val id: Long, val username: String)
 
+/** The token goes in `Authorization: Bearer <token>` on every later request. */
+@Serializable
+class SessionResponse(val token: String, val user: UserResponse)
+
 private const val MIN_PASSWORD_LENGTH = 8
 private const val MAX_EMAIL_LENGTH = 254
 private val usernamePattern = Regex("[A-Za-z0-9_]{3,30}")
 private val emailPattern = Regex("""[^@\s]+@[^@\s]+\.[^@\s]+""")
 
-fun Route.authRoutes(users: UserRepository, emails: EmailHasher) {
+fun Route.authRoutes(users: UserRepository, emails: EmailHasher, sessions: SessionRepository) {
     route("/api/auth") {
+        // Registering also logs the user in
         post("/register") {
             val request = call.receive<RegisterRequest>()
             val error = validate(request)
@@ -45,10 +54,9 @@ fun Route.authRoutes(users: UserRepository, emails: EmailHasher) {
                 return@post
             }
 
-            call.respond(HttpStatusCode.Created, user.toResponse())
+            call.respond(HttpStatusCode.Created, SessionResponse(sessions.create(user.id), user.toResponse()))
         }
 
-        // Only checks the credentials: there are no sessions or tokens yet
         post("/login") {
             val request = call.receive<LoginRequest>()
             val user = users.findByUsername(request.username)
@@ -60,6 +68,18 @@ fun Route.authRoutes(users: UserRepository, emails: EmailHasher) {
                 return@post
             }
 
+            call.respond(SessionResponse(sessions.create(user.id), user.toResponse()))
+        }
+
+        // Ends the session of the token sent; other devices stay logged in
+        post("/logout") {
+            call.sessionToken()?.let { sessions.delete(it) }
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/me") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            val user = checkNotNull(users.findById(userId)) { "A session outlived its user" }
             call.respond(user.toResponse())
         }
     }

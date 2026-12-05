@@ -42,3 +42,23 @@ exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
   "savingIds": [],
 }
 `;
+
+exports[`CaptureStore > loads the captures of each new session and forgets the previous ones > logged out 1`] = `
+{
+  "capturedIds": [],
+  "loadError": null,
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > loads the captures of each new session and forgets the previous ones > new session 1`] = `
+{
+  "capturedIds": [
+    120,
+  ],
+  "loadError": null,
+  "saveError": null,
+  "savingIds": [],
+}
+`;

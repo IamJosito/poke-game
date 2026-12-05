@@ -3,10 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL } from '../services/capture.service';
+import { SessionStorageService } from '../services/session-storage.service';
+import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
 
 describe('CaptureStore', () => {
-  function setup(platform = 'browser') {
+  afterEach(() => localStorage.clear());
+
+  function setup(platform = 'browser', loggedIn = true) {
+    storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -26,12 +31,16 @@ describe('CaptureStore', () => {
       saveError: store.saveError(),
     });
 
-    return { store, http, settle, state };
+    const session = TestBed.inject(SessionStorageService);
+
+    return { store, http, settle, state, session };
   }
 
   async function setupLoaded(pokemonIds: number[] = []) {
     const context = setup();
-    context.http.expectOne(CAPTURES_URL).flush({ pokemonIds });
+    const request = context.http.expectOne(CAPTURES_URL);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
+    request.flush({ pokemonIds });
     await context.settle();
     return context;
   }
@@ -84,5 +93,47 @@ describe('CaptureStore', () => {
     const { http } = setup('server');
 
     http.expectNone(CAPTURES_URL);
+  });
+
+  it('does not request or save captures without a session', async () => {
+    const { store, http } = setup('browser', false);
+
+    await store.capture(25);
+
+    http.expectNone(CAPTURES_URL);
+    http.expectNone(`${CAPTURES_URL}/25`);
+  });
+
+  it('loads the captures of each new session and forgets the previous ones', async () => {
+    const { store, http, settle, session, state } = await setupLoaded([1]);
+    const capture = store.capture(25);
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    await capture;
+
+    session.clear();
+    await settle();
+    expect(state()).toMatchSnapshot('logged out');
+
+    session.save({ token: 'misty-token', user: { id: 2, username: 'misty' } });
+    TestBed.tick();
+    const request = http.expectOne(CAPTURES_URL);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer misty-token');
+    request.flush({ pokemonIds: [120] });
+    await settle();
+
+    expect(state()).toMatchSnapshot('new session');
+    http.verify();
+  });
+
+  it('ignores a save that finishes after the session changed', async () => {
+    const { store, http, settle, session } = await setupLoaded();
+
+    const capture = store.capture(25);
+    session.clear();
+    await settle();
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    await capture;
+
+    expect(store.savedIds()).toEqual([]);
   });
 });

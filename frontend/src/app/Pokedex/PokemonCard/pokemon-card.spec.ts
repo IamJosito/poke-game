@@ -1,3 +1,4 @@
+import { snapshotHtml } from '../../testing/html';
 import { TestBed } from '@angular/core/testing';
 import { Pokemon } from '../../models/pokemon.model';
 import { PokemonCardComponent } from './pokemon-card';
@@ -30,7 +31,7 @@ describe('PokemonCardComponent', () => {
     expect(image.alt).toBe('Unknown Pokémon');
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('???');
     expect(element.textContent).not.toContain('Bulbasaur');
-    expect(element.innerHTML).toMatchSnapshot();
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('reveals a discovered pokemon', async () => {
@@ -40,6 +41,6 @@ describe('PokemonCardComponent', () => {
     expect(image.classList).not.toContain('brightness-0');
     expect(image.alt).toBe('Bulbasaur');
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Bulbasaur');
-    expect(element.innerHTML).toMatchSnapshot();
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });

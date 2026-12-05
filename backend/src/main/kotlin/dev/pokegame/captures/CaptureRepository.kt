@@ -1,6 +1,5 @@
 package dev.pokegame.captures
 
-import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -16,46 +15,22 @@ private object CapturedPokemons : Table("captured_pokemons") {
     val pokemonId = integer("pokemon_id")
 }
 
-/**
- * Stand-in owner of every capture until login exists. Its password hash is not a valid
- * hash, so nobody can ever sign in as this user.
- */
-private const val LOCAL_PLAYER = "local-player"
-
+/** Every user has their own captures. */
 class CaptureRepository(private val database: Database) {
-    suspend fun findAll(): List<Int> = query {
-        val playerId = findLocalPlayerId() ?: return@query emptyList()
-
+    suspend fun findAll(userId: Long): List<Int> = query {
         CapturedPokemons
             .select(CapturedPokemons.pokemonId)
-            .where { CapturedPokemons.userId eq playerId }
+            .where { CapturedPokemons.userId eq userId }
             .orderBy(CapturedPokemons.pokemonId, SortOrder.ASC)
             .map { it[CapturedPokemons.pokemonId] }
     }
 
-    /** Returns false when the Pokémon was already captured. */
-    suspend fun save(pokemonId: Int): Boolean = query {
-        val playerId = findLocalPlayerId() ?: createLocalPlayer()
-
+    /** Returns false when the user had already captured the Pokémon. */
+    suspend fun save(userId: Long, pokemonId: Int): Boolean = query {
         CapturedPokemons.insertIgnore {
-            it[userId] = playerId
+            it[CapturedPokemons.userId] = userId
             it[CapturedPokemons.pokemonId] = pokemonId
         }.insertedCount > 0
-    }
-
-    private fun findLocalPlayerId(): Long? = Users
-        .select(Users.id)
-        .where { Users.username eq LOCAL_PLAYER }
-        .singleOrNull()
-        ?.get(Users.id)
-
-    private fun createLocalPlayer(): Long {
-        // Ignores the conflict when a concurrent request created it first
-        Users.insertIgnore {
-            it[username] = LOCAL_PLAYER
-            it[passwordHash] = "!"
-        }
-        return checkNotNull(findLocalPlayerId())
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

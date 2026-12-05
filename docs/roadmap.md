@@ -18,9 +18,10 @@
 
 - [x] Task-9: Ktor project, PostgreSQL schema, migrations and health check
 - [x] Task-15: Register and login with bcrypt; emails stored only as a keyed hash
-- [ ] Refresh and logout (JWT and refresh tokens), with rate limiting on login
+- [x] Task-17: Login and sign up pages, sessions with logout, captures per user
+- [ ] Rate limiting on login
 - [ ] Password recovery by email (needs an email provider)
-- [x] Save and list captured Pokémon (single local player until login exists)
+- [x] Save and list captured Pokémon
 - [x] Connect the Angular app to the API (dev proxy)
 - [x] Task-14: Automatic backend deployment on Render
 - [x] Task-13: Deploy the frontend to Vercel from `master` and forward `/api` to Render

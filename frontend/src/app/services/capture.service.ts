@@ -12,14 +12,22 @@ export class CaptureService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   /**
-   * Must be called from an injection context. Captures belong to the player, so they are
-   * only requested in the browser, never while prerendering.
+   * Must be called from an injection context. Captures belong to the logged in user, so
+   * they are only requested in the browser with a session, and again for every new one.
    */
-  capturedIdsResource(): HttpResourceRef<number[]> {
-    return httpResource(() => (this.isBrowser ? CAPTURES_URL : undefined), {
-      defaultValue: [],
-      parse: (response) => (response as CaptureList).pokemonIds,
-    });
+  capturedIdsResource(token: () => string | null): HttpResourceRef<number[]> {
+    return httpResource(
+      () => {
+        const sessionToken = token();
+        return this.isBrowser && sessionToken
+          ? { url: CAPTURES_URL, headers: { Authorization: `Bearer ${sessionToken}` } }
+          : undefined;
+      },
+      {
+        defaultValue: [],
+        parse: (response) => (response as CaptureList).pokemonIds,
+      },
+    );
   }
 
   save(pokemonId: number): Observable<unknown> {

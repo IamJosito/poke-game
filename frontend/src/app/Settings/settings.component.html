@@ -2,6 +2,45 @@
   <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
     <p class="text-center font-bold text-white">{{ 'settings.moreSoon' | translate }}</p>
 
+    <section class="game-panel flex flex-col gap-3 rounded-2xl p-3" data-sound-settings>
+      <h2 class="detail-heading">{{ 'sound.heading' | translate }}</h2>
+      @let settings = sound.settings();
+      <label class="flex items-center gap-3">
+        <input
+          type="checkbox"
+          class="h-5 w-5 accent-dex-red"
+          [checked]="settings.effects"
+          (change)="toggle('effects', $event)"
+          data-effects
+        />
+        {{ 'sound.effects' | translate }}
+      </label>
+      <label class="flex items-center gap-3">
+        <input
+          type="checkbox"
+          class="h-5 w-5 accent-dex-red"
+          [checked]="settings.music"
+          (change)="toggle('music', $event)"
+          data-music
+        />
+        {{ 'sound.music' | translate }}
+      </label>
+      <label class="flex flex-wrap items-center gap-3">
+        {{ 'sound.volume' | translate }}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="5"
+          class="min-w-40 flex-1 accent-dex-red"
+          [value]="settings.volume * 100"
+          (change)="setVolume($event)"
+          data-volume
+        />
+      </label>
+      <p class="text-sm text-gray-700">{{ 'sound.unlock' | translate }}</p>
+    </section>
+
     <section class="game-panel flex flex-col gap-3 rounded-2xl p-3">
       <h2 class="detail-heading">{{ 'credits.heading' | translate }}</h2>
       <p>

@@ -1,0 +1,77 @@
+import { arpeggio, note, noise, slide, Tone } from './tone';
+
+/**
+ * Short sounds of the app, all made up for it and played by the synthesizer, so there are
+ * no audio files to download.
+ */
+export type SoundEffect =
+  | 'select'
+  | 'cursor'
+  | 'back'
+  | 'open'
+  | 'close'
+  | 'throw'
+  | 'tooSoft'
+  | 'miss'
+  | 'hit'
+  | 'shake'
+  | 'caught'
+  | 'breakOut'
+  | 'fled'
+  | 'appear'
+  | 'release';
+
+export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
+  /** A button or a link */
+  select: [note('E6', 0, 0.04, 'square', 0.18), note('B6', 0.04, 0.06, 'square', 0.18)],
+  /** Moving through a list */
+  cursor: [note('A6', 0, 0.035, 'square', 0.12)],
+  back: [note('B5', 0, 0.05, 'square', 0.18), note('E5', 0.05, 0.08, 'square', 0.18)],
+  /** A window opens, like the entry of a Pokémon */
+  open: arpeggio(['C5', 'E5', 'G5', 'C6'], 0, 0.045, 'square', 0.18),
+  close: arpeggio(['G5', 'E5', 'C5'], 0, 0.045, 'square', 0.16),
+  throw: [noise(0, 0.25, 0.12), slide(260, 900, 0, 0.25, 'triangle', 0.25)],
+  /** A drag too soft to be a throw: the ball springs back */
+  tooSoft: [slide(420, 240, 0, 0.12, 'sine', 0.3), slide(300, 380, 0.12, 0.1, 'sine', 0.2)],
+  /** The ball hits the ground and rolls away */
+  miss: [
+    slide(520, 140, 0, 0.3, 'triangle', 0.3),
+    noise(0.3, 0.06, 0.18),
+    noise(0.55, 0.05, 0.1),
+    noise(0.75, 0.04, 0.06),
+  ],
+  /** The ball hits the Pokémon and takes it in */
+  hit: [
+    noise(0, 0.08, 0.3),
+    slide(240, 110, 0, 0.1, 'square', 0.25),
+    slide(1400, 180, 0.08, 0.35, 'sine', 0.22),
+  ],
+  /** One wobble of the ball on the ground */
+  shake: [noise(0, 0.03, 0.25), slide(190, 150, 0, 0.09, 'triangle', 0.4)],
+  /** The ball clicks shut and a short fanfare plays */
+  caught: [
+    note('C7', 0, 0.03, 'square', 0.2),
+    noise(0, 0.04, 0.2),
+    ...arpeggio(['G4', 'C5', 'E5'], 0.25, 0.11, 'square', 0.22),
+    note('G5', 0.58, 0.22, 'square', 0.22),
+    note('E5', 0.8, 0.11, 'square', 0.22),
+    note('G5', 0.91, 0.11, 'square', 0.22),
+    note('C6', 1.02, 0.55, 'square', 0.24),
+    ...arpeggio(['C3', 'G3', 'C4', 'E3'], 0.25, 0.22, 'triangle', 0.35),
+    note('C3', 1.02, 0.55, 'triangle', 0.35),
+  ],
+  /** The ball pops open and the Pokémon is out again */
+  breakOut: [noise(0, 0.12, 0.3), slide(180, 820, 0, 0.18, 'square', 0.22)],
+  /** The Pokémon runs away */
+  fled: [
+    slide(700, 900, 0, 0.08, 'square', 0.18),
+    ...[0.12, 0.22, 0.32].map((at, index) => slide(600 - index * 120, 300 - index * 80, at, 0.08)),
+  ],
+  /** A wild Pokémon shows up */
+  appear: arpeggio(['A4', 'C5', 'E5', 'A5', 'E6'], 0, 0.05, 'triangle', 0.3),
+  /** A Pokémon goes back to the wild */
+  release: [
+    ...arpeggio(['C6', 'A5', 'F5', 'D5', 'A4'], 0, 0.08, 'triangle', 0.3),
+    slide(800, 2400, 0.4, 0.4, 'sine', 0.12),
+  ],
+};

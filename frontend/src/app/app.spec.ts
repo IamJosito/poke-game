@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { App, musicFor } from './app';
 import { FIRST_GENERATION_URL } from './services/pokemon.service';
 import { LOADING_TIMINGS } from './store/loading.store';
 import { fakeImages } from './testing/image';
@@ -31,5 +31,11 @@ describe('App', () => {
     await vi.waitFor(() => expect(element.querySelector('router-outlet')).not.toBeNull());
     expect(element.querySelector('app-loading-screen')).toBeNull();
     expect(element.innerHTML).toMatchSnapshot();
+  });
+
+  it('plays the tune of each section', () => {
+    expect(
+      ['/', '/login', '/settings', '/pokedex', '/pokedex?x=1', '/minigames#top'].map(musicFor),
+    ).toEqual(['menu', 'menu', 'menu', 'pokedex', 'pokedex', 'wild']);
   });
 });

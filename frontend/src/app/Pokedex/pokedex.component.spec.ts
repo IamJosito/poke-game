@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { SoundService } from '../sound/sound.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -86,6 +87,7 @@ describe('PokedexComponent', () => {
     const names = Array.from({ length: 12 }, (_, index) => `pokemon${index + 1}`);
     const { heading, load, press } = setup(names.map((_, index) => index + 1));
     await load(...names);
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     const visited: string[] = [];
 
     for (const key of ['ArrowUp', 'ArrowDown', 'PageDown', 'PageDown', 'PageUp', 'End', 'Home']) {
@@ -94,12 +96,15 @@ describe('PokedexComponent', () => {
     }
 
     expect(visited).toMatchSnapshot();
+    // A blip for every move, but not against the top of the list
+    expect(play.mock.calls).toEqual(Array(6).fill(['cursor']));
     expect((await press('a')).defaultPrevented).toBe(false);
   });
 
   it('opens the details of a caught pokemon and closes them', async () => {
     const { fixture, element, http, button, load, rows, press } = setup([1]);
     await load('bulbasaur', 'ivysaur');
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     const modal = () => element.querySelector('app-pokemon-detail');
     const close = async () => {
       element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
@@ -124,6 +129,8 @@ describe('PokedexComponent', () => {
     expect(modal()).not.toBeNull();
     await close();
 
+    expect(play.mock.calls.flat()).toEqual(['open', 'close', 'open', 'close', 'open', 'close']);
+
     // An undiscovered Pokémon keeps its secrets
     await press('ArrowDown');
     await press('Enter');
@@ -134,6 +141,7 @@ describe('PokedexComponent', () => {
   it('releases a caught pokemon only after its captcha is solved', async () => {
     const { fixture, element, http, button, load, click } = setup([1]);
     await load('bulbasaur', 'ivysaur');
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     const dialog = () => element.querySelector('dialog');
     const pickBulbasaur = async () => {
       element
@@ -162,6 +170,8 @@ describe('PokedexComponent', () => {
     await click('Release Bulbasaur');
     http.expectOne(`${CAPTURES_URL}/1`).flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(element.querySelector('h2')?.textContent).toContain('???'));
+    // Every time the captcha is solved
+    expect(play.mock.calls.flat().filter((effect) => effect === 'release')).toHaveLength(2);
   });
 
   it('lets the user retry when the pokemon cannot be loaded', async () => {

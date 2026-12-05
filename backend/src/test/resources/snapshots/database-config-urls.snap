@@ -1,0 +1,4 @@
+jdbc:postgresql://localhost:5432/pokegame -> jdbc:postgresql://localhost:5432/pokegame
+postgresql://user:secret@db-host:5432/pokegame -> jdbc:postgresql://db-host:5432/pokegame
+postgres://user:secret@db-host/pokegame -> jdbc:postgresql://db-host/pokegame
+postgresql://db-host/pokegame?sslmode=require -> jdbc:postgresql://db-host/pokegame?sslmode=require

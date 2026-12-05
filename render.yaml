@@ -1,0 +1,40 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+databases:
+  - name: pokegame-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "18"
+    databaseName: pokegame
+    user: pokegame
+    # Only reachable from Render's private network
+    ipAllowList: []
+
+services:
+  - type: web
+    name: pokegame-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: master
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    # Deploys each push to the branch once CI is green
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pokegame-db
+          property: connectionString
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: pokegame-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: pokegame-db
+          property: password

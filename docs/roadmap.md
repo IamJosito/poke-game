@@ -21,6 +21,7 @@
 - [x] Save and list captured Pokémon (single local player until login exists)
 - [x] Connect the Angular app to the API (dev proxy)
 - [ ] Proxy `/api` in the production SSR server
+- [x] Task-14: Automatic backend deployment on Render
 
 ## Known issues
 

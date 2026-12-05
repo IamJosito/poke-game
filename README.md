@@ -77,3 +77,18 @@ There is no login yet: every capture belongs to a single local player.
 The proxy only exists in the dev server, not in the production SSR server.
 
 `./gradlew check` runs the tests and requires 80% coverage. Tests start their own temporary PostgreSQL, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.
+
+### Deployment
+
+The API is deployed to [Render](https://render.com) from `render.yaml`, which creates a Docker web service (`backend/Dockerfile`) and a PostgreSQL database.
+
+First time only: in the Render dashboard, choose **New > Blueprint**, connect this repository with the `master` branch and apply it.
+
+After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health` against a temporary database.
+
+Limits of the free plan:
+
+- The service sleeps after 15 minutes without traffic, and the next request takes about a minute.
+- The database expires 30 days after it is created. Upgrade it to keep the data.
+
+The deployed API has no login, so anyone who knows its URL can read and add captures.

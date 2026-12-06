@@ -14,6 +14,9 @@ import {
   rollShiny,
   rollThrow,
   SHINY_CHANCE,
+  THROW_FEEDBACK,
+  MISS_VIBRATION,
+  LEGENDARY_VIBRATION,
   streakAfter,
   streakBonus,
   throwPitch,
@@ -80,6 +83,11 @@ describe('capture rules', () => {
       2, 5, 0,
     ]);
     expect(catchChance(45, 1, 2 * streakBonus(5))).toBeGreaterThan(catchChance(45, 1, 2));
+  });
+
+  it('shows off each throw by its quality', () => {
+    expect(THROW_FEEDBACK).toMatchSnapshot();
+    expect([MISS_VIBRATION, LEGENDARY_VIBRATION]).toMatchSnapshot();
   });
 
   it('finds a shiny pokemon once in a hundred, or as often as asked', () => {

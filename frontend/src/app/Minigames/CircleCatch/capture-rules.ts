@@ -78,14 +78,21 @@ export type ThrowFeedback = {
   particles: number;
   /** Semitones higher its sound plays */
   semitones: number;
+  /** Milliseconds of vibration and of pause, one after the other, as `navigator.vibrate` takes them */
+  vibration: readonly number[];
 };
 
 export const THROW_FEEDBACK: Record<ThrowQuality['name'], ThrowFeedback> = {
-  normal: { shake: 0, flash: 0, particles: 0, semitones: 0 },
-  nice: { shake: 0, flash: 0.25, particles: 6, semitones: 0 },
-  great: { shake: 3, flash: 0.45, particles: 12, semitones: 2 },
-  excellent: { shake: 6, flash: 0.7, particles: 24, semitones: 3 },
+  normal: { shake: 0, flash: 0, particles: 0, semitones: 0, vibration: [] },
+  nice: { shake: 0, flash: 0.25, particles: 6, semitones: 0, vibration: [15] },
+  great: { shake: 3, flash: 0.45, particles: 12, semitones: 2, vibration: [25] },
+  excellent: { shake: 6, flash: 0.7, particles: 24, semitones: 3, vibration: [30, 40, 30] },
 };
+
+/** A ball that misses the Pokémon */
+export const MISS_VIBRATION: readonly number[] = [60];
+/** A legendary Pokémon caught: a long rumble that builds up */
+export const LEGENDARY_VIBRATION: readonly number[] = [60, 60, 80, 60, 200];
 
 /** Chance of meeting a shiny Pokémon, far more generous than in the games */
 export const SHINY_CHANCE = 1 / 100;

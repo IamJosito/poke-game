@@ -65,3 +65,59 @@ exports[`capture rules > sets the chances of every kind of throw 1`] = `
   },
 ]
 `;
+
+exports[`capture rules > shows off each throw by its quality 1`] = `
+{
+  "excellent": {
+    "flash": 0.7,
+    "particles": 24,
+    "semitones": 3,
+    "shake": 6,
+    "vibration": [
+      30,
+      40,
+      30,
+    ],
+  },
+  "great": {
+    "flash": 0.45,
+    "particles": 12,
+    "semitones": 2,
+    "shake": 3,
+    "vibration": [
+      25,
+    ],
+  },
+  "nice": {
+    "flash": 0.25,
+    "particles": 6,
+    "semitones": 0,
+    "shake": 0,
+    "vibration": [
+      15,
+    ],
+  },
+  "normal": {
+    "flash": 0,
+    "particles": 0,
+    "semitones": 0,
+    "shake": 0,
+    "vibration": [],
+  },
+}
+`;
+
+exports[`capture rules > shows off each throw by its quality 2`] = `
+[
+  [
+    60,
+  ],
+  [
+    60,
+    60,
+    80,
+    60,
+    200,
+  ],
+]
+`;

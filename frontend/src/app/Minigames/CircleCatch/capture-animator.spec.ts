@@ -8,7 +8,9 @@ import {
   REDUCED_MOTION,
   SMALLEST_RING,
   Stage,
+  VIBRATE,
 } from './capture-animator';
+import { PLATFORM_ID } from '@angular/core';
 
 const FROM = { x: 0, y: -20 };
 const TO = { x: 30, y: -200 };
@@ -46,6 +48,26 @@ describe('CaptureAnimator', () => {
   }
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+  it('vibrates in the browser where it can, and never on the server', () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    TestBed.configureTestingModule({});
+    const buzz = TestBed.inject(VIBRATE);
+    buzz([30, 40, 30]);
+    buzz([]);
+    expect(vibrate.mock.calls).toEqual([[[30, 40, 30]]]);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    TestBed.inject(VIBRATE)([60]);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+
+    // Without vibration, as on iOS Safari, nothing breaks
+    Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true });
+    TestBed.resetTestingModule();
+    expect(() => TestBed.inject(VIBRATE)([60])).not.toThrow();
+  });
 
   it('draws every burst', () => {
     expect(

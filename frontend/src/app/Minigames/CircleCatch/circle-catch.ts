@@ -23,13 +23,15 @@ import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
-import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
+import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS, VIBRATE } from './capture-animator';
 import {
   captureContext,
   catchChance,
   difficulty,
   Difficulty,
   fleeChance,
+  LEGENDARY_VIBRATION,
+  MISS_VIBRATION,
   ringSeconds,
   rollShiny,
   rollThrow,
@@ -37,6 +39,7 @@ import {
   streakAfter,
   streakBonus,
   ThrowQuality,
+  THROW_FEEDBACK,
   throwPitch,
   throwQuality,
 } from './capture-rules';
@@ -106,6 +109,7 @@ export class CircleCatchComponent {
   protected readonly inventory = inject(BallInventoryService);
   private readonly sound = inject(SoundService);
   private readonly shinyOdds = inject(SHINY_ODDS);
+  private readonly vibrate = inject(VIBRATE);
 
   /** The whole card, with the landscape behind it */
   private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
@@ -403,6 +407,7 @@ export class CircleCatchComponent {
     if (distance > HIT_RADIUS) {
       this.streak.set(0);
       this.sound.play('miss');
+      this.vibrate(MISS_VIBRATION);
       await this.animator.miss(stage, landing);
       this.animator.rest(stage.ball);
       this.feedback.set('missed');
@@ -422,6 +427,7 @@ export class CircleCatchComponent {
     this.lastQuality.set(quality.name);
     this.phase.set('catching');
     this.sound.play('hit');
+    this.vibrate(THROW_FEEDBACK[quality.name].vibration);
     if (streak) {
       this.sound.play('goodThrow', throwPitch(quality.name, streak));
     }
@@ -443,6 +449,9 @@ export class CircleCatchComponent {
       // No celebration for a player who has left, but the Pokémon is still theirs
       if (!this.destroyed) {
         this.sound.play('caught');
+        if (this.rarity() === 'legendary') {
+          this.vibrate(LEGENDARY_VIBRATION);
+        }
         await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
       void this.encounter.capture(pokemon.id);

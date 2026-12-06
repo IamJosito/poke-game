@@ -18,7 +18,7 @@ import {
 import { storeSession } from '../../testing/session';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
-import { CaptureAnimator } from './capture-animator';
+import { CaptureAnimator, VIBRATE } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
@@ -90,6 +90,7 @@ describe('CircleCatchComponent', () => {
     // The first uncaught Pokémon appears, and balls never fail unless a test says so
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const animator = fakeAnimator();
+    const vibrate = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -98,6 +99,7 @@ describe('CircleCatchComponent', () => {
         { provide: CaptureAnimator, useValue: animator },
         { provide: ENCOUNTER_MODE, useValue: mode },
         { provide: SHINY_ODDS, useValue: shinyOdds },
+        { provide: VIBRATE, useValue: vibrate },
       ],
     });
     const fixture = TestBed.createComponent(CircleCatchComponent);
@@ -162,13 +164,25 @@ describe('CircleCatchComponent', () => {
 
     return {
       ...{ fixture, element, http, animator, encounter, find, button, click, meet, message },
-      ...{ ball, pointer, flick, choose, until, sounds, hush },
+      ...{ ball, pointer, flick, choose, until, sounds, hush, vibrate },
     };
   }
 
   it('catches a pokemon with a well aimed and timed flick', async () => {
-    const { element, http, animator, find, button, meet, message, flick, until, sounds, hush } =
-      await setup();
+    const {
+      element,
+      http,
+      animator,
+      find,
+      button,
+      meet,
+      message,
+      flick,
+      until,
+      sounds,
+      hush,
+      vibrate,
+    } = await setup();
 
     await meet();
     expect(message()).toBe('A wild ??? appeared!');
@@ -213,6 +227,8 @@ describe('CircleCatchComponent', () => {
     ]);
     // The music goes quiet while the last shake is awaited
     expect(hush).toHaveBeenCalledTimes(1);
+    // An excellent throw is felt in the hand too
+    expect(vibrate.mock.calls).toEqual([[[30, 40, 30]]]);
     expect(animator.celebrate).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'common');
     // A card tells what was caught
     expect(animator.slideIn).toHaveBeenCalledTimes(1);
@@ -241,7 +257,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('celebrates a legendary pokemon on its own', async () => {
-    const { fixture, http, animator, find, encounter, flick, until } = await setup(
+    const { fixture, http, animator, find, encounter, flick, until, vibrate } = await setup(
       [],
       ['bulbasaur'],
     );
@@ -266,6 +282,7 @@ describe('CircleCatchComponent', () => {
       'legendary',
     );
     expect(find('[data-rarity]')!.textContent!.trim()).toBe('Legendary');
+    expect(vibrate).toHaveBeenLastCalledWith([60, 60, 80, 60, 200]);
     expect(find('[data-copy]')!.textContent!.trim()).toBe(
       'A legendary Pokémon joins your Pokédex!',
     );
@@ -353,7 +370,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {
-    const { animator, find, ball, meet, flick, until, sounds } = await setup();
+    const { animator, find, ball, meet, flick, until, sounds, vibrate } = await setup();
     await meet();
     animator.gap.x = 120;
 
@@ -363,6 +380,7 @@ describe('CircleCatchComponent', () => {
     expect(animator.miss).toHaveBeenCalled();
     expect(animator.absorb).not.toHaveBeenCalled();
     expect(sounds()).toEqual(['appear', 'throw', 'miss']);
+    expect(vibrate).toHaveBeenCalledWith([60]);
     expect(animator.motion.pause).not.toHaveBeenCalled();
     expect(find('[data-quality]')).toBeNull();
     expect(ball().disabled).toBe(false);

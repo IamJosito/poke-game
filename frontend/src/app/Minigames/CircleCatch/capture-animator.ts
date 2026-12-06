@@ -1,4 +1,5 @@
-import { inject, Injectable, InjectionToken } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { inject, Injectable, InjectionToken, PLATFORM_ID } from '@angular/core';
 import confetti, { Options, Shape } from 'canvas-confetti';
 import { gsap } from 'gsap';
 import { BallAnimation, BurstStyle, ImpactStyle } from './balls/ball.model';
@@ -36,6 +37,22 @@ export const CONFETTI = new InjectionToken('CONFETTI', {
 export const REDUCED_MOTION = new InjectionToken<() => boolean>('REDUCED_MOTION', {
   providedIn: 'root',
   factory: () => () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+});
+
+/**
+ * Buzzes the phone with a pattern of milliseconds. It does nothing on the server, nor where
+ * the browser cannot vibrate, as on iOS Safari.
+ */
+export const VIBRATE = new InjectionToken<(pattern: readonly number[]) => void>('VIBRATE', {
+  providedIn: 'root',
+  factory: () => {
+    const browser = isPlatformBrowser(inject(PLATFORM_ID));
+    return (pattern) => {
+      if (browser && pattern.length && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([...pattern]);
+      }
+    };
+  },
 });
 
 /** Size of the ring when it is about to start again */

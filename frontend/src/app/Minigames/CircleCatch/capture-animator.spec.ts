@@ -131,20 +131,19 @@ describe('CaptureAnimator', () => {
       await animator.shake(stage, ultra, 2, onShake, onTension);
       expect(onShake).toHaveBeenCalledTimes(2);
       expect(onTension).not.toHaveBeenCalled();
-      // The last shake is awaited in the dark, and the dark is gone when it is over
-      const rotations: number[] = [];
-      const record = () => {
-        rotations.push(Math.abs(Number(gsap.getProperty(stage.ball, 'rotation'))));
-      };
-      gsap.ticker.add(record);
+      // Each shake is bigger than the one before
+      const moves = vi.spyOn(gsap.core.Timeline.prototype, 'to');
       await animator.shake(stage, ultra, 3, onShake, onTension);
-      gsap.ticker.remove(record);
+      const angles = moves.mock.calls
+        .map(([, vars]) => (vars as unknown as gsap.TweenVars).rotation)
+        .filter((angle): angle is number => typeof angle === 'number' && angle > 0);
+      moves.mockRestore();
       expect(onShake).toHaveBeenCalledTimes(5);
       expect(onTension).toHaveBeenCalledTimes(1);
       expect(onTension.mock.invocationCallOrder[0]).toBeLessThan(
         onShake.mock.invocationCallOrder[4],
       );
-      expect(Math.max(...rotations)).toBeGreaterThan(ultra.wobble);
+      expect(angles).toEqual([1, 1.2, 1.4].map((growth) => ultra.wobble * growth));
       expect(stage.overlay.style.opacity).toBe('0');
       await animator.shake(stage, ultra, 0);
       confetti.fire.mockClear();
@@ -264,6 +263,34 @@ describe('CaptureAnimator', () => {
     await animator.celebrate(stage, quick);
 
     expect(confetti.fire.mock.calls.map(([options]) => options.origin.x)).toEqual([0.25, 0.5]);
+  });
+
+  it('celebrates rarer pokemon with more particles, light and confetti', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+    const counts: Record<string, number[]> = {};
+
+    for (const rarity of ['common', 'uncommon', 'rare', 'legendary'] as const) {
+      confetti.fire.mockClear();
+      animator.reset(stage);
+      await animator.celebrate(stage, DEFAULT_BALL.animation, rarity);
+      counts[rarity] = confetti.fire.mock.calls.map(([options]) => options.particleCount);
+      expect(stage.overlay.style.opacity).toBe('0');
+    }
+
+    expect(counts).toMatchSnapshot();
+    // The glow of a legendary ball does not stay
+    expect(stage.ball.style.filter).toBe('');
+  });
+
+  it('slides a card into place', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+
+    await animator.slideIn(stage.target);
+
+    expect(stage.target.style.opacity).toBe('1');
+    expect(gsap.getProperty(stage.target, 'y')).toBe(0);
   });
 
   it('draws each text particle once', async () => {

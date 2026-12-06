@@ -2,6 +2,7 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import confetti, { Options, Shape } from 'canvas-confetti';
 import { gsap } from 'gsap';
 import { BallAnimation, BurstStyle, ImpactStyle } from './balls/ball.model';
+import { Rarity, RARITY_COLORS } from '../rarity';
 import { THROW_FEEDBACK, ThrowQuality } from './capture-rules';
 import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
@@ -60,6 +61,19 @@ const RESULT_PAUSE = 0.4;
 const SHAKE_GROWTH = 0.2;
 /** Seconds from the start of the long wait to the outcome, quiet but for the heartbeat */
 export const TENSION_SECONDS = LAST_SHAKE_PAUSE + 0.44 + RESULT_PAUSE;
+
+/** Seconds of the white flash when the ball clicks shut */
+const SHUT_FLASH = 0.15;
+/** Seconds a result card takes to slide into place */
+const CARD_SLIDE = 0.6;
+
+/** The rarer the Pokémon, the more particles fly when it is caught */
+const CELEBRATION_PARTICLES: Record<Rarity, number> = {
+  common: 1,
+  uncommon: 1.6,
+  rare: 1.6,
+  legendary: 2,
+};
 
 /** How far the Pokémon can move from the middle, in pixels */
 const ROOM = { x: 170, y: 40 };
@@ -385,20 +399,62 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
-  /** The ball clicks shut and bursts into its own particles */
-  async celebrate({ scene, ball, canvas }: Stage, animation: BallAnimation): Promise<void> {
-    if (!this.reducedMotion()) {
-      // A canvas is the whole game; over the page, the game is only where the scene is
-      const sides = canvas ? undefined : sidesOf(scene);
-      for (const burst of BURSTS[animation.burst](particleOrigin(ball, canvas), sides)) {
-        this.fire({ ...burst, ...this.look(animation) }, canvas);
-      }
+  /**
+   * The ball clicks shut with a flash and bursts into its own particles, more of them the
+   * rarer the Pokémon. A rare one sends out a ring of light, and a legendary one first tints
+   * the scene gold while the ball glows and trembles, and ends with confetti from the sides.
+   */
+  async celebrate(
+    stage: Stage,
+    animation: BallAnimation,
+    rarity: Rarity = 'common',
+  ): Promise<void> {
+    const { ball, overlay } = stage;
+    const legendary = rarity === 'legendary';
+    const timeline = gsap.timeline();
+    if (legendary) {
+      const gold = RARITY_COLORS.legendary;
+      timeline
+        .set(overlay, {
+          background: `radial-gradient(circle at ${hitPoint(stage)}, ${gold}, #3d2a00)`,
+        })
+        .to(overlay, { opacity: 0.55, duration: 0.4 })
+        .to(
+          ball,
+          {
+            filter: `brightness(1.8) drop-shadow(0 0 14px ${gold})`,
+            duration: 0.3,
+            yoyo: true,
+            repeat: 3,
+          },
+          '<',
+        )
+        .to(ball, { x: '+=3', duration: 0.05, repeat: 9, yoyo: true });
     }
-    const timeline = gsap
-      .timeline()
-      .to(ball, { scale: 1.35, duration: 0.15, yoyo: true, repeat: 1 })
-      .to({}, { duration: 0.9 });
+    timeline
+      .call(() => this.burst(stage, animation, rarity))
+      .set(overlay, { background: '#ffffff' })
+      .to(overlay, { opacity: 0.7, duration: SHUT_FLASH / 3 })
+      .to(overlay, { opacity: 0, duration: (SHUT_FLASH * 2) / 3 })
+      .to(ball, { scale: 1.35, duration: 0.15, yoyo: true, repeat: 1 }, '<');
+    if (rarity === 'rare' || legendary) {
+      const color = RARITY_COLORS[rarity];
+      const at = hitPoint(stage);
+      const ring = (radius: number) =>
+        `radial-gradient(circle at ${at}, transparent ${radius * 0.8}px, ${color} ${radius}px, #ffffff ${radius + 4}px, transparent ${radius * 1.2 + 8}px)`;
+      timeline.set(overlay, { opacity: 0.9 });
+      spread(timeline, overlay, ring, [10, reach(stage)], 0.6);
+      timeline.to(overlay, { opacity: 0, duration: 0.25 }, '-=0.25');
+    }
+    timeline.to({}, { duration: legendary ? 1.2 : 0.9 }).set(ball, { clearProps: 'filter' });
     await this.play(timeline);
+  }
+
+  /** A result card slides up into place, slowing down as it arrives */
+  async slideIn(card: Element): Promise<void> {
+    const hidden = { y: 40, opacity: 0 };
+    const shown = { y: 0, opacity: 1, duration: CARD_SLIDE, ease: 'power3.out' };
+    await this.play(gsap.timeline().fromTo(card, hidden, shown));
   }
 
   /** The ball opens and the Pokémon comes out again */
@@ -452,6 +508,26 @@ export class CaptureAnimator {
       timeline.progress(1);
     } else {
       await finished;
+    }
+  }
+
+  /** The particles of the ball, and confetti from the sides for a legendary Pokémon */
+  private burst({ scene, ball, canvas }: Stage, animation: BallAnimation, rarity: Rarity): void {
+    if (this.reducedMotion()) {
+      return;
+    }
+    // A canvas is the whole game; over the page, the game is only where the scene is
+    const sides = canvas ? undefined : sidesOf(scene);
+    const origin = particleOrigin(ball, canvas);
+    const amount = CELEBRATION_PARTICLES[rarity];
+    for (const burst of BURSTS[animation.burst](origin, sides)) {
+      const particleCount = Math.round((burst.particleCount ?? 50) * amount);
+      this.fire({ ...burst, particleCount, ...this.look(animation) }, canvas);
+    }
+    if (rarity === 'legendary') {
+      for (const burst of BURSTS.sides(origin, sides)) {
+        this.fire({ ...burst, colors: [RARITY_COLORS.legendary, '#ffffff'], zIndex: 2000 }, canvas);
+      }
     }
   }
 

@@ -19,7 +19,7 @@ import { storeSession } from '../../testing/session';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { CaptureAnimator } from './capture-animator';
-import { WildEncounter } from '../wild-encounter';
+import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent } from './circle-catch';
 import { Point } from './throw-physics';
 import { capturesOf } from '../../testing/captures';
@@ -70,6 +70,7 @@ describe('CircleCatchComponent', () => {
         },
       ),
       celebrate: move(),
+      slideIn: move(),
       breakOut: move(),
       flee: move(),
       appear: move(),
@@ -78,7 +79,11 @@ describe('CircleCatchComponent', () => {
     };
   }
 
-  async function setup(captured: number[] = [], names = ['bulbasaur', 'ivysaur', 'venusaur']) {
+  async function setup(
+    captured: number[] = [],
+    names = ['bulbasaur', 'ivysaur', 'venusaur'],
+    mode: EncounterMode = 'story',
+  ) {
     storeSession();
     // The first uncaught Pokémon appears, and balls never fail unless a test says so
     vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -89,6 +94,7 @@ describe('CircleCatchComponent', () => {
         provideHttpClientTesting(),
         WildEncounter,
         { provide: CaptureAnimator, useValue: animator },
+        { provide: ENCOUNTER_MODE, useValue: mode },
       ],
     });
     const fixture = TestBed.createComponent(CircleCatchComponent);
@@ -204,12 +210,74 @@ describe('CircleCatchComponent', () => {
     ]);
     // The music goes quiet while the last shake is awaited
     expect(hush).toHaveBeenCalledTimes(1);
-    expect(animator.celebrate).toHaveBeenCalled();
+    expect(animator.celebrate).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'common');
+    // A card tells what was caught
+    expect(animator.slideIn).toHaveBeenCalledTimes(1);
+    expect(find('[data-rarity]')!.textContent!.trim()).toBe('Common');
+    expect(find('[data-copy]')!.textContent!.trim()).toBe('New in your Pokédex!');
+    expect(find('[data-card]')!.textContent).toContain('#1 Bulbasaur');
     expect(animator.impact).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'excellent');
     expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
     expect(find('[data-ring]')).toBeNull();
     expect(find('[data-change-ball]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('counts the copies of a species caught again', async () => {
+    const { http, find, meet, flick, until } = await setup([1]);
+    await meet();
+
+    await flick();
+    // No card until the capture is saved
+    await vi.waitFor(() =>
+      http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 }),
+    );
+    await until('Gotcha! Bulbasaur was caught!');
+
+    expect(find('[data-copy]')!.textContent!.trim()).toBe('Copy no. 2');
+  });
+
+  it('celebrates a legendary pokemon on its own', async () => {
+    const { fixture, http, animator, find, encounter, flick, until } = await setup(
+      [],
+      ['bulbasaur'],
+    );
+    // The details say which species it is, whatever its place in the list
+    encounter.lookFor(1);
+    TestBed.tick();
+    http.expectOne(`${POKEMON_URL}/1`).flush({ ...apiPokemon(), id: 150 });
+    http.expectOne(`${SPECIES_URL}/1`).flush({ ...apiSpecies(), capture_rate: 3 });
+    http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
+    apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
+    await fixture.whenStable();
+
+    await flick();
+    await vi.waitFor(() =>
+      http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 }),
+    );
+    await until('Gotcha! Bulbasaur was caught!');
+
+    expect(animator.celebrate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'legendary',
+    );
+    expect(find('[data-rarity]')!.textContent!.trim()).toBe('Legendary');
+    expect(find('[data-copy]')!.textContent!.trim()).toBe(
+      'A legendary Pokémon joins your Pokédex!',
+    );
+  });
+
+  it('shows the card of an arcade catch without counting copies', async () => {
+    const { http, find, meet, flick, until } = await setup([], undefined, 'arcade');
+    await meet();
+
+    await flick();
+    await until('Gotcha! Bulbasaur was caught!');
+
+    http.expectNone(`${CAPTURES_URL}/1`);
+    expect(find('[data-card]')).not.toBeNull();
+    expect(find('[data-copy]')).toBeNull();
   });
 
   it('shows the landscape where the wild pokemon lives', async () => {

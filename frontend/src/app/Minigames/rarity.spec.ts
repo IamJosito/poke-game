@@ -1,4 +1,4 @@
-import { rarityKey, rarityOf } from './rarity';
+import { RARITY_COLORS, rarityKey, rarityOf } from './rarity';
 
 describe('rarity', () => {
   it('ranks the species by how hard they are to catch', () => {
@@ -13,5 +13,6 @@ describe('rarity', () => {
 
     expect(ranked).toEqual(['common', 'common', 'uncommon', 'rare', 'legendary']);
     expect(ranked.map(rarityKey)).toMatchSnapshot();
+    expect(new Set(Object.values(RARITY_COLORS)).size).toBe(4);
   });
 });

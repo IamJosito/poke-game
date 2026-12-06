@@ -94,6 +94,40 @@
           </button>
         </div>
       </div>
+      @if (caught() && phase() === 'landed' && rarity(); as kind) {
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4">
+          <div
+            #card
+            class="game-panel w-full max-w-xs rounded-xl border-4 px-3 py-1.5 shadow-xl"
+            [style.border-color]="rarityColors[kind]"
+            role="status"
+            data-card
+          >
+            <p class="flex items-center justify-center gap-2 text-xs font-bold">
+              <span
+                class="rounded-full px-2 text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+                [style.background-color]="rarityColors[kind]"
+                data-rarity
+                >{{ rarityKey(kind) | translate }}</span
+              >
+              <span class="text-dex-ink">#{{ pokemon.id }} {{ pokemon.displayName }}</span>
+            </p>
+            @if (copyNumber(); as copy) {
+              <p class="text-sm font-bold" data-copy>
+                @if (copy > 1) {
+                  {{ 'capture.copy' | translate: { count: copy } }}
+                } @else if (kind === 'legendary') {
+                  {{ 'capture.legendaryEntry' | translate }}
+                } @else {
+                  {{ 'capture.newEntry' | translate }}
+                }
+              </p>
+            }
+            <!-- Room for what a catch earns, once there is money and resources to earn -->
+            <div data-rewards></div>
+          </div>
+        </div>
+      }
     </div>
 
     <!-- What changes below the scene keeps its room, so the card never grows or shrinks -->

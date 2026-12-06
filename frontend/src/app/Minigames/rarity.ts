@@ -16,6 +16,14 @@ export function rarityOf(pokemonId: number, captureRate: number): Rarity {
   return RARITIES[temperOf(pokemonId, captureRate)];
 }
 
+/** Grey, green, blue and gold, always shown next to the name of the rarity */
+export const RARITY_COLORS: Record<Rarity, string> = {
+  common: '#7b8794',
+  uncommon: '#27ae60',
+  rare: '#2f6fd6',
+  legendary: '#d4a017',
+};
+
 export function rarityKey(rarity: Rarity): TranslationKey {
   return `rarity.${rarity}`;
 }

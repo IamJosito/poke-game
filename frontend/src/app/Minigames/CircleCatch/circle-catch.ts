@@ -38,6 +38,7 @@ import {
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
+import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
@@ -107,6 +108,7 @@ export class CircleCatchComponent {
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
   private readonly overlay = viewChild<ElementRef<HTMLElement>>('overlay');
   private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
+  private readonly cardElement = viewChild<ElementRef<HTMLElement>>('card');
 
   protected readonly ball = signal(this.inventory.lastThrown());
   protected readonly choosing = signal(false);
@@ -160,6 +162,22 @@ export class CircleCatchComponent {
     return detail && power !== null ? difficulty(catchChance(detail.captureRate, power)) : null;
   });
   protected readonly ringColor = computed(() => RING_COLORS[this.difficulty() ?? 'easy']);
+  protected readonly rarity = computed((): Rarity | null => {
+    const detail = this.wildDetail();
+    return detail ? rarityOf(detail.id, detail.captureRate) : null;
+  });
+  protected readonly rarityColors = RARITY_COLORS;
+  protected readonly rarityKey = rarityKey;
+  /**
+   * Which copy of its species the Pokémon in front is, once it is saved: 1 the first time.
+   * The arcade keeps nothing, so it has no copies.
+   */
+  protected readonly copyNumber = computed(() => {
+    const pokemon = this.wild();
+    return pokemon && this.caught() && this.encounter.mode === 'story'
+      ? (this.captureStore.capturedCounts().get(pokemon.id) ?? null)
+      : null;
+  });
 
   protected readonly qualityKey = (name: Exclude<ThrowQuality['name'], 'normal'>): TranslationKey =>
     `capture.${name}`;
@@ -208,6 +226,13 @@ export class CircleCatchComponent {
       const focused = document.activeElement;
       if (button && ready && (focused === document.body || focused?.matches('[data-another]'))) {
         button.focus({ preventScroll: true });
+      }
+    });
+    // The card of a catch slides into place as it shows up
+    afterRenderEffect(() => {
+      const card = this.cardElement()?.nativeElement;
+      if (card) {
+        void this.animator.slideIn(card);
       }
     });
     this.destroyRef.onDestroy(() => (this.destroyed = true));
@@ -393,7 +418,7 @@ export class CircleCatchComponent {
       // No celebration for a player who has left, but the Pokémon is still theirs
       if (!this.destroyed) {
         this.sound.play('caught');
-        await this.animator.celebrate(stage, animation);
+        await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
       void this.encounter.capture(pokemon.id);
       this.animator.reset(stage);

@@ -11,7 +11,9 @@ import {
   difficulty,
   fleeChance,
   ringSeconds,
+  rollShiny,
   rollThrow,
+  SHINY_CHANCE,
   streakAfter,
   streakBonus,
   throwPitch,
@@ -78,6 +80,19 @@ describe('capture rules', () => {
       2, 5, 0,
     ]);
     expect(catchChance(45, 1, 2 * streakBonus(5))).toBeGreaterThan(catchChance(45, 1, 2));
+  });
+
+  it('finds a shiny pokemon once in a hundred, or as often as asked', () => {
+    expect(SHINY_CHANCE).toBe(0.01);
+    expect([0, 0.0099, 0.01, 0.5].map((roll) => rollShiny(SHINY_CHANCE, () => roll))).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    expect(rollShiny(0, () => 0)).toBe(false);
+    expect(rollShiny(1, () => 0.99)).toBe(true);
+    expect(typeof rollShiny()).toBe('boolean');
   });
 
   it('describes the wild pokemon to the ball', () => {

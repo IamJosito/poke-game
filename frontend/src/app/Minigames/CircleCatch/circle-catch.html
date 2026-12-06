@@ -45,7 +45,11 @@
         ></div>
         <div #mover class="relative h-40 w-40">
           <div #target class="flex h-full items-center justify-center">
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught()" />
+            <app-pokemon-artwork
+              class="h-full"
+              [pokemon]="drawn() ?? pokemon"
+              [discovered]="caught()"
+            />
           </div>
           @if (!caught() && wildNow) {
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -111,6 +115,11 @@
                 >{{ rarityKey(kind) | translate }}</span
               >
               <span class="text-dex-ink">#{{ pokemon.id }} {{ pokemon.displayName }}</span>
+              @if (shiny()) {
+                <span class="rounded-full bg-dex-ink px-2 text-yellow-200" data-shiny
+                  >✨ {{ 'capture.shiny' | translate }}</span
+                >
+              }
             </p>
             @if (copyNumber(); as copy) {
               <p class="text-sm font-bold" data-copy>

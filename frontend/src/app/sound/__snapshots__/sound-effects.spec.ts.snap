@@ -511,6 +511,50 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "triangle",
     },
   ],
+  "shiny": [
+    {
+      "at": 0,
+      "frequency": 1318.51,
+      "length": 0.06,
+      "volume": 0.22,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.06,
+      "frequency": 1661.22,
+      "length": 0.06,
+      "volume": 0.22,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.12,
+      "frequency": 1975.53,
+      "length": 0.06,
+      "volume": 0.22,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.18,
+      "frequency": 2637.02,
+      "length": 0.06,
+      "volume": 0.22,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.3,
+      "frequency": 1975.53,
+      "length": 0.08,
+      "volume": 0.18,
+      "wave": "sine",
+    },
+    {
+      "at": 0.38,
+      "frequency": 2637.02,
+      "length": 0.08,
+      "volume": 0.18,
+      "wave": "sine",
+    },
+  ],
   "throw": [
     {
       "at": 0,

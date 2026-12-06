@@ -75,6 +75,9 @@ const CELEBRATION_PARTICLES: Record<Rarity, number> = {
   legendary: 2,
 };
 
+/** The sparkles of a shiny Pokémon */
+const SHINY_COLORS = ['#fff6b0', '#ffd54a', '#ffffff', '#b8f2ff'];
+
 /** How far the Pokémon can move from the middle, in pixels */
 const ROOM = { x: 170, y: 40 };
 
@@ -447,6 +450,22 @@ export class CaptureAnimator {
       timeline.to(overlay, { opacity: 0, duration: 0.25 }, '-=0.25');
     }
     timeline.to({}, { duration: legendary ? 1.2 : 0.9 }).set(ball, { clearProps: 'filter' });
+    await this.play(timeline);
+  }
+
+  /** A shiny Pokémon glows and sparkles as it shows up */
+  async sparkle(stage: Stage): Promise<void> {
+    const { target, canvas } = stage;
+    if (!this.reducedMotion()) {
+      for (const burst of BURSTS.stars(particleOrigin(target, canvas))) {
+        this.fire({ ...burst, colors: SHINY_COLORS, shapes: ['star'], zIndex: 2000 }, canvas);
+      }
+    }
+    const glow = 'brightness(1.4) drop-shadow(0 0 12px #fff6b0)';
+    const timeline = gsap
+      .timeline()
+      .to(target, { filter: glow, duration: 0.25, yoyo: true, repeat: 3 })
+      .set(target, { clearProps: 'filter' });
     await this.play(timeline);
   }
 

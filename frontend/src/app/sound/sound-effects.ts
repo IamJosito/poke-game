@@ -18,6 +18,7 @@ export type SoundEffect =
   | 'shake'
   | 'heartbeat'
   | 'caught'
+  | 'shiny'
   | 'breakOut'
   | 'fled'
   | 'appear'
@@ -77,6 +78,11 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     note('C6', 1.02, 0.55, 'square', 0.24),
     ...arpeggio(['C3', 'G3', 'C4', 'E3'], 0.25, 0.22, 'triangle', 0.35),
     note('C3', 1.02, 0.55, 'triangle', 0.35),
+  ],
+  /** A shiny Pokémon shows its colours: a quick sparkle up high */
+  shiny: [
+    ...arpeggio(['E6', 'G#6', 'B6', 'E7'], 0, 0.06, 'triangle', 0.22),
+    ...arpeggio(['B6', 'E7'], 0.3, 0.08, 'sine', 0.18),
   ],
   /** The ball pops open and the Pokémon is out again */
   breakOut: [noise(0, 0.12, 0.3), slide(180, 820, 0, 0.18, 'square', 0.22)],

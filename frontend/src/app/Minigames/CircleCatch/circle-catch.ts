@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  InjectionToken,
   signal,
   viewChild,
 } from '@angular/core';
@@ -30,7 +31,9 @@ import {
   Difficulty,
   fleeChance,
   ringSeconds,
+  rollShiny,
   rollThrow,
+  SHINY_CHANCE,
   streakAfter,
   streakBonus,
   ThrowQuality,
@@ -51,6 +54,11 @@ import {
   releaseVelocity,
   Sample,
 } from './throw-physics';
+
+/** Chance of a shiny wild Pokémon, which can be changed for events or tests */
+export const SHINY_ODDS = new InjectionToken<number>('SHINY_ODDS', {
+  factory: () => SHINY_CHANCE,
+});
 
 /** `landed`: the ball closed over the Pokémon, which stays caught once the API saves it */
 type Phase = 'aiming' | 'flying' | 'catching' | 'landed' | 'fled';
@@ -97,6 +105,7 @@ export class CircleCatchComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
   private readonly sound = inject(SoundService);
+  private readonly shinyOdds = inject(SHINY_ODDS);
 
   /** The whole card, with the landscape behind it */
   private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
@@ -167,6 +176,21 @@ export class CircleCatchComponent {
     return detail ? rarityOf(detail.id, detail.captureRate) : null;
   });
   protected readonly rarityColors = RARITY_COLORS;
+  /** Rolled as each Pokémon shows up, and forgotten once it is gone */
+  private readonly shinyRoll = signal(false);
+  private readonly shinyArtwork = computed(
+    () =>
+      this.wildDetail()?.sprites.find(({ game }) => game === 'games.officialArtwork')?.shiny ??
+      null,
+  );
+  /** Only the species with a shiny picture can be shiny */
+  protected readonly shiny = computed(() => this.shinyRoll() && !!this.shinyArtwork());
+  /** The wild Pokémon as it is drawn, in its shiny colours when it is shiny */
+  protected readonly drawn = computed(() => {
+    const pokemon = this.wild();
+    const shiny = this.shinyArtwork();
+    return pokemon && shiny && this.shiny() ? { ...pokemon, artworkUrl: shiny } : pokemon;
+  });
   protected readonly rarityKey = rarityKey;
   /**
    * Which copy of its species the Pokémon in front is, once it is saved: 1 the first time.
@@ -245,6 +269,7 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
+    this.shinyRoll.set(rollShiny(this.shinyOdds));
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');
@@ -424,6 +449,10 @@ export class CircleCatchComponent {
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);
+      if (this.shiny() && !this.destroyed) {
+        this.sound.play('shiny');
+        void this.animator.sparkle(stage);
+      }
       this.phase.set('landed');
       return;
     }

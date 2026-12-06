@@ -1,5 +1,5 @@
-<!-- A new image per Pokémon: reusing it would reveal the previous one while the next loads -->
-@for (current of [pokemon()]; track current.id) {
+<!-- A new image per picture: reusing it would reveal the previous one while the next loads -->
+@for (current of [pokemon()]; track current.artworkUrl) {
   <img
     [ngSrc]="current.artworkUrl"
     [alt]="discovered() ? current.displayName : ('pokedex.unknownPokemon' | translate)"

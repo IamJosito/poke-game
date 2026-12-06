@@ -87,6 +87,14 @@ export const THROW_FEEDBACK: Record<ThrowQuality['name'], ThrowFeedback> = {
   excellent: { shake: 6, flash: 0.7, particles: 24, semitones: 3 },
 };
 
+/** Chance of meeting a shiny Pokémon, far more generous than in the games */
+export const SHINY_CHANCE = 1 / 100;
+
+/** Whether the next wild Pokémon is shiny. Only for show: it is not saved with the catch */
+export function rollShiny(chance = SHINY_CHANCE, random: () => number = Math.random): boolean {
+  return random() < chance;
+}
+
 /** Chance of running away after breaking free: rare species flee more */
 export function fleeChance(captureRate: number): number {
   return 0.08 + 0.17 * (1 - captureRate / 255);

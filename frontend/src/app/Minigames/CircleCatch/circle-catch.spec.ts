@@ -20,7 +20,7 @@ import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { CaptureAnimator } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
-import { CircleCatchComponent } from './circle-catch';
+import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
 import { capturesOf } from '../../testing/captures';
 
@@ -71,6 +71,7 @@ describe('CircleCatchComponent', () => {
       ),
       celebrate: move(),
       slideIn: move(),
+      sparkle: move(),
       breakOut: move(),
       flee: move(),
       appear: move(),
@@ -83,6 +84,7 @@ describe('CircleCatchComponent', () => {
     captured: number[] = [],
     names = ['bulbasaur', 'ivysaur', 'venusaur'],
     mode: EncounterMode = 'story',
+    shinyOdds = 0,
   ) {
     storeSession();
     // The first uncaught Pokémon appears, and balls never fail unless a test says so
@@ -95,6 +97,7 @@ describe('CircleCatchComponent', () => {
         WildEncounter,
         { provide: CaptureAnimator, useValue: animator },
         { provide: ENCOUNTER_MODE, useValue: mode },
+        { provide: SHINY_ODDS, useValue: shinyOdds },
       ],
     });
     const fixture = TestBed.createComponent(CircleCatchComponent);
@@ -265,6 +268,56 @@ describe('CircleCatchComponent', () => {
     expect(find('[data-rarity]')!.textContent!.trim()).toBe('Legendary');
     expect(find('[data-copy]')!.textContent!.trim()).toBe(
       'A legendary Pokémon joins your Pokédex!',
+    );
+  });
+
+  it('shows a shiny pokemon in its own colours, without saving it as shiny', async () => {
+    const { fixture, http, animator, find, encounter, flick, until, sounds } = await setup(
+      [],
+      undefined,
+      'story',
+      1,
+    );
+    const artwork = () => find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src');
+    const shinyArtwork = 'https://sprites.test/artwork-shiny.png';
+    const pokemon = apiPokemon();
+    const sprites = {
+      ...pokemon.sprites,
+      other: {
+        'official-artwork': {
+          front_default: 'https://sprites.test/artwork.png',
+          front_shiny: shinyArtwork,
+        },
+      },
+    };
+    encounter.lookFor(1);
+    TestBed.tick();
+    http.expectOne(`${POKEMON_URL}/1`).flush({ ...pokemon, sprites });
+    http.expectOne(`${SPECIES_URL}/1`).flush(apiSpecies());
+    http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
+    apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
+    await fixture.whenStable();
+    // Still a silhouette, so it is a surprise
+    expect(artwork()).toBe(shinyArtwork);
+    expect(find('[data-shiny]')).toBeNull();
+
+    await flick();
+    const save = await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1`));
+    expect(save.request.body).toBeNull();
+    save.flush({ pokemonId: 1, quantity: 1 });
+    await until('Gotcha! Bulbasaur was caught!');
+
+    expect(find('[data-shiny]')!.textContent!.trim()).toBe('✨ Shiny!');
+    expect(animator.sparkle).toHaveBeenCalledTimes(1);
+    expect(sounds()).toContain('shiny');
+  });
+
+  it('is never shiny without a shiny picture', async () => {
+    const { find, meet } = await setup([], undefined, 'story', 1);
+    await meet();
+
+    expect(find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src')).toContain(
+      'official-artwork/1.png',
     );
   });
 

@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ArcadeStore > keeps the last ranking and says so when it cannot load the next one 1`] = `
+{
+  "error": "errors.loadRanking",
+  "loading": false,
+  "ranking": {
+    "me": null,
+    "top": [
+      {
+        "bestStreak": 2,
+        "captures": 2,
+        "cardStyle": null,
+        "rank": 1,
+        "trainerSprite": "red",
+        "username": "ash",
+      },
+    ],
+  },
+}
+`;
+
+exports[`ArcadeStore > loads the ranking of the logged in user 1`] = `
+{
+  "error": null,
+  "loading": false,
+  "ranking": {
+    "me": null,
+    "top": [
+      {
+        "bestStreak": 2,
+        "captures": 2,
+        "cardStyle": null,
+        "rank": 1,
+        "trainerSprite": "red",
+        "username": "ash",
+      },
+    ],
+  },
+}
+`;

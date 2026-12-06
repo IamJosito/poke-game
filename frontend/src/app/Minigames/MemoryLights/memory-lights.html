@@ -41,7 +41,11 @@
           <!-- Light behind the Pokémon, whose silhouette would be lost in the dark -->
           <div class="memory-halo pointer-events-none absolute -inset-6 -z-10"></div>
           @if (phase() !== 'fled') {
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught" />
+            <app-pokemon-artwork
+              class="h-full"
+              [pokemon]="pokemon"
+              [discovered]="caught || encounter.owned()"
+            />
           }
         </div>
       </div>
@@ -115,7 +119,11 @@
             } @else if (failed()) {
               {{ 'memory.wrong' | translate }}
             } @else {
-              {{ 'capture.appeared' | translate }}
+              @if (encounter.owned()) {
+                {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
+              } @else {
+                {{ 'capture.appeared' | translate }}
+              }
             }
           </p>
           @if (!caught && phase() !== 'fled') {

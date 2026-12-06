@@ -48,7 +48,7 @@
             <app-pokemon-artwork
               class="h-full"
               [pokemon]="drawn() ?? pokemon"
-              [discovered]="caught()"
+              [discovered]="caught() || owned()"
             />
           </div>
           @if (!caught() && wildNow) {
@@ -182,7 +182,11 @@
           } @else if (feedback(); as result) {
             {{ feedbackKey(result) | translate }}
           } @else {
-            {{ 'capture.appeared' | translate }}
+            @if (owned()) {
+              {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
+            } @else {
+              {{ 'capture.appeared' | translate }}
+            }
           }
         </p>
         @if (wildDetail(); as detail) {

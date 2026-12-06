@@ -1,5 +1,7 @@
 package dev.pokegame
 
+import dev.pokegame.arcade.ArcadeRepository
+import dev.pokegame.arcade.arcadeRoutes
 import dev.pokegame.auth.EmailHasher
 import dev.pokegame.auth.authRoutes
 import dev.pokegame.captures.CaptureRepository
@@ -44,6 +46,7 @@ fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions)
+        arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions)
         trainerRoutes(users, sessions)
     }

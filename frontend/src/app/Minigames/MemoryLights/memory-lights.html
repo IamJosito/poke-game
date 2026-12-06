@@ -41,7 +41,11 @@
           <!-- Light behind the Pokémon, whose silhouette would be lost in the dark -->
           <div class="memory-halo pointer-events-none absolute -inset-6 -z-10"></div>
           @if (phase() !== 'fled') {
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught" />
+            <app-pokemon-artwork
+              class="h-full"
+              [pokemon]="pokemon"
+              [discovered]="caught || encounter.owned()"
+            />
           }
         </div>
       </div>

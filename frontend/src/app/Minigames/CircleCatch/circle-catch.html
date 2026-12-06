@@ -48,7 +48,7 @@
             <app-pokemon-artwork
               class="h-full"
               [pokemon]="drawn() ?? pokemon"
-              [discovered]="caught()"
+              [discovered]="caught() || owned()"
             />
           </div>
           @if (!caught() && wildNow) {

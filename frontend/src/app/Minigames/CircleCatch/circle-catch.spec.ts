@@ -288,15 +288,13 @@ describe('CircleCatchComponent', () => {
     );
   });
 
-  it('shows a shiny pokemon in its own colours, without saving it as shiny', async () => {
-    const { fixture, http, animator, find, encounter, flick, until, sounds } = await setup(
-      [],
-      undefined,
-      'story',
-      1,
-    );
-    const artwork = () => find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src');
-    const shinyArtwork = 'https://sprites.test/artwork-shiny.png';
+  const shinyArtwork = 'https://sprites.test/artwork-shiny.png';
+  /** Meets Bulbasaur with a shiny picture, so it is shiny whenever the odds say so */
+  async function meetWithShinyPicture({
+    fixture,
+    http,
+    encounter,
+  }: Awaited<ReturnType<typeof setup>>) {
     const pokemon = apiPokemon();
     const sprites = {
       ...pokemon.sprites,
@@ -314,8 +312,17 @@ describe('CircleCatchComponent', () => {
     http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
     apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
     await fixture.whenStable();
-    // Still a silhouette, so it is a surprise
-    expect(artwork()).toBe(shinyArtwork);
+  }
+
+  it('keeps a new shiny pokemon a silhouette until it is caught, without saving it as shiny', async () => {
+    const game = await setup([], undefined, 'story', 1);
+    const { http, animator, find, flick, until, sounds } = game;
+    const image = () => find<HTMLImageElement>('app-pokemon-artwork img')!;
+    await meetWithShinyPicture(game);
+    // Still a silhouette with its question mark, so it is a surprise
+    expect(image().getAttribute('src')).toBe(shinyArtwork);
+    expect(image().classList.contains('brightness-0')).toBe(true);
+    expect(find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
     expect(find('[data-shiny]')).toBeNull();
 
     await flick();
@@ -324,9 +331,40 @@ describe('CircleCatchComponent', () => {
     save.flush({ pokemonId: 1, quantity: 1 });
     await until('Gotcha! Bulbasaur was caught!');
 
+    expect(image().classList.contains('brightness-0')).toBe(false);
     expect(find('[data-shiny]')!.textContent!.trim()).toBe('✨ Shiny!');
     expect(animator.sparkle).toHaveBeenCalledTimes(1);
     expect(sounds()).toContain('shiny');
+  });
+
+  it('shows the shiny version from the start when the trainer already has the pokemon', async () => {
+    const game = await setup([1], undefined, 'story', 1);
+    await meetWithShinyPicture(game);
+    const shown = game.find<HTMLImageElement>('app-pokemon-artwork img')!;
+
+    expect(shown.getAttribute('src')).toBe(shinyArtwork);
+    expect(shown.classList.contains('brightness-0')).toBe(false);
+    expect(game.find('app-pokemon-artwork span')).toBeNull();
+  });
+
+  it('shows the normal artwork from the start when the trainer already has the pokemon', async () => {
+    const game = await setup([1]);
+    await game.meet();
+    const shown = game.find<HTMLImageElement>('app-pokemon-artwork img')!;
+
+    expect(shown.getAttribute('src')).toContain('official-artwork/1.png');
+    expect(shown.classList.contains('brightness-0')).toBe(false);
+    expect(game.find('app-pokemon-artwork span')).toBeNull();
+  });
+
+  it('keeps a new pokemon a silhouette with a question mark', async () => {
+    const game = await setup();
+    await game.meet();
+
+    expect(
+      game.find<HTMLImageElement>('app-pokemon-artwork img')!.classList.contains('brightness-0'),
+    ).toBe(true);
+    expect(game.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
   });
 
   it('is never shiny without a shiny picture', async () => {

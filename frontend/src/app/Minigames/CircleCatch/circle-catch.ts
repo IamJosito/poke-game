@@ -143,6 +143,8 @@ export class CircleCatchComponent {
   protected readonly wildDetail = this.encounter.detail;
   protected readonly available = this.encounter.available;
   protected readonly caught = this.encounter.caught;
+  /** The trainer already has it, so it is shown from the start, not as a surprise */
+  protected readonly owned = this.encounter.owned;
   protected readonly searching = this.encounter.searching;
   protected readonly failedId = this.encounter.failedId;
   protected readonly search = this.encounter.search;

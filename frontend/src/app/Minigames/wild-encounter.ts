@@ -58,6 +58,11 @@ export class WildEncounter {
   readonly picked = this.chosen.asReadonly();
   /** Whether the Pokémon in front has been caught, which in the arcade does not keep it */
   readonly caught = this.won.asReadonly();
+  /** Whether the trainer already has the Pokémon in front, in the arcade too */
+  readonly owned = computed(() => {
+    const id = this.met()?.id;
+    return id !== undefined && this.captureStore.capturedIds().has(id);
+  });
   /** The ones that can show up: any, but the legendary ones the trainer already has */
   readonly available = computed(() =>
     this.pokemonStore

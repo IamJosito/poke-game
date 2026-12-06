@@ -29,7 +29,7 @@ describe('MemoryLightsComponent', () => {
   /** Only the timeouts of the game: the rest of the clock keeps going, so Angular does too */
   const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-  async function setup({ reducedMotion = false } = {}) {
+  async function setup({ reducedMotion = false, captured = [] as number[] } = {}) {
     storeSession();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
@@ -45,7 +45,7 @@ describe('MemoryLightsComponent', () => {
     const fixture = TestBed.createComponent(MemoryLightsComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
@@ -268,5 +268,21 @@ describe('MemoryLightsComponent', () => {
     game.fixture.destroy();
 
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {
+    const image = (game: Awaited<ReturnType<typeof setup>>) =>
+      game.find<HTMLImageElement>('app-pokemon-artwork img')!;
+    const fresh = await setup();
+    await fresh.meet();
+    expect(image(fresh).classList.contains('brightness-0')).toBe(true);
+    expect(fresh.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
+    fresh.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const owner = await setup({ captured: [1] });
+    await owner.meet();
+    expect(image(owner).classList.contains('brightness-0')).toBe(false);
+    expect(owner.find('app-pokemon-artwork span')).toBeNull();
   });
 });

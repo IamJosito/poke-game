@@ -14,8 +14,11 @@ export type SoundEffect =
   | 'tooSoft'
   | 'miss'
   | 'hit'
+  | 'goodThrow'
   | 'shake'
+  | 'heartbeat'
   | 'caught'
+  | 'shiny'
   | 'breakOut'
   | 'fled'
   | 'appear'
@@ -52,8 +55,18 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     slide(240, 110, 0, 0.1, 'square', 0.25),
     slide(1400, 180, 0.08, 0.35, 'sine', 0.22),
   ],
+  /** A Nice or better throw: played higher the better the throw and the longer the streak */
+  goodThrow: [
+    ...arpeggio(['E5', 'A5', 'C#6'], 0, 0.05, 'square', 0.16),
+    note('E6', 0.15, 0.12, 'triangle', 0.25),
+  ],
   /** One wobble of the ball on the ground */
   shake: [noise(0, 0.03, 0.25), slide(190, 150, 0, 0.09, 'triangle', 0.4)],
+  /** Two deep heartbeats while the last shake is awaited */
+  heartbeat: [0, 0.45].flatMap((at) => [
+    slide(75, 45, at, 0.12, 'sine', 0.7),
+    slide(65, 40, at + 0.17, 0.14, 'sine', 0.55),
+  ]),
   /** The ball clicks shut and a short fanfare plays */
   caught: [
     note('C7', 0, 0.03, 'square', 0.2),
@@ -65,6 +78,11 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     note('C6', 1.02, 0.55, 'square', 0.24),
     ...arpeggio(['C3', 'G3', 'C4', 'E3'], 0.25, 0.22, 'triangle', 0.35),
     note('C3', 1.02, 0.55, 'triangle', 0.35),
+  ],
+  /** A shiny Pokémon shows its colours: a quick sparkle up high */
+  shiny: [
+    ...arpeggio(['E6', 'G#6', 'B6', 'E7'], 0, 0.06, 'triangle', 0.22),
+    ...arpeggio(['B6', 'E7'], 0.3, 0.08, 'sine', 0.18),
   ],
   /** The ball pops open and the Pokémon is out again */
   breakOut: [noise(0, 0.12, 0.3), slide(180, 820, 0, 0.18, 'square', 0.22)],

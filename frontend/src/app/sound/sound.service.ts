@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, inject, Injectable, InjectionToken, PLATFORM_ID, signal } from '@angular/core';
 import { Music, musicTones } from './music';
 import { SOUND_EFFECTS, SoundEffect } from './sound-effects';
-import { duration, Tone } from './tone';
+import { duration, Tone, transpose } from './tone';
 
 export const SOUND_SETTINGS_KEY = 'pokegame.sound';
 
@@ -104,17 +104,23 @@ export class SoundService {
     this.syncMusic();
   }
 
-  play(effect: SoundEffect): void {
+  /** `semitones` raises the effect, for a sound that climbs with each success */
+  play(effect: SoundEffect, semitones = 0): void {
     const { muted, effects } = this.state();
     if (!this.context || !this.effectsBus || muted || !effects) {
       return;
     }
-    const tones = SOUND_EFFECTS[effect];
+    const tones = transpose(SOUND_EFFECTS[effect], semitones);
     const start = this.context.currentTime + 0.01;
     tones.forEach((tone) => this.schedule(tone, start, this.effectsBus!));
     if (effect === 'caught') {
       this.duck(duration(tones));
     }
+  }
+
+  /** The music goes quiet for a moment of suspense, and comes back after it */
+  hush(seconds: number): void {
+    this.duck(seconds, 0);
   }
 
   /** The tune for the current screen, or none */
@@ -171,13 +177,13 @@ export class SoundService {
   }
 
   /** The music steps back while a fanfare plays */
-  private duck(seconds: number): void {
+  private duck(seconds: number, level = DUCKED): void {
     const { music } = this.state();
     if (!this.musicBus || !this.context || !music) {
       return;
     }
     const now = this.context.currentTime;
-    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * DUCKED, now, 0.05);
+    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * level, now, 0.05);
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + seconds, 0.3);
   }
 

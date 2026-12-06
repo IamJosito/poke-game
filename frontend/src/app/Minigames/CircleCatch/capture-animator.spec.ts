@@ -8,7 +8,9 @@ import {
   REDUCED_MOTION,
   SMALLEST_RING,
   Stage,
+  VIBRATE,
 } from './capture-animator';
+import { PLATFORM_ID } from '@angular/core';
 
 const FROM = { x: 0, y: -20 };
 const TO = { x: 30, y: -200 };
@@ -46,6 +48,26 @@ describe('CaptureAnimator', () => {
   }
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
+
+  it('vibrates in the browser where it can, and never on the server', () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
+    TestBed.configureTestingModule({});
+    const buzz = TestBed.inject(VIBRATE);
+    buzz([30, 40, 30]);
+    buzz([]);
+    expect(vibrate.mock.calls).toEqual([[[30, 40, 30]]]);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: 'server' }] });
+    TestBed.inject(VIBRATE)([60]);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+
+    // Without vibration, as on iOS Safari, nothing breaks
+    Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true });
+    TestBed.resetTestingModule();
+    expect(() => TestBed.inject(VIBRATE)([60])).not.toThrow();
+  });
 
   it('draws every burst', () => {
     expect(
@@ -127,8 +149,24 @@ describe('CaptureAnimator', () => {
       await animator.absorb(stage, ultra, TO);
       expect(stage.target.style.opacity).toBe('0');
       const onShake = vi.fn();
-      await animator.shake(stage, ultra, 2, onShake);
+      const onTension = vi.fn();
+      await animator.shake(stage, ultra, 2, onShake, onTension);
       expect(onShake).toHaveBeenCalledTimes(2);
+      expect(onTension).not.toHaveBeenCalled();
+      // Each shake is bigger than the one before
+      const moves = vi.spyOn(gsap.core.Timeline.prototype, 'to');
+      await animator.shake(stage, ultra, 3, onShake, onTension);
+      const angles = moves.mock.calls
+        .map(([, vars]) => (vars as unknown as gsap.TweenVars).rotation)
+        .filter((angle): angle is number => typeof angle === 'number' && angle > 0);
+      moves.mockRestore();
+      expect(onShake).toHaveBeenCalledTimes(5);
+      expect(onTension).toHaveBeenCalledTimes(1);
+      expect(onTension.mock.invocationCallOrder[0]).toBeLessThan(
+        onShake.mock.invocationCallOrder[4],
+      );
+      expect(angles).toEqual([1, 1.2, 1.4].map((growth) => ultra.wobble * growth));
+      expect(stage.overlay.style.opacity).toBe('0');
       await animator.shake(stage, ultra, 0);
       confetti.fire.mockClear();
       await animator.celebrate(stage, ultra);
@@ -142,6 +180,51 @@ describe('CaptureAnimator', () => {
     },
     SLOW_TEST,
   );
+
+  it(
+    'freezes on impact, and shakes, flashes and sparks more the better the throw',
+    async () => {
+      const { animator, confetti, stage } = setup();
+      gsap.globalTimeline.timeScale(20);
+      const moves = vi.spyOn(gsap.core.Timeline.prototype, 'to');
+      const effects: Record<string, { flash: boolean; shake: boolean }> = {};
+
+      for (const quality of ['normal', 'nice', 'great', 'excellent'] as const) {
+        animator.reset(stage);
+        moves.mockClear();
+        await animator.impact(stage, DEFAULT_BALL.animation, quality);
+        const targets = moves.mock.calls.map(([target]) => target);
+        effects[quality] = {
+          flash: targets.includes(stage.overlay),
+          shake: targets.includes(stage.scene),
+        };
+      }
+      moves.mockRestore();
+
+      expect(effects).toEqual({
+        normal: { flash: false, shake: false },
+        nice: { flash: true, shake: false },
+        great: { flash: true, shake: true },
+        excellent: { flash: true, shake: true },
+      });
+      expect(confetti.fire.mock.calls.map(([options]) => options.particleCount)).toEqual([
+        6, 12, 24,
+      ]);
+      expect(stage.overlay.style.opacity).toBe('0');
+      // The scene ends where it started
+      expect(gsap.getProperty(stage.scene, 'x')).toBe(0);
+    },
+    SLOW_TEST,
+  );
+
+  it('only freezes on impact without motion', async () => {
+    const { animator, confetti, stage } = setup(true);
+
+    await animator.impact(stage, DEFAULT_BALL.animation, 'excellent');
+
+    expect(confetti.fire).not.toHaveBeenCalled();
+    expect(stage.overlay.style.opacity).toBe('0');
+  });
 
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
     const { animator, stage } = setup();
@@ -187,7 +270,8 @@ describe('CaptureAnimator', () => {
         await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
         await animator.absorb(stage, animation, TO);
         await animator.shake(stage, animation, 3);
-        await animator.celebrate(stage, animation);
+        await animator.celebrate(stage, animation, 'legendary');
+        await animator.sparkle(stage);
         await animator.breakOut(stage);
         await animator.flee(stage);
       }
@@ -209,6 +293,49 @@ describe('CaptureAnimator', () => {
     await animator.celebrate(stage, quick);
 
     expect(confetti.fire.mock.calls.map(([options]) => options.origin.x)).toEqual([0.25, 0.5]);
+  });
+
+  it(
+    'celebrates rarer pokemon with more particles, light and confetti',
+    async () => {
+      const { animator, confetti, stage } = setup();
+      gsap.globalTimeline.timeScale(20);
+      const counts: Record<string, number[]> = {};
+
+      for (const rarity of ['common', 'uncommon', 'rare', 'legendary'] as const) {
+        confetti.fire.mockClear();
+        animator.reset(stage);
+        await animator.celebrate(stage, DEFAULT_BALL.animation, rarity);
+        counts[rarity] = confetti.fire.mock.calls.map(([options]) => options.particleCount);
+        expect(stage.overlay.style.opacity).toBe('0');
+      }
+
+      expect(counts).toMatchSnapshot();
+      // The glow of a legendary ball does not stay
+      expect(stage.ball.style.filter).toBe('');
+    },
+    SLOW_TEST,
+  );
+
+  it('makes a shiny pokemon sparkle, without particles when asked for less motion', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+
+    await animator.sparkle(stage);
+
+    expect(confetti.fire).toHaveBeenCalledTimes(2);
+    expect(confetti.fire.mock.calls[0][0].shapes).toEqual(['star']);
+    expect(stage.target.style.filter).toBe('');
+  });
+
+  it('slides a card into place', async () => {
+    const { animator, stage } = setup();
+    gsap.globalTimeline.timeScale(20);
+
+    await animator.slideIn(stage.target);
+
+    expect(stage.target.style.opacity).toBe('1');
+    expect(gsap.getProperty(stage.target, 'y')).toBe(0);
   });
 
   it('draws each text particle once', async () => {

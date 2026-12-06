@@ -9,6 +9,7 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
+    "box": "Box | PokeGame",
     "settings": "Settings | PokeGame",
     "patchNotes": "Patch notes | PokeGame"
   },
@@ -34,6 +35,8 @@
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
     "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
+    "boxTitle": "Box",
+    "boxDescription": "See every copy of your Pokémon, stored in boxes.",
     "upcomingTitle": "Coming soon",
     "upcomingDescription": "See which minigames and features are planned for future updates."
   },
@@ -90,6 +93,21 @@
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details",
     "details": "Details"
+  },
+  "box": {
+    "heading": "Pokémon Box",
+    "name": "Box {number}",
+    "previous": "Previous box",
+    "next": "Next box",
+    "grid": "Slots of the box",
+    "empty": "Empty slot",
+    "copyLabel": "{name}, No. {number}, slot {slot}",
+    "count": "Copies: {count}",
+    "loading": "Opening the box...",
+    "emptyBox": "You have no Pokémon in the Box yet.",
+    "catchOne": "Catch one in story mode",
+    "release": "Release this copy",
+    "releasing": "Releasing..."
   },
   "captcha": {
     "title": "Release {name}?",

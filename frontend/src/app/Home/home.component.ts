@@ -5,7 +5,12 @@ import { TranslationKey } from '../i18n/translations';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { AuthStore } from '../store/auth.store';
 import { APP_VERSION } from '../version';
-import { MENU_ARCADE_IMAGE, MENU_POKEDEX_IMAGE, MENU_STORY_IMAGE } from './menu-artwork';
+import {
+  MENU_ARCADE_IMAGE,
+  MENU_BOX_IMAGE,
+  MENU_POKEDEX_IMAGE,
+  MENU_STORY_IMAGE,
+} from './menu-artwork';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 type Section = {
@@ -30,6 +35,12 @@ export class HomeComponent {
       titleKey: 'common.pokedex',
       descriptionKey: 'home.pokedexDescription',
       imageUrl: MENU_POKEDEX_IMAGE,
+    },
+    {
+      link: '/box',
+      titleKey: 'home.boxTitle',
+      descriptionKey: 'home.boxDescription',
+      imageUrl: MENU_BOX_IMAGE,
     },
     {
       link: '/minigames',

@@ -12,7 +12,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
 import { PokemonCopy } from '../models/capture.model';
-import { CaptureService } from '../services/capture.service';
+import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import { SessionStorageService } from '../services/session-storage.service';
 
 type CaptureState = {
@@ -64,8 +64,13 @@ export const CaptureStore = signalStore(
   }),
   withComputed(({ _resource, _copiesResource, confirmedCounts }) => ({
     /** Every copy with its slot, in the order of the Boxes; empty until the copies are loaded */
-    copies: computed((): PokemonCopy[] => _copiesResource.value().copies),
-    boxSize: computed(() => _copiesResource.value().boxSize),
+    // Reading value() of a failed resource throws, so check hasValue() first
+    copies: computed((): PokemonCopy[] =>
+      _copiesResource.hasValue() ? _copiesResource.value().copies : [],
+    ),
+    boxSize: computed(() =>
+      _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
+    ),
     copiesLoading: computed(() => _copiesResource.isLoading()),
     copiesError: computed((): TranslationKey | null =>
       _copiesResource.error() ? 'errors.loadCaptures' : null,
@@ -208,11 +213,16 @@ export const CaptureStore = signalStore(
   withHooks({
     onInit(store) {
       // Captures belong to one user: forget the ones of the previous session
+      // The first run is not a change: a screen may have asked for the copies already
+      let previous = store._session.token();
       effect(() => {
-        store._session.token();
+        const token = store._session.token();
         untracked(() => {
-          patchState(store, initialState);
-          store._copiesRequested.set(false);
+          if (token !== previous) {
+            previous = token;
+            patchState(store, initialState);
+            store._copiesRequested.set(false);
+          }
         });
       });
     },

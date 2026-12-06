@@ -9,6 +9,7 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Modo historia | PokeGame",
     "arcade": "Modo arcade | PokeGame",
+    "box": "Caja | PokeGame",
     "settings": "Ajustes | PokeGame",
     "patchNotes": "Notas del parche | PokeGame"
   },
@@ -34,6 +35,8 @@
     "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
     "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
+    "boxTitle": "Caja",
+    "boxDescription": "Mira cada copia de tus Pokémon, repartida en cajas.",
     "upcomingTitle": "Próximamente",
     "upcomingDescription": "Mira qué minijuegos y novedades llegarán en próximas actualizaciones."
   },
@@ -90,6 +93,21 @@
     "unknownPokemon": "Pokémon desconocido",
     "viewDetails": "Ver detalles",
     "details": "Detalles"
+  },
+  "box": {
+    "heading": "Caja Pokémon",
+    "name": "Caja {number}",
+    "previous": "Caja anterior",
+    "next": "Caja siguiente",
+    "grid": "Huecos de la caja",
+    "empty": "Hueco vacío",
+    "copyLabel": "{name}, N.º {number}, hueco {slot}",
+    "count": "Copias: {count}",
+    "loading": "Abriendo la caja...",
+    "emptyBox": "Aún no tienes ningún Pokémon en la Caja.",
+    "catchOne": "Captura uno en el modo historia",
+    "release": "Liberar esta copia",
+    "releasing": "Liberando..."
   },
   "captcha": {
     "title": "¿Liberar a {name}?",

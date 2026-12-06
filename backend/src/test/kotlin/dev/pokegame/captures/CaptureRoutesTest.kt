@@ -28,6 +28,41 @@ class CaptureRoutesTest {
     }
 
     @Test
+    fun `a pokemon can be captured several times and released one copy at a time`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "capture 25" to capture(ash, "25"),
+            "capture 25 again" to capture(ash, "25"),
+            "capture 25 a third time" to capture(ash, "25"),
+            "list" to list(ash),
+            "release 25" to release(ash, "25"),
+            "list" to list(ash),
+            "release 25" to release(ash, "25"),
+            "release 25 last copy" to release(ash, "25"),
+            "release 25 with none left" to release(ash, "25"),
+            "list" to list(ash),
+        )
+
+        assertMatchesSnapshot("captures-several-copies", describe(exchanges))
+    }
+
+    @Test
+    fun `legendary pokemon stay unique`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "capture mewtwo" to capture(ash, "150"),
+            "capture mewtwo again" to capture(ash, "150"),
+            "capture mew" to capture(ash, "151"),
+            "capture mew again" to capture(ash, "151"),
+            "list" to list(ash),
+            "release mewtwo" to release(ash, "150"),
+            "capture mewtwo after releasing it" to capture(ash, "150"),
+        )
+
+        assertMatchesSnapshot("captures-legendaries-unique", describe(exchanges))
+    }
+
+    @Test
     fun `every user has their own captures`() = withApi {
         val ash = registerAndGetToken("ash")
         val misty = registerAndGetToken("misty")

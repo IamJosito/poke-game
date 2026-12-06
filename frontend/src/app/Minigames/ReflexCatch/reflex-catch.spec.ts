@@ -13,6 +13,7 @@ import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
 import { REFLEX_LEVELS, waitMs } from './reflex-rules';
+import { capturesOf } from '../../testing/captures';
 
 describe('ReflexCatchComponent', () => {
   afterEach(() => {
@@ -44,7 +45,7 @@ describe('ReflexCatchComponent', () => {
     const fixture = TestBed.createComponent(ReflexCatchComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
@@ -153,7 +154,9 @@ describe('ReflexCatchComponent', () => {
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
     game.resume();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
     await game.says('Gotcha! Bulbasaur was caught!');
     expect(game.sounds()).toEqual(['appear', 'cursor', 'hit', 'cursor', 'hit', 'cursor', 'caught']);
     expect(snapshotHtml(game.element)).toMatchSnapshot();
@@ -213,7 +216,9 @@ describe('ReflexCatchComponent', () => {
 
     game.catchIt(appearances - 1);
     expect(game.confetti.fire).not.toHaveBeenCalled();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('can be played with Space or Enter, which cannot be pressed ahead of time', async () => {
@@ -254,7 +259,9 @@ describe('ReflexCatchComponent', () => {
     game.resume();
     await game.says('Got it! The capture still has to be saved.');
     game.click('.game-button');
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('retries failed requests', async () => {

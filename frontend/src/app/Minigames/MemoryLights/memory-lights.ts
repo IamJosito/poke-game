@@ -151,7 +151,7 @@ export class MemoryLightsComponent {
       if (!this.reducedMotion()) {
         this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
       }
-      void this.captureStore.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id);
     }
   }
 

@@ -28,6 +28,14 @@
     <span class="truncate font-bold sm:text-lg">{{
       discovered() ? pokemon().displayName : '???'
     }}</span>
+    @if (copies() > 1) {
+      <span
+        class="ml-auto shrink-0 rounded-full bg-dex-ink px-2 text-xs font-bold tabular-nums text-white sm:text-sm"
+        [attr.aria-label]="'pokedex.copiesLabel' | translate: { count: copies() }"
+        data-copies
+        >{{ 'pokedex.copies' | translate: { count: copies() } }}</span
+      >
+    }
     <span class="sr-only">{{
       (discovered() ? 'pokedex.caught' : 'pokedex.notCaught') | translate
     }}</span>

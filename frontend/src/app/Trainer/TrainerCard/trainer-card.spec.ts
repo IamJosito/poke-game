@@ -10,6 +10,7 @@ import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { TrainerCardComponent } from './trainer-card';
+import { capturesOf } from '../../testing/captures';
 
 const ASH: User = {
   ...ASH_SESSION.user,
@@ -37,7 +38,7 @@ describe('TrainerCardComponent', () => {
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 

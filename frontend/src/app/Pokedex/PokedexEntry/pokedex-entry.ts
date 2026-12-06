@@ -18,4 +18,6 @@ export class PokedexEntryComponent {
   /** Undiscovered Pokémon show as a black silhouette with their name hidden */
   readonly discovered = input(false);
   readonly selected = input(false);
+  /** Copies caught of the Pokémon, shown from the second one on */
+  readonly copies = input(0);
 }

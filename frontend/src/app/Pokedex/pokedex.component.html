@@ -41,6 +41,7 @@
       </div>
     } @else if (selected(); as pokemon) {
       @let discovered = captureStore.capturedIds().has(pokemon.id);
+      @let copies = captureStore.capturedCounts().get(pokemon.id) ?? 0;
       <div
         class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-2 md:gap-4 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
       >
@@ -66,6 +67,9 @@
               @let releasing = captureStore.releasingIds().includes(pokemon.id);
               <p class="text-sm font-bold text-green-700 md:text-base">
                 {{ 'pokedex.caught' | translate }}
+                @if (copies > 1) {
+                  <span data-copies>{{ 'pokedex.copies' | translate: { count: copies } }}</span>
+                }
               </p>
               <div class="flex flex-wrap justify-center gap-1 md:flex-col md:items-center">
                 <button
@@ -115,6 +119,7 @@
               <app-pokedex-entry
                 [pokemon]="entry"
                 [discovered]="captureStore.capturedIds().has(entry.id)"
+                [copies]="captureStore.capturedCounts().get(entry.id) ?? 0"
                 [selected]="entry.id === pokemon.id"
               />
             </li>

@@ -27,7 +27,6 @@
   }
 
   @if (wild(); as pokemon) {
-    @let caught = captureStore.capturedIds().has(pokemon.id);
     @let saving = captureStore.savingIds().includes(pokemon.id);
     @let wildNow = phase() === 'aiming' || phase() === 'flying';
     <!-- Takes the height the rest leaves. It does not clip, so effects reach the whole zone -->
@@ -46,9 +45,9 @@
         ></div>
         <div #mover class="relative h-40 w-40">
           <div #target class="flex h-full items-center justify-center">
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught" />
+            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught()" />
           </div>
-          @if (!caught && wildNow) {
+          @if (!caught() && wildNow) {
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div
                 class="absolute h-36 w-36 rounded-full border-4 border-white shadow-[0_0_6px_black]"
@@ -68,7 +67,7 @@
         <div
           #ballElement
           class="relative h-16 w-16"
-          [class.invisible]="caught || phase() === 'fled'"
+          [class.invisible]="caught() || phase() === 'fled'"
         >
           <button
             #ballButton
@@ -76,7 +75,7 @@
             class="pointer-events-auto h-full w-full cursor-grab touch-none rounded-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-white active:cursor-grabbing disabled:cursor-default"
             aria-keyshortcuts="Space Enter"
             [attr.aria-label]="'capture.ballAction' | translate: { name: ball().label[language()] }"
-            [disabled]="caught || phase() !== 'aiming' || searching()"
+            [disabled]="caught() || phase() !== 'aiming' || searching()"
             (pointerdown)="grab($event)"
             (pointermove)="pull($event)"
             (pointerup)="letGo($event)"
@@ -121,7 +120,7 @@
         <p class="text-sm font-bold leading-tight sm:text-lg" data-message>
           @if (searching()) {
             {{ 'detail.loading' | translate }}
-          } @else if (caught) {
+          } @else if (caught()) {
             {{ 'capture.caught' | translate: { name: pokemon.displayName } }}
           } @else if (phase() === 'flying' || phase() === 'catching') {
             {{ 'capture.throwing' | translate }}
@@ -142,12 +141,12 @@
             @for (type of detail.types; track type) {
               <app-type-label [type]="type" />
             }
-            @if (!caught && wildNow && temper(); as mood) {
+            @if (!caught() && wildNow && temper(); as mood) {
               <span class="font-bold text-dex-ink" data-temper>{{
                 temperKey(mood) | translate
               }}</span>
             }
-            @if (!caught && wildNow && difficulty(); as level) {
+            @if (!caught() && wildNow && difficulty(); as level) {
               <span data-difficulty>{{ difficultyKey(level) | translate }}</span>
             }
           </div>
@@ -157,7 +156,7 @@
 
     <div
       class="game-panel rounded-xl px-3 py-0.5 text-xs sm:px-4 sm:py-1 sm:text-sm [@media(max-height:600px)]:sr-only"
-      [class.invisible]="caught || !wildNow"
+      [class.invisible]="caught() || !wildNow"
       data-hint
     >
       <p>{{ 'capture.drag' | translate }}</p>
@@ -171,7 +170,7 @@
     </div>
 
     <div class="flex h-11 w-full shrink-0 items-center justify-center gap-2 sm:h-14 sm:gap-3">
-      @if (!caught && wildNow) {
+      @if (!caught() && wildNow) {
         <button
           type="button"
           class="game-button flex min-w-0 items-center gap-1 !px-3 !py-0.5 !text-sm sm:gap-2 sm:!px-4 sm:!py-1 sm:!text-base"
@@ -186,12 +185,12 @@
           </span>
         </button>
       }
-      @if (!caught && !saving && phase() === 'landed') {
-        <button type="button" class="game-button" (click)="captureStore.capture(pokemon.id)">
+      @if (!caught() && !saving && phase() === 'landed') {
+        <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
           {{ 'capture.saveAgain' | translate }}
         </button>
       }
-      @if (uncaught().length && phase() !== 'flying' && phase() !== 'catching') {
+      @if (available().length && phase() !== 'flying' && phase() !== 'catching') {
         <button
           type="button"
           class="screen-action shrink-0 text-sm"

@@ -7,7 +7,8 @@
     "login": "Iniciar sesión | PokeGame",
     "register": "Registro | PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Minijuegos | PokeGame",
+    "minigames": "Modo historia | PokeGame",
+    "arcade": "Modo arcade | PokeGame",
     "settings": "Ajustes | PokeGame",
     "patchNotes": "Notas del parche | PokeGame"
   },
@@ -30,7 +31,9 @@
     "greeting": "Hola,",
     "pokedexDescription": "Consulta los Pokémon que has capturado.",
     "storyTitle": "Modo historia",
-    "storyDescription": "Avanza en tu aventura superando los minijuegos de captura."
+    "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
+    "arcadeTitle": "Modo arcade",
+    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -77,7 +80,9 @@
     "notCaught": "Sin capturar",
     "release": "Liberar",
     "releasing": "Liberando...",
-    "catchIt": "Captúralo en los minijuegos",
+    "catchIt": "Captúralo en el modo historia",
+    "copies": "×{count}",
+    "copiesLabel": "Copias: {count}",
     "choose": "Elegir",
     "unknownPokemon": "Pokémon desconocido",
     "viewDetails": "Ver detalles",
@@ -90,7 +95,7 @@
     "confirm": "Liberar a {name}"
   },
   "minigames": {
-    "heading": "Minijuegos de captura",
+    "heading": "Modo historia",
     "wildTitle": "Hierba alta",
     "upcoming": "Próximos minijuegos",
     "comingSoon": "Próximamente",
@@ -112,9 +117,16 @@
     "reputationName": "Reputación",
     "reputationDescription": "Hazte un nombre como entrenador.",
     "shinyName": "Pokémon variocolor",
-    "shinyDescription": "Captura Pokémon shiny.",
-    "arcadeName": "Modo arcade",
-    "arcadeDescription": "Una nueva forma de jugar a los minijuegos."
+    "shinyDescription": "Captura Pokémon shiny."
+  },
+  "arcade": {
+    "heading": "Modo arcade",
+    "pick": "Elige un minijuego",
+    "intro": "Aquí juegas por diversión: los Pokémon que atrapes no se añaden a tu Pokédex.",
+    "circleDescription": "Lanza la ball a un Pokémon que se mueve.",
+    "memoryDescription": "Repite el patrón de luces que enseña el Pokémon.",
+    "reflexDescription": "Púlsalo cada vez que aparezca antes de que se esconda.",
+    "change": "Cambiar de minijuego"
   },
   "capture": {
     "title": "Círculo menguante",

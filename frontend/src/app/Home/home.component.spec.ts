@@ -39,7 +39,7 @@ describe('HomeComponent', () => {
     const { fixture, element, links, http } = await setup();
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
 
-    expect(links()).toEqual(['/pokedex', '/minigames', '/patch-notes']);
+    expect(links()).toEqual(['/pokedex', '/minigames', '/arcade', '/patch-notes']);
     expect(snapshot(element)).toMatchSnapshot();
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

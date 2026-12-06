@@ -57,7 +57,7 @@
                 <p class="text-red-600" role="alert">{{ error | translate }}</p>
                 <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
               </div>
-            } @else if (encounter.uncaught().length) {
+            } @else if (encounter.available().length) {
               <p class="game-panel rounded-xl px-4 py-2">{{ 'capture.intro' | translate }}</p>
               @if (encounter.failedId(); as failedId) {
                 <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">

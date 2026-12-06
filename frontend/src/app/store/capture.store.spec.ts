@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Capture } from '../models/capture.model';
 import { CAPTURES_URL } from '../services/capture.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -26,6 +27,7 @@ describe('CaptureStore', () => {
     const settle = () => TestBed.inject(ApplicationRef).whenStable();
     const state = () => ({
       capturedIds: [...store.capturedIds()],
+      counts: Object.fromEntries(store.capturedCounts()),
       savingIds: store.savingIds(),
       loadError: store.loadError(),
       saveError: store.saveError(),
@@ -38,30 +40,66 @@ describe('CaptureStore', () => {
     return { store, http, settle, state, session };
   }
 
-  async function setupLoaded(pokemonIds: number[] = []) {
+  /** One copy of each, as the API lists them */
+  const owned = (...ids: number[]) => ({
+    captures: ids.map((pokemonId) => ({ pokemonId, quantity: 1 })),
+  });
+
+  async function setupLoaded(list: { captures: Capture[] } = owned()) {
     const context = setup();
     const request = context.http.expectOne(CAPTURES_URL);
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
-    request.flush({ pokemonIds });
+    request.flush(list);
     await context.settle();
     return context;
   }
 
   it('captures a pokemon once the API has saved it', async () => {
-    const { store, http, state } = await setupLoaded([1]);
+    const { store, http, state } = await setupLoaded(owned(1));
 
     const capture = store.capture(25);
     store.capture(25);
-    store.capture(1);
+    const another = store.capture(1);
     expect(state()).toMatchSnapshot('saving');
 
     const request = http.expectOne(`${CAPTURES_URL}/25`);
     expect(request.request.method).toBe('PUT');
-    request.flush({ pokemonId: 25 }, { status: 201, statusText: 'Created' });
+    request.flush({ pokemonId: 25, quantity: 1 }, { status: 201, statusText: 'Created' });
     await capture;
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 });
+    await another;
 
     expect(state()).toMatchSnapshot('saved');
     http.verify();
+  });
+
+  it('keeps several copies of a pokemon and releases them one at a time', async () => {
+    const { store, http, state } = await setupLoaded({
+      captures: [{ pokemonId: 25, quantity: 2 }],
+    });
+
+    const capture = store.capture(25);
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 3 });
+    expect(await capture).toBe(true);
+    expect(state()).toMatchSnapshot('three copies');
+
+    const release = store.release(25);
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 2 });
+    await release;
+    expect(state()).toMatchSnapshot('two copies');
+    http.verify();
+  });
+
+  it('does not ask for a second copy of a legendary Pokémon', async () => {
+    const { store, http, state } = await setupLoaded(owned(150));
+
+    expect(await store.capture(150)).toBe(false);
+    http.expectNone(`${CAPTURES_URL}/150`);
+
+    const capture = store.capture(151);
+    http.expectOne(`${CAPTURES_URL}/151`).flush({ pokemonId: 151, quantity: 1 });
+    expect(await capture).toBe(true);
+    expect(state()).toMatchSnapshot();
   });
 
   it('keeps the pokemon uncaptured when saving fails', async () => {
@@ -76,7 +114,7 @@ describe('CaptureStore', () => {
   });
 
   it('releases a pokemon once the API has deleted it, and can capture it again', async () => {
-    const { store, http, state } = await setupLoaded([1, 25]);
+    const { store, http, state } = await setupLoaded(owned(1, 25));
 
     const release = store.release(25);
     store.release(25);
@@ -85,19 +123,19 @@ describe('CaptureStore', () => {
 
     const request = http.expectOne(`${CAPTURES_URL}/25`);
     expect(request.request.method).toBe('DELETE');
-    request.flush(null, { status: 204, statusText: 'No Content' });
+    request.flush({ pokemonId: 25, quantity: 0 });
     await release;
     expect(state()).toMatchSnapshot('released');
 
     const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
     await capture;
     expect([...store.capturedIds()]).toEqual([1, 25]);
     http.verify();
   });
 
   it('keeps the pokemon captured when releasing fails', async () => {
-    const { store, http, state } = await setupLoaded([25]);
+    const { store, http, state } = await setupLoaded(owned(25));
 
     const release = store.release(25);
     http.expectOne(`${CAPTURES_URL}/25`).flush('boom', { status: 500, statusText: 'Error' });
@@ -108,15 +146,15 @@ describe('CaptureStore', () => {
   });
 
   it('ignores a release that finishes after the session changed', async () => {
-    const { store, http, settle, session } = await setupLoaded([25]);
+    const { store, http, settle, session } = await setupLoaded(owned(25));
 
     const release = store.release(25);
     session.clear();
     await settle();
-    http.expectOne(`${CAPTURES_URL}/25`).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 0 });
     await release;
 
-    expect(store.releasedIds()).toEqual([]);
+    expect(store.confirmedCounts()).toEqual({});
   });
 
   it('exposes a load error and recovers on reload', async () => {
@@ -127,7 +165,7 @@ describe('CaptureStore', () => {
 
     store.reload();
     TestBed.tick();
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [4] });
+    http.expectOne(CAPTURES_URL).flush(owned(4));
     await settle();
 
     expect(store.loadError()).toBeNull();
@@ -152,9 +190,9 @@ describe('CaptureStore', () => {
   });
 
   it('loads the captures of each new session and forgets the previous ones', async () => {
-    const { store, http, settle, session, state } = await setupLoaded([1]);
+    const { store, http, settle, session, state } = await setupLoaded(owned(1));
     const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
     await capture;
 
     session.clear();
@@ -165,7 +203,7 @@ describe('CaptureStore', () => {
     TestBed.tick();
     const request = http.expectOne(CAPTURES_URL);
     expect(request.request.headers.get('Authorization')).toBe('Bearer misty-token');
-    request.flush({ pokemonIds: [120] });
+    request.flush(owned(120));
     await settle();
 
     expect(state()).toMatchSnapshot('new session');
@@ -178,9 +216,9 @@ describe('CaptureStore', () => {
     const capture = store.capture(25);
     session.clear();
     await settle();
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25 });
+    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
     await capture;
 
-    expect(store.savedIds()).toEqual([]);
+    expect(store.confirmedCounts()).toEqual({});
   });
 });

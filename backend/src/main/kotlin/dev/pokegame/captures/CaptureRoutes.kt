@@ -13,37 +13,39 @@ import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
+/** How many copies of a Pokémon the user has after the request. */
 @Serializable
-data class CaptureResponse(val pokemonId: Int)
+data class CaptureResponse(val pokemonId: Int, val quantity: Int)
 
 @Serializable
-data class CaptureListResponse(val pokemonIds: List<Int>)
+data class CaptureListResponse(val captures: List<CaptureResponse>)
 
 /** Only for logged in users, who see, add and release their own captures. */
 fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository) {
     route("/api/captures") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
-            call.respond(CaptureListResponse(captures.findAll(userId)))
+            val owned = captures.findAll(userId).map { CaptureResponse(it.pokemonId, it.quantity) }
+            call.respond(CaptureListResponse(owned))
         }
 
-        // Idempotent: 201 the first time, 200 when it was already captured
+        // 201 when a copy was added; 200 when nothing changed because the legendary was already captured
         // The id is required; it is optional in the path only so that a missing one gets a 400
         put("/{pokemonId?}") {
             val userId = call.requireUserId(sessions) ?: return@put
             val pokemonId = call.requirePokemonId() ?: return@put
 
-            val status = if (captures.save(userId, pokemonId)) HttpStatusCode.Created else HttpStatusCode.OK
-            call.respond(status, CaptureResponse(pokemonId))
+            val result = captures.save(userId, pokemonId)
+            val status = if (result.added) HttpStatusCode.Created else HttpStatusCode.OK
+            call.respond(status, CaptureResponse(pokemonId, result.quantity))
         }
 
-        // Releases the Pokémon. Idempotent: also 204 when it was not captured
+        // Releases one copy and answers with the ones left, also 200 with 0 when there were none
         delete("/{pokemonId?}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val pokemonId = call.requirePokemonId() ?: return@delete
 
-            captures.delete(userId, pokemonId)
-            call.respond(HttpStatusCode.NoContent)
+            call.respond(CaptureResponse(pokemonId, captures.release(userId, pokemonId)))
         }
     }
 }

@@ -37,6 +37,13 @@ export const routes: Routes = [
       withTheme(import('./Minigames/minigames.component')).then((m) => m.MinigamesComponent),
   },
   {
+    path: 'arcade',
+    title: 'titles.arcade',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
+  },
+  {
     path: 'settings',
     title: 'titles.settings',
     canActivate: [authGuard],

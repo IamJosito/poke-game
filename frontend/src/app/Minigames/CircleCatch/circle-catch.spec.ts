@@ -22,6 +22,7 @@ import { CaptureAnimator } from './capture-animator';
 import { WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent } from './circle-catch';
 import { Point } from './throw-physics';
+import { capturesOf } from '../../testing/captures';
 
 describe('CircleCatchComponent', () => {
   afterEach(() => {
@@ -79,7 +80,7 @@ describe('CircleCatchComponent', () => {
     const fixture = TestBed.createComponent(CircleCatchComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     await fixture.whenStable();
 
@@ -157,7 +158,7 @@ describe('CircleCatchComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     await flick();
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
     await until('Gotcha! Bulbasaur was caught!');
 
     // Aimed from where it was let go, as far as the flick sends it
@@ -364,7 +365,7 @@ describe('CircleCatchComponent', () => {
 
     await click('Save capture');
     expect(message()).toBe('Saving the capture...');
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1 });
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
     await until('Gotcha! Bulbasaur was caught!');
   });
 

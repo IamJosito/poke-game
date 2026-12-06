@@ -105,9 +105,9 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 | `POST /api/auth/logout`     | End the session of the token sent (204)                                                                                             |
 | `GET /api/auth/me`          | The logged in user (401 without a valid session)                                                                                    |
 | `PATCH /api/trainer`        | Change `trainerSprite`, `cardStyle` or both for the logged in user (200 with the user, 400 if nothing or something invalid is sent) |
-| `GET /api/captures`         | Pokédex numbers captured by the logged in user                                                                                      |
-| `PUT /api/captures/{id}`    | Capture a Pokémon for the logged in user (201 the first time, 200 after, 400 if the id is missing or invalid)                       |
-| `DELETE /api/captures/{id}` | Release a Pokémon of the logged in user (204 even if it was not captured, 400 if the id is missing or invalid)                      |
+| `GET /api/captures`         | Pokémon captured by the logged in user, as `{ pokemonId, quantity }` (copies of each)                                               |
+| `PUT /api/captures/{id}`    | Add a copy (201), except for legendary Pokémon, kept once (200); answers with the copies, 400 if the id is missing or invalid      |
+| `DELETE /api/captures/{id}` | Release one copy; answers with the copies left, also 200 with 0 if there were none, 400 if the id is missing or invalid            |
 
 Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash", "createdAt": "2026-12-05T10:00:00Z", "trainerSprite": null, "cardStyle": null } }`; `/api/auth/me` answers that same user. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 

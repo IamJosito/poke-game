@@ -13,6 +13,7 @@ import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
 import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent, PRESS_MS } from './memory-lights';
 import { MEMORY_LEVELS } from './memory-rules';
+import { capturesOf } from '../../testing/captures';
 
 describe('MemoryLightsComponent', () => {
   afterEach(() => {
@@ -44,7 +45,7 @@ describe('MemoryLightsComponent', () => {
     const fixture = TestBed.createComponent(MemoryLightsComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
@@ -151,7 +152,9 @@ describe('MemoryLightsComponent', () => {
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
     game.resume();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
     await game.fixture.whenStable();
 
     expect(game.message()).toBe('Gotcha! Bulbasaur was caught!');
@@ -216,7 +219,9 @@ describe('MemoryLightsComponent', () => {
     game.key('2');
 
     expect(game.confetti.fire).not.toHaveBeenCalled();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('lets a capture the API refused be saved again', async () => {
@@ -233,7 +238,9 @@ describe('MemoryLightsComponent', () => {
 
     expect(game.message()).toBe('Got it! The capture still has to be saved.');
     game.click('.game-button');
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('retries a Pokémon whose details could not be loaded', async () => {

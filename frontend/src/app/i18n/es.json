@@ -33,7 +33,9 @@
     "storyTitle": "Modo historia",
     "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
-    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas."
+    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
+    "upcomingTitle": "Próximamente",
+    "upcomingDescription": "Mira qué minijuegos y novedades llegarán en próximas actualizaciones."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -105,6 +107,9 @@
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
     "newsTitle": "En próximas actualizaciones"
+  },
+  "upcoming": {
+    "label": "Próximamente"
   },
   "news": {
     "shopName": "Tienda",

@@ -13,7 +13,12 @@
     </div>
     <ng-content select="[screenStatus]" />
   </div>
-  <app-language-selector class="sm:mt-1" />
+  <div class="flex items-center gap-2 sm:mt-1 sm:gap-3">
+    @if (trainerMenu() && user()) {
+      <app-upcoming-menu />
+    }
+    <app-language-selector />
+  </div>
 </header>
 
 <main class="min-h-0 flex-1 overflow-y-auto">

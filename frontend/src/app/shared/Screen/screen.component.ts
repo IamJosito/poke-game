@@ -5,6 +5,7 @@ import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
 import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
+import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
 import { TrainerMenuComponent } from '../TrainerMenu/trainer-menu';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -19,6 +20,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   imports: [
     TranslatePipe,
     RouterLink,
+    UpcomingMenuComponent,
     PokeBallComponent,
     LanguageSelectorComponent,
     TrainerMenuComponent,

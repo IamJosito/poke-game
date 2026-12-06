@@ -33,7 +33,9 @@
     "storyTitle": "Story mode",
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
-    "arcadeDescription": "Pick any minigame and play for fun, with no catching."
+    "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
+    "upcomingTitle": "Coming soon",
+    "upcomingDescription": "See which minigames and features are planned for future updates."
   },
   "auth": {
     "username": "Username",
@@ -105,6 +107,9 @@
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
     "newsTitle": "In future updates"
+  },
+  "upcoming": {
+    "label": "Coming soon"
   },
   "news": {
     "shopName": "Shop",

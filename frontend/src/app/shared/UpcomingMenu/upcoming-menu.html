@@ -1,0 +1,46 @@
+<button
+  #toggle
+  type="button"
+  class="rounded-full border-2 border-dex-ink bg-dex-cream px-3 py-0.5 text-xs font-bold text-dex-ink shadow hover:border-dex-orange sm:text-sm"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? 'upcoming-menu' : null"
+  (click)="open.set(!open())"
+>
+  {{ 'upcoming.label' | translate }}
+</button>
+
+@if (open()) {
+  <div
+    id="upcoming-menu"
+    role="region"
+    [attr.aria-label]="'upcoming.label' | translate"
+    class="game-panel absolute right-0 top-full z-40 mt-2 flex max-h-[70dvh] w-80 max-w-[calc(100vw-5rem)] flex-col gap-3 overflow-y-auto rounded-2xl p-3 text-left text-sm"
+  >
+    <section aria-labelledby="upcoming-games-title" data-minigames>
+      <h2 id="upcoming-games-title" class="font-bold text-dex-ink">
+        {{ 'minigames.upcoming' | translate }}
+      </h2>
+      <ul class="mt-1 flex flex-col gap-2">
+        @for (game of minigames; track game.nameKey) {
+          <li class="rounded-xl bg-dex-cream px-3 py-2 text-gray-700 shadow">
+            <p class="font-bold">{{ game.nameKey | translate }}</p>
+            <p>{{ game.descriptionKey | translate }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+    <section aria-labelledby="news-title" data-news>
+      <h2 id="news-title" class="font-bold text-dex-ink">
+        {{ 'minigames.newsTitle' | translate }}
+      </h2>
+      <ul class="mt-1 flex flex-col gap-1 text-gray-700">
+        @for (item of news; track item.id) {
+          <li>
+            <strong>{{ item.nameKey | translate }}:</strong>
+            {{ item.descriptionKey | translate }}
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+}

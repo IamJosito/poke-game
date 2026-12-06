@@ -11,8 +11,11 @@ export const THROW_QUALITIES = [
 
 export type ThrowQuality = (typeof THROW_QUALITIES)[number];
 
-/** Chance with a Poké Ball and a normal throw for the easiest Pokémon */
-const EASIEST_CHANCE = 0.45;
+/**
+ * Chance with a Poké Ball and a normal throw for the easiest Pokémon. A bit lower than a
+ * plain throw used to get, since good throws in a row now add up to half again.
+ */
+const EASIEST_CHANCE = 0.4;
 const SHAKE_CHECKS = 4;
 
 /** `ring` is the size of the shrinking circle, from 1 (full) to almost 0 */
@@ -102,14 +105,14 @@ export function rollShiny(chance = SHINY_CHANCE, random: () => number = Math.ran
   return random() < chance;
 }
 
-/** Chance of running away after breaking free: rare species flee more */
+/** Chance of running away after breaking free: from 5% for the easiest to 30% for the rarest */
 export function fleeChance(captureRate: number): number {
-  return 0.08 + 0.17 * (1 - captureRate / 255);
+  return 0.05 + 0.25 * (1 - captureRate / 255);
 }
 
-/** Seconds the ring takes to close: rare species leave less time */
+/** Seconds the ring takes to close: from 2.4 for the easiest to under 1 for the rarest */
 export function ringSeconds(captureRate: number): number {
-  return 1.1 + 1.3 * (captureRate / 255);
+  return 0.9 + 1.5 * (captureRate / 255);
 }
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'extreme';

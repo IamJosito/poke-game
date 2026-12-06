@@ -475,6 +475,7 @@ export class CircleCatchComponent {
       this.sound.play('fled');
       await this.animator.flee(stage);
       this.phase.set('fled');
+      this.encounter.escape();
       return;
     }
     this.animator.reset(stage);

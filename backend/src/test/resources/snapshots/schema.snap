@@ -1,3 +1,7 @@
+arcade_scores.user_id bigint not null
+arcade_scores.captures integer not null
+arcade_scores.streak integer not null
+arcade_scores.best_streak integer not null
 captured_pokemons.user_id bigint not null
 captured_pokemons.pokemon_id integer not null
 captured_pokemons.captured_at timestamp with time zone not null

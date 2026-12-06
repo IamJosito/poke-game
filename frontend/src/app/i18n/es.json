@@ -64,6 +64,7 @@
     "passwordTooLong": "La contraseña no puede superar los 72 bytes",
     "loadPokemon": "No se ha podido cargar la lista de Pokémon",
     "loadCaptures": "No se han podido cargar tus capturas",
+    "loadRanking": "No se ha podido cargar la clasificación",
     "saveCapture": "No se ha podido guardar la captura",
     "release": "No se ha podido liberar el Pokémon",
     "loadDetail": "No se han podido cargar los detalles del Pokémon",
@@ -126,7 +127,17 @@
     "circleDescription": "Lanza la ball a un Pokémon que se mueve.",
     "memoryDescription": "Repite el patrón de luces que enseña el Pokémon.",
     "reflexDescription": "Púlsalo cada vez que aparezca antes de que se esconda.",
-    "change": "Cambiar de minijuego"
+    "change": "Cambiar de minijuego",
+    "rankingTitle": "Clasificación del arcade",
+    "rankingCaption": "Los entrenadores con más Pokémon atrapados en el arcade",
+    "rankingLoading": "Cargando la clasificación...",
+    "rankingEmpty": "Nadie ha atrapado un Pokémon en el arcade todavía. ¡Sé el primero!",
+    "rankingJoin": "Atrapa un Pokémon en el arcade para entrar en la clasificación.",
+    "rankingRank": "Puesto",
+    "rankingTrainer": "Entrenador",
+    "rankingCaptures": "Atrapados",
+    "rankingStreak": "Mejor racha",
+    "rankingYou": "Tú"
   },
   "capture": {
     "title": "Círculo menguante",

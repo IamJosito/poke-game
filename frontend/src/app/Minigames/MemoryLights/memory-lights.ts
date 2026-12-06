@@ -139,6 +139,9 @@ export class MemoryLightsComponent {
       this.failed.set(!fled);
       this.phase.set(fled ? 'fled' : 'ready');
       this.sound.play(fled ? 'fled' : 'wrong');
+      if (fled) {
+        this.encounter.escape();
+      }
       return;
     }
 

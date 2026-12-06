@@ -203,6 +203,7 @@ export class ReflexCatchComponent {
     this.visible.set(false);
     this.phase.set('fled');
     this.sound.play('fled');
+    this.encounter.escape();
   }
 
   private later(milliseconds: number, run: () => void): void {

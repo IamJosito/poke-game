@@ -4,6 +4,7 @@ import { Subject, Subscription } from 'rxjs';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { SoundService } from '../sound/sound.service';
+import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { LEGENDARIES } from './CircleCatch/temper';
@@ -34,6 +35,7 @@ export const STORY_MINIGAME: Minigame = 'circle';
 export class WildEncounter {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly captureStore = inject(CaptureStore);
+  private readonly arcade = inject(ArcadeStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   readonly mode = inject(ENCOUNTER_MODE);
@@ -98,9 +100,19 @@ export class WildEncounter {
 
   /** Keeps the Pokémon when it is caught in the story mode; in the arcade it only counts here */
   readonly capture = async (pokemonId: number): Promise<void> => {
+    if (this.mode === 'arcade') {
+      void this.arcade.registerCapture();
+    }
     const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId));
     if (kept && this.met()?.id === pokemonId) {
       this.won.set(true);
+    }
+  };
+
+  /** Arcade only: the Pokémon got away, which ends the streak of the ranking */
+  readonly escape = (): void => {
+    if (this.mode === 'arcade') {
+      void this.arcade.registerEscape();
     }
   };
 

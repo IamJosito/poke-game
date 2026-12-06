@@ -40,23 +40,14 @@ describe('MinigamesComponent', () => {
     return { fixture, element, http };
   }
 
-  it('opens in the tall grass and announces what is coming', async () => {
+  it('opens in the tall grass', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
     expect(element.querySelector(GAMES)).toBeNull();
-    expect(element.querySelectorAll('[data-coming] > ul li')).toHaveLength(2);
-    const news = [...element.querySelectorAll('[data-news] li strong')];
-    expect(news.map((name) => name.textContent!.trim())).toEqual([
-      'Shop:',
-      'Poké Ball inventory:',
-      'More Pokémon:',
-      'Market:',
-      'Reputation:',
-      'Shiny Pokémon:',
-    ]);
+    expect(element.querySelector('[data-coming], [data-news]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

@@ -1,85 +1,172 @@
 package dev.pokegame.captures
 
+import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.core.ColumnType
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greater
-import org.jetbrains.exposed.v1.core.lessEq
-import org.jetbrains.exposed.v1.core.minus
-import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
-import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
-import org.jetbrains.exposed.v1.jdbc.update
+import java.sql.Timestamp
+import java.time.Instant
 
 /** First generation legendary and mythical Pokémon: a user can only have one of each. */
 val UNIQUE_POKEMON = setOf(144, 145, 146, 150, 151)
 
-private object CapturedPokemons : Table("captured_pokemons") {
+/** How many Pokémon fit in one Box of the Box screen: 6 columns by 5 rows. */
+const val BOX_SIZE = 30
+
+/** A TIMESTAMPTZ column filled in by the database, which is only ever read. */
+private class TimestampWithZoneType : ColumnType<Instant>() {
+    override fun sqlType() = "TIMESTAMPTZ"
+
+    override fun valueFromDB(value: Any): Instant = (value as Timestamp).toInstant()
+}
+
+private object PokemonCopies : Table("pokemon_copies") {
+    val id = long("id").autoIncrement()
     val userId = long("user_id")
     val pokemonId = integer("pokemon_id")
-    val quantity = integer("quantity")
+    val capturedAt = registerColumn("captured_at", TimestampWithZoneType()).databaseGenerated()
+    val boxNumber = integer("box_number")
+    val boxSlot = integer("box_slot")
+
+    override val primaryKey = PrimaryKey(id)
 }
 
 /** How many copies of a species the user has. */
 data class CaptureCount(val pokemonId: Int, val quantity: Int)
 
+/** One copy of a Pokémon and where it is: [boxNumber] starts at 1 and [boxSlot] at 0. */
+data class PokemonCopy(
+    val id: Long,
+    val pokemonId: Int,
+    val capturedAt: Instant,
+    val boxNumber: Int,
+    val boxSlot: Int,
+)
+
 /** [added] is false when nothing changed because the user already had that unique Pokémon. */
 data class SaveResult(val quantity: Int, val added: Boolean)
 
-/** Every user has their own captures. */
+/** Every user has their own copies, each one in a slot of their Boxes. */
 class CaptureRepository(private val database: Database) {
+    /** How many copies of each species, in Pokédex order. */
     suspend fun findAll(userId: Long): List<CaptureCount> = query {
-        CapturedPokemons
-            .select(CapturedPokemons.pokemonId, CapturedPokemons.quantity)
-            .where { CapturedPokemons.userId eq userId }
-            .orderBy(CapturedPokemons.pokemonId, SortOrder.ASC)
-            .map { CaptureCount(it[CapturedPokemons.pokemonId], it[CapturedPokemons.quantity]) }
+        val copies = PokemonCopies.id.count()
+        PokemonCopies
+            .select(PokemonCopies.pokemonId, copies)
+            .where { PokemonCopies.userId eq userId }
+            .groupBy(PokemonCopies.pokemonId)
+            .orderBy(PokemonCopies.pokemonId, SortOrder.ASC)
+            .map { CaptureCount(it[PokemonCopies.pokemonId], it[copies].toInt()) }
     }
 
-    /** Adds a copy, unless the Pokémon is unique and the user already has it. */
-    suspend fun save(userId: Long, pokemonId: Int): SaveResult = query {
-        val inserted = CapturedPokemons.insertIgnore {
-            it[CapturedPokemons.userId] = userId
-            it[CapturedPokemons.pokemonId] = pokemonId
-        }.insertedCount > 0
-
-        val added = inserted || (
-            pokemonId !in UNIQUE_POKEMON &&
-                CapturedPokemons.update({ owned(userId, pokemonId) }) {
-                    it[quantity] = quantity + 1
-                } > 0
+    /** Every copy, in the order of the Boxes. */
+    suspend fun findCopies(userId: Long): List<PokemonCopy> = query {
+        PokemonCopies
+            .select(
+                PokemonCopies.id,
+                PokemonCopies.pokemonId,
+                PokemonCopies.capturedAt,
+                PokemonCopies.boxNumber,
+                PokemonCopies.boxSlot,
             )
-        SaveResult(quantityOf(userId, pokemonId), added)
+            .where { PokemonCopies.userId eq userId }
+            .orderBy(PokemonCopies.boxNumber to SortOrder.ASC, PokemonCopies.boxSlot to SortOrder.ASC)
+            .map {
+                PokemonCopy(
+                    it[PokemonCopies.id],
+                    it[PokemonCopies.pokemonId],
+                    it[PokemonCopies.capturedAt],
+                    it[PokemonCopies.boxNumber],
+                    it[PokemonCopies.boxSlot],
+                )
+            }
     }
 
-    /** Releases one copy and returns how many are left. Does nothing when there were none. */
+    /**
+     * Adds a copy in the first free slot, unless the Pokémon is unique and the user already has it.
+     * The user's row is locked meanwhile so that two captures never take the same slot.
+     */
+    suspend fun save(userId: Long, pokemonId: Int): SaveResult = query {
+        lock(userId)
+        val owned = quantityOf(userId, pokemonId)
+        if (pokemonId in UNIQUE_POKEMON && owned > 0) {
+            return@query SaveResult(owned, false)
+        }
+
+        val position = firstFreePosition(userId)
+        PokemonCopies.insert {
+            it[PokemonCopies.userId] = userId
+            it[PokemonCopies.pokemonId] = pokemonId
+            it[boxNumber] = position / BOX_SIZE + 1
+            it[boxSlot] = position % BOX_SIZE
+        }
+        SaveResult(owned + 1, true)
+    }
+
+    /**
+     * Releases the copy of a species captured last, which is how the species are released, and
+     * returns how many are left. Does nothing when there were none.
+     */
     suspend fun release(userId: Long, pokemonId: Int): Int = query {
-        val fewer = CapturedPokemons.update({ owned(userId, pokemonId) and (CapturedPokemons.quantity greater 1) }) {
-            it[quantity] = quantity - 1
-        }
-        if (fewer == 0) {
-            CapturedPokemons.deleteWhere {
-                owned(userId, pokemonId) and (CapturedPokemons.quantity lessEq 1)
-            }
-        }
+        val last = PokemonCopies.id.max()
+        PokemonCopies
+            .select(last)
+            .where { owned(userId, pokemonId) }
+            .singleOrNull()
+            ?.get(last)
+            ?.let { id -> PokemonCopies.deleteWhere { PokemonCopies.id eq id } }
         quantityOf(userId, pokemonId)
     }
 
-    private fun owned(userId: Long, pokemonId: Int) =
-        (CapturedPokemons.userId eq userId) and (CapturedPokemons.pokemonId eq pokemonId)
-
-    private fun quantityOf(userId: Long, pokemonId: Int): Int =
-        CapturedPokemons
-            .select(CapturedPokemons.quantity)
-            .where { owned(userId, pokemonId) }
+    /** Releases that copy only. Null when the user has no such copy, otherwise how many of its species are left. */
+    suspend fun releaseCopy(userId: Long, copyId: Long): CaptureCount? = query {
+        val pokemonId = PokemonCopies
+            .select(PokemonCopies.pokemonId)
+            .where { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
             .singleOrNull()
-            ?.get(CapturedPokemons.quantity) ?: 0
+            ?.get(PokemonCopies.pokemonId)
+            ?: return@query null
+
+        PokemonCopies.deleteWhere { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
+        CaptureCount(pokemonId, quantityOf(userId, pokemonId))
+    }
+
+    private fun owned(userId: Long, pokemonId: Int) =
+        (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId eq pokemonId)
+
+    private fun quantityOf(userId: Long, pokemonId: Int): Int {
+        val copies = PokemonCopies.id.count()
+        return PokemonCopies
+            .select(copies)
+            .where { owned(userId, pokemonId) }
+            .single()[copies]
+            .toInt()
+    }
+
+    /** The slot counted from the first one of the first Box: 0 to 29 in Box 1, 30 to 59 in Box 2... */
+    private fun firstFreePosition(userId: Long): Int {
+        val taken = PokemonCopies
+            .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
+            .where { PokemonCopies.userId eq userId }
+            .map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }
+            .toSet()
+        return generateSequence(0) { it + 1 }.first { it !in taken }
+    }
+
+    private fun lock(userId: Long) {
+        Users.select(Users.id).where { Users.id eq userId }.forUpdate().toList()
+    }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) { block() }

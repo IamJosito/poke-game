@@ -110,6 +110,59 @@ class CaptureRoutesTest {
     }
 
     @Test
+    fun `every copy is placed in the first free slot and a full Box starts the next one`() = withApi {
+        val ash = registerAndGetToken("ash")
+        repeat(BOX_SIZE - 1) { capture(ash, "25") }
+        val exchanges = listOf(
+            "capture 30th" to capture(ash, "1"),
+            "capture 31st" to capture(ash, "4"),
+            "copies" to copies(ash),
+        )
+
+        assertMatchesSnapshot("captures-boxes-fill-up", describe(exchanges))
+    }
+
+    @Test
+    fun `releasing a copy leaves its slot free for the next capture`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
+        val exchanges = listOf(
+            "capture 25" to capture(ash, "25"),
+            "capture 1" to capture(ash, "1"),
+            "capture 25 again" to capture(ash, "25"),
+            "misty captures 4" to capture(misty, "4"),
+            "release the copy 2" to releaseCopy(ash, "2"),
+            "release it again" to releaseCopy(ash, "2"),
+            "release a copy of misty" to releaseCopy(ash, "4"),
+            "copies" to copies(ash),
+            "capture 7 takes the free slot" to capture(ash, "7"),
+            "copies" to copies(ash),
+            "release a species releases its last copy" to release(ash, "25"),
+            "copies" to copies(ash),
+            "misty copies" to copies(misty),
+        )
+
+        assertMatchesSnapshot("captures-release-copy", describe(exchanges))
+    }
+
+    @Test
+    fun `releasing a copy needs a valid session and id`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "list without token" to client.get("/api/captures/copies"),
+            "release without token" to client.delete("/api/captures/copies/1"),
+            "list with unknown token" to copies("not-a-token"),
+            "release with unknown token" to releaseCopy("not-a-token", "1"),
+            "release 0" to releaseCopy(ash, "0"),
+            "release pikachu" to releaseCopy(ash, "pikachu"),
+            "release one that does not exist" to releaseCopy(ash, "999"),
+            "list" to copies(ash),
+        )
+
+        assertMatchesSnapshot("captures-copies-rejected", describe(exchanges))
+    }
+
+    @Test
     fun `captures need a valid session`() = withApi {
         val exchanges = listOf(
             "list without token" to client.get("/api/captures"),
@@ -145,6 +198,12 @@ class CaptureRoutesTest {
 
     private suspend fun ApplicationTestBuilder.release(token: String, id: String) =
         client.delete("/api/captures" + (if (id.isEmpty()) id else "/$id")) { bearerAuth(token) }
+
+    private suspend fun ApplicationTestBuilder.copies(token: String) =
+        client.get("/api/captures/copies") { bearerAuth(token) }
+
+    private suspend fun ApplicationTestBuilder.releaseCopy(token: String, id: String) =
+        client.delete("/api/captures/copies/$id") { bearerAuth(token) }
 
     private suspend fun describe(exchanges: List<Pair<String, HttpResponse>>) =
         exchanges.map { (name, response) -> "$name -> ${response.describe()}" }.joinToString("\n")

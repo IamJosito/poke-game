@@ -1,0 +1,95 @@
+<app-screen [heading]="'arcade.heading' | translate" backLink="/">
+  <div
+    class="mx-auto flex h-full max-w-3xl flex-col gap-4 p-2 sm:p-4 md:h-auto md:min-h-full md:justify-center"
+  >
+    @if (encounter.game(); as game) {
+      <!-- Needs the whole width to fit a wide scene, as the reflex game does in the story -->
+      @switch (game) {
+        @case ('circle') {
+          <app-circle-catch
+            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0"
+          />
+        }
+        @case ('memory') {
+          <app-memory-lights
+            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(14rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+          />
+        }
+        @case ('reflex') {
+          <app-reflex-catch
+            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(13.5rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+          />
+        }
+      }
+      <div class="flex justify-center pb-2">
+        <button type="button" class="screen-action text-sm" (click)="encounter.stop()" data-change>
+          {{ 'arcade.change' | translate }}
+        </button>
+      </div>
+    } @else {
+      <section class="flex flex-col items-center gap-3 text-center" aria-labelledby="arcade-title">
+        <h2
+          id="arcade-title"
+          class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
+        >
+          {{ 'arcade.pick' | translate }}
+        </h2>
+        <p class="game-panel rounded-xl px-4 py-2 text-sm text-gray-700 sm:text-base" data-practice>
+          {{ 'arcade.intro' | translate }}
+        </p>
+
+        @if (pokemonStore.loading()) {
+          <p class="game-panel rounded-xl px-4 py-2" role="status">
+            {{ 'common.loadingPokemon' | translate }}
+          </p>
+        } @else if (pokemonStore.error(); as error) {
+          <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-4">
+            <p class="text-red-600" role="alert">{{ error | translate }}</p>
+            <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
+          </div>
+        } @else {
+          @if (encounter.failedId(); as failedId) {
+            <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
+              <p class="text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+              <button
+                type="button"
+                class="screen-action text-sm"
+                (click)="encounter.lookFor(failedId)"
+                data-retry
+              >
+                {{ 'common.retry' | translate }}
+              </button>
+            </div>
+          }
+          @if (encounter.searching()) {
+            <p class="game-panel rounded-xl px-4 py-2" role="status">
+              {{ 'detail.loading' | translate }}
+            </p>
+          }
+          <ul class="grid w-full gap-3 sm:grid-cols-3">
+            @for (game of games; track game.id) {
+              <li>
+                <button
+                  type="button"
+                  class="flex h-full w-full flex-col items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-3 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0"
+                  [disabled]="encounter.searching()"
+                  (click)="encounter.play(game.id)"
+                  [attr.data-game]="game.id"
+                >
+                  <span
+                    class="game-title rounded-full bg-dex-red px-4 py-1 text-base font-bold text-white sm:text-lg"
+                  >
+                    {{ game.nameKey | translate }}
+                  </span>
+                  <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
+                    {{ game.descriptionKey | translate }}
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</app-screen>

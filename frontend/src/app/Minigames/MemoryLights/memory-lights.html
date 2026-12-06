@@ -24,7 +24,7 @@
   }
 
   @if (encounter.wild(); as pokemon) {
-    @let caught = captureStore.capturedIds().has(pokemon.id);
+    @let caught = encounter.caught();
     @let saving = captureStore.savingIds().includes(pokemon.id);
     @let playing = phase() === 'showing' || phase() === 'repeating';
 
@@ -168,11 +168,11 @@
           </button>
         }
         @if (!caught && !saving && phase() === 'landed') {
-          <button type="button" class="game-button" (click)="captureStore.capture(pokemon.id)">
+          <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
             {{ 'capture.saveAgain' | translate }}
           </button>
         }
-        @if (encounter.uncaught().length && !playing) {
+        @if (encounter.available().length && !playing) {
           <button
             type="button"
             class="screen-action shrink-0 text-sm"

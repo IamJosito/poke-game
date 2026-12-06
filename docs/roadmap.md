@@ -36,7 +36,7 @@
 - [ ] Market to buy and sell duplicate Pokémon and earn money (needs several captures of the same Pokémon)
 - [ ] Reputation system
 - [ ] Shiny Pokémon captures
-- [ ] Arcade mode
+- [x] Task-33: Arcade mode (any minigame, for fun, nothing is saved) next to the story mode (the capture minigame, which fills the Pokédex), and several copies of every Pokémon of the 151, except the legendary ones, which stay unique
 - [ ] More settings (to be decided)
 
 ## Backend

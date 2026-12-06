@@ -10,6 +10,7 @@ import { fakeImages } from '../testing/image';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { LOADING_TIMINGS, LoadingStore } from './loading.store';
+import { capturesOf } from '../testing/captures';
 
 describe('LoadingStore', () => {
   afterEach(() => {
@@ -34,7 +35,7 @@ describe('LoadingStore', () => {
     const flushList = () =>
       http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     const flushCaptures = (...pokemonIds: number[]) =>
-      http.expectOne(CAPTURES_URL).flush({ pokemonIds });
+      http.expectOne(CAPTURES_URL).flush(capturesOf(pokemonIds));
     const ready = () =>
       vi.waitFor(() => {
         TestBed.tick();

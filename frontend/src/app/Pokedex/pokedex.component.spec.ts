@@ -13,6 +13,7 @@ import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromTrainerMenu } from '../testing/trainer-menu';
 import { PokedexComponent } from './pokedex.component';
+import { capturesOf } from '../testing/captures';
 
 describe('PokedexComponent', () => {
   afterEach(() => {
@@ -31,7 +32,7 @@ describe('PokedexComponent', () => {
     const fixture = TestBed.createComponent(PokedexComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     const element = fixture.nativeElement as HTMLElement;
     const button = (label: string) =>
@@ -68,6 +69,26 @@ describe('PokedexComponent', () => {
     expect(element.querySelector('[data-testid="caught-count"]')?.textContent).toBe('1');
     expect(element.querySelector('[data-testid="total-count"]')?.textContent).toBe('2');
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('shows how many copies of a pokemon the trainer has, and releases them one by one', async () => {
+    const { fixture, element, http, load } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+    expect(element.querySelector('[data-copies]')).toBeNull();
+
+    const capture = TestBed.inject(CaptureStore).capture(1);
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 3 });
+    await capture;
+    await fixture.whenStable();
+    expect(element.querySelectorAll('[data-copies]').length).toBe(2);
+    expect(element.querySelector('[data-copies]')!.textContent).toContain('×3');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    const release = TestBed.inject(CaptureStore).release(1);
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 });
+    await release;
+    await fixture.whenStable();
+    expect(element.querySelector('[data-copies]')!.textContent).toContain('×2');
   });
 
   it('selects a pokemon with a click and hides the undiscovered ones', async () => {
@@ -168,7 +189,7 @@ describe('PokedexComponent', () => {
     await click('Release');
     await pickBulbasaur();
     await click('Release Bulbasaur');
-    http.expectOne(`${CAPTURES_URL}/1`).flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 0 });
     await vi.waitFor(() => expect(element.querySelector('h2')?.textContent).toContain('???'));
     // Every time the captcha is solved
     expect(play.mock.calls.flat().filter((effect) => effect === 'release')).toHaveLength(2);
@@ -197,7 +218,7 @@ describe('PokedexComponent', () => {
 
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     logOutFromTrainerMenu(element);

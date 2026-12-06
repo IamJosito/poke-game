@@ -6,6 +6,10 @@ exports[`CaptureStore > captures a pokemon once the API has saved it > saved 1`]
     1,
     25,
   ],
+  "counts": {
+    "1": 2,
+    "25": 1,
+  },
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
@@ -19,20 +23,75 @@ exports[`CaptureStore > captures a pokemon once the API has saved it > saving 1`
   "capturedIds": [
     1,
   ],
+  "counts": {
+    "1": 1,
+  },
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
   "saveError": null,
   "savingIds": [
     25,
+    1,
   ],
+}
+`;
+
+exports[`CaptureStore > does not ask for a second copy of a legendary Pokémon 1`] = `
+{
+  "capturedIds": [
+    150,
+    151,
+  ],
+  "counts": {
+    "150": 1,
+    "151": 1,
+  },
+  "loadError": null,
+  "releaseError": null,
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
 }
 `;
 
 exports[`CaptureStore > exposes a load error and recovers on reload 1`] = `
 {
   "capturedIds": [],
+  "counts": {},
   "loadError": "errors.loadCaptures",
+  "releaseError": null,
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > keeps several copies of a pokemon and releases them one at a time > three copies 1`] = `
+{
+  "capturedIds": [
+    25,
+  ],
+  "counts": {
+    "25": 3,
+  },
+  "loadError": null,
+  "releaseError": null,
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > keeps several copies of a pokemon and releases them one at a time > two copies 1`] = `
+{
+  "capturedIds": [
+    25,
+  ],
+  "counts": {
+    "25": 2,
+  },
+  "loadError": null,
   "releaseError": null,
   "releasingIds": [],
   "saveError": null,
@@ -45,6 +104,9 @@ exports[`CaptureStore > keeps the pokemon captured when releasing fails 1`] = `
   "capturedIds": [
     25,
   ],
+  "counts": {
+    "25": 1,
+  },
   "loadError": null,
   "releaseError": "errors.release",
   "releasingIds": [],
@@ -56,6 +118,7 @@ exports[`CaptureStore > keeps the pokemon captured when releasing fails 1`] = `
 exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
 {
   "capturedIds": [],
+  "counts": {},
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
@@ -67,6 +130,7 @@ exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
 exports[`CaptureStore > loads the captures of each new session and forgets the previous ones > logged out 1`] = `
 {
   "capturedIds": [],
+  "counts": {},
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
@@ -80,6 +144,9 @@ exports[`CaptureStore > loads the captures of each new session and forgets the p
   "capturedIds": [
     120,
   ],
+  "counts": {
+    "120": 1,
+  },
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
@@ -93,6 +160,9 @@ exports[`CaptureStore > releases a pokemon once the API has deleted it, and can 
   "capturedIds": [
     1,
   ],
+  "counts": {
+    "1": 1,
+  },
   "loadError": null,
   "releaseError": null,
   "releasingIds": [],
@@ -107,6 +177,10 @@ exports[`CaptureStore > releases a pokemon once the API has deleted it, and can 
     1,
     25,
   ],
+  "counts": {
+    "1": 1,
+    "25": 1,
+  },
   "loadError": null,
   "releaseError": null,
   "releasingIds": [

@@ -1,0 +1,10 @@
+capture 25 -> 201 {"pokemonId":25,"quantity":1}
+capture 25 again -> 201 {"pokemonId":25,"quantity":2}
+capture 25 a third time -> 201 {"pokemonId":25,"quantity":3}
+list -> 200 {"captures":[{"pokemonId":25,"quantity":3}]}
+release 25 -> 200 {"pokemonId":25,"quantity":2}
+list -> 200 {"captures":[{"pokemonId":25,"quantity":2}]}
+release 25 -> 200 {"pokemonId":25,"quantity":1}
+release 25 last copy -> 200 {"pokemonId":25,"quantity":0}
+release 25 with none left -> 200 {"pokemonId":25,"quantity":0}
+list -> 200 {"captures":[]}

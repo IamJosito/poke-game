@@ -7,7 +7,8 @@
     "login": "Log in | PokeGame",
     "register": "Sign up | PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Minigames | PokeGame",
+    "minigames": "Story mode | PokeGame",
+    "arcade": "Arcade mode | PokeGame",
     "settings": "Settings | PokeGame",
     "patchNotes": "Patch notes | PokeGame"
   },
@@ -30,7 +31,9 @@
     "greeting": "Hi,",
     "pokedexDescription": "Browse the Pokémon you have caught.",
     "storyTitle": "Story mode",
-    "storyDescription": "Move your adventure forward by winning the capture minigames."
+    "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
+    "arcadeTitle": "Arcade mode",
+    "arcadeDescription": "Pick any minigame and play for fun, with no catching."
   },
   "auth": {
     "username": "Username",
@@ -77,7 +80,9 @@
     "notCaught": "Not caught",
     "release": "Release",
     "releasing": "Releasing...",
-    "catchIt": "Catch it in the minigames",
+    "catchIt": "Catch it in the story mode",
+    "copies": "×{count}",
+    "copiesLabel": "Copies: {count}",
     "choose": "Choose",
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details",
@@ -90,7 +95,7 @@
     "confirm": "Release {name}"
   },
   "minigames": {
-    "heading": "Capture minigames",
+    "heading": "Story mode",
     "wildTitle": "Tall grass",
     "upcoming": "Upcoming minigames",
     "comingSoon": "Coming soon",
@@ -112,9 +117,16 @@
     "reputationName": "Reputation",
     "reputationDescription": "Make a name for yourself as a trainer.",
     "shinyName": "Shiny Pokémon",
-    "shinyDescription": "Catch shiny Pokémon.",
-    "arcadeName": "Arcade mode",
-    "arcadeDescription": "A new way to play the minigames."
+    "shinyDescription": "Catch shiny Pokémon."
+  },
+  "arcade": {
+    "heading": "Arcade mode",
+    "pick": "Pick a minigame",
+    "intro": "Here you play for fun: the Pokémon you catch are not added to your Pokédex.",
+    "circleDescription": "Throw the ball at a Pokémon that moves around.",
+    "memoryDescription": "Repeat the pattern of lights the Pokémon shows.",
+    "reflexDescription": "Tap it each time it pops up before it hides.",
+    "change": "Change minigame"
   },
   "capture": {
     "title": "Shrinking circle",

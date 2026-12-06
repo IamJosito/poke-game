@@ -114,10 +114,11 @@ export class CircleCatchComponent {
   protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
   protected readonly feedback = signal<Feedback | null>(null);
 
-  private readonly encounter = inject(WildEncounter);
+  protected readonly encounter = inject(WildEncounter);
   protected readonly wild = this.encounter.wild;
   protected readonly wildDetail = this.encounter.detail;
-  protected readonly uncaught = this.encounter.uncaught;
+  protected readonly available = this.encounter.available;
+  protected readonly caught = this.encounter.caught;
   protected readonly searching = this.encounter.searching;
   protected readonly failedId = this.encounter.failedId;
   protected readonly search = this.encounter.search;
@@ -305,8 +306,7 @@ export class CircleCatchComponent {
   }
 
   private isCaught(): boolean {
-    const pokemon = this.wild();
-    return !!pokemon && this.captureStore.capturedIds().has(pokemon.id);
+    return !!this.wild() && this.caught();
   }
 
   /**
@@ -369,7 +369,7 @@ export class CircleCatchComponent {
         this.sound.play('caught');
         await this.animator.celebrate(stage, animation);
       }
-      void this.captureStore.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id);
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);

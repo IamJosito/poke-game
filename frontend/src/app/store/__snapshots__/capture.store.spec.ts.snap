@@ -37,6 +37,71 @@ exports[`CaptureStore > captures a pokemon once the API has saved it > saving 1`
 }
 `;
 
+exports[`CaptureStore > copies > keeps the copy when releasing it fails 1`] = `
+{
+  "capturedIds": [
+    1,
+    25,
+  ],
+  "counts": {
+    "1": 1,
+    "25": 2,
+  },
+  "loadError": null,
+  "releaseError": "errors.release",
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > copies > lists every copy with its slot 1`] = `
+{
+  "boxSize": 30,
+  "copies": [
+    {
+      "box": 1,
+      "capturedAt": "2026-01-02T03:04:05Z",
+      "id": 1,
+      "pokemonId": 1,
+      "slot": 0,
+    },
+    {
+      "box": 1,
+      "capturedAt": "2026-01-02T03:04:05Z",
+      "id": 2,
+      "pokemonId": 25,
+      "slot": 1,
+    },
+    {
+      "box": 1,
+      "capturedAt": "2026-01-02T03:04:05Z",
+      "id": 3,
+      "pokemonId": 25,
+      "slot": 2,
+    },
+  ],
+}
+`;
+
+exports[`CaptureStore > copies > releases one copy and loads the copies again 1`] = `
+{
+  "capturedIds": [
+    1,
+    25,
+  ],
+  "counts": {
+    "1": 1,
+    "25": 1,
+  },
+  "loadError": null,
+  "releaseError": null,
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
 exports[`CaptureStore > does not ask for a second copy of a legendary Pokémon 1`] = `
 {
   "capturedIds": [

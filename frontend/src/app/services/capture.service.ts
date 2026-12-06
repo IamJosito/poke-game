@@ -2,9 +2,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Capture, CaptureList } from '../models/capture.model';
+import { Capture, CaptureList, CopyList } from '../models/capture.model';
 
 export const CAPTURES_URL = '/api/captures';
+export const COPIES_URL = `${CAPTURES_URL}/copies`;
+
+export const EMPTY_COPIES: CopyList = { copies: [], boxSize: 30 };
 
 @Injectable({ providedIn: 'root' })
 export class CaptureService {
@@ -30,11 +33,35 @@ export class CaptureService {
     );
   }
 
+  /**
+   * Must be called from an injection context. Every copy with its slot in the Boxes, requested
+   * only while [enabled] is true because only the Box screen needs them.
+   */
+  copiesResource(token: () => string | null, enabled: () => boolean): HttpResourceRef<CopyList> {
+    return httpResource(
+      () => {
+        const sessionToken = token();
+        return this.isBrowser && sessionToken && enabled()
+          ? { url: COPIES_URL, headers: { Authorization: `Bearer ${sessionToken}` } }
+          : undefined;
+      },
+      {
+        defaultValue: EMPTY_COPIES,
+        parse: (response) => response as CopyList,
+      },
+    );
+  }
+
   save(pokemonId: number): Observable<Capture> {
     return this.http.put<Capture>(`${CAPTURES_URL}/${pokemonId}`, null);
   }
 
   release(pokemonId: number): Observable<Capture> {
     return this.http.delete<Capture>(`${CAPTURES_URL}/${pokemonId}`);
+  }
+
+  /** Releases that copy only; the answer has the copies of its species left */
+  releaseCopy(copyId: number): Observable<Capture> {
+    return this.http.delete<Capture>(`${COPIES_URL}/${copyId}`);
   }
 }

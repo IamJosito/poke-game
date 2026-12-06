@@ -9,3 +9,23 @@ export type Capture = {
 export type CaptureList = {
   captures: Capture[];
 };
+
+/** One copy of a Pokémon and its slot in the Boxes, as `GET /api/captures/copies` lists it */
+export type PokemonCopy = {
+  id: number;
+  /** National Pokédex number */
+  pokemonId: number;
+  /** ISO date of the capture */
+  capturedAt: string;
+  /** Box number, starting at 1 */
+  box: number;
+  /** Slot inside the box, starting at 0 and counting rows from the top left */
+  slot: number;
+};
+
+/** Response of `GET /api/captures/copies`, in the order of the Boxes */
+export type CopyList = {
+  copies: PokemonCopy[];
+  /** How many slots a box has */
+  boxSize: number;
+};

@@ -31,7 +31,10 @@ import {
   fleeChance,
   ringSeconds,
   rollThrow,
+  streakAfter,
+  streakBonus,
   ThrowQuality,
+  throwPitch,
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
@@ -113,6 +116,12 @@ export class CircleCatchComponent {
   private readonly throws = signal(0);
   protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
   protected readonly feedback = signal<Feedback | null>(null);
+  /** Nice or better throws in a row, kept from one Pokémon to the next */
+  protected readonly streak = signal(0);
+  /** Extra bonus the streak gives, as a percentage */
+  protected readonly streakPercent = computed(() =>
+    Math.round((streakBonus(this.streak()) - 1) * 100),
+  );
 
   protected readonly encounter = inject(WildEncounter);
   protected readonly wild = this.encounter.wild;
@@ -342,6 +351,7 @@ export class CircleCatchComponent {
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
     if (distance > HIT_RADIUS) {
+      this.streak.set(0);
       this.sound.play('miss');
       await this.animator.miss(stage, landing);
       this.animator.rest(stage.ball);
@@ -353,12 +363,18 @@ export class CircleCatchComponent {
     const ringSize = this.ring?.size() ?? 1;
     const insideRing = distance <= ringSize * RING_RADIUS + BALL_EDGE;
     const quality = throwQuality(insideRing ? ringSize : 1);
-    const outcome = rollThrow(catchChance(detail.captureRate, power, quality.bonus));
+    const streak = streakAfter(this.streak(), quality.name);
+    this.streak.set(streak);
+    const bonus = quality.bonus * streakBonus(streak);
+    const outcome = rollThrow(catchChance(detail.captureRate, power, bonus));
     const fled = !outcome.caught && Math.random() < fleeChance(detail.captureRate);
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');
     this.sound.play('hit');
+    if (streak) {
+      this.sound.play('goodThrow', throwPitch(quality.name, streak));
+    }
 
     await this.animator.absorb(stage, animation, landing);
     await this.animator.shake(stage, animation, outcome.shakes, () => this.sound.play('shake'));
@@ -377,6 +393,7 @@ export class CircleCatchComponent {
       return;
     }
 
+    this.streak.set(0);
     this.sound.play('breakOut');
     await this.animator.breakOut(stage);
     if (fled) {

@@ -44,6 +44,37 @@ export function rollThrow(chance: number, random: () => number = Math.random): T
   return { caught: passed === SHAKE_CHECKS, shakes: Math.min(passed, SHAKE_CHECKS - 1) };
 }
 
+/** Each Nice or better throw in a row adds this much to the bonus of the throw, up to the most */
+export const STREAK_STEP = 0.1;
+export const MAX_STREAK_BONUS = 0.5;
+
+/**
+ * Good throws in a row once the current one has landed: a Nice or better throw adds one, and a
+ * normal throw starts again. A miss or a ball that breaks open also ends the streak, which
+ * otherwise goes on from one Pokémon to the next.
+ */
+export function streakAfter(streak: number, quality: ThrowQuality['name']): number {
+  return quality === 'normal' ? 0 : streak + 1;
+}
+
+/** What a streak multiplies the bonus of the throw by */
+export function streakBonus(streak: number): number {
+  return 1 + Math.min(streak * STREAK_STEP, MAX_STREAK_BONUS);
+}
+
+/** Semitones a good throw sounds higher: by its quality, and one more per earlier good throw */
+export function throwPitch(quality: ThrowQuality['name'], streak: number): number {
+  const steps = Math.round(MAX_STREAK_BONUS / STREAK_STEP) - 1;
+  return QUALITY_SEMITONES[quality] + Math.min(Math.max(streak - 1, 0), steps);
+}
+
+const QUALITY_SEMITONES: Record<ThrowQuality['name'], number> = {
+  normal: 0,
+  nice: 0,
+  great: 2,
+  excellent: 3,
+};
+
 /** Chance of running away after breaking free: rare species flee more */
 export function fleeChance(captureRate: number): number {
   return 0.08 + 0.17 * (1 - captureRate / 255);

@@ -114,7 +114,8 @@ describe('CircleCatchComponent', () => {
     };
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     /** Sounds of the game so far, without the clicks of its buttons */
-    const sounds = () => play.mock.calls.flat().filter((effect) => effect !== 'select');
+    const sounds = () =>
+      play.mock.calls.map(([effect]) => effect).filter((effect) => effect !== 'select');
     /** Drags the ball upwards at the given speed, and lets go */
     const flick = async (speed = 1200) => {
       pointer('pointerdown', 500, 0);
@@ -174,7 +175,16 @@ describe('CircleCatchComponent', () => {
       expect.any(Function),
     );
     // Each moment of the catch has its sound; the search button clicks on its own
-    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'shake', 'shake', 'shake', 'caught']);
+    expect(sounds()).toEqual([
+      'appear',
+      'throw',
+      'hit',
+      'goodThrow',
+      'shake',
+      'shake',
+      'shake',
+      'caught',
+    ]);
     expect(animator.celebrate).toHaveBeenCalled();
     expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
     expect(find('[data-ring]')).toBeNull();
@@ -232,6 +242,41 @@ describe('CircleCatchComponent', () => {
     expect(animator.motion.resume).toHaveBeenCalled();
     expect(sounds()).toEqual(['appear', 'throw', 'hit', 'breakOut']);
     expect(find('[data-quality]')).toBeNull();
+  });
+
+  it('keeps a streak of good throws from one pokemon to the next, until the ball breaks', async () => {
+    const { http, animator, find, meet, flick, until, sounds } = await setup();
+    const play = vi.mocked(TestBed.inject(SoundService).play);
+    const streak = () => find('[data-streak]')?.textContent!.trim() ?? null;
+    const random = vi.mocked(Math.random);
+
+    await meet();
+    expect(streak()).toBeNull();
+    await flick();
+    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
+    await until('Gotcha! Bulbasaur was caught!');
+    expect(streak()).toBe('Streak ×1 · +10%');
+
+    await meet('Look for another', 2);
+    expect(streak()).toBe('Streak ×1 · +10%');
+    random.mockReturnValue(0.99);
+    await flick();
+    await until('Oh no! It broke free from the ball.');
+    // The second good throw in a row sounds one semitone higher than an excellent one
+    expect(play).toHaveBeenCalledWith('goodThrow', 4);
+    expect(streak()).toBeNull();
+
+    // A miss ends it too, and a normal throw sounds no chime
+    animator.ring.size.mockReturnValue(0.9);
+    await flick();
+    await until('Oh no! It broke free from the ball.');
+    expect(sounds().filter((effect) => effect === 'goodThrow')).toHaveLength(2);
+    animator.ring.size.mockReturnValue(0.2);
+    random.mockReturnValue(0);
+    animator.gap.x = 120;
+    await flick();
+    await until('You missed! The ball did not touch the Pokémon.');
+    expect(streak()).toBeNull();
   });
 
   it('changes ball in a dialog, and keeps the last one thrown in hand', async () => {
@@ -340,7 +385,7 @@ describe('CircleCatchComponent', () => {
 
     await until('The wild Pokémon fled.');
     expect(animator.flee).toHaveBeenCalled();
-    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'breakOut', 'fled']);
+    expect(sounds()).toEqual(['appear', 'throw', 'hit', 'goodThrow', 'breakOut', 'fled']);
     expect(ball().disabled).toBe(true);
     expect(find('[data-change-ball]')).toBeNull();
     pointer('pointerdown', 500, 0);

@@ -2,7 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, inject, Injectable, InjectionToken, PLATFORM_ID, signal } from '@angular/core';
 import { Music, musicTones } from './music';
 import { SOUND_EFFECTS, SoundEffect } from './sound-effects';
-import { duration, Tone } from './tone';
+import { duration, Tone, transpose } from './tone';
 
 export const SOUND_SETTINGS_KEY = 'pokegame.sound';
 
@@ -104,12 +104,13 @@ export class SoundService {
     this.syncMusic();
   }
 
-  play(effect: SoundEffect): void {
+  /** `semitones` raises the effect, for a sound that climbs with each success */
+  play(effect: SoundEffect, semitones = 0): void {
     const { muted, effects } = this.state();
     if (!this.context || !this.effectsBus || muted || !effects) {
       return;
     }
-    const tones = SOUND_EFFECTS[effect];
+    const tones = transpose(SOUND_EFFECTS[effect], semitones);
     const start = this.context.currentTime + 0.01;
     tones.forEach((tone) => this.schedule(tone, start, this.effectsBus!));
     if (effect === 'caught') {

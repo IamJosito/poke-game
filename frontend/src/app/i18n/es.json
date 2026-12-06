@@ -147,6 +147,7 @@
     "nice": "¡Bien!",
     "great": "¡Genial!",
     "excellent": "¡Excelente!",
+    "streak": "Racha ×{count} · +{bonus} %",
     "easy": "Fácil",
     "medium": "Normal",
     "hard": "Difícil",

@@ -14,6 +14,7 @@ export type SoundEffect =
   | 'tooSoft'
   | 'miss'
   | 'hit'
+  | 'goodThrow'
   | 'shake'
   | 'caught'
   | 'breakOut'
@@ -51,6 +52,11 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     noise(0, 0.08, 0.3),
     slide(240, 110, 0, 0.1, 'square', 0.25),
     slide(1400, 180, 0.08, 0.35, 'sine', 0.22),
+  ],
+  /** A Nice or better throw: played higher the better the throw and the longer the streak */
+  goodThrow: [
+    ...arpeggio(['E5', 'A5', 'C#6'], 0, 0.05, 'square', 0.16),
+    note('E6', 0.15, 0.12, 'triangle', 0.25),
   ],
   /** One wobble of the ball on the ground */
   shake: [noise(0, 0.03, 0.25), slide(190, 150, 0, 0.09, 'triangle', 0.4)],

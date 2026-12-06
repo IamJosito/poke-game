@@ -156,6 +156,11 @@ describe('SoundService', () => {
     // The noise is made only once
     sound.play('hit');
     expect(context.buffers).toHaveLength(1);
+
+    // An effect can be played higher
+    sound.play('goodThrow', 12);
+    const chime = context.sources.at(-SOUND_EFFECTS.goodThrow.length)!;
+    expect(chime.frequency.calls[0]).toContain(SOUND_EFFECTS.goodThrow[0].frequency * 2);
   });
 
   it('sounds the buttons and links of the page, unless they ask for silence', () => {

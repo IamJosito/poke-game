@@ -111,6 +111,14 @@
           </p>
         }
       }
+      @if (streak(); as count) {
+        <p
+          class="absolute -top-3 right-2 rounded-full bg-dex-ink px-2 text-xs font-bold text-white shadow"
+          data-streak
+        >
+          {{ 'capture.streak' | translate: { count, bonus: streakPercent() } }}
+        </p>
+      }
       @if (failedId(); as failed) {
         <p class="text-sm text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
         <button type="button" class="screen-action text-sm" (click)="lookFor(failed)" data-retry>

@@ -12,6 +12,9 @@ import {
   fleeChance,
   ringSeconds,
   rollThrow,
+  streakAfter,
+  streakBonus,
+  throwPitch,
   throwQuality,
 } from './capture-rules';
 
@@ -60,6 +63,21 @@ describe('capture rules', () => {
     expect(rollThrow(0.0625, rolls(0.4, 0.4, 0.4, 0.9))).toEqual({ caught: false, shakes: 3 });
     expect(rollThrow(0.0625, rolls(0.4, 0.4, 0.4, 0.4))).toEqual({ caught: true, shakes: 3 });
     expect(rollThrow(1, () => 1)).toEqual({ caught: true, shakes: 3 });
+  });
+
+  it('keeps a streak of good throws that adds up to half the bonus', () => {
+    const streaks = (
+      ['nice', 'great', 'excellent', 'nice', 'nice', 'great', 'normal', 'nice'] as const
+    ).reduce((list, quality) => [...list, streakAfter(list.at(-1) ?? 0, quality)], [] as number[]);
+
+    expect(streaks).toEqual([1, 2, 3, 4, 5, 6, 0, 1]);
+    expect([0, 1, 2, 5, 6, 20].map(streakBonus)).toEqual([1, 1.1, 1.2, 1.5, 1.5, 1.5]);
+    // A better throw sounds higher, and so does each good throw in a row, up to the most bonus
+    expect([1, 2, 5, 6, 9].map((streak) => throwPitch('nice', streak))).toEqual([0, 1, 4, 4, 4]);
+    expect([throwPitch('great', 1), throwPitch('excellent', 3), throwPitch('normal', 0)]).toEqual([
+      2, 5, 0,
+    ]);
+    expect(catchChance(45, 1, 2 * streakBonus(5))).toBeGreaterThan(catchChance(45, 1, 2));
   });
 
   it('describes the wild pokemon to the ball', () => {

@@ -238,6 +238,36 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "square",
     },
   ],
+  "goodThrow": [
+    {
+      "at": 0,
+      "frequency": 659.26,
+      "length": 0.05,
+      "volume": 0.16,
+      "wave": "square",
+    },
+    {
+      "at": 0.05,
+      "frequency": 880,
+      "length": 0.05,
+      "volume": 0.16,
+      "wave": "square",
+    },
+    {
+      "at": 0.1,
+      "frequency": 1108.73,
+      "length": 0.05,
+      "volume": 0.16,
+      "wave": "square",
+    },
+    {
+      "at": 0.15,
+      "frequency": 1318.51,
+      "length": 0.12,
+      "volume": 0.25,
+      "wave": "triangle",
+    },
+  ],
   "hit": [
     {
       "at": 0,

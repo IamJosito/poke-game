@@ -146,6 +146,7 @@
     "another": "Look for another",
     "allCaught": "You caught them all!",
     "appeared": "A wild ??? appeared!",
+    "appearedNamed": "A wild {name} appeared!",
     "throwing": "The ball is in the air...",
     "brokeFree": "Oh no! It broke free from the ball.",
     "fled": "The wild Pokémon fled.",

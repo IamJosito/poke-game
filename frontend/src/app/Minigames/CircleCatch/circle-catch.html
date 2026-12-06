@@ -182,7 +182,11 @@
           } @else if (feedback(); as result) {
             {{ feedbackKey(result) | translate }}
           } @else {
-            {{ 'capture.appeared' | translate }}
+            @if (owned()) {
+              {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
+            } @else {
+              {{ 'capture.appeared' | translate }}
+            }
           }
         </p>
         @if (wildDetail(); as detail) {

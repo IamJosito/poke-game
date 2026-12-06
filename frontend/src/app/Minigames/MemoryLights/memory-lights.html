@@ -119,7 +119,11 @@
             } @else if (failed()) {
               {{ 'memory.wrong' | translate }}
             } @else {
-              {{ 'capture.appeared' | translate }}
+              @if (encounter.owned()) {
+                {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
+              } @else {
+                {{ 'capture.appeared' | translate }}
+              }
             }
           </p>
           @if (!caught && phase() !== 'fled') {

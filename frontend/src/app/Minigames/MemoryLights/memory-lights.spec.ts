@@ -277,6 +277,7 @@ describe('MemoryLightsComponent', () => {
     await fresh.meet();
     expect(image(fresh).classList.contains('brightness-0')).toBe(true);
     expect(fresh.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
+    expect(fresh.message()).toBe('A wild ??? appeared!');
     fresh.fixture.destroy();
     TestBed.resetTestingModule();
 
@@ -284,5 +285,6 @@ describe('MemoryLightsComponent', () => {
     await owner.meet();
     expect(image(owner).classList.contains('brightness-0')).toBe(false);
     expect(owner.find('app-pokemon-artwork span')).toBeNull();
+    expect(owner.message()).toBe('A wild Bulbasaur appeared!');
   });
 });

@@ -126,6 +126,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "capture.another: ",
   "capture.allCaught: ",
   "capture.appeared: ",
+  "capture.appearedNamed: {name}",
   "capture.throwing: ",
   "capture.brokeFree: ",
   "capture.fled: ",

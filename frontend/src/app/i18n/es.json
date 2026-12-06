@@ -146,6 +146,7 @@
     "another": "Buscar otro",
     "allCaught": "¡Los has atrapado a todos!",
     "appeared": "¡Un ??? salvaje apareció!",
+    "appearedNamed": "¡Un {name} salvaje apareció!",
     "throwing": "La ball está en el aire...",
     "brokeFree": "¡Oh, no! Se ha escapado de la ball.",
     "fled": "El Pokémon salvaje ha huido.",

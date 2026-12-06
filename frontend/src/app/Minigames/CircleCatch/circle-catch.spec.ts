@@ -353,6 +353,7 @@ describe('CircleCatchComponent', () => {
     const shown = game.find<HTMLImageElement>('app-pokemon-artwork img')!;
 
     expect(shown.getAttribute('src')).toContain('official-artwork/1.png');
+    expect(game.message()).toBe('A wild Bulbasaur appeared!');
     expect(shown.classList.contains('brightness-0')).toBe(false);
     expect(game.find('app-pokemon-artwork span')).toBeNull();
   });
@@ -365,6 +366,7 @@ describe('CircleCatchComponent', () => {
       game.find<HTMLImageElement>('app-pokemon-artwork img')!.classList.contains('brightness-0'),
     ).toBe(true);
     expect(game.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
+    expect(game.message()).toBe('A wild ??? appeared!');
   });
 
   it('is never shiny without a shiny picture', async () => {

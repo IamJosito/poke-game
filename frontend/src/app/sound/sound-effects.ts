@@ -16,6 +16,7 @@ export type SoundEffect =
   | 'hit'
   | 'goodThrow'
   | 'shake'
+  | 'heartbeat'
   | 'caught'
   | 'breakOut'
   | 'fled'
@@ -60,6 +61,11 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   ],
   /** One wobble of the ball on the ground */
   shake: [noise(0, 0.03, 0.25), slide(190, 150, 0, 0.09, 'triangle', 0.4)],
+  /** Two deep heartbeats while the last shake is awaited */
+  heartbeat: [0, 0.45].flatMap((at) => [
+    slide(75, 45, at, 0.12, 'sine', 0.7),
+    slide(65, 40, at + 0.17, 0.14, 'sine', 0.55),
+  ]),
   /** The ball clicks shut and a short fanfare plays */
   caught: [
     note('C7', 0, 0.03, 'square', 0.2),

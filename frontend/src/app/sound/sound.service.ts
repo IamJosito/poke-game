@@ -118,6 +118,11 @@ export class SoundService {
     }
   }
 
+  /** The music goes quiet for a moment of suspense, and comes back after it */
+  hush(seconds: number): void {
+    this.duck(seconds, 0);
+  }
+
   /** The tune for the current screen, or none */
   playMusic(music: Music | null): void {
     this.wanted = music;
@@ -172,13 +177,13 @@ export class SoundService {
   }
 
   /** The music steps back while a fanfare plays */
-  private duck(seconds: number): void {
+  private duck(seconds: number, level = DUCKED): void {
     const { music } = this.state();
     if (!this.musicBus || !this.context || !music) {
       return;
     }
     const now = this.context.currentTime;
-    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * DUCKED, now, 0.05);
+    this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL * level, now, 0.05);
     this.musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + seconds, 0.3);
   }
 

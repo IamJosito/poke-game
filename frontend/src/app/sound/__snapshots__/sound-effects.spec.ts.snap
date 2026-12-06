@@ -268,6 +268,40 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "triangle",
     },
   ],
+  "heartbeat": [
+    {
+      "at": 0,
+      "frequency": 75,
+      "length": 0.12,
+      "to": 45,
+      "volume": 0.7,
+      "wave": "sine",
+    },
+    {
+      "at": 0.17,
+      "frequency": 65,
+      "length": 0.14,
+      "to": 40,
+      "volume": 0.55,
+      "wave": "sine",
+    },
+    {
+      "at": 0.45,
+      "frequency": 75,
+      "length": 0.12,
+      "to": 45,
+      "volume": 0.7,
+      "wave": "sine",
+    },
+    {
+      "at": 0.62,
+      "frequency": 65,
+      "length": 0.14,
+      "to": 40,
+      "volume": 0.55,
+      "wave": "sine",
+    },
+  ],
   "hit": [
     {
       "at": 0,

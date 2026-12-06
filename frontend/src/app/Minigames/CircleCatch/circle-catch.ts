@@ -22,7 +22,7 @@ import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
-import { CaptureAnimator, Motion, Ring, Stage } from './capture-animator';
+import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
 import {
   captureContext,
   catchChance,
@@ -378,7 +378,16 @@ export class CircleCatchComponent {
 
     await this.animator.impact(stage, animation, quality.name);
     await this.animator.absorb(stage, animation, landing);
-    await this.animator.shake(stage, animation, outcome.shakes, () => this.sound.play('shake'));
+    await this.animator.shake(
+      stage,
+      animation,
+      outcome.shakes,
+      () => this.sound.play('shake'),
+      () => {
+        this.sound.hush(TENSION_SECONDS);
+        this.sound.play('heartbeat');
+      },
+    );
 
     if (outcome.caught) {
       // No celebration for a player who has left, but the Pokémon is still theirs

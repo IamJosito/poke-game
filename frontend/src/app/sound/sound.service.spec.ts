@@ -236,6 +236,14 @@ describe('SoundService', () => {
     const targets = context.buses().music.gain.calls.filter(([kind]) => kind === 'target');
     expect(targets.slice(-2).map(([, value]) => value)).toEqual([0.45 * 0.15, 0.45]);
 
+    // And silences it for a moment of suspense
+    sound.hush(2);
+    const hushed = context.buses().music.gain.calls.filter(([kind]) => kind === 'target');
+    expect(hushed.slice(-2).map(([, value, at]) => [value, at])).toEqual([
+      [0, context.currentTime],
+      [0.45, context.currentTime + 2],
+    ]);
+
     sound.update({ music: false });
     const count = context.buses().music.gain.calls.length;
     sound.play('caught');

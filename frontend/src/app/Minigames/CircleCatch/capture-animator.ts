@@ -49,6 +49,18 @@ export const HIT_STOP = 0.06;
 const QUALITY_SHAKE = 0.12;
 const QUALITY_FLASH = 0.15;
 
+/** Seconds the ball rests on the ground before each shake */
+const SHAKE_PAUSE = 0.35;
+/** The third shake is the last one before the outcome, so it is awaited for longer */
+const LAST_SHAKE = 3;
+const LAST_SHAKE_PAUSE = 0.9;
+/** Silence once the last shake is over, before the ball opens or clicks shut */
+const RESULT_PAUSE = 0.4;
+/** Each shake is bigger than the one before by this much of the ball's wobble */
+const SHAKE_GROWTH = 0.2;
+/** Seconds from the start of the long wait to the outcome, quiet but for the heartbeat */
+export const TENSION_SECONDS = LAST_SHAKE_PAUSE + 0.44 + RESULT_PAUSE;
+
 /** How far the Pokémon can move from the middle, in pixels */
 const ROOM = { x: 170, y: 40 };
 
@@ -338,20 +350,37 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
-  /** The ball wobbles on the ground, calling `onShake` as each wobble starts */
+  /**
+   * The ball wobbles on the ground, a little more each time, calling `onShake` as each
+   * wobble starts. Before the last one the scene darkens and waits for longer, calling
+   * `onTension` as that wait starts, and after it everything stays still for a moment.
+   */
   async shake(
-    { ball }: Stage,
+    { ball, overlay }: Stage,
     { wobble }: BallAnimation,
     times: number,
     onShake: () => void = () => undefined,
+    onTension: () => void = () => undefined,
   ): Promise<void> {
     const timeline = gsap.timeline();
     for (let shake = 0; shake < times; shake++) {
+      const angle = wobble * (1 + SHAKE_GROWTH * shake);
+      if (shake === LAST_SHAKE - 1) {
+        timeline
+          .call(onTension)
+          .set(overlay, { background: 'radial-gradient(circle, transparent 30%, #05010f 90%)' })
+          .to(overlay, { opacity: 0.6, duration: LAST_SHAKE_PAUSE, ease: 'power1.in' })
+          .call(onShake);
+      } else {
+        timeline.call(onShake, undefined, `+=${SHAKE_PAUSE}`);
+      }
       timeline
-        .call(onShake, undefined, '+=0.35')
-        .to(ball, { rotation: -wobble, duration: 0.12 })
-        .to(ball, { rotation: wobble, duration: 0.2 })
+        .to(ball, { rotation: -angle, duration: 0.12 })
+        .to(ball, { rotation: angle, duration: 0.2 })
         .to(ball, { rotation: 0, duration: 0.12 });
+    }
+    if (times >= LAST_SHAKE) {
+      timeline.to(overlay, { opacity: 0, duration: RESULT_PAUSE });
     }
     await this.play(timeline);
   }

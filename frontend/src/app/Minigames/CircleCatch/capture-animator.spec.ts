@@ -127,8 +127,25 @@ describe('CaptureAnimator', () => {
       await animator.absorb(stage, ultra, TO);
       expect(stage.target.style.opacity).toBe('0');
       const onShake = vi.fn();
-      await animator.shake(stage, ultra, 2, onShake);
+      const onTension = vi.fn();
+      await animator.shake(stage, ultra, 2, onShake, onTension);
       expect(onShake).toHaveBeenCalledTimes(2);
+      expect(onTension).not.toHaveBeenCalled();
+      // The last shake is awaited in the dark, and the dark is gone when it is over
+      const rotations: number[] = [];
+      const record = () => {
+        rotations.push(Math.abs(Number(gsap.getProperty(stage.ball, 'rotation'))));
+      };
+      gsap.ticker.add(record);
+      await animator.shake(stage, ultra, 3, onShake, onTension);
+      gsap.ticker.remove(record);
+      expect(onShake).toHaveBeenCalledTimes(5);
+      expect(onTension).toHaveBeenCalledTimes(1);
+      expect(onTension.mock.invocationCallOrder[0]).toBeLessThan(
+        onShake.mock.invocationCallOrder[4],
+      );
+      expect(Math.max(...rotations)).toBeGreaterThan(ultra.wobble);
+      expect(stage.overlay.style.opacity).toBe('0');
       await animator.shake(stage, ultra, 0);
       confetti.fire.mockClear();
       await animator.celebrate(stage, ultra);

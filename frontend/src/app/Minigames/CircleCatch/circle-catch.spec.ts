@@ -52,10 +52,23 @@ describe('CircleCatchComponent', () => {
       miss: move(),
       impact: move(),
       absorb: move(),
-      shake: vi.fn((_stage: unknown, _animation: unknown, times: number, onShake = () => {}) => {
-        Array.from({ length: times }, () => onShake());
-        return Promise.resolve();
-      }),
+      shake: vi.fn(
+        (
+          _stage: unknown,
+          _animation: unknown,
+          times: number,
+          onShake = () => {},
+          onTension = () => {},
+        ) => {
+          for (let shake = 0; shake < times; shake++) {
+            if (shake === 2) {
+              onTension();
+            }
+            onShake();
+          }
+          return Promise.resolve();
+        },
+      ),
       celebrate: move(),
       breakOut: move(),
       flee: move(),
@@ -114,6 +127,7 @@ describe('CircleCatchComponent', () => {
       ball().dispatchEvent(event);
     };
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const hush = vi.spyOn(TestBed.inject(SoundService), 'hush');
     /** Sounds of the game so far, without the clicks of its buttons */
     const sounds = () =>
       play.mock.calls.map(([effect]) => effect).filter((effect) => effect !== 'select');
@@ -139,12 +153,12 @@ describe('CircleCatchComponent', () => {
 
     return {
       ...{ fixture, element, http, animator, encounter, find, button, click, meet, message },
-      ...{ ball, pointer, flick, choose, until, sounds },
+      ...{ ball, pointer, flick, choose, until, sounds, hush },
     };
   }
 
   it('catches a pokemon with a well aimed and timed flick', async () => {
-    const { element, http, animator, find, button, meet, message, flick, until, sounds } =
+    const { element, http, animator, find, button, meet, message, flick, until, sounds, hush } =
       await setup();
 
     await meet();
@@ -174,6 +188,7 @@ describe('CircleCatchComponent', () => {
       expect.anything(),
       3,
       expect.any(Function),
+      expect.any(Function),
     );
     // Each moment of the catch has its sound; the search button clicks on its own
     expect(sounds()).toEqual([
@@ -183,9 +198,12 @@ describe('CircleCatchComponent', () => {
       'goodThrow',
       'shake',
       'shake',
+      'heartbeat',
       'shake',
       'caught',
     ]);
+    // The music goes quiet while the last shake is awaited
+    expect(hush).toHaveBeenCalledTimes(1);
     expect(animator.celebrate).toHaveBeenCalled();
     expect(animator.impact).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'excellent');
     expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');

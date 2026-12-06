@@ -2,6 +2,7 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import confetti, { Options, Shape } from 'canvas-confetti';
 import { gsap } from 'gsap';
 import { BallAnimation, BurstStyle, ImpactStyle } from './balls/ball.model';
+import { THROW_FEEDBACK, ThrowQuality } from './capture-rules';
 import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
 
@@ -41,6 +42,12 @@ export const SMALLEST_RING = 0.12;
 
 /** Speed of the particles inside a canvas, much smaller than the page they are made for */
 const CANVAS_SPEED = 0.5;
+
+/** Seconds everything stands still when the ball hits, so the hit is felt */
+export const HIT_STOP = 0.06;
+/** Seconds the scene shakes, and flashes, after a good throw */
+const QUALITY_SHAKE = 0.12;
+const QUALITY_FLASH = 0.15;
 
 /** How far the Pokémon can move from the middle, in pixels */
 const ROOM = { x: 170, y: 40 };
@@ -261,6 +268,53 @@ export class CaptureAnimator {
     await this.play(timeline);
     // The last frame, also when the motion was skipped
     gsap.set(ball, flightFrame(animation.flight, from, to, 1));
+  }
+
+  /**
+   * The moment the ball hits: a short freeze, and then the better the throw, the stronger the
+   * scene shakes and flashes and the more sparks fly. Without motion only the freeze is left.
+   */
+  async impact(
+    stage: Stage,
+    animation: BallAnimation,
+    quality: ThrowQuality['name'],
+  ): Promise<void> {
+    const { scene, overlay, ball, canvas } = stage;
+    const { shake, flash, particles } = THROW_FEEDBACK[quality];
+    const timeline = gsap.timeline().to({}, { duration: HIT_STOP });
+    if (particles && !this.reducedMotion()) {
+      timeline.call(() =>
+        this.fire(
+          {
+            ...this.look(animation),
+            origin: particleOrigin(ball, canvas),
+            particleCount: particles,
+            spread: 360,
+            startVelocity: 18,
+            gravity: 0.6,
+            ticks: 60,
+          },
+          canvas,
+        ),
+      );
+    }
+    if (flash) {
+      timeline
+        .set(overlay, { background: '#ffffff' })
+        .to(overlay, { opacity: flash, duration: QUALITY_FLASH / 3 })
+        .to(overlay, { opacity: 0, duration: (QUALITY_FLASH * 2) / 3 });
+    }
+    if (shake) {
+      const swings = 4;
+      timeline
+        .to(
+          scene,
+          { x: shake, duration: QUALITY_SHAKE / swings, repeat: swings - 1, yoyo: true },
+          flash ? '<' : '>',
+        )
+        .set(scene, { x: 0 });
+    }
+    await this.play(timeline);
   }
 
   /** The ball takes the Pokémon in and falls to the ground */

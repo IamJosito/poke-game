@@ -376,6 +376,7 @@ export class CircleCatchComponent {
       this.sound.play('goodThrow', throwPitch(quality.name, streak));
     }
 
+    await this.animator.impact(stage, animation, quality.name);
     await this.animator.absorb(stage, animation, landing);
     await this.animator.shake(stage, animation, outcome.shakes, () => this.sound.play('shake'));
 

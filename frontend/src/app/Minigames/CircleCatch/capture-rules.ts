@@ -65,14 +65,26 @@ export function streakBonus(streak: number): number {
 /** Semitones a good throw sounds higher: by its quality, and one more per earlier good throw */
 export function throwPitch(quality: ThrowQuality['name'], streak: number): number {
   const steps = Math.round(MAX_STREAK_BONUS / STREAK_STEP) - 1;
-  return QUALITY_SEMITONES[quality] + Math.min(Math.max(streak - 1, 0), steps);
+  return THROW_FEEDBACK[quality].semitones + Math.min(Math.max(streak - 1, 0), steps);
 }
 
-const QUALITY_SEMITONES: Record<ThrowQuality['name'], number> = {
-  normal: 0,
-  nice: 0,
-  great: 2,
-  excellent: 3,
+/** How much a throw that lands shows off: the better it is, the more the scene reacts */
+export type ThrowFeedback = {
+  /** Pixels the scene shakes from side to side, 0 for none */
+  shake: number;
+  /** Peak opacity of a white flash over the scene */
+  flash: number;
+  /** Sparks around the ball */
+  particles: number;
+  /** Semitones higher its sound plays */
+  semitones: number;
+};
+
+export const THROW_FEEDBACK: Record<ThrowQuality['name'], ThrowFeedback> = {
+  normal: { shake: 0, flash: 0, particles: 0, semitones: 0 },
+  nice: { shake: 0, flash: 0.25, particles: 6, semitones: 0 },
+  great: { shake: 3, flash: 0.45, particles: 12, semitones: 2 },
+  excellent: { shake: 6, flash: 0.7, particles: 24, semitones: 3 },
 };
 
 /** Chance of running away after breaking free: rare species flee more */

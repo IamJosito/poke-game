@@ -143,6 +143,44 @@ describe('CaptureAnimator', () => {
     SLOW_TEST,
   );
 
+  it('freezes on impact, and shakes, flashes and sparks more the better the throw', async () => {
+    const { animator, confetti, stage } = setup();
+    gsap.globalTimeline.timeScale(10);
+    const moves = vi.spyOn(gsap.core.Timeline.prototype, 'to');
+    const effects: Record<string, { flash: boolean; shake: boolean }> = {};
+
+    for (const quality of ['normal', 'nice', 'great', 'excellent'] as const) {
+      animator.reset(stage);
+      moves.mockClear();
+      await animator.impact(stage, DEFAULT_BALL.animation, quality);
+      const targets = moves.mock.calls.map(([target]) => target);
+      effects[quality] = {
+        flash: targets.includes(stage.overlay),
+        shake: targets.includes(stage.scene),
+      };
+    }
+
+    expect(effects).toEqual({
+      normal: { flash: false, shake: false },
+      nice: { flash: true, shake: false },
+      great: { flash: true, shake: true },
+      excellent: { flash: true, shake: true },
+    });
+    expect(confetti.fire.mock.calls.map(([options]) => options.particleCount)).toEqual([6, 12, 24]);
+    expect(stage.overlay.style.opacity).toBe('0');
+    // The scene ends where it started
+    expect(gsap.getProperty(stage.scene, 'x')).toBe(0);
+  });
+
+  it('only freezes on impact without motion', async () => {
+    const { animator, confetti, stage } = setup(true);
+
+    await animator.impact(stage, DEFAULT_BALL.animation, 'excellent');
+
+    expect(confetti.fire).not.toHaveBeenCalled();
+    expect(stage.overlay.style.opacity).toBe('0');
+  });
+
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
     const { animator, stage } = setup();
     gsap.globalTimeline.timeScale(20);

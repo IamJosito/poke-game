@@ -50,6 +50,7 @@ describe('CircleCatchComponent', () => {
       snapBack: move(),
       fly: vi.fn((..._: unknown[]) => Promise.resolve()),
       miss: move(),
+      impact: move(),
       absorb: move(),
       shake: vi.fn((_stage: unknown, _animation: unknown, times: number, onShake = () => {}) => {
         Array.from({ length: times }, () => onShake());
@@ -186,6 +187,7 @@ describe('CircleCatchComponent', () => {
       'caught',
     ]);
     expect(animator.celebrate).toHaveBeenCalled();
+    expect(animator.impact).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'excellent');
     expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
     expect(find('[data-ring]')).toBeNull();
     expect(find('[data-change-ball]')).toBeNull();

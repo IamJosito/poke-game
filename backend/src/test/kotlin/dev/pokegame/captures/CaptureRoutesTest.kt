@@ -284,6 +284,9 @@ class CaptureRoutesTest {
             "capture mewtwo" to capture(ash, "150"),
             "import" to importCopies(ash, """{"pokemonIds":[4,25,150,150,151]}"""),
             "list" to list(ash),
+            "import keeping the protection of the second and the last" to
+                importCopies(ash, """{"pokemonIds":[7,1,52],"protectedIndexes":[1,2]}"""),
+            "copies" to copies(ash),
         )
 
         assertMatchesSnapshot("captures-import", describe(exchanges))
@@ -299,11 +302,97 @@ class CaptureRoutesTest {
             "id too high" to importCopies(ash, """{"pokemonIds":[1026]}"""),
             "too many" to importCopies(ash, """{"pokemonIds":$tooMany}"""),
             "nothing to import" to importCopies(ash, """{"pokemonIds":[]}"""),
+            "protected index outside the list" to importCopies(ash, """{"pokemonIds":[1],"protectedIndexes":[1]}"""),
+            "negative protected index" to importCopies(ash, """{"pokemonIds":[1],"protectedIndexes":[-1]}"""),
             "list" to list(ash),
         )
 
         assertMatchesSnapshot("captures-import-invalid", describe(exchanges))
     }
+
+    @Test
+    fun `a protected copy cannot be released until the protection is taken off`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
+        listOf("25", "25", "1").forEach { capture(ash, it) }
+        capture(misty, "4")
+        val exchanges = listOf(
+            "protect copy 2" to protect(ash, "2", true),
+            "protect copy 3" to protect(ash, "3", true),
+            "release the protected copy 2" to releaseCopy(ash, "2"),
+            "release 25 releases the unprotected copy 1" to release(ash, "25"),
+            "release 25 with only a protected copy left" to release(ash, "25"),
+            "release copies 2 and 3 together" to releaseMany(ash, """{"copyIds":[2,3]}"""),
+            "unprotect copy 2" to protect(ash, "2", false),
+            "release the unprotected copy 2" to releaseCopy(ash, "2"),
+            "protect a copy of misty" to protect(ash, "4", true),
+            "protect without token" to client.put("/api/captures/copies/3/protected"),
+            "protect copy 0" to protect(ash, "0", true),
+            "copies" to copies(ash),
+            "misty copies" to copies(misty),
+        )
+
+        assertMatchesSnapshot("captures-protect-copy", describe(exchanges))
+    }
+
+    @Test
+    fun `several copies are released together, or none of them`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
+        listOf("25", "7", "1", "4").forEach { capture(ash, it) }
+        capture(misty, "150")
+        val exchanges = listOf(
+            "release without token" to client.post("/api/captures/copies/release"),
+            "release no copies" to releaseMany(ash, """{"copyIds":[]}"""),
+            "release copy 0" to releaseMany(ash, """{"copyIds":[1,0]}"""),
+            "release a copy of misty with one of ash" to releaseMany(ash, """{"copyIds":[1,5]}"""),
+            "release copies 1 and 3, one of them twice" to releaseMany(ash, """{"copyIds":[1,3,3]}"""),
+            "list" to list(ash),
+            "misty copies" to copies(misty),
+        )
+
+        assertMatchesSnapshot("captures-release-many", describe(exchanges))
+    }
+
+    @Test
+    fun `several copies move together to the free slots of a Box`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val misty = registerAndGetToken("misty")
+        repeat(BOX_SIZE) { capture(ash, "25") }
+        listOf("7", "1", "4").forEach { capture(ash, it) }
+        capture(misty, "150")
+        val exchanges = listOf(
+            "move without token" to client.post("/api/captures/copies/move"),
+            "move no copies" to moveMany(ash, """{"copyIds":[],"box":2,"slot":0}"""),
+            "move to Box 0" to moveMany(ash, """{"copyIds":[1],"box":0,"slot":0}"""),
+            "move to slot 30" to moveMany(ash, """{"copyIds":[1],"box":2,"slot":30}"""),
+            "move a copy of misty" to moveMany(ash, """{"copyIds":[1,34],"box":2,"slot":0}"""),
+            "move to a Box that does not exist yet" to moveMany(ash, """{"copyIds":[1],"box":3,"slot":0}"""),
+            "move two copies of the second Box to the full first one" to
+                moveMany(ash, """{"copyIds":[31,32],"box":1,"slot":0}"""),
+            "move copies 1, 2 and 3 from slot 28 of the second Box" to
+                moveMany(ash, """{"copyIds":[1,2,3],"box":2,"slot":28}"""),
+            "copies" to copies(ash),
+            "move copies 31 and 1 to the first Box from slot 0" to
+                moveMany(ash, """{"copyIds":[31,1],"box":1,"slot":0}"""),
+            "copies" to copies(ash),
+        )
+
+        assertMatchesSnapshot("captures-move-many", describe(exchanges))
+    }
+
+    private suspend fun ApplicationTestBuilder.protect(token: String, id: String, protect: Boolean) =
+        client.put("/api/captures/copies/$id/protected") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody("""{"protected":$protect}""")
+        }
+
+    private suspend fun ApplicationTestBuilder.releaseMany(token: String, body: String) =
+        postJson("/api/captures/copies/release", body, token)
+
+    private suspend fun ApplicationTestBuilder.moveMany(token: String, body: String) =
+        postJson("/api/captures/copies/move", body, token)
 
     private suspend fun ApplicationTestBuilder.importCopies(token: String, body: String) =
         postJson("/api/captures/import", body, token)

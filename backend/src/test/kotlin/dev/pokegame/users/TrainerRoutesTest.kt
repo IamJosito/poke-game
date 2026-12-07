@@ -24,6 +24,7 @@ class TrainerRoutesTest {
             "choose sprite" to change(ash, """{"trainerSprite":"leaf-gen3"}"""),
             "choose style" to change(ash, """{"cardStyle":"classic"}"""),
             "both" to change(ash, """{"trainerSprite":"red","cardStyle":"midnight"}"""),
+            "choose language" to change(ash, """{"language":"es"}"""),
             "stored" to me(ash),
             "other user" to me(misty),
         )
@@ -40,6 +41,7 @@ class TrainerRoutesTest {
             "sprite with a path" to change(ash, """{"trainerSprite":"../red"}"""),
             "empty style" to change(ash, """{"cardStyle":""}"""),
             "too long style" to change(ash, """{"cardStyle":"${"a".repeat(33)}"}"""),
+            "unknown language" to change(ash, """{"language":"fr"}"""),
             "without session" to change(null, """{"trainerSprite":"red"}"""),
             "unchanged" to me(ash),
         )

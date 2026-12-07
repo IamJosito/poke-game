@@ -35,18 +35,33 @@ export function addCopy(copies: PokemonCopy[], pokemonId: number, now: Date): Po
     capturedAt: now.toISOString(),
     box: Math.floor(position / BOX_SIZE) + 1,
     slot: position % BOX_SIZE,
+    protected: false,
   };
   return inBoxOrder([...copies, copy]);
 }
 
+/** Protected copies stay */
 export function removeCopy(copies: PokemonCopy[], copyId: number): PokemonCopy[] {
-  return copies.filter(({ id }) => id !== copyId);
+  return removeCopies(copies, [copyId]);
 }
 
-/** The copy of a species captured last, which is how a species is released */
+/** Protected copies stay */
+export function removeCopies(copies: PokemonCopy[], copyIds: number[]): PokemonCopy[] {
+  return copies.filter(({ id, protected: kept }) => kept || !copyIds.includes(id));
+}
+
+export function protectCopy(
+  copies: PokemonCopy[],
+  copyId: number,
+  isProtected: boolean,
+): PokemonCopy[] {
+  return copies.map((copy) => (copy.id === copyId ? { ...copy, protected: isProtected } : copy));
+}
+
+/** The unprotected copy of a species captured last, which is how a species is released */
 export function lastCopyOf(copies: PokemonCopy[], pokemonId: number): PokemonCopy | undefined {
   return copies
-    .filter((copy) => copy.pokemonId === pokemonId)
+    .filter((copy) => copy.pokemonId === pokemonId && !copy.protected)
     .reduce<PokemonCopy | undefined>(
       (last, copy) => (!last || copy.id > last.id ? copy : last),
       undefined,
@@ -72,6 +87,40 @@ export function moveCopy(
       }
       return copy.id === occupant?.id ? { ...copy, box: current.box, slot: current.slot } : copy;
     }),
+  );
+}
+
+/**
+ * Moves several copies together to a Box that exists. They keep the order of the Boxes and take the
+ * free slots from [slot] on, going back to the first slot after the last one; the slots of the copies
+ * being moved count as free. Null when they do not fit, and then nothing moves.
+ */
+export function moveCopies(
+  copies: PokemonCopy[],
+  copyIds: number[],
+  box: number,
+  slot: number,
+): PokemonCopy[] | null {
+  const moving = inBoxOrder(copies.filter(({ id }) => copyIds.includes(id)));
+  if (!moving.length || box < 1 || box > lastBox(copies) || slot < 0 || slot >= BOX_SIZE) {
+    return copies;
+  }
+  const taken = new Set(
+    copies
+      .filter((copy) => copy.box === box && !copyIds.includes(copy.id))
+      .map((copy) => copy.slot),
+  );
+  const free = Array.from({ length: BOX_SIZE }, (_, step) => (slot + step) % BOX_SIZE).filter(
+    (target) => !taken.has(target),
+  );
+  if (free.length < moving.length) {
+    return null;
+  }
+  const placed = new Map(moving.map((copy, index) => [copy.id, free[index]]));
+  return inBoxOrder(
+    copies.map((copy) =>
+      placed.has(copy.id) ? { ...copy, box, slot: placed.get(copy.id)! } : copy,
+    ),
   );
 }
 

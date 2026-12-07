@@ -21,4 +21,5 @@ export type CardStyle = {
 export type TrainerChanges = {
   trainerSprite?: string;
   cardStyle?: string;
+  language?: Language;
 };

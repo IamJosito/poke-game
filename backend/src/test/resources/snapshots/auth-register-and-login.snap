@@ -1,8 +1,8 @@
-register -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null}}
+register -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
 same username -> 409 {"error":"username or email already in use"}
 same email -> 409 {"error":"username or email already in use"}
-login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null}}
-login ignoring case -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null}}
+login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+login ignoring case -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
 wrong password -> 401 {"error":"invalid username or password"}
 too long password -> 401 {"error":"invalid username or password"}
 unknown user -> 401 {"error":"invalid username or password"}

@@ -1,5 +1,4 @@
 import en from './en.json';
-import es from './es.json';
 
 type Paths<T> = {
   [K in keyof T & string]: T[K] extends string ? K : `${K}.${Paths<T[K]>}`;
@@ -18,5 +17,17 @@ export const LANGUAGES = [
 
 export type Language = (typeof LANGUAGES)[number]['code'];
 
-/** `en.json` sets the shape, so a text missing in another language does not compile */
-export const TRANSLATIONS: Record<Language, typeof en> = { en, es };
+export type Translations = typeof en;
+
+/** English is what the server renders, so it comes with the app */
+export const ENGLISH: Translations = en;
+
+/**
+ * The texts of each language. Only English is in the initial bundle: the others are downloaded
+ * when they are used. `en.json` sets the shape, so a text missing in another language does not
+ * compile.
+ */
+export const TRANSLATION_LOADERS: Record<Language, () => Promise<Translations>> = {
+  en: async () => en,
+  es: () => import('./es.json').then((module) => module.default),
+};

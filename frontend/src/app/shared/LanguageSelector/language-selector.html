@@ -11,7 +11,7 @@
       [title]="option.name"
       [attr.aria-label]="option.name"
       [attr.aria-pressed]="languageService.language() === option.code"
-      (click)="languageService.use(option.code)"
+      (click)="choose(option.code)"
     >
       {{ option.code }}
     </button>

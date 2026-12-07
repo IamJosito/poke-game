@@ -53,13 +53,18 @@ export class CaptureService {
   }
 
   /**
-   * Adds what the trainer caught without an account to the one that just logged in. The token goes
-   * along because the session is not stored yet.
+   * Adds what the trainer caught without an account to the one that just logged in, keeping the
+   * protection of the copies at [protectedIndexes] of the list. The token goes along because the
+   * session is not stored yet.
    */
-  importCopies(token: string, pokemonIds: number[]): Observable<CopyList> {
+  importCopies(
+    token: string,
+    pokemonIds: number[],
+    protectedIndexes: number[],
+  ): Observable<CopyList> {
     return this.http.post<CopyList>(
       `${CAPTURES_URL}/import`,
-      { pokemonIds },
+      { pokemonIds, protectedIndexes },
       { headers: { Authorization: `Bearer ${token}` } },
     );
   }
@@ -80,6 +85,24 @@ export class CaptureService {
   /** Sorts the copies of that box, or of every box when it is null; the answer has every copy */
   sortCopies(box: number | null): Observable<CopyList> {
     return this.http.post<CopyList>(`${COPIES_URL}/sort`, box === null ? {} : { box });
+  }
+
+  /** Protects that copy from being released, or takes the protection off; the answer has every copy */
+  protectCopy(copyId: number, isProtected: boolean): Observable<CopyList> {
+    return this.http.put<CopyList>(`${COPIES_URL}/${copyId}/protected`, { protected: isProtected });
+  }
+
+  /** Releases all those copies or, when one of them is protected, none; the answer has every copy left */
+  releaseCopies(copyIds: number[]): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/release`, { copyIds });
+  }
+
+  /**
+   * Moves those copies to the free slots of a box from that slot on, keeping their order; the answer
+   * has every copy. Nothing moves when they do not fit.
+   */
+  moveCopies(copyIds: number[], box: number, slot: number): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/move`, { copyIds, box, slot });
   }
 
   /** Moves that copy to a slot, swapping with the one there; the answer has every copy, as the list does */

@@ -1,6 +1,7 @@
-nothing -> 400 {"error":"trainerSprite or cardStyle is required"}
+nothing -> 400 {"error":"trainerSprite, cardStyle or language is required"}
 sprite with a path -> 400 {"error":"trainerSprite is not valid"}
 empty style -> 400 {"error":"cardStyle is not valid"}
 too long style -> 400 {"error":"cardStyle is not valid"}
+unknown language -> 400 {"error":"language must be one of en, es"}
 without session -> 401 {"error":"login required"}
-unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null}
+unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}

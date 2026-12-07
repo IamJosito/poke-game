@@ -21,6 +21,7 @@ import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captc
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../sound/sound.service';
+import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuIconUrl } from '../transformer/pokemon.transformer';
@@ -28,9 +29,13 @@ import { menuIconUrl } from '../transformer/pokemon.transformer';
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
 
-/** A copy that is being dragged with the pointer. It only counts as a drag once it has moved a bit */
+/**
+ * A copy that is being dragged with the pointer. It only counts as a drag once it has moved a bit.
+ * When it is one of the selected copies, all of them go along in [copies].
+ */
 type Drag = {
   copy: PokemonCopy;
+  copies: PokemonCopy[];
   pokemon: Pokemon;
   startX: number;
   startY: number;
@@ -73,6 +78,7 @@ const MENU_PLACEMENT = {
     PokemonDetailComponent,
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
+    TrashBinComponent,
   ],
 })
 export class BoxComponent {
@@ -106,6 +112,46 @@ export class BoxComponent {
 
   /** The moves and sorts the API has not answered yet: the box stays usable meanwhile */
   protected readonly saving = computed(() => this.captureStore.pendingMoves() > 0);
+
+  /** In this mode a click picks or drops a copy, and the copies picked move and go to the bin together */
+  protected readonly selecting = signal(false);
+  private readonly selectedIds = signal<ReadonlySet<number>>(new Set());
+
+  /** The selected copies that are still in the Boxes, in the order of the Boxes */
+  protected readonly selectedCopies = computed(() =>
+    this.captureStore.copies().filter((copy) => this.selectedIds().has(copy.id)),
+  );
+
+  /** Copies dropped in the bin, waiting for the warning to be accepted */
+  protected readonly trashCandidates = signal<PokemonCopy[] | null>(null);
+  protected readonly trashReleasable = computed(() =>
+    (this.trashCandidates() ?? []).filter((copy) => !copy.protected),
+  );
+  protected readonly trashKept = computed(
+    () => (this.trashCandidates()?.length ?? 0) - this.trashReleasable().length,
+  );
+  protected readonly trashOnlyPokemon = computed(() => {
+    const [only, ...others] = this.trashReleasable();
+    return only && !others.length ? (this.pokemonById().get(only.pokemonId) ?? null) : null;
+  });
+
+  /** The pointer is on the bin, dragging copies or not */
+  protected readonly overTrash = signal(false);
+  /** Protected copies were dropped in the bin, which did not take them */
+  protected readonly trashRefused = signal(false);
+
+  /** The bin opens for what is dragged over it, or when the pointer is on it with copies selected */
+  protected readonly trashOpen = computed(() => {
+    const drag = this.drag();
+    if (drag?.active) {
+      return this.overTrash() && drag.copies.some((copy) => !copy.protected);
+    }
+    return this.overTrash() && this.selectedCopies().length > 0;
+  });
+  protected readonly trashRefusing = computed(() => {
+    const drag = this.drag();
+    return !!drag?.active && this.overTrash() && drag.copies.every((copy) => copy.protected);
+  });
 
   /** Menu with the options of a copy, open next to its slot */
   protected readonly menu = signal<{ copy: PokemonCopy; index: number } | null>(null);
@@ -208,7 +254,65 @@ export class BoxComponent {
 
   protected isDragged(copy: PokemonCopy): boolean {
     const drag = this.drag();
-    return !!drag?.active && drag.copy.id === copy.id;
+    return !!drag?.active && drag.copies.some((other) => other.id === copy.id);
+  }
+
+  protected isSelected(copy: PokemonCopy): boolean {
+    return this.selecting() && this.selectedIds().has(copy.id);
+  }
+
+  protected toggleProtection(copy: PokemonCopy): void {
+    this.sound.play('select');
+    this.menu.set(null);
+    this.captureStore.protectCopy(copy, !copy.protected);
+  }
+
+  /** Starts picking several copies, with the one whose menu was open already picked */
+  protected startSelecting(copy: PokemonCopy): void {
+    this.sound.play('select');
+    this.menu.set(null);
+    this.selecting.set(true);
+    this.selectedIds.set(new Set([copy.id]));
+  }
+
+  protected stopSelecting(): void {
+    this.sound.play('back');
+    this.selecting.set(false);
+    this.selectedIds.set(new Set());
+  }
+
+  /** A click on the bin sends it the selected copies, which is how the keyboard reaches it */
+  protected onTrashClick(): void {
+    const selected = this.selectedCopies();
+    if (selected.length) {
+      this.dropInTrash(selected);
+    }
+  }
+
+  /** Asks before releasing what was dropped in the bin; protected copies never go in */
+  private dropInTrash(copies: PokemonCopy[]): void {
+    if (copies.every((copy) => copy.protected)) {
+      this.sound.play('wrong');
+      this.trashRefused.set(true);
+      return;
+    }
+    this.sound.play('open');
+    this.trashRefused.set(false);
+    this.trashCandidates.set(copies);
+  }
+
+  protected cancelTrash(): void {
+    this.sound.play('close');
+    this.trashCandidates.set(null);
+  }
+
+  protected confirmTrash(): void {
+    const copies = this.trashReleasable();
+    this.trashCandidates.set(null);
+    this.sound.play('release');
+    this.captureStore.releaseCopies(copies);
+    this.selecting.set(false);
+    this.selectedIds.set(new Set());
   }
 
   protected menuPlacement(index: number): string {
@@ -233,6 +337,16 @@ export class BoxComponent {
       return;
     }
     this.selectedId.set(copy.id);
+    this.trashRefused.set(false);
+    if (this.selecting()) {
+      this.sound.play('cursor');
+      const ids = new Set(this.selectedIds());
+      if (!ids.delete(copy.id)) {
+        ids.add(copy.id);
+      }
+      this.selectedIds.set(ids);
+      return;
+    }
     if (this.menu()?.copy.id === copy.id) {
       this.menu.set(null);
     } else {
@@ -294,11 +408,13 @@ export class BoxComponent {
     this.closed.emit();
   }
 
-  /** Escape closes the menu first, and the box when there is no menu */
+  /** Escape closes the menu first, then leaves the selection, and closes the box after that */
   protected onCancel(event: Event): void {
     event.preventDefault();
     if (this.menu()) {
       this.menu.set(null);
+    } else if (this.selecting()) {
+      this.stopSelecting();
     } else {
       this.close();
     }
@@ -320,6 +436,7 @@ export class BoxComponent {
       this.detailed() ||
       this.releaseCandidate() ||
       this.confirmingSortAll() ||
+      this.trashCandidates() ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey
@@ -346,8 +463,10 @@ export class BoxComponent {
     if (!slot.copy || !slot.pokemon || event.button > 0 || this.isReleasing(slot.copy)) {
       return;
     }
+    const group = this.isSelected(slot.copy) ? this.selectedCopies() : [slot.copy];
     this.drag.set({
       copy: slot.copy,
+      copies: group,
       pokemon: slot.pokemon,
       startX: event.clientX,
       startY: event.clientY,
@@ -372,11 +491,13 @@ export class BoxComponent {
     }
     if (!drag.active) {
       this.menu.set(null);
+      this.trashRefused.set(false);
     }
     this.drag.set({ ...drag, x: event.clientX, y: event.clientY, active: true });
 
-    const { slot, arrow } = this.targetAt(event.clientX, event.clientY);
+    const { slot, arrow, trash } = this.targetAt(event.clientX, event.clientY);
     this.dropIndex.set(slot);
+    this.overTrash.set(trash);
     this.holdArrow(arrow);
   };
 
@@ -387,10 +508,16 @@ export class BoxComponent {
       return;
     }
     this.afterDrag = true;
-    const { slot } = this.targetAt(event.clientX, event.clientY);
-    if (slot !== null) {
+    const { slot, trash } = this.targetAt(event.clientX, event.clientY);
+    if (trash) {
+      this.dropInTrash(drag.copies);
+    } else if (slot !== null) {
       this.sound.play('cursor');
-      this.captureStore.moveCopy(drag.copy, this.box(), slot);
+      if (drag.copies.length > 1) {
+        this.captureStore.moveCopies(drag.copies, this.box(), slot);
+      } else {
+        this.captureStore.moveCopy(drag.copy, this.box(), slot);
+      }
     }
   };
 
@@ -402,16 +529,21 @@ export class BoxComponent {
     this.document.removeEventListener('pointercancel', this.onPointerCancel);
     this.holdArrow(0);
     this.dropIndex.set(null);
+    this.overTrash.set(false);
     this.drag.set(null);
   }
 
-  /** What is under the pointer: a slot of the box, or an arrow (-1 previous, 1 next) */
-  private targetAt(x: number, y: number): { slot: number | null; arrow: number } {
+  /** What is under the pointer: a slot of the box, an arrow (-1 previous, 1 next) or the bin */
+  private targetAt(x: number, y: number): { slot: number | null; arrow: number; trash: boolean } {
     // Missing in the test DOM
     const element = this.document.elementFromPoint?.(x, y);
     const slot = element?.closest<HTMLElement>('[data-slot]')?.dataset['slot'];
     const arrow = element?.closest<HTMLElement>('[data-arrow]')?.dataset['arrow'];
-    return { slot: slot === undefined ? null : Number(slot), arrow: arrow ? Number(arrow) : 0 };
+    return {
+      slot: slot === undefined ? null : Number(slot),
+      arrow: arrow ? Number(arrow) : 0,
+      trash: !!element?.closest('[data-trash]'),
+    };
   }
 
   /** Holding a dragged Pokémon over an arrow walks through the boxes, so it can be dropped in another one */

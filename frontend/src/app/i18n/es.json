@@ -70,7 +70,10 @@
     "loadDetail": "No se han podido cargar los detalles del Pokémon",
     "saveTrainer": "No se pudo guardar tu entrenador",
     "move": "No se ha podido mover el Pokémon",
-    "sort": "No se han podido ordenar los Pokémon"
+    "sort": "No se han podido ordenar los Pokémon",
+    "releaseProtected": "Los Pokémon protegidos no se pueden liberar",
+    "noRoom": "No caben en esa caja",
+    "protect": "No se ha podido proteger el Pokémon"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -119,7 +122,23 @@
     "saving": "Guardando...",
     "sortAllTitle": "¿Ordenar todas las cajas?",
     "sortAllWarning": "Todos tus Pokémon se reorganizarán por número de Pokédex en todas las cajas y cada uno puede cambiar de hueco.",
-    "sortAllConfirm": "Ordenar todo"
+    "sortAllConfirm": "Ordenar todo",
+    "copyLabelProtected": "{name}, N.º {number}, hueco {slot}, protegido",
+    "protect": "Proteger",
+    "unprotect": "Desproteger",
+    "protected": "Protegido",
+    "releaseLocked": "Quita la protección para poder liberarlo",
+    "select": "Seleccionar varios",
+    "selectedCount": "{count} seleccionados",
+    "selectHint": "Toca Pokémon para elegirlos y arrástralos para moverlos o tirarlos a la papelera",
+    "done": "Listo",
+    "trash": "Papelera: arrastra aquí los Pokémon para liberarlos",
+    "releaseOneTitle": "¿Liberar a {name}?",
+    "releaseManyTitle": "¿Liberar {count} Pokémon?",
+    "releaseWarning": "Se irán para siempre y no podrás recuperarlos.",
+    "releaseKeepsProtected": "Los {count} protegidos se quedarán en la Caja.",
+    "releaseConfirm": "Liberar",
+    "trashProtected": "Los Pokémon protegidos no se pueden tirar a la papelera."
   },
   "captcha": {
     "title": "¿Liberar a {name}?",

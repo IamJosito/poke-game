@@ -43,6 +43,7 @@ private object PokemonCopies : Table("pokemon_copies") {
     val capturedAt = registerColumn("captured_at", TimestampWithZoneType()).databaseGenerated()
     val boxNumber = integer("box_number")
     val boxSlot = integer("box_slot")
+    val isProtected = bool("protected").default(false)
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -57,6 +58,7 @@ data class PokemonCopy(
     val capturedAt: Instant,
     val boxNumber: Int,
     val boxSlot: Int,
+    val isProtected: Boolean = false,
 )
 
 /** [added] is false when nothing changed because the user already had that unique Pokémon. */
@@ -67,6 +69,19 @@ enum class SortResult { SORTED, NO_SUCH_BOX }
 
 /** What happened when a copy was moved. */
 enum class MoveResult { MOVED, NOT_FOUND, NO_SUCH_BOX }
+
+/** What happened when several copies were moved together. */
+enum class MoveManyResult { MOVED, NOT_FOUND, NO_SUCH_BOX, NO_ROOM }
+
+/** What happened when one copy was released: [Released] has how many of its species are left. */
+sealed interface ReleaseCopyResult {
+    data class Released(val left: CaptureCount) : ReleaseCopyResult
+    data object NotFound : ReleaseCopyResult
+    data object Protected : ReleaseCopyResult
+}
+
+/** What happened when several copies were released: either all of them or none. */
+enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED }
 
 /** Every user has their own copies, each one in a slot of their Boxes. */
 class CaptureRepository(private val database: Database) {
@@ -92,6 +107,7 @@ class CaptureRepository(private val database: Database) {
                 PokemonCopies.capturedAt,
                 PokemonCopies.boxNumber,
                 PokemonCopies.boxSlot,
+                PokemonCopies.isProtected,
             )
             .where { PokemonCopies.userId eq userId }
             .orderBy(PokemonCopies.boxNumber to SortOrder.ASC, PokemonCopies.boxSlot to SortOrder.ASC)
@@ -102,6 +118,7 @@ class CaptureRepository(private val database: Database) {
                     it[PokemonCopies.capturedAt],
                     it[PokemonCopies.boxNumber],
                     it[PokemonCopies.boxSlot],
+                    it[PokemonCopies.isProtected],
                 )
             }
 
@@ -128,9 +145,10 @@ class CaptureRepository(private val database: Database) {
 
     /**
      * Adds the copies a visitor caught before having an account, in the order given and in the first
-     * free slots. Unique Pokémon are skipped when the user already has them, or when they come twice.
+     * free slots, protected when their index is in [protectedIndexes]. Unique Pokémon are skipped when
+     * the user already has them, or when they come twice.
      */
-    suspend fun importCopies(userId: Long, pokemonIds: List<Int>): Unit = query {
+    suspend fun importCopies(userId: Long, pokemonIds: List<Int>, protectedIndexes: Set<Int> = emptySet()): Unit = query {
         lock(userId)
         val taken = PokemonCopies
             .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
@@ -144,7 +162,7 @@ class CaptureRepository(private val database: Database) {
             .toMutableSet()
 
         var position = 0
-        for (pokemonId in pokemonIds) {
+        for ((index, pokemonId) in pokemonIds.withIndex()) {
             if (pokemonId in UNIQUE_POKEMON && !uniqueOwned.add(pokemonId)) {
                 continue
             }
@@ -157,36 +175,72 @@ class CaptureRepository(private val database: Database) {
                 it[PokemonCopies.pokemonId] = pokemonId
                 it[boxNumber] = position / BOX_SIZE + 1
                 it[boxSlot] = position % BOX_SIZE
+                it[isProtected] = index in protectedIndexes
             }
         }
     }
 
     /**
-     * Releases the copy of a species captured last, which is how the species are released, and
-     * returns how many are left. Does nothing when there were none.
+     * Releases the unprotected copy of a species captured last, which is how the species are released,
+     * and returns how many are left. Does nothing when there were none, and returns null when every
+     * copy left is protected.
      */
-    suspend fun release(userId: Long, pokemonId: Int): Int = query {
+    suspend fun release(userId: Long, pokemonId: Int): Int? = query {
         val last = PokemonCopies.id.max()
-        PokemonCopies
+        val id = PokemonCopies
             .select(last)
-            .where { owned(userId, pokemonId) }
+            .where { owned(userId, pokemonId) and (PokemonCopies.isProtected eq false) }
             .singleOrNull()
             ?.get(last)
-            ?.let { id -> PokemonCopies.deleteWhere { PokemonCopies.id eq id } }
-        quantityOf(userId, pokemonId)
+        val left = quantityOf(userId, pokemonId)
+        when {
+            id != null -> {
+                PokemonCopies.deleteWhere { PokemonCopies.id eq id }
+                left - 1
+            }
+            left > 0 -> null
+            else -> 0
+        }
     }
 
-    /** Releases that copy only. Null when the user has no such copy, otherwise how many of its species are left. */
-    suspend fun releaseCopy(userId: Long, copyId: Long): CaptureCount? = query {
-        val pokemonId = PokemonCopies
-            .select(PokemonCopies.pokemonId)
+    /** Releases that copy only, unless it is protected. */
+    suspend fun releaseCopy(userId: Long, copyId: Long): ReleaseCopyResult = query {
+        val copy = PokemonCopies
+            .select(PokemonCopies.pokemonId, PokemonCopies.isProtected)
             .where { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
             .singleOrNull()
-            ?.get(PokemonCopies.pokemonId)
-            ?: return@query null
+            ?: return@query ReleaseCopyResult.NotFound
+        if (copy[PokemonCopies.isProtected]) {
+            return@query ReleaseCopyResult.Protected
+        }
 
+        val pokemonId = copy[PokemonCopies.pokemonId]
         PokemonCopies.deleteWhere { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
-        CaptureCount(pokemonId, quantityOf(userId, pokemonId))
+        ReleaseCopyResult.Released(CaptureCount(pokemonId, quantityOf(userId, pokemonId)))
+    }
+
+    /** Releases all those copies, or none when one of them is not the user's or is protected. */
+    suspend fun releaseCopies(userId: Long, copyIds: Set<Long>): ReleaseManyResult = query {
+        lock(userId)
+        val found = PokemonCopies
+            .select(PokemonCopies.isProtected)
+            .where { (PokemonCopies.userId eq userId) and (PokemonCopies.id inList copyIds) }
+            .map { it[PokemonCopies.isProtected] }
+        when {
+            found.size != copyIds.size -> ReleaseManyResult.NOT_FOUND
+            found.any { it } -> ReleaseManyResult.PROTECTED
+            else -> {
+                PokemonCopies.deleteWhere { (PokemonCopies.userId eq userId) and (PokemonCopies.id inList copyIds) }
+                ReleaseManyResult.RELEASED
+            }
+        }
+    }
+
+    /** Protects that copy from being released, or takes the protection off. False when the user has no such copy. */
+    suspend fun protectCopy(userId: Long, copyId: Long, protect: Boolean): Boolean = query {
+        PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+            it[isProtected] = protect
+        } > 0
     }
 
     /**
@@ -225,6 +279,34 @@ class CaptureRepository(private val database: Database) {
         }
         place(copyId, box, slot)
         MoveResult.MOVED
+    }
+
+    /**
+     * Moves several copies together to [box], a Box the user already has. They keep their order and
+     * take the free slots from [slot] on, going back to the first slot of the Box after the last one;
+     * the slots of the copies being moved count as free. Nothing moves when they do not fit.
+     */
+    suspend fun moveCopies(userId: Long, copyIds: Set<Long>, box: Int, slot: Int): MoveManyResult = query {
+        lock(userId)
+        val all = copiesOf(userId)
+        val moving = all.filter { it.id in copyIds }
+        if (moving.size != copyIds.size) {
+            return@query MoveManyResult.NOT_FOUND
+        }
+        if (box > (all.maxOfOrNull { it.boxNumber } ?: 0)) {
+            return@query MoveManyResult.NO_SUCH_BOX
+        }
+
+        val taken = all.filter { it.id !in copyIds && it.boxNumber == box }.map { it.boxSlot }.toSet()
+        val free = (0 until BOX_SIZE).map { (slot + it) % BOX_SIZE }.filter { it !in taken }
+        if (free.size < moving.size) {
+            return@query MoveManyResult.NO_ROOM
+        }
+
+        // The slots are unique, so the copies wait out of the way until all have left their place
+        moving.forEach { place(it.id, SWAP_BOX - it.boxNumber, it.boxSlot) }
+        moving.zip(free).forEach { (copy, target) -> place(copy.id, box, target) }
+        MoveManyResult.MOVED
     }
 
     /**

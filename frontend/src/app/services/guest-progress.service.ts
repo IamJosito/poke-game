@@ -23,6 +23,11 @@ function isCopy(value: unknown): value is PokemonCopy {
   );
 }
 
+/** Copies kept before they could be protected have no mark, so they are not protected */
+function withProtection(copy: PokemonCopy): PokemonCopy {
+  return { ...copy, protected: copy.protected === true };
+}
+
 /**
  * What a trainer without an account has done: their copies and how they look, kept in
  * localStorage of this browser until they log in, which moves it to their account. On the
@@ -81,8 +86,13 @@ export class GuestProgressService {
       if (typeof stored?.trainer?.cardStyle === 'string') {
         trainer.cardStyle = stored.trainer.cardStyle;
       }
+      if (stored?.trainer?.language === 'en' || stored?.trainer?.language === 'es') {
+        trainer.language = stored.trainer.language;
+      }
       return {
-        copies: Array.isArray(stored?.copies) ? stored.copies.filter(isCopy) : [],
+        copies: Array.isArray(stored?.copies)
+          ? stored.copies.filter(isCopy).map(withProtection)
+          : [],
         trainer,
       };
     } catch {

@@ -30,6 +30,7 @@ describe('TranslatedTitleStrategy', () => {
       await router.navigateByUrl(`/${path}`);
       const english = title.getTitle();
       language.use('es');
+      await language.ready();
       TestBed.tick();
       titles.push(`${english} / ${title.getTitle()}`);
     }

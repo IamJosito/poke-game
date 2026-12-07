@@ -1,0 +1,13 @@
+protect copy 2 -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":true},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
+protect copy 3 -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":true},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+release the protected copy 2 -> 409 {"error":"A protected copy cannot be released"}
+release 25 releases the unprotected copy 1 -> 200 {"pokemonId":25,"quantity":1}
+release 25 with only a protected copy left -> 409 {"error":"A protected copy cannot be released"}
+release copies 2 and 3 together -> 409 {"error":"A protected copy cannot be released"}
+unprotect copy 2 -> 200 {"copies":[{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+release the unprotected copy 2 -> 200 {"pokemonId":25,"quantity":0}
+protect a copy of misty -> 404 {"error":"That copy does not exist"}
+protect without token -> 401 {"error":"login required"}
+protect copy 0 -> 400 {"error":"copyId must be a positive integer"}
+copies -> 200 {"copies":[{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+misty copies -> 200 {"copies":[{"id":4,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}

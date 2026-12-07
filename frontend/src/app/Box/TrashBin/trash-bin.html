@@ -1,0 +1,33 @@
+<!-- A 16 by 20 grid where every unit is one pixel of the drawing -->
+<svg
+  viewBox="0 0 16 20"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+  class="h-full w-full overflow-visible"
+  data-testid="trash-bin"
+  [attr.data-state]="refusing() ? 'refusing' : open() ? 'open' : 'closed'"
+>
+  <!-- Body -->
+  <rect x="2" y="7" width="12" height="13" [attr.fill]="refusing() ? '#7a2630' : '#3d4650'" />
+  <rect x="3" y="8" width="10" height="11" [attr.fill]="refusing() ? '#e8707a' : '#9aa5b1'" />
+  <rect x="3" y="8" width="1" height="11" [attr.fill]="refusing() ? '#f6b3b8' : '#d3dae1'" />
+  <rect x="5" y="10" width="1" height="7" [attr.fill]="refusing() ? '#a8505a' : '#6f7a86'" />
+  <rect x="8" y="10" width="1" height="7" [attr.fill]="refusing() ? '#a8505a' : '#6f7a86'" />
+  <rect x="11" y="10" width="1" height="7" [attr.fill]="refusing() ? '#a8505a' : '#6f7a86'" />
+  @if (open()) {
+    <!-- The dark inside shows once the lid is up -->
+    <rect x="3" y="7" width="10" height="2" fill="#1e252c" data-testid="trash-inside" />
+  }
+
+  <!-- Lid, which turns around its left end -->
+  <g
+    class="transition-transform duration-150 [transform-box:view-box] [transform-origin:1px_7px] motion-reduce:transition-none"
+    [style.transform]="open() ? 'translateY(-1px) rotate(-35deg)' : null"
+  >
+    <rect x="6" y="2" width="4" height="1" fill="#3d4650" />
+    <rect x="6" y="3" width="1" height="1" fill="#3d4650" />
+    <rect x="9" y="3" width="1" height="1" fill="#3d4650" />
+    <rect x="1" y="4" width="14" height="3" [attr.fill]="refusing() ? '#7a2630' : '#3d4650'" />
+    <rect x="2" y="5" width="12" height="1" [attr.fill]="refusing() ? '#f6b3b8' : '#c8d0d8'" />
+  </g>
+</svg>

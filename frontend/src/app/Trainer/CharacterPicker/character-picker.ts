@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { InventoryStore } from '../../store/inventory.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { findCardStyle, findSprite, TRAINER_SPRITES } from '../catalog/catalog';
@@ -23,6 +24,7 @@ import { findCardStyle, findSprite, TRAINER_SPRITES } from '../catalog/catalog';
 })
 export class CharacterPickerComponent {
   protected readonly trainerStore = inject(TrainerStore);
+  protected readonly inventory = inject(InventoryStore);
 
   readonly closed = output<void>();
 
@@ -38,6 +40,8 @@ export class CharacterPickerComponent {
   protected readonly cardStyle = computed(() => findCardStyle(this.trainerStore.cardStyleId()));
 
   constructor() {
+    // To know which of the characters on sale have been bought
+    this.inventory.show();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
   }

@@ -20,6 +20,8 @@ data class User(
     /** Null until the user chooses one */
     val trainerSprite: String?,
     val cardStyle: String?,
+    /** Null until the user chooses one, and then the app is shown in English */
+    val language: String? = null,
 )
 
 class UserRepository(private val database: Database) {
@@ -40,10 +42,16 @@ class UserRepository(private val database: Database) {
     suspend fun findById(id: Long): User? = query { findNow(id) }
 
     /** Changes only what is given, and returns the user as it ends up. */
-    suspend fun updateAppearance(id: Long, trainerSprite: String?, cardStyle: String?): User? = query {
+    suspend fun updateAppearance(
+        id: Long,
+        trainerSprite: String?,
+        cardStyle: String?,
+        language: String? = null,
+    ): User? = query {
         Users.update({ Users.id eq id }) { row ->
             trainerSprite?.let { row[Users.trainerSprite] = it }
             cardStyle?.let { row[Users.cardStyle] = it }
+            language?.let { row[Users.language] = it }
         }
         findNow(id)
     }
@@ -63,6 +71,7 @@ class UserRepository(private val database: Database) {
         createdAt = this[Users.createdAt],
         trainerSprite = this[Users.trainerSprite],
         cardStyle = this[Users.cardStyle],
+        language = this[Users.language],
     )
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

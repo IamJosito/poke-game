@@ -10,12 +10,15 @@ import { FooterInfoComponent } from '../FooterInfo/footer-info';
 import { NavDrawerComponent } from '../NavDrawer/nav-drawer';
 import { SidebarComponent } from '../Sidebar/sidebar';
 import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
+import { StarterPackComponent } from '../StarterPack/starter-pack';
+import { WalletComponent } from '../Wallet/wallet';
 import { TrainerCardComponent } from '../../Trainer/TrainerCard/trainer-card';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
  * Frame shared by every page: title bar, menu, body and bottom bar. Project extra content with
- * the `screenStatus` (title bar) and `screenActions` (bottom bar) attributes.
+ * the `screenStatus` (next to the wallet), `screenEnd` (right end of the title bar) and
+ * `screenActions` (bottom bar) attributes.
  */
 @Component({
   selector: 'app-screen',
@@ -34,6 +37,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
     BoxComponent,
     FullscreenButtonComponent,
     SoundToggleComponent,
+    WalletComponent,
+    StarterPackComponent,
   ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })

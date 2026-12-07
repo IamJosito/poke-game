@@ -1,4 +1,6 @@
 <app-screen [heading]="'minigames.heading' | translate" backLink="/">
+  <!-- The berry working and its countdown, only while one is -->
+  <app-active-berry screenEnd [compact]="true" />
   <!-- On a phone the game takes the whole screen. On larger screens it stops growing, so the
        Pokémon stays on the ground of the landscape -->
   <div
@@ -89,9 +91,5 @@
         </section>
       }
     }
-  </div>
-
-  <div screenActions class="flex flex-wrap items-center gap-3">
-    <a routerLink="/pokedex" class="screen-action">{{ 'common.pokedex' | translate }}</a>
   </div>
 </app-screen>

@@ -1,0 +1,40 @@
+{
+  "note": "The berries of the shop. Ids, prices, effects, types, the duration and the money bonus are kept in step with BerryConfig.kt of the backend, which charges, keeps the active berry and pays; a backend test compares them. The weights of the wild are only applied here, where the wild Pokémon is met.",
+  "durationSeconds": 180,
+  "moneyBonusPercent": 50,
+  "wild": {
+    "fleeMultiplier": 0.5,
+    "rarityWeights": {
+      "common": 1,
+      "uncommon": 2,
+      "rare": 3,
+      "legendary": 3
+    },
+    "shinyChance": 0.02,
+    "typeWeight": 4
+  },
+  "berries": [
+    { "id": "cheri-berry", "price": 800, "effect": "fewer-escapes" },
+    { "id": "chesto-berry", "price": 1500, "effect": "higher-rarity" },
+    { "id": "pecha-berry", "price": 1000, "effect": "more-money" },
+    { "id": "rawst-berry", "price": 2000, "effect": "more-shinies" },
+    { "id": "chilan-berry", "price": 600, "effect": "more-of-a-type", "type": "normal" },
+    { "id": "occa-berry", "price": 600, "effect": "more-of-a-type", "type": "fire" },
+    { "id": "passho-berry", "price": 600, "effect": "more-of-a-type", "type": "water" },
+    { "id": "wacan-berry", "price": 600, "effect": "more-of-a-type", "type": "electric" },
+    { "id": "rindo-berry", "price": 600, "effect": "more-of-a-type", "type": "grass" },
+    { "id": "yache-berry", "price": 600, "effect": "more-of-a-type", "type": "ice" },
+    { "id": "chople-berry", "price": 600, "effect": "more-of-a-type", "type": "fighting" },
+    { "id": "kebia-berry", "price": 600, "effect": "more-of-a-type", "type": "poison" },
+    { "id": "shuca-berry", "price": 600, "effect": "more-of-a-type", "type": "ground" },
+    { "id": "coba-berry", "price": 600, "effect": "more-of-a-type", "type": "flying" },
+    { "id": "payapa-berry", "price": 600, "effect": "more-of-a-type", "type": "psychic" },
+    { "id": "tanga-berry", "price": 600, "effect": "more-of-a-type", "type": "bug" },
+    { "id": "charti-berry", "price": 600, "effect": "more-of-a-type", "type": "rock" },
+    { "id": "kasib-berry", "price": 600, "effect": "more-of-a-type", "type": "ghost" },
+    { "id": "haban-berry", "price": 600, "effect": "more-of-a-type", "type": "dragon" },
+    { "id": "colbur-berry", "price": 600, "effect": "more-of-a-type", "type": "dark" },
+    { "id": "babiri-berry", "price": 600, "effect": "more-of-a-type", "type": "steel" },
+    { "id": "roseli-berry", "price": 600, "effect": "more-of-a-type", "type": "fairy" }
+  ]
+}

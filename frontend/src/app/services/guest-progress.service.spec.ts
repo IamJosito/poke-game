@@ -9,6 +9,7 @@ const COPY: PokemonCopy = {
   capturedAt: '2026-12-07T10:00:00.000Z',
   box: 1,
   slot: 0,
+  protected: false,
 };
 
 describe('GuestProgressService', () => {
@@ -36,6 +37,42 @@ describe('GuestProgressService', () => {
       copies: [COPY],
       trainer: { trainerSprite: 'lyra', cardStyle: 'night' },
     });
+  });
+
+  it('keeps the wallet signed by the server, and forgets it once it went to an account', () => {
+    const service = setup();
+
+    service.setWallet({ pokedollars: 300, shinyTokens: 1, token: 'signed' });
+    TestBed.resetTestingModule();
+    const again = setup();
+    expect(again.wallet()).toEqual({ pokedollars: 300, shinyTokens: 1, token: 'signed' });
+
+    again.clearWallet();
+    expect(again.wallet()).toBeNull();
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toBeNull();
+  });
+
+  it('ignores a wallet it cannot read', () => {
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ copies: [COPY], wallet: { pokedollars: 'lots', token: 'signed' } }),
+    );
+
+    expect(setup().wallet()).toBeNull();
+  });
+
+  it('reads copies kept before they could be protected as not protected', () => {
+    const { protected: _, ...older } = COPY;
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ copies: [older, { ...COPY, id: 2, protected: true }], trainer: {} }),
+    );
+
+    expect(
+      setup()
+        .copies()
+        .map((copy) => copy.protected),
+    ).toEqual([false, true]);
   });
 
   it('forgets everything once nothing is left', () => {

@@ -1,4 +1,5 @@
 import { TranslationKey } from '../i18n/translations';
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   patchState,
@@ -13,9 +14,19 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
 import { CopyList, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
-import { addCopy, lastCopyOf, moveCopy, removeCopy, sortCopies } from '../services/guest-box';
+import {
+  addCopy,
+  lastCopyOf,
+  moveCopies,
+  moveCopy,
+  protectCopy,
+  removeCopies,
+  removeCopy,
+  sortCopies,
+} from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { WalletStore } from './wallet.store';
 
 type CaptureState = {
   /** Copies left after each capture or release the API confirmed during this session */
@@ -44,6 +55,13 @@ const initialState: CaptureState = {
   moveError: null,
 };
 
+/** The API answers 409 when what was going to be released is protected */
+function releaseError(error: unknown): TranslationKey {
+  return error instanceof HttpErrorResponse && error.status === 409
+    ? 'errors.releaseProtected'
+    : 'errors.release';
+}
+
 /** Asks again for the copies, but only when a screen has asked for them before */
 function refreshCopies(store: {
   copiesRequested(): boolean;
@@ -61,6 +79,7 @@ export const CaptureStore = signalStore(
     const _service = inject(CaptureService);
     const _session = inject(SessionStorageService);
     const _guest = inject(GuestProgressService);
+    const _wallet = inject(WalletStore);
     const _copiesRequested = signal(false);
     // Moves reach the API one after another, in the order they were made
     const _moves = { last: Promise.resolve() };
@@ -69,6 +88,7 @@ export const CaptureStore = signalStore(
       _service,
       _session,
       _guest,
+      _wallet,
       _copiesRequested,
       _resource: _service.capturedResource(_session.token),
       _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
@@ -162,9 +182,10 @@ export const CaptureStore = signalStore(
     return {
       /**
        * A Pokémon only counts as captured once the API has saved it, and then the answer is true.
-       * Copies pile up, except for the legendary Pokémon, which are kept once.
+       * Copies pile up, except for the legendary Pokémon, which are kept once. The server pays for
+       * it, with or without an account.
        */
-      async capture(pokemonId: number): Promise<boolean> {
+      async capture(pokemonId: number, shiny = false): Promise<boolean> {
         const token = store._session.token();
         if (
           store.savingIds().includes(pokemonId) ||
@@ -174,6 +195,7 @@ export const CaptureStore = signalStore(
         }
         if (!token) {
           store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date()));
+          void store._wallet.guestCapture(pokemonId, shiny);
           return true;
         }
 
@@ -183,12 +205,13 @@ export const CaptureStore = signalStore(
         }));
 
         try {
-          const { quantity } = await firstValueFrom(store._service.save(pokemonId));
+          const saved = await firstValueFrom(store._service.save(pokemonId, shiny));
           if (store._session.token() === token) {
             patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+              confirmedCounts: { ...confirmedCounts, [pokemonId]: saved.quantity },
             }));
             refreshCopies(store);
+            store._wallet.receive(saved);
           }
           return true;
         } catch {
@@ -210,6 +233,8 @@ export const CaptureStore = signalStore(
           const last = lastCopyOf(store._guest.copies(), pokemonId);
           if (last) {
             store._guest.setCopies(removeCopy(store._guest.copies(), last.id));
+          } else {
+            patchState(store, { releaseError: 'errors.releaseProtected' });
           }
           return;
         }
@@ -227,8 +252,8 @@ export const CaptureStore = signalStore(
             }));
             refreshCopies(store);
           }
-        } catch {
-          patchState(store, { releaseError: 'errors.release' });
+        } catch (error) {
+          patchState(store, { releaseError: releaseError(error) });
         } finally {
           patchState(store, ({ releasingIds }) => ({
             releasingIds: releasingIds.filter((id) => id !== pokemonId),
@@ -240,9 +265,13 @@ export const CaptureStore = signalStore(
         store._copiesRequested.set(true);
         patchState(store, { copiesRequested: true });
       },
-      /** Releases that copy only, which stays until the API has released it */
+      /** Releases that copy only, which stays until the API has released it. A protected one stays */
       async releaseCopy(copy: PokemonCopy): Promise<void> {
         const token = store._session.token();
+        if (copy.protected) {
+          patchState(store, { releaseError: 'errors.releaseProtected' });
+          return;
+        }
         if (!token) {
           store._guest.setCopies(removeCopy(store._guest.copies(), copy.id));
           return;
@@ -264,13 +293,108 @@ export const CaptureStore = signalStore(
             }));
             refreshCopies(store);
           }
-        } catch {
-          patchState(store, { releaseError: 'errors.release' });
+        } catch (error) {
+          patchState(store, { releaseError: releaseError(error) });
         } finally {
           patchState(store, ({ releasingCopyIds }) => ({
             releasingCopyIds: releasingCopyIds.filter((id) => id !== copy.id),
           }));
         }
+      },
+      /**
+       * Releases several copies at once, which stay until the API has released them. The protected
+       * ones are left out and stay in the Box.
+       */
+      async releaseCopies(copies: PokemonCopy[]): Promise<void> {
+        const token = store._session.token();
+        const ids = copies
+          .filter((copy) => !copy.protected && !store.releasingCopyIds().includes(copy.id))
+          .map((copy) => copy.id);
+        if (!ids.length) {
+          return;
+        }
+        if (!token) {
+          store._guest.setCopies(removeCopies(store._guest.copies(), ids));
+          return;
+        }
+
+        patchState(store, ({ releasingCopyIds }) => ({
+          releasingCopyIds: [...releasingCopyIds, ...ids],
+          releaseError: null,
+        }));
+
+        try {
+          const answer = await firstValueFrom(store._service.releaseCopies(ids));
+          if (store._session.token() === token) {
+            const species = new Set(copies.map((copy) => copy.pokemonId));
+            const left = Object.fromEntries(
+              [...species].map((pokemonId) => [
+                pokemonId,
+                answer.copies.filter((copy) => copy.pokemonId === pokemonId).length,
+              ]),
+            );
+            patchState(store, ({ confirmedCounts }) => ({
+              confirmedCounts: { ...confirmedCounts, ...left },
+            }));
+            store._copiesResource.set(answer);
+          }
+        } catch (error) {
+          patchState(store, { releaseError: releaseError(error) });
+        } finally {
+          patchState(store, ({ releasingCopyIds }) => ({
+            releasingCopyIds: releasingCopyIds.filter((id) => !ids.includes(id)),
+          }));
+        }
+      },
+      /** Protects a copy from being released, or takes the protection off. The Box shows it right away */
+      async protectCopy(copy: PokemonCopy, isProtected: boolean): Promise<void> {
+        const token = store._session.token();
+        if (!token) {
+          store._guest.setCopies(protectCopy(store._guest.copies(), copy.id, isProtected));
+          return;
+        }
+        if (!store._copiesResource.hasValue()) {
+          return;
+        }
+        const before = store._copiesResource.value();
+        if (!before.copies.some(({ id }) => id === copy.id)) {
+          return;
+        }
+        store._copiesResource.set({
+          ...before,
+          copies: protectCopy(before.copies, copy.id, isProtected),
+        });
+        await change(
+          token,
+          () => store._service.protectCopy(copy.id, isProtected),
+          'errors.protect',
+        );
+      },
+      /**
+       * Moves several copies together to the free slots of a box from a slot on. The Box shows the
+       * move right away; when they do not fit nothing moves.
+       */
+      async moveCopies(copies: PokemonCopy[], box: number, slot: number): Promise<void> {
+        const token = store._session.token();
+        const ids = copies.map((copy) => copy.id);
+        // Reading value() of a failed resource throws
+        const loaded = store._copiesResource.hasValue() ? store._copiesResource.value().copies : [];
+        const before = token ? loaded : store._guest.copies();
+        const moved = moveCopies(before, ids, box, slot);
+        if (!moved) {
+          patchState(store, { moveError: 'errors.noRoom' });
+          return;
+        }
+        if (moved === before) {
+          return;
+        }
+        patchState(store, { moveError: null });
+        if (!token) {
+          store._guest.setCopies(moved);
+          return;
+        }
+        store._copiesResource.set({ boxSize: store.boxSize(), copies: moved });
+        await change(token, () => store._service.moveCopies(ids, box, slot), 'errors.move');
       },
       /**
        * Moves that copy to a slot, swapping with the one there. The Box shows the move right away and

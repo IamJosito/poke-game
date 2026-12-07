@@ -1,0 +1,3 @@
+inventory at three minutes -> 200 {"wallet":{"pokedollars":2500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+pidgey without meloc -> 200 {"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3300,"shinyTokens":0},"token":"<wallet>"}
+a berry with a made up token -> 400 {"error":"token is not a wallet signed by this server"}

@@ -4,13 +4,16 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   InjectionToken,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
@@ -19,13 +22,13 @@ import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-art
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
+import { InventoryStore, RescueOutcome } from '../../store/inventory.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
-import { ballSpriteUrl } from './balls/ball-catalog';
+import { ballSpriteUrl, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS, VIBRATE } from './capture-animator';
 import {
-  captureContext,
   catchChance,
   difficulty,
   Difficulty,
@@ -44,6 +47,7 @@ import {
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
+import { fleeChanceWith, shinyChanceWith } from '../wild-weights';
 import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
@@ -94,6 +98,7 @@ const RING_COLORS: Record<Difficulty, string> = {
     PokemonArtworkComponent,
     TypeLabelComponent,
     BallDialogComponent,
+    RouterLink,
   ],
   host: {
     class: 'flex min-w-0 flex-col',
@@ -107,6 +112,7 @@ export class CircleCatchComponent {
   private readonly animator = inject(CaptureAnimator);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
+  private readonly inventoryStore = inject(InventoryStore);
   private readonly sound = inject(SoundService);
   private readonly shinyOdds = inject(SHINY_ODDS);
   private readonly vibrate = inject(VIBRATE);
@@ -123,9 +129,55 @@ export class CircleCatchComponent {
   private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
   private readonly cardElement = viewChild<ElementRef<HTMLElement>>('card');
 
-  protected readonly ball = signal(this.inventory.lastThrown());
+  protected readonly encounter = inject(WildEncounter);
+  /** In the arcade the balls are not spent */
+  protected readonly free = this.encounter.mode === 'arcade';
+  /** The balls that can be picked */
+  protected readonly offered = computed(() =>
+    this.free ? this.inventory.free() : this.inventory.owned(),
+  );
+  private readonly chosen = signal(this.inventory.lastThrown());
+  /** The ball in the hand: the one chosen while there is any left, or else the first one left */
+  protected readonly ball = computed(() => {
+    const chosen = this.chosen();
+    const offered = this.offered();
+    return offered.includes(chosen) || !offered.length ? chosen : offered[0];
+  });
+  /** Units left of the ball in the hand; `null` in the arcade, where they are not counted */
+  protected readonly ballsLeft = computed(() =>
+    this.free ? null : (this.inventory.counts().get(this.ball().name) ?? 0),
+  );
+  /** Not a ball left in the story mode, so a rescue ball is asked for */
+  protected readonly outOfBalls = computed(
+    () => !this.free && this.inventoryStore.loaded() && this.inventoryStore.ballCount() === 0,
+  );
+  /** What came of the last rescue: once today's are spent, it is time for the arcade */
+  protected readonly rescue = signal<RescueOutcome | 'asking' | null>(null);
+  /** What the rescue message says, if anything */
+  protected readonly rescueNotice = computed(() => {
+    const rescue = this.rescue();
+    if (rescue === 'asking') {
+      return 'asking';
+    }
+    if (this.outOfBalls()) {
+      return rescue?.status ?? 'asking';
+    }
+    return rescue?.status === 'granted' ? 'granted' : null;
+  });
+  protected readonly rescuesLeft = computed(() => {
+    const rescue = this.rescue();
+    return rescue && rescue !== 'asking' ? rescue.rescuesLeft : 0;
+  });
   protected readonly choosing = signal(false);
-  protected readonly ballSprite = computed(() => ballSpriteUrl(this.ball()));
+  /**
+   * The last ball thrown, drawn until the throw is over: spending the last one of a kind would
+   * otherwise put the next ball left in the hand while it is still flying
+   */
+  private readonly thrown = signal<BallDefinition | null>(null);
+  /** The ball drawn in the hand and in the air */
+  protected readonly ballSprite = computed(() =>
+    ballSpriteUrl((this.phase() !== 'aiming' && this.thrown()) || this.ball()),
+  );
   protected readonly phase = signal<Phase>('aiming');
   /** Throws already made at the current Pokémon */
   private readonly throws = signal(0);
@@ -138,7 +190,6 @@ export class CircleCatchComponent {
     Math.round((streakBonus(this.streak()) - 1) * 100),
   );
 
-  protected readonly encounter = inject(WildEncounter);
   protected readonly wild = this.encounter.wild;
   protected readonly wildDetail = this.encounter.detail;
   protected readonly available = this.encounter.available;
@@ -155,17 +206,6 @@ export class CircleCatchComponent {
   protected readonly background = computed(() => habitatImage(this.habitat()));
   protected readonly ground = computed(() => habitatGround(this.habitat()));
 
-  /** The next throw, as the balls see it */
-  protected readonly context = computed(() => {
-    const detail = this.wildDetail();
-    return detail
-      ? captureContext(detail, this.captureStore.capturedIds(), this.throws() + 1, new Date())
-      : null;
-  });
-  private readonly power = computed(() => {
-    const context = this.context();
-    return context ? this.ball().power(context) : null;
-  });
   protected readonly temper = computed(() => {
     const detail = this.wildDetail();
     return detail ? temperOf(detail.id, detail.captureRate) : null;
@@ -173,8 +213,7 @@ export class CircleCatchComponent {
   /** How hard the next catch is before aiming, which colours the ring */
   protected readonly difficulty = computed(() => {
     const detail = this.wildDetail();
-    const power = this.power();
-    return detail && power !== null ? difficulty(catchChance(detail.captureRate, power)) : null;
+    return detail ? difficulty(catchChance(detail.captureRate)) : null;
   });
   protected readonly ringColor = computed(() => RING_COLORS[this.difficulty() ?? 'easy']);
   protected readonly rarity = computed((): Rarity | null => {
@@ -224,6 +263,15 @@ export class CircleCatchComponent {
 
   constructor() {
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
+    if (!this.free) {
+      this.inventoryStore.show();
+    }
+    // With no ball left, one rescue ball is asked for each time
+    effect(() => {
+      if (this.outOfBalls() && untracked(this.rescue) !== 'asking') {
+        untracked(() => void this.askForRescue());
+      }
+    });
     // A ring closes whenever there is one on screen; its speed depends on the species
     afterRenderEffect((onCleanup) => {
       const element = this.ringElement()?.nativeElement;
@@ -275,15 +323,21 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
-    this.shinyRoll.set(rollShiny(this.shinyOdds));
+    this.shinyRoll.set(rollShiny(shinyChanceWith(this.shinyOdds, this.encounter.berry())));
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');
     this.motion?.resume();
   }
 
+  /** Asks for a rescue ball; a failed request can be tried again from its message */
+  protected async askForRescue(): Promise<void> {
+    this.rescue.set('asking');
+    this.rescue.set(await this.inventoryStore.rescue());
+  }
+
   protected choose(ball: BallDefinition): void {
-    this.ball.set(ball);
+    this.chosen.set(ball);
     this.choosing.set(false);
   }
 
@@ -366,7 +420,11 @@ export class CircleCatchComponent {
 
   private canThrow(): boolean {
     return (
-      this.phase() === 'aiming' && !this.searching() && !this.isCaught() && !!this.wildDetail()
+      this.phase() === 'aiming' &&
+      !this.searching() &&
+      !this.isCaught() &&
+      !!this.wildDetail() &&
+      (this.ballsLeft() ?? 1) > 0
     );
   }
 
@@ -383,16 +441,23 @@ export class CircleCatchComponent {
     const detail = this.wildDetail();
     const anchor = this.anchor()?.nativeElement;
     const stage = this.stage();
-    const power = this.power();
-    if (!pokemon || !detail || !anchor || !stage || power === null) {
+    if (!pokemon || !detail || !anchor || !stage) {
       return;
     }
 
     const ball = this.ball();
-    const { animation } = ball;
+    const animation = throwAnimation(ball);
+    this.thrown.set(ball);
     const toAnchor = this.animator.offset(stage.ball, anchor);
     const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
     this.inventory.remember(ball);
+    if (!this.free) {
+      void this.inventoryStore.throwBall(ball.name);
+      const rescue = this.rescue();
+      if (rescue !== 'asking' && rescue?.status === 'granted') {
+        this.rescue.set(null);
+      }
+    }
     this.phase.set('flying');
     this.feedback.set(null);
     this.lastQuality.set(null);
@@ -423,8 +488,10 @@ export class CircleCatchComponent {
     const streak = streakAfter(this.streak(), quality.name);
     this.streak.set(streak);
     const bonus = quality.bonus * streakBonus(streak);
-    const outcome = rollThrow(catchChance(detail.captureRate, power, bonus));
-    const fled = !outcome.caught && Math.random() < fleeChance(detail.captureRate);
+    const outcome = rollThrow(catchChance(detail.captureRate, bonus));
+    const fled =
+      !outcome.caught &&
+      Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berry());
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');
@@ -456,7 +523,7 @@ export class CircleCatchComponent {
         }
         await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
-      void this.encounter.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id, this.shiny());
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);

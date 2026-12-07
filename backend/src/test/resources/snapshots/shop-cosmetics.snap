@@ -1,0 +1,6 @@
+wear a style not bought -> 403 {"error":"Buy it in the shop first"}
+buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:forest","trainer-sprite:brock"],"starterPack":0,"activeBerry":null}}
+buy the style again -> 409 {"error":"A cosmetic in the cart is already yours"}
+wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"forest","language":null}
+wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"forest","language":null}
+wear a sprite not bought -> 403 {"error":"Buy it in the shop first"}

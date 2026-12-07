@@ -1,9 +1,19 @@
-/** What the server counts about the user in the arcade; the answer of `POST /api/arcade/captures` */
+import { Reward } from './wallet.model';
+
+/** What the server counts about the user in the arcade */
 export type ArcadeScore = {
   captures: number;
   /** Captures in a row since the last Pokémon that got away */
   streak: number;
   bestStreak: number;
+};
+
+/**
+ * An arcade event with what it paid and the score after it: the answer of a capture, which pays
+ * at once, and of `POST /api/arcade/escapes` and `POST /api/arcade/finish`, which end the game
+ */
+export type ArcadeResult = Reward & {
+  score: ArcadeScore;
 };
 
 /** A place of the ranking: only the public part of a trainer, with no id */

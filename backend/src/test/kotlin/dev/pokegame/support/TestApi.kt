@@ -13,15 +13,16 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import java.time.Clock
 import javax.sql.DataSource
 
-/** The API on a migrated, throwaway database. */
-fun withApi(block: suspend ApplicationTestBuilder.(DataSource) -> Unit) {
+/** The API on a migrated, throwaway database, telling the time with [clock]. */
+fun withApi(clock: Clock = Clock.systemUTC(), block: suspend ApplicationTestBuilder.(DataSource) -> Unit) {
     startPostgres().use { postgres ->
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             migrate(dataSource)
             testApplication {
-                application { configureApi(dataSource, testEmailHasher) }
+                application { configureApi(dataSource, testEmailHasher, testGuestWallets, clock) }
                 block(dataSource)
             }
         }

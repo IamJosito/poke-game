@@ -1,0 +1,66 @@
+<section
+  class="effect-pop game-panel w-64 rounded-2xl border-4 border-dex-ink p-3 text-left text-sm text-dex-ink shadow-xl"
+  aria-labelledby="earnings-receipt-title"
+  data-receipt
+>
+  <div class="flex items-center justify-between gap-2">
+    <h2 id="earnings-receipt-title" class="font-bold">{{ 'receipt.title' | translate }}</h2>
+    <button
+      type="button"
+      class="h-6 w-6 rounded-full font-bold text-dex-red hover:bg-dex-red hover:text-white"
+      [attr.aria-label]="'receipt.close' | translate"
+      (click)="closed.emit()"
+      data-close-receipt
+    >
+      ✕
+    </button>
+  </div>
+  <dl class="mt-1 flex flex-col gap-1">
+    <div class="flex items-center justify-between gap-2" data-receipt-line="capture">
+      <dt class="flex items-center gap-1">
+        {{ (earnings().arcade ? 'receipt.arcadeCapture' : 'receipt.capture') | translate }}
+        @if (rarity(); as kind) {
+          <span
+            class="rounded-full px-2 text-xs font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+            [style.background-color]="kind.color"
+            >{{ kind.key | translate }}</span
+          >
+        }
+      </dt>
+      <dd class="font-bold tabular-nums">₽{{ capture() | number }}</dd>
+    </div>
+    @if (earnings().berryBonus; as bonus) {
+      <div class="flex items-center justify-between gap-2" data-receipt-line="berry">
+        <dt>{{ 'receipt.berry' | translate: { percent: berryPercent } }}</dt>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | number }}</dd>
+      </div>
+    }
+    @if (earnings().firstCaptureBonus; as bonus) {
+      <div class="flex items-center justify-between gap-2" data-receipt-line="first">
+        <dt>{{ 'receipt.firstCapture' | translate }}</dt>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | number }}</dd>
+      </div>
+    }
+    @if (earnings().shinyTokens; as tokens) {
+      <div class="flex items-center justify-between gap-2" data-receipt-line="shiny">
+        <dt>{{ 'receipt.shiny' | translate }}</dt>
+        <dd class="font-bold tabular-nums">
+          +{{ tokens }} <span aria-hidden="true">✦</span>
+          <span class="sr-only">{{ 'wallet.shinyTokens' | translate }}</span>
+        </dd>
+      </div>
+    }
+  </dl>
+  <p
+    class="mt-2 flex items-center justify-between gap-2 border-t-2 border-dex-ink pt-1 text-base font-bold"
+    data-receipt-total
+  >
+    <span>{{ 'receipt.total' | translate }}</span>
+    <span class="tabular-nums"
+      >₽{{ earnings().pokedollars | number }}
+      @if (earnings().shinyTokens; as tokens) {
+        · +{{ tokens }} <span aria-hidden="true">✦</span>
+      }
+    </span>
+  </p>
+</section>

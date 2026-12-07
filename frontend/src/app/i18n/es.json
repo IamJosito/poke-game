@@ -1,14 +1,4 @@
 {
-  "language": {
-    "label": "Idioma"
-  },
-  "titles": {
-    "home": "PokeGame",
-    "pokedex": "Pokédex | PokeGame",
-    "minigames": "Modo historia | PokeGame",
-    "arcade": "Modo arcade | PokeGame",
-    "settings": "Ajustes | PokeGame"
-  },
   "common": {
     "back": "Volver",
     "retry": "Reintentar",
@@ -17,7 +7,6 @@
     "signUp": "Registrarse",
     "logOut": "Cerrar sesión",
     "pokedex": "Pokédex",
-    "minigames": "Minijuegos",
     "loadingPokemon": "Cargando Pokémon...",
     "close": "Cerrar"
   },
@@ -29,9 +18,7 @@
     "storyTitle": "Modo historia",
     "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
-    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
-    "upcomingTitle": "Próximamente",
-    "upcomingDescription": "Mira qué minijuegos y novedades llegarán en próximas actualizaciones."
+    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -70,7 +57,10 @@
     "loadDetail": "No se han podido cargar los detalles del Pokémon",
     "saveTrainer": "No se pudo guardar tu entrenador",
     "move": "No se ha podido mover el Pokémon",
-    "sort": "No se han podido ordenar los Pokémon"
+    "sort": "No se han podido ordenar los Pokémon",
+    "releaseProtected": "Los Pokémon protegidos no se pueden liberar",
+    "noRoom": "No caben en esa caja",
+    "protect": "No se ha podido proteger el Pokémon"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -113,13 +103,28 @@
     "owned": "Tienes {count} de esta especie",
     "menu": "Acciones de {name}",
     "data": "Datos",
-    "dragging": "Moviendo a {name}",
     "sortBox": "Ordenar caja",
     "sortAll": "Ordenar todo",
     "saving": "Guardando...",
     "sortAllTitle": "¿Ordenar todas las cajas?",
     "sortAllWarning": "Todos tus Pokémon se reorganizarán por número de Pokédex en todas las cajas y cada uno puede cambiar de hueco.",
-    "sortAllConfirm": "Ordenar todo"
+    "sortAllConfirm": "Ordenar todo",
+    "copyLabelProtected": "{name}, N.º {number}, hueco {slot}, protegido",
+    "protect": "Proteger",
+    "unprotect": "Desproteger",
+    "protected": "Protegido",
+    "releaseLocked": "Quita la protección para poder liberarlo",
+    "select": "Seleccionar varios",
+    "selectedCount": "{count} seleccionados",
+    "selectHint": "Toca Pokémon para elegirlos y arrástralos para moverlos o tirarlos a la papelera",
+    "done": "Listo",
+    "trash": "Papelera: arrastra aquí los Pokémon para liberarlos",
+    "releaseOneTitle": "¿Liberar a {name}?",
+    "releaseManyTitle": "¿Liberar {count} Pokémon?",
+    "releaseWarning": "Se irán para siempre y no podrás recuperarlos.",
+    "releaseKeepsProtected": "Los {count} protegidos se quedarán en la Caja.",
+    "releaseConfirm": "Liberar",
+    "trashProtected": "Los Pokémon protegidos no se pueden tirar a la papelera."
   },
   "captcha": {
     "title": "¿Liberar a {name}?",
@@ -131,7 +136,6 @@
     "heading": "Modo historia",
     "wildTitle": "Hierba alta",
     "upcoming": "Próximos minijuegos",
-    "comingSoon": "Próximamente",
     "captureBarName": "Barra de captura (Skill Check)",
     "captureBarDescription": "Detén el marcador en la zona correcta de la barra.",
     "rangerName": "Pokémon Ranger",
@@ -142,10 +146,6 @@
     "label": "Próximamente"
   },
   "news": {
-    "shopName": "Tienda",
-    "shopDescription": "Compra personajes y estilos para tu tarjeta de entrenador.",
-    "ballsName": "Inventario de Poké Balls",
-    "ballsDescription": "Las Poké Balls dejarán de ser infinitas.",
     "pokemonName": "Más Pokémon",
     "pokemonDescription": "Habrá nuevos Pokémon para capturar.",
     "marketName": "Mercado",
@@ -158,19 +158,20 @@
   "arcade": {
     "heading": "Modo arcade",
     "pick": "Elige un minijuego",
-    "intro": "Aquí juegas por diversión: los Pokémon que atrapes no se añaden a tu Pokédex.",
+    "intro": "Aquí juegas por diversión: cada minijuego que superas paga, pero el Pokémon no se queda contigo ni entra en tu Pokédex.",
     "circleDescription": "Lanza la ball a un Pokémon que se mueve.",
     "memoryDescription": "Repite el patrón de luces que enseña el Pokémon.",
     "reflexDescription": "Púlsalo cada vez que aparezca antes de que se esconda.",
     "change": "Cambiar de minijuego",
+    "cleared": "¡Bien hecho! Has superado el minijuego de {name}.",
     "rankingTitle": "Clasificación del arcade",
-    "rankingCaption": "Los entrenadores con más Pokémon atrapados en el arcade",
+    "rankingCaption": "Los entrenadores con más minijuegos superados en el arcade",
     "rankingLoading": "Cargando la clasificación...",
-    "rankingEmpty": "Nadie ha atrapado un Pokémon en el arcade todavía. ¡Sé el primero!",
-    "rankingJoin": "Atrapa un Pokémon en el arcade para entrar en la clasificación.",
+    "rankingEmpty": "Nadie ha superado un minijuego del arcade todavía. ¡Sé el primero!",
+    "rankingJoin": "Supera un minijuego del arcade para entrar en la clasificación.",
     "rankingRank": "Puesto",
     "rankingTrainer": "Entrenador",
-    "rankingCaptures": "Atrapados",
+    "rankingCaptures": "Superados",
     "rankingStreak": "Mejor racha",
     "rankingYou": "Tú",
     "rankingLogin": "Inicia sesión para participar en el ranking."
@@ -190,8 +191,6 @@
     "saving": "Guardando la captura...",
     "notSaved": "¡Atrapado! Falta guardar la captura.",
     "saveAgain": "Guardar captura",
-    "power": "Potencia ×{value}",
-    "guaranteed": "Captura asegurada",
     "nice": "¡Bien!",
     "great": "¡Genial!",
     "excellent": "¡Excelente!",
@@ -217,7 +216,15 @@
     "calm": "Tranquilo",
     "restless": "Inquieto",
     "untamed": "Muy salvaje",
-    "legendary": "¡Legendario!"
+    "legendary": "¡Legendario!",
+    "ballsLeft": "Quedan ×{count}",
+    "askingRescue": "No te quedan Poké Balls. Pidiendo una ball de rescate...",
+    "rescueGranted": "¡Toma una Poké Ball de rescate! Te quedan {left} más hoy.",
+    "noBallsLeft": "No te quedan Poké Balls ni balls de rescate por hoy. Gana dinero en el Arcade y compra más en la tienda.",
+    "toArcade": "Ir al Arcade",
+    "toShop": "Ir a la tienda",
+    "rescueFailed": "No se pudo pedir una ball de rescate.",
+    "noBallsToChoose": "No te quedan Poké Balls para elegir. Consigue más en la tienda."
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -250,17 +257,6 @@
     "uncommon": "Poco común",
     "rare": "Raro",
     "legendary": "Legendario"
-  },
-  "loading": {
-    "heading": "Cargando",
-    "progress": "Cargando PokeGame",
-    "pokeBalls": "Preparando las Poké Balls...",
-    "tallGrass": "Caminando por la hierba alta...",
-    "professorOak": "Pidiendo la Pokédex al Profesor Oak...",
-    "snorlax": "Despertando a un Snorlax...",
-    "tangela": "Desenredando las lianas de Tangela...",
-    "pokemonCenter": "Curando al equipo en el Centro Pokémon...",
-    "bikeVoucher": "Buscando el bono de la bici..."
   },
   "detail": {
     "loading": "Cargando detalles...",
@@ -353,19 +349,13 @@
     "special-defense": "Def. Esp.",
     "speed": "Velocidad"
   },
-  "fullscreen": {
-    "enter": "Pantalla completa",
-    "exit": "Salir de pantalla completa",
-    "help": "Para jugar sin las barras del navegador, añade PokeGame a tu pantalla de inicio: abre el menú de compartir o del navegador y elige «Añadir a pantalla de inicio»."
-  },
-  "sound": {
-    "heading": "Sonido",
-    "effects": "Efectos de sonido",
-    "music": "Música",
-    "volume": "Volumen",
-    "unlock": "El sonido empieza con tu primer toque o tecla.",
-    "mute": "Silenciar el sonido",
-    "unmute": "Activar el sonido"
+  "wallet": {
+    "label": "Monedero",
+    "pokedollars": "Pokédólares",
+    "shinyTokens": "Tokens shiny",
+    "earnedPokedollars": "+{amount} pokédólares",
+    "earnedShinyTokens": "+{amount} tokens shiny",
+    "howToEarn": "Pulsa para ver cómo se gana dinero"
   },
   "menu": {
     "trainerCard": "Tarjeta de entrenador",
@@ -388,9 +378,9 @@
     "changeCharacter": "Cambiar personaje",
     "chooseCharacter": "Elige tu personaje",
     "backToCard": "Volver a la tarjeta",
-    "moreInShop": "Habrá más personajes a la venta en la tienda.",
+    "moreInShop": "Compra los personajes bloqueados en la tienda.",
     "cardStyle": "Estilo de la tarjeta",
-    "shopSoon": "Tienda próximamente"
+    "buyInShop": "Cómpralo en la tienda"
   },
   "settings": {
     "heading": "Ajustes",
@@ -466,11 +456,30 @@
     "sides": "Cañones",
     "spiral": "Remolino",
     "stars": "Estallido",
-    "trail": "Estela"
+    "trail": "Estela",
+    "collected": "Por ahora todas las balls se lanzan igual: en parábola, con un destello y una fuente de partículas. Aquí se quedan todos los efectos que has visto, aunque ya no tengas la ball; el resto llegará a la tienda."
   },
   "patch": {
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
+  },
+  "release120": {
+    "date": "7 de diciembre de 2026",
+    "summary": "Capturar ahora da dinero para gastar en la nueva tienda, en Poké Balls y bayas.",
+    "moneyTitle": "Dinero y tienda",
+    "moneyWallet": "Un monedero en la barra de título con los pokédólares y tokens shiny que ganas capturando, en la historia y en el arcade.",
+    "moneyBalls": "Cada lanzamiento en la historia gasta una Poké Ball: empiezas con 10 y, si te quedas sin ninguna, recibes una de rescate (5 al día).",
+    "moneyShop": "Una tienda con Poké Balls, bayas, personajes y estilos de carné, y una Honor Ball de regalo por cada 10 balls.",
+    "moneySame": "Todas las Poké Balls capturan igual; solo cambia su aspecto.",
+    "berryTitle": "Bayas",
+    "berryUse": "Usa una baya desde tu inventario y funcionará 3 minutos en la historia.",
+    "berryEffects": "Más dinero, Pokémon más raros o de un tipo, menos huidas o más shinies, según la baya.",
+    "boxTitle": "Caja Pokémon",
+    "boxProtect": "Protege una copia para que no se pueda liberar.",
+    "boxSelect": "Selecciona varias copias para moverlas juntas.",
+    "boxTrash": "Arrastra Pokémon a la papelera para liberarlos de golpe.",
+    "generalTitle": "Y además",
+    "generalLanguage": "Tu idioma se guarda con tu cuenta."
   },
   "release110": {
     "date": "7 de diciembre de 2026",
@@ -520,12 +529,122 @@
     "open": "Abrir el menú",
     "close": "Cerrar el menú",
     "home": "Inicio",
-    "guest": "Entrenador invitado"
+    "guest": "Entrenador invitado",
+    "shop": "Tienda"
   },
   "footer": {
     "project": "Código del proyecto en GitHub",
     "github": "GitHub del autor",
     "instagram": "Instagram del autor (@i.am.josito)",
     "version": "v{version}"
+  },
+  "inventory": {
+    "starterTitle": "Tu paquete de inicio",
+    "starterMessage": "¡Bienvenido! Aquí tienes {count} Poké Balls para empezar a capturar. Cuando se acaben, compra más en la tienda.",
+    "starterOk": "¡Gracias!"
+  },
+  "shop": {
+    "heading": "Tienda",
+    "openCart": "Ver el carrito: {count} artículos",
+    "pokeballs": "Poké Balls",
+    "berries": "Bayas",
+    "card": "Tarjeta",
+    "characters": "Personajes",
+    "sections": "Secciones de la tienda",
+    "onlyNotOwned": "Solo lo que no tengo",
+    "allOwned": "Ya tienes todo lo de esta sección.",
+    "owned": "Tuyo",
+    "add": "Añadir",
+    "addNamed": "Añadir {name} al carrito",
+    "more": "Una más",
+    "less": "Una menos",
+    "quantityOf": "Unidades de {name}",
+    "giftRule": "Una Honor Ball de regalo por cada 10 balls en una compra.",
+    "cart": "Carrito",
+    "emptyCart": "El carrito está vacío.",
+    "remove": "Quitar {name}",
+    "total": "Total",
+    "gifts": "Regalo: {count} × Honor Ball",
+    "afterPurchase": "Te quedarán ₽{amount}",
+    "buy": "Comprar",
+    "buying": "Comprando...",
+    "bought": "¡Comprado! Has gastado ₽{amount}.",
+    "notEnoughMoney": "No tienes pokédólares suficientes para este carrito.",
+    "alreadyOwned": "Algo del carrito ya es tuyo.",
+    "invalid": "El carrito no es válido. Revisa las cantidades.",
+    "failed": "No se pudo hacer la compra. No se ha cobrado nada.",
+    "inventory": "Tu inventario",
+    "noBalls": "No tienes Poké Balls.",
+    "addMore": "Comprar más",
+    "unitsOwned": "×{count}",
+    "inventoryBalls": "Poké Balls"
+  },
+  "berry": {
+    "fewer-escapes": "Los Pokémon salvajes huyen menos.",
+    "higher-rarity": "Aparecen más Pokémon de rareza alta.",
+    "more-money": "Cada captura en Historia da un +{percent} % de dinero.",
+    "more-shinies": "Pokémon shiny: 1 de cada {odds} en vez de 1 de cada {usual}.",
+    "more-of-a-type": "Aparecen más Pokémon de tipo {type}.",
+    "duration": "Dura {minutes} min en el modo Historia. Solo funciona una baya a la vez.",
+    "active": "{name} activa",
+    "chip": "{name} activa: quedan {time}",
+    "inventoryTitle": "Bayas",
+    "none": "No tienes bayas.",
+    "use": "Usar",
+    "useNamed": "Usar {name}",
+    "replaces": "Usar otra baya sustituye a la activa.",
+    "used": "¡{name} activa durante {minutes} minutos!",
+    "noneLeft": "No te quedan bayas de ese tipo.",
+    "failed": "No se pudo usar la baya. Inténtalo de nuevo."
+  },
+  "berryNames": {
+    "cheri-berry": "Baya Zreza",
+    "chesto-berry": "Baya Atania",
+    "pecha-berry": "Baya Meloc",
+    "rawst-berry": "Baya Safre",
+    "chilan-berry": "Baya Chilan",
+    "occa-berry": "Baya Caoca",
+    "passho-berry": "Baya Pasio",
+    "wacan-berry": "Baya Gualot",
+    "rindo-berry": "Baya Tamar",
+    "yache-berry": "Baya Rimoya",
+    "chople-berry": "Baya Pomaro",
+    "kebia-berry": "Baya Kebia",
+    "shuca-berry": "Baya Acardo",
+    "coba-berry": "Baya Kouba",
+    "payapa-berry": "Baya Payapa",
+    "tanga-berry": "Baya Yecana",
+    "charti-berry": "Baya Alcho",
+    "kasib-berry": "Baya Drasi",
+    "haban-berry": "Baya Anjiro",
+    "colbur-berry": "Baya Dillo",
+    "babiri-berry": "Baya Baribá",
+    "roseli-berry": "Baya Hibis"
+  },
+  "earnings": {
+    "title": "Cómo conseguir dinero",
+    "captureTitle": "Capturas en Historia",
+    "captureInfo": "Cada captura paga según la rareza del Pokémon: cuanto más raro, más.",
+    "firstTitle": "Primera captura",
+    "firstInfo": "Un bonus extra la primera vez que capturas cada especie. Liberarla y volver a capturarla no lo repite.",
+    "arcadeTitle": "Arcade",
+    "arcadeInfo": "Cada captura paga ₽{perCapture} en cuanto superas el minijuego, hasta ₽{max} por partida. La partida termina cuando un Pokémon se escapa o la dejas.",
+    "perCapture": " / captura",
+    "shinyTitle": "Pokémon shiny",
+    "shinyAmount": "+{count} token shiny",
+    "shinyInfo": "Capturar un shiny da tokens shiny, además de lo que paga la captura.",
+    "berryTitle": "Baya Meloc",
+    "berryInfo": "Se compra en la tienda: durante {minutes} minutos, cada captura en Historia da un {percent} % más. El bonus de primera captura no cambia.",
+    "soon": "Llegarán más formas de ganar dinero, como los efectos de lanzamiento del Taller."
+  },
+  "receipt": {
+    "title": "Lo que has ganado",
+    "close": "Cerrar el desglose",
+    "capture": "Captura",
+    "arcadeCapture": "Minijuego del arcade",
+    "firstCapture": "Primera captura",
+    "shiny": "Pokémon shiny",
+    "total": "Total",
+    "berry": "Baya Meloc (+{percent} %)"
   }
 }

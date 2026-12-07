@@ -30,6 +30,7 @@ describe('BoxComponent', () => {
     capturedAt: '2026-01-02T03:04:05Z',
     box,
     slot,
+    protected: false,
   });
 
   /** Two Bulbasaur and an Ivysaur in the first box, and one more Bulbasaur in the second */
@@ -208,6 +209,8 @@ describe('BoxComponent', () => {
     expect(menu()?.getAttribute('aria-label')).toBe('Actions for Ivysaur');
     expect([...menu()!.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
       'Data',
+      'Protect',
+      'Select several',
       'Release',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -253,6 +256,26 @@ describe('BoxComponent', () => {
     // A click inside the box is not a click on the backdrop
     element.querySelector('article')!.click();
     expect(closed).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the close button beside the bin on phones, and the preview always as tall', async () => {
+    const { element, closed, load, choose } = setup();
+    const closeRow = () => element.querySelector('[data-testid="close-row"]')!;
+    // While it loads there is no bin, so the close button stays in its own row
+    expect(closeRow().classList).not.toContain('max-md:hidden');
+
+    await load();
+    expect(closeRow().classList).toContain('max-md:hidden');
+    const beside = element.querySelector<HTMLButtonElement>('[data-testid="close-beside-trash"]')!;
+    expect(beside.parentElement!.querySelector('[data-trash]')).not.toBeNull();
+    expect(beside.classList).toContain('md:hidden');
+    beside.click();
+    expect(closed).toHaveBeenCalledTimes(1);
+
+    const info = element.querySelector('[data-testid="preview-info"]')!;
+    expect(info.classList).toContain('h-44');
+    await choose(0);
+    expect(element.querySelector('[data-testid="preview-info"]')!.classList).toContain('h-44');
   });
 
   it('opens the data of a copy from the menu and closes it again', async () => {
@@ -347,6 +370,73 @@ describe('BoxComponent', () => {
       expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not release'),
     );
     expect(element.querySelectorAll('[data-testid="slots"] button')).toHaveLength(3);
+  });
+
+  it('protects a copy from the menu, shows a padlock on it and does not let it be released', async () => {
+    const { fixture, element, http, load, click, choose, slot } = setup();
+    await load();
+    const lock = () => slot(1).querySelector('[data-testid="lock"]');
+
+    await choose(1);
+    await click('Protect');
+    expect(lock()).not.toBeNull();
+    const request = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/2/protected`));
+    expect(request.request.body).toEqual({ protected: true });
+    request.flush({
+      copies: COPIES.map((each) => ({ ...each, protected: each.id === 2 })),
+      boxSize: 30,
+    });
+    await fixture.whenStable();
+
+    expect(slot(1).querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Ivysaur, No. 002, slot 2, protected',
+    );
+    await choose(1);
+    expect(element.querySelector('[data-testid="preview-protected"]')?.textContent).toContain(
+      'Protected',
+    );
+    const release = [...element.querySelectorAll<HTMLButtonElement>('[data-menu] button')].at(-1)!;
+    expect(release.disabled).toBe(true);
+    expect(release.title).toBe('Take the protection off to release it');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    await click('Unprotect');
+    expect(lock()).toBeNull();
+    const again = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/2/protected`));
+    expect(again.request.body).toEqual({ protected: false });
+  });
+
+  it('picks several copies with clicks and leaves the selection with Done or Escape', async () => {
+    const { fixture, element, load, click, choose, slot, dialog, button } = setup();
+    await load();
+    const count = () =>
+      element.querySelector('[data-testid="selected-count"]')?.textContent?.trim();
+    const pressed = () =>
+      [0, 1, 7].map((index) => slot(index).querySelector('button')?.getAttribute('aria-pressed'));
+
+    await choose(0);
+    await click('Select several');
+    expect(count()).toBe('1 selected');
+    await choose(7);
+    expect(count()).toBe('2 selected');
+    expect(pressed()).toEqual(['true', 'false', 'true']);
+    expect(element.querySelector('[data-menu]')).toBeNull();
+    expect(element.textContent).toContain('Tap Pokémon to pick them');
+    expect(button('Sort box')).toBeUndefined();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    await choose(7);
+    expect(count()).toBe('1 selected');
+    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await fixture.whenStable();
+    expect(count()).toBeUndefined();
+    expect(pressed()).toEqual([null, null, null]);
+
+    await choose(1);
+    await click('Select several');
+    await click('Done');
+    expect(count()).toBeUndefined();
+    expect(button('Sort box')).toBeDefined();
   });
 
   it('goes back to the last box when the one on screen disappears', async () => {
@@ -705,6 +795,144 @@ describe('BoxComponent', () => {
         boxSize: 30,
       });
       await fixture.whenStable();
+    });
+
+    const trash = (element: HTMLElement) => element.querySelector<HTMLElement>('[data-trash]')!;
+    const lid = (element: HTMLElement) =>
+      element.querySelector('[data-testid="trash-bin"]')?.getAttribute('data-state');
+
+    /** Starts picking several copies from the menu of the first one */
+    async function select(context: Context, ...indexes: number[]) {
+      const [first, ...others] = indexes;
+      await context.choose(first);
+      await context.click('Select several');
+      for (const index of others) {
+        await context.choose(index);
+      }
+    }
+
+    it('moves the selected copies together to the free slots from where they are dropped', async () => {
+      const context = setup();
+      const { fixture, element, http, load, slot, filled } = context;
+      await load();
+      await select(context, 0, 1);
+
+      await drag(context, 0, slot(10), false);
+      expect(element.querySelector('[data-testid="drag-count"]')?.textContent?.trim()).toBe('2');
+      fire('pointerup', document, 40, 40);
+      await fixture.whenStable();
+      expect(filled()).toEqual([7, 10, 11]);
+
+      const request = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/move`));
+      expect(request.request.body).toEqual({ copyIds: [1, 2], box: 1, slot: 10 });
+      request.flush({
+        copies: [copy(3, 1, 1, 7), copy(1, 1, 1, 10), copy(2, 2, 1, 11), COPIES[3]],
+        boxSize: 30,
+      });
+      await fixture.whenStable();
+      expect(filled()).toEqual([7, 10, 11]);
+      // The selection is kept after the move
+      expect(element.querySelector('[data-testid="selected-count"]')?.textContent).toContain('2');
+    });
+
+    it('opens the bin under a dragged copy and releases it after a warning, without a captcha', async () => {
+      const context = setup();
+      const { fixture, element, http, load, click, filled } = context;
+      await load();
+      expect(lid(element)).toBe('closed');
+
+      await drag(context, 7, trash(element), false);
+      expect(lid(element)).toBe('open');
+      expect(element.querySelector('[data-testid="trash-inside"]')).not.toBeNull();
+      expect(snapshotHtml(trash(element))).toMatchSnapshot();
+      fire('pointerup', document, 40, 40);
+      await fixture.whenStable();
+      expect(lid(element)).toBe('closed');
+      expect(element.querySelector('app-release-captcha')).toBeNull();
+      expect(element.querySelector('#confirm-dialog-title')?.textContent).toContain(
+        'Release Bulbasaur?',
+      );
+      expect(element.querySelector('#confirm-dialog-message')?.textContent?.trim()).toBe(
+        'They will be gone for good and cannot be brought back.',
+      );
+
+      await click('Cancel');
+      expect(element.querySelector('app-confirm-dialog')).toBeNull();
+      http.expectNone(`${COPIES_URL}/release`);
+
+      await drag(context, 7, trash(element));
+      await click('Release');
+      const request = http.expectOne(`${COPIES_URL}/release`);
+      expect(request.request.body).toEqual({ copyIds: [3] });
+      request.flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30 });
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(filled()).toEqual([0, 1]);
+      });
+    });
+
+    it('keeps protected copies out of the bin', async () => {
+      const context = setup();
+      const { fixture, element, http, load, click } = context;
+      await load([{ ...COPIES[0], protected: true }, ...COPIES.slice(1)]);
+
+      await drag(context, 0, trash(element), false);
+      expect(lid(element)).toBe('refusing');
+      fire('pointerup', document, 40, 40);
+      await fixture.whenStable();
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+        'Protected Pokémon cannot go in the trash bin.',
+      );
+      expect(element.querySelector('app-confirm-dialog')).toBeNull();
+
+      // A click on the bin does nothing without a selection
+      trash(element).click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-confirm-dialog')).toBeNull();
+
+      await select(context, 0);
+      trash(element).click();
+      await fixture.whenStable();
+      expect(element.querySelector('app-confirm-dialog')).toBeNull();
+
+      await context.choose(1);
+      trash(element).dispatchEvent(new Event('pointerenter'));
+      await fixture.whenStable();
+      expect(lid(element)).toBe('open');
+      trash(element).dispatchEvent(new Event('pointerleave'));
+      await fixture.whenStable();
+      expect(lid(element)).toBe('closed');
+
+      trash(element).click();
+      await fixture.whenStable();
+      expect(element.querySelector('#confirm-dialog-title')?.textContent).toContain(
+        'Release Ivysaur?',
+      );
+      expect(element.querySelector('#confirm-dialog-message')?.textContent).toContain(
+        'The 1 protected ones will stay in the Box.',
+      );
+      await click('Release');
+      const request = http.expectOne(`${COPIES_URL}/release`);
+      expect(request.request.body).toEqual({ copyIds: [2] });
+      expect(element.querySelector('[data-testid="selected-count"]')).toBeNull();
+    });
+
+    it('asks once for several copies dropped in the bin together', async () => {
+      const context = setup();
+      const { fixture, element, load } = context;
+      await load();
+      await select(context, 0, 7);
+
+      await drag(context, 0, trash(element));
+      expect(element.querySelector('#confirm-dialog-title')?.textContent).toContain(
+        'Release 2 Pokémon?',
+      );
+      // The arrows do not change the box behind the warning
+      element
+        .querySelector('dialog')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true }));
+      await fixture.whenStable();
+      expect(context.boxName()).toBe('Box 1');
     });
 
     it('stops listening to the pointer when the box closes', async () => {

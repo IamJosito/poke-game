@@ -9,12 +9,16 @@ import {
 } from '@angular/core';
 import { LanguageService } from '../../../../services/language.service';
 import { TranslatePipe } from '../../../../shared/TranslatePipe/translate.pipe';
-import { BallDefinition } from '../../balls/ball.model';
+import { DEFAULT_BALL } from '../../balls/ball-catalog';
 import { EffectExample, effectGuide, KINDS } from '../ball-effects';
+import { SeenEffectsService } from '../seen-effects.service';
 import { EffectDemoComponent } from '../EffectDemo/effect-demo';
 import { EffectIconComponent } from '../EffectIcon/effect-icon';
 
-/** What every effect of a throw does, with a live example of the chosen one */
+/**
+ * What every effect of a throw the trainer has come across does, with a live example of the
+ * chosen one. The examples are all thrown with the basic Poké Ball.
+ */
 @Component({
   selector: 'app-effect-guide',
   templateUrl: './effect-guide.html',
@@ -25,11 +29,12 @@ import { EffectIconComponent } from '../EffectIcon/effect-icon';
 export class EffectGuideComponent {
   protected readonly language = inject(LanguageService).language;
 
-  readonly balls = input.required<readonly BallDefinition[]>();
   /** The effect to show first, with the ball it was asked about */
   readonly start = input<EffectExample | null>(null);
 
-  protected readonly groups = computed(() => effectGuide(this.balls()));
+  protected readonly exampleBall = DEFAULT_BALL;
+  private readonly seenEffects = inject(SeenEffectsService);
+  protected readonly groups = computed(() => effectGuide(this.seenEffects.seen()));
   protected readonly shown = linkedSignal(() => this.start() ?? this.groups()[0].examples[0]);
   protected readonly keys = computed(() => KINDS[this.shown().effect.kind]);
   private readonly run = signal(0);

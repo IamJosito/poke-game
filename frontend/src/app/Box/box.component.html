@@ -20,6 +20,12 @@
       </div>
     }
 
+    @if (trashRefused()) {
+      <div class="game-panel flex justify-center rounded-xl p-2">
+        <p class="text-red-600" role="alert">{{ 'box.trashProtected' | translate }}</p>
+      </div>
+    }
+
     @if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
       <div class="game-panel flex justify-center rounded-xl p-2">
         <p class="text-red-600" role="alert">{{ error | translate }}</p>
@@ -60,26 +66,49 @@
               />
             }
           </div>
+          <!-- The same height with or without a Pokémon on phones, so the grid under it never moves -->
           <div
-            class="flex min-w-0 flex-1 flex-col justify-center gap-1 rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 text-sm text-dex-ink"
+            class="flex h-44 min-w-0 flex-1 flex-col justify-center overflow-hidden rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 text-sm text-dex-ink md:h-auto md:gap-1"
+            data-testid="preview-info"
           >
             @if (preview(); as shown) {
               <p class="truncate text-lg font-bold" data-testid="preview-name">
                 {{ shown.pokemon.displayName }}
               </p>
-              <p class="tabular-nums text-gray-700">
+              <p class="tabular-nums text-gray-700 max-md:truncate">
                 {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}
               </p>
-              <p>
+              <p class="max-md:truncate">
                 {{
                   'box.capturedOn'
                     | translate: { date: (shown.copy.capturedAt | date: 'mediumDate') ?? '' }
                 }}
               </p>
-              <p>
+              <p class="max-md:truncate">
                 {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}
               </p>
-              <p>{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+              <p class="max-md:truncate">{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+              @if (shown.copy.protected) {
+                <p class="flex items-center gap-1 font-bold" data-testid="preview-protected">
+                  <!-- Pixel art padlock, drawn square by square like the sprites -->
+                  <svg
+                    viewBox="0 0 7 8"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                    class="h-4 w-4"
+                    data-testid="preview-lock"
+                  >
+                    <rect x="1" y="0" width="5" height="1" fill="#3d4650" />
+                    <rect x="1" y="1" width="1" height="2" fill="#3d4650" />
+                    <rect x="5" y="1" width="1" height="2" fill="#3d4650" />
+                    <rect x="0" y="3" width="7" height="5" fill="#5a3d10" />
+                    <rect x="1" y="4" width="5" height="3" fill="#f2c230" />
+                    <rect x="1" y="4" width="5" height="1" fill="#fff1a8" />
+                    <rect x="3" y="5" width="1" height="1" fill="#5a3d10" />
+                  </svg>
+                  {{ 'box.protected' | translate }}
+                </p>
+              }
             } @else {
               <p class="font-bold text-gray-600" data-testid="preview-empty">
                 {{ 'box.nothing' | translate }}
@@ -153,11 +182,16 @@
                       class="flex h-full w-full touch-none select-none items-center justify-center rounded-lg hover:bg-white/30 focus-visible:bg-white/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-50"
                       [class]="still() ? '' : 'transition hover:-translate-y-0.5'"
                       [class.opacity-30]="isDragged(copy)"
-                      [attr.aria-haspopup]="'menu'"
-                      [attr.aria-expanded]="menu()?.copy?.id === copy.id"
+                      [class.ring-4]="isSelected(copy)"
+                      [class.ring-inset]="isSelected(copy)"
+                      [class.ring-yellow-300]="isSelected(copy)"
+                      [class.bg-white/40]="isSelected(copy)"
+                      [attr.aria-haspopup]="selecting() ? null : 'menu'"
+                      [attr.aria-expanded]="selecting() ? null : menu()?.copy?.id === copy.id"
+                      [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
                       [disabled]="isReleasing(copy)"
                       [attr.aria-label]="
-                        'box.copyLabel'
+                        (copy.protected ? 'box.copyLabelProtected' : 'box.copyLabel')
                           | translate
                             : {
                                 name: pokemon.displayName,
@@ -182,6 +216,24 @@
                         draggable="false"
                         class="h-full w-full object-contain [image-rendering:pixelated]"
                       />
+                      @if (copy.protected) {
+                        <!-- Pixel art padlock, drawn square by square like the sprites -->
+                        <svg
+                          viewBox="0 0 7 8"
+                          shape-rendering="crispEdges"
+                          aria-hidden="true"
+                          class="pointer-events-none absolute bottom-0.5 right-0.5 h-3 w-3 drop-shadow sm:h-4 sm:w-4"
+                          data-testid="lock"
+                        >
+                          <rect x="1" y="0" width="5" height="1" fill="#3d4650" />
+                          <rect x="1" y="1" width="1" height="2" fill="#3d4650" />
+                          <rect x="5" y="1" width="1" height="2" fill="#3d4650" />
+                          <rect x="0" y="3" width="7" height="5" fill="#5a3d10" />
+                          <rect x="1" y="4" width="5" height="3" fill="#f2c230" />
+                          <rect x="1" y="4" width="5" height="1" fill="#fff1a8" />
+                          <rect x="3" y="5" width="1" height="1" fill="#5a3d10" />
+                        </svg>
+                      }
                     </button>
 
                     @if (menu(); as open) {
@@ -189,7 +241,7 @@
                         <ul
                           role="menu"
                           data-menu
-                          class="absolute z-30 flex w-28 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm shadow-lg"
+                          class="absolute z-30 flex w-36 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm shadow-lg"
                           [class]="menuPlacement(slot.index)"
                           [attr.aria-label]="'box.menu' | translate: { name: pokemon.displayName }"
                         >
@@ -208,7 +260,31 @@
                             <button
                               type="button"
                               role="menuitem"
-                              class="menu-option w-full text-dex-red"
+                              class="menu-option w-full"
+                              (click)="toggleProtection(copy)"
+                            >
+                              {{ (copy.protected ? 'box.unprotect' : 'box.protect') | translate }}
+                            </button>
+                          </li>
+                          <li role="none">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              class="menu-option w-full"
+                              (click)="startSelecting(copy)"
+                            >
+                              {{ 'box.select' | translate }}
+                            </button>
+                          </li>
+                          <li role="none">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              class="menu-option w-full text-dex-red disabled:cursor-not-allowed disabled:opacity-40"
+                              [disabled]="copy.protected"
+                              [attr.title]="
+                                copy.protected ? ('box.releaseLocked' | translate) : null
+                              "
                               (click)="askToRelease(copy)"
                             >
                               {{ 'box.release' | translate }}
@@ -230,55 +306,99 @@
           </ul>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
-              [disabled]="!captureStore.copies().length"
-              (click)="sortBox()"
-              data-silent
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+            @if (selecting()) {
+              <p
+                class="rounded-full bg-[#f8d030] px-3 py-0.5 text-sm font-bold text-dex-ink"
+                role="status"
+                data-testid="selected-count"
               >
-                <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
-              </svg>
-              {{ 'box.sortBox' | translate }}
-            </button>
-            <button
-              type="button"
-              class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
-              [disabled]="!captureStore.copies().length"
-              (click)="askToSortAll()"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+                {{ 'box.selectedCount' | translate: { count: selectedCopies().length } }}
+              </p>
+              <button
+                type="button"
+                class="screen-action !px-3 !py-1 text-sm"
+                (click)="stopSelecting()"
+                data-silent
               >
-                <path d="M4 6h16M4 12h12M4 18h8M18 15v6M18 21l-3-3M18 21l3-3" />
-              </svg>
-              {{ 'box.sortAll' | translate }}
-            </button>
-            <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
-            <p
-              class="ml-auto flex items-center gap-2 text-sm font-bold text-dex-ink"
-              role="status"
-              data-testid="saving"
-            >
-              @if (saving()) {
-                <span
-                  class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
+                {{ 'box.done' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+                [disabled]="!captureStore.copies().length"
+                (click)="sortBox()"
+                data-silent
+              >
+                <svg
+                  viewBox="0 0 24 24"
                   aria-hidden="true"
-                ></span>
-                {{ 'box.saving' | translate }}
-              }
-            </p>
+                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+                </svg>
+                {{ 'box.sortBox' | translate }}
+              </button>
+              <button
+                type="button"
+                class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+                [disabled]="!captureStore.copies().length"
+                (click)="askToSortAll()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 6h16M4 12h12M4 18h8M18 15v6M18 21l-3-3M18 21l3-3" />
+                </svg>
+                {{ 'box.sortAll' | translate }}
+              </button>
+            }
+            <!-- The bin and, on phones, the close button keep together on the right when the row wraps -->
+            <div class="ml-auto flex items-center gap-2">
+              <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
+              <p
+                class="flex items-center gap-2 text-sm font-bold text-dex-ink"
+                role="status"
+                data-testid="saving"
+              >
+                @if (saving()) {
+                  <span
+                    class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
+                    aria-hidden="true"
+                  ></span>
+                  {{ 'box.saving' | translate }}
+                }
+              </p>
+              <!-- The bin takes what is dropped on it, and the selected copies when it is clicked -->
+              <button
+                type="button"
+                class="flex h-[60px] w-12 shrink-0 items-end justify-center rounded-lg p-0.5 aria-disabled:cursor-default"
+                [class.bg-white/40]="trashOpen()"
+                [attr.aria-label]="'box.trash' | translate"
+                [attr.aria-disabled]="!selectedCopies().length"
+                (click)="onTrashClick()"
+                (pointerenter)="overTrash.set(true)"
+                (pointerleave)="overTrash.set(false)"
+                data-trash
+                data-silent
+              >
+                <app-trash-bin [open]="trashOpen()" [refusing]="trashRefusing()" />
+              </button>
+              <button
+                type="button"
+                class="rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-4 py-1 font-pokefont text-lg text-white hover:brightness-110 md:hidden"
+                (click)="close()"
+                data-testid="close-beside-trash"
+              >
+                {{ 'common.close' | translate }}
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -293,8 +413,15 @@
       }
     }
 
-    <div class="flex items-center justify-between gap-2">
-      <p class="hidden text-sm font-bold text-dex-ink sm:block">{{ 'box.hint' | translate }}</p>
+    <!-- On phones the box has its close button beside the bin, so this row is only for the other states -->
+    <div
+      class="flex items-center justify-between gap-2"
+      [class.max-md:hidden]="showsBox()"
+      data-testid="close-row"
+    >
+      <p class="hidden text-sm font-bold text-dex-ink md:block">
+        {{ (selecting() ? 'box.selectHint' : 'box.hint') | translate }}
+      </p>
       <button
         type="button"
         class="ml-auto rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-8 py-1 font-pokefont text-lg text-white hover:brightness-110"
@@ -321,6 +448,14 @@
           height="32"
           class="h-16 w-16 drop-shadow-lg [image-rendering:pixelated]"
         />
+        @if (dragged.copies.length > 1) {
+          <span
+            class="absolute -right-1 -top-1 rounded-full bg-dex-red px-2 text-sm font-bold text-white"
+            data-testid="drag-count"
+          >
+            {{ dragged.copies.length }}
+          </span>
+        }
       </div>
     }
   }
@@ -333,6 +468,23 @@
     [confirmLabel]="'box.sortAllConfirm' | translate"
     (confirmed)="sortAll()"
     (cancelled)="cancelSortAll()"
+  />
+}
+
+@if (trashCandidates()) {
+  <app-confirm-dialog
+    [heading]="
+      trashOnlyPokemon()
+        ? ('box.releaseOneTitle' | translate: { name: trashOnlyPokemon()!.displayName })
+        : ('box.releaseManyTitle' | translate: { count: trashReleasable().length })
+    "
+    [message]="
+      ('box.releaseWarning' | translate) +
+      (trashKept() ? ' ' + ('box.releaseKeepsProtected' | translate: { count: trashKept() }) : '')
+    "
+    [confirmLabel]="'box.releaseConfirm' | translate"
+    (confirmed)="confirmTrash()"
+    (cancelled)="cancelTrash()"
   />
 }
 

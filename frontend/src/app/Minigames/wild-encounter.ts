@@ -1,13 +1,16 @@
 import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
+import { TranslationKey } from '../i18n/translations';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { SoundService } from '../sound/sound.service';
 import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
+import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { LEGENDARIES } from './CircleCatch/temper';
+import { pickWeighted, wildWeight } from './wild-weights';
 
 /** The minigames that can be played so far */
 export const MINIGAMES = ['circle', 'memory', 'reflex'] as const;
@@ -36,9 +39,12 @@ export class WildEncounter {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly captureStore = inject(CaptureStore);
   private readonly arcade = inject(ArcadeStore);
+  private readonly inventory = inject(InventoryStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   readonly mode = inject(ENCOUNTER_MODE);
+  /** What a minigame says when it is won: in the arcade the Pokémon is not kept, so it is not caught */
+  readonly wonKey: TranslationKey = this.mode === 'arcade' ? 'arcade.cleared' : 'capture.caught';
   private readonly destroyRef = inject(DestroyRef);
 
   /** Only set once everything about the Pokémon is known */
@@ -75,6 +81,11 @@ export class WildEncounter {
           !(LEGENDARIES.includes(id) && this.captureStore.capturedIds().has(id)),
       ),
   );
+  /**
+   * The berry whose effect applies to the wild: the one working, only in the story mode, so the
+   * arcade stays the same for every trainer
+   */
+  readonly berry = computed(() => (this.mode === 'story' ? this.inventory.workingBerry() : null));
   /** The next Pokémon is on its way; the current one stays until it arrives */
   readonly searching = this.pending.asReadonly();
   /** The Pokémon whose details could not be loaded */
@@ -88,8 +99,18 @@ export class WildEncounter {
     this.search();
   };
 
-  /** Arcade only: goes back to choosing a minigame */
+  constructor() {
+    // The berry working is in the inventory
+    if (this.mode === 'story') {
+      this.inventory.show();
+    }
+    // Leaving the arcade ends the game being played, which pays it
+    this.destroyRef.onDestroy(() => this.endArcadeGame());
+  }
+
+  /** Arcade only: goes back to choosing a minigame, which ends the game being played */
   readonly stop = (): void => {
+    this.endArcadeGame();
     this.lookup?.unsubscribe();
     this.pending.set(false);
     this.failure.set(null);
@@ -98,12 +119,15 @@ export class WildEncounter {
     this.won.set(false);
   };
 
-  /** Keeps the Pokémon when it is caught in the story mode; in the arcade it only counts here */
-  readonly capture = async (pokemonId: number): Promise<void> => {
+  /**
+   * Keeps the Pokémon when it is caught in the story mode, which pays for it, a shiny one more; in
+   * the arcade it only counts for the ranking and the pay of the game
+   */
+  readonly capture = async (pokemonId: number, shiny = false): Promise<void> => {
     if (this.mode === 'arcade') {
       void this.arcade.registerCapture();
     }
-    const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId));
+    const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId, shiny));
     if (kept && this.met()?.id === pokemonId) {
       this.won.set(true);
     }
@@ -116,11 +140,21 @@ export class WildEncounter {
     }
   };
 
-  /** Picks a random Pokémon, a different one than the current one if possible */
+  private endArcadeGame(): void {
+    if (this.mode === 'arcade') {
+      void this.arcade.finishGame();
+    }
+  }
+
+  /**
+   * Picks a random Pokémon, a different one than the current one if possible. All are as likely,
+   * unless the berry working favours rarer ones or those of a type
+   */
   readonly search = (): void => {
     const others = this.available().filter(({ id }) => id !== this.met()?.id);
     const pool = others.length ? others : this.available();
-    const next = pool[Math.floor(Math.random() * pool.length)];
+    const berry = this.berry();
+    const next = pickWeighted(pool, ({ id }) => wildWeight(id, berry));
     if (next) {
       this.lookFor(next.id);
     }

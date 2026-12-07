@@ -9,7 +9,9 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
+import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
@@ -65,6 +67,10 @@ describe('ArcadeComponent', () => {
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     http.expectOne(`${ARCADE_URL}/ranking`).flush(ranking);
     await fixture.whenStable();
+    // The wallet of the title bar is loaded apart, and asks for its balance once it shows
+    http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
+    // And so is the starter pack, which asks for the inventory
+    await flushInventory(http);
     const element = fixture.nativeElement as HTMLElement;
     const play = async (game: string, id: number) => {
       element.querySelector<HTMLButtonElement>(`[data-game="${game}"]`)!.click();
@@ -82,7 +88,9 @@ describe('ArcadeComponent', () => {
       game.querySelector('span')!.textContent!.trim(),
     );
     expect(names).toEqual(['Shrinking circle', 'Memory sequence', 'Quick reflexes']);
-    expect(element.querySelector('[data-practice]')!.textContent).toContain('not added');
+    expect(element.querySelector('[data-practice]')!.textContent).toContain(
+      'does not stay with you',
+    );
     expect(element.querySelector(GAMES)).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
@@ -203,6 +211,7 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
+    await flushGuestInventory(http);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('[data-ranking]')).toBeNull();
@@ -218,7 +227,9 @@ describe('ArcadeComponent', () => {
     const { element } = await setup(undefined, [], { top: [place(1, 'brock', 5, 5)], me: null });
 
     expect(element.querySelector('[data-you]')).toBeNull();
-    expect(element.querySelector('[data-ranking-join]')!.textContent).toContain('Catch a Pokémon');
+    expect(element.querySelector('[data-ranking-join]')!.textContent).toContain(
+      'Beat an arcade minigame',
+    );
   });
 
   it('says so when nobody is in the ranking yet', async () => {

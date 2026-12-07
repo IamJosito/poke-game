@@ -32,8 +32,6 @@ describe('UpcomingMenuComponent', () => {
     expect(element.querySelectorAll('[data-minigames] li')).toHaveLength(2);
     const news = [...element.querySelectorAll('[data-news] li strong')];
     expect(news.map((name) => name.textContent!.trim())).toEqual([
-      'Shop:',
-      'Poké Ball inventory:',
       'More Pokémon:',
       'Market:',
       'Reputation:',

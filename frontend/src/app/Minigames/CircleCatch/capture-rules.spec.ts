@@ -1,12 +1,4 @@
-import { toPokemonDetail } from '../../transformer/pokemon-detail.transformer';
 import {
-  apiAbilities,
-  apiEvolutionChain,
-  apiPokemon,
-  apiSpecies,
-} from '../../testing/pokemon-detail';
-import {
-  captureContext,
   catchChance,
   difficulty,
   fleeChance,
@@ -38,18 +30,15 @@ describe('capture rules', () => {
 
   it('sets the chances of every kind of throw', () => {
     const table = [3, 45, 190, 255].map((captureRate) => {
-      const chance = (power: number, bonus?: number) =>
-        Number(catchChance(captureRate, power, bonus).toFixed(3));
+      const chance = (bonus?: number) => Number(catchChance(captureRate, bonus).toFixed(3));
       return {
         captureRate,
-        pokeBall: chance(1),
-        excellentPokeBall: chance(1, 2),
-        ultraBall: chance(2),
-        beastBall: chance(0.1),
-        masterBall: chance(Infinity),
+        normal: chance(),
+        nice: chance(1.2),
+        excellent: chance(2),
         flee: Number(fleeChance(captureRate).toFixed(3)),
         ringSeconds: Number(ringSeconds(captureRate).toFixed(2)),
-        difficulty: difficulty(catchChance(captureRate, 1)),
+        difficulty: difficulty(catchChance(captureRate)),
       };
     });
 
@@ -82,7 +71,7 @@ describe('capture rules', () => {
     expect([throwPitch('great', 1), throwPitch('excellent', 3), throwPitch('normal', 0)]).toEqual([
       2, 5, 0,
     ]);
-    expect(catchChance(45, 1, 2 * streakBonus(5))).toBeGreaterThan(catchChance(45, 1, 2));
+    expect(catchChance(45, 2 * streakBonus(5))).toBeGreaterThan(catchChance(45, 2));
   });
 
   it('shows off each throw by its quality', () => {
@@ -101,14 +90,5 @@ describe('capture rules', () => {
     expect(rollShiny(0, () => 0)).toBe(false);
     expect(rollShiny(1, () => 0.99)).toBe(true);
     expect(typeof rollShiny()).toBe('boolean');
-  });
-
-  it('describes the wild pokemon to the ball', () => {
-    const detail = toPokemonDetail(apiPokemon(), apiSpecies(), apiEvolutionChain(), apiAbilities());
-    const context = captureContext(detail, new Set([2, 99]), 3, new Date(2026, 0, 1, 22));
-
-    expect(context).toMatchSnapshot();
-    expect(captureContext(detail, new Set([25]), 1, new Date()).familyCaught).toBe(false);
-    expect(captureContext({ ...detail, stats: [] }, new Set(), 1, new Date()).baseSpeed).toBe(0);
   });
 });

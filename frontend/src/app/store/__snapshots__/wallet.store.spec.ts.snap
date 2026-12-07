@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`WalletStore > asks for the balance only once a wallet is on screen, and again for each session 1`] = `
+{
+  "pokedollars": 1200,
+  "shinyTokens": 2,
+}
+`;

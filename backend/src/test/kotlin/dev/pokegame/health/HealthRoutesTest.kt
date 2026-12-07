@@ -7,6 +7,7 @@ import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
 import dev.pokegame.support.testEmailHasher
+import dev.pokegame.support.testGuestWallets
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -22,7 +23,7 @@ class HealthRoutesTest {
             postgres.close()
 
             testApplication {
-                application { configureApi(dataSource, testEmailHasher) }
+                application { configureApi(dataSource, testEmailHasher, testGuestWallets) }
 
                 val response = client.get("/health")
 
@@ -40,7 +41,7 @@ class HealthRoutesTest {
             postgres.close()
 
             testApplication {
-                application { configureApi(dataSource, testEmailHasher) }
+                application { configureApi(dataSource, testEmailHasher, testGuestWallets) }
 
                 val response = client.get("/health/db")
 

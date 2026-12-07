@@ -6,6 +6,8 @@ export type User = {
   /** `null` until the trainer chooses one */
   trainerSprite?: string | null;
   cardStyle?: string | null;
+  /** `null` until the trainer chooses one; a code of `LANGUAGES` */
+  language?: string | null;
 };
 
 /** Body of `POST /api/auth/login` */

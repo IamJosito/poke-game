@@ -1,0 +1,7 @@
+rescue while there are balls -> 409 {"error":"There are balls left"}
+rescue 1 -> 200 {"granted":true,"rescuesLeft":4,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+rescue 2 -> 200 {"granted":true,"rescuesLeft":3,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+rescue 3 -> 200 {"granted":true,"rescuesLeft":2,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+rescue 4 -> 200 {"granted":true,"rescuesLeft":1,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+rescue 5 -> 200 {"granted":true,"rescuesLeft":0,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+rescue 6, which sends to the arcade -> 200 {"granted":false,"rescuesLeft":0,"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}

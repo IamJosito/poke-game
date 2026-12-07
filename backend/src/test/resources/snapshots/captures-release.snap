@@ -1,8 +1,8 @@
-ash captures 25 -> 201 {"pokemonId":25,"quantity":1}
-ash captures 1 -> 201 {"pokemonId":1,"quantity":1}
-misty captures 25 -> 201 {"pokemonId":25,"quantity":1}
+ash captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+ash captures 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+misty captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
 ash releases 25 -> 200 {"pokemonId":25,"quantity":0}
 ash releases 25 again -> 200 {"pokemonId":25,"quantity":0}
 ash list -> 200 {"captures":[{"pokemonId":1,"quantity":1}]}
 misty list -> 200 {"captures":[{"pokemonId":25,"quantity":1}]}
-ash captures 25 again -> 201 {"pokemonId":25,"quantity":1}
+ash captures 25 again -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":0}}

@@ -1,6 +1,10 @@
 package dev.pokegame.arcade
 
 import dev.pokegame.users.Users
+import dev.pokegame.wallet.Earnings
+import dev.pokegame.wallet.Money
+import dev.pokegame.wallet.Rewards
+import dev.pokegame.wallet.addToWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.IntegerColumnType
@@ -28,10 +32,14 @@ private object ArcadeScores : Table("arcade_scores") {
     val captures = integer("captures")
     val streak = integer("streak")
     val bestStreak = integer("best_streak")
+    val gameCaptures = integer("game_captures")
 }
 
 /** What the user has done in the arcade so far. */
 data class ArcadeScore(val captures: Int, val streak: Int, val bestStreak: Int)
+
+/** An arcade event: the score after it, what it paid and the balance after it. */
+data class ArcadeResult(val score: ArcadeScore?, val earned: Earnings, val balance: Money)
 
 /** A place in the ranking: only what is public about the trainer, never ids or hashes. */
 data class RankedTrainer(
@@ -44,22 +52,39 @@ data class RankedTrainer(
 )
 
 class ArcadeRepository(private val database: Database) {
-    /** Counts one more capture, and one more in the streak. */
-    suspend fun registerCapture(userId: Long): ArcadeScore = query {
+    /** Counts one more capture, and one more in the streak, and pays it at once. */
+    suspend fun registerCapture(userId: Long): ArcadeResult = query {
         ArcadeScores.insertIgnore { it[ArcadeScores.userId] = userId }
         ArcadeScores.update({ ArcadeScores.userId eq userId }) {
             it[captures] = captures + 1
             it[streak] = streak + 1
+            it[gameCaptures] = gameCaptures + 1
             // In an UPDATE the columns on the right are the ones before the change
             it[bestStreak] = CustomFunction<Int>("GREATEST", IntegerColumnType(), bestStreak, streak + 1)
         }
-        checkNotNull(scoreOf(userId))
+        val nth = ArcadeScores.select(ArcadeScores.gameCaptures)
+            .where { ArcadeScores.userId eq userId }
+            .single()[ArcadeScores.gameCaptures]
+        val earned = Rewards.arcadeCapture(nth)
+        ArcadeResult(scoreOf(userId), earned, addToWallet(userId, earned.total))
     }
 
-    /** A Pokémon got away: the streak starts again. Nothing to do for who never captured one. */
-    suspend fun registerEscape(userId: Long): ArcadeScore? = query {
-        ArcadeScores.update({ ArcadeScores.userId eq userId }) { it[streak] = 0 }
-        scoreOf(userId)
+    /**
+     * A Pokémon got away: the streak starts again and the game ends, so the next one pays from
+     * its first capture. Nothing to count for who never captured one.
+     */
+    suspend fun registerEscape(userId: Long): ArcadeResult = query {
+        ArcadeScores.update({ ArcadeScores.userId eq userId }) {
+            it[streak] = 0
+            it[gameCaptures] = 0
+        }
+        ArcadeResult(scoreOf(userId), Earnings.NONE, addToWallet(userId, Money()))
+    }
+
+    /** The player left the game, so the next one pays from its first capture; the streak goes on. */
+    suspend fun finishGame(userId: Long): ArcadeResult = query {
+        ArcadeScores.update({ ArcadeScores.userId eq userId }) { it[gameCaptures] = 0 }
+        ArcadeResult(scoreOf(userId), Earnings.NONE, addToWallet(userId, Money()))
     }
 
     /**

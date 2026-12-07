@@ -29,6 +29,11 @@ export const routes: Routes = [
       withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
   },
   {
+    path: 'shop',
+    title: 'titles.shop',
+    loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),
+  },
+  {
     path: 'settings',
     title: 'titles.settings',
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),

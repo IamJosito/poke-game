@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { ScreenComponent } from '../shared/Screen/screen.component';
+import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
@@ -18,12 +18,12 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    RouterLink,
     Button,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,
     ReflexCatchComponent,
+    ActiveBerryComponent,
   ],
   providers: [WildEncounter],
 })

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { SidebarComponent } from '../Sidebar/sidebar';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
 
 /** How long the drawer takes to slide out, the same as in `styles.scss` */
 export const DRAWER_SLIDE_MS = 200;
@@ -20,7 +21,7 @@ export const DRAWER_SLIDE_MS = 200;
   selector: 'app-nav-drawer',
   templateUrl: './nav-drawer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, SidebarComponent],
+  imports: [TranslatePipe, SidebarComponent, UpcomingMenuComponent],
 })
 export class NavDrawerComponent {
   /** The drawer has slid out, so the parent can remove it */

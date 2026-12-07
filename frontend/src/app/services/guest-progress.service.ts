@@ -2,15 +2,27 @@ import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { PokemonCopy } from '../models/capture.model';
 import { TrainerChanges } from '../models/trainer.model';
+import { GuestWallet } from '../models/wallet.model';
 
 export const GUEST_PROGRESS_KEY = 'pokegame.guest';
 
 type GuestProgress = {
   copies: PokemonCopy[];
   trainer: TrainerChanges;
+  /** The money earned so far, signed by the server */
+  wallet: GuestWallet | null;
 };
 
-const EMPTY: GuestProgress = { copies: [], trainer: {} };
+const EMPTY: GuestProgress = { copies: [], trainer: {}, wallet: null };
+
+function isWallet(value: unknown): value is GuestWallet {
+  const wallet = value as Partial<GuestWallet> | null;
+  return (
+    typeof wallet?.token === 'string' &&
+    typeof wallet.pokedollars === 'number' &&
+    typeof wallet.shinyTokens === 'number'
+  );
+}
 
 function isCopy(value: unknown): value is PokemonCopy {
   const copy = value as Partial<PokemonCopy> | null;
@@ -23,8 +35,13 @@ function isCopy(value: unknown): value is PokemonCopy {
   );
 }
 
+/** Copies kept before they could be protected have no mark, so they are not protected */
+function withProtection(copy: PokemonCopy): PokemonCopy {
+  return { ...copy, protected: copy.protected === true };
+}
+
 /**
- * What a trainer without an account has done: their copies and how they look, kept in
+ * What a trainer without an account has done: their copies, how they look and their money, kept in
  * localStorage of this browser until they log in, which moves it to their account. On the
  * server there is no localStorage, so nothing is kept there.
  */
@@ -35,6 +52,7 @@ export class GuestProgressService {
 
   readonly copies = () => this.progress().copies;
   readonly trainer = () => this.progress().trainer;
+  readonly wallet = () => this.progress().wallet;
 
   setCopies(copies: PokemonCopy[]): void {
     this.write({ ...this.progress(), copies });
@@ -52,13 +70,21 @@ export class GuestProgressService {
     this.write({ ...this.progress(), trainer: {} });
   }
 
+  setWallet(wallet: GuestWallet): void {
+    this.write({ ...this.progress(), wallet });
+  }
+
+  clearWallet(): void {
+    this.write({ ...this.progress(), wallet: null });
+  }
+
   private write(progress: GuestProgress): void {
     this.progress.set(progress);
     if (!this.isBrowser) {
       return;
     }
     try {
-      if (progress.copies.length || Object.keys(progress.trainer).length) {
+      if (progress.copies.length || Object.keys(progress.trainer).length || progress.wallet) {
         localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(progress));
       } else {
         localStorage.removeItem(GUEST_PROGRESS_KEY);
@@ -81,9 +107,21 @@ export class GuestProgressService {
       if (typeof stored?.trainer?.cardStyle === 'string') {
         trainer.cardStyle = stored.trainer.cardStyle;
       }
+      if (stored?.trainer?.language === 'en' || stored?.trainer?.language === 'es') {
+        trainer.language = stored.trainer.language;
+      }
       return {
-        copies: Array.isArray(stored?.copies) ? stored.copies.filter(isCopy) : [],
+        copies: Array.isArray(stored?.copies)
+          ? stored.copies.filter(isCopy).map(withProtection)
+          : [],
         trainer,
+        wallet: isWallet(stored?.wallet)
+          ? {
+              token: stored.wallet.token,
+              pokedollars: stored.wallet.pokedollars,
+              shinyTokens: stored.wallet.shinyTokens,
+            }
+          : null,
       };
     } catch {
       return EMPTY;

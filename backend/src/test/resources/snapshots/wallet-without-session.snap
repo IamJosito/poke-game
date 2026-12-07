@@ -1,0 +1,4 @@
+wallet without token -> 401 {"error":"login required"}
+import without token -> 401 {"error":"login required"}
+finish an arcade game without token -> 401 {"error":"login required"}
+wallet with unknown token -> 401 {"error":"login required"}

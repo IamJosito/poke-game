@@ -1,0 +1,35 @@
+@if (inventory.starterPack(); as count) {
+  <!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+  <dialog
+    #dialog
+    role="alertdialog"
+    aria-labelledby="starter-pack-title"
+    aria-describedby="starter-pack-message"
+    class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 shadow-2xl backdrop:bg-black/60"
+    (cancel)="close($event)"
+    data-starter-pack
+  >
+    <div class="flex flex-col gap-3">
+      <div class="game-panel flex flex-col items-center gap-2 rounded-2xl p-3 text-center">
+        <img
+          src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png"
+          alt=""
+          width="48"
+          height="48"
+          class="h-12 w-12 [image-rendering:pixelated]"
+        />
+        <h2 id="starter-pack-title" class="text-lg font-bold text-dex-ink">
+          {{ 'inventory.starterTitle' | translate }}
+        </h2>
+        <p id="starter-pack-message" class="text-gray-700">
+          {{ 'inventory.starterMessage' | translate: { count } }}
+        </p>
+      </div>
+      <div class="flex justify-center">
+        <button type="button" class="game-button !px-6 !py-1" (click)="close()" data-starter-ok>
+          {{ 'inventory.starterOk' | translate }}
+        </button>
+      </div>
+    </div>
+  </dialog>
+}

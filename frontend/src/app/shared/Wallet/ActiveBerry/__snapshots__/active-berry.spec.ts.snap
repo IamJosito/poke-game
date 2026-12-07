@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActiveBerryComponent > is a small chip with the time in the title bar 1`] = `"<p data-active-berry="" class="flex items-center gap-1 rounded-full border-2 border-white bg-dex-ink px-2 text-sm font-bold tabular-nums text-white" aria-label="Cheri Berry is working: 0:09 left"><img alt="" width="24" height="24" class="h-6 w-6 [image-rendering:pixelated] motion-safe:animate-pulse" loading="lazy" fetchpriority="auto" decoding="auto" ng-img="true" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/cheri-berry.png"><span aria-hidden="true" data-berry-time="">0:09</span></p><!--container--><!--container--><!--container-->"`;
+
+exports[`ActiveBerryComponent > shows the berry working, what it does and the time it has left 1`] = `"<!--container--><div role="timer" data-active-berry="" class="flex items-center gap-2 rounded-xl border-2 border-dex-ink bg-white/70 p-2" aria-label="Pecha Berry is working: 2:05 left"><img alt="" width="32" height="32" class="h-8 w-8 shrink-0 [image-rendering:pixelated] motion-safe:animate-pulse" loading="lazy" fetchpriority="auto" decoding="auto" ng-img="true" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pecha-berry.png"><span class="min-w-0 flex-1 text-sm leading-tight"><span class="block font-bold">Pecha Berry is working</span><span class="block">Each Story capture pays +50%.</span></span><span aria-hidden="true" data-berry-time="" class="text-lg font-bold tabular-nums">2:05</span></div><!--container--><!--container-->"`;
+
+exports[`berry texts > tells what every berry does 1`] = `
+[
+  "cheri-berry: Wild Pokémon run away less often.",
+  "chesto-berry: Rarer Pokémon show up more often.",
+  "pecha-berry: Each Story capture pays +50%.",
+  "rawst-berry: Shiny Pokémon: 1 in 50 instead of 1 in 100.",
+  "chilan-berry: Normal-type Pokémon show up more often.",
+  "occa-berry: Fire-type Pokémon show up more often.",
+  "passho-berry: Water-type Pokémon show up more often.",
+  "wacan-berry: Electric-type Pokémon show up more often.",
+  "rindo-berry: Grass-type Pokémon show up more often.",
+  "yache-berry: Ice-type Pokémon show up more often.",
+  "chople-berry: Fighting-type Pokémon show up more often.",
+  "kebia-berry: Poison-type Pokémon show up more often.",
+  "shuca-berry: Ground-type Pokémon show up more often.",
+  "coba-berry: Flying-type Pokémon show up more often.",
+  "payapa-berry: Psychic-type Pokémon show up more often.",
+  "tanga-berry: Bug-type Pokémon show up more often.",
+  "charti-berry: Rock-type Pokémon show up more often.",
+  "kasib-berry: Ghost-type Pokémon show up more often.",
+  "haban-berry: Dragon-type Pokémon show up more often.",
+  "colbur-berry: Dark-type Pokémon show up more often.",
+  "babiri-berry: Steel-type Pokémon show up more often.",
+  "roseli-berry: Fairy-type Pokémon show up more often.",
+]
+`;

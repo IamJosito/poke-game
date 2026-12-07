@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`QuantityStepperComponent > changes exactly one unit with a single click, from the pointer or the keyboard 1`] = `
+"<button type="button" data-less="" class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40" aria-label="One less"> −
+</button><input type="number" inputmode="numeric" data-quantity="" class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold tabular-nums" min="0" max="999" aria-label="Units of Poké Ball"><button type="button" data-more="" class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40" aria-label="One more"> +
+</button>"
+`;

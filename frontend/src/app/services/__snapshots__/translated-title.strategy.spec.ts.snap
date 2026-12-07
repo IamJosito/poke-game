@@ -6,6 +6,7 @@ exports[`TranslatedTitleStrategy > titles every page in the current language 1`]
   "Pokédex | PokeGame / Pokédex | PokeGame",
   "Story mode | PokeGame / Modo historia | PokeGame",
   "Arcade mode | PokeGame / Modo arcade | PokeGame",
+  "Shop | PokeGame / Tienda | PokeGame",
   "Settings | PokeGame / Ajustes | PokeGame",
 ]
 `;

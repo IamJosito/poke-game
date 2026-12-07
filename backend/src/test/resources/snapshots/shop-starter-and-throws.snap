@@ -1,0 +1,5 @@
+inventory the first time -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"activeBerry":null}
+inventory again -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+throw a poke ball -> 200 {"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+throw a ball not owned -> 409 {"error":"There is none of that ball left"}
+throw something that is not a ball -> 400 {"error":"ball is not valid"}

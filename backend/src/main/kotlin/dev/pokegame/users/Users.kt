@@ -20,4 +20,6 @@ object Users : Table("users") {
     val createdAt = registerColumn("created_at", TimestampWithZoneType()).databaseGenerated()
     val trainerSprite = varchar("trainer_sprite", 64).nullable()
     val cardStyle = varchar("card_style", 32).nullable()
+    val language = varchar("language", 8).nullable()
+    val starterPackGiven = bool("starter_pack_given").default(false)
 }

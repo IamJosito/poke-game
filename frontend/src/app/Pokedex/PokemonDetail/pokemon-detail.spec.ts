@@ -60,6 +60,7 @@ describe('PokemonDetailComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     TestBed.inject(LanguageService).use('es');
+    await TestBed.inject(LanguageService).ready();
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
     expect(types()).toEqual(['Eléctrico']);

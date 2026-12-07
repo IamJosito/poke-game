@@ -9,7 +9,7 @@ import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
 import { COUNT_MS } from './count-up';
 import { MoneyEffectsService } from './money-effects.service';
-import { WalletComponent } from './wallet';
+import { RECEIPT_MS, WalletComponent } from './wallet';
 
 describe('WalletComponent', () => {
   afterEach(() => {
@@ -137,6 +137,68 @@ describe('WalletComponent', () => {
     await fixture.whenStable();
     expect(element.querySelector('[data-earnings]')).toBeNull();
     expect(document.activeElement).toBe(wallet);
+  });
+
+  it('breaks down what a capture paid under the wallet, for a while', async () => {
+    const { fixture, store, element } = await setup(true);
+    TestBed.tick();
+    vi.useFakeTimers();
+    const receipt = () => element.querySelector<HTMLElement>('[data-receipt]');
+    const words = (element: Element) => element.textContent!.replace(/\s+/g, ' ').trim();
+    /** What a line says, and how much */
+    const line = (name: string) => {
+      const found = receipt()!.querySelector(`[data-receipt-line="${name}"]`);
+      return found ? [...found.children].map(words) : null;
+    };
+
+    store.receive({
+      earned: { pokedollars: 2300, shinyTokens: 1, firstCaptureBonus: 500, rarity: 'rare' },
+      wallet: { pokedollars: 2300, shinyTokens: 1 },
+    });
+    fixture.detectChanges();
+    // As on a receipt: the capture, each bonus on top of it, then the total
+    expect(line('capture')).toEqual(['Capture Rare', '₽1,800']);
+    expect(line('first')).toEqual(['First capture', '+₽500']);
+    expect(line('shiny')).toEqual(['Shiny Pokémon', '+1 ✦Shiny tokens']);
+    expect(words(receipt()!.querySelector('[data-receipt-total]')!)).toBe('Total₽2,300 · +1 ✦');
+    expect(snapshotHtml(receipt()!)).toMatchSnapshot();
+
+    // The pointer over it keeps it
+    const host = element.querySelector('app-earnings-receipt')!;
+    host.dispatchEvent(new MouseEvent('mouseenter'));
+    await vi.advanceTimersByTimeAsync(RECEIPT_MS * 2);
+    expect(receipt()).not.toBeNull();
+    host.dispatchEvent(new MouseEvent('mouseleave'));
+    await vi.advanceTimersByTimeAsync(RECEIPT_MS);
+    fixture.detectChanges();
+    expect(receipt()).toBeNull();
+  });
+
+  it('shows only what a capture paid, and closes with its button', async () => {
+    const { fixture, store, element } = await setup(true);
+    TestBed.tick();
+    const receipt = () => element.querySelector<HTMLElement>('[data-receipt]');
+
+    // An arcade game pays one amount: nothing to break down
+    store.receive({
+      earned: { pokedollars: 250, shinyTokens: 0, firstCaptureBonus: 0 },
+      wallet: { pokedollars: 250, shinyTokens: 0 },
+    });
+    await fixture.whenStable();
+    expect(receipt()).toBeNull();
+
+    store.receive({
+      earned: { pokedollars: 300, shinyTokens: 0, firstCaptureBonus: 0, rarity: 'common' },
+      wallet: { pokedollars: 550, shinyTokens: 0 },
+    });
+    await fixture.whenStable();
+    expect(receipt()!.querySelector('[data-receipt-line="first"]')).toBeNull();
+    expect(receipt()!.querySelector('[data-receipt-line="shiny"]')).toBeNull();
+    expect(receipt()!.querySelector('[data-receipt-total]')!.textContent).toContain('₽300');
+
+    element.querySelector<HTMLButtonElement>('[data-close-receipt]')!.click();
+    await fixture.whenStable();
+    expect(receipt()).toBeNull();
   });
 
   it('lets go of the title bar when it leaves', async () => {

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { snapshotHtml } from '../../../../testing/html';
 import { BALLS } from '../../balls/ball-catalog';
@@ -25,6 +27,8 @@ describe('EffectGuideComponent', () => {
     };
     TestBed.configureTestingModule({
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: CaptureAnimator, useValue: animator },
         { provide: REDUCED_MOTION, useValue: () => reducedMotion },
       ],
@@ -64,8 +68,13 @@ describe('EffectGuideComponent', () => {
     const { element } = await setup(false, false);
     const entries = () =>
       [...element.querySelectorAll('.effect-entry strong')].map((name) => name.textContent!.trim());
-    expect(entries()).toEqual(['Arc', 'Flash', 'Fountain']);
-    expect(DEFAULT_EFFECTS).toEqual(['flight.arc', 'impact.flash', 'burst.fountain']);
+    expect(entries()).toEqual(['Arc', 'Trail', 'Flash', 'Fountain']);
+    expect(DEFAULT_EFFECTS).toEqual([
+      'flight.arc',
+      'trail.trail',
+      'impact.flash',
+      'burst.fountain',
+    ]);
 
     const seen = TestBed.inject(SeenEffectsService);
     seen.see([BALLS.find(({ name }) => name === 'safari-ball')!.animation]);
@@ -82,13 +91,16 @@ describe('EffectGuideComponent', () => {
   });
 
   it('reads the effects seen on a previous visit, and forgets a broken list', async () => {
-    localStorage.setItem(SEEN_EFFECTS_KEY, JSON.stringify(['impact.quake', 7]));
+    const http = { providers: [provideHttpClient(), provideHttpClientTesting()] };
+    TestBed.configureTestingModule(http);
+    localStorage.setItem(SEEN_EFFECTS_KEY, JSON.stringify(['impact.quake', 7, 'impact.unknown']));
     expect([...TestBed.inject(SeenEffectsService).seen()]).toEqual([
       ...DEFAULT_EFFECTS,
       'impact.quake',
     ]);
 
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule(http);
     localStorage.setItem(SEEN_EFFECTS_KEY, '{broken');
     expect([...TestBed.inject(SeenEffectsService).seen()]).toEqual(DEFAULT_EFFECTS);
   });

@@ -19,11 +19,12 @@
     <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-earn="capture">
       <h3 class="font-bold">{{ 'earnings.captureTitle' | translate }}</h3>
       <p class="text-sm text-gray-700">{{ 'earnings.captureInfo' | translate }}</p>
-      <ul class="grid grid-cols-2 gap-1 text-sm">
+      <!-- Each rarity right next to what it pays, from the least to the most -->
+      <ul class="flex flex-col gap-1 text-sm">
         @for (capture of captures; track capture.rarity) {
-          <li class="flex items-center justify-between gap-2" [attr.data-rarity]="capture.rarity">
+          <li class="flex items-center gap-3" [attr.data-rarity]="capture.rarity">
             <span
-              class="rounded-full px-2 font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+              class="w-24 shrink-0 rounded-full px-2 text-center font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
               [style.background-color]="capture.color"
               >{{ capture.key | translate }}</span
             >

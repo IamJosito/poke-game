@@ -608,5 +608,13 @@
     "shinyAmount": "+{count} shiny token",
     "shinyInfo": "Catching a shiny gives shiny tokens, on top of what the capture pays.",
     "soon": "More ways to earn money are coming, such as bonuses from berries and from the throw effects of the Workshop."
+  },
+  "receipt": {
+    "title": "What you earned",
+    "close": "Close the breakdown",
+    "capture": "Capture",
+    "firstCapture": "First capture",
+    "shiny": "Shiny Pokémon",
+    "total": "Total"
   }
 }

@@ -19,8 +19,17 @@ describe('ball catalog', () => {
   });
 
   it('throws every ball the same way for now, and keeps their own animations for later', () => {
-    expect(DEFAULT_THROW).toMatchObject({ flight: 'arc', impact: 'flash', burst: 'fountain' });
-    expect(new Set(BALLS.map(throwAnimation))).toEqual(new Set([DEFAULT_THROW]));
+    expect(DEFAULT_THROW).toMatchObject({
+      flight: 'arc',
+      impact: 'flash',
+      burst: 'fountain',
+      trail: true,
+    });
+    // Each in its own colours, so the trail and the particles look like the ball
+    for (const ball of BALLS) {
+      expect(throwAnimation(ball)).toEqual({ ...DEFAULT_THROW, colors: ball.animation.colors });
+    }
+    expect(throwAnimation(BALLS[3]).colors).toEqual(['#8e44ad', '#e056fd']);
     expect(BALLS.find(({ name }) => name === 'master-ball')!.animation).toMatchObject({
       flight: 'corkscrew',
       impact: 'implosion',

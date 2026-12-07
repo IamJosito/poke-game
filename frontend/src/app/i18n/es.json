@@ -608,5 +608,13 @@
     "shinyAmount": "+{count} token shiny",
     "shinyInfo": "Capturar un shiny da tokens shiny, además de lo que paga la captura.",
     "soon": "Pronto habrá más formas de ganar dinero, como bonus por bayas y por los efectos de lanzamiento del Taller."
+  },
+  "receipt": {
+    "title": "Lo que has ganado",
+    "close": "Cerrar el desglose",
+    "capture": "Captura",
+    "firstCapture": "Primera captura",
+    "shiny": "Pokémon shiny",
+    "total": "Total"
   }
 }

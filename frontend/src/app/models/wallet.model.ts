@@ -1,3 +1,5 @@
+import { Rarity } from '../Minigames/rarity';
+
 /** The balance of a wallet; the answer of `GET /api/wallet` */
 export type Wallet = {
   pokedollars: number;
@@ -5,11 +7,15 @@ export type Wallet = {
   shinyTokens: number;
 };
 
-/** What one event paid, worked out by the server; `firstCaptureBonus` is already in `pokedollars` */
+/**
+ * What one event paid, worked out by the server; `firstCaptureBonus` is already in `pokedollars`.
+ * A capture says the `rarity` it was paid for; anything else leaves it out.
+ */
 export type Earnings = {
   pokedollars: number;
   shinyTokens: number;
   firstCaptureBonus: number;
+  rarity?: Rarity | null;
 };
 
 /** What something paid and the balance after it */

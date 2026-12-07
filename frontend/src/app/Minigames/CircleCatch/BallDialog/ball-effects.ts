@@ -184,6 +184,11 @@ export const DEFAULT_EFFECTS: readonly string[] = ballEffects(DEFAULT_THROW).map
 /** Every animation there is: the default throw and those kept in the catalog */
 const ALL_ANIMATIONS = [DEFAULT_THROW, ...BALLS.map(({ animation }) => animation)];
 
+/** The keys of every effect there is */
+export const KNOWN_EFFECTS: ReadonlySet<string> = new Set(
+  ALL_ANIMATIONS.flatMap((animation) => ballEffects(animation).map(effectKey)),
+);
+
 /**
  * The effects in `seen`, by kind, each with the first animation that shows it, in the order of
  * the catalog

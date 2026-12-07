@@ -30,6 +30,8 @@ describe('EarningsDialogComponent', () => {
     expect(text('[data-earn="shiny"] h3')).toBe(
       `Shiny Pokémon ✦ +${REWARDS.shinyTokens} shiny token`,
     );
+    // In a list, each rarity right next to what it pays
+    expect(element.querySelector('[data-earn="capture"] ul')!.classList).toContain('flex-col');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

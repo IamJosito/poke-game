@@ -19,7 +19,7 @@ import {
 import { storeSession } from '../../testing/session';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
-import { DEFAULT_THROW } from './balls/ball-catalog';
+import { BALLS, DEFAULT_THROW } from './balls/ball-catalog';
 import { CaptureAnimator, VIBRATE } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
@@ -460,6 +460,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('draws the ball chosen all through its throw, with the default throw, even if it was the last one', async () => {
+    const dusk = BALLS.find(({ name }) => name === 'dusk-ball')!;
     localStorage.setItem(LAST_BALL_KEY, 'dusk-ball');
     const { fixture, http, animator, find, meet, flick, until } = await setup(
       [],
@@ -489,12 +490,20 @@ describe('CircleCatchComponent', () => {
     // No dusk ball is left, but the one in the air is still drawn as one
     expect(sprite()).toContain('dusk-ball.png');
     expect(find('[data-change-ball] img')!.getAttribute('src')).toContain('dusk-ball.png');
-    expect(animator.fly.mock.calls[0][1]).toEqual(DEFAULT_THROW);
-    expect(DEFAULT_THROW).toMatchObject({ flight: 'arc', impact: 'flash', burst: 'fountain' });
+    // The default throw, in the colours of the dusk ball: its trail and particles look like it
+    const thrown = animator.fly.mock.calls[0][1];
+    expect(thrown).toEqual({ ...DEFAULT_THROW, colors: dusk.animation.colors });
+    expect(thrown).toMatchObject({
+      flight: 'arc',
+      impact: 'flash',
+      burst: 'fountain',
+      trail: true,
+    });
 
     land();
     await until('Oh no! It broke free from the ball.');
-    expect(animator.impact.mock.calls[0]).toContain(DEFAULT_THROW);
+    expect(animator.impact.mock.calls[0]).toContain(thrown);
+    expect(animator.absorb.mock.calls[0]).toContain(thrown);
     expect(sprite()).toContain('poke-ball.png');
   });
 

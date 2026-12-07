@@ -17,9 +17,17 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class WalletResponse(val pokedollars: Long, val shinyTokens: Int)
 
-/** What one event paid; [firstCaptureBonus] is already in [pokedollars]. */
+/**
+ * What one event paid; [firstCaptureBonus] is already in [pokedollars]. [rarity] is the one a
+ * capture was paid for, in lower case, and null for anything else.
+ */
 @Serializable
-data class EarningsResponse(val pokedollars: Long, val shinyTokens: Int, val firstCaptureBonus: Long)
+data class EarningsResponse(
+    val pokedollars: Long,
+    val shinyTokens: Int,
+    val firstCaptureBonus: Long,
+    val rarity: String? = null,
+)
 
 /** The wallet a visitor earned money in, as the token this server signed. */
 @Serializable
@@ -46,7 +54,8 @@ const val MAX_GUEST_ARCADE_CAPTURES = 1000
 
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
-fun Earnings.toResponse() = EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus)
+fun Earnings.toResponse() =
+    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase())
 
 /**
  * The wallet of each user and of visitors without an account. The browser only says what happened;

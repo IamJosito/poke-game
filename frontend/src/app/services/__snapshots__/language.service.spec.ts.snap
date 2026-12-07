@@ -534,6 +534,12 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "earnings.shinyAmount: {count}",
   "earnings.shinyInfo: ",
   "earnings.soon: ",
+  "receipt.title: ",
+  "receipt.close: ",
+  "receipt.capture: ",
+  "receipt.firstCapture: ",
+  "receipt.shiny: ",
+  "receipt.total: ",
 ]
 `;
 

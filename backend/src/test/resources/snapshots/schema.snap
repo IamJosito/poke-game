@@ -25,6 +25,8 @@ pokemon_copies.protected boolean not null
 rescue_balls.subject character varying not null
 rescue_balls.day date not null
 rescue_balls.given integer not null
+seen_effects.user_id bigint not null
+seen_effects.effect character varying not null
 sessions.id bigint not null
 sessions.user_id bigint not null
 sessions.token_hash character varying not null

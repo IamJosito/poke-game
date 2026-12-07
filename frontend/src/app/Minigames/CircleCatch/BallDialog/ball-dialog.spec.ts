@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BallDefinition } from '../balls/ball.model';
 import { snapshotHtml } from '../../../testing/html';
 import { BALLS, DEFAULT_BALL } from '../balls/ball-catalog';
@@ -17,6 +19,8 @@ describe('BallDialogComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: CaptureAnimator,
           useValue: { offset: () => ({ x: 0, y: 0 }), fly: move, absorb: move, clear: () => null },
@@ -71,6 +75,7 @@ describe('BallDialogComponent', () => {
 
     expect(pills(0)).toEqual([
       ['flight', 'rainbow', 'Arc'],
+      ['trail', 'meteor', 'Trail'],
       ['impact', 'lightbulb', 'Flash'],
       ['burst', 'circle', 'Fountain'],
     ]);
@@ -79,7 +84,7 @@ describe('BallDialogComponent', () => {
 
   it('explains an effect in its own tooltip, without choosing the ball', async () => {
     const { fixture, element, card, chosen } = await setup();
-    const pill = card(0).querySelectorAll<HTMLButtonElement>('[data-effect]')[1];
+    const pill = card(0).querySelectorAll<HTMLButtonElement>('[data-effect]')[2];
     const tooltip = () => element.querySelector<HTMLElement>('app-effect-tooltip');
     const send = async (target: Element, type: string) => {
       target.dispatchEvent(new Event(type));
@@ -108,7 +113,7 @@ describe('BallDialogComponent', () => {
   it('opens the info on the effect of a pill, with the basic ball as the example', async () => {
     const { fixture, element, options, card, chosen } = await setup();
 
-    card(1).querySelectorAll<HTMLButtonElement>('[data-effect]')[1].click();
+    card(1).querySelectorAll<HTMLButtonElement>('[data-effect]')[2].click();
     await fixture.whenStable();
 
     expect(options()).toHaveLength(0);

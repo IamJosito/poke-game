@@ -1,7 +1,7 @@
-capture mewtwo -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":3500,"shinyTokens":0}}
-capture mewtwo again -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0}}
-capture mew -> 201 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":7000,"shinyTokens":0}}
-capture mew again -> 200 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":7000,"shinyTokens":0}}
+capture mewtwo -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary"},"wallet":{"pokedollars":3500,"shinyTokens":0}}
+capture mewtwo again -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":3500,"shinyTokens":0}}
+capture mew -> 201 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary"},"wallet":{"pokedollars":7000,"shinyTokens":0}}
+capture mew again -> 200 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":7000,"shinyTokens":0}}
 list -> 200 {"captures":[{"pokemonId":150,"quantity":1},{"pokemonId":151,"quantity":1}]}
 release mewtwo -> 200 {"pokemonId":150,"quantity":0}
-capture mewtwo after releasing it -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3000,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":10000,"shinyTokens":0}}
+capture mewtwo after releasing it -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"legendary"},"wallet":{"pokedollars":10000,"shinyTokens":0}}

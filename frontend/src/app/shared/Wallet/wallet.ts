@@ -18,6 +18,10 @@ import { WalletStore } from '../../store/wallet.store';
 import { TooltipDirective } from '../Tooltip/tooltip';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { EarningsDialogComponent } from './EarningsDialog/earnings-dialog';
+import { EarningsReceiptComponent } from './EarningsReceipt/earnings-receipt';
+
+/** How long the breakdown of a capture stays in sight, unless the pointer is over it */
+export const RECEIPT_MS = 6000;
 import { countUp } from './count-up';
 import { MoneyEffectsService } from './money-effects.service';
 
@@ -31,7 +35,8 @@ import { MoneyEffectsService } from './money-effects.service';
   selector: 'app-wallet',
   templateUrl: './wallet.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, TooltipDirective, EarningsDialogComponent],
+  imports: [TranslatePipe, TooltipDirective, EarningsDialogComponent, EarningsReceiptComponent],
+  host: { class: 'relative' },
 })
 export class WalletComponent {
   private readonly store = inject(WalletStore);
@@ -48,6 +53,9 @@ export class WalletComponent {
   /** Whether the explanation of how money is earned is open */
   protected readonly open = signal(false);
   private readonly opener = viewChild.required<ElementRef<HTMLButtonElement>>('opener');
+  /** The breakdown of the last capture paid, under the wallet for a while */
+  protected readonly receipt = signal<Earnings | null>(null);
+  private receiptTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     const stops: Array<() => void> = [];
@@ -69,8 +77,28 @@ export class WalletComponent {
     afterNextRender(() => this.effects.attach(this.element.nativeElement));
     destroyRef.onDestroy(() => {
       stopAll();
+      this.holdReceipt();
       this.effects.detach(this.element.nativeElement);
     });
+  }
+
+  /** Keeps the breakdown in sight, while the pointer is over it */
+  protected holdReceipt(): void {
+    if (this.receiptTimer !== null) {
+      clearTimeout(this.receiptTimer);
+      this.receiptTimer = null;
+    }
+  }
+
+  /** Hides the breakdown after a while */
+  protected releaseReceipt(): void {
+    this.holdReceipt();
+    this.receiptTimer = setTimeout(() => this.closeReceipt(), RECEIPT_MS);
+  }
+
+  protected closeReceipt(): void {
+    this.holdReceipt();
+    this.receipt.set(null);
   }
 
   /** Back to the wallet, so the keyboard does not lose its place */
@@ -98,8 +126,14 @@ export class WalletComponent {
     stops.push(countUp(shown(), target, (value) => shown.set(value)));
   }
 
-  private celebrate({ pokedollars, shinyTokens }: Earnings): void {
+  private celebrate(earned: Earnings): void {
+    const { pokedollars, shinyTokens } = earned;
     this.effects.earn(pokedollars, shinyTokens);
+    // Only a capture has a breakdown: the rest pays a single amount
+    if (earned.rarity) {
+      this.receipt.set(earned);
+      this.releaseReceipt();
+    }
     const parts = [];
     if (pokedollars > 0) {
       parts.push(

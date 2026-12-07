@@ -9,6 +9,8 @@ import dev.pokegame.captures.captureRoutes
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
+import dev.pokegame.effects.SeenEffectRepository
+import dev.pokegame.effects.effectRoutes
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
@@ -59,5 +61,6 @@ fun Application.configureApi(dataSource: DataSource, emails: EmailHasher, guestW
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets)
         shopRoutes(inventories, sessions, guestWallets)
+        effectRoutes(SeenEffectRepository(database), sessions)
     }
 }

@@ -25,6 +25,19 @@
   <span class="sr-only">{{ 'wallet.howToEarn' | translate }}</span>
 </button>
 <span class="sr-only" aria-live="polite" data-announcement>{{ announcement() }}</span>
+@if (receipt(); as earned) {
+  <!-- Under the wallet, over the page (centred on phones, where the wallet may sit anywhere); the
+       announcement above already reads it out -->
+  <app-earnings-receipt
+    class="fixed inset-x-2 top-14 z-40 mx-auto w-fit sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-2"
+    [earnings]="earned"
+    (closed)="closeReceipt()"
+    (mouseenter)="holdReceipt()"
+    (mouseleave)="releaseReceipt()"
+    (focusin)="holdReceipt()"
+    (focusout)="releaseReceipt()"
+  />
+}
 @if (open()) {
   <app-earnings-dialog (closed)="close()" />
 }

@@ -1,0 +1,6 @@
+sort without token -> 401 {"error":"login required"}
+sort with unknown token -> 401 {"error":"login required"}
+sort box 0 -> 400 {"error":"box must be at least 1"}
+sort a box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
+sort the empty first box of nobody -> 200 {"copies":[],"boxSize":30}
+copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0},{"id":2,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":1}],"boxSize":30}

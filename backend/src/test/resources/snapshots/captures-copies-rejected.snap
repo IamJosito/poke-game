@@ -1,0 +1,8 @@
+list without token -> 401 {"error":"login required"}
+release without token -> 401 {"error":"login required"}
+list with unknown token -> 401 {"error":"login required"}
+release with unknown token -> 401 {"error":"login required"}
+release 0 -> 400 {"error":"copyId must be a positive integer"}
+release pikachu -> 400 {"error":"copyId must be a positive integer"}
+release one that does not exist -> 404 {"error":"That copy does not exist"}
+list -> 200 {"copies":[],"boxSize":30}

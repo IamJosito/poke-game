@@ -11,7 +11,7 @@ import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
-import { logOutFromTrainerMenu } from '../testing/trainer-menu';
+import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
 import { capturesOf } from '../testing/captures';
 
@@ -143,7 +143,7 @@ describe('MinigamesComponent', () => {
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    logOutFromTrainerMenu(element);
+    logOutFromSidebar(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
   });
 });

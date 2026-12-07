@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { SoundService } from '../../sound/sound.service';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -8,7 +8,10 @@ const ICONS = {
   off: 'M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6',
 };
 
-/** Mutes or unmutes every sound of the game from the bottom bar */
+/**
+ * Mutes or unmutes every sound of the game. It is a round button that floats over the page, or
+ * an option with its label when it goes inside the menu.
+ */
 @Component({
   selector: 'app-sound-toggle',
   templateUrl: './sound-toggle.html',
@@ -16,6 +19,9 @@ const ICONS = {
   imports: [TranslatePipe],
 })
 export class SoundToggleComponent {
+  /** An option of the menu instead of the floating button */
+  readonly item = input(false);
+
   private readonly sound = inject(SoundService);
   protected readonly muted = () => this.sound.settings().muted;
   protected readonly icons = ICONS;

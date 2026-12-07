@@ -9,8 +9,7 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
-    "settings": "Settings | PokeGame",
-    "patchNotes": "Patch notes | PokeGame"
+    "settings": "Settings | PokeGame"
   },
   "common": {
     "back": "Back",
@@ -29,7 +28,6 @@
     "heading": "Main menu",
     "welcome": "Welcome to PokeGame",
     "greeting": "Hi,",
-    "pokedexDescription": "Browse the Pokémon you have caught.",
     "storyTitle": "Story mode",
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
@@ -70,7 +68,9 @@
     "saveCapture": "Could not save the capture",
     "release": "Could not release the Pokémon",
     "loadDetail": "Could not load the Pokémon details",
-    "saveTrainer": "Could not save your trainer"
+    "saveTrainer": "Could not save your trainer",
+    "move": "The Pokémon could not be moved",
+    "sort": "The Pokémon could not be sorted"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -90,6 +90,36 @@
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details",
     "details": "Details"
+  },
+  "box": {
+    "heading": "Pokémon Box",
+    "name": "Box {number}",
+    "previous": "Previous box",
+    "next": "Next box",
+    "grid": "Slots of the box",
+    "empty": "Empty slot",
+    "copyLabel": "{name}, No. {number}, slot {slot}",
+    "count": "Copies: {count}",
+    "loading": "Opening the box...",
+    "emptyBox": "You have no Pokémon in the Box yet.",
+    "catchOne": "Catch one in story mode",
+    "release": "Release",
+    "open": "Open the Pokémon Box",
+    "hint": "◀ ▶ or A D: change box",
+    "preview": "Selected Pokémon",
+    "nothing": "Pick a Pokémon",
+    "capturedOn": "Caught on {date}",
+    "position": "Box {box}, slot {slot}",
+    "owned": "You have {count} of this species",
+    "menu": "Actions for {name}",
+    "data": "Data",
+    "dragging": "Moving {name}",
+    "sortBox": "Sort box",
+    "sortAll": "Sort all",
+    "saving": "Saving...",
+    "sortAllTitle": "Sort every box?",
+    "sortAllWarning": "All your Pokémon will be rearranged by Pokédex number across every box, and each one may change slot.",
+    "sortAllConfirm": "Sort all"
   },
   "captcha": {
     "title": "Release {name}?",
@@ -337,7 +367,6 @@
     "unmute": "Turn sound on"
   },
   "menu": {
-    "label": "Trainer menu",
     "trainerCard": "Trainer card",
     "settings": "Settings"
   },
@@ -439,7 +468,25 @@
     "trail": "Trail"
   },
   "patch": {
-    "heading": "Patch notes"
+    "heading": "Patch notes",
+    "updated": "PokeGame was updated to version {version}! This is what changed."
+  },
+  "release110": {
+    "date": "December 7, 2026",
+    "summary": "Your captures now live in a Box, and the menu has been remade.",
+    "boxTitle": "Pokémon Box",
+    "boxCopies": "Every Pokémon you catch is now its own copy, with a sprite in the Box.",
+    "boxSlots": "Boxes of 30 slots where you can move your Pokémon around.",
+    "boxSort": "Sort the whole Box, with a warning, or only the box you are looking at.",
+    "boxRelease": "Release a copy after solving a captcha.",
+    "menuTitle": "Menu and screens",
+    "menuSidebar": "A menu at the left of the screen with the Pokédex, the Box, your trainer card and settings.",
+    "menuDrawer": "On phones the menu slides in and out from the title bar.",
+    "menuSound": "The sound button floats at the bottom left, and is in the menu on phones.",
+    "menuBack": "The Back button moved to the title bar.",
+    "generalTitle": "And also",
+    "generalLinks": "Links to the project, its author and Instagram, and the version, in the bottom bar.",
+    "generalPatchNotes": "The patch notes open from the bottom bar, and on their own the first time you log in after an update."
   },
   "release100": {
     "date": "December 6, 2026",
@@ -466,5 +513,17 @@
     "generalLanguages": "Available in English and Spanish.",
     "generalPhones": "Made for phones, with full screen.",
     "generalLoading": "A loading screen that downloads data and images before you start."
+  },
+  "nav": {
+    "label": "Navigation",
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "home": "Home"
+  },
+  "footer": {
+    "project": "Project code on GitHub",
+    "github": "Author on GitHub",
+    "instagram": "Author on Instagram (@i.am.josito)",
+    "version": "v{version}"
   }
 }

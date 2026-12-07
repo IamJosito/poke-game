@@ -1,0 +1,38 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+
+/** Modal that warns about something that cannot be undone and asks to go on or to cancel */
+@Component({
+  selector: 'app-confirm-dialog',
+  templateUrl: './confirm-dialog.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
+})
+export class ConfirmDialogComponent {
+  readonly heading = input.required<string>();
+  readonly message = input.required<string>();
+  readonly confirmLabel = input.required<string>();
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    // A modal dialog traps the focus. `showModal` is missing in the test DOM
+    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+  }
+
+  /** Escape: the parent removes the dialog */
+  protected cancel(event: Event): void {
+    event.preventDefault();
+    this.cancelled.emit();
+  }
+}

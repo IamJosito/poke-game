@@ -234,7 +234,8 @@
     "noBallsLeft": "No te quedan Poké Balls ni balls de rescate por hoy. Gana dinero en el Arcade y compra más en la tienda.",
     "toArcade": "Ir al Arcade",
     "toShop": "Ir a la tienda",
-    "rescueFailed": "No se pudo pedir una ball de rescate."
+    "rescueFailed": "No se pudo pedir una ball de rescate.",
+    "noBallsToChoose": "No te quedan Poké Balls para elegir. Consigue más en la tienda."
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -389,7 +390,8 @@
     "pokedollars": "Pokédólares",
     "shinyTokens": "Tokens shiny",
     "earnedPokedollars": "+{amount} pokédólares",
-    "earnedShinyTokens": "+{amount} tokens shiny"
+    "earnedShinyTokens": "+{amount} tokens shiny",
+    "howToEarn": "Pulsa para ver cómo se gana dinero"
   },
   "menu": {
     "trainerCard": "Tarjeta de entrenador",
@@ -490,7 +492,8 @@
     "sides": "Cañones",
     "spiral": "Remolino",
     "stars": "Estallido",
-    "trail": "Estela"
+    "trail": "Estela",
+    "collected": "Por ahora todas las balls se lanzan igual: en parábola, con un destello y una fuente de partículas. Aquí se quedan todos los efectos que has visto, aunque ya no tengas la ball; el resto llegará a la tienda."
   },
   "patch": {
     "heading": "Notas del parche",
@@ -592,5 +595,18 @@
     "noBalls": "No tienes Poké Balls.",
     "addMore": "Comprar más",
     "unitsOwned": "×{count}"
+  },
+  "earnings": {
+    "title": "Cómo conseguir dinero",
+    "captureTitle": "Capturas en Historia",
+    "captureInfo": "Cada captura paga según la rareza del Pokémon: cuanto más raro, más.",
+    "firstTitle": "Primera captura",
+    "firstInfo": "Un bonus extra la primera vez que capturas cada especie. Liberarla y volver a capturarla no lo repite.",
+    "arcadeTitle": "Arcade",
+    "arcadeInfo": "Cada partida paga ₽{perCapture} por captura, hasta ₽{max}. Una partida sin capturas no paga nada.",
+    "shinyTitle": "Pokémon shiny",
+    "shinyAmount": "+{count} token shiny",
+    "shinyInfo": "Capturar un shiny da tokens shiny, además de lo que paga la captura.",
+    "soon": "Pronto habrá más formas de ganar dinero, como bonus por bayas y por los efectos de lanzamiento del Taller."
   }
 }

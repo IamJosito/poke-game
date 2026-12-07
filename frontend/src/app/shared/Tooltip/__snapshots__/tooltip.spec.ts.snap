@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TooltipDirective > shows its text in the body while the pointer is over, and describes the element 1`] = `"<p class="effect-pop rounded-xl border-[3px] border-dex-ink bg-white px-3 py-1 text-center text-xs font-bold text-dex-ink shadow-[0_8px_18px_rgba(15,35,75,0.45)]"> Pokédollars </p><span aria-hidden="true" class="absolute h-3 w-3 -translate-x-1/2 rotate-45 border-dex-ink bg-white -top-1 border-l-[3px] border-t-[3px]" style="left: -8px;"></span>"`;

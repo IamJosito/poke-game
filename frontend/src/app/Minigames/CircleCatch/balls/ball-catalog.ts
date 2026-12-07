@@ -265,6 +265,21 @@ export const BALLS: readonly BallDefinition[] = [
 
 export const DEFAULT_BALL = BALLS[0];
 
+/**
+ * How every ball is thrown for now: in an arc, with a flash on impact and a fountain of particles.
+ * The animation of each ball in the catalog is kept, to be sold in the shop and fitted in the
+ * Workshop later on; until then it is only described, never played.
+ */
+export const DEFAULT_THROW: BallAnimation = DEFAULT_BALL.animation;
+
+/**
+ * The animation a throw of this ball plays: the default one for every ball, for now. Once the
+ * Workshop exists, it will be the effects fitted to the ball.
+ */
+export function throwAnimation(_ball: BallDefinition): BallAnimation {
+  return DEFAULT_THROW;
+}
+
 export function ballSpriteUrl(ball: BallDefinition): string {
   return `${SPRITES_URL}/${ball.name}.png`;
 }

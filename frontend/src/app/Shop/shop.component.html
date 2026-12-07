@@ -129,28 +129,36 @@
         } @else {
           <ul class="flex flex-col gap-2">
             @for (line of lines(); track line.kind + line.id) {
-              <li class="flex flex-wrap items-center gap-2" [attr.data-line]="line.id">
-                <span class="min-w-0 flex-1 truncate font-bold">{{ line.name }}</span>
-                @if (line.kind === 'ball') {
-                  <app-quantity-stepper
-                    [value]="line.quantity"
-                    [max]="maxQuantity"
-                    [name]="line.name"
-                    (changed)="setQuantity(line.kind, line.id, $event)"
-                  />
-                }
-                <span class="w-20 text-right tabular-nums"
-                  >₽{{ line.price * line.quantity | number }}</span
-                >
+              <!-- The name has a row of its own, so a long one still reads -->
+              <li
+                class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-dex-ink/20 pb-2 last:border-b-0 last:pb-0"
+                [attr.data-line]="line.id"
+              >
+                <span class="line-clamp-2 break-words font-bold leading-tight" data-line-name>{{
+                  line.name
+                }}</span>
                 <button
                   type="button"
-                  class="font-bold text-dex-red"
+                  class="h-7 w-7 font-bold text-dex-red"
                   [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
                   (click)="setQuantity(line.kind, line.id, 0)"
                   data-remove-line
                 >
                   ✕
                 </button>
+                <div class="col-span-2 flex flex-wrap items-center justify-between gap-2">
+                  @if (line.kind === 'ball') {
+                    <app-quantity-stepper
+                      [value]="line.quantity"
+                      [max]="maxQuantity"
+                      [name]="line.name"
+                      (changed)="setQuantity(line.kind, line.id, $event)"
+                    />
+                  }
+                  <span class="ml-auto text-right tabular-nums"
+                    >₽{{ line.price * line.quantity | number }}</span
+                  >
+                </div>
               </li>
             }
           </ul>

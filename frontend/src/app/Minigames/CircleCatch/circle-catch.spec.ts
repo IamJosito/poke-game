@@ -19,6 +19,7 @@ import {
 import { storeSession } from '../../testing/session';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
+import { DEFAULT_THROW } from './balls/ball-catalog';
 import { CaptureAnimator, VIBRATE } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
@@ -456,6 +457,45 @@ describe('CircleCatchComponent', () => {
 
     expect(find('[data-change-ball]')!.textContent).toContain('Poké Ball');
     expect(find('[data-balls-left]')!.textContent).toBe('×3');
+  });
+
+  it('draws the ball chosen all through its throw, with the default throw, even if it was the last one', async () => {
+    localStorage.setItem(LAST_BALL_KEY, 'dusk-ball');
+    const { fixture, http, animator, find, meet, flick, until } = await setup(
+      [],
+      undefined,
+      'story',
+      0,
+      {
+        pokeballs: [
+          { id: 'poke-ball', quantity: 3 },
+          { id: 'dusk-ball', quantity: 1 },
+        ],
+      },
+    );
+    await meet();
+    const sprite = () => find<HTMLImageElement>('[data-ball] img')!.src;
+    expect(sprite()).toContain('dusk-ball.png');
+    let land = () => {};
+    animator.fly.mockImplementationOnce(() => new Promise<void>((resolve) => (land = resolve)));
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await flick();
+    http
+      .expectOne(`${INVENTORY_URL}/throws`)
+      .flush(inventoryOf({ pokeballs: [{ id: 'poke-ball', quantity: 3 }] }));
+    await fixture.whenStable();
+
+    // No dusk ball is left, but the one in the air is still drawn as one
+    expect(sprite()).toContain('dusk-ball.png');
+    expect(find('[data-change-ball] img')!.getAttribute('src')).toContain('dusk-ball.png');
+    expect(animator.fly.mock.calls[0][1]).toEqual(DEFAULT_THROW);
+    expect(DEFAULT_THROW).toMatchObject({ flight: 'arc', impact: 'flash', burst: 'fountain' });
+
+    land();
+    await until('Oh no! It broke free from the ball.');
+    expect(animator.impact.mock.calls[0]).toContain(DEFAULT_THROW);
+    expect(sprite()).toContain('poke-ball.png');
   });
 
   it('asks for a rescue ball when none is left, and sends to the arcade once they are spent', async () => {

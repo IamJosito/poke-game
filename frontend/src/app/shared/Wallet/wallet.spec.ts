@@ -97,6 +97,48 @@ describe('WalletComponent', () => {
     expect(element.querySelector('[data-announcement]')!.textContent).toBe('+2 shiny tokens');
   });
 
+  it('names each currency in a tooltip of the app, not of the browser', async () => {
+    const { fixture, element } = await setup();
+    TestBed.tick();
+    const pokedollars = element.querySelector('[data-pokedollars]')!.parentElement!;
+    const tooltip = () => document.body.querySelector<HTMLElement>('app-tooltip');
+    expect(element.querySelector('[title]')).toBeNull();
+
+    pokedollars.dispatchEvent(new MouseEvent('mouseenter'));
+    await fixture.whenStable();
+    expect(tooltip()!.textContent!.trim()).toBe('Pokédollars');
+    expect(pokedollars.getAttribute('aria-describedby')).toBe(tooltip()!.id);
+
+    pokedollars.dispatchEvent(new MouseEvent('mouseleave'));
+    await fixture.whenStable();
+    expect(tooltip()).toBeNull();
+
+    element
+      .querySelector('[data-shiny-tokens]')!
+      .parentElement!.dispatchEvent(new MouseEvent('mouseenter'));
+    await fixture.whenStable();
+    expect(tooltip()!.textContent!.trim()).toBe('Shiny tokens');
+    fixture.destroy();
+    expect(tooltip()).toBeNull();
+  });
+
+  it('opens how money is earned, and gives the focus back when it closes', async () => {
+    const { fixture, element } = await setup();
+    TestBed.tick();
+    const wallet = element.querySelector<HTMLButtonElement>('[data-testid="wallet"]')!;
+    expect(wallet.getAttribute('aria-expanded')).toBe('false');
+
+    wallet.click();
+    await fixture.whenStable();
+    expect(wallet.getAttribute('aria-expanded')).toBe('true');
+    expect(element.querySelector('[data-earnings]')).not.toBeNull();
+
+    element.querySelector<HTMLButtonElement>('[data-earnings] [data-close]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-earnings]')).toBeNull();
+    expect(document.activeElement).toBe(wallet);
+  });
+
   it('lets go of the title bar when it leaves', async () => {
     const { fixture, element, detach } = await setup();
     TestBed.tick();

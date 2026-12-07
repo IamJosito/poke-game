@@ -45,13 +45,8 @@ import {
   faWind,
 } from '@fortawesome/free-solid-svg-icons';
 import { TranslationKey } from '../../../i18n/translations';
-import {
-  BallAnimation,
-  BallDefinition,
-  BurstStyle,
-  FlightStyle,
-  ImpactStyle,
-} from '../balls/ball.model';
+import { BALLS, DEFAULT_THROW } from '../balls/ball-catalog';
+import { BallAnimation, BurstStyle, FlightStyle, ImpactStyle } from '../balls/ball.model';
 
 /** A Font Awesome drawing, or the character itself when Font Awesome has none for it */
 export type EffectSymbol = { name: string; viewBox: string; path: string } | { glyph: string };
@@ -175,17 +170,31 @@ export function ballEffects({ flight, impact, burst, particle, trail }: BallAnim
   ];
 }
 
-/** An effect with a ball that shows it */
-export type EffectExample = { effect: BallEffect; ball: BallDefinition };
+/** An effect with an animation that shows it */
+export type EffectExample = { effect: BallEffect; animation: BallAnimation };
 
-/** Every effect the balls have, by kind, each with the first ball that shows it */
-export function effectGuide(balls: readonly BallDefinition[]) {
+/** What tells an effect apart from the rest, e.g. `impact.flash` */
+export function effectKey({ kind, style }: Pick<BallEffect, 'kind' | 'style'>): string {
+  return `${kind}.${style}`;
+}
+
+/** The effects every throw shows for now, which the guide always has */
+export const DEFAULT_EFFECTS: readonly string[] = ballEffects(DEFAULT_THROW).map(effectKey);
+
+/** Every animation there is: the default throw and those kept in the catalog */
+const ALL_ANIMATIONS = [DEFAULT_THROW, ...BALLS.map(({ animation }) => animation)];
+
+/**
+ * The effects in `seen`, by kind, each with the first animation that shows it, in the order of
+ * the catalog
+ */
+export function effectGuide(seen: ReadonlySet<string>) {
   const examples = new Map<string, EffectExample>();
-  for (const ball of balls) {
-    for (const found of ballEffects(ball.animation)) {
-      const key = `${found.kind}.${found.style}`;
-      if (!examples.has(key)) {
-        examples.set(key, { effect: found, ball });
+  for (const animation of ALL_ANIMATIONS) {
+    for (const found of ballEffects(animation)) {
+      const key = effectKey(found);
+      if (seen.has(key) && !examples.has(key)) {
+        examples.set(key, { effect: found, animation });
       }
     }
   }

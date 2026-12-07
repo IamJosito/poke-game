@@ -276,12 +276,18 @@
         } @else if (notice === 'spent') {
           <p class="font-bold">{{ 'capture.noBallsLeft' | translate }}</p>
           <div class="mt-2 flex flex-wrap justify-center gap-2">
-            <a routerLink="/arcade" class="game-button" data-to-arcade>{{
-              'capture.toArcade' | translate
-            }}</a>
-            <a routerLink="/shop" class="screen-action" data-to-shop>{{
-              'capture.toShop' | translate
-            }}</a>
+            <a
+              routerLink="/arcade"
+              class="game-button inline-flex items-center justify-center text-center"
+              data-to-arcade
+              >{{ 'capture.toArcade' | translate }}</a
+            >
+            <a
+              routerLink="/shop"
+              class="screen-action inline-flex items-center justify-center text-center"
+              data-to-shop
+              >{{ 'capture.toShop' | translate }}</a
+            >
           </div>
         } @else {
           <p>{{ 'capture.rescueFailed' | translate }}</p>

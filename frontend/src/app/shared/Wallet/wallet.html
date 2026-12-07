@@ -1,10 +1,14 @@
-<div
-  class="flex h-9 items-center gap-2 rounded-full border-2 border-white bg-dex-ink px-2.5 text-sm font-bold text-white shadow sm:gap-3 sm:px-3"
-  role="group"
-  [attr.aria-label]="'wallet.label' | translate"
+<button
+  #opener
+  type="button"
+  class="flex h-9 items-center gap-2 rounded-full border-2 border-white bg-dex-ink px-2.5 text-sm font-bold text-white shadow hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange sm:gap-3 sm:px-3"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  (click)="open.set(true)"
   data-testid="wallet"
 >
-  <span class="flex items-center gap-1" [attr.title]="'wallet.pokedollars' | translate">
+  <span class="sr-only">{{ 'wallet.label' | translate }}:</span>
+  <span class="flex items-center gap-1" [appTooltip]="'wallet.pokedollars' | translate">
     <span
       class="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#b8860b] bg-[#ffd84a] text-[0.65rem] leading-none text-[#7a5800]"
       aria-hidden="true"
@@ -13,10 +17,14 @@
     <span class="sr-only">{{ 'wallet.pokedollars' | translate }}:</span>
     <span class="tabular-nums" data-pokedollars>{{ format(pokedollars()) }}</span>
   </span>
-  <span class="flex items-center gap-1" [attr.title]="'wallet.shinyTokens' | translate">
+  <span class="flex items-center gap-1" [appTooltip]="'wallet.shinyTokens' | translate">
     <span class="text-base leading-none text-[#cfe0ff]" aria-hidden="true">✦</span>
     <span class="sr-only">{{ 'wallet.shinyTokens' | translate }}:</span>
     <span class="tabular-nums" data-shiny-tokens>{{ format(shinyTokens()) }}</span>
   </span>
-</div>
+  <span class="sr-only">{{ 'wallet.howToEarn' | translate }}</span>
+</button>
 <span class="sr-only" aria-live="polite" data-announcement>{{ announcement() }}</span>
+@if (open()) {
+  <app-earnings-dialog (closed)="close()" />
+}

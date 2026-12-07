@@ -88,7 +88,9 @@ describe('ShopComponent', () => {
 
     await click('[data-item="poke-ball"] [data-add]');
     await click('[data-item="poke-ball"] [data-more]');
-    expect(lines()).toEqual(['Poké Ball − + ₽400 ✕']);
+    expect(lines()).toEqual(['Poké Ball ✕ − + ₽400']);
+    // The name has a row of its own, cut after two lines
+    expect(find('[data-line-name]')!.classList).toContain('line-clamp-2');
     await type(find<HTMLInputElement>('[data-item="poke-ball"] [data-quantity]')!, '25');
     await click('[data-item="great-ball"] [data-add]');
 
@@ -107,7 +109,7 @@ describe('ShopComponent', () => {
     await type(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!, 'many');
     expect(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!.value).toBe('24');
     await type(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!, '0');
-    expect(lines()).toEqual(['Great Ball − + ₽600 ✕']);
+    expect(lines()).toEqual(['Great Ball ✕ − + ₽600']);
   });
 
   it('adds more of what the trainer has from the inventory, also many at once', async () => {
@@ -120,7 +122,7 @@ describe('ShopComponent', () => {
     units.value = '12';
     await click('[data-owned-ball="dusk-ball"] [data-add-more]');
 
-    expect(lines()).toEqual(['Dusk Ball − + ₽13,000 ✕']);
+    expect(lines()).toEqual(['Dusk Ball ✕ − + ₽13,000']);
     expect(units.value).toBe('1');
     await type(units, '');
   });

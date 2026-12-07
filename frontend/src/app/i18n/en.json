@@ -234,7 +234,8 @@
     "noBallsLeft": "No Poké Balls and no rescue balls left today. Earn money in the arcade and buy more in the shop.",
     "toArcade": "Go to the arcade",
     "toShop": "Go to the shop",
-    "rescueFailed": "Could not ask for a rescue ball."
+    "rescueFailed": "Could not ask for a rescue ball.",
+    "noBallsToChoose": "You have no Poké Balls left to choose. Get more in the shop."
   },
   "memory": {
     "title": "Memory sequence",
@@ -389,7 +390,8 @@
     "pokedollars": "Pokédollars",
     "shinyTokens": "Shiny tokens",
     "earnedPokedollars": "+{amount} pokédollars",
-    "earnedShinyTokens": "+{amount} shiny tokens"
+    "earnedShinyTokens": "+{amount} shiny tokens",
+    "howToEarn": "Press to see how money is earned"
   },
   "menu": {
     "trainerCard": "Trainer card",
@@ -490,7 +492,8 @@
     "sides": "Cannons",
     "spiral": "Whirl",
     "stars": "Starburst",
-    "trail": "Trail"
+    "trail": "Trail",
+    "collected": "For now every ball is thrown the same way: in an arc, with a flash and a fountain of particles. Every effect you have seen stays here, even without the ball; the rest will come to the shop."
   },
   "patch": {
     "heading": "Patch notes",
@@ -592,5 +595,18 @@
     "noBalls": "You have no Poké Balls.",
     "addMore": "Buy more",
     "unitsOwned": "×{count}"
+  },
+  "earnings": {
+    "title": "How to earn money",
+    "captureTitle": "Story captures",
+    "captureInfo": "Each capture pays by the rarity of the Pokémon: the rarer, the more.",
+    "firstTitle": "First capture",
+    "firstInfo": "An extra bonus the first time you catch each species. Releasing it and catching it again does not repeat it.",
+    "arcadeTitle": "Arcade",
+    "arcadeInfo": "Each game pays ₽{perCapture} per capture, up to ₽{max}. A game without captures pays nothing.",
+    "shinyTitle": "Shiny Pokémon",
+    "shinyAmount": "+{count} shiny token",
+    "shinyInfo": "Catching a shiny gives shiny tokens, on top of what the capture pays.",
+    "soon": "More ways to earn money are coming, such as bonuses from berries and from the throw effects of the Workshop."
   }
 }

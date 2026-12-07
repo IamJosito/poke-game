@@ -1,9 +1,15 @@
+<!-- Held down, − and + keep counting; a long press must not open the menu of the browser -->
 <button
   type="button"
-  class="h-7 w-7 rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
   [disabled]="value() <= min()"
   [attr.aria-label]="'shop.less' | translate"
-  (click)="step(-1)"
+  (click)="click($event, -1)"
+  (pointerdown)="press($event, -1)"
+  (pointerup)="release()"
+  (pointerleave)="release()"
+  (pointercancel)="release()"
+  (contextmenu)="$event.preventDefault()"
   data-less
 >
   −
@@ -22,10 +28,15 @@
 />
 <button
   type="button"
-  class="h-7 w-7 rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
   [disabled]="value() >= max()"
   [attr.aria-label]="'shop.more' | translate"
-  (click)="step(1)"
+  (click)="click($event, 1)"
+  (pointerdown)="press($event, 1)"
+  (pointerup)="release()"
+  (pointerleave)="release()"
+  (pointercancel)="release()"
+  (contextmenu)="$event.preventDefault()"
   data-more
 >
   +

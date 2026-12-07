@@ -25,7 +25,7 @@ import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore, RescueOutcome } from '../../store/inventory.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
-import { ballSpriteUrl } from './balls/ball-catalog';
+import { ballSpriteUrl, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS, VIBRATE } from './capture-animator';
 import {
@@ -168,7 +168,15 @@ export class CircleCatchComponent {
     return rescue && rescue !== 'asking' ? rescue.rescuesLeft : 0;
   });
   protected readonly choosing = signal(false);
-  protected readonly ballSprite = computed(() => ballSpriteUrl(this.ball()));
+  /**
+   * The last ball thrown, drawn until the throw is over: spending the last one of a kind would
+   * otherwise put the next ball left in the hand while it is still flying
+   */
+  private readonly thrown = signal<BallDefinition | null>(null);
+  /** The ball drawn in the hand and in the air */
+  protected readonly ballSprite = computed(() =>
+    ballSpriteUrl((this.phase() !== 'aiming' && this.thrown()) || this.ball()),
+  );
   protected readonly phase = signal<Phase>('aiming');
   /** Throws already made at the current Pokémon */
   private readonly throws = signal(0);
@@ -437,7 +445,8 @@ export class CircleCatchComponent {
     }
 
     const ball = this.ball();
-    const { animation } = ball;
+    const animation = throwAnimation(ball);
+    this.thrown.set(ball);
     const toAnchor = this.animator.offset(stage.ball, anchor);
     const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
     this.inventory.remember(ball);

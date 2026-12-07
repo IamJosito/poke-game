@@ -8,26 +8,30 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { REDUCED_MOTION } from '../reduced-motion';
 import { Earnings } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
 import { WalletStore } from '../../store/wallet.store';
+import { TooltipDirective } from '../Tooltip/tooltip';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { EarningsDialogComponent } from './EarningsDialog/earnings-dialog';
 import { countUp } from './count-up';
 import { MoneyEffectsService } from './money-effects.service';
 
 /**
  * The money of the trainer in the title bar, always in sight: pokédollars and shiny tokens. The
  * numbers count up or down to a new balance instead of jumping, and coins fly in when something
- * pays; with `prefers-reduced-motion` the numbers just change.
+ * pays; with `prefers-reduced-motion` the numbers just change. Pressing it tells how money is
+ * earned.
  */
 @Component({
   selector: 'app-wallet',
   templateUrl: './wallet.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, TooltipDirective, EarningsDialogComponent],
 })
 export class WalletComponent {
   private readonly store = inject(WalletStore);
@@ -41,6 +45,9 @@ export class WalletComponent {
   protected readonly shinyTokens = signal(this.store.wallet().shinyTokens);
   /** Read out by screen readers when something pays */
   protected readonly announcement = signal('');
+  /** Whether the explanation of how money is earned is open */
+  protected readonly open = signal(false);
+  private readonly opener = viewChild.required<ElementRef<HTMLButtonElement>>('opener');
 
   constructor() {
     const stops: Array<() => void> = [];
@@ -64,6 +71,12 @@ export class WalletComponent {
       stopAll();
       this.effects.detach(this.element.nativeElement);
     });
+  }
+
+  /** Back to the wallet, so the keyboard does not lose its place */
+  protected close(): void {
+    this.open.set(false);
+    this.opener().nativeElement.focus();
   }
 
   protected format(value: number): string {

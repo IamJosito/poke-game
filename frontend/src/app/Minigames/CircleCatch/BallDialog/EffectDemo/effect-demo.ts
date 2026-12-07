@@ -9,13 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '../../../../shared/TranslatePipe/translate.pipe';
-import { ballSpriteUrl } from '../../balls/ball-catalog';
-import { BallDefinition } from '../../balls/ball.model';
+import { ballSpriteUrl, DEFAULT_BALL } from '../../balls/ball-catalog';
+import { BallAnimation } from '../../balls/ball.model';
 import { CaptureAnimator, REDUCED_MOTION, Stage } from '../../capture-animator';
 import { EffectKind } from '../ball-effects';
 
 /**
- * A small scene that throws a ball once, up to the part being explained, with the same
+ * A small scene that throws the basic Poké Ball once, up to the part being explained, with the same
  * moves as the minigame. To play it again, create it again. Browser only.
  */
 @Component({
@@ -28,10 +28,11 @@ import { EffectKind } from '../ball-effects';
 export class EffectDemoComponent {
   private readonly animator = inject(CaptureAnimator);
   protected readonly still = inject(REDUCED_MOTION)();
-  protected readonly spriteUrl = ballSpriteUrl;
+  protected readonly sprite = ballSpriteUrl(DEFAULT_BALL);
 
   readonly kind = input.required<EffectKind>();
-  readonly ball = input.required<BallDefinition>();
+  /** Where the effect explained comes from */
+  readonly animation = input.required<BallAnimation>();
 
   private readonly scene = viewChild.required<ElementRef<HTMLElement>>('scene');
   private readonly thrown = viewChild.required<ElementRef<HTMLElement>>('thrown');
@@ -66,7 +67,7 @@ export class EffectDemoComponent {
     };
     this.particles = canvas;
     // The trail only where it is the subject, so the other parts are seen clearly
-    const animation = { ...this.ball().animation, trail: kind === 'trail' };
+    const animation = { ...this.animation(), trail: kind === 'trail' };
     const landing = this.animator.offset(stage.ball, stage.mover);
 
     await this.animator.fly(stage, animation, { x: 0, y: 0 }, landing);

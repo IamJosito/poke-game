@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -9,6 +9,7 @@ import { LoadingScreenComponent } from './shared/LoadingScreen/loading-screen';
 import { Music } from './sound/music';
 import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
+import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
 
 /** Tune of each section; every other page plays the one of the menus */
@@ -38,7 +39,7 @@ export function musicFor(url: string): Music {
         <app-auth-dialog />
       }
     }
-    <!-- Over any page, also right after a login -->
+    <!-- Over any page, also right after a login or when the app opens -->
     @if (patchNotes.open()) {
       @defer (on immediate) {
         <app-patch-notes (closed)="patchNotes.close()" />
@@ -61,5 +62,20 @@ export class App {
         takeUntilDestroyed(),
       )
       .subscribe(({ urlAfterRedirects }) => sound.playMusic(musicFor(urlAfterRedirects)));
+
+    // A user who comes back with the session still open gets the notes of a new version once, as
+    // soon as the app is ready: logging in is not the only way to start after an update
+    const session = inject(SessionStorageService);
+    effect(() => {
+      if (this.loadingStore.active()) {
+        return;
+      }
+      untracked(() => {
+        const user = session.user();
+        if (user) {
+          this.patchNotes.announceIfNew(user.id);
+        }
+      });
+    });
   }
 }

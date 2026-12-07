@@ -1,15 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App, musicFor } from './app';
-import { PatchNotesService } from './PatchNotes/patch-notes.service';
+import { PATCH_NOTES_SEEN_KEY, PatchNotesService } from './PatchNotes/patch-notes.service';
 import { SoundService } from './sound/sound.service';
 import { FIRST_GENERATION_URL } from './services/pokemon.service';
 import { AuthDialogService } from './services/auth-dialog.service';
-import { LOADING_TIMINGS } from './store/loading.store';
+import { LOADING_TIMINGS, LoadingStore } from './store/loading.store';
 import { fakeImages } from './testing/image';
 import { pokemonListResponse } from './testing/pokemon';
+import { storeSession } from './testing/session';
+import { APP_VERSION } from './version';
 
 describe('App', () => {
   it('shows the loading screen until everything is ready', async () => {
@@ -59,6 +62,65 @@ describe('App', () => {
     TestBed.tick();
     expect(patchNotes.open()).toBe(false);
     expect(element.querySelector('app-patch-notes')).toBeNull();
+  });
+
+  describe('when it opens with the session of an earlier visit', () => {
+    afterEach(() => localStorage.clear());
+
+    /** Starts the app with the loading screen up, and returns the switch that takes it down */
+    async function start(): Promise<ReturnType<typeof signal<boolean>>> {
+      const active = signal(true);
+      TestBed.configureTestingModule({
+        imports: [App],
+        providers: [
+          provideRouter([]),
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: LoadingStore, useValue: { active, progress: signal(0) } },
+        ],
+      });
+      await TestBed.compileComponents();
+      TestBed.createComponent(App);
+      TestBed.tick();
+      return active;
+    }
+
+    it('announces the notes of a new version once the app is ready, and only once', async () => {
+      storeSession();
+      const active = await start();
+      const patchNotes = TestBed.inject(PatchNotesService);
+      expect(patchNotes.open()).toBe(false);
+
+      active.set(false);
+      TestBed.tick();
+      expect(patchNotes.open()).toBe(true);
+      expect(patchNotes.announced()).toBe(true);
+
+      patchNotes.close();
+      active.set(true);
+      TestBed.tick();
+      active.set(false);
+      TestBed.tick();
+      expect(patchNotes.open()).toBe(false);
+    });
+
+    it('does not announce notes already read', async () => {
+      storeSession();
+      localStorage.setItem(`${PATCH_NOTES_SEEN_KEY}.1`, APP_VERSION);
+      const active = await start();
+
+      active.set(false);
+      TestBed.tick();
+      expect(TestBed.inject(PatchNotesService).open()).toBe(false);
+    });
+
+    it('announces nothing to a visitor without an account', async () => {
+      const active = await start();
+
+      active.set(false);
+      TestBed.tick();
+      expect(TestBed.inject(PatchNotesService).open()).toBe(false);
+    });
   });
 
   it('shows the login dialog over any page while it is open', async () => {

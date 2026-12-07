@@ -55,6 +55,7 @@
     @if (navigation()) {
       @defer (on immediate) {
         <app-wallet />
+        <app-starter-pack />
       }
     }
     <ng-content select="[screenStatus]" />
@@ -109,12 +110,15 @@
   </div>
 </div>
 
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
 @if (drawerOpen()) {
-  <app-nav-drawer
-    (closed)="closeDrawer()"
-    (cardRequested)="openCardFromDrawer()"
-    (boxRequested)="openBoxFromDrawer()"
-  />
+  @defer (on immediate) {
+    <app-nav-drawer
+      (closed)="closeDrawer()"
+      (cardRequested)="openCardFromDrawer()"
+      (boxRequested)="openBoxFromDrawer()"
+    />
+  }
 }
 
 <!-- Loaded when first opened, so it does not weigh on the first screen -->

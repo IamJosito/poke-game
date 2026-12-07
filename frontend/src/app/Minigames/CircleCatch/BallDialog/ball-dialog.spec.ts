@@ -1,25 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { snapshotHtml } from '../../../testing/html';
 import { BALLS, DEFAULT_BALL } from '../balls/ball-catalog';
-import { CaptureContext } from '../balls/ball.model';
 import { BallDialogComponent } from './ball-dialog';
 import { CaptureAnimator } from '../capture-animator';
 
-const CONTEXT: CaptureContext = {
-  pokemonId: 19,
-  types: ['normal'],
-  weightKilograms: 3.5,
-  baseSpeed: 72,
-  baseStatTotal: 253,
-  femaleRatio: 0.5,
-  familyCaught: false,
-  caughtCount: 0,
-  throwNumber: 1,
-  hour: 12,
-};
-
 describe('BallDialogComponent', () => {
-  async function setup(context: CaptureContext | null = null) {
+  async function setup(counts: ReadonlyMap<string, number> | null = null) {
     const move = () => Promise.resolve();
     TestBed.configureTestingModule({
       providers: [
@@ -32,7 +18,7 @@ describe('BallDialogComponent', () => {
     const fixture = TestBed.createComponent(BallDialogComponent);
     fixture.componentRef.setInput('balls', BALLS);
     fixture.componentRef.setInput('selected', DEFAULT_BALL);
-    fixture.componentRef.setInput('context', context);
+    fixture.componentRef.setInput('counts', counts);
     const chosen = vi.fn();
     const closed = vi.fn();
     fixture.componentInstance.chosen.subscribe(chosen);
@@ -41,30 +27,29 @@ describe('BallDialogComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const options = () => [...element.querySelectorAll<HTMLButtonElement>('[data-select]')];
     const card = (index: number) => options()[index].closest('li')!;
-    const power = (name: string) =>
+    const left = (name: string) =>
       options()
         .find((o) => o.textContent!.includes(name))!
         .closest('li')!
-        .querySelector('[data-power]')
+        .querySelector('[data-left]')
         ?.textContent?.trim();
-    return { fixture, element, options, card, power, chosen, closed };
+    return { fixture, element, options, card, left, chosen, closed };
   }
 
   it('offers every ball of the trainer, with the one in hand pressed', async () => {
-    const { element, options, power } = await setup();
+    const { element, options, left } = await setup();
 
     expect(options()).toHaveLength(BALLS.length);
     expect(options()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(power('Master Ball')).toBeUndefined();
+    expect(left('Master Ball')).toBeUndefined();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('shows how strong each ball is against the pokemon', async () => {
-    const { power } = await setup(CONTEXT);
+  it('shows how many of each ball are left', async () => {
+    const { left } = await setup(new Map([['great-ball', 3]]));
 
-    expect(power('Master Ball')).toBe('Sure catch');
-    expect(power('Safari Ball')).toBe('Power ×2');
-    expect(power('Nest Ball')).toBe('Power ×3.47');
+    expect(left('Great Ball')).toBe('×3 left');
+    expect(left('Master Ball')).toBe('×0 left');
   });
 
   it('shows a pill with an icon for each effect of the throw, coloured by its kind', async () => {

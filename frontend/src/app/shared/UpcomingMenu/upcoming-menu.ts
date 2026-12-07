@@ -30,9 +30,7 @@ export class UpcomingMenuComponent {
     { nameKey: 'minigames.captureBarName', descriptionKey: 'minigames.captureBarDescription' },
     { nameKey: 'minigames.rangerName', descriptionKey: 'minigames.rangerDescription' },
   ];
-  protected readonly news = (
-    ['shop', 'balls', 'pokemon', 'market', 'reputation', 'shiny'] as const
-  ).map((id) => ({
+  protected readonly news = (['pokemon', 'market', 'reputation', 'shiny'] as const).map((id) => ({
     id,
     nameKey: `news.${id}Name` as const,
     descriptionKey: `news.${id}Description` as const,

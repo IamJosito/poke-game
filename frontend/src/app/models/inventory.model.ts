@@ -1,0 +1,46 @@
+import { Wallet } from './wallet.model';
+
+/** Units of one item */
+export type Item = { id: string; quantity: number };
+
+/** What the trainer owns; the answer of `GET /api/inventory` */
+export type Inventory = {
+  pokeballs: Item[];
+  berries: Item[];
+  /** Card styles and characters bought, as `card-style:gold` or `trainer-sprite:brock` */
+  cosmetics: string[];
+  /** Poké Balls given just now as the starter pack, so it can be told once */
+  starterPack: number;
+};
+
+export const EMPTY_INVENTORY: Inventory = {
+  pokeballs: [],
+  berries: [],
+  cosmetics: [],
+  starterPack: 0,
+};
+
+export type ItemKind = 'ball' | 'card-style' | 'trainer-sprite';
+
+/** One line of the cart, as the server takes it: it works out the prices on its own */
+export type CartLine = { kind: ItemKind; id: string; quantity: number };
+
+/** A ball given when the balls are gone; `granted` is false once today's are spent */
+export type Rescue = { granted: boolean; rescuesLeft: number; inventory: Inventory };
+
+export type Checkout = {
+  charged: number;
+  /** Balls that came free with the purchase */
+  gifts: Item[];
+  wallet: Wallet;
+  inventory: Inventory;
+};
+
+/** What a visitor has after a request, with the signed wallet their browser keeps */
+export type GuestInventory = { wallet: Wallet; inventory: Inventory; token: string };
+export type GuestRescue = Rescue & { wallet: Wallet; token: string };
+export type GuestCheckout = Checkout & { token: string };
+
+export function cosmeticKey(kind: Exclude<ItemKind, 'ball'>, id: string): string {
+  return `${kind}:${id}`;
+}

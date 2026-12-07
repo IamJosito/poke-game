@@ -10,17 +10,37 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * What a visitor without an account has earned. [id] tells one wallet from another so it is added
- * to an account only once, and [bonusSpecies] are the species whose first capture bonus it paid.
+ * What a visitor without an account has earned and bought. [id] tells one wallet from another so it
+ * is added to an account only once, [bonusSpecies] are the species whose first capture bonus it
+ * paid, [items] the inventory, [cosmetics] the card styles and sprites bought, and [starterGiven]
+ * whether it got the starter pack of balls.
  */
-data class GuestWallet(val id: UUID, val money: Money, val bonusSpecies: Set<Int>) {
+data class GuestWallet(
+    val id: UUID,
+    val money: Money,
+    val bonusSpecies: Set<Int>,
+    val items: Map<String, Int> = emptyMap(),
+    val cosmetics: Set<String> = emptySet(),
+    val starterGiven: Boolean = false,
+) {
     companion object {
         fun empty() = GuestWallet(UUID.randomUUID(), Money(), emptySet())
     }
 }
 
 @Serializable
-private data class Payload(val id: String, val pokedollars: Long, val shinyTokens: Int, val species: List<Int>)
+private data class Payload(
+    val id: String,
+    val pokedollars: Long,
+    val shinyTokens: Int,
+    val species: List<Int>,
+    val items: Map<String, Int> = emptyMap(),
+    val cosmetics: List<String> = emptyList(),
+    val starter: Boolean = false,
+)
+
+private val itemPattern = Regex("[a-z0-9-]{1,32}")
+private val cosmeticPattern = Regex("[a-z-]{1,20}:[a-z0-9-]{1,64}")
 
 private const val ALGORITHM = "HmacSHA256"
 
@@ -48,6 +68,9 @@ class GuestWalletSigner(key: String) {
                 wallet.money.pokedollars,
                 wallet.money.shinyTokens,
                 wallet.bonusSpecies.sorted(),
+                wallet.items.filterValues { it > 0 }.toSortedMap(),
+                wallet.cosmetics.sorted(),
+                wallet.starterGiven,
             ),
         ).toByteArray()
         return "${encoder.encodeToString(payload)}.${encoder.encodeToString(mac(payload))}"
@@ -64,10 +87,23 @@ class GuestWalletSigner(key: String) {
             return null
         }
         val decoded = Json.decodeFromString<Payload>(payload.decodeToString())
-        if (decoded.pokedollars < 0 || decoded.shinyTokens < 0 || decoded.species.any { it !in 1..MAX_POKEMON_ID }) {
+        if (
+            decoded.pokedollars < 0 ||
+            decoded.shinyTokens < 0 ||
+            decoded.species.any { it !in 1..MAX_POKEMON_ID } ||
+            decoded.items.any { (id, quantity) -> !itemPattern.matches(id) || quantity < 0 } ||
+            decoded.cosmetics.any { !cosmeticPattern.matches(it) }
+        ) {
             return null
         }
-        GuestWallet(UUID.fromString(decoded.id), Money(decoded.pokedollars, decoded.shinyTokens), decoded.species.toSet())
+        GuestWallet(
+            UUID.fromString(decoded.id),
+            Money(decoded.pokedollars, decoded.shinyTokens),
+            decoded.species.toSet(),
+            decoded.items,
+            decoded.cosmetics.toSet(),
+            decoded.starter,
+        )
     }.getOrNull()
 
     private fun mac(payload: ByteArray): ByteArray =

@@ -11,6 +11,7 @@ import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
+import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
@@ -68,6 +69,8 @@ describe('ArcadeComponent', () => {
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
+    // And so is the starter pack, which asks for the inventory
+    await flushInventory(http);
     const element = fixture.nativeElement as HTMLElement;
     const play = async (game: string, id: number) => {
       element.querySelector<HTMLButtonElement>(`[data-game="${game}"]`)!.click();
@@ -206,6 +209,7 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
+    await flushGuestInventory(http);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('[data-ranking]')).toBeNull();

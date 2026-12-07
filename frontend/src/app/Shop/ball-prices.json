@@ -1,0 +1,19 @@
+{
+  "note": "Kept in step with ShopConfig.kt of the backend, which is what charges; a backend test compares them.",
+  "ballsForAGift": 10,
+  "giftBall": "premier-ball",
+  "maxQuantity": 999,
+  "balls": [
+    { "id": "poke-ball", "price": 200 },
+    { "id": "heal-ball", "price": 300 },
+    { "id": "great-ball", "price": 600 },
+    { "id": "ultra-ball", "price": 800 },
+    { "id": "repeat-ball", "price": 1000 },
+    { "id": "dive-ball", "price": 1000 },
+    { "id": "net-ball", "price": 1000 },
+    { "id": "nest-ball", "price": 1000 },
+    { "id": "dusk-ball", "price": 1000 },
+    { "id": "timer-ball", "price": 1000 },
+    { "id": "luxury-ball", "price": 3000 }
+  ]
+}

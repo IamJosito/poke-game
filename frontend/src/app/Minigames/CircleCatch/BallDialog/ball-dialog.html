@@ -62,7 +62,6 @@
                 class="h-12 w-12 [image-rendering:pixelated]"
               />
               <span class="text-sm font-bold">{{ option.ball.label[language()] }}</span>
-              <span class="text-gray-600">{{ option.ball.hint[language()] }}</span>
             </button>
             <!-- What will be seen on the throw, a pill for each effect -->
             <ul
@@ -90,13 +89,9 @@
                 </li>
               }
             </ul>
-            @if (option.power !== null) {
-              <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-power>
-                {{
-                  option.power === 'sure'
-                    ? ('capture.guaranteed' | translate)
-                    : ('capture.power' | translate: { value: option.power })
-                }}
+            @if (option.left !== null) {
+              <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-left>
+                {{ 'capture.ballsLeft' | translate: { count: option.left } }}
               </span>
             }
           </li>

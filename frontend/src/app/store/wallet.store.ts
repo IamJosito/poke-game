@@ -13,6 +13,7 @@ import {
 import { firstValueFrom, Observable, Subject } from 'rxjs';
 import { EMPTY_WALLET, Earnings, GuestReward, Reward, Wallet } from '../models/wallet.model';
 import { GuestProgressService } from '../services/guest-progress.service';
+import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
 import { WalletService } from '../services/wallet.service';
 
@@ -40,6 +41,7 @@ export const WalletStore = signalStore(
     _service: inject(WalletService),
     _session: inject(SessionStorageService),
     _guest: inject(GuestProgressService),
+    _queue: inject(RequestQueue),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     _earned: new Subject<Earnings>(),
   })),
@@ -71,12 +73,16 @@ export const WalletStore = signalStore(
         return;
       }
       try {
-        const { earned, wallet, token } = await firstValueFrom(request());
-        if (store._session.token()) {
-          return;
+        const earned = await store._queue.run(async () => {
+          const { earned, wallet, token } = await firstValueFrom(request());
+          if (!store._session.token()) {
+            store._guest.setWallet({ ...wallet, token });
+          }
+          return earned;
+        });
+        if (!store._session.token()) {
+          announce(earned);
         }
-        store._guest.setWallet({ ...wallet, token });
-        announce(earned);
       } catch {
         // Offline: this one is not paid
       }
@@ -140,7 +146,11 @@ export const WalletStore = signalStore(
           return;
         }
         try {
-          const { earned } = await firstValueFrom(store._service.importGuest(token, guest.token));
+          const { earned } = await store._queue.run(() =>
+            firstValueFrom(
+              store._service.importGuest(token, store._guest.wallet()?.token ?? guest.token),
+            ),
+          );
           store._guest.clearWallet();
           announce(earned);
         } catch (error) {

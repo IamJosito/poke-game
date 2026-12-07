@@ -11,6 +11,8 @@ import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.shop.InventoryRepository
+import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
@@ -48,12 +50,14 @@ fun Application.configureApi(dataSource: DataSource, emails: EmailHasher, guestW
     val sessions = SessionRepository(database)
     val users = UserRepository(database)
     val wallets = WalletRepository(database)
+    val inventories = InventoryRepository(database)
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions)
-        trainerRoutes(users, sessions)
+        trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets)
+        shopRoutes(inventories, sessions, guestWallets)
     }
 }

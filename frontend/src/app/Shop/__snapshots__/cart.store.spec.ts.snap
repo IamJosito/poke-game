@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CartStore > adds items, keeps one line each, and adds up the total 1`] = `
+[
+  {
+    "id": "poke-ball",
+    "kind": "ball",
+    "quantity": 25,
+  },
+  {
+    "id": "luxury-ball",
+    "kind": "ball",
+    "quantity": 1,
+  },
+  {
+    "id": "gold",
+    "kind": "card-style",
+    "quantity": 1,
+  },
+]
+`;
+
+exports[`CartStore > sells the balls of the catalog at the prices of the server, and nothing else 1`] = `
+[
+  "poke-ball 200",
+  "heal-ball 300",
+  "great-ball 600",
+  "ultra-ball 800",
+  "repeat-ball 1000",
+  "dive-ball 1000",
+  "net-ball 1000",
+  "nest-ball 1000",
+  "dusk-ball 1000",
+  "timer-ball 1000",
+  "luxury-ball 3000",
+]
+`;

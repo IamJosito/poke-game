@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
@@ -23,6 +24,9 @@ import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter'
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
 import { capturesOf } from '../../testing/captures';
+import { flushInventory, inventoryOf, settle } from '../../testing/inventory';
+import { INVENTORY_URL } from '../../services/inventory.service';
+import { Inventory } from '../../models/inventory.model';
 
 describe('CircleCatchComponent', () => {
   afterEach(() => {
@@ -85,6 +89,7 @@ describe('CircleCatchComponent', () => {
     names = ['bulbasaur', 'ivysaur', 'venusaur'],
     mode: EncounterMode = 'story',
     shinyOdds = 0,
+    inventory: Partial<Inventory> = {},
   ) {
     storeSession();
     // The first uncaught Pokémon appears, and balls never fail unless a test says so
@@ -95,6 +100,7 @@ describe('CircleCatchComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         WildEncounter,
         { provide: CaptureAnimator, useValue: animator },
         { provide: ENCOUNTER_MODE, useValue: mode },
@@ -107,6 +113,10 @@ describe('CircleCatchComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    // The arcade spends no ball, so it does not ask for them
+    if (mode === 'story') {
+      await flushInventory(http, inventory);
+    }
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -394,6 +404,121 @@ describe('CircleCatchComponent', () => {
     http.expectNone(`${CAPTURES_URL}/1`);
     expect(find('[data-card]')).not.toBeNull();
     expect(find('[data-copy]')).toBeNull();
+    // Nothing is spent in the arcade
+    http.expectNone(`${INVENTORY_URL}/throws`);
+    expect(find('[data-balls-left]')).toBeNull();
+  });
+
+  it('spends a ball of the inventory on each throw in the story mode', async () => {
+    const { http, find, meet, flick, until } = await setup([], undefined, 'story', 0, {
+      pokeballs: [{ id: 'poke-ball', quantity: 2 }],
+    });
+    await meet();
+    expect(find('[data-balls-left]')!.textContent).toBe('×2');
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await flick();
+
+    expect(find('[data-balls-left]')!.textContent).toBe('×1');
+    const spent = http.expectOne(`${INVENTORY_URL}/throws`);
+    expect(spent.request.body).toEqual({ ball: 'poke-ball' });
+    spent.flush(inventoryOf({ pokeballs: [{ id: 'poke-ball', quantity: 1 }] }));
+    await until('Oh no! It broke free from the ball.');
+    expect(find('[data-balls-left]')!.textContent).toBe('×1');
+  });
+
+  it('offers only the balls the trainer has, and takes the next one when one runs out', async () => {
+    localStorage.setItem(LAST_BALL_KEY, 'dusk-ball');
+    const { fixture, element, http, find, meet, flick } = await setup([], undefined, 'story', 0, {
+      pokeballs: [
+        { id: 'poke-ball', quantity: 3 },
+        { id: 'dusk-ball', quantity: 1 },
+      ],
+    });
+    await meet();
+    find<HTMLButtonElement>('[data-change-ball]')!.click();
+    await fixture.whenStable();
+    expect(
+      [...element.querySelectorAll('app-ball-dialog [data-left]')].map((left) =>
+        left.textContent!.trim(),
+      ),
+    ).toEqual(['×3 left', '×1 left']);
+    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    await fixture.whenStable();
+    expect(find('[data-change-ball]')!.textContent).toContain('Dusk Ball');
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await flick();
+    http
+      .expectOne(`${INVENTORY_URL}/throws`)
+      .flush(inventoryOf({ pokeballs: [{ id: 'poke-ball', quantity: 3 }] }));
+    await fixture.whenStable();
+
+    expect(find('[data-change-ball]')!.textContent).toContain('Poké Ball');
+    expect(find('[data-balls-left]')!.textContent).toBe('×3');
+  });
+
+  it('asks for a rescue ball when none is left, and sends to the arcade once they are spent', async () => {
+    const { fixture, http, find, meet, flick } = await setup([], undefined, 'story', 0, {
+      pokeballs: [],
+    });
+    await meet();
+    const rescue = () => find('[data-rescue]')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(rescue()).toBe('You have no Poké Balls left. Asking for a rescue ball...');
+
+    http.expectOne(`${INVENTORY_URL}/rescue`).flush({
+      granted: true,
+      rescuesLeft: 4,
+      inventory: inventoryOf({ pokeballs: [{ id: 'poke-ball', quantity: 1 }] }),
+    });
+    await settle();
+    await fixture.whenStable();
+    expect(rescue()).toBe('Here is a rescue Poké Ball! 4 more left today.');
+    expect(find('[data-balls-left]')!.textContent).toBe('×1');
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await flick();
+    // The last ball is gone, so another rescue is asked for once the throw is told
+    expect(rescue()).toBe('You have no Poké Balls left. Asking for a rescue ball...');
+    http.expectOne(`${INVENTORY_URL}/throws`).flush(inventoryOf({ pokeballs: [] }));
+    await settle();
+    http.expectOne(`${INVENTORY_URL}/rescue`).flush({
+      granted: false,
+      rescuesLeft: 0,
+      inventory: inventoryOf({ pokeballs: [] }),
+    });
+    await settle();
+    await fixture.whenStable();
+
+    expect(rescue()).toContain('No Poké Balls and no rescue balls left today.');
+    expect(find('[data-to-arcade]')!.getAttribute('href')).toBe('/arcade');
+    expect(find('[data-to-shop]')!.getAttribute('href')).toBe('/shop');
+    expect(snapshotHtml(find('[data-rescue]')!)).toMatchSnapshot();
+  });
+
+  it('lets the player ask again for a rescue ball that could not be asked for', async () => {
+    const { fixture, http, find, meet } = await setup([], undefined, 'story', 0, {
+      pokeballs: [],
+    });
+    await meet();
+    http.expectOne(`${INVENTORY_URL}/rescue`).flush('boom', { status: 500, statusText: 'Error' });
+    await settle();
+    // The inventory is asked for again, in case there were balls after all
+    http.expectOne(INVENTORY_URL).flush(inventoryOf({ pokeballs: [] }));
+    await settle();
+    await fixture.whenStable();
+    expect(find('[data-rescue]')!.textContent).toContain('Could not ask for a rescue ball.');
+
+    find<HTMLButtonElement>('[data-retry-rescue]')!.click();
+    await fixture.whenStable();
+    http.expectOne(`${INVENTORY_URL}/rescue`).flush({
+      granted: true,
+      rescuesLeft: 0,
+      inventory: inventoryOf({ pokeballs: [{ id: 'poke-ball', quantity: 1 }] }),
+    });
+    await settle();
+    await fixture.whenStable();
+    expect(find('[data-rescue]')!.textContent).toContain('0 more left today');
   });
 
   it('shows the landscape where the wild pokemon lives', async () => {

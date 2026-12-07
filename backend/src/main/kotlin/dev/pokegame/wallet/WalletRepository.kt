@@ -1,5 +1,6 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.shop.addHoldings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
@@ -50,6 +51,20 @@ fun addToWallet(userId: Long, money: Money): Money {
         }
     }
     return balanceOf(userId)
+}
+
+/**
+ * The balance of the user, with their wallet locked until the transaction ends, so a purchase
+ * cannot spend the same money twice. Inside a transaction only.
+ */
+fun lockWallet(userId: Long): Money {
+    Wallets.insertIgnore { it[Wallets.userId] = userId }
+    return Wallets
+        .select(Wallets.pokedollars, Wallets.shinyTokens)
+        .where { Wallets.userId eq userId }
+        .forUpdate()
+        .single()
+        .let { Money(it[Wallets.pokedollars], it[Wallets.shinyTokens]) }
 }
 
 private fun balanceOf(userId: Long): Money = Wallets
@@ -111,6 +126,7 @@ class WalletRepository(private val database: Database) {
             this[FirstCaptureBonuses.pokemonId] = it
         }
 
+        addHoldings(userId, wallet.items, wallet.cosmetics, wallet.starterGiven)
         val pokedollars = (wallet.money.pokedollars - repeated * RewardConfig.FIRST_CAPTURE_BONUS).coerceAtLeast(0)
         val earned = Money(pokedollars, wallet.money.shinyTokens)
         ClaimResult.Claimed(Earnings(earned), addToWallet(userId, earned))

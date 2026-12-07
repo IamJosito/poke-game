@@ -10,6 +10,7 @@ import { FooterInfoComponent } from '../FooterInfo/footer-info';
 import { NavDrawerComponent } from '../NavDrawer/nav-drawer';
 import { SidebarComponent } from '../Sidebar/sidebar';
 import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
+import { StarterPackComponent } from '../StarterPack/starter-pack';
 import { WalletComponent } from '../Wallet/wallet';
 import { TrainerCardComponent } from '../../Trainer/TrainerCard/trainer-card';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
@@ -36,6 +37,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
     FullscreenButtonComponent,
     SoundToggleComponent,
     WalletComponent,
+    StarterPackComponent,
   ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })

@@ -1,0 +1,32 @@
+<button
+  type="button"
+  class="h-7 w-7 rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  [disabled]="value() <= min()"
+  [attr.aria-label]="'shop.less' | translate"
+  (click)="step(-1)"
+  data-less
+>
+  −
+</button>
+<input
+  type="number"
+  inputmode="numeric"
+  class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold tabular-nums"
+  [min]="min()"
+  [max]="max()"
+  [value]="value()"
+  [attr.aria-label]="'shop.quantityOf' | translate: { name: name() }"
+  (change)="type($event)"
+  (keydown.enter)="type($event)"
+  data-quantity
+/>
+<button
+  type="button"
+  class="h-7 w-7 rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  [disabled]="value() >= max()"
+  [attr.aria-label]="'shop.more' | translate"
+  (click)="step(1)"
+  data-more
+>
+  +
+</button>

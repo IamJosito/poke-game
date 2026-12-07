@@ -1,6 +1,3 @@
-import { PokemonDetail } from '../../models/pokemon-detail.model';
-import { CaptureContext } from './balls/ball.model';
-
 /** From worst to best, with the largest ring size that earns each one */
 export const THROW_QUALITIES = [
   { name: 'normal', bonus: 1, maxRing: 1 },
@@ -24,12 +21,12 @@ export function throwQuality(ring: number): ThrowQuality {
 }
 
 /**
- * Chance of catching, from 0 to 1. The species sets the chance of a plain throw, and the
- * strength of the ball and the quality of the throw count like that many attempts in one.
+ * Chance of catching, from 0 to 1. The species sets the chance of a plain throw, and the quality
+ * of the throw counts like that many attempts in one. Every ball catches the same.
  */
-export function catchChance(captureRate: number, ballPower: number, throwBonus = 1): number {
+export function catchChance(captureRate: number, throwBonus = 1): number {
   const base = EASIEST_CHANCE * (captureRate / 255) ** 0.75;
-  return 1 - (1 - base) ** (ballPower * throwBonus);
+  return 1 - (1 - base) ** throwBonus;
 }
 
 export type ThrowOutcome = { caught: boolean; shakes: number };
@@ -119,26 +116,4 @@ export type Difficulty = 'easy' | 'medium' | 'hard' | 'extreme';
 
 export function difficulty(chance: number): Difficulty {
   return chance >= 0.4 ? 'easy' : chance >= 0.2 ? 'medium' : chance >= 0.08 ? 'hard' : 'extreme';
-}
-
-export function captureContext(
-  detail: PokemonDetail,
-  capturedIds: ReadonlySet<number>,
-  throwNumber: number,
-  now: Date,
-): CaptureContext {
-  return {
-    pokemonId: detail.id,
-    types: detail.types,
-    weightKilograms: detail.weightKilograms,
-    baseSpeed: detail.stats.find(({ name }) => name === 'speed')?.value ?? 0,
-    baseStatTotal: detail.stats.reduce((total, { value }) => total + value, 0),
-    femaleRatio: detail.femaleRatio,
-    familyCaught: detail.evolutionStages
-      .flat()
-      .some((id) => id !== detail.id && capturedIds.has(id)),
-    caughtCount: capturedIds.size,
-    throwNumber,
-    hour: now.getHours(),
-  };
 }

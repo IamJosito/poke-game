@@ -7,6 +7,7 @@ import { CAPTURES_URL } from '../../services/capture.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { TRAINER_URL } from '../../services/trainer.service';
 import { snapshotHtml } from '../../testing/html';
+import { flushInventory } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { TrainerCardComponent } from './trainer-card';
@@ -22,7 +23,7 @@ const ASH: User = {
 describe('TrainerCardComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup({ user = ASH, captured = [2] } = {}) {
+  async function setup({ user = ASH, captured = [2], cosmetics = [] as string[] } = {}) {
     storeSession({ ...ASH_SESSION, user });
     TestBed.configureTestingModule({
       providers: [
@@ -40,6 +41,7 @@ describe('TrainerCardComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await flushInventory(http, { cosmetics });
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -151,11 +153,14 @@ describe('TrainerCardComponent', () => {
     expect(card().getAttribute('data-style')).toBe('classic');
   });
 
-  it('does not sell any card style until there is a shop', async () => {
-    const { button } = await setup();
+  it('locks the card styles on sale until they are bought in the shop', async () => {
+    const { button } = await setup({ cosmetics: ['card-style:forest'] });
 
     expect(button('[data-card-style="gold"]').disabled).toBe(true);
     expect(button('[data-card-style="gold"]').textContent).toContain('₽5,000');
+    expect(button('[data-card-style="gold"]').title).toBe('Buy it in the shop');
+    expect(button('[data-card-style="forest"]').disabled).toBe(false);
+    expect(button('[data-card-style="forest"]').textContent).not.toContain('₽');
   });
 
   it('closes with the X, Escape or a click outside the card', async () => {

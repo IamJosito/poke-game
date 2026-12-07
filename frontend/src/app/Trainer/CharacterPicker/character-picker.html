@@ -33,13 +33,15 @@
     <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4 [scrollbar-gutter:stable]">
       <ul class="grid grid-cols-2 gap-2 sm:grid-cols-5">
         @for (character of characters; track character.id) {
+          @let locked = character.price > 0 && !inventory.owns('trainer-sprite', character.id);
           <li>
             <button
               type="button"
               class="picker-option"
               [attr.data-sprite]="character.id"
               [attr.aria-pressed]="sprite().id === character.id"
-              [disabled]="character.price > 0"
+              [disabled]="locked"
+              [attr.title]="locked ? ('trainer.buyInShop' | translate) : null"
               (click)="trainerStore.change({ trainerSprite: character.id })"
             >
               <img
@@ -55,7 +57,7 @@
                   {{ 'credits.by' | translate: { artist } }}
                 </span>
               }
-              @if (character.price > 0) {
+              @if (locked) {
                 <span class="text-xs font-bold">🔒 ₽{{ character.price | number }}</span>
               }
             </button>

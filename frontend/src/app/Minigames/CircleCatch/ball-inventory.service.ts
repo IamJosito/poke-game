@@ -1,19 +1,33 @@
 import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { InventoryStore } from '../../store/inventory.store';
 import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 
 export const LAST_BALL_KEY = 'pokegame.lastBall';
 
 /**
- * The Poké Balls of the trainer. Until there is a shop and a way to earn money, everybody
- * has all of them; the rest of the app only offers the ones listed here.
+ * The Poké Balls of the trainer, as the minigame shows them. They all catch the same; how many of
+ * each there are is kept by the server, in the inventory.
  */
 @Injectable({ providedIn: 'root' })
 export class BallInventoryService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly store = inject(InventoryStore);
 
-  readonly balls = signal<readonly BallDefinition[]>(BALLS).asReadonly();
+  /** The balls the trainer has, in the order of the catalog */
+  readonly owned = computed((): readonly BallDefinition[] => {
+    const balls = this.store.balls();
+    return BALLS.filter(({ name }) => (balls.get(name) ?? 0) > 0);
+  });
+
+  /** In the arcade nothing is spent: the basic ball and every ball the trainer has */
+  readonly free = computed((): readonly BallDefinition[] => [
+    DEFAULT_BALL,
+    ...this.owned().filter((ball) => ball !== DEFAULT_BALL),
+  ]);
+
+  readonly counts = this.store.balls;
 
   private readonly last = signal(this.read());
   /** Ready in the hand at the next encounter, also after reloading the page */
@@ -28,6 +42,6 @@ export class BallInventoryService {
 
   private read(): BallDefinition {
     const name = this.isBrowser ? localStorage.getItem(LAST_BALL_KEY) : null;
-    return this.balls().find((ball) => ball.name === name) ?? DEFAULT_BALL;
+    return BALLS.find((ball) => ball.name === name) ?? DEFAULT_BALL;
   }
 }

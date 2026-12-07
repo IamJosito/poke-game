@@ -43,6 +43,17 @@
     </svg>
     {{ 'common.pokedex' | translate }}
   </a>
+  <a
+    routerLink="/shop"
+    routerLinkActive="bg-dex-orange"
+    class="sidebar-item"
+    (click)="navigated.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.shop" />
+    </svg>
+    {{ 'nav.shop' | translate }}
+  </a>
   <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
     <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
       <path [attr.d]="icons.box" />

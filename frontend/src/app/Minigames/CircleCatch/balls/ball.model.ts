@@ -1,24 +1,4 @@
-import { LocalizedText, PokemonType } from '../../../models/pokemon-detail.model';
-
-/** What a ball can look at to decide how good it is for one throw */
-export type CaptureContext = {
-  /** National Pokédex number of the wild Pokémon */
-  pokemonId: number;
-  types: PokemonType[];
-  weightKilograms: number;
-  baseSpeed: number;
-  baseStatTotal: number;
-  /** Chance of being female, from 0 to 1; `null` for genderless Pokémon */
-  femaleRatio: number | null;
-  /** Whether another member of its evolution family is already caught */
-  familyCaught: boolean;
-  /** Pokémon the trainer has caught */
-  caughtCount: number;
-  /** Throws at this encounter, counting the next one */
-  throwNumber: number;
-  /** Local time, from 0 to 23 */
-  hour: number;
-};
+import { LocalizedText } from '../../../models/pokemon-detail.model';
 
 /** How the ball travels from the trainer to the Pokémon */
 export type FlightStyle =
@@ -54,9 +34,5 @@ export type BallDefinition = {
   /** Item name in PokeAPI, which also names its sprite */
   name: string;
   label: LocalizedText;
-  /** When the ball is better than usual, told to the player */
-  hint: LocalizedText;
-  /** Strength of a throw: 1 is a Poké Ball, `Infinity` never fails */
-  power: (context: CaptureContext) => number;
   animation: BallAnimation;
 };

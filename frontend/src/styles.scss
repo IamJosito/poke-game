@@ -92,6 +92,35 @@
       }
     }
 
+    /* Cart of the shop on phones: the same drawer, from the right */
+    .cart-drawer {
+      animation: cart-drawer-in 0.2s ease-out;
+    }
+
+    .cart-drawer::backdrop {
+      animation: drawer-fade 0.2s ease-out;
+    }
+
+    .cart-drawer-leaving {
+      animation: cart-drawer-out 0.2s ease-in forwards;
+    }
+
+    .cart-drawer-leaving::backdrop {
+      animation: drawer-fade 0.2s ease-in reverse forwards;
+    }
+
+    @keyframes cart-drawer-in {
+      from {
+        transform: translateX(100%);
+      }
+    }
+
+    @keyframes cart-drawer-out {
+      to {
+        transform: translateX(100%);
+      }
+    }
+
     @keyframes drawer-fade {
       from {
         opacity: 0;
@@ -102,7 +131,11 @@
       .nav-drawer,
       .nav-drawer::backdrop,
       .nav-drawer-leaving,
-      .nav-drawer-leaving::backdrop {
+      .nav-drawer-leaving::backdrop,
+      .cart-drawer,
+      .cart-drawer::backdrop,
+      .cart-drawer-leaving,
+      .cart-drawer-leaving::backdrop {
         animation: none;
       }
     }

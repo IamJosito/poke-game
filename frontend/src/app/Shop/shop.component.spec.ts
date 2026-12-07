@@ -83,14 +83,21 @@ describe('ShopComponent', () => {
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
 
-  it('leads to the cart from the title bar, with how many items it holds', async () => {
-    const { click, find, text } = await setup();
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+  it('opens the cart and the inventory in a drawer from the title bar, with how many items it holds', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { click, find, text, fixture } = await setup({
+      pokeballs: [{ id: 'poke-ball', quantity: 7 }],
+    });
+    const drawer = () => find<HTMLDialogElement>('[data-cart-drawer]');
 
     expect(find('app-screen header [data-open-cart]')).not.toBeNull();
     expect(find('[data-cart-badge]')).toBeNull();
     expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 0 items');
+    expect(find('[data-open-cart]')!.getAttribute('aria-expanded')).toBe('false');
+    // Below lg the side panels are hidden, since the drawer has them
+    expect(find('[data-side]')!.classList).toContain('hidden');
+    expect(find('[data-side]')!.classList).toContain('lg:flex');
+    expect(drawer()).toBeNull();
 
     await click('[data-item="poke-ball"] [data-add]');
     await click('[data-item="poke-ball"] [data-more]');
@@ -99,9 +106,48 @@ describe('ShopComponent', () => {
     expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 3 items');
 
     await click('[data-open-cart]');
-    const heading = find('[data-cart] h2')!;
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll.mock.contexts[0]).toBe(heading);
+    expect(find('[data-open-cart]')!.getAttribute('aria-expanded')).toBe('true');
+    expect(drawer()!.querySelectorAll('[data-line]').length).toBe(2);
+    expect(drawer()!.querySelector('[data-owned-ball="poke-ball"]')).not.toBeNull();
+    expect(drawer()!.querySelector('[data-buy]')).not.toBeNull();
+    expect(snapshotHtml(drawer()!)).toMatchSnapshot();
+
+    // What is changed in the drawer is the same cart
+    (drawer()!.querySelector('[data-line="great-ball"] [data-remove-line]') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(text('[data-cart-badge]')).toBe('2');
+
+    // The close button slides it out and then removes it
+    await click('[data-close-cart]');
+    expect(drawer()!.classList).toContain('cart-drawer-leaving');
+    vi.advanceTimersByTime(200);
+    await fixture.whenStable();
+    expect(drawer()).toBeNull();
+
+    // A click on the backdrop, which is the dialog itself, and Escape close it as well
+    await click('[data-open-cart]');
+    drawer()!.click();
+    await fixture.whenStable();
+    expect(drawer()!.classList).toContain('cart-drawer-leaving');
+    // Opening it again while it slides out keeps it
+    await click('[data-open-cart]');
+    vi.advanceTimersByTime(200);
+    await fixture.whenStable();
+    expect(drawer()!.classList).not.toContain('cart-drawer-leaving');
+    // A click inside the drawer is not a click on the backdrop
+    (drawer()!.querySelector('[data-cart]') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(drawer()!.classList).not.toContain('cart-drawer-leaving');
+    const cancel = new Event('cancel', { cancelable: true });
+    drawer()!.dispatchEvent(cancel);
+    await fixture.whenStable();
+    expect(cancel.defaultPrevented).toBe(true);
+    // A second Escape while it slides out changes nothing
+    drawer()!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    vi.advanceTimersByTime(200);
+    await fixture.whenStable();
+    expect(drawer()).toBeNull();
+    vi.useRealTimers();
   });
 
   it('fills the cart with buttons and typed quantities, with the total always in sight', async () => {

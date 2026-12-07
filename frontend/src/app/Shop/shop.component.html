@@ -1,11 +1,12 @@
 <app-screen [heading]="'shop.heading' | translate" backLink="/">
-  <!-- Where the cart is not beside the shelves, the title bar leads to it -->
+  <!-- Where the cart is not beside the shelves, the title bar opens it in a drawer -->
   <button
     screenEnd
     type="button"
     class="header-button relative w-9 lg:hidden"
     [attr.aria-label]="'shop.openCart' | translate: { count: cart.count() }"
-    (click)="showCart()"
+    [attr.aria-expanded]="cartOpen()"
+    (click)="openCart()"
     data-open-cart
   >
     <svg
@@ -145,145 +146,179 @@
       }
     </section>
 
-    <aside class="flex flex-col gap-3 lg:sticky lg:top-3 lg:w-80">
-      <section
-        class="game-panel flex flex-col gap-2 rounded-2xl p-3"
-        appPurchaseEffect
-        #effect="purchaseEffect"
-        data-cart
-      >
-        <h2 #cartHeading class="detail-heading scroll-mt-3" tabindex="-1">
-          {{ 'shop.cart' | translate }}
-        </h2>
-        @if (!lines().length) {
-          <p class="text-sm text-gray-700" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
-        } @else {
-          <ul class="flex flex-col gap-2">
-            @for (line of lines(); track line.kind + line.id) {
-              <!-- The name has a row of its own, so a long one still reads -->
-              <li
-                class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-dex-ink/20 pb-2 last:border-b-0 last:pb-0"
-                [attr.data-line]="line.id"
-              >
-                <span class="line-clamp-2 break-words font-bold leading-tight" data-line-name>{{
-                  line.name
-                }}</span>
-                <button
-                  type="button"
-                  class="h-7 w-7 font-bold text-dex-red"
-                  [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
-                  (click)="setQuantity(line.kind, line.id, 0)"
-                  data-remove-line
-                >
-                  ✕
-                </button>
-                <div class="col-span-2 flex flex-wrap items-center justify-between gap-2">
-                  @if (line.kind === 'ball') {
-                    <app-quantity-stepper
-                      [value]="line.quantity"
-                      [max]="maxQuantity"
-                      [name]="line.name"
-                      (changed)="setQuantity(line.kind, line.id, $event)"
-                    />
-                  }
-                  <span class="ml-auto text-right tabular-nums"
-                    >₽{{ line.price * line.quantity | number }}</span
-                  >
-                </div>
-              </li>
-            }
-          </ul>
-        }
-        @if (cart.gifts(); as gifts) {
-          <p class="text-sm font-bold text-dex-ink" data-gifts>
-            🎁 {{ 'shop.gifts' | translate: { count: gifts } }}
-          </p>
-        }
-        <p class="flex justify-between border-t-2 border-dex-ink pt-2 text-lg font-bold" data-total>
-          <span>{{ 'shop.total' | translate }}</span>
-          <span class="tabular-nums">₽{{ cart.total() | number }}</span>
-        </p>
-        @if (lines().length) {
-          @if (left() >= 0) {
-            <p class="text-sm text-gray-700" data-after>
-              {{ 'shop.afterPurchase' | translate: { amount: (left() | number) ?? '' } }}
-            </p>
-          } @else {
-            <p class="text-sm font-bold text-dex-red" data-short>
-              {{ 'shop.notEnoughMoney' | translate }}
-            </p>
-          }
-        }
-        <button
-          type="button"
-          class="game-button"
-          [disabled]="!lines().length || buying() || left() < 0"
-          (click)="buy(effect)"
-          data-buy
-        >
-          {{ (buying() ? 'shop.buying' : 'shop.buy') | translate }}
-        </button>
-        <p class="text-sm font-bold" role="status" data-status>
-          @if (status(); as done) {
-            @if (done.kind === 'bought') {
-              {{ 'shop.bought' | translate: { amount: (done.charged | number) ?? '' } }}
-              @if (done.gifts) {
-                🎁 {{ 'shop.gifts' | translate: { count: done.gifts } }}
-              }
-            } @else {
-              <span class="text-dex-red">{{ statusKey(done.kind) | translate }}</span>
-            }
-          }
-        </p>
-      </section>
+    <!-- Below lg the cart and the inventory are in the drawer the title bar opens -->
+    <aside class="hidden flex-col gap-3 lg:sticky lg:top-3 lg:flex lg:w-80" data-side>
+      <ng-container [ngTemplateOutlet]="panels" />
+    </aside>
+  </div>
 
-      <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-inventory>
-        <h2 class="detail-heading">{{ 'shop.inventory' | translate }}</h2>
-        @if (!ownedBalls().length) {
-          <p class="text-sm text-gray-700">{{ 'shop.noBalls' | translate }}</p>
-        }
+  <!-- The cart and the inventory, beside the shelves from lg and in the drawer below -->
+  <ng-template #panels>
+    <section
+      class="game-panel flex flex-col gap-2 rounded-2xl p-3"
+      appPurchaseEffect
+      #effect="purchaseEffect"
+      data-cart
+    >
+      <h2 class="detail-heading">
+        {{ 'shop.cart' | translate }}
+      </h2>
+      @if (!lines().length) {
+        <p class="text-sm text-gray-700" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
+      } @else {
         <ul class="flex flex-col gap-2">
-          @for (owned of ownedBalls(); track owned.id) {
-            <li class="flex items-center gap-2" [attr.data-owned-ball]="owned.id">
-              @if (owned.image) {
-                <img
-                  [ngSrc]="owned.image"
-                  alt=""
-                  width="32"
-                  height="32"
-                  class="h-8 w-8 [image-rendering:pixelated]"
-                />
-              }
-              <span class="min-w-0 flex-1 truncate">
-                <span class="font-bold">{{ owned.name }}</span>
-                {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
-              </span>
-              @if (owned.onSale) {
-                <input
-                  #units
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  [max]="maxQuantity"
-                  value="1"
-                  class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold"
-                  [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                  (keydown.enter)="addMore(owned.id, units)"
-                  data-more-units
-                />
-                <button
-                  type="button"
-                  class="screen-action !px-3 text-sm"
-                  (click)="addMore(owned.id, units)"
-                  data-add-more
+          @for (line of lines(); track line.kind + line.id) {
+            <!-- The name has a row of its own, so a long one still reads -->
+            <li
+              class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-dex-ink/20 pb-2 last:border-b-0 last:pb-0"
+              [attr.data-line]="line.id"
+            >
+              <span class="line-clamp-2 break-words font-bold leading-tight" data-line-name>{{
+                line.name
+              }}</span>
+              <button
+                type="button"
+                class="h-7 w-7 font-bold text-dex-red"
+                [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
+                (click)="setQuantity(line.kind, line.id, 0)"
+                data-remove-line
+              >
+                ✕
+              </button>
+              <div class="col-span-2 flex flex-wrap items-center justify-between gap-2">
+                @if (line.kind === 'ball') {
+                  <app-quantity-stepper
+                    [value]="line.quantity"
+                    [max]="maxQuantity"
+                    [name]="line.name"
+                    (changed)="setQuantity(line.kind, line.id, $event)"
+                  />
+                }
+                <span class="ml-auto text-right tabular-nums"
+                  >₽{{ line.price * line.quantity | number }}</span
                 >
-                  {{ 'shop.addMore' | translate }}
-                </button>
-              }
+              </div>
             </li>
           }
         </ul>
-      </section>
-    </aside>
-  </div>
+      }
+      @if (cart.gifts(); as gifts) {
+        <p class="text-sm font-bold text-dex-ink" data-gifts>
+          🎁 {{ 'shop.gifts' | translate: { count: gifts } }}
+        </p>
+      }
+      <p class="flex justify-between border-t-2 border-dex-ink pt-2 text-lg font-bold" data-total>
+        <span>{{ 'shop.total' | translate }}</span>
+        <span class="tabular-nums">₽{{ cart.total() | number }}</span>
+      </p>
+      @if (lines().length) {
+        @if (left() >= 0) {
+          <p class="text-sm text-gray-700" data-after>
+            {{ 'shop.afterPurchase' | translate: { amount: (left() | number) ?? '' } }}
+          </p>
+        } @else {
+          <p class="text-sm font-bold text-dex-red" data-short>
+            {{ 'shop.notEnoughMoney' | translate }}
+          </p>
+        }
+      }
+      <button
+        type="button"
+        class="game-button"
+        [disabled]="!lines().length || buying() || left() < 0"
+        (click)="buy(effect)"
+        data-buy
+      >
+        {{ (buying() ? 'shop.buying' : 'shop.buy') | translate }}
+      </button>
+      <p class="text-sm font-bold" role="status" data-status>
+        @if (status(); as done) {
+          @if (done.kind === 'bought') {
+            {{ 'shop.bought' | translate: { amount: (done.charged | number) ?? '' } }}
+            @if (done.gifts) {
+              🎁 {{ 'shop.gifts' | translate: { count: done.gifts } }}
+            }
+          } @else {
+            <span class="text-dex-red">{{ statusKey(done.kind) | translate }}</span>
+          }
+        }
+      </p>
+    </section>
+
+    <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-inventory>
+      <h2 class="detail-heading">{{ 'shop.inventory' | translate }}</h2>
+      @if (!ownedBalls().length) {
+        <p class="text-sm text-gray-700">{{ 'shop.noBalls' | translate }}</p>
+      }
+      <ul class="flex flex-col gap-2">
+        @for (owned of ownedBalls(); track owned.id) {
+          <li class="flex items-center gap-2" [attr.data-owned-ball]="owned.id">
+            @if (owned.image) {
+              <img
+                [ngSrc]="owned.image"
+                alt=""
+                width="32"
+                height="32"
+                class="h-8 w-8 [image-rendering:pixelated]"
+              />
+            }
+            <span class="min-w-0 flex-1 truncate">
+              <span class="font-bold">{{ owned.name }}</span>
+              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
+            </span>
+            @if (owned.onSale) {
+              <input
+                #units
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [max]="maxQuantity"
+                value="1"
+                class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold"
+                [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
+                (keydown.enter)="addMore(owned.id, units)"
+                data-more-units
+              />
+              <button
+                type="button"
+                class="screen-action !px-3 text-sm"
+                (click)="addMore(owned.id, units)"
+                data-add-more
+              >
+                {{ 'shop.addMore' | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  </ng-template>
+
+  <!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+       Escape already closes it from the keyboard, so the click needs no key handler -->
+  @if (cartOpen()) {
+    <dialog
+      #cartDialog
+      [attr.aria-label]="'shop.cart' | translate"
+      class="cart-drawer fixed inset-y-0 left-auto right-0 m-0 flex h-full max-h-none w-96 max-w-[90vw] flex-col gap-3 overflow-y-auto border-l-4 border-dex-ink bg-dex-bar p-3 shadow-2xl backdrop:bg-black/60"
+      [class.cart-drawer-leaving]="cartLeaving()"
+      (click)="onCartClick($event)"
+      (cancel)="onCartCancel($event)"
+      data-cart-drawer
+    >
+      <div class="flex justify-end">
+        <button
+          type="button"
+          class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+          [attr.aria-label]="'common.close' | translate"
+          (click)="closeCart()"
+          data-close-cart
+          data-silent
+        >
+          ✕
+        </button>
+      </div>
+      <ng-container [ngTemplateOutlet]="panels" />
+    </dialog>
+  }
 </app-screen>

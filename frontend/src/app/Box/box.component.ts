@@ -221,6 +221,15 @@ export class BoxComponent {
     () => this.captureStore.copiesLoading() && !this.captureStore.copies().length,
   );
 
+  /** The grid is on screen, with its own close button beside the bin on phones */
+  protected readonly showsBox = computed(
+    () =>
+      !this.pokemonStore.loading() &&
+      !this.opening() &&
+      !this.pokemonStore.error() &&
+      !this.captureStore.copiesError(),
+  );
+
   protected readonly capturedIds = computed(
     () => new Set(this.captureStore.copies().map((copy) => copy.pokemonId)),
   );

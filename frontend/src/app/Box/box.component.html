@@ -66,26 +66,28 @@
               />
             }
           </div>
+          <!-- The same height with or without a Pokémon on phones, so the grid under it never moves -->
           <div
-            class="flex min-w-0 flex-1 flex-col justify-center gap-1 rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 text-sm text-dex-ink"
+            class="flex h-44 min-w-0 flex-1 flex-col justify-center overflow-hidden rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 text-sm text-dex-ink md:h-auto md:gap-1"
+            data-testid="preview-info"
           >
             @if (preview(); as shown) {
               <p class="truncate text-lg font-bold" data-testid="preview-name">
                 {{ shown.pokemon.displayName }}
               </p>
-              <p class="tabular-nums text-gray-700">
+              <p class="tabular-nums text-gray-700 max-md:truncate">
                 {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}
               </p>
-              <p>
+              <p class="max-md:truncate">
                 {{
                   'box.capturedOn'
                     | translate: { date: (shown.copy.capturedAt | date: 'mediumDate') ?? '' }
                 }}
               </p>
-              <p>
+              <p class="max-md:truncate">
                 {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}
               </p>
-              <p>{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+              <p class="max-md:truncate">{{ 'box.owned' | translate: { count: shown.owned } }}</p>
               @if (shown.copy.protected) {
                 <p class="flex items-center gap-1 font-bold" data-testid="preview-protected">
                   <!-- Pixel art padlock, drawn square by square like the sprites -->
@@ -357,35 +359,46 @@
                 {{ 'box.sortAll' | translate }}
               </button>
             }
-            <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
-            <p
-              class="ml-auto flex items-center gap-2 text-sm font-bold text-dex-ink"
-              role="status"
-              data-testid="saving"
-            >
-              @if (saving()) {
-                <span
-                  class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
-                  aria-hidden="true"
-                ></span>
-                {{ 'box.saving' | translate }}
-              }
-            </p>
-            <!-- The bin takes what is dropped on it, and the selected copies when it is clicked -->
-            <button
-              type="button"
-              class="flex h-[60px] w-12 shrink-0 items-end justify-center rounded-lg p-0.5 aria-disabled:cursor-default"
-              [class.bg-white/40]="trashOpen()"
-              [attr.aria-label]="'box.trash' | translate"
-              [attr.aria-disabled]="!selectedCopies().length"
-              (click)="onTrashClick()"
-              (pointerenter)="overTrash.set(true)"
-              (pointerleave)="overTrash.set(false)"
-              data-trash
-              data-silent
-            >
-              <app-trash-bin [open]="trashOpen()" [refusing]="trashRefusing()" />
-            </button>
+            <!-- The bin and, on phones, the close button keep together on the right when the row wraps -->
+            <div class="ml-auto flex items-center gap-2">
+              <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
+              <p
+                class="flex items-center gap-2 text-sm font-bold text-dex-ink"
+                role="status"
+                data-testid="saving"
+              >
+                @if (saving()) {
+                  <span
+                    class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
+                    aria-hidden="true"
+                  ></span>
+                  {{ 'box.saving' | translate }}
+                }
+              </p>
+              <!-- The bin takes what is dropped on it, and the selected copies when it is clicked -->
+              <button
+                type="button"
+                class="flex h-[60px] w-12 shrink-0 items-end justify-center rounded-lg p-0.5 aria-disabled:cursor-default"
+                [class.bg-white/40]="trashOpen()"
+                [attr.aria-label]="'box.trash' | translate"
+                [attr.aria-disabled]="!selectedCopies().length"
+                (click)="onTrashClick()"
+                (pointerenter)="overTrash.set(true)"
+                (pointerleave)="overTrash.set(false)"
+                data-trash
+                data-silent
+              >
+                <app-trash-bin [open]="trashOpen()" [refusing]="trashRefusing()" />
+              </button>
+              <button
+                type="button"
+                class="rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-4 py-1 font-pokefont text-lg text-white hover:brightness-110 md:hidden"
+                (click)="close()"
+                data-testid="close-beside-trash"
+              >
+                {{ 'common.close' | translate }}
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -400,8 +413,13 @@
       }
     }
 
-    <div class="flex items-center justify-between gap-2">
-      <p class="hidden text-sm font-bold text-dex-ink sm:block">
+    <!-- On phones the box has its close button beside the bin, so this row is only for the other states -->
+    <div
+      class="flex items-center justify-between gap-2"
+      [class.max-md:hidden]="showsBox()"
+      data-testid="close-row"
+    >
+      <p class="hidden text-sm font-bold text-dex-ink md:block">
         {{ (selecting() ? 'box.selectHint' : 'box.hint') | translate }}
       </p>
       <button

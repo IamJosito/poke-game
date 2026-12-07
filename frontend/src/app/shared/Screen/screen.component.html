@@ -1,8 +1,8 @@
-<!-- On phones the wallet has a centered row of its own under the title; from md all is in one row -->
+<!-- On phones the wallet has a centered row of its own under the title; from md it is in the middle of one row, between two halves of the same width -->
 <header
   class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:px-4 sm:py-2 md:flex-nowrap md:items-start md:gap-3"
 >
-  <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:flex-none">
+  <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
     @if (navigation()) {
       <button
         type="button"
@@ -50,7 +50,9 @@
       </h1>
     </div>
   </div>
-  <div class="flex shrink-0 items-center gap-2 sm:gap-3 md:order-last md:mt-1">
+  <div
+    class="flex shrink-0 items-center gap-2 sm:gap-3 md:order-last md:mt-1 md:flex-1 md:justify-end"
+  >
     <!-- On phones it is in the menu instead -->
     @if (navigation()) {
       <app-upcoming-menu class="hidden md:block" />
@@ -59,7 +61,7 @@
     <ng-content select="[screenEnd]" />
   </div>
   <div
-    class="flex w-full flex-wrap items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-1 md:justify-end"
+    class="flex w-full flex-wrap items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-none"
     data-header-status
   >
     <!-- Its animations are loaded apart, so they do not weigh on the first screen -->

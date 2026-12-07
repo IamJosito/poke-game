@@ -1,8 +1,10 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -12,7 +14,7 @@ import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalo
 import { CardStyle } from '../models/trainer.model';
 import { ItemKind } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
-import { REDUCED_MOTION } from '../shared/reduced-motion';
+import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -64,6 +66,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     ScreenComponent,
     NgOptimizedImage,
     DecimalPipe,
+    NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
   ],
@@ -86,8 +89,11 @@ export class ShopComponent {
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
   protected readonly maxQuantity = MAX_QUANTITY;
-  private readonly reducedMotion = inject(REDUCED_MOTION);
-  private readonly cartHeading = viewChild.required<ElementRef<HTMLElement>>('cartHeading');
+  /** The cart drawer of the screens without the cart beside the shelves */
+  protected readonly cartOpen = signal(false);
+  protected readonly cartLeaving = signal(false);
+  private readonly cartDialog = viewChild<ElementRef<HTMLDialogElement>>('cartDialog');
+  private cartTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly ballsForAGift = BALLS_FOR_A_GIFT;
 
   /** What the shelf of the chosen section shows */
@@ -116,6 +122,14 @@ export class ShopComponent {
 
   constructor() {
     this.inventory.show();
+    // A modal dialog traps the focus. `showModal` is missing in the test DOM
+    effect(() => {
+      const dialog = this.cartDialog()?.nativeElement;
+      if (dialog && !dialog.open) {
+        dialog.showModal?.();
+      }
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.cartTimer));
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
@@ -212,10 +226,34 @@ export class ShopComponent {
     };
   }
 
-  /** Brings the cart into sight from the title bar, where it is under the shelves */
-  protected showCart(): void {
-    const heading = this.cartHeading().nativeElement;
-    heading.scrollIntoView({ behavior: this.reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-    heading.focus({ preventScroll: true });
+  protected openCart(): void {
+    clearTimeout(this.cartTimer);
+    this.cartLeaving.set(false);
+    this.cartOpen.set(true);
+  }
+
+  /** Slides out to the right and then leaves the page */
+  protected closeCart(): void {
+    if (!this.cartOpen() || this.cartLeaving()) {
+      return;
+    }
+    this.cartLeaving.set(true);
+    this.cartTimer = setTimeout(() => {
+      this.cartOpen.set(false);
+      this.cartLeaving.set(false);
+    }, DRAWER_SLIDE_MS);
+  }
+
+  /** The drawer is the dialog itself, so a click on the dialog is a click on the backdrop */
+  protected onCartClick(event: MouseEvent): void {
+    if (event.target === this.cartDialog()?.nativeElement) {
+      this.closeCart();
+    }
+  }
+
+  /** Escape slides it out like the close button */
+  protected onCartCancel(event: Event): void {
+    event.preventDefault();
+    this.closeCart();
   }
 }

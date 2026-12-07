@@ -1,15 +1,4 @@
 {
-  "language": {
-    "label": "Language"
-  },
-  "titles": {
-    "home": "PokeGame",
-    "pokedex": "Pokédex | PokeGame",
-    "minigames": "Story mode | PokeGame",
-    "arcade": "Arcade mode | PokeGame",
-    "settings": "Settings | PokeGame",
-    "shop": "Shop | PokeGame"
-  },
   "common": {
     "back": "Back",
     "retry": "Retry",
@@ -269,17 +258,6 @@
     "rare": "Rare",
     "legendary": "Legendary"
   },
-  "loading": {
-    "heading": "Loading",
-    "progress": "Loading PokeGame",
-    "pokeBalls": "Packing Poké Balls...",
-    "tallGrass": "Walking through the tall grass...",
-    "professorOak": "Asking Professor Oak for the Pokédex...",
-    "snorlax": "Waking up a Snorlax...",
-    "tangela": "Untangling Tangela’s vines...",
-    "pokemonCenter": "Healing the team at the Pokémon Center...",
-    "bikeVoucher": "Looking for the bicycle voucher..."
-  },
   "detail": {
     "loading": "Loading details...",
     "types": "Types",
@@ -370,20 +348,6 @@
     "special-attack": "Sp. Atk",
     "special-defense": "Sp. Def",
     "speed": "Speed"
-  },
-  "fullscreen": {
-    "enter": "Full screen",
-    "exit": "Exit full screen",
-    "help": "To play without the browser bars, add PokeGame to your home screen: open the share or browser menu and choose “Add to Home Screen”."
-  },
-  "sound": {
-    "heading": "Sound",
-    "effects": "Sound effects",
-    "music": "Music",
-    "volume": "Volume",
-    "unlock": "Sound starts with your first tap or key press.",
-    "mute": "Mute sound",
-    "unmute": "Turn sound on"
   },
   "wallet": {
     "label": "Wallet",

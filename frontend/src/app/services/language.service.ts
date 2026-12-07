@@ -1,8 +1,9 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { effect, inject, Injectable, PLATFORM_ID, signal, untracked } from '@angular/core';
 import {
-  ENGLISH,
+  INITIAL_TRANSLATIONS,
   Language,
+  STARTUP_ENGLISH,
   TRANSLATION_LOADERS,
   TranslationKey,
   TranslationParams,
@@ -21,7 +22,8 @@ function asLanguage(code: unknown): Language | null {
 /**
  * Language of the app: the one the logged in user chose, kept with their account; without a
  * session, the one chosen in this browser; and English otherwise, which is also what the server
- * renders. Only the texts of the language in use are downloaded.
+ * renders. Only the texts of the language in use are downloaded; until they arrive, English is
+ * shown, and only the texts of the loading screen come with the app.
  */
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
@@ -31,13 +33,15 @@ export class LanguageService {
   private readonly current = signal<Language>(this.initial());
   readonly language = this.current.asReadonly();
 
-  /** Texts downloaded so far; until those of the current language arrive, English is shown */
-  private readonly loaded = signal<Partial<Record<Language, Translations>>>({ en: ENGLISH });
+  /** Texts downloaded so far */
+  private readonly loaded = signal<Partial<Record<Language, Translations>>>(
+    inject(INITIAL_TRANSLATIONS),
+  );
   private loading = Promise.resolve();
 
   constructor() {
     this.document.documentElement.lang = this.current();
-    this.load(this.current());
+    void this.load(this.current());
     // Logging in, or another device changing it, brings the language of the account
     effect(() => {
       const chosen = asLanguage(this.session.user()?.language);
@@ -52,7 +56,7 @@ export class LanguageService {
   use(language: Language): void {
     this.current.set(language);
     this.document.documentElement.lang = language;
-    this.load(language);
+    void this.load(language);
     if (this.isBrowser) {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
     }
@@ -69,7 +73,7 @@ export class LanguageService {
       .split('.')
       .reduce<unknown>(
         (node, part) => (node as Record<string, unknown> | undefined)?.[part],
-        this.loaded()[this.current()] ?? ENGLISH,
+        this.texts(),
       );
     if (typeof text !== 'string') {
       return key;
@@ -77,15 +81,22 @@ export class LanguageService {
     return text.replace(/\{(\w+)\}/g, (placeholder, name) => String(params[name] ?? placeholder));
   }
 
-  private load(language: Language): void {
+  /** Those of the current language, else English, else those of the loading screen */
+  private texts(): object {
+    const loaded = this.loaded();
+    return loaded[this.current()] ?? loaded.en ?? STARTUP_ENGLISH;
+  }
+
+  private load(language: Language): Promise<void> {
     if (this.loaded()[language]) {
-      return;
+      return Promise.resolve();
     }
-    // Without a connection the texts stay in English
     const request = TRANSLATION_LOADERS[language]()
       .then((texts) => this.loaded.update((all) => ({ ...all, [language]: texts })))
-      .catch(() => undefined);
+      // Without a connection another language falls back to English
+      .catch(() => (language === 'en' ? undefined : this.load('en')));
     this.loading = Promise.all([this.loading, request]).then(() => undefined);
+    return request;
   }
 
   private initial(): Language {

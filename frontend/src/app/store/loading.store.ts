@@ -22,6 +22,7 @@ import { HABITAT_IMAGES } from '../Minigames/CircleCatch/habitat';
 import { REFLEX_IMAGES } from '../Minigames/ReflexCatch/reflex-scene';
 import { ImageCacheService } from '../services/image-cache.service';
 import { ImagePreloaderService } from '../services/image-preloader.service';
+import { LanguageService } from '../services/language.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { POKEMON_TYPES, typeIconUrl } from '../shared/TypeLabel/type-style';
 import { CaptureStore } from './capture.store';
@@ -53,7 +54,8 @@ const initialState: LoadingState = { preparedToken: undefined, progress: 0 };
 
 /**
  * Loads what the pages need before showing them: when the app opens and after logging in.
- * Every image is asked for once; the preloader and the service worker remember them.
+ * Every image is asked for once; the preloader and the service worker remember them. The texts
+ * of the pages arrive here too: only those of the loading screen come with the app.
  * The server cannot load anything, so prerendered pages show the loading screen.
  */
 export const LoadingStore = signalStore(
@@ -64,6 +66,7 @@ export const LoadingStore = signalStore(
     _isBrowser: isPlatformBrowser(inject(PLATFORM_ID)),
     _session: inject(SessionStorageService),
     _imageCache: inject(ImageCacheService),
+    _language: inject(LanguageService),
     _preloader: inject(ImagePreloaderService),
     _pokemonStore: inject(PokemonStore),
     _captureStore: inject(CaptureStore),
@@ -104,6 +107,7 @@ export const LoadingStore = signalStore(
       await Promise.all([
         until(() => !pokemonStore.loading() && !store._captureStore.loading()),
         store._imageCache.ready(),
+        store._language.ready(),
       ]);
       if (!isCurrent()) {
         return;

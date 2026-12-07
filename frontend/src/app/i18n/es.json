@@ -1,15 +1,4 @@
 {
-  "language": {
-    "label": "Idioma"
-  },
-  "titles": {
-    "home": "PokeGame",
-    "pokedex": "Pokédex | PokeGame",
-    "minigames": "Modo historia | PokeGame",
-    "arcade": "Modo arcade | PokeGame",
-    "settings": "Ajustes | PokeGame",
-    "shop": "Tienda | PokeGame"
-  },
   "common": {
     "back": "Volver",
     "retry": "Reintentar",
@@ -269,17 +258,6 @@
     "rare": "Raro",
     "legendary": "Legendario"
   },
-  "loading": {
-    "heading": "Cargando",
-    "progress": "Cargando PokeGame",
-    "pokeBalls": "Preparando las Poké Balls...",
-    "tallGrass": "Caminando por la hierba alta...",
-    "professorOak": "Pidiendo la Pokédex al Profesor Oak...",
-    "snorlax": "Despertando a un Snorlax...",
-    "tangela": "Desenredando las lianas de Tangela...",
-    "pokemonCenter": "Curando al equipo en el Centro Pokémon...",
-    "bikeVoucher": "Buscando el bono de la bici..."
-  },
   "detail": {
     "loading": "Cargando detalles...",
     "types": "Tipos",
@@ -370,20 +348,6 @@
     "special-attack": "At. Esp.",
     "special-defense": "Def. Esp.",
     "speed": "Velocidad"
-  },
-  "fullscreen": {
-    "enter": "Pantalla completa",
-    "exit": "Salir de pantalla completa",
-    "help": "Para jugar sin las barras del navegador, añade PokeGame a tu pantalla de inicio: abre el menú de compartir o del navegador y elige «Añadir a pantalla de inicio»."
-  },
-  "sound": {
-    "heading": "Sonido",
-    "effects": "Efectos de sonido",
-    "music": "Música",
-    "volume": "Volumen",
-    "unlock": "El sonido empieza con tu primer toque o tecla.",
-    "mute": "Silenciar el sonido",
-    "unmute": "Activar el sonido"
   },
   "wallet": {
     "label": "Monedero",

@@ -1,8 +1,10 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import en from '../i18n/en.json';
-import es from '../i18n/es.json';
-import { TRANSLATION_LOADERS } from '../i18n/translations';
+import enRest from '../i18n/en.json';
+import esRest from '../i18n/es.json';
+import startupEn from '../i18n/startup.en.json';
+import startupEs from '../i18n/startup.es.json';
+import { INITIAL_TRANSLATIONS, TRANSLATION_LOADERS } from '../i18n/translations';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { LANGUAGE_STORAGE_KEY, LanguageService } from './language.service';
 import { SessionStorageService } from './session-storage.service';
@@ -15,6 +17,9 @@ function shape(translations: Record<string, Record<string, string>>): string[] {
     ),
   );
 }
+
+const en = { ...startupEn, ...enRest };
+const es = { ...startupEs, ...esRest };
 
 describe('LanguageService', () => {
   afterEach(() => {
@@ -112,6 +117,45 @@ describe('LanguageService', () => {
 
     expect(service.language()).toBe('es');
     expect(service.translate('common.retry')).toBe('Retry');
+  });
+
+  it('starts with the texts of the loading screen and downloads the other English ones', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: INITIAL_TRANSLATIONS, useValue: {} }],
+    });
+    const service = setup();
+
+    expect(service.translate('loading.heading')).toBe(en.loading.heading);
+    expect(service.translate('common.retry')).toBe('common.retry');
+    await service.ready();
+    expect(service.translate('common.retry')).toBe(en.common.retry);
+  });
+
+  it('falls back to every English text when the Spanish ones cannot be downloaded', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: INITIAL_TRANSLATIONS, useValue: {} }],
+    });
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, 'es');
+    vi.spyOn(TRANSLATION_LOADERS, 'es').mockRejectedValue(new Error('offline'));
+    const service = setup();
+
+    await service.ready();
+
+    expect(service.language()).toBe('es');
+    expect(service.translate('common.retry')).toBe(en.common.retry);
+  });
+
+  it('shows the loading screen texts when no text can be downloaded', async () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: INITIAL_TRANSLATIONS, useValue: {} }],
+    });
+    vi.spyOn(TRANSLATION_LOADERS, 'en').mockRejectedValue(new Error('offline'));
+    const service = setup();
+
+    await service.ready();
+
+    expect(service.translate('loading.heading')).toBe(en.loading.heading);
+    expect(service.translate('common.retry')).toBe('common.retry');
   });
 
   it('uses English and leaves localStorage alone on the server', () => {

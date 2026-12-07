@@ -1,15 +1,4 @@
 {
-  "language": {
-    "label": "Idioma"
-  },
-  "titles": {
-    "home": "PokeGame",
-    "pokedex": "Pokédex | PokeGame",
-    "minigames": "Modo historia | PokeGame",
-    "arcade": "Modo arcade | PokeGame",
-    "settings": "Ajustes | PokeGame",
-    "shop": "Tienda | PokeGame"
-  },
   "common": {
     "back": "Volver",
     "retry": "Reintentar",
@@ -269,17 +258,6 @@
     "rare": "Raro",
     "legendary": "Legendario"
   },
-  "loading": {
-    "heading": "Cargando",
-    "progress": "Cargando PokeGame",
-    "pokeBalls": "Preparando las Poké Balls...",
-    "tallGrass": "Caminando por la hierba alta...",
-    "professorOak": "Pidiendo la Pokédex al Profesor Oak...",
-    "snorlax": "Despertando a un Snorlax...",
-    "tangela": "Desenredando las lianas de Tangela...",
-    "pokemonCenter": "Curando al equipo en el Centro Pokémon...",
-    "bikeVoucher": "Buscando el bono de la bici..."
-  },
   "detail": {
     "loading": "Cargando detalles...",
     "types": "Tipos",
@@ -370,20 +348,6 @@
     "special-attack": "At. Esp.",
     "special-defense": "Def. Esp.",
     "speed": "Velocidad"
-  },
-  "fullscreen": {
-    "enter": "Pantalla completa",
-    "exit": "Salir de pantalla completa",
-    "help": "Para jugar sin las barras del navegador, añade PokeGame a tu pantalla de inicio: abre el menú de compartir o del navegador y elige «Añadir a pantalla de inicio»."
-  },
-  "sound": {
-    "heading": "Sonido",
-    "effects": "Efectos de sonido",
-    "music": "Música",
-    "volume": "Volumen",
-    "unlock": "El sonido empieza con tu primer toque o tecla.",
-    "mute": "Silenciar el sonido",
-    "unmute": "Activar el sonido"
   },
   "wallet": {
     "label": "Monedero",
@@ -498,6 +462,24 @@
   "patch": {
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
+  },
+  "release120": {
+    "date": "7 de diciembre de 2026",
+    "summary": "Capturar ahora da dinero para gastar en la nueva tienda, en Poké Balls y bayas.",
+    "moneyTitle": "Dinero y tienda",
+    "moneyWallet": "Un monedero en la barra de título con los pokédólares y tokens shiny que ganas capturando, en la historia y en el arcade.",
+    "moneyBalls": "Cada lanzamiento en la historia gasta una Poké Ball: empiezas con 10 y, si te quedas sin ninguna, recibes una de rescate (5 al día).",
+    "moneyShop": "Una tienda con Poké Balls, bayas, personajes y estilos de carné, y una Honor Ball de regalo por cada 10 balls.",
+    "moneySame": "Todas las Poké Balls capturan igual; solo cambia su aspecto.",
+    "berryTitle": "Bayas",
+    "berryUse": "Usa una baya desde tu inventario y funcionará 3 minutos en la historia.",
+    "berryEffects": "Más dinero, Pokémon más raros o de un tipo, menos huidas o más shinies, según la baya.",
+    "boxTitle": "Caja Pokémon",
+    "boxProtect": "Protege una copia para que no se pueda liberar.",
+    "boxSelect": "Selecciona varias copias para moverlas juntas.",
+    "boxTrash": "Arrastra Pokémon a la papelera para liberarlos de golpe.",
+    "generalTitle": "Y además",
+    "generalLanguage": "Tu idioma se guarda con tu cuenta."
   },
   "release110": {
     "date": "7 de diciembre de 2026",

@@ -7,6 +7,7 @@ import { Rarity, RARITY_COLORS } from '../rarity';
 import { THROW_FEEDBACK, ThrowQuality } from './capture-rules';
 import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
+import { REDUCED_MOTION } from '../../shared/reduced-motion';
 
 export const CONFETTI = new InjectionToken('CONFETTI', {
   providedIn: 'root',
@@ -33,11 +34,8 @@ export const CONFETTI = new InjectionToken('CONFETTI', {
   },
 });
 
-/** Asked before every move, so changing the system setting needs no reload. Browser only. */
-export const REDUCED_MOTION = new InjectionToken<() => boolean>('REDUCED_MOTION', {
-  providedIn: 'root',
-  factory: () => () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-});
+// In a file of its own so the title bar can use it without loading the animations
+export { REDUCED_MOTION };
 
 /**
  * Buzzes the phone with a pattern of milliseconds. It does nothing on the server, nor where

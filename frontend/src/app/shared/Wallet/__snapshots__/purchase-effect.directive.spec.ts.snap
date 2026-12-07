@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PurchaseEffectDirective > celebrates a purchase on the item it marks 1`] = `"<article apppurchaseeffect="">Poké Ball</article>"`;

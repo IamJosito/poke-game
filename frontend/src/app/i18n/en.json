@@ -386,6 +386,13 @@
     "mute": "Mute sound",
     "unmute": "Turn sound on"
   },
+  "wallet": {
+    "label": "Wallet",
+    "pokedollars": "Pokédollars",
+    "shinyTokens": "Shiny tokens",
+    "earnedPokedollars": "+{amount} pokédollars",
+    "earnedShinyTokens": "+{amount} shiny tokens"
+  },
   "menu": {
     "trainerCard": "Trainer card",
     "settings": "Settings"

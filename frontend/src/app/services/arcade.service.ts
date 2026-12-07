@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ArcadeScore, Ranking } from '../models/arcade.model';
+import { ArcadeScore, FinishedGame, Ranking } from '../models/arcade.model';
 
 export const ARCADE_URL = '/api/arcade';
 
@@ -14,8 +14,14 @@ export class ArcadeService {
     return this.http.post<ArcadeScore>(`${ARCADE_URL}/captures`, null);
   }
 
-  registerEscape(): Observable<ArcadeScore> {
-    return this.http.post<ArcadeScore>(`${ARCADE_URL}/escapes`, null);
+  /** Ends the streak and the game, which the server pays */
+  registerEscape(): Observable<FinishedGame> {
+    return this.http.post<FinishedGame>(`${ARCADE_URL}/escapes`, null);
+  }
+
+  /** The player left the game, which the server pays; the streak goes on */
+  finish(): Observable<FinishedGame> {
+    return this.http.post<FinishedGame>(`${ARCADE_URL}/finish`, null);
   }
 
   ranking(): Observable<Ranking> {

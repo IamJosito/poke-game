@@ -1,0 +1,8 @@
+wallet before playing -> 200 {"pokedollars":0,"shinyTokens":0}
+capture pikachu, common -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":800,"shinyTokens":0}}
+capture metapod, uncommon -> 201 {"pokemonId":11,"quantity":1,"earned":{"pokedollars":1400,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":2200,"shinyTokens":0}}
+capture bulbasaur, rare -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":4500,"shinyTokens":0}}
+capture mewtwo, legendary -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500},"wallet":{"pokedollars":8000,"shinyTokens":0}}
+capture mewtwo again, which is not kept -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":8000,"shinyTokens":0}}
+capture a shiny pikachu -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":1,"firstCaptureBonus":0},"wallet":{"pokedollars":8300,"shinyTokens":1}}
+wallet -> 200 {"pokedollars":8300,"shinyTokens":1}

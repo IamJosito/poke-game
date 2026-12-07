@@ -2,7 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Capture, CaptureList, CopyList } from '../models/capture.model';
+import { Capture, CaptureList, CaptureReward, CopyList } from '../models/capture.model';
 
 export const CAPTURES_URL = '/api/captures';
 export const COPIES_URL = `${CAPTURES_URL}/copies`;
@@ -69,8 +69,13 @@ export class CaptureService {
     );
   }
 
-  save(pokemonId: number): Observable<Capture> {
-    return this.http.put<Capture>(`${CAPTURES_URL}/${pokemonId}`, null);
+  /** The server pays for the capture, and a shiny one pays shiny tokens too */
+  save(pokemonId: number, shiny = false): Observable<CaptureReward> {
+    return this.http.put<CaptureReward>(
+      `${CAPTURES_URL}/${pokemonId}`,
+      null,
+      shiny ? { params: { shiny: true } } : {},
+    );
   }
 
   release(pokemonId: number): Observable<Capture> {

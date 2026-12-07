@@ -1,0 +1,101 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { REDUCED_MOTION } from '../reduced-motion';
+import { Earnings } from '../../models/wallet.model';
+import { LanguageService } from '../../services/language.service';
+import { WalletStore } from '../../store/wallet.store';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { countUp } from './count-up';
+import { MoneyEffectsService } from './money-effects.service';
+
+/**
+ * The money of the trainer in the title bar, always in sight: pokédollars and shiny tokens. The
+ * numbers count up or down to a new balance instead of jumping, and coins fly in when something
+ * pays; with `prefers-reduced-motion` the numbers just change.
+ */
+@Component({
+  selector: 'app-wallet',
+  templateUrl: './wallet.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
+})
+export class WalletComponent {
+  private readonly store = inject(WalletStore);
+  private readonly effects = inject(MoneyEffectsService);
+  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly language = inject(LanguageService);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** What is shown, which follows the balance */
+  protected readonly pokedollars = signal(this.store.wallet().pokedollars);
+  protected readonly shinyTokens = signal(this.store.wallet().shinyTokens);
+  /** Read out by screen readers when something pays */
+  protected readonly announcement = signal('');
+
+  constructor() {
+    const stops: Array<() => void> = [];
+    const stopAll = () => stops.splice(0).forEach((stop) => stop());
+
+    effect(() => {
+      const { pokedollars, shinyTokens } = this.store.wallet();
+      untracked(() => {
+        stopAll();
+        this.follow(this.pokedollars, pokedollars, stops);
+        this.follow(this.shinyTokens, shinyTokens, stops);
+      });
+    });
+
+    this.store.earned.pipe(takeUntilDestroyed()).subscribe((earned) => this.celebrate(earned));
+
+    this.store.show();
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => this.effects.attach(this.element.nativeElement));
+    destroyRef.onDestroy(() => {
+      stopAll();
+      this.effects.detach(this.element.nativeElement);
+    });
+  }
+
+  protected format(value: number): string {
+    return new Intl.NumberFormat(this.language.language()).format(value);
+  }
+
+  private follow(
+    shown: ReturnType<typeof signal<number>>,
+    target: number,
+    stops: Array<() => void>,
+  ) {
+    if (shown() === target) {
+      return;
+    }
+    if (this.reducedMotion()) {
+      shown.set(target);
+      return;
+    }
+    stops.push(countUp(shown(), target, (value) => shown.set(value)));
+  }
+
+  private celebrate({ pokedollars, shinyTokens }: Earnings): void {
+    this.effects.earn(pokedollars, shinyTokens);
+    const parts = [];
+    if (pokedollars > 0) {
+      parts.push(
+        this.language.translate('wallet.earnedPokedollars', { amount: this.format(pokedollars) }),
+      );
+    }
+    if (shinyTokens > 0) {
+      parts.push(this.language.translate('wallet.earnedShinyTokens', { amount: shinyTokens }));
+    }
+    this.announcement.set(parts.join(' '));
+  }
+}

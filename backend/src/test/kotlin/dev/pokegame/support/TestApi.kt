@@ -21,7 +21,7 @@ fun withApi(block: suspend ApplicationTestBuilder.(DataSource) -> Unit) {
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             migrate(dataSource)
             testApplication {
-                application { configureApi(dataSource, testEmailHasher) }
+                application { configureApi(dataSource, testEmailHasher, testGuestWallets) }
                 block(dataSource)
             }
         }

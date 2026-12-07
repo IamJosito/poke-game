@@ -14,6 +14,9 @@ import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
+import dev.pokegame.wallet.GuestWalletSigner
+import dev.pokegame.wallet.WalletRepository
+import dev.pokegame.wallet.walletRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
@@ -25,29 +28,32 @@ import javax.sql.DataSource
 
 fun Application.module() {
     // Read before opening the database, so a missing or short key fails right away
-    val emails = EmailHasher(environment.config.property("security.emailHashKey").getString())
+    val key = environment.config.property("security.emailHashKey").getString()
+    val emails = EmailHasher(key)
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource, emails)
+    configureApi(dataSource, emails, GuestWalletSigner(key))
     // Only Render provides a public URL, so nothing is scheduled elsewhere
     environment.config.propertyOrNull("keepAlive.url")?.getString()
         ?.takeIf { it.isNotBlank() }
         ?.let { keepAlive(it) }
 }
 
-fun Application.configureApi(dataSource: DataSource, emails: EmailHasher) {
+fun Application.configureApi(dataSource: DataSource, emails: EmailHasher, guestWallets: GuestWalletSigner) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
     val sessions = SessionRepository(database)
     val users = UserRepository(database)
+    val wallets = WalletRepository(database)
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions)
+        captureRoutes(CaptureRepository(database), sessions, wallets)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions)
         trainerRoutes(users, sessions)
+        walletRoutes(wallets, sessions, guestWallets)
     }
 }

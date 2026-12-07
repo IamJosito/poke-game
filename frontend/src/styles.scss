@@ -107,6 +107,27 @@
       }
     }
 
+    /* A coin that flies to or from the wallet of the title bar; a shiny token is a silver star */
+    .money-coin {
+      @apply pointer-events-none fixed z-[1200] h-4 w-4 rounded-full border-2 border-[#b8860b] bg-[#ffd84a] shadow-[inset_-2px_-2px_0_#e0a800];
+    }
+
+    .money-coin--shiny {
+      @apply border-[#8a9bb8] bg-[#eef3ff] shadow-[inset_-2px_-2px_0_#b9c6e0];
+      clip-path: polygon(
+        50% 0,
+        63% 35%,
+        100% 38%,
+        71% 60%,
+        81% 100%,
+        50% 77%,
+        19% 100%,
+        29% 60%,
+        0 38%,
+        37% 35%
+      );
+    }
+
     /* Round button of the title bar, like the one that goes back */
     .header-button {
       @apply flex h-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-2 text-white shadow hover:brightness-125;

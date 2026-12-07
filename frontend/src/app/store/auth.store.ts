@@ -20,6 +20,7 @@ import { CaptureService } from '../services/capture.service';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerStore } from './trainer.store';
+import { WalletStore } from './wallet.store';
 
 type AuthState = {
   /** The reminder that the progress is only in this browser, closed by the trainer */
@@ -72,6 +73,7 @@ export const AuthStore = signalStore(
       _guest: inject(GuestProgressService),
       _captures: inject(CaptureService),
       _trainer: inject(TrainerStore),
+      _wallet: inject(WalletStore),
       _dialog: inject(AuthDialogService),
       dialog: inject(AuthDialogService).dialog,
       _session: session,
@@ -127,8 +129,10 @@ export const AuthStore = signalStore(
       patchState(store, { pending: true, error: null });
       try {
         const session = await firstValueFrom(request);
-        // Before the session is saved, so the captures are asked for once with everything in them
+        // Before the session is saved, so the captures and the wallet are asked for once with
+        // everything in them
         await moveGuestCopies(session.token);
+        await store._wallet.importGuest(session.token);
         store._session.save(session);
         store._dialog.close();
         onStarted(session);

@@ -347,7 +347,7 @@ exports[`CaptureStore > releases a pokemon once the API has deleted it, and can 
 }
 `;
 
-exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, never calling the API > captured 1`] = `
+exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it > captured 1`] = `
 {
   "capturedIds": [
     25,
@@ -367,7 +367,7 @@ exports[`CaptureStore > without an account > keeps every capture as a copy in th
 }
 `;
 
-exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, never calling the API > copies 1`] = `
+exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it > copies 1`] = `
 [
   {
     "box": 1,

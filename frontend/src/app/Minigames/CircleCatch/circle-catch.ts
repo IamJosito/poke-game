@@ -456,7 +456,7 @@ export class CircleCatchComponent {
         }
         await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
-      void this.encounter.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id, this.shiny());
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);

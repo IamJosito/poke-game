@@ -1,0 +1,7 @@
+finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
+capture -> 201 {"captures":1,"streak":1,"bestStreak":1}
+escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
+finish after four captures -> 200 {"score":{"captures":5,"streak":4,"bestStreak":4},"earned":{"pokedollars":200,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":250,"shinyTokens":0}}
+finish again, with nothing new -> 200 {"score":{"captures":5,"streak":4,"bestStreak":4},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":250,"shinyTokens":0}}
+escape after fifteen captures, which pays the most -> 200 {"score":{"captures":20,"streak":0,"bestStreak":19},"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":750,"shinyTokens":0}}
+wallet -> 200 {"pokedollars":750,"shinyTokens":0}

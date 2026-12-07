@@ -1,7 +1,7 @@
-escape before capturing -> 200 {"captures":0,"streak":0,"bestStreak":0}
+escape before capturing -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
 capture -> 201 {"captures":1,"streak":1,"bestStreak":1}
 capture -> 201 {"captures":2,"streak":2,"bestStreak":2}
 capture -> 201 {"captures":3,"streak":3,"bestStreak":3}
-escape -> 200 {"captures":3,"streak":0,"bestStreak":3}
+escape -> 200 {"score":{"captures":3,"streak":0,"bestStreak":3},"earned":{"pokedollars":150,"shinyTokens":0,"firstCaptureBonus":0},"wallet":{"pokedollars":150,"shinyTokens":0}}
 capture -> 201 {"captures":4,"streak":1,"bestStreak":3}
 ranking -> 200 {"top":[{"rank":1,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":4,"bestStreak":3}],"me":{"rank":1,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":4,"bestStreak":3}}

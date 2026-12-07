@@ -314,7 +314,7 @@ describe('CircleCatchComponent', () => {
     await fixture.whenStable();
   }
 
-  it('keeps a new shiny pokemon a silhouette until it is caught, without saving it as shiny', async () => {
+  it('keeps a new shiny pokemon a silhouette until it is caught, and tells the server it was shiny', async () => {
     const game = await setup([], undefined, 'story', 1);
     const { http, animator, find, flick, until, sounds } = game;
     const image = () => find<HTMLImageElement>('app-pokemon-artwork img')!;
@@ -326,9 +326,15 @@ describe('CircleCatchComponent', () => {
     expect(find('[data-shiny]')).toBeNull();
 
     await flick();
-    const save = await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1`));
+    // The copy is not kept as shiny, but the server pays a shiny token for it
+    const save = await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1?shiny=true`));
     expect(save.request.body).toBeNull();
-    save.flush({ pokemonId: 1, quantity: 1 });
+    save.flush({
+      pokemonId: 1,
+      quantity: 1,
+      earned: { pokedollars: 2300, shinyTokens: 1, firstCaptureBonus: 500 },
+      wallet: { pokedollars: 2300, shinyTokens: 1 },
+    });
     await until('Gotcha! Bulbasaur was caught!');
 
     expect(image().classList.contains('brightness-0')).toBe(false);

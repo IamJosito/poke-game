@@ -9,6 +9,7 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -65,6 +66,8 @@ describe('ArcadeComponent', () => {
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     http.expectOne(`${ARCADE_URL}/ranking`).flush(ranking);
     await fixture.whenStable();
+    // The wallet of the title bar is loaded apart, and asks for its balance once it shows
+    http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
     const element = fixture.nativeElement as HTMLElement;
     const play = async (game: string, id: number) => {
       element.querySelector<HTMLButtonElement>(`[data-game="${game}"]`)!.click();

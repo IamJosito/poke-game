@@ -26,6 +26,7 @@ import {
 } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { WalletStore } from './wallet.store';
 
 type CaptureState = {
   /** Copies left after each capture or release the API confirmed during this session */
@@ -78,6 +79,7 @@ export const CaptureStore = signalStore(
     const _service = inject(CaptureService);
     const _session = inject(SessionStorageService);
     const _guest = inject(GuestProgressService);
+    const _wallet = inject(WalletStore);
     const _copiesRequested = signal(false);
     // Moves reach the API one after another, in the order they were made
     const _moves = { last: Promise.resolve() };
@@ -86,6 +88,7 @@ export const CaptureStore = signalStore(
       _service,
       _session,
       _guest,
+      _wallet,
       _copiesRequested,
       _resource: _service.capturedResource(_session.token),
       _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
@@ -179,9 +182,10 @@ export const CaptureStore = signalStore(
     return {
       /**
        * A Pokémon only counts as captured once the API has saved it, and then the answer is true.
-       * Copies pile up, except for the legendary Pokémon, which are kept once.
+       * Copies pile up, except for the legendary Pokémon, which are kept once. The server pays for
+       * it, with or without an account.
        */
-      async capture(pokemonId: number): Promise<boolean> {
+      async capture(pokemonId: number, shiny = false): Promise<boolean> {
         const token = store._session.token();
         if (
           store.savingIds().includes(pokemonId) ||
@@ -191,6 +195,7 @@ export const CaptureStore = signalStore(
         }
         if (!token) {
           store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date()));
+          void store._wallet.guestCapture(pokemonId, shiny);
           return true;
         }
 
@@ -200,12 +205,13 @@ export const CaptureStore = signalStore(
         }));
 
         try {
-          const { quantity } = await firstValueFrom(store._service.save(pokemonId));
+          const saved = await firstValueFrom(store._service.save(pokemonId, shiny));
           if (store._session.token() === token) {
             patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+              confirmedCounts: { ...confirmedCounts, [pokemonId]: saved.quantity },
             }));
             refreshCopies(store);
+            store._wallet.receive(saved);
           }
           return true;
         } catch {

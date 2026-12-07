@@ -51,6 +51,12 @@
         </h1>
       </div>
     </div>
+    <!-- Its animations are loaded apart, so they do not weigh on the first screen -->
+    @if (navigation()) {
+      @defer (on immediate) {
+        <app-wallet />
+      }
+    }
     <ng-content select="[screenStatus]" />
   </div>
   <div class="flex items-center gap-2 sm:mt-1 sm:gap-3">

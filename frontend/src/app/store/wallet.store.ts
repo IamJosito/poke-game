@@ -129,7 +129,7 @@ export const WalletStore = signalStore(
           store._service.guestCapture(pokemonId, shiny, store._guest.wallet()?.token ?? null),
         );
       },
-      /** A visitor ended an arcade game */
+      /** A visitor caught a Pokémon in the arcade, the `captures`-th of the game */
       guestArcade(captures: number): Promise<void> {
         return guestReward(() =>
           store._service.guestArcade(captures, store._guest.wallet()?.token ?? null),

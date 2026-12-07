@@ -43,6 +43,17 @@ describe('NavDrawerComponent', () => {
     expect(element.querySelector('app-sidebar nav')).not.toBeNull();
   });
 
+  it('holds what is coming, unfolding in place since the title bar of phones has no room', async () => {
+    const { fixture, element } = await setup();
+
+    element.querySelector<HTMLButtonElement>('app-upcoming-menu > button')!.click();
+    await fixture.whenStable();
+
+    const panel = element.querySelector('#upcoming-menu')!;
+    expect(panel.classList).toContain('w-full');
+    expect(panel.classList).not.toContain('absolute');
+  });
+
   it('slides out and then closes with the button', async () => {
     const { fixture, element, closed, dialog } = await setup();
 

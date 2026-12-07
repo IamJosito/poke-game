@@ -20,9 +20,9 @@ const val RANKING_SIZE = 20
 @Serializable
 data class ArcadeScoreResponse(val captures: Int, val streak: Int, val bestStreak: Int)
 
-/** A game that ended: the score, what the game paid and the balance after it. */
+/** An arcade event: the score after it, what it paid and the balance after it. */
 @Serializable
-data class FinishedGameResponse(val score: ArcadeScoreResponse, val earned: EarningsResponse, val wallet: WalletResponse)
+data class ArcadeResultResponse(val score: ArcadeScoreResponse, val earned: EarningsResponse, val wallet: WalletResponse)
 
 /** A trainer in the ranking. It carries no id, so nobody can be told apart beyond their public name. */
 @Serializable
@@ -45,19 +45,19 @@ data class RankingResponse(val top: List<RankedTrainerResponse>, val me: RankedT
  */
 fun Route.arcadeRoutes(arcade: ArcadeRepository, sessions: SessionRepository) {
     route("/api/arcade") {
-        // A Pokémon was caught in the arcade
+        // A Pokémon was caught in the arcade, which pays it at once
         post("/captures") {
             val userId = call.requireUserId(sessions) ?: return@post
             call.respond(HttpStatusCode.Created, arcade.registerCapture(userId).toResponse())
         }
 
-        // A Pokémon got away, which ends the streak and the game, and pays the game
+        // A Pokémon got away, which ends the streak and the game
         post("/escapes") {
             val userId = call.requireUserId(sessions) ?: return@post
             call.respond(arcade.registerEscape(userId).toResponse())
         }
 
-        // The player left the game, which pays it; the streak goes on
+        // The player left the game; the streak goes on
         post("/finish") {
             val userId = call.requireUserId(sessions) ?: return@post
             call.respond(arcade.finishGame(userId).toResponse())
@@ -73,7 +73,7 @@ fun Route.arcadeRoutes(arcade: ArcadeRepository, sessions: SessionRepository) {
 
 private fun ArcadeScore.toResponse() = ArcadeScoreResponse(captures, streak, bestStreak)
 
-private fun FinishedGame.toResponse() = FinishedGameResponse(
+private fun ArcadeResult.toResponse() = ArcadeResultResponse(
     score?.toResponse() ?: ArcadeScoreResponse(0, 0, 0),
     earned.toResponse(),
     balance.toResponse(),

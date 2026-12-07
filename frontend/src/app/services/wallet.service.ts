@@ -36,7 +36,7 @@ export class WalletService {
     });
   }
 
-  /** A visitor ended an arcade game */
+  /** A visitor caught a Pokémon in the arcade, the `captures`-th of the game */
   guestArcade(captures: number, wallet: string | null): Observable<GuestReward> {
     return this.http.post<GuestReward>(`${GUEST_WALLET_URL}/arcade`, {
       captures,

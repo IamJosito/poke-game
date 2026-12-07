@@ -18,7 +18,7 @@
   <dl class="mt-1 flex flex-col gap-1">
     <div class="flex items-center justify-between gap-2" data-receipt-line="capture">
       <dt class="flex items-center gap-1">
-        {{ 'receipt.capture' | translate }}
+        {{ (earnings().arcade ? 'receipt.arcadeCapture' : 'receipt.capture') | translate }}
         @if (rarity(); as kind) {
           <span
             class="rounded-full px-2 text-xs font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"

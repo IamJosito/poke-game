@@ -17,7 +17,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
  * Frame shared by every page: title bar, menu, body and bottom bar. Project extra content with
- * the `screenStatus` (title bar) and `screenActions` (bottom bar) attributes.
+ * the `screenStatus` (next to the wallet), `screenEnd` (right end of the title bar) and
+ * `screenActions` (bottom bar) attributes.
  */
 @Component({
   selector: 'app-screen',

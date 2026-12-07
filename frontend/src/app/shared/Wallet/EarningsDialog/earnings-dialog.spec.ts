@@ -23,9 +23,9 @@ describe('EarningsDialogComponent', () => {
     expect(text('[data-rarity="common"]')).toBe(`Common₽${REWARDS.storyCapture.common}`);
     expect(text('[data-rarity="legendary"]')).toBe('Legendary₽3,000');
     expect(text('[data-earn="first"] h3')).toBe(`First capture +₽${REWARDS.firstCaptureBonus}`);
-    expect(text('[data-earn="arcade"]')).toContain(`₽${REWARDS.arcadeMin}–₽${REWARDS.arcadeMax}`);
+    expect(text('[data-earn="arcade"]')).toContain(`₽${REWARDS.arcadePerCapture} / capture`);
     expect(text('[data-earn="arcade"]')).toContain(
-      `pays ₽${REWARDS.arcadePerCapture} per capture, up to ₽${REWARDS.arcadeMax}`,
+      `Each capture pays ₽${REWARDS.arcadePerCapture} as soon as you win the minigame, up to ₽${REWARDS.arcadeMax} per game`,
     );
     expect(text('[data-earn="shiny"] h3')).toBe(
       `Shiny Pokémon ✦ +${REWARDS.shinyTokens} shiny token`,

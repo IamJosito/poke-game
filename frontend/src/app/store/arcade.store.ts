@@ -10,14 +10,14 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
-import { FinishedGame, Ranking } from '../models/arcade.model';
+import { ArcadeResult, Ranking } from '../models/arcade.model';
 import { ArcadeService } from '../services/arcade.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { WalletStore } from './wallet.store';
 
 type ArcadeState = {
   ranking: Ranking | null;
-  /** Captures of the game being played, which it pays when it ends */
+  /** Captures of the game being played; each one pays until the game reaches the most it pays */
   gameCaptures: number;
   loading: boolean;
   error: TranslationKey | null;
@@ -27,7 +27,7 @@ const initialState: ArcadeState = { ranking: null, gameCaptures: 0, loading: fal
 
 /**
  * The arcade ranking, which only exists for a logged in user and in the browser, and the games,
- * which pay when they end: when a Pokémon gets away or the player leaves.
+ * whose captures pay as they happen. A game ends when a Pokémon gets away or the player leaves.
  */
 export const ArcadeStore = signalStore(
   { providedIn: 'root' },
@@ -39,23 +39,11 @@ export const ArcadeStore = signalStore(
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withMethods((store) => {
-    /**
-     * Ends the game: the server counts what an account caught, and works out the pay of the
-     * captures a visitor counted here. Nothing to pay for a game without captures.
-     */
-    async function endGame(send: () => Observable<FinishedGame>): Promise<void> {
-      const captures = store.gameCaptures();
+    /** Ends the game, so the next one pays from its first capture; only an account tells the server */
+    async function endGame(send: () => Observable<ArcadeResult>): Promise<void> {
       patchState(store, { gameCaptures: 0 });
-      if (!store._session.token()) {
-        if (captures > 0) {
-          await store._wallet.guestArcade(captures);
-        }
-        return;
-      }
-      try {
-        store._wallet.receive(await firstValueFrom(send()));
-      } catch {
-        // The server keeps the captures it did not pay, for the next game
+      if (store._session.token()) {
+        await firstValueFrom(send()).catch(() => undefined);
       }
     }
 
@@ -79,11 +67,20 @@ export const ArcadeStore = signalStore(
           patchState(store, { loading: false });
         }
       },
-      /** Counts a capture of the arcade. If it fails the ranking just misses one: nothing to tell */
+      /**
+       * Counts a capture of the arcade, which pays at once: the server works out what for an
+       * account and for a visitor. If it fails that capture is just missed: nothing to tell.
+       */
       async registerCapture(): Promise<void> {
         patchState(store, ({ gameCaptures }) => ({ gameCaptures: gameCaptures + 1 }));
-        if (store._session.token()) {
-          await firstValueFrom(store._service.registerCapture()).catch(() => undefined);
+        if (!store._session.token()) {
+          await store._wallet.guestArcade(store.gameCaptures());
+          return;
+        }
+        try {
+          store._wallet.receive(await firstValueFrom(store._service.registerCapture()));
+        } catch {
+          // Offline: this capture is not counted
         }
       },
       /** A Pokémon got away, so the streak starts again and the game ends */

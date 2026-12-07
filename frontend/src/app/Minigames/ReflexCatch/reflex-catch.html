@@ -110,7 +110,7 @@
             @if (encounter.searching()) {
               {{ 'detail.loading' | translate }}
             } @else if (caught) {
-              {{ 'capture.caught' | translate: { name: pokemon.displayName } }}
+              {{ encounter.wonKey | translate: { name: pokemon.displayName } }}
             } @else if (phase() === 'playing') {
               {{ turnKey() | translate }}
             } @else if (phase() === 'fled') {

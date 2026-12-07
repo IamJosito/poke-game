@@ -9,13 +9,14 @@ export type Wallet = {
 
 /**
  * What one event paid, worked out by the server; `firstCaptureBonus` is already in `pokedollars`.
- * A capture says the `rarity` it was paid for; anything else leaves it out.
+ * A capture says the `rarity` it was paid for, and `arcade` marks an arcade capture.
  */
 export type Earnings = {
   pokedollars: number;
   shinyTokens: number;
   firstCaptureBonus: number;
   rarity?: Rarity | null;
+  arcade?: boolean;
 };
 
 /** What something paid and the balance after it */

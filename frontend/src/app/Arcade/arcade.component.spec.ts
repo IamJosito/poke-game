@@ -88,7 +88,9 @@ describe('ArcadeComponent', () => {
       game.querySelector('span')!.textContent!.trim(),
     );
     expect(names).toEqual(['Shrinking circle', 'Memory sequence', 'Quick reflexes']);
-    expect(element.querySelector('[data-practice]')!.textContent).toContain('not added');
+    expect(element.querySelector('[data-practice]')!.textContent).toContain(
+      'does not stay with you',
+    );
     expect(element.querySelector(GAMES)).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
@@ -225,7 +227,9 @@ describe('ArcadeComponent', () => {
     const { element } = await setup(undefined, [], { top: [place(1, 'brock', 5, 5)], me: null });
 
     expect(element.querySelector('[data-you]')).toBeNull();
-    expect(element.querySelector('[data-ranking-join]')!.textContent).toContain('Catch a Pokémon');
+    expect(element.querySelector('[data-ranking-join]')!.textContent).toContain(
+      'Beat an arcade minigame',
+    );
   });
 
   it('says so when nobody is in the ranking yet', async () => {

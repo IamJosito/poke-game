@@ -130,7 +130,7 @@ export class WalletComponent {
     const { pokedollars, shinyTokens } = earned;
     this.effects.earn(pokedollars, shinyTokens);
     // Only a capture has a breakdown: the rest pays a single amount
-    if (earned.rarity) {
+    if (earned.rarity || earned.arcade) {
       this.receipt.set(earned);
       this.releaseReceipt();
     }

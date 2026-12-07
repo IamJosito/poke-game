@@ -22,12 +22,9 @@ object RewardConfig {
     /** Releasing a copy pays nothing */
     const val RELEASE: Long = 0
 
-    /** An arcade game pays this much for each capture... */
+    /** Each arcade capture pays this much as soon as it happens... */
     const val ARCADE_PER_CAPTURE: Long = 50
 
-    /** ...from this much for a game with one capture... */
-    const val ARCADE_MIN: Long = 50
-
-    /** ...up to this much, however long the game. A game without captures pays nothing. */
+    /** ...up to this much in one game, however long it lasts. */
     const val ARCADE_MAX: Long = 500
 }

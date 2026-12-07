@@ -3,13 +3,17 @@ import {
   Component,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
-/** Button of the title bar that unfolds what is announced for future updates */
+/**
+ * Button that unfolds what is announced for future updates: over the page from the title bar, or
+ * in place, pushing down what follows, when `inline` as in the menu of phones
+ */
 @Component({
   selector: 'app-upcoming-menu',
   templateUrl: './upcoming-menu.html',
@@ -24,6 +28,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 export class UpcomingMenuComponent {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly toggle = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
+
+  readonly inline = input(false);
 
   protected readonly open = signal(false);
   protected readonly minigames: { nameKey: TranslationKey; descriptionKey: TranslationKey }[] = [

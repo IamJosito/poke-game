@@ -8,8 +8,10 @@ import { ARCADE_URL } from '../services/arcade.service';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { GUEST_WALLET_URL } from '../services/wallet.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { Earnings } from '../models/wallet.model';
 import { storeSession } from '../testing/session';
 import { ArcadeStore } from './arcade.store';
+import { WalletStore } from './wallet.store';
 
 const RANKING: Ranking = {
   top: [
@@ -94,58 +96,73 @@ describe('ArcadeStore', () => {
     http.verify();
   });
 
-  it('has a guest paid for the captures they counted when the game ends, without a ranking', async () => {
+  it('pays each capture of a guest at once, counting the game again after an escape', async () => {
     const { store, http } = setup({ session: false });
+    const capture = async (nth: number, token: string | null, total: number) => {
+      const done = store.registerCapture();
+      const pay = http.expectOne(`${GUEST_WALLET_URL}/arcade`);
+      expect(pay.request.body).toEqual({ captures: nth, ...(token ? { token } : {}) });
+      pay.flush({
+        earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+        wallet: { pokedollars: total, shinyTokens: 0 },
+        token: 'signed',
+      });
+      await done;
+    };
 
     await store.load();
     await store.finishGame();
-    await store.registerCapture();
-    await store.registerCapture();
-    const escape = store.registerEscape();
-    const pay = http.expectOne(`${GUEST_WALLET_URL}/arcade`);
-    expect(pay.request.body).toEqual({ captures: 2 });
-    pay.flush({
-      earned: { pokedollars: 100, shinyTokens: 0, firstCaptureBonus: 0 },
-      wallet: { pokedollars: 100, shinyTokens: 0 },
-      token: 'signed',
-    });
-    await escape;
-    // Nothing caught since: nothing to pay
+    await capture(1, null, 50);
+    await capture(2, 'signed', 100);
+    // The server is not told about the escape of a guest, but the next game starts from one
     await store.registerEscape();
+    await capture(1, 'signed', 150);
 
     expect(TestBed.inject(GuestProgressService).wallet()).toEqual({
-      pokedollars: 100,
+      pokedollars: 150,
       shinyTokens: 0,
       token: 'signed',
     });
     http.verify();
   });
 
-  it('pays the game of an account when it is left, only when something was caught', async () => {
+  it('pays each capture of an account at once and ends the game when it is left', async () => {
     const { store, http } = setup();
+    const wallet = TestBed.inject(WalletStore);
+    const earned: Earnings[] = [];
+    wallet.earned.subscribe((each) => earned.push(each));
 
     await store.finishGame();
     const capture = store.registerCapture();
-    http
-      .expectOne({ method: 'POST', url: `${ARCADE_URL}/captures` })
-      .flush({ captures: 1, streak: 1, bestStreak: 1 });
+    http.expectOne({ method: 'POST', url: `${ARCADE_URL}/captures` }).flush({
+      score: { captures: 1, streak: 1, bestStreak: 1 },
+      earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+      wallet: { pokedollars: 50, shinyTokens: 0 },
+    });
     await capture;
+    expect(wallet.wallet()).toEqual({ pokedollars: 50, shinyTokens: 0 });
+    expect(earned).toEqual([
+      { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+    ]);
+    expect(store.gameCaptures()).toBe(1);
+
     const finish = store.finishGame();
     http.expectOne({ method: 'POST', url: `${ARCADE_URL}/finish` }).flush({
       score: { captures: 1, streak: 1, bestStreak: 1 },
-      earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0 },
+      earned: { pokedollars: 0, shinyTokens: 0, firstCaptureBonus: 0, arcade: false },
       wallet: { pokedollars: 50, shinyTokens: 0 },
     });
     await finish;
-    // A failed answer leaves the captures to the server, for the next game
+    // A failed answer changes nothing: the game ends all the same
     const again = store.registerCapture();
-    http.expectOne(`${ARCADE_URL}/captures`).flush({ captures: 2, streak: 2, bestStreak: 2 });
+    http.expectOne(`${ARCADE_URL}/captures`).flush('boom', { status: 500, statusText: 'Error' });
     await again;
     const failed = store.finishGame();
     http.expectOne(`${ARCADE_URL}/finish`).flush('boom', { status: 500, statusText: 'Error' });
     await failed;
 
     expect(store.gameCaptures()).toBe(0);
+    expect(earned).toHaveLength(1);
     http.verify();
   });
 
@@ -169,9 +186,11 @@ describe('ArcadeStore', () => {
       .expectOne({ method: 'POST', url: `${ARCADE_URL}/captures` })
       .flush('boom', { status: 500, statusText: 'Error' });
     const escape = store.registerEscape();
-    http
-      .expectOne({ method: 'POST', url: `${ARCADE_URL}/escapes` })
-      .flush({ captures: 0, streak: 0, bestStreak: 0 });
+    http.expectOne({ method: 'POST', url: `${ARCADE_URL}/escapes` }).flush({
+      score: { captures: 0, streak: 0, bestStreak: 0 },
+      earned: { pokedollars: 0, shinyTokens: 0, firstCaptureBonus: 0 },
+      wallet: { pokedollars: 0, shinyTokens: 0 },
+    });
 
     await expect(Promise.all([capture, escape])).resolves.toEqual([undefined, undefined]);
   });

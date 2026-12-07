@@ -1,9 +1,18 @@
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { CardStyle } from '../models/trainer.model';
 import { ItemKind } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
+import { REDUCED_MOTION } from '../shared/reduced-motion';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -77,6 +86,8 @@ export class ShopComponent {
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
   protected readonly maxQuantity = MAX_QUANTITY;
+  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly cartHeading = viewChild.required<ElementRef<HTMLElement>>('cartHeading');
   protected readonly ballsForAGift = BALLS_FOR_A_GIFT;
 
   /** What the shelf of the chosen section shows */
@@ -199,5 +210,12 @@ export class ShopComponent {
       image: trainerSpriteUrl(id),
       style: null,
     };
+  }
+
+  /** Brings the cart into sight from the title bar, where it is under the shelves */
+  protected showCart(): void {
+    const heading = this.cartHeading().nativeElement;
+    heading.scrollIntoView({ behavior: this.reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    heading.focus({ preventScroll: true });
   }
 }

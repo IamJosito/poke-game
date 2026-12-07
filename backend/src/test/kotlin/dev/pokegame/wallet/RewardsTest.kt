@@ -16,8 +16,8 @@ class RewardsTest {
                 add("story $pokemonId ${rarityOf(pokemonId)} -> ${Rewards.storyCapture(pokemonId, shiny = false, firstOfSpecies = false)}")
             }
             add("story 25 first and shiny -> ${Rewards.storyCapture(25, shiny = true, firstOfSpecies = true)}")
-            for (captures in listOf(0, 1, 2, 9, 10, 11, 100)) {
-                add("arcade $captures -> ${Rewards.arcadeGame(captures)}")
+            for (nth in listOf(0, 1, 2, 9, 10, 11, 100)) {
+                add("arcade capture $nth -> ${Rewards.arcadeCapture(nth)}")
             }
             add("release -> ${Rewards.release()}")
         }

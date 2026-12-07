@@ -17,7 +17,7 @@ import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
   host: { class: 'block' },
 })
 export class EarningsReceiptComponent {
-  /** What the capture paid; it carries the rarity it was paid for */
+  /** What the capture paid; a story one carries the rarity it was paid for */
   readonly earnings = input.required<Earnings>();
   readonly closed = output<void>();
 

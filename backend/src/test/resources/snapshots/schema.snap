@@ -2,7 +2,7 @@ arcade_scores.user_id bigint not null
 arcade_scores.captures integer not null
 arcade_scores.streak integer not null
 arcade_scores.best_streak integer not null
-arcade_scores.unpaid_captures integer not null
+arcade_scores.game_captures integer not null
 first_capture_bonuses.user_id bigint not null
 first_capture_bonuses.pokemon_id integer not null
 first_capture_bonuses.paid_at timestamp with time zone not null

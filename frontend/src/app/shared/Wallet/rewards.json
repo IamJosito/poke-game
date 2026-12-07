@@ -5,6 +5,5 @@
   "shinyTokens": 1,
   "release": 0,
   "arcadePerCapture": 50,
-  "arcadeMin": 50,
   "arcadeMax": 500
 }

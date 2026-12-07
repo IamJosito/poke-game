@@ -29,7 +29,7 @@
   <!-- Under the wallet, over the page (centred on phones, where the wallet may sit anywhere); the
        announcement above already reads it out -->
   <app-earnings-receipt
-    class="fixed inset-x-2 top-14 z-40 mx-auto w-fit sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-2"
+    class="absolute left-1/2 top-full z-40 mt-2 w-fit -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0"
     [earnings]="earned"
     (closed)="closeReceipt()"
     (mouseenter)="holdReceipt()"

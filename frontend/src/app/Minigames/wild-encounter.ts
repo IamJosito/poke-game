@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
+import { TranslationKey } from '../i18n/translations';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { SoundService } from '../sound/sound.service';
@@ -39,6 +40,8 @@ export class WildEncounter {
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   readonly mode = inject(ENCOUNTER_MODE);
+  /** What a minigame says when it is won: in the arcade the Pokémon is not kept, so it is not caught */
+  readonly wonKey: TranslationKey = this.mode === 'arcade' ? 'arcade.cleared' : 'capture.caught';
   private readonly destroyRef = inject(DestroyRef);
 
   /** Only set once everything about the Pokémon is known */

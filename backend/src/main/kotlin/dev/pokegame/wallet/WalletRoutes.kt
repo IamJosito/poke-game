@@ -19,7 +19,7 @@ data class WalletResponse(val pokedollars: Long, val shinyTokens: Int)
 
 /**
  * What one event paid; [firstCaptureBonus] is already in [pokedollars]. [rarity] is the one a
- * capture was paid for, in lower case, and null for anything else.
+ * capture was paid for, in lower case, and null for anything else; [arcade] marks an arcade capture.
  */
 @Serializable
 data class EarningsResponse(
@@ -27,6 +27,7 @@ data class EarningsResponse(
     val shinyTokens: Int,
     val firstCaptureBonus: Long,
     val rarity: String? = null,
+    val arcade: Boolean = false,
 )
 
 /** The wallet a visitor earned money in, as the token this server signed. */
@@ -41,7 +42,7 @@ data class RewardResponse(val earned: EarningsResponse, val wallet: WalletRespon
 @Serializable
 data class GuestCaptureRequest(val pokemonId: Int, val shiny: Boolean = false, val token: String? = null)
 
-/** A visitor ended an arcade game with that many [captures]. */
+/** A visitor caught a Pokémon in the arcade: the [captures] of the game so far, this one included. */
 @Serializable
 data class GuestArcadeRequest(val captures: Int, val token: String? = null)
 
@@ -49,13 +50,13 @@ data class GuestArcadeRequest(val captures: Int, val token: String? = null)
 @Serializable
 data class GuestRewardResponse(val earned: EarningsResponse, val wallet: WalletResponse, val token: String)
 
-/** The most captures a visitor's arcade game counts: far beyond what pays the most. */
+/** The most captures a visitor's arcade game counts: far beyond the last one that pays. */
 const val MAX_GUEST_ARCADE_CAPTURES = 1000
 
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
 fun Earnings.toResponse() =
-    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase())
+    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade)
 
 /**
  * The wallet of each user and of visitors without an account. The browser only says what happened;
@@ -106,10 +107,10 @@ fun Route.walletRoutes(wallets: WalletRepository, sessions: SessionRepository, s
 
         post("/arcade") {
             val request = call.receive<GuestArcadeRequest>()
-            if (request.captures !in 0..MAX_GUEST_ARCADE_CAPTURES) {
+            if (request.captures !in 1..MAX_GUEST_ARCADE_CAPTURES) {
                 call.respond(
                     HttpStatusCode.BadRequest,
-                    ErrorResponse("captures must be between 0 and $MAX_GUEST_ARCADE_CAPTURES"),
+                    ErrorResponse("captures must be between 1 and $MAX_GUEST_ARCADE_CAPTURES"),
                 )
                 return@post
             }
@@ -118,7 +119,7 @@ fun Route.walletRoutes(wallets: WalletRepository, sessions: SessionRepository, s
                 ErrorResponse(INVALID_TOKEN),
             )
 
-            val earned = Rewards.arcadeGame(request.captures)
+            val earned = Rewards.arcadeCapture(request.captures)
             val next = wallet.copy(money = wallet.money + earned.total)
             call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
         }

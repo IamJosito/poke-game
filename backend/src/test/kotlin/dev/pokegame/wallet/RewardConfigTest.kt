@@ -26,7 +26,6 @@ class RewardConfigTest {
         assertEquals(RewardConfig.SHINY_TOKENS, rewards.getValue("shinyTokens").jsonPrimitive.int)
         assertEquals(RewardConfig.RELEASE, amount("release"))
         assertEquals(RewardConfig.ARCADE_PER_CAPTURE, amount("arcadePerCapture"))
-        assertEquals(RewardConfig.ARCADE_MIN, amount("arcadeMin"))
         assertEquals(RewardConfig.ARCADE_MAX, amount("arcadeMax"))
     }
 }

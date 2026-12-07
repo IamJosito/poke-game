@@ -13,8 +13,7 @@ export const REWARDS = {
   /** Shiny tokens for a shiny Pokémon, on top of what the capture pays */
   shinyTokens: rewards.shinyTokens,
   release: rewards.release,
-  /** An arcade game pays this much for each capture, between the least and the most */
+  /** Each arcade capture pays this much as it happens, up to the most of a game */
   arcadePerCapture: rewards.arcadePerCapture,
-  arcadeMin: rewards.arcadeMin,
   arcadeMax: rewards.arcadeMax,
 } as const;

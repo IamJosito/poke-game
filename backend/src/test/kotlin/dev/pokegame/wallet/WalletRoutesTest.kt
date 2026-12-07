@@ -56,17 +56,18 @@ class WalletRoutesTest {
     }
 
     @Test
-    fun `an arcade game pays by its captures when it ends`() = withApi {
+    fun `each arcade capture pays at once, up to the most a game pays`() = withApi {
         val ash = registerAndGetToken("ash")
         val exchanges = buildList {
             add("finish without captures" to finish(ash))
             add("capture" to arcadeCapture(ash))
             add("escape after one capture" to escape(ash))
-            repeat(4) { arcadeCapture(ash) }
-            add("finish after four captures" to finish(ash))
-            add("finish again, with nothing new" to finish(ash))
-            repeat(15) { arcadeCapture(ash) }
-            add("escape after fifteen captures, which pays the most" to escape(ash))
+            add("first capture of the next game" to arcadeCapture(ash))
+            repeat(8) { arcadeCapture(ash) }
+            add("tenth capture of the game, the last that pays" to arcadeCapture(ash))
+            add("eleventh capture, which pays nothing" to arcadeCapture(ash))
+            add("finish" to finish(ash))
+            add("first capture after leaving, which pays again" to arcadeCapture(ash))
             add("wallet" to wallet(ash))
         }
 
@@ -90,7 +91,7 @@ class WalletRoutesTest {
             "guest captures a shiny pikachu" to first,
             "guest captures pikachu again" to second,
             "guest captures bulbasaur" to third,
-            "guest ends an arcade game with 3 captures" to arcade,
+            "guest catches the third Pokémon of an arcade game" to arcade,
             "wallet of ash before" to wallet(ash),
             "import a changed wallet" to import(ash, tampered),
             "import" to import(ash, token),

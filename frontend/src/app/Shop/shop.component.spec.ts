@@ -83,6 +83,27 @@ describe('ShopComponent', () => {
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
 
+  it('leads to the cart from the title bar, with how many items it holds', async () => {
+    const { click, find, text } = await setup();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+
+    expect(find('app-screen header [data-open-cart]')).not.toBeNull();
+    expect(find('[data-cart-badge]')).toBeNull();
+    expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 0 items');
+
+    await click('[data-item="poke-ball"] [data-add]');
+    await click('[data-item="poke-ball"] [data-more]');
+    await click('[data-item="great-ball"] [data-add]');
+    expect(text('[data-cart-badge]')).toBe('3');
+    expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 3 items');
+
+    await click('[data-open-cart]');
+    const heading = find('[data-cart] h2')!;
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(heading);
+  });
+
   it('fills the cart with buttons and typed quantities, with the total always in sight', async () => {
     const { click, type, find, text, lines } = await setup({}, 6000);
 

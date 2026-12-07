@@ -19,6 +19,7 @@
       ✕
     </button>
   </div>
+  <app-upcoming-menu [inline]="true" class="border-b-4 border-dex-ink px-2 py-2" />
   <app-sidebar
     (navigated)="close()"
     (cardRequested)="leave(() => cardRequested.emit())"

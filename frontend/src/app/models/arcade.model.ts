@@ -1,6 +1,6 @@
 import { Reward } from './wallet.model';
 
-/** What the server counts about the user in the arcade; the answer of `POST /api/arcade/captures` */
+/** What the server counts about the user in the arcade */
 export type ArcadeScore = {
   captures: number;
   /** Captures in a row since the last Pokémon that got away */
@@ -9,10 +9,10 @@ export type ArcadeScore = {
 };
 
 /**
- * A game that ended, by an escape or by leaving it, with what it paid; the answer of
- * `POST /api/arcade/escapes` and `POST /api/arcade/finish`
+ * An arcade event with what it paid and the score after it: the answer of a capture, which pays
+ * at once, and of `POST /api/arcade/escapes` and `POST /api/arcade/finish`, which end the game
  */
-export type FinishedGame = Reward & {
+export type ArcadeResult = Reward & {
   score: ArcadeScore;
 };
 

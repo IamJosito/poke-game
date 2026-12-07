@@ -400,7 +400,7 @@ describe('CircleCatchComponent', () => {
     await meet();
 
     await flick();
-    await until('Gotcha! Bulbasaur was caught!');
+    await until("Well done! You beat Bulbasaur's minigame.");
 
     http.expectNone(`${CAPTURES_URL}/1`);
     expect(find('[data-card]')).not.toBeNull();

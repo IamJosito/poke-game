@@ -1,4 +1,33 @@
 <app-screen [heading]="'shop.heading' | translate" backLink="/">
+  <!-- Where the cart is not beside the shelves, the title bar leads to it -->
+  <button
+    screenEnd
+    type="button"
+    class="header-button relative w-9 lg:hidden"
+    [attr.aria-label]="'shop.openCart' | translate: { count: cart.count() }"
+    (click)="showCart()"
+    data-open-cart
+  >
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="h-5 w-5 fill-none stroke-current stroke-2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M3 4h2l2.4 11h10.2L20 8H6.2" />
+      <circle cx="9" cy="19.5" r="1.5" />
+      <circle cx="17" cy="19.5" r="1.5" />
+    </svg>
+    @if (cart.count(); as count) {
+      <span
+        class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-dex-red px-1 text-xs font-bold tabular-nums leading-none"
+        aria-hidden="true"
+        data-cart-badge
+        >{{ count > 99 ? '99+' : count }}</span
+      >
+    }
+  </button>
   <div class="mx-auto flex max-w-6xl flex-col gap-3 p-3 lg:flex-row lg:items-start">
     <section class="flex min-w-0 flex-1 flex-col gap-3">
       <div
@@ -123,7 +152,9 @@
         #effect="purchaseEffect"
         data-cart
       >
-        <h2 class="detail-heading">{{ 'shop.cart' | translate }}</h2>
+        <h2 #cartHeading class="detail-heading scroll-mt-3" tabindex="-1">
+          {{ 'shop.cart' | translate }}
+        </h2>
         @if (!lines().length) {
           <p class="text-sm text-gray-700" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
         } @else {

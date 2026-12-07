@@ -179,7 +179,7 @@ describe('WalletComponent', () => {
     TestBed.tick();
     const receipt = () => element.querySelector<HTMLElement>('[data-receipt]');
 
-    // An arcade game pays one amount: nothing to break down
+    // Bringing a guest wallet pays one amount: nothing to break down
     store.receive({
       earned: { pokedollars: 250, shinyTokens: 0, firstCaptureBonus: 0 },
       wallet: { pokedollars: 250, shinyTokens: 0 },
@@ -199,6 +199,25 @@ describe('WalletComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-close-receipt]')!.click();
     await fixture.whenStable();
     expect(receipt()).toBeNull();
+  });
+
+  it('breaks down an arcade capture as soon as the minigame is won', async () => {
+    const { fixture, store, element } = await setup(true);
+    TestBed.tick();
+
+    store.receive({
+      earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+      wallet: { pokedollars: 50, shinyTokens: 0 },
+    });
+    await fixture.whenStable();
+
+    const receipt = element.querySelector<HTMLElement>('[data-receipt]')!;
+    const words = (node: Element) => node.textContent!.replace(/s+/g, ' ').trim();
+    expect(words(receipt.querySelector('[data-receipt-line="capture"]')!)).toBe(
+      'Arcade minigame ₽50',
+    );
+    expect(receipt.querySelector('[data-receipt-line="first"]')).toBeNull();
+    expect(words(receipt.querySelector('[data-receipt-total]')!)).toBe('Total₽50');
   });
 
   it('lets go of the title bar when it leaves', async () => {

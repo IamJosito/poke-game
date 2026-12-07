@@ -1,7 +1,9 @@
-finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":0,"shinyTokens":0}}
-capture -> 201 {"captures":1,"streak":1,"bestStreak":1}
-escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":50,"shinyTokens":0}}
-finish after four captures -> 200 {"score":{"captures":5,"streak":4,"bestStreak":4},"earned":{"pokedollars":200,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":250,"shinyTokens":0}}
-finish again, with nothing new -> 200 {"score":{"captures":5,"streak":4,"bestStreak":4},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":250,"shinyTokens":0}}
-escape after fifteen captures, which pays the most -> 200 {"score":{"captures":20,"streak":0,"bestStreak":19},"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null},"wallet":{"pokedollars":750,"shinyTokens":0}}
-wallet -> 200 {"pokedollars":750,"shinyTokens":0}
+finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false},"wallet":{"pokedollars":0,"shinyTokens":0}}
+capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true},"wallet":{"pokedollars":50,"shinyTokens":0}}
+escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false},"wallet":{"pokedollars":50,"shinyTokens":0}}
+first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true},"wallet":{"pokedollars":100,"shinyTokens":0}}
+tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true},"wallet":{"pokedollars":550,"shinyTokens":0}}
+eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false},"wallet":{"pokedollars":550,"shinyTokens":0}}
+finish -> 200 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false},"wallet":{"pokedollars":550,"shinyTokens":0}}
+first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":12,"bestStreak":12},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true},"wallet":{"pokedollars":600,"shinyTokens":0}}
+wallet -> 200 {"pokedollars":600,"shinyTokens":0}

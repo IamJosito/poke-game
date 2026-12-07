@@ -10,6 +10,34 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.2.0',
+    dateKey: 'release120.date',
+    summaryKey: 'release120.summary',
+    sections: [
+      {
+        titleKey: 'release120.moneyTitle',
+        itemKeys: [
+          'release120.moneyWallet',
+          'release120.moneyBalls',
+          'release120.moneyShop',
+          'release120.moneySame',
+        ],
+      },
+      {
+        titleKey: 'release120.berryTitle',
+        itemKeys: ['release120.berryUse', 'release120.berryEffects'],
+      },
+      {
+        titleKey: 'release120.boxTitle',
+        itemKeys: ['release120.boxProtect', 'release120.boxSelect', 'release120.boxTrash'],
+      },
+      {
+        titleKey: 'release120.generalTitle',
+        itemKeys: ['release120.generalLanguage'],
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     dateKey: 'release110.date',
     summaryKey: 'release110.summary',

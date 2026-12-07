@@ -499,6 +499,24 @@
     "heading": "Patch notes",
     "updated": "PokeGame was updated to version {version}! This is what changed."
   },
+  "release120": {
+    "date": "December 7, 2026",
+    "summary": "Catching now earns money to spend in the new shop, on Poké Balls and berries.",
+    "moneyTitle": "Money and shop",
+    "moneyWallet": "A wallet in the title bar with the Pokédollars and shiny tokens you earn by catching, in the story and the arcade.",
+    "moneyBalls": "Each throw in the story spends a Poké Ball: you start with 10, and get a rescue ball when you run out (5 a day).",
+    "moneyShop": "A shop with Poké Balls, berries, characters and card styles, and a free Premier Ball for every 10 balls.",
+    "moneySame": "Every Poké Ball now catches the same; only its look changes.",
+    "berryTitle": "Berries",
+    "berryUse": "Use a berry from your inventory and it works for 3 minutes in the story.",
+    "berryEffects": "More money, rarer Pokémon or of one type, less fleeing or more shinies, depending on the berry.",
+    "boxTitle": "Pokémon Box",
+    "boxProtect": "Protect a copy so it cannot be released.",
+    "boxSelect": "Select several copies to move them together.",
+    "boxTrash": "Drag Pokémon to the trash bin to release them at once.",
+    "generalTitle": "And also",
+    "generalLanguage": "Your language is saved with your account."
+  },
   "release110": {
     "date": "December 7, 2026",
     "summary": "Your captures now live in a Box, and the menu has been remade.",

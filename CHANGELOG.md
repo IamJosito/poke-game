@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.2.0 - 2026-12-07
+
+- A wallet with Pokédollars and shiny tokens earned by catching in the story and the arcade, counted by the server, with money animations
+- Poké Ball inventory: 10 balls to start, one spent per throw in the story, and up to 5 rescue balls a day; every ball now catches the same
+- A shop with Poké Balls, berries, characters and card styles, a cart, and a free Premier Ball for every 10 balls
+- 22 berries that work for 3 minutes in the story: more money, rarer or typed Pokémon, less fleeing or more shinies
+- Pokémon Box: protect copies, select several to move them, and a trash bin to release them at once
+- The language is saved with the account, and Spanish is downloaded only when it is used
+
 ## 1.1.0 - 2026-12-07
 
 - Every captured Pokémon is its own copy, kept in a Pokémon Box of 30-slot boxes, with sorting and releasing with a captcha

@@ -26,7 +26,7 @@
       }}</strong>
     </p>
 
-    <fieldset class="flex flex-col items-center gap-2">
+    <fieldset class="auth-code flex flex-col items-center gap-2">
       <legend class="auth-label mb-2 w-full text-center">{{ 'auth.code' | translate }}</legend>
       <p-inputotp
         formControlName="code"
@@ -42,8 +42,19 @@
       }
     </fieldset>
 
-    <p class="card-row text-sm" data-testid="spam-notice">
-      <span aria-hidden="true">📬</span> {{ 'auth.checkSpam' | translate }}
+    <p class="card-row justify-start text-sm" data-testid="spam-notice">
+      <!-- An envelope in the colour of the text, which reads on every card style -->
+      <svg
+        viewBox="0 0 24 24"
+        class="h-5 w-5 shrink-0 fill-none stroke-current stroke-2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3 7 9 6 9-6" />
+      </svg>
+      {{ 'auth.checkSpam' | translate }}
     </p>
 
     <p-button

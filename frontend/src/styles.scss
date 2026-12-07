@@ -69,9 +69,13 @@
       @apply text-sm font-bold uppercase tracking-wide text-[var(--card-accent)];
     }
 
-    /* One digit of the emailed code; six fit a 375 px wide screen */
+    /* One digit of the emailed code; six, with their gaps, fit a 375 px wide screen */
     .auth-code-box {
       @apply h-12 w-10 text-center text-xl font-bold sm:w-11;
+    }
+
+    .auth-code .p-inputotp {
+      @apply gap-2 sm:gap-3;
     }
 
     /* Requirement of the password, ticked once it is met */

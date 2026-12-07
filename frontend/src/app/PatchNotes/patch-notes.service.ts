@@ -7,8 +7,9 @@ import { APP_VERSION } from '../version';
 export const PATCH_NOTES_SEEN_KEY = 'pokegame.patchNotesSeen';
 
 /**
- * Opens and closes the patch notes. They open on their own once, the first time a user logs in
- * after the app was updated, and from the bottom bar whenever the user wants.
+ * Opens and closes the patch notes. They open on their own once per user and version: after a
+ * login, or when the app opens with the session still kept. From the bottom bar, whenever the user
+ * wants.
  */
 @Injectable({ providedIn: 'root' })
 export class PatchNotesService {

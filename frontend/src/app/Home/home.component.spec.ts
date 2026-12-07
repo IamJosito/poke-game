@@ -9,6 +9,7 @@ import { AuthStore } from '../store/auth.store';
 import { APP_VERSION } from '../version';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { HomeComponent } from './home.component';
+import { LanguageService } from '../services/language.service';
 
 describe('HomeComponent', () => {
   afterEach(() => localStorage.clear());
@@ -60,6 +61,7 @@ describe('HomeComponent', () => {
     const { fixture, element } = await setup();
 
     element.querySelector<HTMLButtonElement>('button[lang="es"]')!.click();
+    await TestBed.inject(LanguageService).ready();
     await fixture.whenStable();
 
     expect(element.querySelector('h1')?.textContent?.trim()).toBe('Menú principal');

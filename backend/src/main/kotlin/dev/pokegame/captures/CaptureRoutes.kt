@@ -57,9 +57,12 @@ data class MoveRequest(val box: Int, val slot: Int)
 @Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int)
 
-/** The Pokémon a visitor caught without an account, in the order of their Boxes. */
+/**
+ * The Pokémon a visitor caught without an account, in the order of their Boxes, and the positions in
+ * that list of the ones they protected.
+ */
 @Serializable
-data class ImportRequest(val pokemonIds: List<Int>)
+data class ImportRequest(val pokemonIds: List<Int>, val protectedIndexes: List<Int> = emptyList())
 
 /** The most Pokémon one import takes, so a request cannot fill the database. */
 const val MAX_IMPORT = 3000
@@ -97,7 +100,12 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 return@post
             }
 
-            captures.importCopies(userId, request.pokemonIds)
+            if (request.protectedIndexes.any { it !in request.pokemonIds.indices }) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("protectedIndexes must be positions of pokemonIds"))
+                return@post
+            }
+
+            captures.importCopies(userId, request.pokemonIds, request.protectedIndexes.toSet())
             call.respond(captures.copyList(userId))
         }
 

@@ -17,6 +17,7 @@ describe('TypeLabelComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     TestBed.inject(LanguageService).use('es');
+    await TestBed.inject(LanguageService).ready();
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
     expect(element.textContent!.trim()).toBe('Fuego');

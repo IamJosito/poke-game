@@ -86,6 +86,9 @@ export class GuestProgressService {
       if (typeof stored?.trainer?.cardStyle === 'string') {
         trainer.cardStyle = stored.trainer.cardStyle;
       }
+      if (stored?.trainer?.language === 'en' || stored?.trainer?.language === 'es') {
+        trainer.language = stored.trainer.language;
+      }
       return {
         copies: Array.isArray(stored?.copies)
           ? stored.copies.filter(isCopy).map(withProtection)

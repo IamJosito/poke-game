@@ -3,4 +3,6 @@ id 0 -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025
 id too high -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
 too many -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
 nothing to import -> 200 {"copies":[],"boxSize":30}
+protected index outside the list -> 400 {"error":"protectedIndexes must be positions of pokemonIds"}
+negative protected index -> 400 {"error":"protectedIndexes must be positions of pokemonIds"}
 list -> 200 {"captures":[]}

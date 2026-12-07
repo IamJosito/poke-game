@@ -145,9 +145,10 @@ class CaptureRepository(private val database: Database) {
 
     /**
      * Adds the copies a visitor caught before having an account, in the order given and in the first
-     * free slots. Unique Pokémon are skipped when the user already has them, or when they come twice.
+     * free slots, protected when their index is in [protectedIndexes]. Unique Pokémon are skipped when
+     * the user already has them, or when they come twice.
      */
-    suspend fun importCopies(userId: Long, pokemonIds: List<Int>): Unit = query {
+    suspend fun importCopies(userId: Long, pokemonIds: List<Int>, protectedIndexes: Set<Int> = emptySet()): Unit = query {
         lock(userId)
         val taken = PokemonCopies
             .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
@@ -161,7 +162,7 @@ class CaptureRepository(private val database: Database) {
             .toMutableSet()
 
         var position = 0
-        for (pokemonId in pokemonIds) {
+        for ((index, pokemonId) in pokemonIds.withIndex()) {
             if (pokemonId in UNIQUE_POKEMON && !uniqueOwned.add(pokemonId)) {
                 continue
             }
@@ -174,6 +175,7 @@ class CaptureRepository(private val database: Database) {
                 it[PokemonCopies.pokemonId] = pokemonId
                 it[boxNumber] = position / BOX_SIZE + 1
                 it[boxSlot] = position % BOX_SIZE
+                it[isProtected] = index in protectedIndexes
             }
         }
     }

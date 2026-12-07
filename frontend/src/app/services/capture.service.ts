@@ -53,13 +53,18 @@ export class CaptureService {
   }
 
   /**
-   * Adds what the trainer caught without an account to the one that just logged in. The token goes
-   * along because the session is not stored yet.
+   * Adds what the trainer caught without an account to the one that just logged in, keeping the
+   * protection of the copies at [protectedIndexes] of the list. The token goes along because the
+   * session is not stored yet.
    */
-  importCopies(token: string, pokemonIds: number[]): Observable<CopyList> {
+  importCopies(
+    token: string,
+    pokemonIds: number[],
+    protectedIndexes: number[],
+  ): Observable<CopyList> {
     return this.http.post<CopyList>(
       `${CAPTURES_URL}/import`,
-      { pokemonIds },
+      { pokemonIds, protectedIndexes },
       { headers: { Authorization: `Bearer ${token}` } },
     );
   }

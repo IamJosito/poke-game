@@ -160,7 +160,10 @@ describe('AuthStore', () => {
   const storeGuest = (trainer = {}) =>
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
-      JSON.stringify({ copies: [guestCopy(1, 25), guestCopy(2, 4)], trainer }),
+      JSON.stringify({
+        copies: [guestCopy(1, 25), { ...guestCopy(2, 4), protected: true }],
+        trainer,
+      }),
     );
 
   it('moves what was caught without an account to the account before the session starts', async () => {
@@ -174,7 +177,7 @@ describe('AuthStore', () => {
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
-    expect(request.request.body).toEqual({ pokemonIds: [25, 4] });
+    expect(request.request.body).toEqual({ pokemonIds: [25, 4], protectedIndexes: [1] });
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
     expect(session.token()).toBeNull();
 

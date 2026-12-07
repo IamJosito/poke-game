@@ -284,6 +284,9 @@ class CaptureRoutesTest {
             "capture mewtwo" to capture(ash, "150"),
             "import" to importCopies(ash, """{"pokemonIds":[4,25,150,150,151]}"""),
             "list" to list(ash),
+            "import keeping the protection of the second and the last" to
+                importCopies(ash, """{"pokemonIds":[7,1,52],"protectedIndexes":[1,2]}"""),
+            "copies" to copies(ash),
         )
 
         assertMatchesSnapshot("captures-import", describe(exchanges))
@@ -299,6 +302,8 @@ class CaptureRoutesTest {
             "id too high" to importCopies(ash, """{"pokemonIds":[1026]}"""),
             "too many" to importCopies(ash, """{"pokemonIds":$tooMany}"""),
             "nothing to import" to importCopies(ash, """{"pokemonIds":[]}"""),
+            "protected index outside the list" to importCopies(ash, """{"pokemonIds":[1],"protectedIndexes":[1]}"""),
+            "negative protected index" to importCopies(ash, """{"pokemonIds":[1],"protectedIndexes":[-1]}"""),
             "list" to list(ash),
         )
 

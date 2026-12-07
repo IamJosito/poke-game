@@ -10,6 +10,8 @@ data class UserResponse(
     val createdAt: String,
     val trainerSprite: String?,
     val cardStyle: String?,
+    /** Language of the app chosen by the user; null when they never chose */
+    val language: String?,
 )
 
-fun User.toResponse() = UserResponse(id, username, createdAt.toString(), trainerSprite, cardStyle)
+fun User.toResponse() = UserResponse(id, username, createdAt.toString(), trainerSprite, cardStyle, language)

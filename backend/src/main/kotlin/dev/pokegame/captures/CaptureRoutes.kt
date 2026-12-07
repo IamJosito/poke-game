@@ -3,6 +3,13 @@ package dev.pokegame.captures
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.wallet.Earnings
+import dev.pokegame.wallet.EarningsResponse
+import dev.pokegame.wallet.Money
+import dev.pokegame.wallet.Rewards
+import dev.pokegame.wallet.WalletRepository
+import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -19,6 +26,15 @@ import kotlinx.serialization.Serializable
 /** How many copies of a Pokémon the user has after the request. */
 @Serializable
 data class CaptureResponse(val pokemonId: Int, val quantity: Int)
+
+/** A story capture: the copies of the species, what it paid and the balance after it. */
+@Serializable
+data class CaptureRewardResponse(
+    val pokemonId: Int,
+    val quantity: Int,
+    val earned: EarningsResponse,
+    val wallet: WalletResponse,
+)
 
 @Serializable
 data class CaptureListResponse(val captures: List<CaptureResponse>)
@@ -74,7 +90,16 @@ const val MAX_POKEMON_ID = 1025
 const val MAX_COPIES = 3000
 
 /** Only for logged in users, who see, add and release their own captures. */
-fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository) {
+fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository, wallets: WalletRepository) {
+    /** Releasing pays what the configuration says, which is nothing for now */
+    suspend fun payRelease(userId: Long) {
+        val earnings = Rewards.release()
+        if (earnings.total != Money()) {
+            wallets.credit(userId, earnings)
+        }
+    }
+
+
     route("/api/captures") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
@@ -175,7 +200,10 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             val copyIds = call.requireCopyIds(request.copyIds) ?: return@post
 
             when (captures.releaseCopies(userId, copyIds)) {
-                ReleaseManyResult.RELEASED -> call.respond(captures.copyList(userId))
+                ReleaseManyResult.RELEASED -> {
+                    payRelease(userId)
+                    call.respond(captures.copyList(userId))
+                }
                 ReleaseManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
             }
@@ -201,21 +229,31 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             val copyId = call.requireCopyId() ?: return@delete
 
             when (val result = captures.releaseCopy(userId, copyId)) {
-                is ReleaseCopyResult.Released -> call.respond(CaptureResponse(result.left.pokemonId, result.left.quantity))
+                is ReleaseCopyResult.Released -> {
+                    payRelease(userId)
+                    call.respond(CaptureResponse(result.left.pokemonId, result.left.quantity))
+                }
                 ReleaseCopyResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
             }
         }
 
-        // 201 when a copy was added; 200 when nothing changed because the legendary was already captured
+        // 201 when a copy was added, and then the server pays for it (`?shiny=true` when it was shiny);
+        // 200 when nothing changed because the legendary was already captured, which pays nothing.
         // The id is required; it is optional in the path only so that a missing one gets a 400
         put("/{pokemonId?}") {
             val userId = call.requireUserId(sessions) ?: return@put
             val pokemonId = call.requirePokemonId() ?: return@put
+            val shiny = call.request.queryParameters["shiny"] == "true"
 
             val result = captures.save(userId, pokemonId)
+            val (earned, balance) = if (result.added) {
+                wallets.payStoryCapture(userId, pokemonId, shiny)
+            } else {
+                Earnings.NONE to wallets.balance(userId)
+            }
             val status = if (result.added) HttpStatusCode.Created else HttpStatusCode.OK
-            call.respond(status, CaptureResponse(pokemonId, result.quantity))
+            call.respond(status, CaptureRewardResponse(pokemonId, result.quantity, earned.toResponse(), balance.toResponse()))
         }
 
         // Releases the unprotected copy of the species captured last and answers with the ones left, also
@@ -228,6 +266,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             if (left == null) {
                 call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
             } else {
+                payRelease(userId)
                 call.respond(CaptureResponse(pokemonId, left))
             }
         }

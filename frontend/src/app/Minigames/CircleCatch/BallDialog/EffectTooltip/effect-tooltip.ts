@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TooltipAnchor, tooltipPosition } from '../../../../shared/Tooltip/tooltip-position';
 import { TranslatePipe } from '../../../../shared/TranslatePipe/translate.pipe';
 import { BallEffect, KINDS } from '../ball-effects';
 import { EffectIconComponent } from '../EffectIcon/effect-icon';
 
-/** Where the pill being explained is, in the viewport */
-export type TooltipAnchor = { left: number; top: number; width: number; bottom: number };
+export type { TooltipAnchor };
 
 export const TOOLTIP_WIDTH = 232;
-const MARGIN = 8;
 /** Room a tooltip needs to open upwards */
 const HEIGHT = 190;
 
@@ -38,17 +37,7 @@ export class EffectTooltipComponent {
   protected readonly keys = computed(() => KINDS[this.effect().kind]);
 
   /** Above the pill if it fits, and never past the sides of the screen */
-  protected readonly position = computed(() => {
-    const { left, top, width, bottom } = this.anchor();
-    const middle = left + width / 2;
-    const furthest = window.innerWidth - TOOLTIP_WIDTH - MARGIN;
-    const start = Math.max(MARGIN, Math.min(furthest, middle - TOOLTIP_WIDTH / 2));
-    const above = top > HEIGHT;
-    return {
-      above,
-      left: start,
-      top: above ? top - MARGIN : bottom + MARGIN,
-      arrow: middle - start,
-    };
-  });
+  protected readonly position = computed(() =>
+    tooltipPosition(this.anchor(), TOOLTIP_WIDTH, HEIGHT),
+  );
 }

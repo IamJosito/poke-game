@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ArcadeScore, Ranking } from '../models/arcade.model';
+import { ArcadeResult, Ranking } from '../models/arcade.model';
 
 export const ARCADE_URL = '/api/arcade';
 
@@ -10,12 +10,19 @@ export const ARCADE_URL = '/api/arcade';
 export class ArcadeService {
   private readonly http = inject(HttpClient);
 
-  registerCapture(): Observable<ArcadeScore> {
-    return this.http.post<ArcadeScore>(`${ARCADE_URL}/captures`, null);
+  /** Counts a capture, which the server pays at once */
+  registerCapture(): Observable<ArcadeResult> {
+    return this.http.post<ArcadeResult>(`${ARCADE_URL}/captures`, null);
   }
 
-  registerEscape(): Observable<ArcadeScore> {
-    return this.http.post<ArcadeScore>(`${ARCADE_URL}/escapes`, null);
+  /** Ends the streak and the game */
+  registerEscape(): Observable<ArcadeResult> {
+    return this.http.post<ArcadeResult>(`${ARCADE_URL}/escapes`, null);
+  }
+
+  /** The player left the game; the streak goes on */
+  finish(): Observable<ArcadeResult> {
+    return this.http.post<ArcadeResult>(`${ARCADE_URL}/finish`, null);
   }
 
   ranking(): Observable<Ranking> {

@@ -1,5 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { InventoryStore } from '../../store/inventory.store';
+import { flushInventory } from '../../testing/inventory';
+import { storeSession } from '../../testing/session';
 import { BallInventoryService, LAST_BALL_KEY } from './ball-inventory.service';
 import { BALLS } from './balls/ball-catalog';
 
@@ -7,15 +12,44 @@ describe('BallInventoryService', () => {
   afterEach(() => localStorage.clear());
 
   function setup(platform = 'browser') {
-    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: platform }] });
+    storeSession();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PLATFORM_ID, useValue: platform },
+      ],
+    });
     return TestBed.inject(BallInventoryService);
   }
 
-  it('gives every ball, starting with a Poké Ball', () => {
-    const inventory = setup();
+  async function load(pokeballs: { id: string; quantity: number }[]) {
+    TestBed.inject(InventoryStore).show();
+    TestBed.tick();
+    await flushInventory(TestBed.inject(HttpTestingController), { pokeballs });
+  }
 
-    expect(inventory.balls()).toBe(BALLS);
+  it('offers only the balls the trainer has, in the order of the catalog', async () => {
+    const inventory = setup();
+    expect(inventory.owned()).toEqual([]);
+
+    await load([
+      { id: 'dusk-ball', quantity: 2 },
+      { id: 'poke-ball', quantity: 3 },
+    ]);
+
+    expect(inventory.owned().map(({ name }) => name)).toEqual(['poke-ball', 'dusk-ball']);
+    expect(inventory.counts().get('dusk-ball')).toBe(2);
     expect(inventory.lastThrown().name).toBe('poke-ball');
+  });
+
+  it('offers the basic ball for free in the arcade, with the ones the trainer has', async () => {
+    const inventory = setup();
+    expect(inventory.free().map(({ name }) => name)).toEqual(['poke-ball']);
+
+    await load([{ id: 'luxury-ball', quantity: 1 }]);
+
+    expect(inventory.free().map(({ name }) => name)).toEqual(['poke-ball', 'luxury-ball']);
   });
 
   it('remembers the last ball thrown', () => {

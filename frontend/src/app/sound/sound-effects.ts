@@ -28,7 +28,9 @@ export type SoundEffect =
   | 'light3'
   | 'light4'
   | 'light5'
-  | 'wrong';
+  | 'wrong'
+  | 'coins'
+  | 'purchase';
 
 export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   /** A button or a link */
@@ -106,4 +108,17 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   light5: [note('A5', 0, 0.2, 'triangle', 0.4)],
   /** A light pressed out of turn */
   wrong: [note('Eb3', 0, 0.12, 'sawtooth', 0.22), note('C3', 0.13, 0.25, 'sawtooth', 0.22)],
+  /** Money comes in: a couple of bright coin clinks */
+  coins: [
+    note('B5', 0, 0.05, 'square', 0.14),
+    note('E6', 0.05, 0.16, 'square', 0.14),
+    note('B6', 0.16, 0.05, 'square', 0.1),
+    note('E7', 0.21, 0.14, 'square', 0.1),
+  ],
+  /** Money goes out to buy something: the coins drop and the item shines */
+  purchase: [
+    note('E6', 0, 0.05, 'square', 0.14),
+    note('B5', 0.05, 0.08, 'square', 0.14),
+    ...arpeggio(['E6', 'G#6', 'B6'], 0.16, 0.05, 'triangle', 0.2),
+  ],
 };

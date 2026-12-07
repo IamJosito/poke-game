@@ -4,13 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { TRAINER_URL } from '../../services/trainer.service';
 import { snapshotHtml } from '../../testing/html';
 import { ASH_SESSION, storeSession } from '../../testing/session';
+import { flushInventory } from '../../testing/inventory';
 import { TRAINER_SPRITES } from '../catalog/catalog';
 import { CharacterPickerComponent } from './character-picker';
 
 describe('CharacterPickerComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup() {
+  async function setup(cosmetics: string[] = []) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -18,6 +19,8 @@ describe('CharacterPickerComponent', () => {
     const fixture = TestBed.createComponent(CharacterPickerComponent);
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
+    TestBed.tick();
+    await flushInventory(TestBed.inject(HttpTestingController), { cosmetics });
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
@@ -44,7 +47,15 @@ describe('CharacterPickerComponent', () => {
 
   const paid = TRAINER_SPRITES.filter(({ price }) => price > 0).map(({ id }) => id);
 
-  it('offers every sprite, with the paid ones locked until there is a shop', async () => {
+  it('unlocks the characters bought in the shop', async () => {
+    const { button, disabled } = await setup(['trainer-sprite:brock']);
+
+    expect(disabled()).toEqual(paid.filter((id) => id !== 'brock'));
+    expect(button('[data-sprite="brock"]').textContent).not.toContain('🔒');
+    expect(button('[data-sprite="misty"]').title).toBe('Buy it in the shop');
+  });
+
+  it('offers every sprite, with the paid ones locked until they are bought', async () => {
     const { element, button, disabled } = await setup();
 
     expect(element.querySelectorAll('[data-sprite]')).toHaveLength(TRAINER_SPRITES.length);

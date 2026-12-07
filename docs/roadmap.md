@@ -27,8 +27,8 @@
 - [x] Task-29: Reflex minigame: the wild Pokémon shows itself, then hides and pops up around the scene to be tapped, for less time, smaller and more times the rarer it is (3, 4, 5 and 7 taps), letting it go three times and it flees; Space or Enter also tap it, with its own hiding places according to its type. The minigames page announces the capture bar, Pokémon Ranger and the shop
 - [ ] Capture bar minigame (skill check): stop a moving marker inside the right zone of a bar
 - [ ] Pokémon Ranger minigame, the most complex one: circle the Pokémon with a capture line while it attacks and breaks it
-- [ ] Poké Ball inventory (how balls are earned and spent), so balls stop being unlimited; until then every ball is unlimited
-- [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
+- [x] Task-40: Poké Ball inventory: balls are no longer unlimited and all of them catch the same, a starter pack of 10, up to 5 rescue balls a day when none are left, and the arcade, where nothing is spent, to earn money
+- [x] Task-40: Wallet with pokédollars and shiny tokens paid by the server for playing, money animations, and a shop with a cart for Poké Balls (a Premier Ball for every 10), card styles and characters, with prices and purchases kept by the API
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
 - [x] Task-30: Version 1.0.0: version shown in the main menu, with a changelog and a patch notes page, new drawings for the main menu cards (Pokédex and story mode), and the next features announced in the minigames page
 - [x] Task-38: Logging in is optional: without an account the Pokédex, minigames, Box and trainer look work with the progress kept in the browser, the login and sign up pages became a dialog over any page, the captures move to the account when logging in (`POST /api/captures/import`), and the arcade ranking asks for an account

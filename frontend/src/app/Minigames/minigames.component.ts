@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { Button } from 'primeng/button';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -18,7 +17,6 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    RouterLink,
     Button,
     ScreenComponent,
     CircleCatchComponent,

@@ -1,0 +1,79 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="earnings-title"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 text-left font-normal text-dex-ink shadow-2xl backdrop:bg-black/60"
+  (cancel)="close($event)"
+  (pointerdown)="press($event)"
+  (click)="clickOutside($event)"
+  data-earnings
+>
+  <div class="flex flex-col gap-3">
+    <div class="game-panel flex items-center justify-between gap-3 rounded-2xl p-3">
+      <h2 id="earnings-title" class="text-lg font-bold">{{ 'earnings.title' | translate }}</h2>
+      <button type="button" class="screen-action" (click)="close()" data-close>
+        {{ 'common.close' | translate }}
+      </button>
+    </div>
+
+    <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-earn="capture">
+      <h3 class="font-bold">{{ 'earnings.captureTitle' | translate }}</h3>
+      <p class="text-sm text-gray-700">{{ 'earnings.captureInfo' | translate }}</p>
+      <!-- Each rarity right next to what it pays, from the least to the most -->
+      <ul class="flex flex-col gap-1 text-sm">
+        @for (capture of captures; track capture.rarity) {
+          <li class="flex items-center gap-3" [attr.data-rarity]="capture.rarity">
+            <span
+              class="w-28 shrink-0 rounded-full px-2 text-center font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+              [style.background-color]="capture.color"
+              >{{ capture.key | translate }}</span
+            >
+            <span class="font-bold tabular-nums">₽{{ capture.amount | number }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="first">
+      <h3 class="flex justify-between gap-2 font-bold">
+        {{ 'earnings.firstTitle' | translate }}
+        <span class="tabular-nums">+₽{{ rewards.firstCaptureBonus | number }}</span>
+      </h3>
+      <p class="text-sm text-gray-700">{{ 'earnings.firstInfo' | translate }}</p>
+    </section>
+
+    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="arcade">
+      <h3 class="flex justify-between gap-2 font-bold">
+        {{ 'earnings.arcadeTitle' | translate }}
+        <span class="tabular-nums"
+          >₽{{ rewards.arcadePerCapture | number }}{{ 'earnings.perCapture' | translate }}</span
+        >
+      </h3>
+      <p class="text-sm text-gray-700">
+        {{
+          'earnings.arcadeInfo'
+            | translate
+              : {
+                  perCapture: (rewards.arcadePerCapture | number) ?? '',
+                  max: (rewards.arcadeMax | number) ?? '',
+                }
+        }}
+      </p>
+    </section>
+
+    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="shiny">
+      <h3 class="flex justify-between gap-2 font-bold">
+        {{ 'earnings.shinyTitle' | translate }}
+        <span class="tabular-nums"
+          ><span aria-hidden="true">✦</span>
+          {{ 'earnings.shinyAmount' | translate: { count: rewards.shinyTokens } }}</span
+        >
+      </h3>
+      <p class="text-sm text-gray-700">{{ 'earnings.shinyInfo' | translate }}</p>
+    </section>
+
+    <p class="game-panel rounded-xl px-3 py-2 text-center text-xs" data-earn-soon>
+      {{ 'earnings.soon' | translate }}
+    </p>
+  </div>
+</dialog>

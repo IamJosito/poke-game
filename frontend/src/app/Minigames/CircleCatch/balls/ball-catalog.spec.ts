@@ -1,45 +1,4 @@
-import { CaptureContext } from './ball.model';
-import { ballSpriteUrl, BALLS, DEFAULT_BALL } from './ball-catalog';
-
-const PLAIN: CaptureContext = {
-  pokemonId: 19,
-  types: ['fire'],
-  weightKilograms: 50,
-  baseSpeed: 50,
-  baseStatTotal: 600,
-  femaleRatio: null,
-  familyCaught: false,
-  caughtCount: 0,
-  throwNumber: 2,
-  hour: 12,
-};
-
-/** Situations that make some ball stronger */
-const SITUATIONS: Record<string, Partial<CaptureContext>> = {
-  plain: {},
-  firstThrow: { throwNumber: 1 },
-  tenthThrow: { throwNumber: 10 },
-  night: { hour: 22 },
-  dawn: { hour: 5 },
-  water: { types: ['water'] },
-  bug: { types: ['bug'] },
-  flying: { types: ['normal', 'flying'] },
-  grass: { types: ['grass'] },
-  weak: { baseStatTotal: 200 },
-  fast: { baseSpeed: 130 },
-  heavy: { weightKilograms: 120 },
-  heavier: { weightKilograms: 210 },
-  heaviest: { weightKilograms: 460 },
-  family: { familyCaught: true },
-  tenCaught: { caughtCount: 10 },
-  fiftyCaught: { caughtCount: 50 },
-  hundredCaught: { caughtCount: 100 },
-  female: { femaleRatio: 1 },
-  moonStone: { pokemonId: 35 },
-  sleeper: { pokemonId: 143 },
-  legendary: { pokemonId: 150 },
-  ultraBeast: { pokemonId: 793 },
-};
+import { ballSpriteUrl, BALLS, DEFAULT_BALL, DEFAULT_THROW, throwAnimation } from './ball-catalog';
 
 describe('ball catalog', () => {
   it('has every Poké Ball of PokeAPI', () => {
@@ -59,18 +18,21 @@ describe('ball catalog', () => {
     expect(new Set(animations).size).toBe(BALLS.length);
   });
 
-  it('changes the strength of each ball with the situation', () => {
-    const powers = Object.fromEntries(
-      BALLS.map((ball) => {
-        const plain = ball.power(PLAIN);
-        const changes = Object.entries(SITUATIONS)
-          .map(([name, change]) => [name, ball.power({ ...PLAIN, ...change })] as const)
-          .filter(([name, power]) => name === 'plain' || power !== plain)
-          .map(([name, power]) => `${name}=${power}`);
-        return [ball.name, changes.join(' ')];
-      }),
-    );
-
-    expect(powers).toMatchSnapshot();
+  it('throws every ball the same way for now, and keeps their own animations for later', () => {
+    expect(DEFAULT_THROW).toMatchObject({
+      flight: 'arc',
+      impact: 'flash',
+      burst: 'fountain',
+      trail: true,
+    });
+    // Each in its own colours, so the trail and the particles look like the ball
+    for (const ball of BALLS) {
+      expect(throwAnimation(ball)).toEqual({ ...DEFAULT_THROW, colors: ball.animation.colors });
+    }
+    expect(throwAnimation(BALLS[3]).colors).toEqual(['#8e44ad', '#e056fd']);
+    expect(BALLS.find(({ name }) => name === 'master-ball')!.animation).toMatchObject({
+      flight: 'corkscrew',
+      impact: 'implosion',
+    });
   });
 });

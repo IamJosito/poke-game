@@ -1,5 +1,5 @@
-ash captures 25 -> 201 {"pokemonId":25,"quantity":1}
-misty captures 25 -> 201 {"pokemonId":25,"quantity":1}
-misty captures 120 -> 201 {"pokemonId":120,"quantity":1}
+ash captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false},"wallet":{"pokedollars":800,"shinyTokens":0}}
+misty captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false},"wallet":{"pokedollars":800,"shinyTokens":0}}
+misty captures 120 -> 201 {"pokemonId":120,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false},"wallet":{"pokedollars":1600,"shinyTokens":0}}
 ash list -> 200 {"captures":[{"pokemonId":25,"quantity":1}]}
 misty list -> 200 {"captures":[{"pokemonId":25,"quantity":1},{"pokemonId":120,"quantity":1}]}

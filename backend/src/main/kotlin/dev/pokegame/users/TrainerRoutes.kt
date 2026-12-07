@@ -3,6 +3,9 @@ package dev.pokegame.users
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.shop.InventoryRepository
+import dev.pokegame.shop.ItemKind
+import dev.pokegame.shop.Shop
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -22,13 +25,21 @@ private val stylePattern = Regex("[a-z0-9-]{1,32}")
 val LANGUAGES = setOf("en", "es")
 
 /** How the logged in user's trainer looks, and the language they use the app in. */
-fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository) {
+fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inventories: InventoryRepository) {
     patch("/api/trainer") {
         val userId = call.requireUserId(sessions) ?: return@patch
         val request = call.receive<TrainerRequest>()
         val error = validate(request)
         if (error != null) {
             call.respond(HttpStatusCode.BadRequest, ErrorResponse(error))
+            return@patch
+        }
+        // What costs something can only be worn once bought in the shop
+        val owned = inventories.cosmetics(userId)
+        val unpaid = (request.trainerSprite?.let { !Shop.canWear(ItemKind.TRAINER_SPRITE, it, owned) } ?: false) ||
+            (request.cardStyle?.let { !Shop.canWear(ItemKind.CARD_STYLE, it, owned) } ?: false)
+        if (unpaid) {
+            call.respond(HttpStatusCode.Forbidden, ErrorResponse("Buy it in the shop first"))
             return@patch
         }
 

@@ -2,6 +2,19 @@ arcade_scores.user_id bigint not null
 arcade_scores.captures integer not null
 arcade_scores.streak integer not null
 arcade_scores.best_streak integer not null
+arcade_scores.game_captures integer not null
+first_capture_bonuses.user_id bigint not null
+first_capture_bonuses.pokemon_id integer not null
+first_capture_bonuses.paid_at timestamp with time zone not null
+guest_wallet_claims.wallet_id uuid not null
+guest_wallet_claims.user_id bigint not null
+guest_wallet_claims.claimed_at timestamp with time zone not null
+inventory_items.user_id bigint not null
+inventory_items.item_id character varying not null
+inventory_items.quantity integer not null
+owned_cosmetics.user_id bigint not null
+owned_cosmetics.cosmetic_id character varying not null
+owned_cosmetics.bought_at timestamp with time zone not null
 pokemon_copies.id bigint not null
 pokemon_copies.user_id bigint not null
 pokemon_copies.pokemon_id integer not null
@@ -9,6 +22,11 @@ pokemon_copies.captured_at timestamp with time zone not null
 pokemon_copies.box_number integer not null
 pokemon_copies.box_slot integer not null
 pokemon_copies.protected boolean not null
+rescue_balls.subject character varying not null
+rescue_balls.day date not null
+rescue_balls.given integer not null
+seen_effects.user_id bigint not null
+seen_effects.effect character varying not null
 sessions.id bigint not null
 sessions.user_id bigint not null
 sessions.token_hash character varying not null
@@ -22,3 +40,7 @@ users.email_hash character varying not null
 users.trainer_sprite character varying null
 users.card_style character varying null
 users.language character varying null
+users.starter_pack_given boolean not null
+wallets.user_id bigint not null
+wallets.pokedollars bigint not null
+wallets.shiny_tokens integer not null

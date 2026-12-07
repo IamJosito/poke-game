@@ -4,8 +4,10 @@ import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Capture, PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { GUEST_WALLET_URL } from '../services/wallet.service';
 import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
 
@@ -656,7 +658,7 @@ describe('CaptureStore', () => {
       copies(): { id: number; pokemonId: number; box: number; slot: number }[];
     }) => store.copies().map(({ id, pokemonId, box, slot }) => ({ id, pokemonId, box, slot }));
 
-    it('keeps every capture as a copy in the Boxes of this browser, never calling the API', async () => {
+    it('keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it', async () => {
       const { store, http, state } = setup('browser', false);
 
       expect(await store.capture(25)).toBe(true);
@@ -668,6 +670,23 @@ describe('CaptureStore', () => {
       expect(state()).toMatchSnapshot('captured');
       expect(places(store)).toMatchSnapshot('copies');
       expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toContain('"pokemonId":150');
+      // One after the other, each with the wallet the last one signed
+      const paid = [];
+      for (const token of ['first', 'second', 'third']) {
+        const [pay] = http.match(`${GUEST_WALLET_URL}/captures`);
+        paid.push(pay.request.body);
+        pay.flush({
+          earned: { pokedollars: 300, shinyTokens: 0, firstCaptureBonus: 0 },
+          wallet: { pokedollars: 300, shinyTokens: 0 },
+          token,
+        });
+        await settle();
+      }
+      expect(paid).toEqual([
+        { pokemonId: 25, shiny: false },
+        { pokemonId: 25, shiny: false, token: 'first' },
+        { pokemonId: 150, shiny: false, token: 'second' },
+      ]);
       http.verify();
     });
 
@@ -685,6 +704,8 @@ describe('CaptureStore', () => {
       await store.releaseCopy(store.copies()[0]);
       expect(places(store).map(({ id }) => id)).toEqual([3]);
       expect([...store.capturedIds()]).toEqual([4]);
+      // What each capture pays is not what these tests look at
+      http.match(`${GUEST_WALLET_URL}/captures`);
       http.verify();
     });
 
@@ -705,6 +726,8 @@ describe('CaptureStore', () => {
       await store.releaseCopies(store.copies());
       expect(places(store).map(({ id }) => id)).toEqual([1]);
       expect(store.copies()[0].protected).toBe(true);
+      // What each capture pays is not what these tests look at
+      http.match(`${GUEST_WALLET_URL}/captures`);
       http.verify();
     });
 
@@ -721,6 +744,8 @@ describe('CaptureStore', () => {
       expect(places(store)).toMatchSnapshot('sorted');
       expect(store.boxSize()).toBe(30);
       expect(store.copiesLoading()).toBe(false);
+      // What each capture pays is not what these tests look at
+      http.match(`${GUEST_WALLET_URL}/captures`);
       http.verify();
     });
 

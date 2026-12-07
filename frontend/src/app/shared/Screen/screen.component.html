@@ -1,63 +1,77 @@
+<!-- On phones the wallet has a centered row of its own under the title; from md it is in the middle of one row, between two halves of the same width -->
 <header
-  class="flex items-start gap-2 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:gap-3 sm:px-4 sm:py-2"
+  class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:px-4 sm:py-2 md:flex-nowrap md:items-start md:gap-3"
 >
-  <!-- Wraps on its own, so the language selector never leaves the top right corner -->
-  <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1.5 sm:gap-3">
-    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-      @if (navigation()) {
-        <button
-          type="button"
-          class="header-button md:hidden"
-          [attr.aria-label]="'nav.open' | translate"
-          [attr.aria-expanded]="drawerOpen()"
-          (click)="drawerOpen.set(true)"
-          data-testid="open-nav"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
-            stroke-linecap="round"
-          >
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-      }
-      @if (backLink(); as link) {
-        <a
-          [routerLink]="link"
-          class="header-button gap-1 sm:px-3"
-          [attr.aria-label]="'common.back' | translate"
-          data-sound="back"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M19 12H5M12 19l-7-7 7-7" />
-          </svg>
-          <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
-        </a>
-      }
-      <div
-        class="flex min-w-0 items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
-      >
-        <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
-        <h1 class="text-base font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
-          {{ heading() }}
-        </h1>
-      </div>
-    </div>
-    <ng-content select="[screenStatus]" />
-  </div>
-  <div class="flex items-center gap-2 sm:mt-1 sm:gap-3">
+  <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
     @if (navigation()) {
-      <app-upcoming-menu />
+      <button
+        type="button"
+        class="header-button md:hidden"
+        [attr.aria-label]="'nav.open' | translate"
+        [attr.aria-expanded]="drawerOpen()"
+        (click)="drawerOpen.set(true)"
+        data-testid="open-nav"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+          stroke-linecap="round"
+        >
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    }
+    @if (backLink(); as link) {
+      <a
+        [routerLink]="link"
+        class="header-button gap-1 sm:px-3"
+        [attr.aria-label]="'common.back' | translate"
+        data-sound="back"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M19 12H5M12 19l-7-7 7-7" />
+        </svg>
+        <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
+      </a>
+    }
+    <div
+      class="flex min-w-0 items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
+    >
+      <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+      <h1 class="text-base font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
+        {{ heading() }}
+      </h1>
+    </div>
+  </div>
+  <div
+    class="flex shrink-0 items-center gap-2 sm:gap-3 md:order-last md:mt-1 md:flex-1 md:justify-end"
+  >
+    <!-- On phones it is in the menu instead -->
+    @if (navigation()) {
+      <app-upcoming-menu class="hidden md:block" />
     }
     <app-language-selector />
+    <ng-content select="[screenEnd]" />
+  </div>
+  <div
+    class="flex w-full flex-wrap items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-none"
+    data-header-status
+  >
+    <!-- Its animations are loaded apart, so they do not weigh on the first screen -->
+    @if (navigation()) {
+      @defer (on immediate) {
+        <app-wallet />
+        <app-starter-pack />
+      }
+    }
+    <ng-content select="[screenStatus]" />
   </div>
 </header>
 
@@ -103,12 +117,15 @@
   </div>
 </div>
 
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
 @if (drawerOpen()) {
-  <app-nav-drawer
-    (closed)="closeDrawer()"
-    (cardRequested)="openCardFromDrawer()"
-    (boxRequested)="openBoxFromDrawer()"
-  />
+  @defer (on immediate) {
+    <app-nav-drawer
+      (closed)="closeDrawer()"
+      (cardRequested)="openCardFromDrawer()"
+      (boxRequested)="openBoxFromDrawer()"
+    />
+  }
 }
 
 <!-- Loaded when first opened, so it does not weigh on the first screen -->

@@ -195,6 +195,36 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "square",
     },
   ],
+  "coins": [
+    {
+      "at": 0,
+      "frequency": 987.77,
+      "length": 0.05,
+      "volume": 0.14,
+      "wave": "square",
+    },
+    {
+      "at": 0.05,
+      "frequency": 1318.51,
+      "length": 0.16,
+      "volume": 0.14,
+      "wave": "square",
+    },
+    {
+      "at": 0.16,
+      "frequency": 1975.53,
+      "length": 0.05,
+      "volume": 0.1,
+      "wave": "square",
+    },
+    {
+      "at": 0.21,
+      "frequency": 2637.02,
+      "length": 0.14,
+      "volume": 0.1,
+      "wave": "square",
+    },
+  ],
   "cursor": [
     {
       "at": 0,
@@ -431,6 +461,43 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "length": 0.045,
       "volume": 0.18,
       "wave": "square",
+    },
+  ],
+  "purchase": [
+    {
+      "at": 0,
+      "frequency": 1318.51,
+      "length": 0.05,
+      "volume": 0.14,
+      "wave": "square",
+    },
+    {
+      "at": 0.05,
+      "frequency": 987.77,
+      "length": 0.08,
+      "volume": 0.14,
+      "wave": "square",
+    },
+    {
+      "at": 0.16,
+      "frequency": 1318.51,
+      "length": 0.05,
+      "volume": 0.2,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.21000000000000002,
+      "frequency": 1661.22,
+      "length": 0.05,
+      "volume": 0.2,
+      "wave": "triangle",
+    },
+    {
+      "at": 0.26,
+      "frequency": 1975.53,
+      "length": 0.05,
+      "volume": 0.2,
+      "wave": "triangle",
     },
   ],
   "release": [

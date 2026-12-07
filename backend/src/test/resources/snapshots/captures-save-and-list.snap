@@ -1,5 +1,5 @@
 list -> 200 {"captures":[]}
-capture 25 -> 201 {"pokemonId":25,"quantity":1}
-capture 1 -> 201 {"pokemonId":1,"quantity":1}
-capture 25 again -> 201 {"pokemonId":25,"quantity":2}
+capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false},"wallet":{"pokedollars":800,"shinyTokens":0}}
+capture 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false},"wallet":{"pokedollars":3400,"shinyTokens":0}}
 list -> 200 {"captures":[{"pokemonId":1,"quantity":1},{"pokemonId":25,"quantity":2}]}

@@ -17,6 +17,7 @@ import { SessionStorageService } from '../../services/session-storage.service';
 import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../../store/capture.store';
+import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
@@ -47,6 +48,7 @@ const MEDAL_SLOTS = 8;
 export class TrainerCardComponent {
   protected readonly trainerStore = inject(TrainerStore);
   private readonly captureStore = inject(CaptureStore);
+  protected readonly inventory = inject(InventoryStore);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly injector = inject(Injector);
   protected readonly language = inject(LanguageService).language;
@@ -81,6 +83,8 @@ export class TrainerCardComponent {
   );
 
   constructor() {
+    // To know which of the card styles on sale have been bought
+    this.inventory.show();
     // A failure from the last time the card was open is old news
     this.trainerStore.dismissError();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM

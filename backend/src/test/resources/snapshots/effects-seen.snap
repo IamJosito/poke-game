@@ -1,0 +1,6 @@
+new user -> 200 {"effects":[]}
+first -> 200 {"effects":["burst.fountain","flight.arc","impact.flash"]}
+again, with a new one -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+nothing new -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+another device -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+other user -> 200 {"effects":[]}

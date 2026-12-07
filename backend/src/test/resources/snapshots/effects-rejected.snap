@@ -1,0 +1,6 @@
+unknown kind -> 400 {"error":"Unknown throw effects"}
+not a style -> 400 {"error":"Unknown throw effects"}
+too many -> 400 {"error":"Unknown throw effects"}
+without session, reading -> 401 {"error":"login required"}
+without session, writing -> 401 {"error":"login required"}
+unchanged -> 200 {"effects":[]}

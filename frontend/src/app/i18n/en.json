@@ -7,7 +7,8 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
-    "settings": "Settings | PokeGame"
+    "settings": "Settings | PokeGame",
+    "shop": "Shop | PokeGame"
   },
   "common": {
     "back": "Back",
@@ -17,7 +18,6 @@
     "signUp": "Sign up",
     "logOut": "Log out",
     "pokedex": "Pokédex",
-    "minigames": "Minigames",
     "loadingPokemon": "Loading Pokémon...",
     "close": "Close"
   },
@@ -29,9 +29,7 @@
     "storyTitle": "Story mode",
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
-    "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
-    "upcomingTitle": "Coming soon",
-    "upcomingDescription": "See which minigames and features are planned for future updates."
+    "arcadeDescription": "Pick any minigame and play for fun, with no catching."
   },
   "auth": {
     "username": "Username",
@@ -116,7 +114,6 @@
     "owned": "You have {count} of this species",
     "menu": "Actions for {name}",
     "data": "Data",
-    "dragging": "Moving {name}",
     "sortBox": "Sort box",
     "sortAll": "Sort all",
     "saving": "Saving...",
@@ -150,7 +147,6 @@
     "heading": "Story mode",
     "wildTitle": "Tall grass",
     "upcoming": "Upcoming minigames",
-    "comingSoon": "Coming soon",
     "captureBarName": "Capture bar (Skill Check)",
     "captureBarDescription": "Stop the marker inside the right zone of the bar.",
     "rangerName": "Pokémon Ranger",
@@ -161,10 +157,6 @@
     "label": "Coming soon"
   },
   "news": {
-    "shopName": "Shop",
-    "shopDescription": "Buy characters and styles for your trainer card.",
-    "ballsName": "Poké Ball inventory",
-    "ballsDescription": "Poké Balls will no longer be unlimited.",
     "pokemonName": "More Pokémon",
     "pokemonDescription": "New Pokémon to catch.",
     "marketName": "Market",
@@ -177,19 +169,20 @@
   "arcade": {
     "heading": "Arcade mode",
     "pick": "Pick a minigame",
-    "intro": "Here you play for fun: the Pokémon you catch are not added to your Pokédex.",
+    "intro": "Here you play for fun: each minigame you beat pays, but the Pokémon does not stay with you or join your Pokédex.",
     "circleDescription": "Throw the ball at a Pokémon that moves around.",
     "memoryDescription": "Repeat the pattern of lights the Pokémon shows.",
     "reflexDescription": "Tap it each time it pops up before it hides.",
     "change": "Change minigame",
+    "cleared": "Well done! You beat {name}'s minigame.",
     "rankingTitle": "Arcade ranking",
-    "rankingCaption": "The trainers with the most Pokémon caught in the arcade",
+    "rankingCaption": "The trainers with the most minigames beaten in the arcade",
     "rankingLoading": "Loading the ranking...",
-    "rankingEmpty": "Nobody has caught a Pokémon in the arcade yet. Be the first!",
-    "rankingJoin": "Catch a Pokémon in the arcade to enter the ranking.",
+    "rankingEmpty": "Nobody has beaten an arcade minigame yet. Be the first!",
+    "rankingJoin": "Beat an arcade minigame to enter the ranking.",
     "rankingRank": "Place",
     "rankingTrainer": "Trainer",
-    "rankingCaptures": "Caught",
+    "rankingCaptures": "Beaten",
     "rankingStreak": "Best streak",
     "rankingYou": "You",
     "rankingLogin": "Log in to take part in the ranking."
@@ -209,8 +202,6 @@
     "saving": "Saving the capture...",
     "notSaved": "Got it! The capture still has to be saved.",
     "saveAgain": "Save capture",
-    "power": "Power ×{value}",
-    "guaranteed": "Sure catch",
     "nice": "Nice!",
     "great": "Great!",
     "excellent": "Excellent!",
@@ -236,7 +227,15 @@
     "calm": "Calm",
     "restless": "Restless",
     "untamed": "Very wild",
-    "legendary": "Legendary!"
+    "legendary": "Legendary!",
+    "ballsLeft": "×{count} left",
+    "askingRescue": "You have no Poké Balls left. Asking for a rescue ball...",
+    "rescueGranted": "Here is a rescue Poké Ball! {left} more left today.",
+    "noBallsLeft": "No Poké Balls and no rescue balls left today. Earn money in the arcade and buy more in the shop.",
+    "toArcade": "Go to the arcade",
+    "toShop": "Go to the shop",
+    "rescueFailed": "Could not ask for a rescue ball.",
+    "noBallsToChoose": "You have no Poké Balls left to choose. Get more in the shop."
   },
   "memory": {
     "title": "Memory sequence",
@@ -386,6 +385,14 @@
     "mute": "Mute sound",
     "unmute": "Turn sound on"
   },
+  "wallet": {
+    "label": "Wallet",
+    "pokedollars": "Pokédollars",
+    "shinyTokens": "Shiny tokens",
+    "earnedPokedollars": "+{amount} pokédollars",
+    "earnedShinyTokens": "+{amount} shiny tokens",
+    "howToEarn": "Press to see how money is earned"
+  },
   "menu": {
     "trainerCard": "Trainer card",
     "settings": "Settings"
@@ -407,9 +414,9 @@
     "changeCharacter": "Change character",
     "chooseCharacter": "Choose your character",
     "backToCard": "Back to the card",
-    "moreInShop": "More characters will be sold in the shop.",
+    "moreInShop": "Buy the locked characters in the shop.",
     "cardStyle": "Card style",
-    "shopSoon": "Shop coming soon"
+    "buyInShop": "Buy it in the shop"
   },
   "settings": {
     "heading": "Settings",
@@ -485,7 +492,8 @@
     "sides": "Cannons",
     "spiral": "Whirl",
     "stars": "Starburst",
-    "trail": "Trail"
+    "trail": "Trail",
+    "collected": "For now every ball is thrown the same way: in an arc, with a flash and a fountain of particles. Every effect you have seen stays here, even without the ball; the rest will come to the shop."
   },
   "patch": {
     "heading": "Patch notes",
@@ -539,12 +547,77 @@
     "open": "Open the menu",
     "close": "Close the menu",
     "home": "Home",
-    "guest": "Guest trainer"
+    "guest": "Guest trainer",
+    "shop": "Shop"
   },
   "footer": {
     "project": "Project code on GitHub",
     "github": "Author on GitHub",
     "instagram": "Author on Instagram (@i.am.josito)",
     "version": "v{version}"
+  },
+  "inventory": {
+    "starterTitle": "Your starter pack",
+    "starterMessage": "Welcome! Here are {count} Poké Balls to start catching. When they run out, buy more in the shop.",
+    "starterOk": "Thanks!"
+  },
+  "shop": {
+    "heading": "Shop",
+    "openCart": "See the cart: {count} items",
+    "pokeballs": "Poké Balls",
+    "berries": "Berries",
+    "card": "Card",
+    "characters": "Characters",
+    "sections": "Sections of the shop",
+    "noBerries": "No berries on sale yet.",
+    "onlyNotOwned": "Only what I do not have",
+    "allOwned": "You already have everything in this section.",
+    "owned": "Yours",
+    "add": "Add",
+    "addNamed": "Add {name} to the cart",
+    "more": "One more",
+    "less": "One less",
+    "quantityOf": "Units of {name}",
+    "giftRule": "A free Premier Ball for every 10 balls in one purchase.",
+    "cart": "Cart",
+    "emptyCart": "The cart is empty.",
+    "remove": "Remove {name}",
+    "total": "Total",
+    "gifts": "Gift: {count} × Premier Ball",
+    "afterPurchase": "Left after buying: ₽{amount}",
+    "buy": "Buy",
+    "buying": "Buying...",
+    "bought": "Bought! ₽{amount} spent.",
+    "notEnoughMoney": "You do not have enough pokédollars for this cart.",
+    "alreadyOwned": "Something in the cart is already yours.",
+    "invalid": "The cart is not valid. Check the quantities.",
+    "failed": "Could not complete the purchase. Nothing was charged.",
+    "inventory": "Your inventory",
+    "noBalls": "You have no Poké Balls.",
+    "addMore": "Buy more",
+    "unitsOwned": "×{count}"
+  },
+  "earnings": {
+    "title": "How to earn money",
+    "captureTitle": "Story captures",
+    "captureInfo": "Each capture pays by the rarity of the Pokémon: the rarer, the more.",
+    "firstTitle": "First capture",
+    "firstInfo": "An extra bonus the first time you catch each species. Releasing it and catching it again does not repeat it.",
+    "arcadeTitle": "Arcade",
+    "arcadeInfo": "Each capture pays ₽{perCapture} as soon as you win the minigame, up to ₽{max} per game. A game ends when a Pokémon gets away or you leave it.",
+    "perCapture": " / capture",
+    "shinyTitle": "Shiny Pokémon",
+    "shinyAmount": "+{count} shiny token",
+    "shinyInfo": "Catching a shiny gives shiny tokens, on top of what the capture pays.",
+    "soon": "More ways to earn money are coming, such as bonuses from berries and from the throw effects of the Workshop."
+  },
+  "receipt": {
+    "title": "What you earned",
+    "close": "Close the breakdown",
+    "capture": "Capture",
+    "arcadeCapture": "Arcade minigame",
+    "firstCapture": "First capture",
+    "shiny": "Shiny Pokémon",
+    "total": "Total"
   }
 }

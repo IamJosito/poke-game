@@ -10,6 +10,7 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { WALLET_URL } from '../services/wallet.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { authErrorKey, AuthStore } from './auth.store';
@@ -213,6 +214,36 @@ describe('AuthStore', () => {
 
     expect(await login).toBe(true);
     http.expectNone(`${CAPTURES_URL}/import`);
+  });
+
+  it('moves the money earned without an account to the account before the session starts', async () => {
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({
+        copies: [],
+        trainer: {},
+        wallet: { pokedollars: 800, shinyTokens: 1, token: 'signed' },
+      }),
+    );
+    const { store, http, session } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    let request!: TestRequest;
+    await vi.waitFor(() => {
+      request = http.expectOne(`${WALLET_URL}/import`);
+    });
+    expect(request.request.body).toEqual({ token: 'signed' });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
+    expect(session.token()).toBeNull();
+
+    request.flush({
+      earned: { pokedollars: 800, shinyTokens: 1, firstCaptureBonus: 0 },
+      wallet: { pokedollars: 1300, shinyTokens: 1 },
+    });
+    expect(await login).toBe(true);
+    expect(guest.wallet()).toBeNull();
   });
 
   it('gives a new account the look chosen without one', async () => {

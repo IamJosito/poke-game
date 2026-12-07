@@ -179,14 +179,15 @@
         <h3 class="card-heading">{{ 'trainer.cardStyle' | translate }}</h3>
         <ul class="flex flex-wrap justify-center gap-3">
           @for (style of cardStyles; track style.id) {
+            @let locked = style.price > 0 && !inventory.owns('card-style', style.id);
             <li>
               <button
                 type="button"
                 class="card-swatch"
                 [attr.data-card-style]="style.id"
                 [attr.aria-pressed]="cardStyle().id === style.id"
-                [disabled]="style.price > 0"
-                [attr.title]="style.price > 0 ? ('trainer.shopSoon' | translate) : null"
+                [disabled]="locked"
+                [attr.title]="locked ? ('trainer.buyInShop' | translate) : null"
                 (click)="trainerStore.change({ cardStyle: style.id })"
               >
                 <span
@@ -196,7 +197,7 @@
                   [style.border-color]="style.colors.accent"
                 ></span>
                 <span class="font-bold">{{ style.name[language()] }}</span>
-                @if (style.price > 0) {
+                @if (locked) {
                   <span class="text-xs">🔒 ₽{{ style.price | number }}</span>
                 }
               </button>

@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MoneyEffectsService > shows bigger amounts with more coins, never too many 1`] = `
+[
+  0,
+  3,
+  4,
+  7,
+  10,
+  10,
+]
+`;

@@ -1,0 +1,9 @@
+{
+  "note": "Kept in step with RewardConfig.kt of the backend, which is what pays; a backend test compares them.",
+  "storyCapture": { "common": 300, "uncommon": 900, "rare": 1800, "legendary": 3000 },
+  "firstCaptureBonus": 500,
+  "shinyTokens": 1,
+  "release": 0,
+  "arcadePerCapture": 50,
+  "arcadeMax": 500
+}

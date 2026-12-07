@@ -92,6 +92,35 @@
       }
     }
 
+    /* Cart of the shop on phones: the same drawer, from the right */
+    .cart-drawer {
+      animation: cart-drawer-in 0.2s ease-out;
+    }
+
+    .cart-drawer::backdrop {
+      animation: drawer-fade 0.2s ease-out;
+    }
+
+    .cart-drawer-leaving {
+      animation: cart-drawer-out 0.2s ease-in forwards;
+    }
+
+    .cart-drawer-leaving::backdrop {
+      animation: drawer-fade 0.2s ease-in reverse forwards;
+    }
+
+    @keyframes cart-drawer-in {
+      from {
+        transform: translateX(100%);
+      }
+    }
+
+    @keyframes cart-drawer-out {
+      to {
+        transform: translateX(100%);
+      }
+    }
+
     @keyframes drawer-fade {
       from {
         opacity: 0;
@@ -102,9 +131,34 @@
       .nav-drawer,
       .nav-drawer::backdrop,
       .nav-drawer-leaving,
-      .nav-drawer-leaving::backdrop {
+      .nav-drawer-leaving::backdrop,
+      .cart-drawer,
+      .cart-drawer::backdrop,
+      .cart-drawer-leaving,
+      .cart-drawer-leaving::backdrop {
         animation: none;
       }
+    }
+
+    /* A coin that flies to or from the wallet of the title bar; a shiny token is a silver star */
+    .money-coin {
+      @apply pointer-events-none fixed z-[1200] h-4 w-4 rounded-full border-2 border-[#b8860b] bg-[#ffd84a] shadow-[inset_-2px_-2px_0_#e0a800];
+    }
+
+    .money-coin--shiny {
+      @apply border-[#8a9bb8] bg-[#eef3ff] shadow-[inset_-2px_-2px_0_#b9c6e0];
+      clip-path: polygon(
+        50% 0,
+        63% 35%,
+        100% 38%,
+        71% 60%,
+        81% 100%,
+        50% 77%,
+        19% 100%,
+        29% 60%,
+        0 38%,
+        37% 35%
+      );
     }
 
     /* Round button of the title bar, like the one that goes back */

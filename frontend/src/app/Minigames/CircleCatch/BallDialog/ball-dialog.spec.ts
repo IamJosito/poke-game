@@ -1,28 +1,26 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { BallDefinition } from '../balls/ball.model';
 import { snapshotHtml } from '../../../testing/html';
 import { BALLS, DEFAULT_BALL } from '../balls/ball-catalog';
-import { CaptureContext } from '../balls/ball.model';
 import { BallDialogComponent } from './ball-dialog';
 import { CaptureAnimator } from '../capture-animator';
 
-const CONTEXT: CaptureContext = {
-  pokemonId: 19,
-  types: ['normal'],
-  weightKilograms: 3.5,
-  baseSpeed: 72,
-  baseStatTotal: 253,
-  femaleRatio: 0.5,
-  familyCaught: false,
-  caughtCount: 0,
-  throwNumber: 1,
-  hour: 12,
-};
-
 describe('BallDialogComponent', () => {
-  async function setup(context: CaptureContext | null = null) {
+  afterEach(() => localStorage.clear());
+
+  async function setup(
+    counts: ReadonlyMap<string, number> | null = null,
+    balls: readonly BallDefinition[] = BALLS,
+  ) {
     const move = () => Promise.resolve();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: CaptureAnimator,
           useValue: { offset: () => ({ x: 0, y: 0 }), fly: move, absorb: move, clear: () => null },
@@ -30,9 +28,9 @@ describe('BallDialogComponent', () => {
       ],
     });
     const fixture = TestBed.createComponent(BallDialogComponent);
-    fixture.componentRef.setInput('balls', BALLS);
+    fixture.componentRef.setInput('balls', balls);
     fixture.componentRef.setInput('selected', DEFAULT_BALL);
-    fixture.componentRef.setInput('context', context);
+    fixture.componentRef.setInput('counts', counts);
     const chosen = vi.fn();
     const closed = vi.fn();
     fixture.componentInstance.chosen.subscribe(chosen);
@@ -41,33 +39,32 @@ describe('BallDialogComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const options = () => [...element.querySelectorAll<HTMLButtonElement>('[data-select]')];
     const card = (index: number) => options()[index].closest('li')!;
-    const power = (name: string) =>
+    const left = (name: string) =>
       options()
         .find((o) => o.textContent!.includes(name))!
         .closest('li')!
-        .querySelector('[data-power]')
+        .querySelector('[data-left]')
         ?.textContent?.trim();
-    return { fixture, element, options, card, power, chosen, closed };
+    return { fixture, element, options, card, left, chosen, closed };
   }
 
   it('offers every ball of the trainer, with the one in hand pressed', async () => {
-    const { element, options, power } = await setup();
+    const { element, options, left } = await setup();
 
     expect(options()).toHaveLength(BALLS.length);
     expect(options()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(power('Master Ball')).toBeUndefined();
+    expect(left('Master Ball')).toBeUndefined();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('shows how strong each ball is against the pokemon', async () => {
-    const { power } = await setup(CONTEXT);
+  it('shows how many of each ball are left', async () => {
+    const { left } = await setup(new Map([['great-ball', 3]]));
 
-    expect(power('Master Ball')).toBe('Sure catch');
-    expect(power('Safari Ball')).toBe('Power ×2');
-    expect(power('Nest Ball')).toBe('Power ×3.47');
+    expect(left('Great Ball')).toBe('×3 left');
+    expect(left('Master Ball')).toBe('×0 left');
   });
 
-  it('shows a pill with an icon for each effect of the throw, coloured by its kind', async () => {
+  it('shows a pill with an icon for each effect of the throw, the same for every ball', async () => {
     const { card } = await setup();
     const pills = (index: number) =>
       [...card(index).querySelectorAll('[data-effect]')].map((pill) => [
@@ -78,20 +75,16 @@ describe('BallDialogComponent', () => {
 
     expect(pills(0)).toEqual([
       ['flight', 'rainbow', 'Arc'],
+      ['trail', 'meteor', 'Trail'],
       ['impact', 'lightbulb', 'Flash'],
       ['burst', 'circle', 'Fountain'],
     ]);
-    expect(pills(3)).toEqual([
-      ['flight', 'tornado', 'Corkscrew'],
-      ['trail', 'meteor', 'Trail'],
-      ['impact', 'down-left-and-up-right-to-center', 'Implosion'],
-      ['burst', 'star', 'Whirl'],
-    ]);
+    expect(pills(3)).toEqual(pills(0));
   });
 
   it('explains an effect in its own tooltip, without choosing the ball', async () => {
     const { fixture, element, card, chosen } = await setup();
-    const pill = card(0).querySelectorAll<HTMLButtonElement>('[data-effect]')[1];
+    const pill = card(0).querySelectorAll<HTMLButtonElement>('[data-effect]')[2];
     const tooltip = () => element.querySelector<HTMLElement>('app-effect-tooltip');
     const send = async (target: Element, type: string) => {
       target.dispatchEvent(new Event(type));
@@ -117,20 +110,20 @@ describe('BallDialogComponent', () => {
     expect(chosen).not.toHaveBeenCalled();
   });
 
-  it('opens the info on the effect of a pill, with that ball as the example', async () => {
+  it('opens the info on the effect of a pill, with the basic ball as the example', async () => {
     const { fixture, element, options, card, chosen } = await setup();
 
-    card(1).querySelectorAll<HTMLButtonElement>('[data-effect]')[1].click();
+    card(1).querySelectorAll<HTMLButtonElement>('[data-effect]')[2].click();
     await fixture.whenStable();
 
     expect(options()).toHaveLength(0);
     expect(element.querySelector('[data-tab="info"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(element.querySelector('[data-example-ball]')!.textContent!.trim()).toBe(
-      `Example with ${BALLS[1].label.en}`,
+      'Example with Poké Ball',
     );
     expect(
       element.querySelector('.effect-entry[aria-pressed="true"] strong')!.textContent,
-    ).toContain('Shockwave');
+    ).toContain('Flash');
     expect(chosen).not.toHaveBeenCalled();
 
     element.querySelector<HTMLButtonElement>('[data-tab="balls"]')!.click();
@@ -138,13 +131,38 @@ describe('BallDialogComponent', () => {
     expect(options()).toHaveLength(BALLS.length);
   });
 
-  it('keeps the character of a particle that Font Awesome cannot draw', async () => {
-    const { element } = await setup();
-    const glyphs = [...element.querySelectorAll('[data-effect] [aria-hidden="true"]')]
-      .filter((symbol) => !symbol.querySelector('svg'))
-      .map((symbol) => symbol.textContent!.trim());
+  it('keeps in the info the effects of the balls offered once, after they are spent', async () => {
+    const master = BALLS.find(({ name }) => name === 'master-ball')!;
+    const entries = (element: HTMLElement) =>
+      [...element.querySelectorAll('.effect-entry strong')].map((name) => name.textContent!.trim());
+    const first = await setup(null, [master]);
+    first.fixture.destroy();
+    TestBed.resetTestingModule();
 
-    expect(glyphs).toEqual(['🕸', '🫧']);
+    const { fixture, element } = await setup(null, [DEFAULT_BALL]);
+    element.querySelector<HTMLButtonElement>('[data-tab="info"]')!.click();
+    await fixture.whenStable();
+
+    expect(entries(element)).toEqual([
+      'Arc',
+      'Corkscrew',
+      'Trail',
+      'Flash',
+      'Implosion',
+      'Fountain',
+      'Whirl',
+    ]);
+    expect(element.querySelector('[data-collected]')).not.toBeNull();
+  });
+
+  it('sends to the shop when there is no ball to choose', async () => {
+    const { element, options } = await setup(new Map(), []);
+
+    expect(options()).toHaveLength(0);
+    const link = element.querySelector('[data-dialog-to-shop]')!;
+    expect(link.getAttribute('href')).toBe('/shop');
+    expect(link.textContent!.trim()).toBe('Go to the shop');
+    expect(snapshotHtml(element.querySelector('[data-no-balls]')!)).toMatchSnapshot();
   });
 
   it('closes with a click outside, but not with one inside', async () => {

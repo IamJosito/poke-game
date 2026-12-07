@@ -1,6 +1,7 @@
 import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
+import { TranslationKey } from '../i18n/translations';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { SoundService } from '../sound/sound.service';
@@ -39,6 +40,8 @@ export class WildEncounter {
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   readonly mode = inject(ENCOUNTER_MODE);
+  /** What a minigame says when it is won: in the arcade the Pokémon is not kept, so it is not caught */
+  readonly wonKey: TranslationKey = this.mode === 'arcade' ? 'arcade.cleared' : 'capture.caught';
   private readonly destroyRef = inject(DestroyRef);
 
   /** Only set once everything about the Pokémon is known */
@@ -88,8 +91,14 @@ export class WildEncounter {
     this.search();
   };
 
-  /** Arcade only: goes back to choosing a minigame */
+  constructor() {
+    // Leaving the arcade ends the game being played, which pays it
+    this.destroyRef.onDestroy(() => this.endArcadeGame());
+  }
+
+  /** Arcade only: goes back to choosing a minigame, which ends the game being played */
   readonly stop = (): void => {
+    this.endArcadeGame();
     this.lookup?.unsubscribe();
     this.pending.set(false);
     this.failure.set(null);
@@ -98,12 +107,15 @@ export class WildEncounter {
     this.won.set(false);
   };
 
-  /** Keeps the Pokémon when it is caught in the story mode; in the arcade it only counts here */
-  readonly capture = async (pokemonId: number): Promise<void> => {
+  /**
+   * Keeps the Pokémon when it is caught in the story mode, which pays for it, a shiny one more; in
+   * the arcade it only counts for the ranking and the pay of the game
+   */
+  readonly capture = async (pokemonId: number, shiny = false): Promise<void> => {
     if (this.mode === 'arcade') {
       void this.arcade.registerCapture();
     }
-    const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId));
+    const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId, shiny));
     if (kept && this.met()?.id === pokemonId) {
       this.won.set(true);
     }
@@ -115,6 +127,12 @@ export class WildEncounter {
       void this.arcade.registerEscape();
     }
   };
+
+  private endArcadeGame(): void {
+    if (this.mode === 'arcade') {
+      void this.arcade.finishGame();
+    }
+  }
 
   /** Picks a random Pokémon, a different one than the current one if possible */
   readonly search = (): void => {

@@ -1,0 +1,5 @@
+capture with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+capture with an unknown species -> 400 {"error":"pokemonId must be between 1 and 1025"}
+arcade with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+arcade with too many captures -> 400 {"error":"captures must be between 1 and 1000"}
+arcade with no captures -> 400 {"error":"captures must be between 1 and 1000"}

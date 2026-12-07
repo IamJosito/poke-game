@@ -258,6 +258,26 @@ describe('BoxComponent', () => {
     expect(closed).toHaveBeenCalledTimes(3);
   });
 
+  it('keeps the close button beside the bin on phones, and the preview always as tall', async () => {
+    const { element, closed, load, choose } = setup();
+    const closeRow = () => element.querySelector('[data-testid="close-row"]')!;
+    // While it loads there is no bin, so the close button stays in its own row
+    expect(closeRow().classList).not.toContain('max-md:hidden');
+
+    await load();
+    expect(closeRow().classList).toContain('max-md:hidden');
+    const beside = element.querySelector<HTMLButtonElement>('[data-testid="close-beside-trash"]')!;
+    expect(beside.parentElement!.querySelector('[data-trash]')).not.toBeNull();
+    expect(beside.classList).toContain('md:hidden');
+    beside.click();
+    expect(closed).toHaveBeenCalledTimes(1);
+
+    const info = element.querySelector('[data-testid="preview-info"]')!;
+    expect(info.classList).toContain('h-44');
+    await choose(0);
+    expect(element.querySelector('[data-testid="preview-info"]')!.classList).toContain('h-44');
+  });
+
   it('opens the data of a copy from the menu and closes it again', async () => {
     const context = setup();
     const { fixture, element, http, load, button, choose, press, boxName } = context;

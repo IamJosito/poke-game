@@ -1,0 +1,32 @@
+/** Where the element being explained is, in the viewport */
+export type TooltipAnchor = { left: number; top: number; width: number; bottom: number };
+
+/** Gap between a tooltip, its anchor and the sides of the screen */
+const MARGIN = 8;
+
+/**
+ * Where a fixed tooltip goes: above its anchor if there is `height` of room, else below, centred
+ * on it and never past the sides of the screen. `arrow` is the middle of the anchor, from the
+ * left of the tooltip.
+ */
+export function tooltipPosition(
+  { left, top, width, bottom }: TooltipAnchor,
+  tooltipWidth: number,
+  height: number,
+) {
+  const middle = left + width / 2;
+  const furthest = window.innerWidth - tooltipWidth - MARGIN;
+  const start = Math.max(MARGIN, Math.min(furthest, middle - tooltipWidth / 2));
+  const above = top > height;
+  return {
+    above,
+    left: start,
+    top: above ? top - MARGIN : bottom + MARGIN,
+    arrow: middle - start,
+  };
+}
+
+export function anchorOf(element: Element): TooltipAnchor {
+  const { left, top, width, bottom } = element.getBoundingClientRect();
+  return { left, top, width, bottom };
+}

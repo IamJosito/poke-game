@@ -1,0 +1,38 @@
+import { Rarity } from '../Minigames/rarity';
+
+/** The balance of a wallet; the answer of `GET /api/wallet` */
+export type Wallet = {
+  pokedollars: number;
+  /** A rare currency, earned by catching shiny Pokémon */
+  shinyTokens: number;
+};
+
+/**
+ * What one event paid, worked out by the server; `firstCaptureBonus` is already in `pokedollars`.
+ * A capture says the `rarity` it was paid for, and `arcade` marks an arcade capture.
+ */
+export type Earnings = {
+  pokedollars: number;
+  shinyTokens: number;
+  firstCaptureBonus: number;
+  rarity?: Rarity | null;
+  arcade?: boolean;
+};
+
+/** What something paid and the balance after it */
+export type Reward = {
+  earned: Earnings;
+  wallet: Wallet;
+};
+
+/** A reward for a visitor without an account, with the signed wallet their browser keeps */
+export type GuestReward = Reward & {
+  token: string;
+};
+
+/** A visitor's wallet as this browser keeps it; only `token` counts for the server */
+export type GuestWallet = Wallet & {
+  token: string;
+};
+
+export const EMPTY_WALLET: Wallet = { pokedollars: 0, shinyTokens: 0 };

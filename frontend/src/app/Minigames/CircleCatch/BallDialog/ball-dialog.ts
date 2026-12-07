@@ -4,25 +4,30 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../services/language.service';
+import { SIDEBAR_ICONS } from '../../../shared/Sidebar/sidebar';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
-import { ballSpriteUrl } from '../balls/ball-catalog';
-import { BallDefinition, CaptureContext } from '../balls/ball.model';
+import { ballSpriteUrl, DEFAULT_BALL, throwAnimation } from '../balls/ball-catalog';
+import { BallDefinition } from '../balls/ball.model';
 import { BallEffect, ballEffects, EffectExample } from './ball-effects';
 import { EffectGuideComponent } from './EffectGuide/effect-guide';
 import { EffectIconComponent } from './EffectIcon/effect-icon';
 import { EffectTooltipComponent, TooltipAnchor } from './EffectTooltip/effect-tooltip';
+import { SeenEffectsService } from './seen-effects.service';
 
 /**
- * Modal where the trainer picks the Poké Ball to throw, with what each one is good at, and
- * where the effects of the throws are explained.
+ * Modal where the trainer picks the Poké Ball to throw, with how many are left of each, and where
+ * the effects of the throws are explained. Every ball catches the same.
  */
 @Component({
   selector: 'app-ball-dialog',
@@ -34,37 +39,54 @@ import { EffectTooltipComponent, TooltipAnchor } from './EffectTooltip/effect-to
     EffectGuideComponent,
     EffectIconComponent,
     EffectTooltipComponent,
+    RouterLink,
   ],
 })
 export class BallDialogComponent {
   protected readonly language = inject(LanguageService).language;
   protected readonly spriteUrl = ballSpriteUrl;
+  protected readonly basicBall = DEFAULT_BALL;
+  protected readonly shopIcon = SIDEBAR_ICONS.shop;
 
   readonly balls = input.required<readonly BallDefinition[]>();
   readonly selected = input.required<BallDefinition>();
-  /** The next throw, to show how strong each ball would be; `null` without a Pokémon */
-  readonly context = input<CaptureContext | null>(null);
+  /** Units left of each ball; `null` where they are not counted */
+  readonly counts = input<ReadonlyMap<string, number> | null>(null);
   readonly chosen = output<BallDefinition>();
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly options = computed(() => {
-    const context = this.context();
-    return this.balls().map((ball) => ({
-      ball,
-      effects: ballEffects(ball.animation),
-      power: context ? this.describe(ball.power(context)) : null,
-    }));
+    const counts = this.counts();
+    return this.balls().map((ball) => {
+      const animation = throwAnimation(ball);
+      return {
+        ball,
+        animation,
+        effects: ballEffects(animation),
+        left: counts ? (counts.get(ball.name) ?? 0) : null,
+      };
+    });
   });
 
   protected readonly view = signal<'balls' | 'info'>('balls');
   /** The effect the info was opened for, if it was from a pill */
   protected readonly asked = signal<EffectExample | null>(null);
   /** The pill under the pointer or the focus */
-  protected readonly tip = signal<(EffectExample & { anchor: TooltipAnchor }) | null>(null);
+  protected readonly tip = signal<{
+    effect: BallEffect;
+    ball: BallDefinition;
+    anchor: TooltipAnchor;
+  } | null>(null);
 
   constructor() {
+    // The guide keeps the effects of every ball offered, also once they are spent
+    const seenEffects = inject(SeenEffectsService);
+    effect(() => {
+      const balls = this.balls();
+      untracked(() => seenEffects.see(balls.map(({ animation }) => animation)));
+    });
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => {
       const dialog = this.dialog().nativeElement;
@@ -121,10 +143,5 @@ export class BallDialogComponent {
     return (
       target === dialog && (clientX < left || clientX > right || clientY < top || clientY > bottom)
     );
-  }
-
-  /** `Infinity` never fails; the rest get two decimals at most */
-  private describe(power: number): number | 'sure' {
-    return power === Infinity ? 'sure' : Math.round(power * 100) / 100;
   }
 }

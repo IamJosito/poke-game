@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { storeSession } from '../testing/session';
+import { AuthStore } from '../store/auth.store';
 import { APP_VERSION } from '../version';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { HomeComponent } from './home.component';
@@ -26,11 +27,17 @@ describe('HomeComponent', () => {
     return { fixture, element, links, http: TestBed.inject(HttpTestingController) };
   }
 
-  it('invites guests to log in or sign up', async () => {
+  it('lets guests play and invites them to log in or sign up', async () => {
     const { element, links } = await setup();
+    const authStore = TestBed.inject(AuthStore);
 
-    expect(links()).toEqual(['/login', '/register']);
+    expect(links()).toEqual(['/minigames', '/arcade']);
     expect(snapshot(element)).toMatchSnapshot();
+
+    element.querySelector<HTMLButtonElement>('main .game-button')!.click();
+    expect(authStore.dialog()).toBe('login');
+    element.querySelector<HTMLButtonElement>('main .screen-action')!.click();
+    expect(authStore.dialog()).toBe('register');
   });
 
   it('greets a logged in user and lets them log out', async () => {
@@ -44,7 +51,8 @@ describe('HomeComponent', () => {
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     logOutFromSidebar(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
-    await vi.waitFor(() => expect(links()).toEqual(['/login', '/register']));
+    await vi.waitFor(() => expect(element.querySelector('main .game-button')).not.toBeNull());
+    expect(links()).toEqual(['/minigames', '/arcade']);
     await fixture.whenStable();
   });
 

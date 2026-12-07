@@ -4,8 +4,6 @@
   },
   "titles": {
     "home": "PokeGame",
-    "login": "Iniciar sesión | PokeGame",
-    "register": "Registro | PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Modo historia | PokeGame",
     "arcade": "Modo arcade | PokeGame",
@@ -50,7 +48,9 @@
     "invalidEmail": "Escribe un correo válido",
     "passwordTooLong": "La contraseña es demasiado larga",
     "passwordTooShort": "Al menos {min} caracteres",
-    "passwordMismatch": "Las contraseñas no coinciden"
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "benefit": "Iniciar sesión es opcional: tu progreso se guarda en este navegador. Con una cuenta lo mantienes a salvo, y lo que has capturado hasta ahora pasa a ella.",
+    "guestNotice": "Tu progreso solo se guarda en este navegador. Inicia sesión para conservarlo en tu cuenta."
   },
   "errors": {
     "unknown": "Algo ha salido mal. Inténtalo de nuevo",
@@ -172,7 +172,8 @@
     "rankingTrainer": "Entrenador",
     "rankingCaptures": "Atrapados",
     "rankingStreak": "Mejor racha",
-    "rankingYou": "Tú"
+    "rankingYou": "Tú",
+    "rankingLogin": "Inicia sesión para participar en el ranking."
   },
   "capture": {
     "title": "Círculo menguante",
@@ -518,7 +519,8 @@
     "label": "Navegación",
     "open": "Abrir el menú",
     "close": "Cerrar el menú",
-    "home": "Inicio"
+    "home": "Inicio",
+    "guest": "Entrenador invitado"
   },
   "footer": {
     "project": "Código del proyecto en GitHub",

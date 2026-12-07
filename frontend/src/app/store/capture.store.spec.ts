@@ -4,6 +4,7 @@ import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Capture, PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
@@ -517,6 +518,78 @@ describe('CaptureStore', () => {
       await store.releaseCopy({ id: 1, pokemonId: 25, capturedAt: '', box: 1, slot: 0 });
 
       http.expectNone(`${COPIES_URL}/1`);
+    });
+  });
+
+  describe('without an account', () => {
+    const places = (store: {
+      copies(): { id: number; pokemonId: number; box: number; slot: number }[];
+    }) => store.copies().map(({ id, pokemonId, box, slot }) => ({ id, pokemonId, box, slot }));
+
+    it('keeps every capture as a copy in the Boxes of this browser, never calling the API', async () => {
+      const { store, http, state } = setup('browser', false);
+
+      expect(await store.capture(25)).toBe(true);
+      expect(await store.capture(25)).toBe(true);
+      expect(await store.capture(150)).toBe(true);
+      // Legendary Pokémon are kept once
+      expect(await store.capture(150)).toBe(false);
+
+      expect(state()).toMatchSnapshot('captured');
+      expect(places(store)).toMatchSnapshot('copies');
+      expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toContain('"pokemonId":150');
+      http.verify();
+    });
+
+    it('releases the copy captured last, or the one it is told to', async () => {
+      const { store, http } = setup('browser', false);
+      await store.capture(25);
+      await store.capture(25);
+      await store.capture(4);
+
+      await store.release(25);
+      expect(places(store).map(({ id }) => id)).toEqual([1, 3]);
+      await store.release(7);
+      expect(places(store)).toHaveLength(2);
+
+      await store.releaseCopy(store.copies()[0]);
+      expect(places(store).map(({ id }) => id)).toEqual([3]);
+      expect([...store.capturedIds()]).toEqual([4]);
+      http.verify();
+    });
+
+    it('moves and sorts the copies in the browser', async () => {
+      const { store, http } = setup('browser', false);
+      await store.capture(25);
+      await store.capture(4);
+      await store.capture(1);
+      store.loadCopies();
+
+      await store.moveCopy(store.copies()[0], 1, 7);
+      expect(places(store)).toMatchSnapshot('moved');
+      await store.sortCopies(null);
+      expect(places(store)).toMatchSnapshot('sorted');
+      expect(store.boxSize()).toBe(30);
+      expect(store.copiesLoading()).toBe(false);
+      http.verify();
+    });
+
+    it('does nothing to sort without copies', async () => {
+      const { store } = setup('browser', false);
+
+      await store.sortCopies(null);
+
+      expect(store.copies()).toEqual([]);
+    });
+
+    it('remembers its captures after a reload', async () => {
+      const first = setup('browser', false);
+      await first.store.capture(25);
+      TestBed.resetTestingModule();
+
+      const second = setup('browser', false);
+
+      expect([...second.store.capturedIds()]).toEqual([25]);
     });
   });
 });

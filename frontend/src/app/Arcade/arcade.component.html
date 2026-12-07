@@ -91,95 +91,104 @@
         }
       </section>
 
-      <section
-        class="flex flex-col items-center gap-2 text-center"
-        aria-labelledby="ranking-title"
-        data-ranking
-      >
-        <h2
-          id="ranking-title"
-          class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
+      @if (authStore.isLoggedIn()) {
+        <section
+          class="flex flex-col items-center gap-2 text-center"
+          aria-labelledby="ranking-title"
+          data-ranking
         >
-          {{ 'arcade.rankingTitle' | translate }}
-        </h2>
-        @if (arcadeStore.error(); as error) {
-          <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-            <p class="text-red-600" role="alert">{{ error | translate }}</p>
-            <button
-              type="button"
-              class="screen-action text-sm"
-              (click)="arcadeStore.load()"
-              data-ranking-retry
-            >
-              {{ 'common.retry' | translate }}
-            </button>
-          </div>
-        } @else if (arcadeStore.ranking(); as ranking) {
-          @if (ranking.top.length) {
-            <table
-              class="game-panel w-full max-w-xl rounded-xl text-sm sm:text-base"
-              data-ranking-table
-            >
-              <caption class="sr-only">
-                {{
-                  'arcade.rankingCaption' | translate
-                }}
-              </caption>
-              <thead>
-                <tr class="text-xs uppercase text-gray-600">
-                  <th scope="col" class="px-2 py-1 text-right">
-                    {{ 'arcade.rankingRank' | translate }}
-                  </th>
-                  <th scope="col" class="px-2 py-1 text-left">
-                    {{ 'arcade.rankingTrainer' | translate }}
-                  </th>
-                  <th scope="col" class="px-2 py-1 text-right">
-                    {{ 'arcade.rankingCaptures' | translate }}
-                  </th>
-                  <th scope="col" class="px-2 py-1 text-right">
-                    {{ 'arcade.rankingStreak' | translate }}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (entry of ranking.top; track entry.rank) {
-                  <ng-container
-                    [ngTemplateOutlet]="place"
-                    [ngTemplateOutletContext]="{
-                      $implicit: entry,
-                      mine: entry.rank === ranking.me?.rank,
-                    }"
-                  />
-                }
-                @if (ranking.me; as me) {
-                  @if (me.rank > ranking.top.length) {
-                    <tr aria-hidden="true">
-                      <td colspan="4" class="text-gray-500">…</td>
-                    </tr>
+          <h2
+            id="ranking-title"
+            class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
+          >
+            {{ 'arcade.rankingTitle' | translate }}
+          </h2>
+          @if (arcadeStore.error(); as error) {
+            <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
+              <p class="text-red-600" role="alert">{{ error | translate }}</p>
+              <button
+                type="button"
+                class="screen-action text-sm"
+                (click)="arcadeStore.load()"
+                data-ranking-retry
+              >
+                {{ 'common.retry' | translate }}
+              </button>
+            </div>
+          } @else if (arcadeStore.ranking(); as ranking) {
+            @if (ranking.top.length) {
+              <table
+                class="game-panel w-full max-w-xl rounded-xl text-sm sm:text-base"
+                data-ranking-table
+              >
+                <caption class="sr-only">
+                  {{
+                    'arcade.rankingCaption' | translate
+                  }}
+                </caption>
+                <thead>
+                  <tr class="text-xs uppercase text-gray-600">
+                    <th scope="col" class="px-2 py-1 text-right">
+                      {{ 'arcade.rankingRank' | translate }}
+                    </th>
+                    <th scope="col" class="px-2 py-1 text-left">
+                      {{ 'arcade.rankingTrainer' | translate }}
+                    </th>
+                    <th scope="col" class="px-2 py-1 text-right">
+                      {{ 'arcade.rankingCaptures' | translate }}
+                    </th>
+                    <th scope="col" class="px-2 py-1 text-right">
+                      {{ 'arcade.rankingStreak' | translate }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of ranking.top; track entry.rank) {
                     <ng-container
                       [ngTemplateOutlet]="place"
-                      [ngTemplateOutletContext]="{ $implicit: me, mine: true }"
+                      [ngTemplateOutletContext]="{
+                        $implicit: entry,
+                        mine: entry.rank === ranking.me?.rank,
+                      }"
                     />
                   }
-                }
-              </tbody>
-            </table>
-          } @else {
-            <p class="game-panel rounded-xl px-4 py-2" data-ranking-empty>
-              {{ 'arcade.rankingEmpty' | translate }}
+                  @if (ranking.me; as me) {
+                    @if (me.rank > ranking.top.length) {
+                      <tr aria-hidden="true">
+                        <td colspan="4" class="text-gray-500">…</td>
+                      </tr>
+                      <ng-container
+                        [ngTemplateOutlet]="place"
+                        [ngTemplateOutletContext]="{ $implicit: me, mine: true }"
+                      />
+                    }
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="game-panel rounded-xl px-4 py-2" data-ranking-empty>
+                {{ 'arcade.rankingEmpty' | translate }}
+              </p>
+            }
+            @if (!ranking.me && ranking.top.length) {
+              <p class="game-panel rounded-xl px-4 py-1 text-sm" data-ranking-join>
+                {{ 'arcade.rankingJoin' | translate }}
+              </p>
+            }
+          } @else if (arcadeStore.loading()) {
+            <p class="game-panel rounded-xl px-4 py-2" role="status">
+              {{ 'arcade.rankingLoading' | translate }}
             </p>
           }
-          @if (!ranking.me && ranking.top.length) {
-            <p class="game-panel rounded-xl px-4 py-1 text-sm" data-ranking-join>
-              {{ 'arcade.rankingJoin' | translate }}
-            </p>
-          }
-        } @else if (arcadeStore.loading()) {
-          <p class="game-panel rounded-xl px-4 py-2" role="status">
-            {{ 'arcade.rankingLoading' | translate }}
-          </p>
-        }
-      </section>
+        </section>
+      } @else {
+        <p class="game-panel rounded-xl px-4 py-2 text-center" data-ranking-login>
+          {{ 'arcade.rankingLogin' | translate }}
+          <button type="button" class="screen-action ml-2 text-sm" (click)="authStore.openLogin()">
+            {{ 'common.logIn' | translate }}
+          </button>
+        </p>
+      }
     }
   </div>
 </app-screen>

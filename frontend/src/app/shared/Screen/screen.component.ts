@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SessionStorageService } from '../../services/session-storage.service';
+import { AuthStore } from '../../store/auth.store';
 import { BoxComponent } from '../../Box/box.component';
 import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
@@ -38,8 +38,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })
 export class ScreenComponent {
-  /** Logged in users get their menu, which is only worth showing to them */
-  protected readonly user = inject(SessionStorageService).user;
+  protected readonly authStore = inject(AuthStore);
 
   readonly heading = input.required<string>();
   /** Route of the "Back" button of the title bar, which is hidden without it */

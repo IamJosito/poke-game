@@ -27,7 +27,7 @@ const STARS = 5;
 const MEDAL_SLOTS = 8;
 
 /**
- * Modal with the card of the logged in trainer: their data, medals and caught Pokémon.
+ * Modal with the card of the trainer: their data, medals and caught Pokémon.
  * Pressing the character opens the picker, and the colours are chosen at the bottom.
  */
 @Component({

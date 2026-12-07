@@ -1,0 +1,92 @@
+import { isPlatformBrowser } from '@angular/common';
+import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
+import { PokemonCopy } from '../models/capture.model';
+import { TrainerChanges } from '../models/trainer.model';
+
+export const GUEST_PROGRESS_KEY = 'pokegame.guest';
+
+type GuestProgress = {
+  copies: PokemonCopy[];
+  trainer: TrainerChanges;
+};
+
+const EMPTY: GuestProgress = { copies: [], trainer: {} };
+
+function isCopy(value: unknown): value is PokemonCopy {
+  const copy = value as Partial<PokemonCopy> | null;
+  return (
+    typeof copy?.id === 'number' &&
+    typeof copy.pokemonId === 'number' &&
+    typeof copy.capturedAt === 'string' &&
+    typeof copy.box === 'number' &&
+    typeof copy.slot === 'number'
+  );
+}
+
+/**
+ * What a trainer without an account has done: their copies and how they look, kept in
+ * localStorage of this browser until they log in, which moves it to their account. On the
+ * server there is no localStorage, so nothing is kept there.
+ */
+@Injectable({ providedIn: 'root' })
+export class GuestProgressService {
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly progress = signal<GuestProgress>(this.read());
+
+  readonly copies = () => this.progress().copies;
+  readonly trainer = () => this.progress().trainer;
+
+  setCopies(copies: PokemonCopy[]): void {
+    this.write({ ...this.progress(), copies });
+  }
+
+  setTrainer(changes: TrainerChanges): void {
+    this.write({ ...this.progress(), trainer: { ...this.progress().trainer, ...changes } });
+  }
+
+  clearCopies(): void {
+    this.write({ ...this.progress(), copies: [] });
+  }
+
+  clearTrainer(): void {
+    this.write({ ...this.progress(), trainer: {} });
+  }
+
+  private write(progress: GuestProgress): void {
+    this.progress.set(progress);
+    if (!this.isBrowser) {
+      return;
+    }
+    try {
+      if (progress.copies.length || Object.keys(progress.trainer).length) {
+        localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(progress));
+      } else {
+        localStorage.removeItem(GUEST_PROGRESS_KEY);
+      }
+    } catch {
+      // Storage is full or blocked: the progress lasts until the page closes
+    }
+  }
+
+  private read(): GuestProgress {
+    if (!this.isBrowser) {
+      return EMPTY;
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(GUEST_PROGRESS_KEY) ?? 'null');
+      const trainer: TrainerChanges = {};
+      if (typeof stored?.trainer?.trainerSprite === 'string') {
+        trainer.trainerSprite = stored.trainer.trainerSprite;
+      }
+      if (typeof stored?.trainer?.cardStyle === 'string') {
+        trainer.cardStyle = stored.trainer.cardStyle;
+      }
+      return {
+        copies: Array.isArray(stored?.copies) ? stored.copies.filter(isCopy) : [],
+        trainer,
+      };
+    } catch {
+      return EMPTY;
+    }
+  }
+}

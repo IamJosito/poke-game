@@ -1,16 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { SessionStorageService } from '../services/session-storage.service';
 
 /**
  * Sends the session token to our API. When the API rejects it (expired or logged out
- * elsewhere), the session is dropped and the user is taken to the login page.
+ * elsewhere), the session is dropped and the user goes on playing without an account.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionStorageService);
-  const router = inject(Router);
   const token = session.token();
 
   if (!request.url.startsWith('/api/') || !token) {
@@ -25,7 +23,6 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && session.token() === token) {
         session.clear();
-        router.navigateByUrl('/login');
       }
       return throwError(() => error);
     }),

@@ -52,7 +52,7 @@ describe('authInterceptor', () => {
     expect(controller.expectOne('/api/captures').request.headers.has('Authorization')).toBe(false);
   });
 
-  it('drops a rejected session and goes to the login page', async () => {
+  it('drops a rejected session and goes on without an account', async () => {
     storeSession();
     const { http, controller, session, router } = setup();
 
@@ -61,7 +61,7 @@ describe('authInterceptor', () => {
 
     await expect(request).rejects.toMatchObject({ status: 401 });
     expect(session.token()).toBeNull();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('keeps the session on other errors or when it already changed', async () => {

@@ -4,7 +4,7 @@
   <!-- Wraps on its own, so the language selector never leaves the top right corner -->
   <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1.5 sm:gap-3">
     <div class="flex min-w-0 items-center gap-2 sm:gap-3">
-      @if (navigation() && user()) {
+      @if (navigation()) {
         <button
           type="button"
           class="header-button md:hidden"
@@ -54,15 +54,37 @@
     <ng-content select="[screenStatus]" />
   </div>
   <div class="flex items-center gap-2 sm:mt-1 sm:gap-3">
-    @if (navigation() && user()) {
+    @if (navigation()) {
       <app-upcoming-menu />
     }
     <app-language-selector />
   </div>
 </header>
 
+@if (navigation() && authStore.showGuestNotice()) {
+  <p
+    class="flex items-center justify-center gap-2 border-b-4 border-dex-ink bg-dex-cream px-2 py-1 text-center text-sm text-dex-ink"
+    role="status"
+    data-testid="guest-notice"
+  >
+    <span>{{ 'auth.guestNotice' | translate }}</span>
+    <button type="button" class="screen-action !py-0 text-sm" (click)="authStore.openLogin()">
+      {{ 'common.logIn' | translate }}
+    </button>
+    <button
+      type="button"
+      class="font-bold"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="authStore.dismissGuestNotice()"
+      data-testid="dismiss-notice"
+    >
+      ✕
+    </button>
+  </p>
+}
+
 <div class="flex min-h-0 flex-1">
-  @if (navigation() && user()) {
+  @if (navigation()) {
     <app-sidebar
       class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
       (cardRequested)="cardOpen.set(true)"
@@ -76,7 +98,7 @@
     <!-- With the menu it floats only on wide screens, since on phones it is in the menu -->
     <app-sound-toggle
       class="absolute bottom-3 left-3 z-10"
-      [class]="navigation() && user() ? 'hidden md:block' : ''"
+      [class]="navigation() ? 'hidden md:block' : ''"
     />
   </div>
 </div>

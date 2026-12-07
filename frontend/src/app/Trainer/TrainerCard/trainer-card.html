@@ -64,7 +64,7 @@
           </div>
           <div class="card-row">
             <dt>{{ 'trainer.name' | translate }}</dt>
-            <dd class="truncate">{{ user()?.username }}</dd>
+            <dd class="truncate">{{ user()?.username ?? ('nav.guest' | translate) }}</dd>
           </div>
           <div class="card-row">
             <dt>{{ 'trainer.money' | translate }}</dt>

@@ -2,6 +2,7 @@ package dev.pokegame.captures
 
 import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
+import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
@@ -274,6 +275,38 @@ class CaptureRoutesTest {
 
         assertMatchesSnapshot("captures-invalid-id", describe(exchanges))
     }
+
+    @Test
+    fun `what a visitor caught is imported in order, keeping legendaries unique`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "capture 25" to capture(ash, "25"),
+            "capture mewtwo" to capture(ash, "150"),
+            "import" to importCopies(ash, """{"pokemonIds":[4,25,150,150,151]}"""),
+            "list" to list(ash),
+        )
+
+        assertMatchesSnapshot("captures-import", describe(exchanges))
+    }
+
+    @Test
+    fun `an import needs a valid session and valid ids`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val tooMany = (1..3001).joinToString(",", "[", "]") { "1" }
+        val exchanges = listOf(
+            "without a session" to postJson("/api/captures/import", """{"pokemonIds":[1]}"""),
+            "id 0" to importCopies(ash, """{"pokemonIds":[0]}"""),
+            "id too high" to importCopies(ash, """{"pokemonIds":[1026]}"""),
+            "too many" to importCopies(ash, """{"pokemonIds":$tooMany}"""),
+            "nothing to import" to importCopies(ash, """{"pokemonIds":[]}"""),
+            "list" to list(ash),
+        )
+
+        assertMatchesSnapshot("captures-import-invalid", describe(exchanges))
+    }
+
+    private suspend fun ApplicationTestBuilder.importCopies(token: String, body: String) =
+        postJson("/api/captures/import", body, token)
 
     private suspend fun ApplicationTestBuilder.list(token: String) =
         client.get("/api/captures") { bearerAuth(token) }

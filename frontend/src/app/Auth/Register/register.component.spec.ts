@@ -2,8 +2,10 @@ import { snapshotHtml } from '../../testing/html';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
+import { SessionStorageService } from '../../services/session-storage.service';
+import { AuthStore } from '../../store/auth.store';
 import { ASH_SESSION } from '../../testing/session';
 import { RegisterComponent } from './register.component';
 
@@ -14,7 +16,6 @@ describe('RegisterComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(RegisterComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -82,7 +83,17 @@ describe('RegisterComponent', () => {
     request.flush(ASH_SESSION, { status: 201, statusText: 'Created' });
     await fixture.whenStable();
 
-    expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/');
+    await vi.waitFor(() => expect(TestBed.inject(SessionStorageService).token()).toBe('ash-token'));
+    expect(TestBed.inject(AuthStore).dialog()).toBeNull();
+  });
+
+  it('switches to the login form', async () => {
+    const { fixture, element } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="go-login"]')!.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
   });
 
   it('explains when the username or email is taken', async () => {

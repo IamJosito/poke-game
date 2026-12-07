@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
+import { AuthStore } from '../../store/auth.store';
 import { snapshotHtml } from '../../testing/html';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { SidebarComponent } from './sidebar';
@@ -13,8 +14,10 @@ describe('SidebarComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(trainerSprite: string | null = null) {
-    storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, trainerSprite } });
+  async function setup(trainerSprite: string | null = null, loggedIn = true) {
+    storeSession(
+      loggedIn ? { ...ASH_SESSION, user: { ...ASH_SESSION.user, trainerSprite } } : null,
+    );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
@@ -65,6 +68,28 @@ describe('SidebarComponent', () => {
       '/settings',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('offers guests to log in, and closes a drawer around it', async () => {
+    const { element, options, navigated } = await setup(null, false);
+
+    expect(element.querySelector('[data-testid="sidebar-user"]')?.textContent).toBe(
+      'Guest trainer',
+    );
+    expect(options()).toEqual([
+      'Home',
+      'Pokédex',
+      'Pokémon Box',
+      'Trainer card',
+      'Settings',
+      'Mute sound',
+      'Log in',
+    ]);
+
+    element.querySelector<HTMLButtonElement>('[data-testid="log-in"]')!.click();
+
+    expect(navigated).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
   });
 
   it('marks the page the trainer is on', async () => {

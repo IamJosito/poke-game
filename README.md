@@ -98,16 +98,17 @@ Without Docker, `./gradlew runLocal` (in `backend/`) starts the API with an embe
 
 Check it at http://localhost:8080/health, or http://localhost:8080/health/db to include the database. Database migrations run on startup.
 
-| Endpoint                    | Description                                                                                                                         |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/auth/register`   | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken)            |
-| `POST /api/auth/login`      | Log in with `username` and `password` (200 with a session, or 401 if they do not match)                                             |
-| `POST /api/auth/logout`     | End the session of the token sent (204)                                                                                             |
-| `GET /api/auth/me`          | The logged in user (401 without a valid session)                                                                                    |
-| `PATCH /api/trainer`        | Change `trainerSprite`, `cardStyle` or both for the logged in user (200 with the user, 400 if nothing or something invalid is sent) |
-| `GET /api/captures`         | Pokémon captured by the logged in user, as `{ pokemonId, quantity }` (copies of each)                                               |
-| `PUT /api/captures/{id}`    | Add a copy (201), except for legendary Pokémon, kept once (200); answers with the copies, 400 if the id is missing or invalid      |
-| `DELETE /api/captures/{id}` | Release one copy; answers with the copies left, also 200 with 0 if there were none, 400 if the id is missing or invalid            |
+| Endpoint                    | Description                                                                                                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/auth/register`   | Create a user from `username`, `email` and `password` and log them in (201 with a session, 400 if invalid, 409 if taken)                                                  |
+| `POST /api/auth/login`      | Log in with `username` and `password` (200 with a session, or 401 if they do not match)                                                                                   |
+| `POST /api/auth/logout`     | End the session of the token sent (204)                                                                                                                                   |
+| `GET /api/auth/me`          | The logged in user (401 without a valid session)                                                                                                                          |
+| `PATCH /api/trainer`        | Change `trainerSprite`, `cardStyle` or both for the logged in user (200 with the user, 400 if nothing or something invalid is sent)                                       |
+| `GET /api/captures`         | Pokémon captured by the logged in user, as `{ pokemonId, quantity }` (copies of each)                                                                                     |
+| `PUT /api/captures/{id}`    | Add a copy (201), except for legendary Pokémon, kept once (200); answers with the copies, 400 if the id is missing or invalid                                             |
+| `DELETE /api/captures/{id}` | Release one copy; answers with the copies left, also 200 with 0 if there were none, 400 if the id is missing or invalid                                                   |
+| `POST /api/captures/import` | Add the Pokémon caught before logging in, as `{ "pokemonIds": [25, 4] }` in the order of their Boxes; answers with every copy, 400 if more than 3000 or outside 1 to 1025 |
 
 Login and register answer `{ "token": "...", "user": { "id": 1, "username": "ash", "createdAt": "2026-12-05T10:00:00Z", "trainerSprite": null, "cardStyle": null } }`; `/api/auth/me` answers that same user. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 
@@ -120,7 +121,7 @@ Passwords are stored as bcrypt hashes. Emails are not stored, only an HMAC of th
 3. Open http://localhost:4200, sign up, go to the capture minigames and throw a Poké Ball: the Pokémon is revealed in the Pokédex once the API has saved it. Releasing it from the Pokédex, after solving a captcha, hides it again.
 4. Reload the page, or log out and back in, to see it was stored for your user only.
 
-The session is kept in the browser's `localStorage`, so it survives reloads. The Pokédex needs a session; without one it sends you to the login page.
+The session is kept in the browser's `localStorage`, so it survives reloads. Logging in is optional: without a session the game works with the progress (captures, Boxes and trainer look) kept in `localStorage` too, and logging in or signing up, from a dialog over any page, moves the captures to the account through `POST /api/captures/import`. Only the arcade ranking and the features that need the API ask for an account.
 
 This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 
@@ -154,4 +155,4 @@ Render's free plan puts a service to sleep after 15 minutes without traffic, and
 
 Neon is deliberately allowed to suspend after 5 idle minutes: it wakes up by itself with the next query, and keeping it awake all month would exceed the free compute quota. So nothing periodic may query the database: Render's health check and the keep-alive use `/health`, which does not touch the database, and the connection pool closes idle connections. `/health/db` queries it, so do not point an uptime monitor there. A request that gets no answer from the database within 30 seconds fails instead of hanging.
 
-Captures need a session, but login has no rate limiting yet.
+The capture endpoints need a session, but login has no rate limiting yet.

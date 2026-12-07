@@ -13,6 +13,8 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
 import { CopyList, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
+import { addCopy, lastCopyOf, moveCopy, removeCopy, sortCopies } from '../services/guest-box';
+import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 
 type CaptureState = {
@@ -58,6 +60,7 @@ export const CaptureStore = signalStore(
   withProps(() => {
     const _service = inject(CaptureService);
     const _session = inject(SessionStorageService);
+    const _guest = inject(GuestProgressService);
     const _copiesRequested = signal(false);
     // Moves reach the API one after another, in the order they were made
     const _moves = { last: Promise.resolve() };
@@ -65,17 +68,24 @@ export const CaptureStore = signalStore(
       _moves,
       _service,
       _session,
+      _guest,
       _copiesRequested,
       _resource: _service.capturedResource(_session.token),
       _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
     };
   }),
-  withComputed(({ _resource, _copiesResource, confirmedCounts }) => ({
-    /** Every copy with its slot, in the order of the Boxes; empty until the copies are loaded */
+  withComputed(({ _resource, _copiesResource, _guest, _session, confirmedCounts }) => ({
+    /**
+     * Every copy with its slot, in the order of the Boxes; empty until the copies are loaded. Without
+     * a session they are the ones kept in this browser.
+     */
     // Reading value() of a failed resource throws, so check hasValue() first
-    copies: computed((): PokemonCopy[] =>
-      _copiesResource.hasValue() ? _copiesResource.value().copies : [],
-    ),
+    copies: computed((): PokemonCopy[] => {
+      if (!_session.token()) {
+        return _guest.copies();
+      }
+      return _copiesResource.hasValue() ? _copiesResource.value().copies : [];
+    }),
     boxSize: computed(() =>
       _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
     ),
@@ -86,6 +96,12 @@ export const CaptureStore = signalStore(
     /** How many copies of each Pokémon the trainer has; the ones they have none of are left out */
     capturedCounts: computed(() => {
       const counts = new Map<number, number>();
+      if (!_session.token()) {
+        for (const { pokemonId } of _guest.copies()) {
+          counts.set(pokemonId, (counts.get(pokemonId) ?? 0) + 1);
+        }
+        return counts;
+      }
       for (const { pokemonId, quantity } of _resource.hasValue() ? _resource.value() : []) {
         counts.set(pokemonId, quantity);
       }
@@ -151,11 +167,14 @@ export const CaptureStore = signalStore(
       async capture(pokemonId: number): Promise<boolean> {
         const token = store._session.token();
         if (
-          !token ||
           store.savingIds().includes(pokemonId) ||
           (LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId))
         ) {
           return false;
+        }
+        if (!token) {
+          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date()));
+          return true;
         }
 
         patchState(store, ({ savingIds }) => ({
@@ -184,11 +203,14 @@ export const CaptureStore = signalStore(
       /** Releases one copy, which stays until the API has released it */
       async release(pokemonId: number): Promise<void> {
         const token = store._session.token();
-        if (
-          !token ||
-          !store.capturedIds().has(pokemonId) ||
-          store.releasingIds().includes(pokemonId)
-        ) {
+        if (!store.capturedIds().has(pokemonId) || store.releasingIds().includes(pokemonId)) {
+          return;
+        }
+        if (!token) {
+          const last = lastCopyOf(store._guest.copies(), pokemonId);
+          if (last) {
+            store._guest.setCopies(removeCopy(store._guest.copies(), last.id));
+          }
           return;
         }
 
@@ -221,7 +243,11 @@ export const CaptureStore = signalStore(
       /** Releases that copy only, which stays until the API has released it */
       async releaseCopy(copy: PokemonCopy): Promise<void> {
         const token = store._session.token();
-        if (!token || store.releasingCopyIds().includes(copy.id)) {
+        if (!token) {
+          store._guest.setCopies(removeCopy(store._guest.copies(), copy.id));
+          return;
+        }
+        if (store.releasingCopyIds().includes(copy.id)) {
           return;
         }
 
@@ -252,7 +278,11 @@ export const CaptureStore = signalStore(
        */
       async moveCopy(copy: PokemonCopy, box: number, slot: number): Promise<void> {
         const token = store._session.token();
-        if (!token || !store._copiesResource.hasValue()) {
+        if (!token) {
+          store._guest.setCopies(moveCopy(store._guest.copies(), copy.id, box, slot));
+          return;
+        }
+        if (!store._copiesResource.hasValue()) {
           return;
         }
         const before = store._copiesResource.value();
@@ -281,7 +311,11 @@ export const CaptureStore = signalStore(
        */
       async sortCopies(box: number | null): Promise<void> {
         const token = store._session.token();
-        if (!token || !store.copies().length) {
+        if (!store.copies().length) {
+          return;
+        }
+        if (!token) {
+          store._guest.setCopies(sortCopies(store._guest.copies(), box));
           return;
         }
         await change(token, () => store._service.sortCopies(box), 'errors.sort');

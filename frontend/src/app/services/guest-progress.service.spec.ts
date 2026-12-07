@@ -1,0 +1,89 @@
+import { PLATFORM_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { PokemonCopy } from '../models/capture.model';
+import { GUEST_PROGRESS_KEY, GuestProgressService } from './guest-progress.service';
+
+const COPY: PokemonCopy = {
+  id: 1,
+  pokemonId: 25,
+  capturedAt: '2026-12-07T10:00:00.000Z',
+  box: 1,
+  slot: 0,
+};
+
+describe('GuestProgressService', () => {
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  function setup(platform = 'browser') {
+    TestBed.configureTestingModule({ providers: [{ provide: PLATFORM_ID, useValue: platform }] });
+    return TestBed.inject(GuestProgressService);
+  }
+
+  it('keeps the copies and the look in the browser, and reads them back', () => {
+    const service = setup();
+
+    service.setCopies([COPY]);
+    service.setTrainer({ trainerSprite: 'lyra' });
+    service.setTrainer({ cardStyle: 'night' });
+
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toMatchSnapshot('stored');
+    TestBed.resetTestingModule();
+    const again = setup();
+    expect({ copies: again.copies(), trainer: again.trainer() }).toEqual({
+      copies: [COPY],
+      trainer: { trainerSprite: 'lyra', cardStyle: 'night' },
+    });
+  });
+
+  it('forgets everything once nothing is left', () => {
+    const service = setup();
+    service.setCopies([COPY]);
+    service.setTrainer({ trainerSprite: 'lyra' });
+
+    service.clearCopies();
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).not.toBeNull();
+    service.clearTrainer();
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toBeNull();
+  });
+
+  it('ignores what it cannot read', () => {
+    localStorage.setItem(GUEST_PROGRESS_KEY, '{nope');
+    expect(setup().copies()).toEqual([]);
+
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ copies: [COPY, { id: 'x' }], trainer: { trainerSprite: 3 } }),
+    );
+    const service = setup();
+    expect({ copies: service.copies(), trainer: service.trainer() }).toEqual({
+      copies: [COPY],
+      trainer: {},
+    });
+  });
+
+  it('goes on in memory when the storage is full', () => {
+    const service = setup();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    service.setCopies([COPY]);
+
+    expect(service.copies()).toEqual([COPY]);
+  });
+
+  it('keeps nothing on the server', () => {
+    const service = setup('server');
+
+    service.setCopies([COPY]);
+
+    expect(service.copies()).toEqual([COPY]);
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toBeNull();
+    TestBed.resetTestingModule();
+    expect(setup('server').copies()).toEqual([]);
+  });
+});

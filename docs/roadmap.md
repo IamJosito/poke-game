@@ -31,6 +31,7 @@
 - [ ] Shop to buy trainer sprites and card styles (prices and purchases kept by the API), and a way to earn money
 - [ ] Medals earned with tasks, card stars, play time and Hall of Fame date
 - [x] Task-30: Version 1.0.0: version shown in the main menu, with a changelog and a patch notes page, new drawings for the main menu cards (Pokédex and story mode), and the next features announced in the minigames page
+- [x] Task-38: Logging in is optional: without an account the Pokédex, minigames, Box and trainer look work with the progress kept in the browser, the login and sign up pages became a dialog over any page, the captures move to the account when logging in (`POST /api/captures/import`), and the arcade ranking asks for an account
 - [x] Task-32: Initial bundle back under 500 kB (531 kB to 464 kB): PrimeNG and its theme load only with the pages that use them
 - [ ] More Pokémon to catch (only the first generation for now)
 - [ ] Market to buy and sell duplicate Pokémon and earn money (needs several captures of the same Pokémon)

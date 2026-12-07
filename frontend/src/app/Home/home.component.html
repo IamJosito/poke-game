@@ -15,40 +15,45 @@
           <p class="rounded-full bg-dex-ink px-6 py-1 text-base text-white sm:text-xl">
             {{ 'home.greeting' | translate }} <strong>{{ user.username }}</strong>
           </p>
-          <ul class="grid w-full gap-3 sm:grid-cols-2 sm:gap-4">
-            @for (section of sections; track section.link) {
-              <li>
-                <a
-                  [routerLink]="section.link"
-                  class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:border-8 sm:p-4"
-                >
-                  <img
-                    [ngSrc]="section.imageUrl"
-                    alt=""
-                    width="144"
-                    height="144"
-                    class="h-24 w-24 shrink-0 object-contain sm:h-36 sm:w-36"
-                    priority
-                  />
-                  <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
-                    <span
-                      class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white sm:px-6 sm:text-2xl"
-                    >
-                      {{ section.titleKey | translate }}
-                    </span>
-                    <span
-                      class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700 sm:text-base"
-                    >
-                      {{ section.descriptionKey | translate }}
-                    </span>
+        }
+        <ul class="grid w-full gap-3 sm:grid-cols-2 sm:gap-4">
+          @for (section of sections; track section.link) {
+            <li>
+              <a
+                [routerLink]="section.link"
+                class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:border-8 sm:p-4"
+              >
+                <img
+                  [ngSrc]="section.imageUrl"
+                  alt=""
+                  width="144"
+                  height="144"
+                  class="h-24 w-24 shrink-0 object-contain sm:h-36 sm:w-36"
+                  priority
+                />
+                <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
+                  <span
+                    class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white sm:px-6 sm:text-2xl"
+                  >
+                    {{ section.titleKey | translate }}
                   </span>
-                </a>
-              </li>
-            }
-          </ul>
-        } @else {
-          <a routerLink="/login" class="game-button">{{ 'common.logIn' | translate }}</a>
-          <a routerLink="/register" class="screen-action">{{ 'common.signUp' | translate }}</a>
+                  <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700 sm:text-base">
+                    {{ section.descriptionKey | translate }}
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        @if (!authStore.isLoggedIn()) {
+          <div class="flex flex-wrap justify-center gap-3">
+            <button type="button" class="game-button" (click)="authStore.openLogin()">
+              {{ 'common.logIn' | translate }}
+            </button>
+            <button type="button" class="screen-action" (click)="authStore.openRegister()">
+              {{ 'common.signUp' | translate }}
+            </button>
+          </div>
         }
       }
     </nav>

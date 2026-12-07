@@ -343,3 +343,92 @@ exports[`CaptureStore > releases a pokemon once the API has deleted it, and can 
   "savingIds": [],
 }
 `;
+
+exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, never calling the API > captured 1`] = `
+{
+  "capturedIds": [
+    25,
+    150,
+  ],
+  "counts": {
+    "150": 1,
+    "25": 2,
+  },
+  "loadError": null,
+  "moveError": null,
+  "pendingMoves": 0,
+  "releaseError": null,
+  "releasingIds": [],
+  "saveError": null,
+  "savingIds": [],
+}
+`;
+
+exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, never calling the API > copies 1`] = `
+[
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 25,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 150,
+    "slot": 2,
+  },
+]
+`;
+
+exports[`CaptureStore > without an account > moves and sorts the copies in the browser > moved 1`] = `
+[
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 1,
+    "slot": 2,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 7,
+  },
+]
+`;
+
+exports[`CaptureStore > without an account > moves and sorts the copies in the browser > sorted 1`] = `
+[
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 1,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 2,
+  },
+]
+`;

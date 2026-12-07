@@ -13,6 +13,7 @@ import { capturesOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
+import { AuthStore } from '../store/auth.store';
 import { storeSession } from '../testing/session';
 import { ArcadeComponent } from './arcade.component';
 
@@ -188,6 +189,29 @@ describe('ArcadeComponent', () => {
     expect(rows).toHaveLength(21);
     expect(cells(rows.at(-1)!)).toBe('37 ash You 4 2');
     expect(element.querySelectorAll('[data-you]')).toHaveLength(1);
+  });
+
+  it('asks a guest to log in for the ranking, which is not requested', async () => {
+    TestBed.resetTestingModule();
+    storeSession(null);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const fixture = TestBed.createComponent(ArcadeComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-ranking]')).toBeNull();
+    expect(element.querySelector('[data-ranking-login]')!.textContent).toContain(
+      'Log in to take part',
+    );
+    element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
+    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    http.verify();
   });
 
   it('invites the user to enter the ranking when they have no capture', async () => {

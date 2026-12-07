@@ -13,15 +13,26 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LoginRequest, RegisterRequest, Session } from '../models/auth.model';
+import { PatchNotesService } from '../PatchNotes/patch-notes.service';
+import { AuthDialogService } from '../services/auth-dialog.service';
 import { AuthService } from '../services/auth.service';
+import { CaptureService } from '../services/capture.service';
+import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { TrainerStore } from './trainer.store';
 
 type AuthState = {
+  /** The reminder that the progress is only in this browser, closed by the trainer */
+  noticeDismissed: boolean;
   pending: boolean;
   error: TranslationKey | null;
 };
 
-const initialState: AuthState = { pending: false, error: null };
+const initialState: AuthState = {
+  noticeDismissed: false,
+  pending: false,
+  error: null,
+};
 
 /** Validation messages of the API, which only answers in English */
 const API_ERRORS: Record<string, TranslationKey> = {
@@ -57,6 +68,12 @@ export const AuthStore = signalStore(
     return {
       _service: inject(AuthService),
       _router: inject(Router),
+      _patchNotes: inject(PatchNotesService),
+      _guest: inject(GuestProgressService),
+      _captures: inject(CaptureService),
+      _trainer: inject(TrainerStore),
+      _dialog: inject(AuthDialogService),
+      dialog: inject(AuthDialogService).dialog,
       _session: session,
       user: session.user,
     };
@@ -64,12 +81,56 @@ export const AuthStore = signalStore(
   withComputed(({ _session }) => ({
     isLoggedIn: computed(() => _session.token() !== null),
   })),
+  withComputed(({ _session, _guest, noticeDismissed }) => ({
+    /** Only worth saying once there is something to lose */
+    showGuestNotice: computed(
+      () => _session.token() === null && _guest.copies().length > 0 && !noticeDismissed(),
+    ),
+  })),
   withMethods((store) => {
-    async function start(request: Observable<Session>): Promise<boolean> {
+    /**
+     * What was caught without an account goes to the account. If that fails the copies stay in this
+     * browser, and the next login tries again.
+     */
+    async function moveGuestCopies(token: string): Promise<void> {
+      const copies = store._guest.copies();
+      if (!copies.length) {
+        return;
+      }
+      try {
+        await firstValueFrom(
+          store._captures.importCopies(
+            token,
+            copies.map(({ pokemonId }) => pokemonId),
+          ),
+        );
+        store._guest.clearCopies();
+      } catch {
+        // Kept in this browser
+      }
+    }
+
+    /** A new account starts with the look the trainer chose while playing without one */
+    function moveGuestLook(): void {
+      const look = store._guest.trainer();
+      if (Object.keys(look).length) {
+        store._guest.clearTrainer();
+        void store._trainer.change(look);
+      }
+    }
+
+    async function start(
+      request: Observable<Session>,
+      onStarted: (session: Session) => void,
+    ): Promise<boolean> {
       patchState(store, { pending: true, error: null });
       try {
-        store._session.save(await firstValueFrom(request));
-        await store._router.navigateByUrl('/');
+        const session = await firstValueFrom(request);
+        // Before the session is saved, so the captures are asked for once with everything in them
+        await moveGuestCopies(session.token);
+        store._session.save(session);
+        store._dialog.close();
+        onStarted(session);
         return true;
       } catch (error) {
         patchState(store, { error: authErrorKey(error) });
@@ -81,10 +142,17 @@ export const AuthStore = signalStore(
 
     return {
       login(request: LoginRequest): Promise<boolean> {
-        return start(store._service.login(request));
+        // The notes of a new version open once, over the page the user lands on
+        return start(store._service.login(request), ({ user }) =>
+          store._patchNotes.announceIfNew(user.id),
+        );
       },
       register(request: RegisterRequest): Promise<boolean> {
-        return start(store._service.register(request));
+        // A new account has nothing to catch up on
+        return start(store._service.register(request), ({ user }) => {
+          store._patchNotes.markSeen(user.id);
+          moveGuestLook();
+        });
       },
       /** Logs out locally even when the API cannot be reached. */
       async logout(): Promise<void> {
@@ -94,7 +162,22 @@ export const AuthStore = signalStore(
           // The session expires on its own
         }
         store._session.clear();
-        await store._router.navigateByUrl('/login');
+        await store._router.navigateByUrl('/');
+      },
+      openLogin(): void {
+        store._dialog.open('login');
+        patchState(store, { error: null });
+      },
+      openRegister(): void {
+        store._dialog.open('register');
+        patchState(store, { error: null });
+      },
+      closeDialog(): void {
+        store._dialog.close();
+        patchState(store, { error: null });
+      },
+      dismissGuestNotice(): void {
+        patchState(store, { noticeDismissed: true });
       },
       clearError(): void {
         patchState(store, { error: null });

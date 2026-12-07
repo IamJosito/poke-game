@@ -1,0 +1,11 @@
+move without token -> 401 {"error":"login required"}
+move with unknown token -> 401 {"error":"login required"}
+move copy 0 -> 400 {"error":"copyId must be a positive integer"}
+move copy pikachu -> 400 {"error":"copyId must be a positive integer"}
+move a copy that does not exist -> 404 {"error":"That copy does not exist"}
+move a copy of misty -> 404 {"error":"That copy does not exist"}
+move to Box 0 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+move to slot -1 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+move to slot 30 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+move to a Box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
+copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0}],"boxSize":30}

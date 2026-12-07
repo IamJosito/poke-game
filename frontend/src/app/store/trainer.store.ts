@@ -10,6 +10,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
 import { TrainerChanges } from '../models/trainer.model';
+import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerService } from '../services/trainer.service';
 import { DEFAULT_SPRITE_ID } from '../transformer/trainer.transformer';
@@ -21,26 +22,40 @@ type TrainerState = {
 
 const initialState: TrainerState = { saving: false, saveError: null };
 
-/** How the logged in trainer looks. It is stored with their user, so it follows the session. */
+/**
+ * How the trainer looks. With an account it is stored with their user, so it follows the
+ * session; without one it stays in this browser.
+ */
 export const TrainerStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
   withProps(() => ({
     _service: inject(TrainerService),
     _session: inject(SessionStorageService),
+    _guest: inject(GuestProgressService),
   })),
-  withComputed(({ _session }) => ({
-    spriteId: computed(() => _session.user()?.trainerSprite ?? DEFAULT_SPRITE_ID),
-    cardStyleId: computed(() => _session.user()?.cardStyle ?? null),
+  withComputed(({ _session, _guest }) => ({
+    spriteId: computed(
+      () =>
+        (_session.token() ? _session.user()?.trainerSprite : _guest.trainer().trainerSprite) ??
+        DEFAULT_SPRITE_ID,
+    ),
+    cardStyleId: computed(
+      () => (_session.token() ? _session.user()?.cardStyle : _guest.trainer().cardStyle) ?? null,
+    ),
   })),
   withMethods((store) => ({
     dismissError(): void {
       patchState(store, { saveError: null });
     },
-    /** The new look only shows once the API has saved it */
+    /** With an account the new look only shows once the API has saved it; without one it is kept here */
     async change(changes: TrainerChanges): Promise<void> {
       const token = store._session.token();
-      if (!token || store.saving()) {
+      if (!token) {
+        store._guest.setTrainer(changes);
+        return;
+      }
+      if (store.saving()) {
         return;
       }
 

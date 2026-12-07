@@ -1,0 +1,27 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  [attr.aria-label]="'nav.label' | translate"
+  class="nav-drawer fixed inset-y-0 left-0 m-0 flex h-full max-h-none w-72 max-w-[85vw] flex-col border-r-4 border-dex-ink bg-dex-bar p-0 text-white shadow-2xl backdrop:bg-black/60"
+  [class.nav-drawer-leaving]="leaving()"
+  (click)="onClick($event)"
+  (cancel)="cancel($event)"
+>
+  <div class="flex items-center justify-end border-b-4 border-dex-ink px-2 py-1.5">
+    <button
+      type="button"
+      class="h-9 w-9 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+      [attr.aria-label]="'nav.close' | translate"
+      (click)="close()"
+      data-silent
+    >
+      ✕
+    </button>
+  </div>
+  <app-sidebar
+    (navigated)="close()"
+    (cardRequested)="leave(() => cardRequested.emit())"
+    (boxRequested)="leave(() => boxRequested.emit())"
+  />
+</dialog>

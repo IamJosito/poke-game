@@ -13,6 +13,7 @@ import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
 import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent, PRESS_MS } from './memory-lights';
 import { MEMORY_LEVELS } from './memory-rules';
+import { capturesOf } from '../../testing/captures';
 
 describe('MemoryLightsComponent', () => {
   afterEach(() => {
@@ -28,7 +29,7 @@ describe('MemoryLightsComponent', () => {
   /** Only the timeouts of the game: the rest of the clock keeps going, so Angular does too */
   const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-  async function setup({ reducedMotion = false } = {}) {
+  async function setup({ reducedMotion = false, captured = [] as number[] } = {}) {
     storeSession();
     const random = vi.spyOn(Math, 'random').mockReturnValue(0);
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
@@ -44,7 +45,7 @@ describe('MemoryLightsComponent', () => {
     const fixture = TestBed.createComponent(MemoryLightsComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
@@ -151,7 +152,9 @@ describe('MemoryLightsComponent', () => {
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
     game.resume();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
     await game.fixture.whenStable();
 
     expect(game.message()).toBe('Gotcha! Bulbasaur was caught!');
@@ -216,7 +219,9 @@ describe('MemoryLightsComponent', () => {
     game.key('2');
 
     expect(game.confetti.fire).not.toHaveBeenCalled();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('lets a capture the API refused be saved again', async () => {
@@ -233,7 +238,9 @@ describe('MemoryLightsComponent', () => {
 
     expect(game.message()).toBe('Got it! The capture still has to be saved.');
     game.click('.game-button');
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('retries a Pokémon whose details could not be loaded', async () => {
@@ -261,5 +268,23 @@ describe('MemoryLightsComponent', () => {
     game.fixture.destroy();
 
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {
+    const image = (game: Awaited<ReturnType<typeof setup>>) =>
+      game.find<HTMLImageElement>('app-pokemon-artwork img')!;
+    const fresh = await setup();
+    await fresh.meet();
+    expect(image(fresh).classList.contains('brightness-0')).toBe(true);
+    expect(fresh.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
+    expect(fresh.message()).toBe('A wild ??? appeared!');
+    fresh.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const owner = await setup({ captured: [1] });
+    await owner.meet();
+    expect(image(owner).classList.contains('brightness-0')).toBe(false);
+    expect(owner.find('app-pokemon-artwork span')).toBeNull();
+    expect(owner.message()).toBe('A wild Bulbasaur appeared!');
   });
 });

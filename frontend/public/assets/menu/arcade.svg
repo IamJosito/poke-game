@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+<path d="M34 130V40L44 12H100L110 40V130Z" fill="#3a5fb0"/>
+<path d="M34 40H110V62H34Z" fill="#e8403a"/>
+<path d="M44 12H100L110 40H34Z" fill="#ffd84d"/>
+<path d="M44 66H100V98H44Z" fill="#33384a"/>
+<path d="M50 72H94V92H50Z" fill="#9fcf6f"/>
+<circle cx="64" cy="82" r="7" fill="#ffffff" stroke="#33384a" stroke-width="2.500"/>
+<path d="M57 82a7 7 0 0 1 14 0Z" fill="#e8403a" stroke="#33384a" stroke-width="2.500"/>
+<circle cx="64" cy="82" r="2" fill="#ffffff" stroke="#33384a" stroke-width="2"/>
+<path d="M82 76V88M76 82H88" stroke="#33384a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="56" cy="112" r="6" fill="#e8403a" stroke="#33384a" stroke-width="2.500"/>
+<circle cx="74" cy="112" r="6" fill="#ffd84d" stroke="#33384a" stroke-width="2.500"/>
+<path d="M92 104V118" stroke="#33384a" stroke-width="3.500" stroke-linecap="round"/>
+<circle cx="92" cy="102" r="5" fill="#e8403a" stroke="#33384a" stroke-width="2.500"/>
+<path d="M34 130V40L44 12H100L110 40V130ZM34 40H110M34 62H110M44 66H100V98H44Z" fill="none" stroke="#33384a" stroke-width="4" stroke-linejoin="round"/>
+<path d="M60 26L72 22L84 26" fill="none" stroke="#33384a" stroke-width="3.500" stroke-linecap="round"/>
+</svg>

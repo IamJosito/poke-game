@@ -130,7 +130,7 @@ export class ReflexCatchComponent {
     if (!this.reducedMotion()) {
       this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
     }
-    void this.captureStore.capture(pokemon.id);
+    void this.encounter.capture(pokemon.id);
   }
 
   /** A finger or the main button of the mouse counts as soon as it goes down */
@@ -203,6 +203,7 @@ export class ReflexCatchComponent {
     this.visible.set(false);
     this.phase.set('fled');
     this.sound.play('fled');
+    this.encounter.escape();
   }
 
   private later(milliseconds: number, run: () => void): void {

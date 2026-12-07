@@ -4,12 +4,10 @@
   },
   "titles": {
     "home": "PokeGame",
-    "login": "Iniciar sesión | PokeGame",
-    "register": "Registro | PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Minijuegos | PokeGame",
-    "settings": "Ajustes | PokeGame",
-    "patchNotes": "Notas del parche | PokeGame"
+    "minigames": "Modo historia | PokeGame",
+    "arcade": "Modo arcade | PokeGame",
+    "settings": "Ajustes | PokeGame"
   },
   "common": {
     "back": "Volver",
@@ -28,9 +26,12 @@
     "heading": "Menú principal",
     "welcome": "Te damos la bienvenida a PokeGame",
     "greeting": "Hola,",
-    "pokedexDescription": "Consulta los Pokémon que has capturado.",
     "storyTitle": "Modo historia",
-    "storyDescription": "Avanza en tu aventura superando los minijuegos de captura."
+    "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
+    "arcadeTitle": "Modo arcade",
+    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
+    "upcomingTitle": "Próximamente",
+    "upcomingDescription": "Mira qué minijuegos y novedades llegarán en próximas actualizaciones."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -47,7 +48,9 @@
     "invalidEmail": "Escribe un correo válido",
     "passwordTooLong": "La contraseña es demasiado larga",
     "passwordTooShort": "Al menos {min} caracteres",
-    "passwordMismatch": "Las contraseñas no coinciden"
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "benefit": "Iniciar sesión es opcional: tu progreso se guarda en este navegador. Con una cuenta lo mantienes a salvo, y lo que has capturado hasta ahora pasa a ella.",
+    "guestNotice": "Tu progreso solo se guarda en este navegador. Inicia sesión para conservarlo en tu cuenta."
   },
   "errors": {
     "unknown": "Algo ha salido mal. Inténtalo de nuevo",
@@ -61,10 +64,13 @@
     "passwordTooLong": "La contraseña no puede superar los 72 bytes",
     "loadPokemon": "No se ha podido cargar la lista de Pokémon",
     "loadCaptures": "No se han podido cargar tus capturas",
+    "loadRanking": "No se ha podido cargar la clasificación",
     "saveCapture": "No se ha podido guardar la captura",
     "release": "No se ha podido liberar el Pokémon",
     "loadDetail": "No se han podido cargar los detalles del Pokémon",
-    "saveTrainer": "No se pudo guardar tu entrenador"
+    "saveTrainer": "No se pudo guardar tu entrenador",
+    "move": "No se ha podido mover el Pokémon",
+    "sort": "No se han podido ordenar los Pokémon"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -77,11 +83,43 @@
     "notCaught": "Sin capturar",
     "release": "Liberar",
     "releasing": "Liberando...",
-    "catchIt": "Captúralo en los minijuegos",
+    "catchIt": "Captúralo en el modo historia",
+    "copies": "×{count}",
+    "copiesLabel": "Copias: {count}",
     "choose": "Elegir",
     "unknownPokemon": "Pokémon desconocido",
     "viewDetails": "Ver detalles",
     "details": "Detalles"
+  },
+  "box": {
+    "heading": "Caja Pokémon",
+    "name": "Caja {number}",
+    "previous": "Caja anterior",
+    "next": "Caja siguiente",
+    "grid": "Huecos de la caja",
+    "empty": "Hueco vacío",
+    "copyLabel": "{name}, N.º {number}, hueco {slot}",
+    "count": "Copias: {count}",
+    "loading": "Abriendo la caja...",
+    "emptyBox": "Aún no tienes ningún Pokémon en la Caja.",
+    "catchOne": "Captura uno en el modo historia",
+    "release": "Liberar",
+    "open": "Abrir la Caja Pokémon",
+    "hint": "◀ ▶ o A D: cambiar de caja",
+    "preview": "Pokémon seleccionado",
+    "nothing": "Elige un Pokémon",
+    "capturedOn": "Capturado el {date}",
+    "position": "Caja {box}, hueco {slot}",
+    "owned": "Tienes {count} de esta especie",
+    "menu": "Acciones de {name}",
+    "data": "Datos",
+    "dragging": "Moviendo a {name}",
+    "sortBox": "Ordenar caja",
+    "sortAll": "Ordenar todo",
+    "saving": "Guardando...",
+    "sortAllTitle": "¿Ordenar todas las cajas?",
+    "sortAllWarning": "Todos tus Pokémon se reorganizarán por número de Pokédex en todas las cajas y cada uno puede cambiar de hueco.",
+    "sortAllConfirm": "Ordenar todo"
   },
   "captcha": {
     "title": "¿Liberar a {name}?",
@@ -90,7 +128,7 @@
     "confirm": "Liberar a {name}"
   },
   "minigames": {
-    "heading": "Minijuegos de captura",
+    "heading": "Modo historia",
     "wildTitle": "Hierba alta",
     "upcoming": "Próximos minijuegos",
     "comingSoon": "Próximamente",
@@ -99,6 +137,9 @@
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
     "newsTitle": "En próximas actualizaciones"
+  },
+  "upcoming": {
+    "label": "Próximamente"
   },
   "news": {
     "shopName": "Tienda",
@@ -112,9 +153,27 @@
     "reputationName": "Reputación",
     "reputationDescription": "Hazte un nombre como entrenador.",
     "shinyName": "Pokémon variocolor",
-    "shinyDescription": "Captura Pokémon shiny.",
-    "arcadeName": "Modo arcade",
-    "arcadeDescription": "Una nueva forma de jugar a los minijuegos."
+    "shinyDescription": "Captura Pokémon shiny."
+  },
+  "arcade": {
+    "heading": "Modo arcade",
+    "pick": "Elige un minijuego",
+    "intro": "Aquí juegas por diversión: los Pokémon que atrapes no se añaden a tu Pokédex.",
+    "circleDescription": "Lanza la ball a un Pokémon que se mueve.",
+    "memoryDescription": "Repite el patrón de luces que enseña el Pokémon.",
+    "reflexDescription": "Púlsalo cada vez que aparezca antes de que se esconda.",
+    "change": "Cambiar de minijuego",
+    "rankingTitle": "Clasificación del arcade",
+    "rankingCaption": "Los entrenadores con más Pokémon atrapados en el arcade",
+    "rankingLoading": "Cargando la clasificación...",
+    "rankingEmpty": "Nadie ha atrapado un Pokémon en el arcade todavía. ¡Sé el primero!",
+    "rankingJoin": "Atrapa un Pokémon en el arcade para entrar en la clasificación.",
+    "rankingRank": "Puesto",
+    "rankingTrainer": "Entrenador",
+    "rankingCaptures": "Atrapados",
+    "rankingStreak": "Mejor racha",
+    "rankingYou": "Tú",
+    "rankingLogin": "Inicia sesión para participar en el ranking."
   },
   "capture": {
     "title": "Círculo menguante",
@@ -123,6 +182,7 @@
     "another": "Buscar otro",
     "allCaught": "¡Los has atrapado a todos!",
     "appeared": "¡Un ??? salvaje apareció!",
+    "appearedNamed": "¡Un {name} salvaje apareció!",
     "throwing": "La ball está en el aire...",
     "brokeFree": "¡Oh, no! Se ha escapado de la ball.",
     "fled": "El Pokémon salvaje ha huido.",
@@ -135,6 +195,11 @@
     "nice": "¡Bien!",
     "great": "¡Genial!",
     "excellent": "¡Excelente!",
+    "streak": "Racha ×{count} · +{bonus} %",
+    "newEntry": "¡Nuevo en la Pokédex!",
+    "legendaryEntry": "¡Un Pokémon legendario se une a tu Pokédex!",
+    "copy": "Copia n.º {count}",
+    "shiny": "¡Variocolor!",
     "easy": "Fácil",
     "medium": "Normal",
     "hard": "Difícil",
@@ -303,7 +368,6 @@
     "unmute": "Activar el sonido"
   },
   "menu": {
-    "label": "Menú del entrenador",
     "trainerCard": "Tarjeta de entrenador",
     "settings": "Ajustes"
   },
@@ -405,7 +469,25 @@
     "trail": "Estela"
   },
   "patch": {
-    "heading": "Notas del parche"
+    "heading": "Notas del parche",
+    "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
+  },
+  "release110": {
+    "date": "7 de diciembre de 2026",
+    "summary": "Tus capturas ahora viven en una Caja y el menú se ha rehecho.",
+    "boxTitle": "Caja Pokémon",
+    "boxCopies": "Cada Pokémon que capturas es ahora una copia propia, con su sprite en la Caja.",
+    "boxSlots": "Cajas de 30 huecos donde puedes mover tus Pokémon.",
+    "boxSort": "Ordena toda la Caja, con una advertencia, o solo la caja que estás viendo.",
+    "boxRelease": "Libera una copia tras resolver un captcha.",
+    "menuTitle": "Menú y pantallas",
+    "menuSidebar": "Un menú a la izquierda de la pantalla con la Pokédex, la Caja, tu tarjeta de entrenador y los ajustes.",
+    "menuDrawer": "En móvil el menú entra y sale deslizándose desde la barra de título.",
+    "menuSound": "El botón de sonido flota abajo a la izquierda y, en móvil, está en el menú.",
+    "menuBack": "El botón Volver pasó a la barra de título.",
+    "generalTitle": "Y además",
+    "generalLinks": "Enlaces al proyecto, a su autor y a Instagram, y la versión, en la barra inferior.",
+    "generalPatchNotes": "Las notas del parche se abren desde la barra inferior, y solas la primera vez que entras tras una actualización."
   },
   "release100": {
     "date": "6 de diciembre de 2026",
@@ -432,5 +514,18 @@
     "generalLanguages": "Disponible en español e inglés.",
     "generalPhones": "Pensado para móviles, con pantalla completa.",
     "generalLoading": "Pantalla de carga que descarga datos e imágenes antes de empezar."
+  },
+  "nav": {
+    "label": "Navegación",
+    "open": "Abrir el menú",
+    "close": "Cerrar el menú",
+    "home": "Inicio",
+    "guest": "Entrenador invitado"
+  },
+  "footer": {
+    "project": "Código del proyecto en GitHub",
+    "github": "GitHub del autor",
+    "instagram": "Instagram del autor (@i.am.josito)",
+    "version": "v{version}"
   }
 }

@@ -1,5 +1,5 @@
 import { TranslationKey } from '../i18n/translations';
-import { computed, effect, inject, untracked } from '@angular/core';
+import { computed, effect, inject, signal, untracked } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -9,29 +9,50 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { firstValueFrom } from 'rxjs';
-import { CaptureService } from '../services/capture.service';
+import { firstValueFrom, Observable } from 'rxjs';
+import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
+import { CopyList, PokemonCopy } from '../models/capture.model';
+import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
+import { addCopy, lastCopyOf, moveCopy, removeCopy, sortCopies } from '../services/guest-box';
+import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 
 type CaptureState = {
-  /** Captures confirmed by the API during this session */
-  savedIds: number[];
+  /** Copies left after each capture or release the API confirmed during this session */
+  confirmedCounts: Record<number, number>;
   savingIds: number[];
   saveError: TranslationKey | null;
-  /** Releases confirmed by the API during this session */
-  releasedIds: number[];
   releasingIds: number[];
   releaseError: TranslationKey | null;
+  /** The copies are only requested once a screen asks for them */
+  copiesRequested: boolean;
+  releasingCopyIds: number[];
+  /** Changes of the places (a move or a sort) sent to the API whose answer has not arrived yet */
+  pendingMoves: number;
+  moveError: TranslationKey | null;
 };
 
 const initialState: CaptureState = {
-  savedIds: [],
+  confirmedCounts: {},
   savingIds: [],
   saveError: null,
-  releasedIds: [],
   releasingIds: [],
   releaseError: null,
+  copiesRequested: false,
+  releasingCopyIds: [],
+  pendingMoves: 0,
+  moveError: null,
 };
+
+/** Asks again for the copies, but only when a screen has asked for them before */
+function refreshCopies(store: {
+  copiesRequested(): boolean;
+  _copiesResource: { reload(): boolean };
+}) {
+  if (store.copiesRequested()) {
+    store._copiesResource.reload();
+  }
+}
 
 export const CaptureStore = signalStore(
   { providedIn: 'root' },
@@ -39,90 +60,289 @@ export const CaptureStore = signalStore(
   withProps(() => {
     const _service = inject(CaptureService);
     const _session = inject(SessionStorageService);
-    return { _service, _session, _resource: _service.capturedIdsResource(_session.token) };
+    const _guest = inject(GuestProgressService);
+    const _copiesRequested = signal(false);
+    // Moves reach the API one after another, in the order they were made
+    const _moves = { last: Promise.resolve() };
+    return {
+      _moves,
+      _service,
+      _session,
+      _guest,
+      _copiesRequested,
+      _resource: _service.capturedResource(_session.token),
+      _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
+    };
   }),
-  withComputed(({ _resource, savedIds, releasedIds }) => ({
-    capturedIds: computed(() => {
-      const ids = new Set([...(_resource.hasValue() ? _resource.value() : []), ...savedIds()]);
-      releasedIds().forEach((id) => ids.delete(id));
-      return ids;
+  withComputed(({ _resource, _copiesResource, _guest, _session, confirmedCounts }) => ({
+    /**
+     * Every copy with its slot, in the order of the Boxes; empty until the copies are loaded. Without
+     * a session they are the ones kept in this browser.
+     */
+    // Reading value() of a failed resource throws, so check hasValue() first
+    copies: computed((): PokemonCopy[] => {
+      if (!_session.token()) {
+        return _guest.copies();
+      }
+      return _copiesResource.hasValue() ? _copiesResource.value().copies : [];
+    }),
+    boxSize: computed(() =>
+      _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
+    ),
+    copiesLoading: computed(() => _copiesResource.isLoading()),
+    copiesError: computed((): TranslationKey | null =>
+      _copiesResource.error() ? 'errors.loadCaptures' : null,
+    ),
+    /** How many copies of each Pokémon the trainer has; the ones they have none of are left out */
+    capturedCounts: computed(() => {
+      const counts = new Map<number, number>();
+      if (!_session.token()) {
+        for (const { pokemonId } of _guest.copies()) {
+          counts.set(pokemonId, (counts.get(pokemonId) ?? 0) + 1);
+        }
+        return counts;
+      }
+      for (const { pokemonId, quantity } of _resource.hasValue() ? _resource.value() : []) {
+        counts.set(pokemonId, quantity);
+      }
+      for (const [id, quantity] of Object.entries(confirmedCounts())) {
+        counts.set(Number(id), quantity);
+      }
+      for (const [id, quantity] of counts) {
+        if (quantity <= 0) {
+          counts.delete(id);
+        }
+      }
+      return counts;
     }),
     loading: computed(() => _resource.isLoading()),
     loadError: computed((): TranslationKey | null =>
       _resource.error() ? 'errors.loadCaptures' : null,
     ),
   })),
-  withMethods((store) => ({
-    /** A Pokémon only counts as captured once the API has saved it */
-    async capture(pokemonId: number): Promise<void> {
-      const token = store._session.token();
-      if (!token || store.capturedIds().has(pokemonId) || store.savingIds().includes(pokemonId)) {
-        return;
-      }
-
-      patchState(store, ({ savingIds }) => ({
-        savingIds: [...savingIds, pokemonId],
-        saveError: null,
-      }));
-
-      try {
-        await firstValueFrom(store._service.save(pokemonId));
-        if (store._session.token() === token) {
-          patchState(store, ({ savedIds, releasedIds }) => ({
-            savedIds: [...savedIds, pokemonId],
-            releasedIds: releasedIds.filter((id) => id !== pokemonId),
-          }));
-        }
-      } catch {
-        patchState(store, { saveError: 'errors.saveCapture' });
-      } finally {
-        patchState(store, ({ savingIds }) => ({
-          savingIds: savingIds.filter((id) => id !== pokemonId),
-        }));
-      }
-    },
-    /** A Pokémon stays captured until the API has deleted it */
-    async release(pokemonId: number): Promise<void> {
-      const token = store._session.token();
-      if (
-        !token ||
-        !store.capturedIds().has(pokemonId) ||
-        store.releasingIds().includes(pokemonId)
-      ) {
-        return;
-      }
-
-      patchState(store, ({ releasingIds }) => ({
-        releasingIds: [...releasingIds, pokemonId],
-        releaseError: null,
-      }));
-
-      try {
-        await firstValueFrom(store._service.release(pokemonId));
-        if (store._session.token() === token) {
-          patchState(store, ({ savedIds, releasedIds }) => ({
-            savedIds: savedIds.filter((id) => id !== pokemonId),
-            releasedIds: [...releasedIds, pokemonId],
-          }));
-        }
-      } catch {
-        patchState(store, { releaseError: 'errors.release' });
-      } finally {
-        patchState(store, ({ releasingIds }) => ({
-          releasingIds: releasingIds.filter((id) => id !== pokemonId),
-        }));
-      }
-    },
-    reload(): void {
-      store._resource.reload();
-    },
+  withComputed(({ capturedCounts }) => ({
+    capturedIds: computed((): ReadonlySet<number> => new Set(capturedCounts().keys())),
   })),
+  withMethods((store) => {
+    /**
+     * Sends a change of the places to the API once the ones before it are done, and keeps what it
+     * answers only when no later change is on its way: an earlier answer would undo it.
+     */
+    async function change(
+      token: string,
+      send: () => Observable<CopyList>,
+      error: TranslationKey,
+    ): Promise<void> {
+      patchState(store, ({ pendingMoves }) => ({
+        pendingMoves: pendingMoves + 1,
+        moveError: null,
+      }));
+
+      const request = store._moves.last.then(async () => {
+        let answer: CopyList | null = null;
+        try {
+          answer = await firstValueFrom(send());
+        } catch {
+          patchState(store, { moveError: error });
+        }
+        patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
+        if (store._session.token() !== token || store.pendingMoves() > 0) {
+          return;
+        }
+        if (answer) {
+          store._copiesResource.set(answer);
+        } else {
+          store._copiesResource.reload();
+        }
+      });
+      store._moves.last = request;
+      await request;
+    }
+
+    return {
+      /**
+       * A Pokémon only counts as captured once the API has saved it, and then the answer is true.
+       * Copies pile up, except for the legendary Pokémon, which are kept once.
+       */
+      async capture(pokemonId: number): Promise<boolean> {
+        const token = store._session.token();
+        if (
+          store.savingIds().includes(pokemonId) ||
+          (LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId))
+        ) {
+          return false;
+        }
+        if (!token) {
+          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date()));
+          return true;
+        }
+
+        patchState(store, ({ savingIds }) => ({
+          savingIds: [...savingIds, pokemonId],
+          saveError: null,
+        }));
+
+        try {
+          const { quantity } = await firstValueFrom(store._service.save(pokemonId));
+          if (store._session.token() === token) {
+            patchState(store, ({ confirmedCounts }) => ({
+              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+            }));
+            refreshCopies(store);
+          }
+          return true;
+        } catch {
+          patchState(store, { saveError: 'errors.saveCapture' });
+          return false;
+        } finally {
+          patchState(store, ({ savingIds }) => ({
+            savingIds: savingIds.filter((id) => id !== pokemonId),
+          }));
+        }
+      },
+      /** Releases one copy, which stays until the API has released it */
+      async release(pokemonId: number): Promise<void> {
+        const token = store._session.token();
+        if (!store.capturedIds().has(pokemonId) || store.releasingIds().includes(pokemonId)) {
+          return;
+        }
+        if (!token) {
+          const last = lastCopyOf(store._guest.copies(), pokemonId);
+          if (last) {
+            store._guest.setCopies(removeCopy(store._guest.copies(), last.id));
+          }
+          return;
+        }
+
+        patchState(store, ({ releasingIds }) => ({
+          releasingIds: [...releasingIds, pokemonId],
+          releaseError: null,
+        }));
+
+        try {
+          const { quantity } = await firstValueFrom(store._service.release(pokemonId));
+          if (store._session.token() === token) {
+            patchState(store, ({ confirmedCounts }) => ({
+              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+            }));
+            refreshCopies(store);
+          }
+        } catch {
+          patchState(store, { releaseError: 'errors.release' });
+        } finally {
+          patchState(store, ({ releasingIds }) => ({
+            releasingIds: releasingIds.filter((id) => id !== pokemonId),
+          }));
+        }
+      },
+      /** Starts requesting the copies with their slots, which the Box screen shows */
+      loadCopies(): void {
+        store._copiesRequested.set(true);
+        patchState(store, { copiesRequested: true });
+      },
+      /** Releases that copy only, which stays until the API has released it */
+      async releaseCopy(copy: PokemonCopy): Promise<void> {
+        const token = store._session.token();
+        if (!token) {
+          store._guest.setCopies(removeCopy(store._guest.copies(), copy.id));
+          return;
+        }
+        if (store.releasingCopyIds().includes(copy.id)) {
+          return;
+        }
+
+        patchState(store, ({ releasingCopyIds }) => ({
+          releasingCopyIds: [...releasingCopyIds, copy.id],
+          releaseError: null,
+        }));
+
+        try {
+          const { quantity } = await firstValueFrom(store._service.releaseCopy(copy.id));
+          if (store._session.token() === token) {
+            patchState(store, ({ confirmedCounts }) => ({
+              confirmedCounts: { ...confirmedCounts, [copy.pokemonId]: quantity },
+            }));
+            refreshCopies(store);
+          }
+        } catch {
+          patchState(store, { releaseError: 'errors.release' });
+        } finally {
+          patchState(store, ({ releasingCopyIds }) => ({
+            releasingCopyIds: releasingCopyIds.filter((id) => id !== copy.id),
+          }));
+        }
+      },
+      /**
+       * Moves that copy to a slot, swapping with the one there. The Box shows the move right away and
+       * goes back to what the API says if the move fails.
+       */
+      async moveCopy(copy: PokemonCopy, box: number, slot: number): Promise<void> {
+        const token = store._session.token();
+        if (!token) {
+          store._guest.setCopies(moveCopy(store._guest.copies(), copy.id, box, slot));
+          return;
+        }
+        if (!store._copiesResource.hasValue()) {
+          return;
+        }
+        const before = store._copiesResource.value();
+        const current = before.copies.find(({ id }) => id === copy.id);
+        if (!current || (current.box === box && current.slot === slot)) {
+          return;
+        }
+
+        const occupant = before.copies.find((other) => other.box === box && other.slot === slot);
+        const moved = before.copies
+          .map((other) => {
+            if (other.id === copy.id) {
+              return { ...other, box, slot };
+            }
+            return other.id === occupant?.id
+              ? { ...other, box: current.box, slot: current.slot }
+              : other;
+          })
+          .sort((a, b) => a.box - b.box || a.slot - b.slot);
+        store._copiesResource.set({ ...before, copies: moved });
+        await change(token, () => store._service.moveCopy(copy.id, box, slot), 'errors.move');
+      },
+      /**
+       * Sorts the copies by Pokédex number, those of one box or of every box when none is given. The
+       * answer of the API puts them in place.
+       */
+      async sortCopies(box: number | null): Promise<void> {
+        const token = store._session.token();
+        if (!store.copies().length) {
+          return;
+        }
+        if (!token) {
+          store._guest.setCopies(sortCopies(store._guest.copies(), box));
+          return;
+        }
+        await change(token, () => store._service.sortCopies(box), 'errors.sort');
+      },
+      reload(): void {
+        store._resource.reload();
+        refreshCopies(store);
+      },
+      reloadCopies(): void {
+        refreshCopies(store);
+      },
+    };
+  }),
   withHooks({
     onInit(store) {
       // Captures belong to one user: forget the ones of the previous session
+      // The first run is not a change: a screen may have asked for the copies already
+      let previous = store._session.token();
       effect(() => {
-        store._session.token();
-        untracked(() => patchState(store, initialState));
+        const token = store._session.token();
+        untracked(() => {
+          if (token !== previous) {
+            previous = token;
+            patchState(store, initialState);
+            store._copiesRequested.set(false);
+          }
+        });
       });
     },
   }),

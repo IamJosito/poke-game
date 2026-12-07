@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`applyTheme > gives PrimeNG the preset of the game 1`] = `
+{
+  "cssLayer": {
+    "name": "primeng",
+    "order": "tailwind-base, primeng, tailwind-utilities",
+  },
+  "darkModeSelector": "none",
+}
+`;

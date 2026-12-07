@@ -1,0 +1,6 @@
+without a session -> 401 {"error":"login required"}
+id 0 -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+id too high -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+too many -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+nothing to import -> 200 {"copies":[],"boxSize":30}
+list -> 200 {"captures":[]}

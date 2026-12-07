@@ -71,3 +71,20 @@ export function arpeggio(
 export function duration(tones: readonly Tone[]): number {
   return Math.max(0, ...tones.map(({ at, length }) => at + length));
 }
+
+/** The same sequence, higher or lower by a number of semitones. Noise has no pitch to move */
+export function transpose(tones: readonly Tone[], semitones: number): readonly Tone[] {
+  if (!semitones) {
+    return tones;
+  }
+  const ratio = 2 ** (semitones / 12);
+  return tones.map((tone) =>
+    tone.wave === 'noise'
+      ? tone
+      : {
+          ...tone,
+          frequency: tone.frequency * ratio,
+          ...(tone.to ? { to: tone.to * ratio } : {}),
+        },
+  );
+}

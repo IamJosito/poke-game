@@ -1,15 +1,20 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SessionStorageService } from '../../services/session-storage.service';
+import { AuthStore } from '../../store/auth.store';
+import { BoxComponent } from '../../Box/box.component';
 import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
 import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
-import { TrainerMenuComponent } from '../TrainerMenu/trainer-menu';
+import { FooterInfoComponent } from '../FooterInfo/footer-info';
+import { NavDrawerComponent } from '../NavDrawer/nav-drawer';
+import { SidebarComponent } from '../Sidebar/sidebar';
+import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
+import { TrainerCardComponent } from '../../Trainer/TrainerCard/trainer-card';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
- * Frame shared by every page: title bar, body and bottom bar. Project extra content with
+ * Frame shared by every page: title bar, menu, body and bottom bar. Project extra content with
  * the `screenStatus` (title bar) and `screenActions` (bottom bar) attributes.
  */
 @Component({
@@ -19,21 +24,43 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   imports: [
     TranslatePipe,
     RouterLink,
+    UpcomingMenuComponent,
     PokeBallComponent,
     LanguageSelectorComponent,
-    TrainerMenuComponent,
+    SidebarComponent,
+    NavDrawerComponent,
+    FooterInfoComponent,
+    TrainerCardComponent,
+    BoxComponent,
     FullscreenButtonComponent,
     SoundToggleComponent,
   ],
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })
 export class ScreenComponent {
-  /** Logged in users get their trainer menu in the bottom left corner */
-  protected readonly user = inject(SessionStorageService).user;
+  protected readonly authStore = inject(AuthStore);
 
   readonly heading = input.required<string>();
-  /** Route of the "Back" action, which is hidden without it */
+  /** Route of the "Back" button of the title bar, which is hidden without it */
   readonly backLink = input<string | null>(null);
   /** Off where the user cannot go anywhere yet, like the loading screen */
-  readonly trainerMenu = input(true);
+  readonly navigation = input(true);
+
+  protected readonly drawerOpen = signal(false);
+  protected readonly cardOpen = signal(false);
+  protected readonly boxOpen = signal(false);
+
+  protected closeDrawer(): void {
+    this.drawerOpen.set(false);
+  }
+
+  protected openCardFromDrawer(): void {
+    this.drawerOpen.set(false);
+    this.cardOpen.set(true);
+  }
+
+  protected openBoxFromDrawer(): void {
+    this.drawerOpen.set(false);
+    this.boxOpen.set(true);
+  }
 }

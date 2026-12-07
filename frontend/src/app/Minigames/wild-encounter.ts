@@ -1,11 +1,13 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { SoundService } from '../sound/sound.service';
+import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { LEGENDARIES } from './CircleCatch/temper';
 
 /** The minigames that can be played so far */
 export const MINIGAMES = ['circle', 'memory', 'reflex'] as const;
@@ -13,19 +15,36 @@ export const MINIGAMES = ['circle', 'memory', 'reflex'] as const;
 export type Minigame = (typeof MINIGAMES)[number];
 
 /**
- * The wild Pokémon in front of the trainer, and the minigame it is to be caught with,
- * drawn at random for each one. Provided by whoever holds the minigames.
+ * Story mode is where the Pokémon of the Pokédex are caught, always with the same minigame.
+ * Arcade mode is only for fun: any minigame can be picked and nothing is saved.
+ */
+export type EncounterMode = 'story' | 'arcade';
+
+export const ENCOUNTER_MODE = new InjectionToken<EncounterMode>('ENCOUNTER_MODE', {
+  factory: () => 'story',
+});
+
+/** The minigame of the story mode, until it is reworked */
+export const STORY_MINIGAME: Minigame = 'circle';
+
+/**
+ * The wild Pokémon in front of the trainer and the minigame it is met with. Provided by
+ * whoever holds the minigames, with the mode they are played in.
  */
 @Injectable()
 export class WildEncounter {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly captureStore = inject(CaptureStore);
+  private readonly arcade = inject(ArcadeStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
+  readonly mode = inject(ENCOUNTER_MODE);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Only set once everything about the Pokémon is known */
-  private readonly met = signal<{ id: number; detail: PokemonDetail; game: Minigame } | null>(null);
+  private readonly met = signal<{ id: number; detail: PokemonDetail } | null>(null);
+  private readonly chosen = signal<Minigame | null>(null);
+  private readonly won = signal(false);
   private readonly pending = signal(false);
   private readonly failure = signal<number | null>(null);
   private readonly arrivals = new Subject<void>();
@@ -35,9 +54,26 @@ export class WildEncounter {
     () => this.pokemonStore.pokemons().find(({ id }) => id === this.met()?.id) ?? null,
   );
   readonly detail = computed(() => this.met()?.detail ?? null);
-  readonly game = computed(() => this.met()?.game ?? null);
-  readonly uncaught = computed(() =>
-    this.pokemonStore.pokemons().filter(({ id }) => !this.captureStore.capturedIds().has(id)),
+  /** The minigame in play: always the story one there, the picked one in the arcade */
+  readonly game = computed(() => (this.met() ? this.chosen() : null));
+  /** The minigame picked in the arcade, even while there is no Pokémon yet */
+  readonly picked = this.chosen.asReadonly();
+  /** Whether the Pokémon in front has been caught, which in the arcade does not keep it */
+  readonly caught = this.won.asReadonly();
+  /** Whether the trainer already has the Pokémon in front, in the arcade too */
+  readonly owned = computed(() => {
+    const id = this.met()?.id;
+    return id !== undefined && this.captureStore.capturedIds().has(id);
+  });
+  /** The ones that can show up: any, but the legendary ones the trainer already has */
+  readonly available = computed(() =>
+    this.pokemonStore
+      .pokemons()
+      .filter(
+        ({ id }) =>
+          this.mode === 'arcade' ||
+          !(LEGENDARIES.includes(id) && this.captureStore.capturedIds().has(id)),
+      ),
   );
   /** The next Pokémon is on its way; the current one stays until it arrives */
   readonly searching = this.pending.asReadonly();
@@ -46,10 +82,44 @@ export class WildEncounter {
   /** Fires as a new Pokémon is about to appear, so a game can go back to its start */
   readonly arrived = this.arrivals.asObservable();
 
-  /** Picks a random uncaught Pokémon, a different one than the current one if possible */
+  /** Arcade only: starts playing a minigame with a new wild Pokémon */
+  readonly play = (game: Minigame): void => {
+    this.chosen.set(game);
+    this.search();
+  };
+
+  /** Arcade only: goes back to choosing a minigame */
+  readonly stop = (): void => {
+    this.lookup?.unsubscribe();
+    this.pending.set(false);
+    this.failure.set(null);
+    this.chosen.set(null);
+    this.met.set(null);
+    this.won.set(false);
+  };
+
+  /** Keeps the Pokémon when it is caught in the story mode; in the arcade it only counts here */
+  readonly capture = async (pokemonId: number): Promise<void> => {
+    if (this.mode === 'arcade') {
+      void this.arcade.registerCapture();
+    }
+    const kept = this.mode === 'arcade' || (await this.captureStore.capture(pokemonId));
+    if (kept && this.met()?.id === pokemonId) {
+      this.won.set(true);
+    }
+  };
+
+  /** Arcade only: the Pokémon got away, which ends the streak of the ranking */
+  readonly escape = (): void => {
+    if (this.mode === 'arcade') {
+      void this.arcade.registerEscape();
+    }
+  };
+
+  /** Picks a random Pokémon, a different one than the current one if possible */
   readonly search = (): void => {
-    const others = this.uncaught().filter(({ id }) => id !== this.met()?.id);
-    const pool = others.length ? others : this.uncaught();
+    const others = this.available().filter(({ id }) => id !== this.met()?.id);
+    const pool = others.length ? others : this.available();
     const next = pool[Math.floor(Math.random() * pool.length)];
     if (next) {
       this.lookFor(next.id);
@@ -67,8 +137,9 @@ export class WildEncounter {
       .subscribe({
         next: (detail) => {
           this.arrivals.next();
-          const game = MINIGAMES[Math.floor(Math.random() * MINIGAMES.length)];
-          this.met.set({ id, detail, game });
+          this.chosen.update((game) => game ?? STORY_MINIGAME);
+          this.won.set(false);
+          this.met.set({ id, detail });
           this.pending.set(false);
           this.sound.play('appear');
         },

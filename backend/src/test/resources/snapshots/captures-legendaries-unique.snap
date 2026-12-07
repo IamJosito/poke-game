@@ -1,0 +1,7 @@
+capture mewtwo -> 201 {"pokemonId":150,"quantity":1}
+capture mewtwo again -> 200 {"pokemonId":150,"quantity":1}
+capture mew -> 201 {"pokemonId":151,"quantity":1}
+capture mew again -> 200 {"pokemonId":151,"quantity":1}
+list -> 200 {"captures":[{"pokemonId":150,"quantity":1},{"pokemonId":151,"quantity":1}]}
+release mewtwo -> 200 {"pokemonId":150,"quantity":0}
+capture mewtwo after releasing it -> 201 {"pokemonId":150,"quantity":1}

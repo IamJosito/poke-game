@@ -24,7 +24,7 @@
   }
 
   @if (encounter.wild(); as pokemon) {
-    @let caught = captureStore.capturedIds().has(pokemon.id);
+    @let caught = encounter.caught();
     @let saving = captureStore.savingIds().includes(pokemon.id);
     @let playing = phase() === 'showing' || phase() === 'repeating';
 
@@ -41,7 +41,11 @@
           <!-- Light behind the Pokémon, whose silhouette would be lost in the dark -->
           <div class="memory-halo pointer-events-none absolute -inset-6 -z-10"></div>
           @if (phase() !== 'fled') {
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="caught" />
+            <app-pokemon-artwork
+              class="h-full"
+              [pokemon]="pokemon"
+              [discovered]="caught || encounter.owned()"
+            />
           }
         </div>
       </div>
@@ -115,7 +119,11 @@
             } @else if (failed()) {
               {{ 'memory.wrong' | translate }}
             } @else {
-              {{ 'capture.appeared' | translate }}
+              @if (encounter.owned()) {
+                {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
+              } @else {
+                {{ 'capture.appeared' | translate }}
+              }
             }
           </p>
           @if (!caught && phase() !== 'fled') {
@@ -168,11 +176,11 @@
           </button>
         }
         @if (!caught && !saving && phase() === 'landed') {
-          <button type="button" class="game-button" (click)="captureStore.capture(pokemon.id)">
+          <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
             {{ 'capture.saveAgain' | translate }}
           </button>
         }
-        @if (encounter.uncaught().length && !playing) {
+        @if (encounter.available().length && !playing) {
           <button
             type="button"
             class="screen-action shrink-0 text-sm"

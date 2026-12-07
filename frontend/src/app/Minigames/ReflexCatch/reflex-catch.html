@@ -27,7 +27,7 @@
   }
 
   @if (encounter.wild(); as pokemon) {
-    @let caught = captureStore.capturedIds().has(pokemon.id);
+    @let caught = encounter.caught();
     @let saving = captureStore.savingIds().includes(pokemon.id);
 
     <!-- Where the Pokémon shows up; it takes the height the rest leaves -->
@@ -64,7 +64,7 @@
                 <app-pokemon-artwork
                   class="pointer-events-none h-full w-full"
                   [pokemon]="pokemon"
-                  [discovered]="true"
+                  [discovered]="caught || encounter.owned()"
                 />
               </button>
             </div>
@@ -73,7 +73,11 @@
       } @else if (phase() !== 'fled') {
         <div class="absolute inset-0 flex items-center justify-center">
           <div class="reflex-halo flex h-40 max-h-full w-40 items-center justify-center p-2">
-            <app-pokemon-artwork class="h-full" [pokemon]="pokemon" [discovered]="true" />
+            <app-pokemon-artwork
+              class="h-full"
+              [pokemon]="pokemon"
+              [discovered]="caught || encounter.owned()"
+            />
           </div>
         </div>
       }
@@ -183,11 +187,11 @@
           </button>
         }
         @if (!caught && !saving && phase() === 'landed') {
-          <button type="button" class="game-button" (click)="captureStore.capture(pokemon.id)">
+          <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
             {{ 'capture.saveAgain' | translate }}
           </button>
         }
-        @if (encounter.uncaught().length && phase() !== 'playing') {
+        @if (encounter.available().length && phase() !== 'playing') {
           <button
             type="button"
             class="screen-action shrink-0 text-sm"

@@ -1,5 +1,24 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`CaptureAnimator > celebrates rarer pokemon with more particles, light and confetti 1`] = `
+{
+  "common": [
+    80,
+  ],
+  "legendary": [
+    160,
+    50,
+    50,
+  ],
+  "rare": [
+    128,
+  ],
+  "uncommon": [
+    128,
+  ],
+}
+`;
+
 exports[`CaptureAnimator > draws every burst 1`] = `
 {
   "fountain": [

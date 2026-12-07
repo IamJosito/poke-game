@@ -2,9 +2,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CaptureList } from '../models/capture.model';
+import { Capture, CaptureList, CopyList } from '../models/capture.model';
 
 export const CAPTURES_URL = '/api/captures';
+export const COPIES_URL = `${CAPTURES_URL}/copies`;
+
+export const EMPTY_COPIES: CopyList = { copies: [], boxSize: 30 };
 
 @Injectable({ providedIn: 'root' })
 export class CaptureService {
@@ -15,7 +18,7 @@ export class CaptureService {
    * Must be called from an injection context. Captures belong to the logged in user, so
    * they are only requested in the browser with a session, and again for every new one.
    */
-  capturedIdsResource(token: () => string | null): HttpResourceRef<number[]> {
+  capturedResource(token: () => string | null): HttpResourceRef<Capture[]> {
     return httpResource(
       () => {
         const sessionToken = token();
@@ -25,16 +28,62 @@ export class CaptureService {
       },
       {
         defaultValue: [],
-        parse: (response) => (response as CaptureList).pokemonIds,
+        parse: (response) => (response as CaptureList).captures,
       },
     );
   }
 
-  save(pokemonId: number): Observable<unknown> {
-    return this.http.put(`${CAPTURES_URL}/${pokemonId}`, null);
+  /**
+   * Must be called from an injection context. Every copy with its slot in the Boxes, requested
+   * only while [enabled] is true because only the Box screen needs them.
+   */
+  copiesResource(token: () => string | null, enabled: () => boolean): HttpResourceRef<CopyList> {
+    return httpResource(
+      () => {
+        const sessionToken = token();
+        return this.isBrowser && sessionToken && enabled()
+          ? { url: COPIES_URL, headers: { Authorization: `Bearer ${sessionToken}` } }
+          : undefined;
+      },
+      {
+        defaultValue: EMPTY_COPIES,
+        parse: (response) => response as CopyList,
+      },
+    );
   }
 
-  release(pokemonId: number): Observable<unknown> {
-    return this.http.delete(`${CAPTURES_URL}/${pokemonId}`);
+  /**
+   * Adds what the trainer caught without an account to the one that just logged in. The token goes
+   * along because the session is not stored yet.
+   */
+  importCopies(token: string, pokemonIds: number[]): Observable<CopyList> {
+    return this.http.post<CopyList>(
+      `${CAPTURES_URL}/import`,
+      { pokemonIds },
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+  }
+
+  save(pokemonId: number): Observable<Capture> {
+    return this.http.put<Capture>(`${CAPTURES_URL}/${pokemonId}`, null);
+  }
+
+  release(pokemonId: number): Observable<Capture> {
+    return this.http.delete<Capture>(`${CAPTURES_URL}/${pokemonId}`);
+  }
+
+  /** Releases that copy only; the answer has the copies of its species left */
+  releaseCopy(copyId: number): Observable<Capture> {
+    return this.http.delete<Capture>(`${COPIES_URL}/${copyId}`);
+  }
+
+  /** Sorts the copies of that box, or of every box when it is null; the answer has every copy */
+  sortCopies(box: number | null): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/sort`, box === null ? {} : { box });
+  }
+
+  /** Moves that copy to a slot, swapping with the one there; the answer has every copy, as the list does */
+  moveCopy(copyId: number, box: number, slot: number): Observable<CopyList> {
+    return this.http.put<CopyList>(`${COPIES_URL}/${copyId}/position`, { box, slot });
   }
 }

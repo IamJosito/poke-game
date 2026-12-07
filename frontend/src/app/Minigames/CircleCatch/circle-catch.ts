@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  InjectionToken,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,19 +23,28 @@ import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
-import { CaptureAnimator, Motion, Ring, Stage } from './capture-animator';
+import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS, VIBRATE } from './capture-animator';
 import {
   captureContext,
   catchChance,
   difficulty,
   Difficulty,
   fleeChance,
+  LEGENDARY_VIBRATION,
+  MISS_VIBRATION,
   ringSeconds,
+  rollShiny,
   rollThrow,
+  SHINY_CHANCE,
+  streakAfter,
+  streakBonus,
   ThrowQuality,
+  THROW_FEEDBACK,
+  throwPitch,
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
+import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
@@ -47,6 +57,11 @@ import {
   releaseVelocity,
   Sample,
 } from './throw-physics';
+
+/** Chance of a shiny wild Pokémon, which can be changed for events or tests */
+export const SHINY_ODDS = new InjectionToken<number>('SHINY_ODDS', {
+  factory: () => SHINY_CHANCE,
+});
 
 /** `landed`: the ball closed over the Pokémon, which stays caught once the API saves it */
 type Phase = 'aiming' | 'flying' | 'catching' | 'landed' | 'fled';
@@ -93,6 +108,8 @@ export class CircleCatchComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
   private readonly sound = inject(SoundService);
+  private readonly shinyOdds = inject(SHINY_ODDS);
+  private readonly vibrate = inject(VIBRATE);
 
   /** The whole card, with the landscape behind it */
   private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
@@ -104,6 +121,7 @@ export class CircleCatchComponent {
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
   private readonly overlay = viewChild<ElementRef<HTMLElement>>('overlay');
   private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
+  private readonly cardElement = viewChild<ElementRef<HTMLElement>>('card');
 
   protected readonly ball = signal(this.inventory.lastThrown());
   protected readonly choosing = signal(false);
@@ -113,11 +131,20 @@ export class CircleCatchComponent {
   private readonly throws = signal(0);
   protected readonly lastQuality = signal<ThrowQuality['name'] | null>(null);
   protected readonly feedback = signal<Feedback | null>(null);
+  /** Nice or better throws in a row, kept from one Pokémon to the next */
+  protected readonly streak = signal(0);
+  /** Extra bonus the streak gives, as a percentage */
+  protected readonly streakPercent = computed(() =>
+    Math.round((streakBonus(this.streak()) - 1) * 100),
+  );
 
-  private readonly encounter = inject(WildEncounter);
+  protected readonly encounter = inject(WildEncounter);
   protected readonly wild = this.encounter.wild;
   protected readonly wildDetail = this.encounter.detail;
-  protected readonly uncaught = this.encounter.uncaught;
+  protected readonly available = this.encounter.available;
+  protected readonly caught = this.encounter.caught;
+  /** The trainer already has it, so it is shown from the start, not as a surprise */
+  protected readonly owned = this.encounter.owned;
   protected readonly searching = this.encounter.searching;
   protected readonly failedId = this.encounter.failedId;
   protected readonly search = this.encounter.search;
@@ -150,6 +177,37 @@ export class CircleCatchComponent {
     return detail && power !== null ? difficulty(catchChance(detail.captureRate, power)) : null;
   });
   protected readonly ringColor = computed(() => RING_COLORS[this.difficulty() ?? 'easy']);
+  protected readonly rarity = computed((): Rarity | null => {
+    const detail = this.wildDetail();
+    return detail ? rarityOf(detail.id, detail.captureRate) : null;
+  });
+  protected readonly rarityColors = RARITY_COLORS;
+  /** Rolled as each Pokémon shows up, and forgotten once it is gone */
+  private readonly shinyRoll = signal(false);
+  private readonly shinyArtwork = computed(
+    () =>
+      this.wildDetail()?.sprites.find(({ game }) => game === 'games.officialArtwork')?.shiny ??
+      null,
+  );
+  /** Only the species with a shiny picture can be shiny */
+  protected readonly shiny = computed(() => this.shinyRoll() && !!this.shinyArtwork());
+  /** The wild Pokémon as it is drawn, in its shiny colours when it is shiny */
+  protected readonly drawn = computed(() => {
+    const pokemon = this.wild();
+    const shiny = this.shinyArtwork();
+    return pokemon && shiny && this.shiny() ? { ...pokemon, artworkUrl: shiny } : pokemon;
+  });
+  protected readonly rarityKey = rarityKey;
+  /**
+   * Which copy of its species the Pokémon in front is, once it is saved: 1 the first time.
+   * The arcade keeps nothing, so it has no copies.
+   */
+  protected readonly copyNumber = computed(() => {
+    const pokemon = this.wild();
+    return pokemon && this.caught() && this.encounter.mode === 'story'
+      ? (this.captureStore.capturedCounts().get(pokemon.id) ?? null)
+      : null;
+  });
 
   protected readonly qualityKey = (name: Exclude<ThrowQuality['name'], 'normal'>): TranslationKey =>
     `capture.${name}`;
@@ -200,6 +258,13 @@ export class CircleCatchComponent {
         button.focus({ preventScroll: true });
       }
     });
+    // The card of a catch slides into place as it shows up
+    afterRenderEffect(() => {
+      const card = this.cardElement()?.nativeElement;
+      if (card) {
+        void this.animator.slideIn(card);
+      }
+    });
     this.destroyRef.onDestroy(() => (this.destroyed = true));
   }
 
@@ -210,6 +275,7 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
+    this.shinyRoll.set(rollShiny(this.shinyOdds));
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');
@@ -305,8 +371,7 @@ export class CircleCatchComponent {
   }
 
   private isCaught(): boolean {
-    const pokemon = this.wild();
-    return !!pokemon && this.captureStore.capturedIds().has(pokemon.id);
+    return !!this.wild() && this.caught();
   }
 
   /**
@@ -342,7 +407,9 @@ export class CircleCatchComponent {
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
     if (distance > HIT_RADIUS) {
+      this.streak.set(0);
       this.sound.play('miss');
+      this.vibrate(MISS_VIBRATION);
       await this.animator.miss(stage, landing);
       this.animator.rest(stage.ball);
       this.feedback.set('missed');
@@ -353,36 +420,62 @@ export class CircleCatchComponent {
     const ringSize = this.ring?.size() ?? 1;
     const insideRing = distance <= ringSize * RING_RADIUS + BALL_EDGE;
     const quality = throwQuality(insideRing ? ringSize : 1);
-    const outcome = rollThrow(catchChance(detail.captureRate, power, quality.bonus));
+    const streak = streakAfter(this.streak(), quality.name);
+    this.streak.set(streak);
+    const bonus = quality.bonus * streakBonus(streak);
+    const outcome = rollThrow(catchChance(detail.captureRate, power, bonus));
     const fled = !outcome.caught && Math.random() < fleeChance(detail.captureRate);
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');
     this.sound.play('hit');
+    this.vibrate(THROW_FEEDBACK[quality.name].vibration);
+    if (streak) {
+      this.sound.play('goodThrow', throwPitch(quality.name, streak));
+    }
 
+    await this.animator.impact(stage, animation, quality.name);
     await this.animator.absorb(stage, animation, landing);
-    await this.animator.shake(stage, animation, outcome.shakes, () => this.sound.play('shake'));
+    await this.animator.shake(
+      stage,
+      animation,
+      outcome.shakes,
+      () => this.sound.play('shake'),
+      () => {
+        this.sound.hush(TENSION_SECONDS);
+        this.sound.play('heartbeat');
+      },
+    );
 
     if (outcome.caught) {
       // No celebration for a player who has left, but the Pokémon is still theirs
       if (!this.destroyed) {
         this.sound.play('caught');
-        await this.animator.celebrate(stage, animation);
+        if (this.rarity() === 'legendary') {
+          this.vibrate(LEGENDARY_VIBRATION);
+        }
+        await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
-      void this.captureStore.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id);
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);
+      if (this.shiny() && !this.destroyed) {
+        this.sound.play('shiny');
+        void this.animator.sparkle(stage);
+      }
       this.phase.set('landed');
       return;
     }
 
+    this.streak.set(0);
     this.sound.play('breakOut');
     await this.animator.breakOut(stage);
     if (fled) {
       this.sound.play('fled');
       await this.animator.flee(stage);
       this.phase.set('fled');
+      this.encounter.escape();
       return;
     }
     this.animator.reset(stage);

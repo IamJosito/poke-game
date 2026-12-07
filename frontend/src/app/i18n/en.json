@@ -4,12 +4,10 @@
   },
   "titles": {
     "home": "PokeGame",
-    "login": "Log in | PokeGame",
-    "register": "Sign up | PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Minigames | PokeGame",
-    "settings": "Settings | PokeGame",
-    "patchNotes": "Patch notes | PokeGame"
+    "minigames": "Story mode | PokeGame",
+    "arcade": "Arcade mode | PokeGame",
+    "settings": "Settings | PokeGame"
   },
   "common": {
     "back": "Back",
@@ -28,9 +26,12 @@
     "heading": "Main menu",
     "welcome": "Welcome to PokeGame",
     "greeting": "Hi,",
-    "pokedexDescription": "Browse the Pokémon you have caught.",
     "storyTitle": "Story mode",
-    "storyDescription": "Move your adventure forward by winning the capture minigames."
+    "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
+    "arcadeTitle": "Arcade mode",
+    "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
+    "upcomingTitle": "Coming soon",
+    "upcomingDescription": "See which minigames and features are planned for future updates."
   },
   "auth": {
     "username": "Username",
@@ -47,7 +48,9 @@
     "invalidEmail": "Enter a valid email",
     "passwordTooLong": "The password is too long",
     "passwordTooShort": "At least {min} characters",
-    "passwordMismatch": "The passwords do not match"
+    "passwordMismatch": "The passwords do not match",
+    "benefit": "Logging in is optional: your progress is saved in this browser. With an account you keep it safe, and what you have caught so far moves to it.",
+    "guestNotice": "Your progress is only saved in this browser. Log in to keep it in your account."
   },
   "errors": {
     "unknown": "Something went wrong. Please try again",
@@ -61,10 +64,13 @@
     "passwordTooLong": "Password must not exceed 72 bytes",
     "loadPokemon": "Could not load the Pokémon list",
     "loadCaptures": "Could not load your captures",
+    "loadRanking": "Could not load the ranking",
     "saveCapture": "Could not save the capture",
     "release": "Could not release the Pokémon",
     "loadDetail": "Could not load the Pokémon details",
-    "saveTrainer": "Could not save your trainer"
+    "saveTrainer": "Could not save your trainer",
+    "move": "The Pokémon could not be moved",
+    "sort": "The Pokémon could not be sorted"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -77,11 +83,43 @@
     "notCaught": "Not caught",
     "release": "Release",
     "releasing": "Releasing...",
-    "catchIt": "Catch it in the minigames",
+    "catchIt": "Catch it in the story mode",
+    "copies": "×{count}",
+    "copiesLabel": "Copies: {count}",
     "choose": "Choose",
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details",
     "details": "Details"
+  },
+  "box": {
+    "heading": "Pokémon Box",
+    "name": "Box {number}",
+    "previous": "Previous box",
+    "next": "Next box",
+    "grid": "Slots of the box",
+    "empty": "Empty slot",
+    "copyLabel": "{name}, No. {number}, slot {slot}",
+    "count": "Copies: {count}",
+    "loading": "Opening the box...",
+    "emptyBox": "You have no Pokémon in the Box yet.",
+    "catchOne": "Catch one in story mode",
+    "release": "Release",
+    "open": "Open the Pokémon Box",
+    "hint": "◀ ▶ or A D: change box",
+    "preview": "Selected Pokémon",
+    "nothing": "Pick a Pokémon",
+    "capturedOn": "Caught on {date}",
+    "position": "Box {box}, slot {slot}",
+    "owned": "You have {count} of this species",
+    "menu": "Actions for {name}",
+    "data": "Data",
+    "dragging": "Moving {name}",
+    "sortBox": "Sort box",
+    "sortAll": "Sort all",
+    "saving": "Saving...",
+    "sortAllTitle": "Sort every box?",
+    "sortAllWarning": "All your Pokémon will be rearranged by Pokédex number across every box, and each one may change slot.",
+    "sortAllConfirm": "Sort all"
   },
   "captcha": {
     "title": "Release {name}?",
@@ -90,7 +128,7 @@
     "confirm": "Release {name}"
   },
   "minigames": {
-    "heading": "Capture minigames",
+    "heading": "Story mode",
     "wildTitle": "Tall grass",
     "upcoming": "Upcoming minigames",
     "comingSoon": "Coming soon",
@@ -99,6 +137,9 @@
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
     "newsTitle": "In future updates"
+  },
+  "upcoming": {
+    "label": "Coming soon"
   },
   "news": {
     "shopName": "Shop",
@@ -112,9 +153,27 @@
     "reputationName": "Reputation",
     "reputationDescription": "Make a name for yourself as a trainer.",
     "shinyName": "Shiny Pokémon",
-    "shinyDescription": "Catch shiny Pokémon.",
-    "arcadeName": "Arcade mode",
-    "arcadeDescription": "A new way to play the minigames."
+    "shinyDescription": "Catch shiny Pokémon."
+  },
+  "arcade": {
+    "heading": "Arcade mode",
+    "pick": "Pick a minigame",
+    "intro": "Here you play for fun: the Pokémon you catch are not added to your Pokédex.",
+    "circleDescription": "Throw the ball at a Pokémon that moves around.",
+    "memoryDescription": "Repeat the pattern of lights the Pokémon shows.",
+    "reflexDescription": "Tap it each time it pops up before it hides.",
+    "change": "Change minigame",
+    "rankingTitle": "Arcade ranking",
+    "rankingCaption": "The trainers with the most Pokémon caught in the arcade",
+    "rankingLoading": "Loading the ranking...",
+    "rankingEmpty": "Nobody has caught a Pokémon in the arcade yet. Be the first!",
+    "rankingJoin": "Catch a Pokémon in the arcade to enter the ranking.",
+    "rankingRank": "Place",
+    "rankingTrainer": "Trainer",
+    "rankingCaptures": "Caught",
+    "rankingStreak": "Best streak",
+    "rankingYou": "You",
+    "rankingLogin": "Log in to take part in the ranking."
   },
   "capture": {
     "title": "Shrinking circle",
@@ -123,6 +182,7 @@
     "another": "Look for another",
     "allCaught": "You caught them all!",
     "appeared": "A wild ??? appeared!",
+    "appearedNamed": "A wild {name} appeared!",
     "throwing": "The ball is in the air...",
     "brokeFree": "Oh no! It broke free from the ball.",
     "fled": "The wild Pokémon fled.",
@@ -135,6 +195,11 @@
     "nice": "Nice!",
     "great": "Great!",
     "excellent": "Excellent!",
+    "streak": "Streak ×{count} · +{bonus}%",
+    "newEntry": "New in your Pokédex!",
+    "legendaryEntry": "A legendary Pokémon joins your Pokédex!",
+    "copy": "Copy no. {count}",
+    "shiny": "Shiny!",
     "easy": "Easy",
     "medium": "Medium",
     "hard": "Hard",
@@ -303,7 +368,6 @@
     "unmute": "Turn sound on"
   },
   "menu": {
-    "label": "Trainer menu",
     "trainerCard": "Trainer card",
     "settings": "Settings"
   },
@@ -405,7 +469,25 @@
     "trail": "Trail"
   },
   "patch": {
-    "heading": "Patch notes"
+    "heading": "Patch notes",
+    "updated": "PokeGame was updated to version {version}! This is what changed."
+  },
+  "release110": {
+    "date": "December 7, 2026",
+    "summary": "Your captures now live in a Box, and the menu has been remade.",
+    "boxTitle": "Pokémon Box",
+    "boxCopies": "Every Pokémon you catch is now its own copy, with a sprite in the Box.",
+    "boxSlots": "Boxes of 30 slots where you can move your Pokémon around.",
+    "boxSort": "Sort the whole Box, with a warning, or only the box you are looking at.",
+    "boxRelease": "Release a copy after solving a captcha.",
+    "menuTitle": "Menu and screens",
+    "menuSidebar": "A menu at the left of the screen with the Pokédex, the Box, your trainer card and settings.",
+    "menuDrawer": "On phones the menu slides in and out from the title bar.",
+    "menuSound": "The sound button floats at the bottom left, and is in the menu on phones.",
+    "menuBack": "The Back button moved to the title bar.",
+    "generalTitle": "And also",
+    "generalLinks": "Links to the project, its author and Instagram, and the version, in the bottom bar.",
+    "generalPatchNotes": "The patch notes open from the bottom bar, and on their own the first time you log in after an update."
   },
   "release100": {
     "date": "December 6, 2026",
@@ -432,5 +514,18 @@
     "generalLanguages": "Available in English and Spanish.",
     "generalPhones": "Made for phones, with full screen.",
     "generalLoading": "A loading screen that downloads data and images before you start."
+  },
+  "nav": {
+    "label": "Navigation",
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "home": "Home",
+    "guest": "Guest trainer"
+  },
+  "footer": {
+    "project": "Project code on GitHub",
+    "github": "Author on GitHub",
+    "instagram": "Author on Instagram (@i.am.josito)",
+    "version": "v{version}"
   }
 }

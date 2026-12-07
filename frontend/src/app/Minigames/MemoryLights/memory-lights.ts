@@ -139,6 +139,9 @@ export class MemoryLightsComponent {
       this.failed.set(!fled);
       this.phase.set(fled ? 'fled' : 'ready');
       this.sound.play(fled ? 'fled' : 'wrong');
+      if (fled) {
+        this.encounter.escape();
+      }
       return;
     }
 
@@ -151,7 +154,7 @@ export class MemoryLightsComponent {
       if (!this.reducedMotion()) {
         this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
       }
-      void this.captureStore.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id);
     }
   }
 

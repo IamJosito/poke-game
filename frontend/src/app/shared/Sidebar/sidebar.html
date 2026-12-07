@@ -1,0 +1,98 @@
+<nav
+  [attr.aria-label]="'nav.label' | translate"
+  class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 text-base"
+>
+  <div class="mb-1 flex items-center gap-2 rounded-2xl bg-dex-ink p-2 text-white">
+    <span
+      class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-dex-cream"
+    >
+      <!-- Zoomed in on the upper half of the sprite, where the face is -->
+      <img
+        [ngSrc]="spriteUrl()"
+        alt=""
+        width="80"
+        height="80"
+        class="h-[3.25rem] w-[3.25rem] max-w-none translate-y-2 object-contain [image-rendering:pixelated]"
+      />
+    </span>
+    <span class="min-w-0 truncate font-bold" data-testid="sidebar-user">{{
+      authStore.user()?.username ?? ('nav.guest' | translate)
+    }}</span>
+  </div>
+
+  <a
+    routerLink="/"
+    routerLinkActive="bg-dex-orange"
+    [routerLinkActiveOptions]="{ exact: true }"
+    class="sidebar-item"
+    (click)="navigated.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.home" />
+    </svg>
+    {{ 'nav.home' | translate }}
+  </a>
+  <a
+    routerLink="/pokedex"
+    routerLinkActive="bg-dex-orange"
+    class="sidebar-item"
+    (click)="navigated.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.pokedex" />
+    </svg>
+    {{ 'common.pokedex' | translate }}
+  </a>
+  <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.box" />
+      <circle cx="12" cy="14.5" r="2.5" />
+    </svg>
+    {{ 'box.heading' | translate }}
+  </button>
+  <button type="button" class="sidebar-item" data-testid="open-card" (click)="cardRequested.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.card" />
+    </svg>
+    {{ 'menu.trainerCard' | translate }}
+  </button>
+  <a
+    routerLink="/settings"
+    routerLinkActive="bg-dex-orange"
+    class="sidebar-item"
+    (click)="navigated.emit()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.settings" />
+    </svg>
+    {{ 'menu.settings' | translate }}
+  </a>
+
+  <!-- On wide screens it floats over the page instead -->
+  <app-sound-toggle [item]="true" class="mt-auto block md:hidden" />
+  @if (authStore.isLoggedIn()) {
+    <button
+      type="button"
+      class="sidebar-item mt-1 bg-dex-red/80 hover:bg-dex-red md:mt-auto"
+      data-testid="log-out"
+      (click)="logOut()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+        <path [attr.d]="icons.logOut" />
+      </svg>
+      {{ 'common.logOut' | translate }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="sidebar-item mt-1 bg-dex-orange/80 hover:bg-dex-orange md:mt-auto"
+      data-testid="log-in"
+      (click)="logIn()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+        <path [attr.d]="icons.logIn" />
+      </svg>
+      {{ 'common.logIn' | translate }}
+    </button>
+  }
+</nav>

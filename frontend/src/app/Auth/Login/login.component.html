@@ -1,61 +1,57 @@
-<app-screen [heading]="'common.logIn' | translate" backLink="/">
-  <div class="flex min-h-full p-4">
-    <form
-      class="m-auto flex w-full max-w-sm flex-col gap-4 rounded-3xl border-8 border-dex-frame bg-white p-6 shadow-lg"
-      [formGroup]="form"
-      (ngSubmit)="submit()"
-      novalidate
-    >
-      @if (authStore.error(); as error) {
-        <div role="alert">
-          <p-message severity="error">{{ error | translate }}</p-message>
-        </div>
-      }
+<form class="flex w-full flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (authStore.error(); as error) {
+    <div role="alert">
+      <p-message severity="error">{{ error | translate }}</p-message>
+    </div>
+  }
 
-      <div class="flex flex-col gap-1">
-        <label for="login-username" class="font-bold">{{ 'auth.username' | translate }}</label>
-        <input
-          pInputText
-          id="login-username"
-          formControlName="username"
-          autocomplete="username"
-          [invalid]="form.controls.username.invalid && form.controls.username.touched"
-        />
-        @if (form.controls.username.invalid && form.controls.username.touched) {
-          <small class="text-red-600">{{ 'auth.enterUsername' | translate }}</small>
-        }
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <label for="login-password" class="font-bold">{{ 'auth.password' | translate }}</label>
-        <p-password
-          inputId="login-password"
-          formControlName="password"
-          autocomplete="current-password"
-          [feedback]="false"
-          [toggleMask]="true"
-          [fluid]="true"
-          [invalid]="form.controls.password.invalid && form.controls.password.touched"
-        />
-        @if (form.controls.password.invalid && form.controls.password.touched) {
-          <small class="text-red-600">{{ 'auth.enterPassword' | translate }}</small>
-        }
-      </div>
-
-      <p-button
-        type="submit"
-        [label]="'common.logIn' | translate"
-        severity="danger"
-        [loading]="authStore.pending()"
-        [fluid]="true"
-      />
-
-      <p class="text-center">
-        {{ 'auth.newHere' | translate }}
-        <a routerLink="/register" class="font-bold text-purple-500 underline">{{
-          'auth.createAnAccount' | translate
-        }}</a>
-      </p>
-    </form>
+  <div class="flex flex-col gap-1">
+    <label for="login-username" class="font-bold">{{ 'auth.username' | translate }}</label>
+    <input
+      pInputText
+      id="login-username"
+      formControlName="username"
+      autocomplete="username"
+      [invalid]="form.controls.username.invalid && form.controls.username.touched"
+    />
+    @if (form.controls.username.invalid && form.controls.username.touched) {
+      <small class="text-red-600">{{ 'auth.enterUsername' | translate }}</small>
+    }
   </div>
-</app-screen>
+
+  <div class="flex flex-col gap-1">
+    <label for="login-password" class="font-bold">{{ 'auth.password' | translate }}</label>
+    <p-password
+      inputId="login-password"
+      formControlName="password"
+      autocomplete="current-password"
+      [feedback]="false"
+      [toggleMask]="true"
+      [fluid]="true"
+      [invalid]="form.controls.password.invalid && form.controls.password.touched"
+    />
+    @if (form.controls.password.invalid && form.controls.password.touched) {
+      <small class="text-red-600">{{ 'auth.enterPassword' | translate }}</small>
+    }
+  </div>
+
+  <p-button
+    type="submit"
+    [label]="'common.logIn' | translate"
+    severity="danger"
+    [loading]="authStore.pending()"
+    [fluid]="true"
+  />
+
+  <p class="text-center">
+    {{ 'auth.newHere' | translate }}
+    <button
+      type="button"
+      class="font-bold text-purple-500 underline"
+      data-testid="go-register"
+      (click)="authStore.openRegister()"
+    >
+      {{ 'auth.createAnAccount' | translate }}
+    </button>
+  </p>
+</form>

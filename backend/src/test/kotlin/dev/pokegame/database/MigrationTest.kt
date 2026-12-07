@@ -58,7 +58,7 @@ class MigrationTest {
             assertEquals(
                 listOf("ash 25"),
                 database.queryRows(
-                    "SELECT username || ' ' || pokemon_id FROM users JOIN captured_pokemons ON id = user_id",
+                    "SELECT username || ' ' || pokemon_id FROM users JOIN pokemon_copies ON users.id = user_id",
                 ),
             )
         }

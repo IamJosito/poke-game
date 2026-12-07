@@ -11,8 +11,9 @@ import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
-import { logOutFromTrainerMenu } from '../testing/trainer-menu';
+import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
+import { capturesOf } from '../testing/captures';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
 
@@ -33,71 +34,42 @@ describe('MinigamesComponent', () => {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: captured });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, http };
   }
 
-  it('opens in the tall grass and announces what is coming', async () => {
+  it('opens in the tall grass', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[data-tall-grass]')).not.toBeNull();
     expect(element.querySelector(GAMES)).toBeNull();
-    expect(element.querySelectorAll('[data-coming] > ul li')).toHaveLength(2);
-    const news = [...element.querySelectorAll('[data-news] li strong')];
-    expect(news.map((name) => name.textContent!.trim())).toEqual([
-      'Shop:',
-      'Poké Ball inventory:',
-      'More Pokémon:',
-      'Market:',
-      'Reputation:',
-      'Shiny Pokémon:',
-      'Arcade mode:',
-    ]);
+    expect(element.querySelector('[data-coming], [data-news]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it.each([
-    { roll: 0, game: 'app-circle-catch' },
-    { roll: 0.5, game: 'app-memory-lights' },
-    { roll: 0.99, game: 'app-reflex-catch' },
-  ])('brings $game with a wild pokemon when the draw says so', async ({ roll, game }) => {
-    const { fixture, element, http } = setup();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
-    await fixture.whenStable();
-    vi.spyOn(Math, 'random').mockReturnValue(roll);
-
-    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
-    TestBed.tick();
-    flushPokemonDetail(http, 1);
-    await fixture.whenStable();
-
-    expect(element.querySelector(game)).not.toBeNull();
-    expect(element.querySelector('[data-tall-grass]')).toBeNull();
-    expect(element.querySelectorAll(GAMES)).toHaveLength(1);
-  });
-
-  it('changes minigame with the next pokemon', async () => {
+  it('always brings the capture minigame, whatever the draw says', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const meet = async (selector: string, id: number) => {
       element.querySelector<HTMLButtonElement>(selector)!.click();
       TestBed.tick();
       flushPokemonDetail(http, id);
       await fixture.whenStable();
     };
-    await meet('[data-search]', 1);
+    await meet('[data-search]', 2);
+    expect(element.querySelector('[data-tall-grass]')).toBeNull();
 
-    random.mockReturnValue(0.5);
-    await meet('[data-another]', 2);
+    random.mockReturnValue(0);
+    await meet('[data-another]', 1);
 
-    expect(element.querySelector('app-memory-lights')).not.toBeNull();
-    expect(element.querySelector('app-circle-catch')).toBeNull();
+    expect(element.querySelectorAll(GAMES)).toHaveLength(1);
+    expect(element.querySelector('app-circle-catch')).not.toBeNull();
   });
 
   it('retries a wild pokemon that could not be loaded', async () => {
@@ -122,12 +94,32 @@ describe('MinigamesComponent', () => {
     expect(element.querySelector('app-circle-catch')).not.toBeNull();
   });
 
-  it('celebrates when there is nothing left to catch', async () => {
+  it('does not bring a legendary Pokémon the trainer already has', async () => {
+    const { fixture, element, http } = setup([144, 145, 146, 150]);
+    const names = Array.from({ length: 150 }, (_, index) => `pokemon-${index + 1}`);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    await fixture.whenStable();
+    vi.spyOn(Math, 'random').mockReturnValue(0.9999);
+
+    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 149);
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-circle-catch')).not.toBeNull();
+  });
+
+  it('still looks for Pokémon the trainer already has, as copies can pile up', async () => {
     const { fixture, element, http } = setup([1]);
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
-    expect(element.textContent).toContain('You caught them all!');
+    expect(element.textContent).not.toContain('caught them all');
+    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
+    TestBed.tick();
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(element.querySelector('app-circle-catch')).not.toBeNull();
   });
 
   it('lets the user retry failed requests, and log out', async () => {
@@ -148,10 +140,10 @@ describe('MinigamesComponent', () => {
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('captures');
     retry();
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    logOutFromTrainerMenu(element);
+    logOutFromSidebar(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
   });
 });

@@ -13,6 +13,7 @@ import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
 import { REFLEX_LEVELS, waitMs } from './reflex-rules';
+import { capturesOf } from '../../testing/captures';
 
 describe('ReflexCatchComponent', () => {
   afterEach(() => {
@@ -28,7 +29,7 @@ describe('ReflexCatchComponent', () => {
   /** Only the timeouts of the game: the rest of the clock keeps going, so Angular does too */
   const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-  async function setup({ reducedMotion = false } = {}) {
+  async function setup({ reducedMotion = false, captured = [] as number[] } = {}) {
     storeSession();
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
@@ -44,7 +45,7 @@ describe('ReflexCatchComponent', () => {
     const fixture = TestBed.createComponent(ReflexCatchComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(CAPTURES_URL).flush({ pokemonIds: [] });
+    http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
@@ -125,8 +126,9 @@ describe('ReflexCatchComponent', () => {
     await game.meet();
 
     expect(game.message()).toBe('A wild Bulbasaur appeared!');
-    expect(game.find('img')!.getAttribute('alt')).toBe('Bulbasaur');
-    expect(game.element.textContent).not.toContain('?');
+    // New to the trainer: a silhouette until it is caught
+    expect(game.find('img')!.getAttribute('alt')).toBe('Unknown Pokémon');
+    expect(game.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
     expect(game.element.querySelectorAll('[data-mark]')).toHaveLength(appearances);
     expect(game.find('[data-rarity]')!.textContent!.trim()).toBe('Common');
     expect(snapshotHtml(game.element)).toMatchSnapshot();
@@ -153,8 +155,11 @@ describe('ReflexCatchComponent', () => {
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
     game.resume();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
     await game.says('Gotcha! Bulbasaur was caught!');
+    expect(game.find('img')!.getAttribute('alt')).toBe('Bulbasaur');
     expect(game.sounds()).toEqual(['appear', 'cursor', 'hit', 'cursor', 'hit', 'cursor', 'caught']);
     expect(snapshotHtml(game.element)).toMatchSnapshot();
 
@@ -213,7 +218,9 @@ describe('ReflexCatchComponent', () => {
 
     game.catchIt(appearances - 1);
     expect(game.confetti.fire).not.toHaveBeenCalled();
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('can be played with Space or Enter, which cannot be pressed ahead of time', async () => {
@@ -254,7 +261,9 @@ describe('ReflexCatchComponent', () => {
     game.resume();
     await game.says('Got it! The capture still has to be saved.');
     game.click('.game-button');
-    game.http.expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` }).flush(null);
+    game.http
+      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
+      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('retries failed requests', async () => {
@@ -278,5 +287,21 @@ describe('ReflexCatchComponent', () => {
     game.fixture.destroy();
 
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {
+    const image = (game: Awaited<ReturnType<typeof setup>>) =>
+      game.find<HTMLImageElement>('app-pokemon-artwork img')!;
+    const fresh = await setup();
+    await fresh.meet();
+    expect(image(fresh).classList.contains('brightness-0')).toBe(true);
+    expect(fresh.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
+    fresh.fixture.destroy();
+    TestBed.resetTestingModule();
+
+    const owner = await setup({ captured: [1] });
+    await owner.meet();
+    expect(image(owner).classList.contains('brightness-0')).toBe(false);
+    expect(owner.find('app-pokemon-artwork span')).toBeNull();
   });
 });

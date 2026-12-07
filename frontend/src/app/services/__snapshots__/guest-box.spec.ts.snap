@@ -1,0 +1,128 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`guest Box > moves a copy to a free slot, swaps it with the one in its place or goes to another Box > another Box 1`] = `
+[
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 1,
+  },
+  {
+    "box": 2,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 0,
+  },
+]
+`;
+
+exports[`guest Box > moves a copy to a free slot, swaps it with the one in its place or goes to another Box > free slot 1`] = `
+[
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 5,
+  },
+  {
+    "box": 2,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 0,
+  },
+]
+`;
+
+exports[`guest Box > moves a copy to a free slot, swaps it with the one in its place or goes to another Box > swapped 1`] = `
+[
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 1,
+  },
+  {
+    "box": 2,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 0,
+  },
+]
+`;
+
+exports[`guest Box > sorts one Box by Pokédex number and packs it, or every Box at once > every Box 1`] = `
+[
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 2,
+  },
+  {
+    "box": 1,
+    "id": 4,
+    "pokemonId": 25,
+    "slot": 3,
+  },
+]
+`;
+
+exports[`guest Box > sorts one Box by Pokédex number and packs it, or every Box at once > one Box 1`] = `
+[
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 1,
+  },
+  {
+    "box": 2,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 3,
+  },
+  {
+    "box": 2,
+    "id": 4,
+    "pokemonId": 25,
+    "slot": 8,
+  },
+]
+`;

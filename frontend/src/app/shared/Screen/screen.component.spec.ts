@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
+import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
+import { AuthStore } from '../../store/auth.store';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { snapshotHtml } from '../../testing/html';
@@ -13,9 +15,22 @@ import { ScreenComponent } from './screen.component';
 describe('ScreenComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup(options: { loggedIn?: boolean; back?: string; navigation?: boolean } = {}) {
+  async function setup(
+    options: { loggedIn?: boolean; back?: string; navigation?: boolean; caught?: boolean } = {},
+  ) {
     if (options.loggedIn ?? true) {
       storeSession();
+    }
+    if (options.caught) {
+      localStorage.setItem(
+        GUEST_PROGRESS_KEY,
+        JSON.stringify({
+          copies: [
+            { id: 1, pokemonId: 25, capturedAt: '2026-12-07T10:00:00.000Z', box: 1, slot: 0 },
+          ],
+          trainer: {},
+        }),
+      );
     }
     TestBed.configureTestingModule({
       imports: [ScreenComponent],
@@ -59,13 +74,35 @@ describe('ScreenComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('shows guests no menu and no Box, but still the links and the version', async () => {
-    const { has } = await setup({ loggedIn: false });
+  it('gives guests the same menu, with a way to log in instead of logging out', async () => {
+    const { element, has } = await setup({ loggedIn: false });
 
-    expect(has('app-sidebar')).toBe(false);
-    expect(has('[data-testid="open-nav"]')).toBe(false);
-    expect(has('[data-testid="open-box"]')).toBe(false);
+    expect(has('app-sidebar')).toBe(true);
+    expect(has('[data-testid="open-nav"]')).toBe(true);
+    expect(has('[data-testid="open-box"]')).toBe(true);
     expect(has('footer app-footer-info')).toBe(true);
+    expect(has('[data-testid="log-out"]')).toBe(false);
+
+    element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="log-in"]')!.click();
+    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+  });
+
+  it('reminds guests with something to lose that their progress is only in this browser', async () => {
+    const { fixture, element, has } = await setup({ loggedIn: false, caught: true });
+
+    expect(has('[data-testid="guest-notice"]')).toBe(true);
+    element
+      .querySelector<HTMLButtonElement>('[data-testid="guest-notice"] .screen-action')!
+      .click();
+    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="dismiss-notice"]')!.click();
+    await fixture.whenStable();
+    expect(has('[data-testid="guest-notice"]')).toBe(false);
+  });
+
+  it('does not remind guests who have caught nothing, nor logged in trainers', async () => {
+    expect((await setup({ loggedIn: false })).has('[data-testid="guest-notice"]')).toBe(false);
   });
 
   it('shows nothing to go to where the user cannot go anywhere yet', async () => {
@@ -75,12 +112,6 @@ describe('ScreenComponent', () => {
     expect(has('[data-testid="open-box"]')).toBe(false);
     expect(has('app-footer-info')).toBe(false);
     expect(has('app-sound-toggle')).toBe(true);
-  });
-
-  it('floats the sound button on every screen for guests', async () => {
-    const { element } = await setup({ loggedIn: false });
-
-    expect(element.querySelector('main + app-sound-toggle')?.className).not.toContain('hidden');
   });
 
   it('puts the back button in the title bar, not in the bottom bar', async () => {

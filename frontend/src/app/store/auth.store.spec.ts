@@ -1,8 +1,14 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
+import { CAPTURES_URL } from '../services/capture.service';
+import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
@@ -28,8 +34,9 @@ describe('AuthStore', () => {
     return { store, http, router, state, session: TestBed.inject(SessionStorageService) };
   }
 
-  it('logs in, keeps the session and opens the main menu', async () => {
+  it('logs in, keeps the session and closes the dialog', async () => {
     const { store, http, router, state, session } = setup();
+    store.openLogin();
 
     const login = store.login({ username: 'ash', password: 'pikachu-1234' });
     expect(state()).toMatchSnapshot('pending');
@@ -41,7 +48,28 @@ describe('AuthStore', () => {
     expect(await login).toBe(true);
     expect(state()).toMatchSnapshot('logged in');
     expect(session.token()).toBe('ash-token');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(store.dialog()).toBeNull();
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('opens, switches and closes the dialog, forgetting the last error', async () => {
+    const { store, http } = setup();
+
+    store.openLogin();
+    expect(store.dialog()).toBe('login');
+    const login = store.login({ username: 'ash', password: 'wrong' });
+    http
+      .expectOne(`${AUTH_URL}/login`)
+      .flush({ error: 'invalid username or password' }, { status: 401, statusText: 'No' });
+    await login;
+    expect(store.error()).not.toBeNull();
+
+    store.openRegister();
+    expect(store.dialog()).toBe('register');
+    expect(store.error()).toBeNull();
+
+    store.closeDialog();
+    expect(store.dialog()).toBeNull();
   });
 
   it('registers and logs in at once', async () => {
@@ -118,7 +146,100 @@ describe('AuthStore', () => {
     await logout;
 
     expect(state()).toMatchSnapshot();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  const guestCopy = (id: number, pokemonId: number) => ({
+    id,
+    pokemonId,
+    capturedAt: '2026-12-07T10:00:00.000Z',
+    box: 1,
+    slot: id - 1,
+  });
+  const storeGuest = (trainer = {}) =>
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ copies: [guestCopy(1, 25), guestCopy(2, 4)], trainer }),
+    );
+
+  it('moves what was caught without an account to the account before the session starts', async () => {
+    storeGuest();
+    const { store, http, session } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    let request!: TestRequest;
+    await vi.waitFor(() => {
+      request = http.expectOne(`${CAPTURES_URL}/import`);
+    });
+    expect(request.request.body).toEqual({ pokemonIds: [25, 4] });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
+    expect(session.token()).toBeNull();
+
+    request.flush({ copies: [], boxSize: 30 });
+    expect(await login).toBe(true);
+    expect(session.token()).toBe('ash-token');
+    expect(guest.copies()).toEqual([]);
+  });
+
+  it('keeps the copies in the browser when they cannot be moved', async () => {
+    storeGuest();
+    const { store, http, session } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    let request!: TestRequest;
+    await vi.waitFor(() => {
+      request = http.expectOne(`${CAPTURES_URL}/import`);
+    });
+    request.flush('', { status: 500, statusText: 'Error' });
+
+    expect(await login).toBe(true);
+    expect(session.token()).toBe('ash-token');
+    expect(guest.copies()).toHaveLength(2);
+  });
+
+  it('does not ask for an import when nothing was caught', async () => {
+    const { store, http } = setup();
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+
+    expect(await login).toBe(true);
+    http.expectNone(`${CAPTURES_URL}/import`);
+  });
+
+  it('gives a new account the look chosen without one', async () => {
+    storeGuest({ trainerSprite: 'lyra' });
+    const { store, http } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const register = store.register({ username: 'ash', email: 'ash@example.com', password: 'x' });
+    http.expectOne(`${AUTH_URL}/register`).flush(ASH_SESSION, { status: 201, statusText: 'OK' });
+    let request!: TestRequest;
+    await vi.waitFor(() => {
+      request = http.expectOne(`${CAPTURES_URL}/import`);
+    });
+    request.flush({ copies: [], boxSize: 30 });
+    await register;
+
+    const patch = http.expectOne((candidate) => candidate.method === 'PATCH');
+    expect(patch.request.body).toEqual({ trainerSprite: 'lyra' });
+    expect(guest.trainer()).toEqual({});
+  });
+
+  it('only reminds a trainer without an account who has something to lose, once', () => {
+    const { store } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+    expect(store.showGuestNotice()).toBe(false);
+
+    guest.setCopies([guestCopy(1, 25)]);
+    expect(store.showGuestNotice()).toBe(true);
+
+    store.dismissGuestNotice();
+    expect(store.showGuestNotice()).toBe(false);
   });
 
   it('turns API errors into messages', () => {

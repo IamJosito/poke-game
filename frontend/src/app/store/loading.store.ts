@@ -111,8 +111,8 @@ export const LoadingStore = signalStore(
       patchState(store, { progress: DATA_PROGRESS });
 
       const pokemons = pokemonStore.pokemons();
-      // Guests cannot see any large artwork yet. Together they weigh over 20 MB, so they
-      // are also left for later when the user asked the browser to save data
+      // Together the artworks weigh over 20 MB, so a visitor without an account loads them as they
+      // come across them, and so does a user who asked the browser to save data
       const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
       const artworks = token && !connection?.saveData ? pokemons : [];
       const urls = [

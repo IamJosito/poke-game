@@ -4,8 +4,6 @@
   },
   "titles": {
     "home": "PokeGame",
-    "login": "Log in | PokeGame",
-    "register": "Sign up | PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
@@ -50,7 +48,9 @@
     "invalidEmail": "Enter a valid email",
     "passwordTooLong": "The password is too long",
     "passwordTooShort": "At least {min} characters",
-    "passwordMismatch": "The passwords do not match"
+    "passwordMismatch": "The passwords do not match",
+    "benefit": "Logging in is optional: your progress is saved in this browser. With an account you keep it safe, and what you have caught so far moves to it.",
+    "guestNotice": "Your progress is only saved in this browser. Log in to keep it in your account."
   },
   "errors": {
     "unknown": "Something went wrong. Please try again",
@@ -172,7 +172,8 @@
     "rankingTrainer": "Trainer",
     "rankingCaptures": "Caught",
     "rankingStreak": "Best streak",
-    "rankingYou": "You"
+    "rankingYou": "You",
+    "rankingLogin": "Log in to take part in the ranking."
   },
   "capture": {
     "title": "Shrinking circle",
@@ -518,7 +519,8 @@
     "label": "Navigation",
     "open": "Open the menu",
     "close": "Close the menu",
-    "home": "Home"
+    "home": "Home",
+    "guest": "Guest trainer"
   },
   "footer": {
     "project": "Project code on GitHub",

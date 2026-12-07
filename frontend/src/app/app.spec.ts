@@ -6,6 +6,7 @@ import { App, musicFor } from './app';
 import { PatchNotesService } from './PatchNotes/patch-notes.service';
 import { SoundService } from './sound/sound.service';
 import { FIRST_GENERATION_URL } from './services/pokemon.service';
+import { AuthDialogService } from './services/auth-dialog.service';
 import { LOADING_TIMINGS } from './store/loading.store';
 import { fakeImages } from './testing/image';
 import { pokemonListResponse } from './testing/pokemon';
@@ -58,6 +59,34 @@ describe('App', () => {
     TestBed.tick();
     expect(patchNotes.open()).toBe(false);
     expect(element.querySelector('app-patch-notes')).toBeNull();
+  });
+
+  it('shows the login dialog over any page while it is open', async () => {
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    // The dialog is a deferred block
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(App);
+    const element = fixture.nativeElement as HTMLElement;
+    const authDialog = TestBed.inject(AuthDialogService);
+    TestBed.tick();
+    expect(element.querySelector('app-auth-dialog')).toBeNull();
+
+    authDialog.open('register');
+    await vi.waitFor(() =>
+      expect(element.querySelector('app-auth-dialog app-register')).not.toBeNull(),
+    );
+
+    authDialog.open('login');
+    await vi.waitFor(() =>
+      expect(element.querySelector('app-auth-dialog app-login')).not.toBeNull(),
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="close-auth"]')!.click();
+    TestBed.tick();
+    expect(element.querySelector('app-auth-dialog')).toBeNull();
   });
 
   it('changes the tune when the player moves to another section', async () => {

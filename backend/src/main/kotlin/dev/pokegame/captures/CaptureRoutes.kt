@@ -37,6 +37,16 @@ data class MoveRequest(val box: Int, val slot: Int)
 @Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int)
 
+/** The Pokémon a visitor caught without an account, in the order of their Boxes. */
+@Serializable
+data class ImportRequest(val pokemonIds: List<Int>)
+
+/** The most Pokémon one import takes, so a request cannot fill the database. */
+const val MAX_IMPORT = 3000
+
+/** The last Pokémon of the National Pokédex. */
+const val MAX_POKEMON_ID = 1025
+
 /** Only for logged in users, who see, add and release their own captures. */
 fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository) {
     route("/api/captures") {
@@ -49,6 +59,22 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
         // Every copy with its slot in the Boxes, in the order of the Boxes
         get("/copies") {
             val userId = call.requireUserId(sessions) ?: return@get
+            call.respond(captures.copyList(userId))
+        }
+
+        // Adds what a visitor caught before logging in or signing up, and answers with every copy like the list does
+        post("/import") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val request = call.receive<ImportRequest>()
+            if (request.pokemonIds.size > MAX_IMPORT || request.pokemonIds.any { it !in 1..MAX_POKEMON_ID }) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("pokemonIds must be at most $MAX_IMPORT numbers between 1 and $MAX_POKEMON_ID"),
+                )
+                return@post
+            }
+
+            captures.importCopies(userId, request.pokemonIds)
             call.respond(captures.copyList(userId))
         }
 

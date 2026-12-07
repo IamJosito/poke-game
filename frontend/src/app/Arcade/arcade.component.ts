@@ -9,6 +9,7 @@ import { ENCOUNTER_MODE, Minigame, WildEncounter } from '../Minigames/wild-encou
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ArcadeStore } from '../store/arcade.store';
+import { AuthStore } from '../store/auth.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { DEFAULT_SPRITE_ID, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { findSprite } from '../Trainer/catalog/catalog';
@@ -42,6 +43,7 @@ export class ArcadeComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcadeStore = inject(ArcadeStore);
+  protected readonly authStore = inject(AuthStore);
   protected readonly games: ArcadeGame[] = [
     { id: 'circle', nameKey: 'capture.title', descriptionKey: 'arcade.circleDescription' },
     { id: 'memory', nameKey: 'memory.title', descriptionKey: 'arcade.memoryDescription' },

@@ -9,6 +9,7 @@ import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -123,6 +124,41 @@ class CaptureRepository(private val database: Database) {
             it[boxSlot] = position % BOX_SIZE
         }
         SaveResult(owned + 1, true)
+    }
+
+    /**
+     * Adds the copies a visitor caught before having an account, in the order given and in the first
+     * free slots. Unique Pokémon are skipped when the user already has them, or when they come twice.
+     */
+    suspend fun importCopies(userId: Long, pokemonIds: List<Int>): Unit = query {
+        lock(userId)
+        val taken = PokemonCopies
+            .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
+            .where { PokemonCopies.userId eq userId }
+            .map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }
+            .toMutableSet()
+        val uniqueOwned = PokemonCopies
+            .select(PokemonCopies.pokemonId)
+            .where { (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId inList UNIQUE_POKEMON) }
+            .map { it[PokemonCopies.pokemonId] }
+            .toMutableSet()
+
+        var position = 0
+        for (pokemonId in pokemonIds) {
+            if (pokemonId in UNIQUE_POKEMON && !uniqueOwned.add(pokemonId)) {
+                continue
+            }
+            while (position in taken) {
+                position++
+            }
+            taken += position
+            PokemonCopies.insert {
+                it[PokemonCopies.userId] = userId
+                it[PokemonCopies.pokemonId] = pokemonId
+                it[boxNumber] = position / BOX_SIZE + 1
+                it[boxSlot] = position % BOX_SIZE
+            }
+        }
     }
 
     /**

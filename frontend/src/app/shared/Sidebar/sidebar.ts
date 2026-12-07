@@ -18,10 +18,11 @@ export const SIDEBAR_ICONS = {
   settings:
     'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
   logOut: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
+  logIn: 'M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l-5-5 5-5M5 12h12',
 };
 
 /**
- * Menu of a logged in trainer: the pages they can go to, their trainer card and logging out.
+ * Menu of the trainer: the pages they can go to, their trainer card, and logging in or out.
  * It stays at the left of the screen, and in a drawer opened from the title bar on phones.
  */
 @Component({
@@ -42,6 +43,11 @@ export class SidebarComponent {
   readonly navigated = output<void>();
   readonly cardRequested = output<void>();
   readonly boxRequested = output<void>();
+
+  protected logIn(): void {
+    this.navigated.emit();
+    this.authStore.openLogin();
+  }
 
   protected logOut(): void {
     this.navigated.emit();

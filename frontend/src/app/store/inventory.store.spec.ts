@@ -238,6 +238,99 @@ describe('InventoryStore', () => {
     expect(guest.wallet()?.token).toBe('fourth');
   });
 
+  it('uses a berry, which counts down until its time is up', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      const { store, http } = await shown();
+      await flushInventory(http, { berries: [{ id: 'pecha-berry', quantity: 2 }] });
+      expect(store.berries().get('pecha-berry')).toBe(2);
+      expect(store.activeBerry()).toBeNull();
+
+      const used = store.useBerry('pecha-berry');
+      await settle();
+      const request = http.expectOne(`${INVENTORY_URL}/berries`);
+      expect(request.request.body).toEqual({ berry: 'pecha-berry' });
+      request.flush(
+        inventoryOf({
+          berries: [{ id: 'pecha-berry', quantity: 1 }],
+          activeBerry: { id: 'pecha-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 180 },
+        }),
+      );
+      expect(await used).toBe('used');
+      // The countdown starts ticking with the next round of Angular
+      TestBed.tick();
+      expect(store.activeBerry()).toEqual({
+        berry: expect.objectContaining({ id: 'pecha-berry', effect: 'more-money' }),
+        secondsLeft: 180,
+      });
+      expect(store.workingBerry()?.id).toBe('pecha-berry');
+
+      vi.advanceTimersByTime(60_000);
+      expect(store.activeBerry()?.secondsLeft).toBe(120);
+      vi.advanceTimersByTime(120_000);
+      expect(store.activeBerry()).toBeNull();
+      expect(store.workingBerry()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses no berry the trainer does not have, and asks again when the server refuses one', async () => {
+    const { store, http } = await shown();
+    await flushInventory(http, { berries: [{ id: 'cheri-berry', quantity: 1 }] });
+
+    expect(await store.useBerry('rawst-berry')).toBe('none');
+    http.expectNone(`${INVENTORY_URL}/berries`);
+
+    const refused = store.useBerry('cheri-berry');
+    await settle();
+    http
+      .expectOne(`${INVENTORY_URL}/berries`)
+      .flush({ error: 'none' }, { status: 409, statusText: 'Conflict' });
+    expect(await refused).toBe('none');
+    await flushInventory(http, { berries: [] });
+    expect(store.berries().size).toBe(0);
+  });
+
+  it('says a berry could not be used when the server fails', async () => {
+    const { store, http } = await shown();
+    await flushInventory(http, { berries: [{ id: 'cheri-berry', quantity: 1 }] });
+
+    const failed = store.useBerry('cheri-berry');
+    await settle();
+    http
+      .expectOne(`${INVENTORY_URL}/berries`)
+      .flush({ error: 'down' }, { status: 500, statusText: 'Server Error' });
+    expect(await failed).toBe('failed');
+    await flushInventory(http, { berries: [{ id: 'cheri-berry', quantity: 1 }] });
+  });
+
+  it('uses a visitor’s berry with their signed wallet', async () => {
+    const { store, http, guest } = await shown({ session: false });
+    await flushGuestInventory(http, { berries: [{ id: 'chilan-berry', quantity: 1 }] }, 'first');
+
+    const used = store.useBerry('chilan-berry');
+    await settle();
+    const request = http.expectOne(`${GUEST_WALLET_URL}/berries`);
+    expect(request.request.body).toEqual({ berry: 'chilan-berry', token: 'first' });
+    request.flush({
+      wallet: { pokedollars: 0, shinyTokens: 0 },
+      inventory: inventoryOf({
+        activeBerry: { id: 'chilan-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 180 },
+      }),
+      token: 'second',
+    });
+
+    expect(await used).toBe('used');
+    expect(guest.wallet()?.token).toBe('second');
+    expect(store.workingBerry()).toEqual({
+      id: 'chilan-berry',
+      price: 600,
+      effect: 'more-of-a-type',
+      type: 'normal',
+    });
+  });
+
   it('starts a visitor without a wallet, who gets one from the server', async () => {
     const { http } = await shown({ session: false });
 
@@ -251,6 +344,7 @@ describe('InventoryStore', () => {
     expect(await store.throwBall('poke-ball')).toBe(false);
     expect(await store.rescue()).toEqual({ status: 'failed', rescuesLeft: 0 });
     expect(await store.checkout(CART)).toEqual({ status: 'invalid' });
+    expect(await store.useBerry('cheri-berry')).toBe('none');
     http.verify();
   });
 });

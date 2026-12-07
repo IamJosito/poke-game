@@ -1,12 +1,12 @@
-capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false},"wallet":{"pokedollars":800,"shinyTokens":0}}
-capture 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false},"wallet":{"pokedollars":3100,"shinyTokens":0}}
-capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false},"wallet":{"pokedollars":3400,"shinyTokens":0}}
-misty captures 4 -> 201 {"pokemonId":4,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false},"wallet":{"pokedollars":2300,"shinyTokens":0}}
+capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+capture 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":0}}
+misty captures 4 -> 201 {"pokemonId":4,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":2300,"shinyTokens":0}}
 release the copy 2 -> 200 {"pokemonId":1,"quantity":0}
 release it again -> 404 {"error":"That copy does not exist"}
 release a copy of misty -> 404 {"error":"That copy does not exist"}
 copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
-capture 7 takes the free slot -> 201 {"pokemonId":7,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false},"wallet":{"pokedollars":5700,"shinyTokens":0}}
+capture 7 takes the free slot -> 201 {"pokemonId":7,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":5700,"shinyTokens":0}}
 copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
 release a species releases its last copy -> 200 {"pokemonId":25,"quantity":1}
 copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false}],"boxSize":30}

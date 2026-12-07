@@ -32,6 +32,11 @@ export class InventoryService {
     return this.http.post<Inventory>(`${INVENTORY_URL}/throws`, { ball });
   }
 
+  /** Spends one [berry] and makes it the one working, in place of the one before */
+  useBerry(berry: string): Observable<Inventory> {
+    return this.http.post<Inventory>(`${INVENTORY_URL}/berries`, { berry });
+  }
+
   /** Asks for a ball when there is none left */
   rescue(): Observable<Rescue> {
     return this.http.post<Rescue>(`${INVENTORY_URL}/rescue`, {});
@@ -49,6 +54,13 @@ export class InventoryService {
     return this.http.post<GuestInventory>(
       `${GUEST_WALLET_URL}/throws`,
       withToken({ ball }, wallet),
+    );
+  }
+
+  guestUseBerry(berry: string, wallet: string | null): Observable<GuestInventory> {
+    return this.http.post<GuestInventory>(
+      `${GUEST_WALLET_URL}/berries`,
+      withToken({ berry }, wallet),
     );
   }
 

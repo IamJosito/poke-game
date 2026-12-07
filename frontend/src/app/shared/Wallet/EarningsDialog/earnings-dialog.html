@@ -72,6 +72,16 @@
       <p class="text-sm text-gray-700">{{ 'earnings.shinyInfo' | translate }}</p>
     </section>
 
+    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="berry">
+      <h3 class="flex justify-between gap-2 font-bold">
+        {{ 'earnings.berryTitle' | translate }}
+        <span class="tabular-nums">+{{ berryPercent }}%</span>
+      </h3>
+      <p class="text-sm text-gray-700">
+        {{ 'earnings.berryInfo' | translate: { percent: berryPercent, minutes: berryMinutes } }}
+      </p>
+    </section>
+
     <p class="game-panel rounded-xl px-3 py-2 text-center text-xs" data-earn-soon>
       {{ 'earnings.soon' | translate }}
     </p>

@@ -152,15 +152,22 @@ describe('WalletComponent', () => {
     };
 
     store.receive({
-      earned: { pokedollars: 2300, shinyTokens: 1, firstCaptureBonus: 500, rarity: 'rare' },
-      wallet: { pokedollars: 2300, shinyTokens: 1 },
+      earned: {
+        pokedollars: 3200,
+        shinyTokens: 1,
+        firstCaptureBonus: 500,
+        berryBonus: 900,
+        rarity: 'rare',
+      },
+      wallet: { pokedollars: 3200, shinyTokens: 1 },
     });
     fixture.detectChanges();
     // As on a receipt: the capture, each bonus on top of it, then the total
     expect(line('capture')).toEqual(['Capture Rare', '₽1,800']);
+    expect(line('berry')).toEqual(['Meloc Berry (+50%)', '+₽900']);
     expect(line('first')).toEqual(['First capture', '+₽500']);
     expect(line('shiny')).toEqual(['Shiny Pokémon', '+1 ✦Shiny tokens']);
-    expect(words(receipt()!.querySelector('[data-receipt-total]')!)).toBe('Total₽2,300 · +1 ✦');
+    expect(words(receipt()!.querySelector('[data-receipt-total]')!)).toBe('Total₽3,200 · +1 ✦');
     expect(snapshotHtml(receipt()!)).toMatchSnapshot();
 
     // The pointer over it keeps it
@@ -193,6 +200,7 @@ describe('WalletComponent', () => {
     });
     await fixture.whenStable();
     expect(receipt()!.querySelector('[data-receipt-line="first"]')).toBeNull();
+    expect(receipt()!.querySelector('[data-receipt-line="berry"]')).toBeNull();
     expect(receipt()!.querySelector('[data-receipt-line="shiny"]')).toBeNull();
     expect(receipt()!.querySelector('[data-receipt-total]')!.textContent).toContain('₽300');
 

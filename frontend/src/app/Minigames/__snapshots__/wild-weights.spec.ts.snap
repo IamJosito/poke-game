@@ -1,0 +1,41 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`wild weights > favours rarer species with Atania and the species of its type with a type berry 1`] = `
+{
+  "atania": [
+    1,
+    1,
+    3,
+    3,
+  ],
+  "beyond": 1,
+  "caoca": [
+    4,
+    4,
+    1,
+  ],
+}
+`;
+
+exports[`wild weights > has the Pokémon of every type a berry calls, but the dark type, which is not in the first generation 1`] = `
+{
+  "bug": 12,
+  "dark": 0,
+  "dragon": 3,
+  "electric": 9,
+  "fairy": 5,
+  "fighting": 8,
+  "fire": 12,
+  "flying": 19,
+  "ghost": 3,
+  "grass": 14,
+  "ground": 14,
+  "ice": 5,
+  "normal": 22,
+  "poison": 33,
+  "psychic": 14,
+  "rock": 11,
+  "steel": 2,
+  "water": 32,
+}
+`;

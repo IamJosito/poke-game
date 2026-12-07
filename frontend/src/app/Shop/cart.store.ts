@@ -1,13 +1,13 @@
 import { computed } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { CartLine, ItemKind } from '../models/inventory.model';
+import { CartLine, ItemKind, stacks } from '../models/inventory.model';
 import { giftsFor, MAX_QUANTITY, priceOf } from './shop-catalog';
 
 type CartState = { lines: CartLine[] };
 
 /** What can be put in the cart: a card style or a character only once */
 function limit(kind: ItemKind, quantity: number): number {
-  const max = kind === 'ball' ? MAX_QUANTITY : 1;
+  const max = stacks(kind) ? MAX_QUANTITY : 1;
   return Math.min(max, Math.max(0, Math.floor(quantity) || 0));
 }
 

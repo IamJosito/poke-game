@@ -1,0 +1,3 @@
+use zreza -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"cheri-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
+one second before the three minutes -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"cheri-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":1}}
+at three minutes, with no berry working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}

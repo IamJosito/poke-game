@@ -4,6 +4,7 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.captures.MAX_POKEMON_ID
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
+import dev.pokegame.shop.Berries
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -12,14 +13,16 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
+import java.time.Clock
 
 /** The balance of a wallet. */
 @Serializable
 data class WalletResponse(val pokedollars: Long, val shinyTokens: Int)
 
 /**
- * What one event paid; [firstCaptureBonus] is already in [pokedollars]. [rarity] is the one a
- * capture was paid for, in lower case, and null for anything else; [arcade] marks an arcade capture.
+ * What one event paid; [firstCaptureBonus] and [berryBonus] are already in [pokedollars]. [rarity]
+ * is the one a capture was paid for, in lower case, and null for anything else; [arcade] marks an
+ * arcade capture.
  */
 @Serializable
 data class EarningsResponse(
@@ -28,6 +31,7 @@ data class EarningsResponse(
     val firstCaptureBonus: Long,
     val rarity: String? = null,
     val arcade: Boolean = false,
+    val berryBonus: Long = 0,
 )
 
 /** The wallet a visitor earned money in, as the token this server signed. */
@@ -56,13 +60,18 @@ const val MAX_GUEST_ARCADE_CAPTURES = 1000
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
 fun Earnings.toResponse() =
-    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade)
+    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus)
 
 /**
  * The wallet of each user and of visitors without an account. The browser only says what happened;
  * every amount comes from [RewardConfig].
  */
-fun Route.walletRoutes(wallets: WalletRepository, sessions: SessionRepository, signer: GuestWalletSigner) {
+fun Route.walletRoutes(
+    wallets: WalletRepository,
+    sessions: SessionRepository,
+    signer: GuestWalletSigner,
+    clock: Clock = Clock.systemUTC(),
+) {
     route("/api/wallet") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
@@ -100,7 +109,8 @@ fun Route.walletRoutes(wallets: WalletRepository, sessions: SessionRepository, s
             )
 
             val first = request.pokemonId !in wallet.bonusSpecies
-            val earned = Rewards.storyCapture(request.pokemonId, request.shiny, first)
+            val berry = Berries.working(wallet.activeBerry, clock.instant())
+            val earned = Rewards.storyCapture(request.pokemonId, request.shiny, first, berry)
             val next = wallet.copy(money = wallet.money + earned.total, bonusSpecies = wallet.bonusSpecies + request.pokemonId)
             call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
         }

@@ -569,7 +569,6 @@
     "card": "Tarjeta",
     "characters": "Personajes",
     "sections": "Secciones de la tienda",
-    "noBerries": "Todavía no hay bayas a la venta.",
     "onlyNotOwned": "Solo lo que no tengo",
     "allOwned": "Ya tienes todo lo de esta sección.",
     "owned": "Tuyo",
@@ -595,7 +594,50 @@
     "inventory": "Tu inventario",
     "noBalls": "No tienes Poké Balls.",
     "addMore": "Comprar más",
-    "unitsOwned": "×{count}"
+    "unitsOwned": "×{count}",
+    "inventoryBalls": "Poké Balls"
+  },
+  "berry": {
+    "fewer-escapes": "Los Pokémon salvajes huyen menos.",
+    "higher-rarity": "Aparecen más Pokémon de rareza alta.",
+    "more-money": "Cada captura en Historia da un +{percent} % de dinero.",
+    "more-shinies": "Pokémon shiny: 1 de cada {odds} en vez de 1 de cada {usual}.",
+    "more-of-a-type": "Aparecen más Pokémon de tipo {type}.",
+    "duration": "Dura {minutes} min en el modo Historia. Solo funciona una baya a la vez.",
+    "active": "{name} activa",
+    "chip": "{name} activa: quedan {time}",
+    "inventoryTitle": "Bayas",
+    "none": "No tienes bayas.",
+    "use": "Usar",
+    "useNamed": "Usar {name}",
+    "replaces": "Usar otra baya sustituye a la activa.",
+    "used": "¡{name} activa durante {minutes} minutos!",
+    "noneLeft": "No te quedan bayas de ese tipo.",
+    "failed": "No se pudo usar la baya. Inténtalo de nuevo."
+  },
+  "berryNames": {
+    "cheri-berry": "Baya Zreza",
+    "chesto-berry": "Baya Atania",
+    "pecha-berry": "Baya Meloc",
+    "rawst-berry": "Baya Safre",
+    "chilan-berry": "Baya Chilan",
+    "occa-berry": "Baya Caoca",
+    "passho-berry": "Baya Pasio",
+    "wacan-berry": "Baya Gualot",
+    "rindo-berry": "Baya Tamar",
+    "yache-berry": "Baya Rimoya",
+    "chople-berry": "Baya Pomaro",
+    "kebia-berry": "Baya Kebia",
+    "shuca-berry": "Baya Acardo",
+    "coba-berry": "Baya Kouba",
+    "payapa-berry": "Baya Payapa",
+    "tanga-berry": "Baya Yecana",
+    "charti-berry": "Baya Alcho",
+    "kasib-berry": "Baya Drasi",
+    "haban-berry": "Baya Anjiro",
+    "colbur-berry": "Baya Dillo",
+    "babiri-berry": "Baya Baribá",
+    "roseli-berry": "Baya Hibis"
   },
   "earnings": {
     "title": "Cómo conseguir dinero",
@@ -609,7 +651,9 @@
     "shinyTitle": "Pokémon shiny",
     "shinyAmount": "+{count} token shiny",
     "shinyInfo": "Capturar un shiny da tokens shiny, además de lo que paga la captura.",
-    "soon": "Pronto habrá más formas de ganar dinero, como bonus por bayas y por los efectos de lanzamiento del Taller."
+    "berryTitle": "Baya Meloc",
+    "berryInfo": "Se compra en la tienda: durante {minutes} minutos, cada captura en Historia da un {percent} % más. El bonus de primera captura no cambia.",
+    "soon": "Llegarán más formas de ganar dinero, como los efectos de lanzamiento del Taller."
   },
   "receipt": {
     "title": "Lo que has ganado",
@@ -618,6 +662,7 @@
     "arcadeCapture": "Minijuego del arcade",
     "firstCapture": "Primera captura",
     "shiny": "Pokémon shiny",
-    "total": "Total"
+    "total": "Total",
+    "berry": "Baya Meloc (+{percent} %)"
   }
 }

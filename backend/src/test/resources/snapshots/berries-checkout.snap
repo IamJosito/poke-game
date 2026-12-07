@@ -1,0 +1,7 @@
+a zreza and an atania, with the exact money for them and ten chilan -> 200 {"charged":8300,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+one more chilan, without money -> 402 {"error":"The cart costs 600 pokédollars, more than there is"}
+a berry sold as a ball -> 400 {"error":"cheri-berry is not sold"}
+a berry not sold -> 400 {"error":"oran-berry is not sold"}
+no units of a berry -> 400 {"error":"quantity must be between 1 and 999"}
+wallet -> 200 {"pokedollars":0,"shinyTokens":0}
+inventory, with the berries in their section -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"activeBerry":null}

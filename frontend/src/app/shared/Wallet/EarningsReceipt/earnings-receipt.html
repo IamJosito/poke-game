@@ -29,6 +29,12 @@
       </dt>
       <dd class="font-bold tabular-nums">₽{{ capture() | number }}</dd>
     </div>
+    @if (earnings().berryBonus; as bonus) {
+      <div class="flex items-center justify-between gap-2" data-receipt-line="berry">
+        <dt>{{ 'receipt.berry' | translate: { percent: berryPercent } }}</dt>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | number }}</dd>
+      </div>
+    }
     @if (earnings().firstCaptureBonus; as bonus) {
       <div class="flex items-center justify-between gap-2" data-receipt-line="first">
         <dt>{{ 'receipt.firstCapture' | translate }}</dt>

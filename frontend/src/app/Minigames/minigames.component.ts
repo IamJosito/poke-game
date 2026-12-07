@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from 'primeng/button';
 import { ScreenComponent } from '../shared/Screen/screen.component';
+import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
@@ -22,6 +23,7 @@ import { WildEncounter } from './wild-encounter';
     CircleCatchComponent,
     MemoryLightsComponent,
     ReflexCatchComponent,
+    ActiveBerryComponent,
   ],
   providers: [WildEncounter],
 })

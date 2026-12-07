@@ -1,4 +1,4 @@
-ten poke balls and a great ball, with a premier ball as a gift -> 200 {"charged":2600,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0}}
+ten poke balls and a great ball, with a premier ball as a gift -> 200 {"charged":2600,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
 one more poke ball, without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
 wallet -> 200 {"pokedollars":0,"shinyTokens":0}
-inventory -> 200 {"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0}
+inventory -> 200 {"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}

@@ -1,0 +1,42 @@
+@if (active(); as working) {
+  @if (compact()) {
+    <p
+      class="flex items-center gap-1 rounded-full border-2 border-white bg-dex-ink px-2 text-sm font-bold tabular-nums text-white"
+      [attr.aria-label]="'berry.chip' | translate: { name: working.name, time: working.time }"
+      data-active-berry
+    >
+      <img
+        [ngSrc]="working.image"
+        alt=""
+        width="24"
+        height="24"
+        class="h-6 w-6 [image-rendering:pixelated] motion-safe:animate-pulse"
+      />
+      <span aria-hidden="true" data-berry-time>{{ working.time }}</span>
+    </p>
+  } @else {
+    <div
+      class="flex items-center gap-2 rounded-xl border-2 border-dex-ink bg-white/70 p-2"
+      role="timer"
+      [attr.aria-label]="'berry.chip' | translate: { name: working.name, time: working.time }"
+      data-active-berry
+    >
+      <img
+        [ngSrc]="working.image"
+        alt=""
+        width="32"
+        height="32"
+        class="h-8 w-8 shrink-0 [image-rendering:pixelated] motion-safe:animate-pulse"
+      />
+      <span class="min-w-0 flex-1 text-sm leading-tight">
+        <span class="block font-bold">{{
+          'berry.active' | translate: { name: working.name }
+        }}</span>
+        <span class="block">{{ working.effect }}</span>
+      </span>
+      <span class="text-lg font-bold tabular-nums" aria-hidden="true" data-berry-time>{{
+        working.time
+      }}</span>
+    </div>
+  }
+}

@@ -26,6 +26,29 @@ class RewardsTest {
     }
 
     @Test
+    fun `only meloc adds to a story capture, half of what the capture pays and nothing to the bonus`() {
+        val meloc = BerryConfig.berry("pecha-berry")
+        val zreza = BerryConfig.berry("cheri-berry")
+
+        // Pikachu is common: 300, and 150 more from meloc
+        assertEquals(
+            Earnings(Money(300 + 150 + 500), firstCaptureBonus = 500, rarity = Rarity.COMMON, berryBonus = 150),
+            Rewards.storyCapture(25, shiny = false, firstOfSpecies = true, berry = meloc),
+        )
+        assertEquals(Rewards.storyCapture(25, shiny = false, firstOfSpecies = false), Rewards.storyCapture(25, false, false, zreza))
+    }
+
+    @Test
+    fun `a guest wallet keeps its active berry, and one that is not of the shop is not read`() {
+        val berry = dev.pokegame.shop.ActiveBerry("pecha-berry", java.time.Instant.parse("2026-12-07T10:03:00Z"))
+        val wallet = GuestWallet(UUID.randomUUID(), Money(), emptySet(), mapOf("pecha-berry" to 1), activeBerry = berry)
+        val unknown = testGuestWallets.sign(wallet.copy(activeBerry = berry.copy(id = "oran-berry")))
+
+        assertEquals(wallet, testGuestWallets.read(testGuestWallets.sign(wallet)))
+        assertNull(testGuestWallets.read(unknown))
+    }
+
+    @Test
     fun `a guest wallet comes back as it was signed`() {
         val wallet = GuestWallet(UUID.randomUUID(), Money(1_200, 2), setOf(25, 1))
 

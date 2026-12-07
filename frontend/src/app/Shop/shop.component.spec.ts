@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
-import { CHECKOUT_URL } from '../services/inventory.service';
+import { CHECKOUT_URL, INVENTORY_URL } from '../services/inventory.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import { snapshotHtml } from '../testing/html';
@@ -215,9 +215,102 @@ describe('ShopComponent', () => {
     expect(text('[data-item="misty"] [data-remove]')).toBe('✓ Cart');
     await click('[data-item="misty"] [data-remove]');
     expect(find('[data-item="misty"] [data-add]')).not.toBeNull();
+  });
+
+  it('sells the 22 berries, by the unit like the balls', async () => {
+    const { click, shelf, text, lines, find } = await setup();
 
     await click('[data-section="berries"]');
-    expect(text('[data-no-berries]')).toBe('No berries on sale yet.');
+
+    expect(shelf()).toHaveLength(22);
+    expect(shelf().slice(0, 5)).toEqual([
+      'cheri-berry',
+      'chesto-berry',
+      'pecha-berry',
+      'rawst-berry',
+      'chilan-berry',
+    ]);
+    expect(text('[data-berry-rule]')).toBe(
+      'Lasts 3 min in Story mode. Only one berry works at a time.',
+    );
+    expect(text('[data-item="rawst-berry"]')).toBe(
+      'Rawst BerryShiny Pokémon: 1 in 50 instead of 1 in 100.₽2,000 Add',
+    );
+    expect(text('[data-item="occa-berry"] [data-berry-effect]')).toBe(
+      'Fire-type Pokémon show up more often.',
+    );
+    expect(text('[data-item="pecha-berry"] [data-price]')).toBe('₽1,000');
+
+    await click('[data-item="chilan-berry"] [data-add]');
+    await click('[data-item="chilan-berry"] [data-more]');
+    expect(lines()).toEqual(['Chilan Berry ✕ − + ₽1,200']);
+    // Berries do not count for the gift ball
+    expect(find('[data-gifts]')).toBeNull();
+    expect(text('[data-total]')).toBe('Total₽1,200');
+  });
+
+  it('keeps the berries in the inventory and uses them from there', async () => {
+    const { fixture, http, click, text, find, all, lines, element } = await setup({
+      berries: [
+        { id: 'cheri-berry', quantity: 2 },
+        { id: 'occa-berry', quantity: 1 },
+      ],
+    });
+
+    expect(all('[data-owned-berry]').map((row) => row.getAttribute('data-owned-berry'))).toEqual([
+      'cheri-berry',
+      'occa-berry',
+    ]);
+    expect(text('[data-owned-berry="cheri-berry"]')).toContain('Cheri Berry ×2');
+    expect(find('[data-active-berry]')).toBeNull();
+
+    await click('[data-owned-berry="cheri-berry"] [data-use-berry]');
+    expect(
+      find<HTMLButtonElement>('[data-owned-berry="occa-berry"] [data-use-berry]')!.disabled,
+    ).toBe(true);
+    const request = http.expectOne(`${INVENTORY_URL}/berries`);
+    expect(request.request.body).toEqual({ berry: 'cheri-berry' });
+    request.flush(
+      inventoryOf({
+        berries: [
+          { id: 'cheri-berry', quantity: 1 },
+          { id: 'occa-berry', quantity: 1 },
+        ],
+        activeBerry: { id: 'cheri-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 180 },
+      }),
+    );
+    await settle();
+    await fixture.whenStable();
+
+    expect(text('[data-berry-status]')).toBe('Cheri Berry is working for 3 minutes!');
+    expect(text('[data-owned-berry="cheri-berry"]')).toContain('Cheri Berry ×1');
+    expect(text('[data-active-berry]')).toBe(
+      'Cheri Berry is workingWild Pokémon run away less often.3:00',
+    );
+    expect(text('[data-berry-replaces]')).toBe('Using another berry replaces the one working.');
+    expect(snapshotHtml(element.querySelector('[data-inventory]')!)).toMatchSnapshot();
+
+    // More of a berry go to the cart from the inventory
+    const units = find<HTMLInputElement>('[data-owned-berry="occa-berry"] [data-more-units]')!;
+    units.value = '5';
+    await click('[data-owned-berry="occa-berry"] [data-add-more]');
+    expect(lines()).toEqual(['Occa Berry ✕ − + ₽3,000']);
+  });
+
+  it('says why a berry could not be used', async () => {
+    const { fixture, http, click, text } = await setup({
+      berries: [{ id: 'cheri-berry', quantity: 1 }],
+    });
+
+    await click('[data-owned-berry="cheri-berry"] [data-use-berry]');
+    http
+      .expectOne(`${INVENTORY_URL}/berries`)
+      .flush({ error: 'none' }, { status: 409, statusText: 'Conflict' });
+    await flushInventory(http, { berries: [] });
+    await fixture.whenStable();
+
+    expect(text('[data-berry-status]')).toBe('You have none of that berry left.');
+    expect(text('[data-no-berries]')).toBe('You have no berries.');
   });
 
   it('says when every item of a section is already the trainer’s', async () => {

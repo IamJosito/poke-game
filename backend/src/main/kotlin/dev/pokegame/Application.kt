@@ -28,6 +28,7 @@ import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
 import org.jetbrains.exposed.v1.jdbc.Database
+import java.time.Clock
 import javax.sql.DataSource
 
 fun Application.module() {
@@ -44,23 +45,29 @@ fun Application.module() {
         ?.let { keepAlive(it) }
 }
 
-fun Application.configureApi(dataSource: DataSource, emails: EmailHasher, guestWallets: GuestWalletSigner) {
+/** [clock] says when berries start and end and which day the rescue balls count for. */
+fun Application.configureApi(
+    dataSource: DataSource,
+    emails: EmailHasher,
+    guestWallets: GuestWalletSigner,
+    clock: Clock = Clock.systemUTC(),
+) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
     val sessions = SessionRepository(database)
     val users = UserRepository(database)
-    val wallets = WalletRepository(database)
-    val inventories = InventoryRepository(database)
+    val wallets = WalletRepository(database, clock)
+    val inventories = InventoryRepository(database, clock)
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions)
         trainerRoutes(users, sessions, inventories)
-        walletRoutes(wallets, sessions, guestWallets)
-        shopRoutes(inventories, sessions, guestWallets)
+        walletRoutes(wallets, sessions, guestWallets, clock)
+        shopRoutes(inventories, sessions, guestWallets, clock)
         effectRoutes(SeenEffectRepository(database), sessions)
     }
 }

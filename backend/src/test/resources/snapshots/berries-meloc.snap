@@ -1,0 +1,5 @@
+pidgey without a berry -> 201 {"pokemonId":16,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+use meloc -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
+rattata, first of its species, with meloc -> 201 {"pokemonId":19,"quantity":1,"earned":{"pokedollars":950,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":150},"wallet":{"pokedollars":1750,"shinyTokens":0}}
+mewtwo, shiny, with meloc -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":5000,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":1500},"wallet":{"pokedollars":6750,"shinyTokens":1}}
+pidgey once meloc is over -> 201 {"pokemonId":16,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":7050,"shinyTokens":1}}

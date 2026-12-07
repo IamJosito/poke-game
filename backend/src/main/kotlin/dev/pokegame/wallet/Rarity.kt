@@ -9,7 +9,7 @@ enum class Rarity { COMMON, UNCOMMON, RARE, LEGENDARY }
  * The capture rate of each first generation species in Pokédex order, as PokeAPI gives it. The
  * server keeps its own copy so it never trusts the browser about how rare a Pokémon is.
  */
-private val CAPTURE_RATES = intArrayOf(
+internal val CAPTURE_RATES = intArrayOf(
     45, 45, 45, 45, 45, 45, 45, 45, 45, 255, 120, 45, 255, 120, 45,
     255, 120, 45, 255, 127, 255, 90, 255, 90, 190, 75, 255, 90, 235, 120,
     45, 235, 120, 45, 150, 25, 190, 75, 170, 50, 255, 90, 255, 120, 45,

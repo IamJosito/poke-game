@@ -14,6 +14,7 @@ import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
 import { capturesOf } from '../testing/captures';
+import { flushInventory } from '../testing/inventory';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
 
@@ -70,6 +71,27 @@ describe('MinigamesComponent', () => {
 
     expect(element.querySelectorAll(GAMES)).toHaveLength(1);
     expect(element.querySelector('app-circle-catch')).not.toBeNull();
+  });
+
+  it('brings more Pokémon of the type of the berry working, and shows its countdown', async () => {
+    const { fixture, element, http } = setup();
+    http
+      .expectOne(FIRST_GENERATION_URL)
+      .flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur', 'charmander'));
+    await flushInventory(http, {
+      activeBerry: { id: 'occa-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 95 },
+    });
+    await fixture.whenStable();
+    expect(element.querySelector('[data-active-berry] [data-berry-time]')!.textContent).toBe(
+      '1:35',
+    );
+
+    // Without the berry, half way would be Venusaur; with Caoca, Charmander weighs four times more
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    element.querySelector<HTMLButtonElement>('[data-search]')!.click();
+    TestBed.tick();
+
+    flushPokemonDetail(http, 4);
   });
 
   it('retries a wild pokemon that could not be loaded', async () => {

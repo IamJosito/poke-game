@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { Earnings } from '../../../models/wallet.model';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
+import { MONEY_BONUS_PERCENT } from '../berries';
 
 /**
  * What a capture paid, line by line as on a receipt: the capture by its rarity, then each bonus
@@ -27,6 +28,10 @@ export class EarningsReceiptComponent {
   });
   /** What the capture itself paid, before the bonuses */
   protected readonly capture = computed(
-    () => this.earnings().pokedollars - this.earnings().firstCaptureBonus,
+    () =>
+      this.earnings().pokedollars -
+      this.earnings().firstCaptureBonus -
+      (this.earnings().berryBonus ?? 0),
   );
+  protected readonly berryPercent = MONEY_BONUS_PERCENT;
 }

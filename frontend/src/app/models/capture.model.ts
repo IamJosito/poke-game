@@ -21,6 +21,8 @@ export type PokemonCopy = {
   box: number;
   /** Slot inside the box, starting at 0 and counting rows from the top left */
   slot: number;
+  /** A protected copy cannot be released until the protection is taken off */
+  protected: boolean;
 };
 
 /** Response of `GET /api/captures/copies`, in the order of the Boxes */

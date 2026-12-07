@@ -69,6 +69,76 @@ exports[`guest Box > moves a copy to a free slot, swaps it with the one in its p
 ]
 `;
 
+exports[`guest Box > moves several copies together to the free slots from a slot on, back to the first one after the last > own slots count as free 1`] = `
+[
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 27,
+  },
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 28,
+  },
+  {
+    "box": 2,
+    "id": 4,
+    "pokemonId": 1,
+    "slot": 0,
+  },
+  {
+    "box": 2,
+    "id": 5,
+    "pokemonId": 1,
+    "slot": 5,
+  },
+]
+`;
+
+exports[`guest Box > moves several copies together to the free slots from a slot on, back to the first one after the last > wrapped 1`] = `
+[
+  {
+    "box": 1,
+    "id": 1,
+    "pokemonId": 25,
+    "slot": 0,
+  },
+  {
+    "box": 1,
+    "id": 4,
+    "pokemonId": 1,
+    "slot": 1,
+  },
+  {
+    "box": 1,
+    "id": 5,
+    "pokemonId": 1,
+    "slot": 2,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "pokemonId": 4,
+    "slot": 28,
+  },
+  {
+    "box": 1,
+    "id": 3,
+    "pokemonId": 7,
+    "slot": 29,
+  },
+]
+`;
+
 exports[`guest Box > sorts one Box by Pokédex number and packs it, or every Box at once > every Box 1`] = `
 [
   {

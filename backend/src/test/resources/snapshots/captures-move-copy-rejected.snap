@@ -8,4 +8,4 @@ move to Box 0 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"
 move to slot -1 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
 move to slot 30 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
 move to a Box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
-copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0}],"boxSize":30}
+copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}

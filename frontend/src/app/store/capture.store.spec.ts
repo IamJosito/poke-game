@@ -232,6 +232,7 @@ describe('CaptureStore', () => {
       capturedAt: '2026-01-02T03:04:05Z',
       box: 1,
       slot,
+      protected: false,
     });
     const twoPikachu = { copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)], boxSize: 30 };
 
@@ -293,6 +294,128 @@ describe('CaptureStore', () => {
 
       expect(state()).toMatchSnapshot();
       expect(store.copies()).toHaveLength(3);
+      http.verify();
+    });
+
+    it('protects a copy right away and keeps what the API answers', async () => {
+      const { store, http, settle } = await setupWithCopies();
+      const answer = {
+        ...twoPikachu,
+        copies: twoPikachu.copies.map((each) => ({ ...each, protected: each.id === 2 })),
+      };
+
+      const protect = store.protectCopy(store.copies()[1], true);
+      expect(store.copies()[1].protected).toBe(true);
+      const request = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/2/protected`));
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body).toEqual({ protected: true });
+      request.flush(answer);
+      await protect;
+      await settle();
+
+      expect(store.copies().map((each) => each.protected)).toEqual([false, true, false]);
+      http.verify();
+    });
+
+    it('does not release a protected copy, and says so when the API refuses', async () => {
+      const { store, http } = await setupWithCopies();
+
+      await store.releaseCopy({ ...store.copies()[1], protected: true });
+      expect(store.releaseError()).toBe('errors.releaseProtected');
+      http.expectNone(`${COPIES_URL}/2`);
+
+      const release = store.releaseCopy(store.copies()[1]);
+      http
+        .expectOne(`${COPIES_URL}/2`)
+        .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
+      await release;
+      expect(store.releaseError()).toBe('errors.releaseProtected');
+
+      const species = store.release(25);
+      http
+        .expectOne(`${CAPTURES_URL}/25`)
+        .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
+      await species;
+      expect(store.releaseError()).toBe('errors.releaseProtected');
+      http.verify();
+    });
+
+    it('releases several copies at once, leaving the protected ones out', async () => {
+      const { store, http, settle } = await setupWithCopies();
+      const [bulbasaur, pikachu, other] = store.copies();
+
+      const release = store.releaseCopies([bulbasaur, { ...pikachu, protected: true }, other]);
+      expect(store.releasingCopyIds()).toEqual([1, 3]);
+      const request = http.expectOne(`${COPIES_URL}/release`);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ copyIds: [1, 3] });
+      request.flush({ copies: [pikachu], boxSize: 30 });
+      await release;
+      await settle();
+
+      expect(store.copies().map(({ id }) => id)).toEqual([2]);
+      expect([...store.capturedCounts()]).toEqual([[25, 1]]);
+      expect(store.releasingCopyIds()).toEqual([]);
+
+      await store.releaseCopies([{ ...pikachu, protected: true }]);
+      http.verify();
+    });
+
+    it('keeps the copies when releasing several fails', async () => {
+      const { store, http } = await setupWithCopies();
+
+      const release = store.releaseCopies(store.copies());
+      http
+        .expectOne(`${COPIES_URL}/release`)
+        .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
+      await release;
+      expect(store.releaseError()).toBe('errors.releaseProtected');
+
+      const again = store.releaseCopies(store.copies());
+      http.expectOne(`${COPIES_URL}/release`).flush('boom', { status: 500, statusText: 'Error' });
+      await again;
+      expect(store.releaseError()).toBe('errors.release');
+      expect(store.copies()).toHaveLength(3);
+      http.verify();
+    });
+
+    it('moves several copies together right away, or none when they do not fit', async () => {
+      const { store, http, settle } = await setupWithCopies();
+      const [bulbasaur, pikachu] = store.copies();
+
+      const move = store.moveCopies([bulbasaur, pikachu], 1, 29);
+      expect(store.copies().map(({ id, slot }) => [id, slot])).toEqual([
+        [2, 0],
+        [3, 2],
+        [1, 29],
+      ]);
+      const request = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/move`));
+      expect(request.request.body).toEqual({ copyIds: [1, 2], box: 1, slot: 29 });
+      request.flush(twoPikachu);
+      await move;
+      await settle();
+      expect(store.copies().map(({ id }) => id)).toEqual([1, 2, 3]);
+
+      const full = Array.from({ length: 30 }, (_, slot) => copy(slot + 10, 25, slot));
+      store.reloadCopies();
+      TestBed.tick();
+      http.expectOne(COPIES_URL).flush({
+        copies: [...full, { ...copy(99, 4, 0), box: 2 }, { ...copy(100, 7, 1), box: 2 }],
+        boxSize: 30,
+      });
+      await settle();
+      await store.moveCopies(store.copies().slice(-2), 1, 0);
+      expect(store.moveError()).toBe('errors.noRoom');
+      await store.moveCopies([], 1, 0);
+      http.verify();
+    });
+
+    it('does not move several copies before they are loaded', async () => {
+      const { store, http } = await setupLoaded(owned(1));
+
+      await store.moveCopies([copy(1, 1, 0)], 1, 4);
+      await store.protectCopy(copy(1, 1, 0), true);
+
       http.verify();
     });
 
@@ -515,7 +638,14 @@ describe('CaptureStore', () => {
     it('does not release copies without a session', async () => {
       const { store, http } = setup('browser', false);
 
-      await store.releaseCopy({ id: 1, pokemonId: 25, capturedAt: '', box: 1, slot: 0 });
+      await store.releaseCopy({
+        id: 1,
+        pokemonId: 25,
+        capturedAt: '',
+        box: 1,
+        slot: 0,
+        protected: false,
+      });
 
       http.expectNone(`${COPIES_URL}/1`);
     });
@@ -555,6 +685,26 @@ describe('CaptureStore', () => {
       await store.releaseCopy(store.copies()[0]);
       expect(places(store).map(({ id }) => id)).toEqual([3]);
       expect([...store.capturedIds()]).toEqual([4]);
+      http.verify();
+    });
+
+    it('protects, releases and moves several copies in the browser', async () => {
+      const { store, http } = setup('browser', false);
+      await store.capture(25);
+      await store.capture(25);
+      await store.capture(4);
+
+      await store.protectCopy(store.copies()[0], true);
+      await store.release(25);
+      expect(places(store).map(({ id }) => id)).toEqual([1, 3]);
+      await store.release(25);
+      expect(store.releaseError()).toBe('errors.releaseProtected');
+
+      await store.moveCopies(store.copies(), 1, 10);
+      expect(places(store)).toMatchSnapshot('moved together');
+      await store.releaseCopies(store.copies());
+      expect(places(store).map(({ id }) => id)).toEqual([1]);
+      expect(store.copies()[0].protected).toBe(true);
       http.verify();
     });
 

@@ -155,6 +155,7 @@ describe('AuthStore', () => {
     capturedAt: '2026-12-07T10:00:00.000Z',
     box: 1,
     slot: id - 1,
+    protected: false,
   });
   const storeGuest = (trainer = {}) =>
     localStorage.setItem(

@@ -82,6 +82,24 @@ export class CaptureService {
     return this.http.post<CopyList>(`${COPIES_URL}/sort`, box === null ? {} : { box });
   }
 
+  /** Protects that copy from being released, or takes the protection off; the answer has every copy */
+  protectCopy(copyId: number, isProtected: boolean): Observable<CopyList> {
+    return this.http.put<CopyList>(`${COPIES_URL}/${copyId}/protected`, { protected: isProtected });
+  }
+
+  /** Releases all those copies or, when one of them is protected, none; the answer has every copy left */
+  releaseCopies(copyIds: number[]): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/release`, { copyIds });
+  }
+
+  /**
+   * Moves those copies to the free slots of a box from that slot on, keeping their order; the answer
+   * has every copy. Nothing moves when they do not fit.
+   */
+  moveCopies(copyIds: number[], box: number, slot: number): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/move`, { copyIds, box, slot });
+  }
+
   /** Moves that copy to a slot, swapping with the one there; the answer has every copy, as the list does */
   moveCopy(copyId: number, box: number, slot: number): Observable<CopyList> {
     return this.http.put<CopyList>(`${COPIES_URL}/${copyId}/position`, { box, slot });

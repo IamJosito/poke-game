@@ -8,6 +8,7 @@ pokemon_copies.pokemon_id integer not null
 pokemon_copies.captured_at timestamp with time zone not null
 pokemon_copies.box_number integer not null
 pokemon_copies.box_slot integer not null
+pokemon_copies.protected boolean not null
 sessions.id bigint not null
 sessions.user_id bigint not null
 sessions.token_hash character varying not null

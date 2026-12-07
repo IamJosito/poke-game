@@ -70,7 +70,10 @@
     "loadDetail": "Could not load the Pokémon details",
     "saveTrainer": "Could not save your trainer",
     "move": "The Pokémon could not be moved",
-    "sort": "The Pokémon could not be sorted"
+    "sort": "The Pokémon could not be sorted",
+    "releaseProtected": "Protected Pokémon cannot be released",
+    "noRoom": "They do not fit in that Box",
+    "protect": "The Pokémon could not be protected"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -119,7 +122,23 @@
     "saving": "Saving...",
     "sortAllTitle": "Sort every box?",
     "sortAllWarning": "All your Pokémon will be rearranged by Pokédex number across every box, and each one may change slot.",
-    "sortAllConfirm": "Sort all"
+    "sortAllConfirm": "Sort all",
+    "copyLabelProtected": "{name}, No. {number}, slot {slot}, protected",
+    "protect": "Protect",
+    "unprotect": "Unprotect",
+    "protected": "Protected",
+    "releaseLocked": "Take the protection off to release it",
+    "select": "Select several",
+    "selectedCount": "{count} selected",
+    "selectHint": "Tap Pokémon to pick them, then drag them to move them or drop them in the trash bin",
+    "done": "Done",
+    "trash": "Trash bin: drag Pokémon here to release them",
+    "releaseOneTitle": "Release {name}?",
+    "releaseManyTitle": "Release {count} Pokémon?",
+    "releaseWarning": "They will be gone for good and cannot be brought back.",
+    "releaseKeepsProtected": "The {count} protected ones will stay in the Box.",
+    "releaseConfirm": "Release",
+    "trashProtected": "Protected Pokémon cannot go in the trash bin."
   },
   "captcha": {
     "title": "Release {name}?",

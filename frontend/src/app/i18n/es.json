@@ -471,6 +471,23 @@
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
+  "release110": {
+    "date": "7 de diciembre de 2026",
+    "summary": "Tus capturas ahora viven en una Caja y el menú se ha rehecho.",
+    "boxTitle": "Caja Pokémon",
+    "boxCopies": "Cada Pokémon que capturas es ahora una copia propia, con su sprite en la Caja.",
+    "boxSlots": "Cajas de 30 huecos donde puedes mover tus Pokémon.",
+    "boxSort": "Ordena toda la Caja, con una advertencia, o solo la caja que estás viendo.",
+    "boxRelease": "Libera una copia tras resolver un captcha.",
+    "menuTitle": "Menú y pantallas",
+    "menuSidebar": "Un menú a la izquierda de la pantalla con la Pokédex, la Caja, tu tarjeta de entrenador y los ajustes.",
+    "menuDrawer": "En móvil el menú entra y sale deslizándose desde la barra de título.",
+    "menuSound": "El botón de sonido flota abajo a la izquierda y, en móvil, está en el menú.",
+    "menuBack": "El botón Volver pasó a la barra de título.",
+    "generalTitle": "Y además",
+    "generalLinks": "Enlaces al proyecto, a su autor y a Instagram, y la versión, en la barra inferior.",
+    "generalPatchNotes": "Las notas del parche se abren desde la barra inferior, y solas la primera vez que entras tras una actualización."
+  },
   "release100": {
     "date": "6 de diciembre de 2026",
     "summary": "Primera versión: esto es todo lo que puedes hacer ahora mismo.",

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Capture } from '../models/capture.model';
+import { Capture, PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -33,6 +33,8 @@ describe('CaptureStore', () => {
       saveError: store.saveError(),
       releasingIds: store.releasingIds(),
       releaseError: store.releaseError(),
+      moveError: store.moveError(),
+      pendingMoves: store.pendingMoves(),
     });
 
     const session = TestBed.inject(SessionStorageService);
@@ -350,6 +352,163 @@ describe('CaptureStore', () => {
 
       http.expectNone(COPIES_URL);
       expect(store.copies()).toEqual([]);
+    });
+
+    describe('moving a copy', () => {
+      const places = (store: { copies(): PokemonCopy[] }) =>
+        store.copies().map(({ id, box, slot }) => [id, box, slot]);
+
+      /** The request leaves once the moves before it are done, so it is not there synchronously */
+      const sent = (http: HttpTestingController, copyId: number) =>
+        vi.waitFor(() => http.expectOne(`${COPIES_URL}/${copyId}/position`));
+
+      it('shows the move right away and keeps what the API answers', async () => {
+        const { store, http, settle, state } = await setupWithCopies();
+
+        const move = store.moveCopy(store.copies()[0], 1, 10);
+        expect(places(store)).toEqual([
+          [2, 1, 1],
+          [3, 1, 2],
+          [1, 1, 10],
+        ]);
+        expect(store.pendingMoves()).toBe(1);
+        const request = await sent(http, 1);
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual({ box: 1, slot: 10 });
+        request.flush({ copies: [copy(2, 25, 1), copy(3, 25, 2), copy(1, 1, 10)], boxSize: 30 });
+        await move;
+        await settle();
+
+        expect(state()).toMatchSnapshot();
+        http.verify();
+      });
+
+      it('swaps the two copies when the slot is taken, also between boxes', async () => {
+        const { store, http } = await setupWithCopies();
+
+        store.moveCopy(store.copies()[0], 1, 2);
+        expect(places(store)).toEqual([
+          [3, 1, 0],
+          [2, 1, 1],
+          [1, 1, 2],
+        ]);
+        await sent(http, 1);
+
+        store.moveCopy(store.copies()[1], 2, 5);
+        expect(places(store)).toEqual([
+          [3, 1, 0],
+          [1, 1, 2],
+          [2, 2, 5],
+        ]);
+      });
+
+      it('sends the moves one after another and only keeps the last answer', async () => {
+        const { store, http, settle } = await setupWithCopies();
+
+        const first = store.moveCopy(store.copies()[0], 1, 10);
+        const second = store.moveCopy(store.copies()[0], 1, 11);
+        (await sent(http, 1)).flush({ copies: [], boxSize: 30 });
+        await first;
+        // The answer of the first move would undo the second one, which is still on its way
+        expect(store.copies()).toHaveLength(3);
+        (await sent(http, 2)).flush(twoPikachu);
+        await second;
+        await settle();
+
+        expect(store.copies()).toEqual(twoPikachu.copies);
+        expect(store.pendingMoves()).toBe(0);
+      });
+
+      it('goes back to what the API says when the move fails', async () => {
+        const { store, http, settle, state } = await setupWithCopies();
+
+        const move = store.moveCopy(store.copies()[0], 1, 10);
+        (await sent(http, 1)).flush('boom', { status: 500, statusText: 'Error' });
+        await move;
+        TestBed.tick();
+        http.expectOne(COPIES_URL).flush(twoPikachu);
+        await settle();
+
+        expect(state()).toMatchSnapshot();
+        expect(store.copies()).toEqual(twoPikachu.copies);
+        http.verify();
+      });
+
+      it('sorts one box or every box and keeps what the API answers', async () => {
+        const { store, http, settle, state } = await setupWithCopies();
+        const sorted = { copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)], boxSize: 30 };
+        const sortSent = () => vi.waitFor(() => http.expectOne(`${COPIES_URL}/sort`));
+
+        const sortBox = store.sortCopies(1);
+        expect(store.pendingMoves()).toBe(1);
+        const box = await sortSent();
+        expect(box.request.method).toBe('POST');
+        expect(box.request.body).toEqual({ box: 1 });
+        box.flush(sorted);
+        await sortBox;
+
+        const sortAll = store.sortCopies(null);
+        const all = await sortSent();
+        expect(all.request.body).toEqual({});
+        all.flush({ ...sorted, copies: sorted.copies.slice(0, 2) });
+        await sortAll;
+        await settle();
+
+        expect(state()).toMatchSnapshot();
+        expect(store.copies()).toHaveLength(2);
+        http.verify();
+      });
+
+      it('goes back to what the API says when sorting fails', async () => {
+        const { store, http, settle } = await setupWithCopies();
+
+        const sort = store.sortCopies(1);
+        (await vi.waitFor(() => http.expectOne(`${COPIES_URL}/sort`))).flush('boom', {
+          status: 500,
+          statusText: 'Error',
+        });
+        await sort;
+        TestBed.tick();
+        http.expectOne(COPIES_URL).flush(twoPikachu);
+        await settle();
+
+        expect(store.moveError()).toBe('errors.sort');
+        expect(store.copies()).toEqual(twoPikachu.copies);
+        http.verify();
+      });
+
+      it('does not sort before the copies are loaded', async () => {
+        const { store, http } = await setupLoaded(owned(1));
+
+        await store.sortCopies(null);
+
+        http.verify();
+      });
+
+      it('does not sort without a session', async () => {
+        const { store, http } = setup('browser', false);
+
+        await store.sortCopies(null);
+
+        http.verify();
+      });
+
+      it('does nothing for a copy that is already there or unknown', async () => {
+        const { store, http } = await setupWithCopies();
+
+        await store.moveCopy(store.copies()[0], 1, 0);
+        await store.moveCopy(copy(99, 1, 3), 1, 4);
+
+        http.verify();
+      });
+
+      it('does not move copies without a session', async () => {
+        const { store, http } = setup('browser', false);
+
+        await store.moveCopy(copy(1, 1, 0), 1, 4);
+
+        http.verify();
+      });
     });
 
     it('does not release copies without a session', async () => {

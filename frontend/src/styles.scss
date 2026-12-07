@@ -52,7 +52,28 @@
       @apply font-bold tabular-nums;
     }
 
-    /* Entry of the trainer menu */
+    /* Entry of the menu at the left of the screen */
+    .sidebar-item {
+      @apply flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left font-bold text-white hover:bg-white/20;
+    }
+
+    .sidebar-icon {
+      @apply h-6 w-6 shrink-0 fill-none stroke-current stroke-[2];
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Round button of the title bar, like the one that goes back */
+    .header-button {
+      @apply flex h-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-2 text-white shadow hover:brightness-125;
+    }
+
+    /* Round icon of the bottom bar */
+    .footer-icon {
+      @apply flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow hover:brightness-125;
+    }
+
+    /* Entry of a small menu */
     .menu-option {
       @apply rounded-xl px-3 py-1 text-left font-bold hover:bg-dex-cream;
     }

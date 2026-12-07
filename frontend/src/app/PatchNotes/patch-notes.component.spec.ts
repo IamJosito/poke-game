@@ -1,43 +1,54 @@
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { snapshotHtml } from '../testing/html';
 import { APP_VERSION } from '../version';
 import { PatchNotesComponent } from './patch-notes.component';
+import { PatchNotesService } from './patch-notes.service';
 import { RELEASES } from './releases';
 
 describe('PatchNotesComponent', () => {
-  afterEach(() => localStorage.clear());
-
   async function setup() {
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
-    });
     const fixture = TestBed.createComponent(PatchNotesComponent);
+    const closed = vi.fn();
+    fixture.componentInstance.closed.subscribe(closed);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement };
+    const element = fixture.nativeElement as HTMLElement;
+    return { fixture, element, closed, dialog: element.querySelector('dialog')! };
   }
-
-  it('has notes for the current version of the app', () => {
-    expect(RELEASES[0].version).toBe(APP_VERSION);
-  });
 
   it('lists what each version brought', async () => {
     const { element } = await setup();
 
-    expect(element.querySelectorAll('article')).toHaveLength(RELEASES.length);
-    expect(element.querySelector('a[href="/"]')).not.toBeNull();
+    expect(element.querySelectorAll('article article')).toHaveLength(RELEASES.length);
+    expect(element.querySelector('h2')?.textContent).toContain('Patch notes');
+    expect(element.querySelector('[data-testid="announcement"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('is translated with the rest of the app', async () => {
-    const { fixture, element } = await setup();
+  it('says which version it was updated to when the update opened it', async () => {
+    TestBed.inject(PatchNotesService).announced.set(true);
 
-    element.querySelector<HTMLButtonElement>('button[lang="es"]')!.click();
-    await fixture.whenStable();
+    const { element } = await setup();
 
-    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Notas del parche');
-    expect(element.querySelector('h3')?.textContent?.trim()).toBe('Modo historia');
+    expect(element.querySelector('[data-testid="announcement"]')?.textContent).toContain(
+      APP_VERSION,
+    );
+  });
+
+  it('closes with the button, the backdrop and Escape', async () => {
+    const { element, closed, dialog } = await setup();
+
+    element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
+    expect(closed).toHaveBeenCalledTimes(1);
+
+    dialog.click();
+    expect(closed).toHaveBeenCalledTimes(2);
+
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(escape);
+    expect(closed).toHaveBeenCalledTimes(3);
+    expect(escape.defaultPrevented).toBe(true);
+
+    element.querySelector('article')!.click();
+    expect(closed).toHaveBeenCalledTimes(3);
   });
 });

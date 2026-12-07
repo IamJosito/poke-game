@@ -1,25 +1,63 @@
-<app-screen [heading]="'patch.heading' | translate" backLink="/">
-  <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
-    @for (release of releases; track release.version) {
-      <article class="game-panel flex flex-col gap-3 rounded-2xl p-3 sm:p-5">
-        <header class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="game-title rounded-full bg-dex-red px-4 py-1 text-xl font-bold text-white">
-            {{ 'home.version' | translate: { version: release.version } }}
-          </h2>
-          <p class="text-sm text-gray-600">{{ release.dateKey | translate }}</p>
-        </header>
-        <p class="text-gray-700">{{ release.summaryKey | translate }}</p>
-        @for (section of release.sections; track section.titleKey) {
-          <section>
-            <h3 class="detail-heading">{{ section.titleKey | translate }}</h3>
-            <ul class="flex list-disc flex-col gap-1 pl-5 text-gray-700">
-              @for (item of section.itemKeys; track item) {
-                <li>{{ item | translate }}</li>
-              }
-            </ul>
-          </section>
-        }
-      </article>
-    }
-  </div>
-</app-screen>
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  aria-labelledby="patch-notes-title"
+  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 backdrop:bg-black/60"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
+>
+  <article
+    class="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-8 border-dex-frame bg-dex-sky shadow-2xl"
+  >
+    <header class="flex items-center gap-3 border-b-4 border-dex-ink bg-dex-bar px-4 py-2">
+      <h2
+        id="patch-notes-title"
+        class="min-w-0 flex-1 truncate text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl"
+      >
+        {{ 'patch.heading' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-silent
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto p-3">
+      @if (announced()) {
+        <p
+          class="game-panel rounded-xl p-3 text-center font-bold text-dex-ink"
+          data-testid="announcement"
+        >
+          {{ 'patch.updated' | translate: { version } }}
+        </p>
+      }
+      @for (release of releases; track release.version) {
+        <article class="game-panel flex flex-col gap-3 rounded-2xl p-3 sm:p-5">
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="game-title rounded-full bg-dex-red px-4 py-1 text-xl font-bold text-white">
+              {{ 'home.version' | translate: { version: release.version } }}
+            </h3>
+            <p class="text-sm text-gray-600">{{ release.dateKey | translate }}</p>
+          </header>
+          <p class="text-gray-700">{{ release.summaryKey | translate }}</p>
+          @for (section of release.sections; track section.titleKey) {
+            <section>
+              <h4 class="detail-heading">{{ section.titleKey | translate }}</h4>
+              <ul class="flex list-disc flex-col gap-1 pl-5 text-gray-700">
+                @for (item of section.itemKeys; track item) {
+                  <li>{{ item | translate }}</li>
+                }
+              </ul>
+            </section>
+          }
+        </article>
+      }
+    </div>
+  </article>
+</dialog>

@@ -64,4 +64,14 @@ export class CaptureService {
   releaseCopy(copyId: number): Observable<Capture> {
     return this.http.delete<Capture>(`${COPIES_URL}/${copyId}`);
   }
+
+  /** Sorts the copies of that box, or of every box when it is null; the answer has every copy */
+  sortCopies(box: number | null): Observable<CopyList> {
+    return this.http.post<CopyList>(`${COPIES_URL}/sort`, box === null ? {} : { box });
+  }
+
+  /** Moves that copy to a slot, swapping with the one there; the answer has every copy, as the list does */
+  moveCopy(copyId: number, box: number, slot: number): Observable<CopyList> {
+    return this.http.put<CopyList>(`${COPIES_URL}/${copyId}/position`, { box, slot });
+  }
 }

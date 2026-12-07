@@ -1,121 +1,287 @@
-<app-screen [heading]="'box.heading' | translate" backLink="/">
-  <div screenStatus class="flex gap-2 font-bold text-white sm:gap-3">
-    <p class="flex items-center gap-3 rounded-full bg-dex-ink px-5 py-1">
-      <span data-testid="copy-count">{{
-        'box.count' | translate: { count: captureStore.copies().length }
-      }}</span>
-    </p>
-  </div>
-
-  <div class="mx-auto flex h-full max-w-3xl flex-col gap-2 p-2 sm:gap-3 sm:p-3">
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler of its own -->
+<dialog
+  #dialog
+  [attr.aria-label]="'box.heading' | translate"
+  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 backdrop:bg-black/60"
+  (click)="onDialogClick($event)"
+  (cancel)="onCancel($event)"
+  (keydown)="onKeydown($event)"
+>
+  <article
+    class="flex max-h-full w-full max-w-4xl flex-col gap-2 overflow-y-auto rounded-3xl border-8 border-[#5b7f9a] bg-[#8fd5c6] bg-[repeating-linear-gradient(135deg,transparent_0_14px,rgba(255,255,255,0.22)_14px_28px)] p-2 shadow-2xl sm:gap-3 sm:p-4"
+  >
     @if (captureStore.copiesError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
         <p class="text-red-600" role="alert">{{ error | translate }}</p>
-        <p-button
-          [label]="'common.retry' | translate"
-          size="small"
-          (onClick)="captureStore.reloadCopies()"
-        />
+        <button type="button" class="screen-action" (click)="captureStore.reloadCopies()">
+          {{ 'common.retry' | translate }}
+        </button>
       </div>
     }
 
-    @if (captureStore.releaseError(); as error) {
+    @if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
       <div class="game-panel flex justify-center rounded-xl p-2">
         <p class="text-red-600" role="alert">{{ error | translate }}</p>
       </div>
     }
 
     @if (pokemonStore.loading() || opening()) {
-      <p class="m-auto text-xl font-bold text-white" role="status">
+      <p class="m-auto p-8 text-xl font-bold text-dex-ink" role="status">
         {{ 'box.loading' | translate }}
       </p>
     } @else if (pokemonStore.error(); as error) {
       <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
         <p class="text-red-600" role="alert">{{ error | translate }}</p>
-        <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
+        <button type="button" class="screen-action" (click)="pokemonStore.reload()">
+          {{ 'common.retry' | translate }}
+        </button>
       </div>
     } @else if (!captureStore.copiesError()) {
-      <!-- The arrow keys of the region change the box; the buttons do the same -->
-      <section
-        class="flex flex-col gap-2 rounded-2xl border-4 border-dex-frame bg-dex-stripes p-2 shadow-lg sm:gap-3 sm:rounded-3xl sm:border-8 sm:p-4"
-        (keydown)="onKeydown($event)"
-      >
-        <div class="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            class="screen-action disabled:opacity-40"
-            [disabled]="box() <= 1"
-            [attr.aria-label]="'box.previous' | translate"
-            (click)="goTo(box() - 1)"
-            data-silent
-          >
-            <span aria-hidden="true">◀</span>
-          </button>
-          <h2
-            class="game-title rounded-full bg-dex-red px-6 py-1 text-lg font-bold text-white sm:text-2xl"
-            aria-live="polite"
-            data-testid="box-name"
-          >
-            {{ 'box.name' | translate: { number: box() } }}
-          </h2>
-          <button
-            type="button"
-            class="screen-action disabled:opacity-40"
-            [disabled]="box() >= boxCount()"
-            [attr.aria-label]="'box.next' | translate"
-            (click)="goTo(box() + 1)"
-            data-silent
-          >
-            <span aria-hidden="true">▶</span>
-          </button>
-        </div>
-
-        <ul
-          class="game-panel grid grid-cols-6 gap-1 rounded-2xl p-2 sm:gap-2"
-          [attr.aria-label]="'box.grid' | translate"
-          data-testid="slots"
+      <div class="flex flex-col gap-2 md:flex-row md:gap-4">
+        <!-- Left panel: the Pokémon under the pointer, or the last one chosen -->
+        <aside
+          class="flex shrink-0 gap-2 md:w-56 md:flex-col"
+          [attr.aria-label]="'box.preview' | translate"
+          data-testid="preview"
         >
-          @for (slot of slots(); track slot.index) {
-            <li class="aspect-square">
-              @if (slot.copy; as copy) {
-                @if (slot.pokemon; as pokemon) {
-                  <button
-                    type="button"
-                    class="flex h-full w-full items-center justify-center rounded-xl border-2 border-dex-frame bg-dex-cream hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-red disabled:cursor-wait disabled:opacity-50"
-                    [class]="still() ? '' : 'transition hover:-translate-y-0.5'"
-                    [disabled]="isReleasing(copy)"
-                    [attr.aria-label]="
-                      'box.copyLabel'
-                        | translate
-                          : {
-                              name: pokemon.displayName,
-                              number: (pokemon.id | number: '3.0-0') ?? '',
-                              slot: slot.index + 1,
-                            }
-                    "
-                    (click)="openDetail(copy)"
-                    data-silent
-                  >
-                    <img
-                      [ngSrc]="pokemon.spriteUrl"
-                      alt=""
-                      width="56"
-                      height="56"
-                      class="h-full w-full object-contain [image-rendering:pixelated]"
-                    />
-                  </button>
+          <div
+            class="flex h-28 w-28 shrink-0 items-center justify-center rounded-2xl border-4 border-[#5b7f9a] bg-[#3a8fd6] bg-[conic-gradient(#4aa0e6_25%,transparent_0_50%,#4aa0e6_0_75%,transparent_0)] bg-[length:24px_24px] md:h-56 md:w-full"
+          >
+            @if (preview(); as shown) {
+              <!-- The sprite as it is, not mirrored like the walkers of the loading screen -->
+              <img
+                [ngSrc]="menuIconUrl(shown.pokemon.id)"
+                alt=""
+                width="32"
+                height="32"
+                class="h-24 w-24 [image-rendering:pixelated] md:h-44 md:w-44"
+                data-testid="preview-sprite"
+              />
+            }
+          </div>
+          <div
+            class="flex min-w-0 flex-1 flex-col justify-center gap-1 rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 text-sm text-dex-ink"
+          >
+            @if (preview(); as shown) {
+              <p class="truncate text-lg font-bold" data-testid="preview-name">
+                {{ shown.pokemon.displayName }}
+              </p>
+              <p class="tabular-nums text-gray-700">
+                {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}
+              </p>
+              <p>
+                {{
+                  'box.capturedOn'
+                    | translate: { date: (shown.copy.capturedAt | date: 'mediumDate') ?? '' }
+                }}
+              </p>
+              <p>
+                {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}
+              </p>
+              <p>{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+            } @else {
+              <p class="font-bold text-gray-600" data-testid="preview-empty">
+                {{ 'box.nothing' | translate }}
+              </p>
+            }
+            <p
+              class="mt-auto w-fit rounded-full bg-dex-ink px-3 py-0.5 font-bold text-white"
+              data-testid="copy-count"
+            >
+              {{ 'box.count' | translate: { count: captureStore.copies().length } }}
+            </p>
+          </div>
+        </aside>
+
+        <section class="flex min-w-0 flex-1 flex-col gap-2">
+          <div
+            class="flex items-center justify-between gap-2 rounded-xl border-4 border-[#5b7f9a] bg-[#3f8f4f] bg-[linear-gradient(180deg,#a7dcf0_0_45%,#3f8f4f_45%)] px-2 py-1"
+          >
+            <button
+              type="button"
+              class="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/30 disabled:opacity-40"
+              [disabled]="boxCount() <= 1"
+              [attr.aria-label]="'box.previous' | translate"
+              (click)="goTo(box() - 1)"
+              data-arrow="-1"
+              data-silent
+            >
+              <span
+                class="h-0 w-0 border-y-[10px] border-r-[16px] border-y-transparent border-r-[#1f6fd6]"
+                aria-hidden="true"
+              ></span>
+            </button>
+            <h2
+              class="rounded-md bg-white/70 px-5 py-0.5 text-center font-pokefont text-xl text-dex-ink sm:text-2xl"
+              aria-live="polite"
+              data-testid="box-name"
+            >
+              {{ 'box.name' | translate: { number: box() } }}
+            </h2>
+            <button
+              type="button"
+              class="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/30 disabled:opacity-40"
+              [disabled]="boxCount() <= 1"
+              [attr.aria-label]="'box.next' | translate"
+              (click)="goTo(box() + 1)"
+              data-arrow="1"
+              data-silent
+            >
+              <span
+                class="h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[#1f6fd6]"
+                aria-hidden="true"
+              ></span>
+            </button>
+          </div>
+
+          <ul
+            class="grid grid-cols-6 gap-0.5 rounded-xl border-4 border-[#5b7f9a] bg-[#78c258] bg-[repeating-linear-gradient(90deg,transparent_0_20px,rgba(255,255,255,0.08)_20px_40px)] p-1 sm:gap-1 sm:p-2"
+            [attr.aria-label]="'box.grid' | translate"
+            data-testid="slots"
+          >
+            @for (slot of slots(); track slot.index) {
+              <li
+                class="relative aspect-square rounded-lg"
+                [class]="dropIndex() === slot.index ? 'bg-white/40' : ''"
+                [attr.data-slot]="slot.index"
+              >
+                @if (slot.copy; as copy) {
+                  @if (slot.pokemon; as pokemon) {
+                    <button
+                      type="button"
+                      class="flex h-full w-full touch-none select-none items-center justify-center rounded-lg hover:bg-white/30 focus-visible:bg-white/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-50"
+                      [class]="still() ? '' : 'transition hover:-translate-y-0.5'"
+                      [class.opacity-30]="isDragged(copy)"
+                      [attr.aria-haspopup]="'menu'"
+                      [attr.aria-expanded]="menu()?.copy?.id === copy.id"
+                      [disabled]="isReleasing(copy)"
+                      [attr.aria-label]="
+                        'box.copyLabel'
+                          | translate
+                            : {
+                                name: pokemon.displayName,
+                                number: (pokemon.id | number: '3.0-0') ?? '',
+                                slot: slot.index + 1,
+                              }
+                      "
+                      (click)="onSlotClick($event, slot)"
+                      (pointerdown)="onPointerDown($event, slot)"
+                      (pointerenter)="hover(copy)"
+                      (pointerleave)="hover(null)"
+                      (focus)="hover(copy)"
+                      (blur)="hover(null)"
+                      data-slot-button
+                      data-silent
+                    >
+                      <img
+                        [ngSrc]="menuIconUrl(pokemon.id)"
+                        alt=""
+                        width="32"
+                        height="32"
+                        draggable="false"
+                        class="h-full w-full object-contain [image-rendering:pixelated]"
+                      />
+                    </button>
+
+                    @if (menu(); as open) {
+                      @if (open.copy.id === copy.id) {
+                        <ul
+                          role="menu"
+                          data-menu
+                          class="absolute z-30 flex w-28 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm shadow-lg"
+                          [class]="menuPlacement(slot.index)"
+                          [attr.aria-label]="'box.menu' | translate: { name: pokemon.displayName }"
+                        >
+                          <li role="none">
+                            <button
+                              #firstOption
+                              type="button"
+                              role="menuitem"
+                              class="menu-option w-full"
+                              (click)="openDetail(copy)"
+                            >
+                              {{ 'box.data' | translate }}
+                            </button>
+                          </li>
+                          <li role="none">
+                            <button
+                              type="button"
+                              role="menuitem"
+                              class="menu-option w-full text-dex-red"
+                              (click)="askToRelease(copy)"
+                            >
+                              {{ 'box.release' | translate }}
+                            </button>
+                          </li>
+                        </ul>
+                      }
+                    }
+                  }
+                } @else {
+                  <span
+                    class="block h-full w-full"
+                    role="img"
+                    [attr.aria-label]="'box.empty' | translate"
+                  ></span>
                 }
-              } @else {
+              </li>
+            }
+          </ul>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+              [disabled]="!captureStore.copies().length"
+              (click)="sortBox()"
+              data-silent
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+              </svg>
+              {{ 'box.sortBox' | translate }}
+            </button>
+            <button
+              type="button"
+              class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+              [disabled]="!captureStore.copies().length"
+              (click)="askToSortAll()"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 6h16M4 12h12M4 18h8M18 15v6M18 21l-3-3M18 21l3-3" />
+              </svg>
+              {{ 'box.sortAll' | translate }}
+            </button>
+            <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
+            <p
+              class="ml-auto flex items-center gap-2 text-sm font-bold text-dex-ink"
+              role="status"
+              data-testid="saving"
+            >
+              @if (saving()) {
                 <span
-                  class="block h-full w-full rounded-xl border-2 border-dashed border-gray-300 bg-white/50"
-                  role="img"
-                  [attr.aria-label]="'box.empty' | translate"
+                  class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
+                  aria-hidden="true"
                 ></span>
+                {{ 'box.saving' | translate }}
               }
-            </li>
-          }
-        </ul>
-      </section>
+            </p>
+          </div>
+        </section>
+      </div>
 
       @if (!captureStore.copies().length) {
         <div class="game-panel flex flex-col items-center gap-1 rounded-xl p-3 text-center">
@@ -126,45 +292,66 @@
         </div>
       }
     }
-  </div>
 
-  @if (candidatePokemon(); as pokemon) {
-    @if (releaseCandidate(); as copy) {
-      <app-release-captcha
-        [pokemon]="pokemon"
-        [pool]="pokemonStore.pokemons()"
-        (solved)="release(copy)"
-        (cancelled)="cancelRelease()"
-      />
-    }
-  }
-
-  @if (detailedPokemon(); as pokemon) {
-    @if (detailed(); as copy) {
-      <app-pokemon-detail
-        [pokemon]="pokemon"
-        [pool]="pokemonStore.pokemons()"
-        [capturedIds]="capturedIds()"
-        (closed)="closeDetail()"
+    <div class="flex items-center justify-between gap-2">
+      <p class="hidden text-sm font-bold text-dex-ink sm:block">{{ 'box.hint' | translate }}</p>
+      <button
+        type="button"
+        class="ml-auto rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-8 py-1 font-pokefont text-lg text-white hover:brightness-110"
+        (click)="close()"
       >
-        <div detailActions class="flex flex-col items-center gap-1 p-2">
-          <p class="text-sm text-gray-700" data-testid="captured-at">
-            {{ copy.capturedAt | date: 'mediumDate' }}
-          </p>
-          <button
-            type="button"
-            class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white"
-            (click)="askToRelease(copy)"
-          >
-            {{ 'box.release' | translate }}
-          </button>
-        </div>
-      </app-pokemon-detail>
+        {{ 'common.close' | translate }}
+      </button>
+    </div>
+  </article>
+
+  <!-- The Pokémon follows the pointer while it is dragged. It is inside the dialog, which covers the rest of the page -->
+  @if (drag(); as dragged) {
+    @if (dragged.active) {
+      <div
+        class="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2"
+        [style.left.px]="dragged.x"
+        [style.top.px]="dragged.y"
+        data-testid="drag-ghost"
+      >
+        <img
+          [ngSrc]="menuIconUrl(dragged.pokemon.id)"
+          alt=""
+          width="32"
+          height="32"
+          class="h-16 w-16 drop-shadow-lg [image-rendering:pixelated]"
+        />
+      </div>
     }
   }
+</dialog>
 
-  <div screenActions class="flex flex-wrap items-center gap-3">
-    <span class="hidden font-bold text-white sm:inline">◀ ▶ {{ 'box.heading' | translate }}</span>
-    <a routerLink="/pokedex" class="screen-action">{{ 'common.pokedex' | translate }}</a>
-  </div>
-</app-screen>
+@if (confirmingSortAll()) {
+  <app-confirm-dialog
+    [heading]="'box.sortAllTitle' | translate"
+    [message]="'box.sortAllWarning' | translate"
+    [confirmLabel]="'box.sortAllConfirm' | translate"
+    (confirmed)="sortAll()"
+    (cancelled)="cancelSortAll()"
+  />
+}
+
+@if (candidatePokemon(); as pokemon) {
+  @if (releaseCandidate(); as copy) {
+    <app-release-captcha
+      [pokemon]="pokemon"
+      [pool]="pokemonStore.pokemons()"
+      (solved)="release(copy)"
+      (cancelled)="cancelRelease()"
+    />
+  }
+}
+
+@if (detailedPokemon(); as pokemon) {
+  <app-pokemon-detail
+    [pokemon]="pokemon"
+    [pool]="pokemonStore.pokemons()"
+    [capturedIds]="capturedIds()"
+    (closed)="closeDetail()"
+  />
+}

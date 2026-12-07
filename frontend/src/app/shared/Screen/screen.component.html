@@ -3,42 +3,99 @@
 >
   <!-- Wraps on its own, so the language selector never leaves the top right corner -->
   <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1.5 sm:gap-3">
-    <div
-      class="flex items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
-    >
-      <app-poke-ball class="h-5 w-5 sm:h-6 sm:w-6" />
-      <h1 class="text-base font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
-        {{ heading() }}
-      </h1>
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+      @if (navigation() && user()) {
+        <button
+          type="button"
+          class="header-button md:hidden"
+          [attr.aria-label]="'nav.open' | translate"
+          [attr.aria-expanded]="drawerOpen()"
+          (click)="drawerOpen.set(true)"
+          data-testid="open-nav"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+            stroke-linecap="round"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      }
+      @if (backLink(); as link) {
+        <a
+          [routerLink]="link"
+          class="header-button gap-1 sm:px-3"
+          [attr.aria-label]="'common.back' | translate"
+          data-sound="back"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
+        </a>
+      }
+      <div
+        class="flex min-w-0 items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
+      >
+        <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
+        <h1 class="text-base font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
+          {{ heading() }}
+        </h1>
+      </div>
     </div>
     <ng-content select="[screenStatus]" />
   </div>
   <div class="flex items-center gap-2 sm:mt-1 sm:gap-3">
-    @if (trainerMenu() && user()) {
+    @if (navigation() && user()) {
       <app-upcoming-menu />
     }
     <app-language-selector />
   </div>
 </header>
 
-<main class="min-h-0 flex-1 overflow-y-auto">
-  <ng-content />
-</main>
+<div class="flex min-h-0 flex-1">
+  @if (navigation() && user()) {
+    <app-sidebar
+      class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
+      (cardRequested)="cardOpen.set(true)"
+    />
+  }
+  <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+    <ng-content />
+  </main>
+</div>
+
+@if (drawerOpen()) {
+  <app-nav-drawer (closed)="closeDrawer()" (cardRequested)="openCardFromDrawer()" />
+}
+
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
+@if (cardOpen()) {
+  @defer (on immediate) {
+    <app-trainer-card (closed)="cardOpen.set(false)" />
+  }
+}
 
 <footer
-  class="flex min-h-12 flex-wrap items-center justify-end gap-2 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:gap-3 sm:px-4 sm:py-2"
+  class="flex min-h-12 flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:px-4 sm:py-2"
 >
   <div class="mr-auto flex items-center gap-2">
-    @if (trainerMenu() && user()) {
-      <app-trainer-menu />
+    @if (navigation() && user()) {
+      <app-box-button />
     }
     <app-sound-toggle />
     <app-fullscreen-button />
   </div>
   <ng-content select="[screenActions]" />
-  @if (backLink(); as link) {
-    <a [routerLink]="link" class="screen-action" data-sound="back">{{
-      'common.back' | translate
-    }}</a>
+  @if (navigation()) {
+    <app-footer-info />
   }
 </footer>

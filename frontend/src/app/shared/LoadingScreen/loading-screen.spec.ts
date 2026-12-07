@@ -44,13 +44,16 @@ describe('LoadingScreenComponent', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('has no trainer menu, even for logged in users', async () => {
+  it('has no menu, box or links, even for logged in users', async () => {
     storeSession();
     const fixture = TestBed.createComponent(LoadingScreenComponent);
     fixture.componentRef.setInput('progress', 0);
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-trainer-menu')).toBeNull();
+    const element = fixture.nativeElement as HTMLElement;
+    for (const tag of ['app-sidebar', 'app-box-button', 'app-footer-info', 'app-upcoming-menu']) {
+      expect(element.querySelector(tag)).toBeNull();
+    }
     localStorage.clear();
   });
 });

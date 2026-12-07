@@ -13,6 +13,7 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LoginRequest, RegisterRequest, Session } from '../models/auth.model';
+import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { AuthService } from '../services/auth.service';
 import { SessionStorageService } from '../services/session-storage.service';
 
@@ -57,6 +58,7 @@ export const AuthStore = signalStore(
     return {
       _service: inject(AuthService),
       _router: inject(Router),
+      _patchNotes: inject(PatchNotesService),
       _session: session,
       user: session.user,
     };
@@ -65,11 +67,16 @@ export const AuthStore = signalStore(
     isLoggedIn: computed(() => _session.token() !== null),
   })),
   withMethods((store) => {
-    async function start(request: Observable<Session>): Promise<boolean> {
+    async function start(
+      request: Observable<Session>,
+      onStarted: (session: Session) => void,
+    ): Promise<boolean> {
       patchState(store, { pending: true, error: null });
       try {
-        store._session.save(await firstValueFrom(request));
+        const session = await firstValueFrom(request);
+        store._session.save(session);
         await store._router.navigateByUrl('/');
+        onStarted(session);
         return true;
       } catch (error) {
         patchState(store, { error: authErrorKey(error) });
@@ -81,10 +88,16 @@ export const AuthStore = signalStore(
 
     return {
       login(request: LoginRequest): Promise<boolean> {
-        return start(store._service.login(request));
+        // The notes of a new version open once, over the page the user lands on
+        return start(store._service.login(request), ({ user }) =>
+          store._patchNotes.announceIfNew(user.id),
+        );
       },
       register(request: RegisterRequest): Promise<boolean> {
-        return start(store._service.register(request));
+        // A new account has nothing to catch up on
+        return start(store._service.register(request), ({ user }) =>
+          store._patchNotes.markSeen(user.id),
+        );
       },
       /** Logs out locally even when the API cannot be reached. */
       async logout(): Promise<void> {

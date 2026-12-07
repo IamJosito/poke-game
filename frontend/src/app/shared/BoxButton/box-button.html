@@ -1,0 +1,29 @@
+<button
+  #toggle
+  type="button"
+  class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow hover:brightness-125"
+  [attr.aria-label]="'box.open' | translate"
+  [attr.aria-expanded]="open()"
+  [title]="'box.open' | translate"
+  (click)="open.set(true)"
+  data-silent
+>
+  <!-- A crate with its lid and a Poké Ball on the front -->
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    class="h-5 w-5 fill-none stroke-current stroke-[2]"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M3 8h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8zM2 4h20v4H2zM12 12v5" />
+    <circle cx="12" cy="14.5" r="2.5" />
+  </svg>
+</button>
+
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
+@if (open()) {
+  @defer (on immediate) {
+    <app-box (closed)="close()" />
+  }
+}

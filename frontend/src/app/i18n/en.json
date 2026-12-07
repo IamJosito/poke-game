@@ -9,9 +9,7 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
-    "box": "Box | PokeGame",
-    "settings": "Settings | PokeGame",
-    "patchNotes": "Patch notes | PokeGame"
+    "settings": "Settings | PokeGame"
   },
   "common": {
     "back": "Back",
@@ -30,13 +28,10 @@
     "heading": "Main menu",
     "welcome": "Welcome to PokeGame",
     "greeting": "Hi,",
-    "pokedexDescription": "Browse the Pokémon you have caught.",
     "storyTitle": "Story mode",
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
     "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
-    "boxTitle": "Box",
-    "boxDescription": "See every copy of your Pokémon, stored in boxes.",
     "upcomingTitle": "Coming soon",
     "upcomingDescription": "See which minigames and features are planned for future updates."
   },
@@ -73,7 +68,9 @@
     "saveCapture": "Could not save the capture",
     "release": "Could not release the Pokémon",
     "loadDetail": "Could not load the Pokémon details",
-    "saveTrainer": "Could not save your trainer"
+    "saveTrainer": "Could not save your trainer",
+    "move": "The Pokémon could not be moved",
+    "sort": "The Pokémon could not be sorted"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -106,8 +103,23 @@
     "loading": "Opening the box...",
     "emptyBox": "You have no Pokémon in the Box yet.",
     "catchOne": "Catch one in story mode",
-    "release": "Release this copy",
-    "releasing": "Releasing..."
+    "release": "Release",
+    "open": "Open the Pokémon Box",
+    "hint": "◀ ▶ or A D: change box",
+    "preview": "Selected Pokémon",
+    "nothing": "Pick a Pokémon",
+    "capturedOn": "Caught on {date}",
+    "position": "Box {box}, slot {slot}",
+    "owned": "You have {count} of this species",
+    "menu": "Actions for {name}",
+    "data": "Data",
+    "dragging": "Moving {name}",
+    "sortBox": "Sort box",
+    "sortAll": "Sort all",
+    "saving": "Saving...",
+    "sortAllTitle": "Sort every box?",
+    "sortAllWarning": "All your Pokémon will be rearranged by Pokédex number across every box, and each one may change slot.",
+    "sortAllConfirm": "Sort all"
   },
   "captcha": {
     "title": "Release {name}?",
@@ -355,7 +367,6 @@
     "unmute": "Turn sound on"
   },
   "menu": {
-    "label": "Trainer menu",
     "trainerCard": "Trainer card",
     "settings": "Settings"
   },
@@ -457,7 +468,8 @@
     "trail": "Trail"
   },
   "patch": {
-    "heading": "Patch notes"
+    "heading": "Patch notes",
+    "updated": "PokeGame was updated to version {version}! This is what changed."
   },
   "release100": {
     "date": "December 6, 2026",
@@ -484,5 +496,17 @@
     "generalLanguages": "Available in English and Spanish.",
     "generalPhones": "Made for phones, with full screen.",
     "generalLoading": "A loading screen that downloads data and images before you start."
+  },
+  "nav": {
+    "label": "Navigation",
+    "open": "Open the menu",
+    "close": "Close the menu",
+    "home": "Home"
+  },
+  "footer": {
+    "project": "Project code on GitHub",
+    "github": "Author on GitHub",
+    "instagram": "Author on Instagram (@i.am.josito)",
+    "version": "v{version}"
   }
 }

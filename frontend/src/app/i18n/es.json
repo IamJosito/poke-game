@@ -9,9 +9,7 @@
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Modo historia | PokeGame",
     "arcade": "Modo arcade | PokeGame",
-    "box": "Caja | PokeGame",
-    "settings": "Ajustes | PokeGame",
-    "patchNotes": "Notas del parche | PokeGame"
+    "settings": "Ajustes | PokeGame"
   },
   "common": {
     "back": "Volver",
@@ -30,13 +28,10 @@
     "heading": "Menú principal",
     "welcome": "Te damos la bienvenida a PokeGame",
     "greeting": "Hola,",
-    "pokedexDescription": "Consulta los Pokémon que has capturado.",
     "storyTitle": "Modo historia",
     "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
     "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
-    "boxTitle": "Caja",
-    "boxDescription": "Mira cada copia de tus Pokémon, repartida en cajas.",
     "upcomingTitle": "Próximamente",
     "upcomingDescription": "Mira qué minijuegos y novedades llegarán en próximas actualizaciones."
   },
@@ -73,7 +68,9 @@
     "saveCapture": "No se ha podido guardar la captura",
     "release": "No se ha podido liberar el Pokémon",
     "loadDetail": "No se han podido cargar los detalles del Pokémon",
-    "saveTrainer": "No se pudo guardar tu entrenador"
+    "saveTrainer": "No se pudo guardar tu entrenador",
+    "move": "No se ha podido mover el Pokémon",
+    "sort": "No se han podido ordenar los Pokémon"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -106,8 +103,23 @@
     "loading": "Abriendo la caja...",
     "emptyBox": "Aún no tienes ningún Pokémon en la Caja.",
     "catchOne": "Captura uno en el modo historia",
-    "release": "Liberar esta copia",
-    "releasing": "Liberando..."
+    "release": "Liberar",
+    "open": "Abrir la Caja Pokémon",
+    "hint": "◀ ▶ o A D: cambiar de caja",
+    "preview": "Pokémon seleccionado",
+    "nothing": "Elige un Pokémon",
+    "capturedOn": "Capturado el {date}",
+    "position": "Caja {box}, hueco {slot}",
+    "owned": "Tienes {count} de esta especie",
+    "menu": "Acciones de {name}",
+    "data": "Datos",
+    "dragging": "Moviendo a {name}",
+    "sortBox": "Ordenar caja",
+    "sortAll": "Ordenar todo",
+    "saving": "Guardando...",
+    "sortAllTitle": "¿Ordenar todas las cajas?",
+    "sortAllWarning": "Todos tus Pokémon se reorganizarán por número de Pokédex en todas las cajas y cada uno puede cambiar de hueco.",
+    "sortAllConfirm": "Ordenar todo"
   },
   "captcha": {
     "title": "¿Liberar a {name}?",
@@ -355,7 +367,6 @@
     "unmute": "Activar el sonido"
   },
   "menu": {
-    "label": "Menú del entrenador",
     "trainerCard": "Tarjeta de entrenador",
     "settings": "Ajustes"
   },
@@ -457,7 +468,8 @@
     "trail": "Estela"
   },
   "patch": {
-    "heading": "Notas del parche"
+    "heading": "Notas del parche",
+    "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
   "release100": {
     "date": "6 de diciembre de 2026",
@@ -484,5 +496,17 @@
     "generalLanguages": "Disponible en español e inglés.",
     "generalPhones": "Pensado para móviles, con pantalla completa.",
     "generalLoading": "Pantalla de carga que descarga datos e imágenes antes de empezar."
+  },
+  "nav": {
+    "label": "Navegación",
+    "open": "Abrir el menú",
+    "close": "Cerrar el menú",
+    "home": "Inicio"
+  },
+  "footer": {
+    "project": "Código del proyecto en GitHub",
+    "github": "GitHub del autor",
+    "instagram": "Instagram del autor (@i.am.josito)",
+    "version": "v{version}"
   }
 }

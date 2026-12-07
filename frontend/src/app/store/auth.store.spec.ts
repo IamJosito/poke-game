@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
+import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { authErrorKey, AuthStore } from './auth.store';
 
 describe('AuthStore', () => {
@@ -51,6 +52,33 @@ describe('AuthStore', () => {
 
     expect(await register).toBe(true);
     expect(state().isLoggedIn).toBe(true);
+  });
+
+  it('opens the patch notes after a login when the version is new, and only once', async () => {
+    const { store, http } = setup();
+    const patchNotes = TestBed.inject(PatchNotesService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    await login;
+    expect(patchNotes.open()).toBe(true);
+    expect(patchNotes.announced()).toBe(true);
+
+    patchNotes.close();
+    const again = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    await again;
+    expect(patchNotes.open()).toBe(false);
+  });
+
+  it('does not show the patch notes to a new account', async () => {
+    const { store, http } = setup();
+
+    const register = store.register({ username: 'ash', email: 'ash@example.com', password: 'x' });
+    http.expectOne(`${AUTH_URL}/register`).flush(ASH_SESSION, { status: 201, statusText: 'OK' });
+    await register;
+
+    expect(TestBed.inject(PatchNotesService).open()).toBe(false);
   });
 
   it('shows why a login failed and clears it on demand', async () => {

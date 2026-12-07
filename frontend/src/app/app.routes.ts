@@ -30,12 +30,6 @@ export const routes: Routes = [
       withTheme(import('./Pokedex/pokedex.component')).then((m) => m.PokedexComponent),
   },
   {
-    path: 'box',
-    title: 'titles.box',
-    canActivate: [authGuard],
-    loadComponent: () => withTheme(import('./Box/box.component')).then((m) => m.BoxComponent),
-  },
-  {
     path: 'minigames',
     title: 'titles.minigames',
     canActivate: [authGuard],
@@ -54,12 +48,6 @@ export const routes: Routes = [
     title: 'titles.settings',
     canActivate: [authGuard],
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),
-  },
-  {
-    path: 'patch-notes',
-    title: 'titles.patchNotes',
-    loadComponent: () =>
-      import('./PatchNotes/patch-notes.component').then((m) => m.PatchNotesComponent),
   },
   { path: '**', redirectTo: '' },
 ];

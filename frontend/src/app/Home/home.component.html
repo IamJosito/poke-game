@@ -8,14 +8,14 @@
 
     <nav
       [attr.aria-label]="'home.heading' | translate"
-      class="flex min-h-64 w-full max-w-5xl flex-col items-center gap-3 sm:gap-4"
+      class="flex min-h-64 w-full max-w-3xl flex-col items-center gap-3 sm:gap-4"
     >
       @if (ready()) {
         @if (authStore.user(); as user) {
           <p class="rounded-full bg-dex-ink px-6 py-1 text-base text-white sm:text-xl">
             {{ 'home.greeting' | translate }} <strong>{{ user.username }}</strong>
           </p>
-          <ul class="grid w-full gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <ul class="grid w-full gap-3 sm:grid-cols-2 sm:gap-4">
             @for (section of sections; track section.link) {
               <li>
                 <a
@@ -52,9 +52,5 @@
         }
       }
     </nav>
-
-    <a routerLink="/patch-notes" class="screen-action text-sm" data-version>
-      {{ 'home.version' | translate: { version } }} · {{ 'patch.heading' | translate }}
-    </a>
   </div>
 </app-screen>

@@ -1,0 +1,9 @@
+register misty -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+any code -> 400 {"error":"code is not valid"}
+resend -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+another code -> 400 {"error":"code is not valid"}
+another code -> 400 {"error":"code is not valid"}
+another code -> 400 {"error":"code is not valid"}
+another code -> 400 {"error":"code is not valid"}
+another code -> 400 {"error":"code is not valid"}
+after five codes -> 429 {"error":"too many attempts, ask for a new code"}

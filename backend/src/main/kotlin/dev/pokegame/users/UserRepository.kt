@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -40,6 +41,10 @@ class UserRepository(private val database: Database) {
     suspend fun findByUsername(username: String): User? = query { find(username) }
 
     suspend fun findById(id: Long): User? = query { findNow(id) }
+
+    suspend fun emailInUse(emailHash: String): Boolean = query {
+        Users.select(Users.id).where { Users.emailHash eq emailHash }.any()
+    }
 
     /** Changes only what is given, and returns the user as it ends up. */
     suspend fun updateAppearance(

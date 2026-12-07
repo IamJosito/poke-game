@@ -1,0 +1,50 @@
+to: ash@example.com
+subject: Tu código de PokeGame: <code>
+
+Este es tu código para crear tu cuenta de PokeGame:
+
+<code>
+
+Caduca en 10 minutos.
+Si no lo has pedido, puedes ignorar este correo.
+
+<!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Este es tu código para crear tu cuenta de PokeGame:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>Caduca en 10 minutos.</p><p style="color:#555">Si no lo has pedido, puedes ignorar este correo.</p></body></html>
+
+---
+
+to: ash@example.com
+subject: Your PokeGame code: <code>
+
+This is your code to create your PokeGame account:
+
+<code>
+
+It expires in 10 minutes.
+If you did not ask for it, you can ignore this email.
+
+<!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>This is your code to create your PokeGame account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>It expires in 10 minutes.</p><p style="color:#555">If you did not ask for it, you can ignore this email.</p></body></html>
+
+---
+
+to: misty@example.com
+subject: Your PokeGame code: <code>
+
+This is your code to create your PokeGame account:
+
+<code>
+
+It expires in 10 minutes.
+If you did not ask for it, you can ignore this email.
+
+<!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>This is your code to create your PokeGame account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>It expires in 10 minutes.</p><p style="color:#555">If you did not ask for it, you can ignore this email.</p></body></html>
+
+---
+
+to: misty@example.com
+subject: Alguien ha intentado registrarse en PokeGame con tu correo
+
+Alguien ha intentado crear una cuenta de PokeGame con este correo, pero ya tiene una. Si has sido tú, inicia sesión con tu nombre de usuario.
+
+Si no has sido tú, puedes ignorar este correo: tu cuenta no ha cambiado.
+
+<!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Alguien ha intentado crear una cuenta de PokeGame con este correo, pero ya tiene una. Si has sido tú, inicia sesión con tu nombre de usuario.</p><p style="color:#555">Si no has sido tú, puedes ignorar este correo: tu cuenta no ha cambiado.</p></body></html>

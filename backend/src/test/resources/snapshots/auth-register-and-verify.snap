@@ -1,0 +1,6 @@
+register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+wrong code -> 400 {"error":"code is not valid"}
+right code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+same code again -> 410 {"error":"code has expired"}
+login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+register same username -> 409 {"error":"username already in use"}

@@ -6,6 +6,10 @@ arcade_scores.captures integer not null
 arcade_scores.streak integer not null
 arcade_scores.best_streak integer not null
 arcade_scores.game_captures integer not null
+email_sends.id bigint not null
+email_sends.email_hash character varying not null
+email_sends.purpose character varying not null
+email_sends.sent_at timestamp with time zone not null
 first_capture_bonuses.user_id bigint not null
 first_capture_bonuses.pokemon_id integer not null
 first_capture_bonuses.paid_at timestamp with time zone not null
@@ -18,6 +22,15 @@ inventory_items.quantity integer not null
 owned_cosmetics.user_id bigint not null
 owned_cosmetics.cosmetic_id character varying not null
 owned_cosmetics.bought_at timestamp with time zone not null
+pending_registrations.id bigint not null
+pending_registrations.token_hash character varying not null
+pending_registrations.username character varying not null
+pending_registrations.email_hash character varying not null
+pending_registrations.password_hash character varying not null
+pending_registrations.language character varying not null
+pending_registrations.code_hash character varying null
+pending_registrations.expires_at timestamp with time zone not null
+pending_registrations.attempts integer not null
 pokemon_copies.id bigint not null
 pokemon_copies.user_id bigint not null
 pokemon_copies.pokemon_id integer not null

@@ -27,6 +27,9 @@ dependencies {
     implementation(libs.postgresql)
     implementation(libs.logback)
     implementation(libs.bcrypt)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.java)
+    implementation(libs.ktor.client.content.negotiation)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.server.test.host)

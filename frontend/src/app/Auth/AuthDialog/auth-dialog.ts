@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   viewChild,
@@ -10,19 +11,25 @@ import { AuthStore } from '../../store/auth.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { LoginComponent } from '../Login/login.component';
 import { RegisterComponent } from '../Register/register.component';
+import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
+import { findCardStyle } from '../../Trainer/catalog/catalog';
+import { TrainerStore } from '../../store/trainer.store';
 
 /**
  * Modal to log in or sign up, over whatever page the trainer is on. Logging in is optional:
  * it only keeps their progress in an account, and what they caught so far moves to it.
+ * It looks like the trainer card, in the style the trainer chose.
  */
 @Component({
   selector: 'app-auth-dialog',
   templateUrl: './auth-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, LoginComponent, RegisterComponent],
+  imports: [TranslatePipe, LoginComponent, RegisterComponent, PokeBallComponent],
 })
 export class AuthDialogComponent {
   protected readonly authStore = inject(AuthStore);
+  private readonly trainerStore = inject(TrainerStore);
+  protected readonly cardStyle = computed(() => findCardStyle(this.trainerStore.cardStyleId()));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

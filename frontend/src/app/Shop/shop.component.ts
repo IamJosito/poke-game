@@ -12,13 +12,19 @@ import {
 } from '@angular/core';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { CardStyle } from '../models/trainer.model';
-import { ItemKind } from '../models/inventory.model';
+import { ItemKind, stacks } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
+import {
+  ActiveBerryComponent,
+  berryEffectText,
+  berryNameKey,
+} from '../shared/Wallet/ActiveBerry/active-berry';
+import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
 import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { InventoryStore } from '../store/inventory.store';
+import { InventoryStore, UseBerryOutcome } from '../store/inventory.store';
 import { WalletStore } from '../store/wallet.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
@@ -43,7 +49,12 @@ type Entry = {
   image: string | null;
   /** Colours of a card style, drawn as a small card */
   style: CardStyle['colors'] | null;
+  /** What a berry does */
+  detail: string | null;
 };
+
+/** What using a berry came to, said until another one is used */
+type BerryStatus = { outcome: UseBerryOutcome; name: string };
 
 /** What a purchase came to, said until the cart changes */
 type Status =
@@ -53,8 +64,8 @@ type Status =
 const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
 /**
- * The shop: Poké Balls, berries (none yet), card styles and characters, with a cart that is paid
- * all at once. The server checks every price and the money; a card style or a character is bought
+ * The shop: Poké Balls, berries, card styles and characters, with a cart that is paid all at once.
+ * Berries are used from the inventory beside it. The server checks every price and the money; a card style or a character is bought
  * only once, and stays on the shelf marked as yours.
  */
 @Component({
@@ -69,13 +80,17 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
+    ActiveBerryComponent,
   ],
 })
 export class ShopComponent {
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
-  private readonly language = inject(LanguageService).language;
+  private readonly languageService = inject(LanguageService);
+  private readonly language = this.languageService.language;
+  protected readonly stacks = stacks;
+  protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
 
   protected readonly sections: readonly ShopSection[] = [
     'pokeballs',
@@ -88,6 +103,9 @@ export class ShopComponent {
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
+  protected readonly berryStatus = signal<BerryStatus | null>(null);
+  /** The berry being used, while the server answers */
+  protected readonly usingBerry = signal<string | null>(null);
   protected readonly maxQuantity = MAX_QUANTITY;
   /** The cart drawer of the screens without the cart beside the shelves */
   protected readonly cartOpen = signal(false);
@@ -117,6 +135,14 @@ export class ShopComponent {
     })),
   );
 
+  /** The berries the trainer has, in the order of the shop */
+  protected readonly ownedBerries = computed(() =>
+    BERRIES.filter(({ id }) => this.inventory.berries().has(id)).map(({ id }) => ({
+      ...this.entry('berry', id),
+      quantity: this.inventory.berries().get(id)!,
+    })),
+  );
+
   protected readonly balance = computed(() => this.wallet.wallet().pokedollars);
   protected readonly left = computed(() => this.balance() - this.cart.total());
 
@@ -133,7 +159,7 @@ export class ShopComponent {
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
-    return kind !== 'ball' && this.inventory.owns(kind, id);
+    return !stacks(kind) && this.inventory.owns(kind, id);
   }
 
   protected setQuantity(kind: ItemKind, id: string, units: number): void {
@@ -147,10 +173,26 @@ export class ShopComponent {
   }
 
   /** "Buy more" in the inventory: the units typed next to it, 1 if nothing valid was typed */
-  protected addMore(id: string, field: HTMLInputElement): void {
+  protected addMore(kind: 'ball' | 'berry', id: string, field: HTMLInputElement): void {
     const units = Math.min(MAX_QUANTITY, Math.max(1, Number.parseInt(field.value, 10) || 1));
     field.value = '1';
-    this.add('ball', id, units);
+    this.add(kind, id, units);
+  }
+
+  /** Spends one berry, which starts working in place of the one before */
+  protected async useBerry(id: string, name: string): Promise<void> {
+    if (this.usingBerry()) {
+      return;
+    }
+    this.usingBerry.set(id);
+    this.berryStatus.set(null);
+    const outcome = await this.inventory.useBerry(id);
+    this.usingBerry.set(null);
+    this.berryStatus.set({ outcome, name });
+  }
+
+  protected berryStatusKey(outcome: Exclude<UseBerryOutcome, 'used'>) {
+    return outcome === 'none' ? 'berry.noneLeft' : 'berry.failed';
   }
 
   protected async buy(effect: PurchaseEffectDirective): Promise<void> {
@@ -183,6 +225,8 @@ export class ShopComponent {
     switch (section) {
       case 'pokeballs':
         return BALLS_ON_SALE.map(({ ball }) => this.entry('ball', ball.name));
+      case 'berries':
+        return BERRIES.map(({ id }) => this.entry('berry', id));
       case 'card':
         return STYLES_ON_SALE.map(({ id }) => this.entry('card-style', id));
       case 'characters':
@@ -203,6 +247,19 @@ export class ShopComponent {
         price,
         image: ball ? ballSpriteUrl(ball) : null,
         style: null,
+        detail: null,
+      };
+    }
+    if (kind === 'berry') {
+      const berry = berryOf(id);
+      return {
+        kind,
+        id,
+        name: this.languageService.translate(berryNameKey(id)),
+        price,
+        image: berrySpriteUrl(id),
+        style: null,
+        detail: berry ? berryEffectText(berry, this.languageService) : null,
       };
     }
     if (kind === 'card-style') {
@@ -214,6 +271,7 @@ export class ShopComponent {
         price,
         image: null,
         style: style?.colors ?? null,
+        detail: null,
       };
     }
     return {
@@ -223,6 +281,7 @@ export class ShopComponent {
       price,
       image: trainerSpriteUrl(id),
       style: null,
+      detail: null,
     };
   }
 

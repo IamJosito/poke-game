@@ -18,14 +18,24 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 
 @Serializable
 data class ItemResponse(val id: String, val quantity: Int)
 
 /**
+ * The berry working: until [endsAt], which is [secondsLeft] from the answer, so the countdown does
+ * not depend on the clock of the device.
+ */
+@Serializable
+data class ActiveBerryResponse(val id: String, val endsAt: String, val secondsLeft: Long)
+
+/**
  * The inventory in its sections, and the cosmetics bought apart. [starterPack] is how many balls
- * were given just now as the starter pack, so the app can say so once.
+ * were given just now as the starter pack, so the app can say so once. [activeBerry] is the berry
+ * working, null when there is none or its time is up.
  */
 @Serializable
 data class InventoryResponse(
@@ -33,10 +43,14 @@ data class InventoryResponse(
     val berries: List<ItemResponse>,
     val cosmetics: List<String>,
     val starterPack: Int = 0,
+    val activeBerry: ActiveBerryResponse? = null,
 )
 
 @Serializable
 data class ThrowRequest(val ball: String, val token: String? = null)
+
+@Serializable
+data class UseBerryRequest(val berry: String, val token: String? = null)
 
 @Serializable
 data class CheckoutRequest(val items: List<CartLine>, val token: String? = null)
@@ -82,12 +96,28 @@ private val ballPattern = Regex("[a-z0-9-]{1,32}")
 
 private const val INVALID_TOKEN = "token is not a wallet signed by this server"
 
-fun inventoryResponse(items: Map<String, Int>, cosmetics: Set<String>, starterPack: Int = 0) = InventoryResponse(
-    items.filter { (id, quantity) -> isBall(id) && quantity > 0 }.toSortedMap().map { (id, quantity) -> ItemResponse(id, quantity) },
-    emptyList(),
+private fun section(items: Map<String, Int>, belongs: (String) -> Boolean) =
+    items.filter { (id, quantity) -> belongs(id) && quantity > 0 }.toSortedMap().map { (id, quantity) -> ItemResponse(id, quantity) }
+
+/** Whole seconds left, rounded up, so a berry with some time left never shows 0 */
+private fun ActiveBerry.toResponse(now: Instant) =
+    ActiveBerryResponse(id, endsAt.toString(), (Duration.between(now, endsAt).toMillis() + 999) / 1000)
+
+fun inventoryResponse(
+    items: Map<String, Int>,
+    cosmetics: Set<String>,
+    now: Instant,
+    starterPack: Int = 0,
+    activeBerry: ActiveBerry? = null,
+) = InventoryResponse(
+    section(items, ::isBall),
+    section(items, ::isBerry),
     cosmetics.sorted(),
     starterPack,
+    activeBerry?.takeIf { it.activeAt(now) }?.toResponse(now),
 )
+
+fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterGiven, activeBerry)
 
 private fun Map<String, Int>.toItems() = map { (id, quantity) -> ItemResponse(id, quantity) }
 
@@ -105,17 +135,29 @@ fun Route.shopRoutes(
         // The first time, the starter pack comes with it
         get {
             val userId = call.requireUserId(sessions) ?: return@get
-            val inventory = inventories.inventory(userId)
-            call.respond(inventoryResponse(inventory.items, inventory.cosmetics, inventory.starterGiven))
+            call.respond(inventories.inventory(userId).toResponse(clock.instant()))
         }
 
         // A ball was thrown in the story mode; 409 when there is none of it
         post("/throws") {
             val userId = call.requireUserId(sessions) ?: return@post
             val ball = call.requireBall() ?: return@post
-            val items = inventories.throwBall(userId, ball)
+            val inventory = inventories.throwBall(userId, ball)
                 ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_BALL))
-            call.respond(inventoryResponse(items, inventories.cosmetics(userId)))
+            call.respond(inventory.toResponse(clock.instant()))
+        }
+
+        // Spends a berry and makes it the one working for a while, in place of the one before;
+        // 400 when it is not a berry of the shop and 409 when there is none of it
+        post("/berries") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val berry = call.receive<UseBerryRequest>().berry
+            val (result, inventory) = inventories.useBerry(userId, berry)
+            if (result is UseBerryResult.Used) {
+                call.respond(inventory.toResponse(clock.instant()))
+            } else {
+                call.respondRefusedBerry(result)
+            }
         }
 
         // One basic ball when there is none left, a few times a day; 409 while there are balls
@@ -124,7 +166,7 @@ fun Route.shopRoutes(
             val result = inventories.rescue(userId, LocalDate.now(clock))
                 ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(STILL_BALLS))
             call.respond(
-                RescueResponse(result.granted, result.left, inventoryResponse(result.items, inventories.cosmetics(userId))),
+                RescueResponse(result.granted, result.left, result.inventory.toResponse(clock.instant())),
             )
         }
     }
@@ -141,7 +183,7 @@ fun Route.shopRoutes(
                     result.charged,
                     result.gifts.toItems(),
                     balance.toResponse(),
-                    inventoryResponse(inventory.items, inventory.cosmetics),
+                    inventory.toResponse(clock.instant()),
                 ),
             )
         } else {
@@ -155,7 +197,19 @@ fun Route.shopRoutes(
             val wallet = call.readGuest(call.receive<GuestRequest>().token, signer) ?: return@post
             val starter = if (wallet.starterGiven) 0 else ShopConfig.STARTER_BALLS
             val next = if (starter > 0) wallet.withItems(mapOf(ShopConfig.BASIC_BALL to starter), starterGiven = true) else wallet
-            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(starter), signer.sign(next)))
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, starter), signer.sign(next)))
+        }
+
+        post("/berries") {
+            val request = call.receive<UseBerryRequest>()
+            val wallet = call.readGuest(request.token, signer) ?: return@post
+            when (val result = Berries.use(wallet.items, request.berry, clock.instant())) {
+                is UseBerryResult.Used -> {
+                    val next = wallet.copy(items = result.items, activeBerry = result.active)
+                    call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
+                }
+                else -> call.respondRefusedBerry(result)
+            }
         }
 
         post("/throws") {
@@ -165,7 +219,7 @@ fun Route.shopRoutes(
             val items = Shop.throwBall(wallet.items, ball)
                 ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_BALL))
             val next = wallet.copy(items = items)
-            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(), signer.sign(next)))
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
         }
 
         post("/rescue") {
@@ -176,7 +230,7 @@ fun Route.shopRoutes(
             val left = inventories.takeGuestRescue(wallet.id, LocalDate.now(clock))
             val next = if (left != null) wallet.withItems(mapOf(ShopConfig.BASIC_BALL to 1)) else wallet
             call.respond(
-                GuestRescueResponse(left != null, left ?: 0, next.money.toResponse(), next.inventory(), signer.sign(next)),
+                GuestRescueResponse(left != null, left ?: 0, next.money.toResponse(), next.inventory(clock), signer.sign(next)),
             )
         }
 
@@ -196,7 +250,7 @@ fun Route.shopRoutes(
                             result.charged,
                             result.gifts.toItems(),
                             next.money.toResponse(),
-                            next.inventory(),
+                            next.inventory(clock),
                             signer.sign(next),
                         ),
                     )
@@ -215,7 +269,14 @@ private fun GuestWallet.withItems(added: Map<String, Int>, starterGiven: Boolean
     starterGiven = starterGiven,
 )
 
-private fun GuestWallet.inventory(starterPack: Int = 0) = inventoryResponse(items, cosmetics, starterPack)
+private fun GuestWallet.inventory(clock: Clock, starterPack: Int = 0) =
+    inventoryResponse(items, cosmetics, clock.instant(), starterPack, activeBerry)
+
+private suspend fun RoutingCall.respondRefusedBerry(result: UseBerryResult) = when (result) {
+    UseBerryResult.NotABerry -> respond(HttpStatusCode.BadRequest, ErrorResponse("berry is not a berry of the shop"))
+    UseBerryResult.NoneLeft -> respond(HttpStatusCode.Conflict, ErrorResponse("There is none of that berry left"))
+    is UseBerryResult.Used -> error("A berry used is not a refusal")
+}
 
 /** A visitor's wallet, a new one without a token, or null after answering 400. */
 private suspend fun RoutingCall.readGuest(token: String?, signer: GuestWalletSigner): GuestWallet? {

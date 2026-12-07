@@ -3,6 +3,12 @@ import { Wallet } from './wallet.model';
 /** Units of one item */
 export type Item = { id: string; quantity: number };
 
+/**
+ * The berry working until `endsAt`, which is `secondsLeft` after the server answered: the
+ * countdown goes by that, so the clock of the device does not matter
+ */
+export type ActiveBerry = { id: string; endsAt: string; secondsLeft: number };
+
 /** What the trainer owns; the answer of `GET /api/inventory` */
 export type Inventory = {
   pokeballs: Item[];
@@ -11,6 +17,8 @@ export type Inventory = {
   cosmetics: string[];
   /** Poké Balls given just now as the starter pack, so it can be told once */
   starterPack: number;
+  /** The berry working, `null` when there is none */
+  activeBerry?: ActiveBerry | null;
 };
 
 export const EMPTY_INVENTORY: Inventory = {
@@ -20,7 +28,12 @@ export const EMPTY_INVENTORY: Inventory = {
   starterPack: 0,
 };
 
-export type ItemKind = 'ball' | 'card-style' | 'trainer-sprite';
+export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite';
+
+/** Balls and berries are bought by the unit; a card style or a character only once */
+export function stacks(kind: ItemKind): kind is 'ball' | 'berry' {
+  return kind === 'ball' || kind === 'berry';
+}
 
 /** One line of the cart, as the server takes it: it works out the prices on its own */
 export type CartLine = { kind: ItemKind; id: string; quantity: number };
@@ -41,6 +54,6 @@ export type GuestInventory = { wallet: Wallet; inventory: Inventory; token: stri
 export type GuestRescue = Rescue & { wallet: Wallet; token: string };
 export type GuestCheckout = Checkout & { token: string };
 
-export function cosmeticKey(kind: Exclude<ItemKind, 'ball'>, id: string): string {
+export function cosmeticKey(kind: 'card-style' | 'trainer-sprite', id: string): string {
   return `${kind}:${id}`;
 }

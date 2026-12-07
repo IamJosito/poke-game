@@ -1,3 +1,6 @@
+active_berries.user_id bigint not null
+active_berries.berry_id character varying not null
+active_berries.ends_at timestamp with time zone not null
 arcade_scores.user_id bigint not null
 arcade_scores.captures integer not null
 arcade_scores.streak integer not null

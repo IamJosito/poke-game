@@ -59,4 +59,17 @@ describe('CartStore', () => {
     expect(priceOf('card-style', 'classic')).toBeNull();
     expect(priceOf('trainer-sprite', 'brock')).toBe(500);
   });
+
+  it('takes berries by the unit like balls, which do not count for the gift ball', () => {
+    const cart = setup();
+
+    cart.set('berry', 'chilan-berry', 12);
+    cart.add('berry', 'rawst-berry');
+    cart.set('berry', 'pecha-berry', 5000);
+
+    expect(cart.quantity('berry', 'pecha-berry')).toBe(999);
+    expect(cart.total()).toBe(12 * 600 + 2000 + 999 * 1000);
+    expect(cart.gifts()).toBe(0);
+    expect(priceOf('berry', 'oran-berry')).toBeNull();
+  });
 });

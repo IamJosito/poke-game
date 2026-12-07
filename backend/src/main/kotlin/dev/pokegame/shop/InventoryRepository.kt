@@ -1,6 +1,7 @@
 package dev.pokegame.shop
 
 import dev.pokegame.users.Users
+import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.lockWallet
@@ -18,6 +19,9 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import org.jetbrains.exposed.v1.jdbc.upsert
+import java.sql.Timestamp
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -42,17 +46,44 @@ private class DateColumnType : ColumnType<LocalDate>() {
     override fun notNullValueToDB(value: LocalDate): Any = java.sql.Date.valueOf(value)
 }
 
+/** A TIMESTAMPTZ column the server writes. */
+private class InstantColumnType : ColumnType<Instant>() {
+    override fun sqlType() = "TIMESTAMPTZ"
+
+    override fun valueFromDB(value: Any): Instant = (value as Timestamp).toInstant()
+
+    override fun notNullValueToDB(value: Instant): Any = Timestamp.from(value)
+}
+
+private object ActiveBerries : Table("active_berries") {
+    val userId = long("user_id")
+    val berryId = varchar("berry_id", 32)
+    val endsAt = registerColumn("ends_at", InstantColumnType())
+    override val primaryKey = PrimaryKey(userId)
+}
+
 private object RescueBalls : Table("rescue_balls") {
     val subject = varchar("subject", 64)
     val day = registerColumn("day", DateColumnType())
     val given = integer("given")
 }
 
-/** The inventory, the cosmetics and whether the starter pack was given just now. */
-data class Inventory(val items: Map<String, Int>, val cosmetics: Set<String>, val starterGiven: Int = 0)
+/**
+ * The inventory, the cosmetics, how many balls of the starter pack were given just now and the
+ * berry working, if any.
+ */
+data class Inventory(
+    val items: Map<String, Int>,
+    val cosmetics: Set<String>,
+    val starterGiven: Int = 0,
+    val activeBerry: ActiveBerry? = null,
+)
 
 /** What happened when a trainer without balls asked for one. */
-data class RescueResult(val granted: Boolean, val left: Int, val items: Map<String, Int>)
+data class RescueResult(val granted: Boolean, val left: Int, val inventory: Inventory)
+
+/** What happened when a user used a berry: the inventory after it, unless it was refused. */
+data class AccountBerryUse(val result: UseBerryResult, val inventory: Inventory)
 
 /** A purchase of an account: what [Shop.checkout] said, and the balance after it. */
 data class AccountCheckout(val result: CheckoutResult, val balance: Money, val inventory: Inventory)
@@ -76,11 +107,39 @@ fun takeRescueBall(subject: String, day: LocalDate): Int? {
     return ShopConfig.RESCUE_BALLS_PER_DAY - given - 1
 }
 
+/** The berry of the user while it works at [now], or null. Inside a transaction only. */
+fun activeBerryOf(userId: Long, now: Instant): ActiveBerry? = ActiveBerries
+    .select(ActiveBerries.berryId, ActiveBerries.endsAt)
+    .where { ActiveBerries.userId eq userId }
+    .singleOrNull()
+    ?.let { ActiveBerry(it[ActiveBerries.berryId], it[ActiveBerries.endsAt]) }
+    ?.takeIf { it.activeAt(now) && BerryConfig.berry(it.id) != null }
+
+/** Makes [active] the one berry of the user, replacing the one before. Inside a transaction only. */
+fun setActiveBerry(userId: Long, active: ActiveBerry) {
+    ActiveBerries.upsert {
+        it[ActiveBerries.userId] = userId
+        it[berryId] = active.id
+        it[endsAt] = active.endsAt
+    }
+}
+
 /**
  * Adds [items] and [cosmetics] to what the user has, as a visitor's do when they log in, and marks
- * the starter pack as given when [starterGiven]. Inside a transaction only.
+ * the starter pack as given when [starterGiven]. A visitor's [activeBerry] goes with them unless
+ * the account has one that works longer. Inside a transaction only.
  */
-fun addHoldings(userId: Long, items: Map<String, Int>, cosmetics: Set<String>, starterGiven: Boolean) {
+fun addHoldings(
+    userId: Long,
+    items: Map<String, Int>,
+    cosmetics: Set<String>,
+    starterGiven: Boolean,
+    activeBerry: ActiveBerry? = null,
+    now: Instant = Instant.now(),
+) {
+    Berries.latest(activeBerryOf(userId, now), activeBerry, now)
+        ?.takeIf { it == activeBerry }
+        ?.let { setActiveBerry(userId, it) }
     addItems(userId, items)
     OwnedCosmetics.batchInsert(cosmetics, ignore = true, shouldReturnGeneratedValues = false) {
         this[OwnedCosmetics.userId] = userId
@@ -124,8 +183,14 @@ private fun setItem(userId: Long, id: String, quantity: Int) {
     }
 }
 
-/** The items and cosmetics of each user. The user's wallet is locked while they change. */
-class InventoryRepository(private val database: Database) {
+/**
+ * The items, cosmetics and active berry of each user. The user's wallet is locked while they
+ * change. [clock] says when a berry starts and ends.
+ */
+class InventoryRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+    private fun inventoryOf(userId: Long, starterGiven: Int = 0) =
+        Inventory(itemsOf(userId), cosmeticsOf(userId), starterGiven, activeBerryOf(userId, clock.instant()))
+
     /** What the user has, after giving them the starter pack if they never got it. */
     suspend fun inventory(userId: Long): Inventory = query {
         val pending = Users.select(Users.starterPackGiven).where { Users.id eq userId }.forUpdate()
@@ -134,13 +199,31 @@ class InventoryRepository(private val database: Database) {
             addItems(userId, mapOf(ShopConfig.BASIC_BALL to ShopConfig.STARTER_BALLS))
             Users.update({ Users.id eq userId }) { it[starterPackGiven] = true }
         }
-        Inventory(itemsOf(userId), cosmeticsOf(userId), if (pending) ShopConfig.STARTER_BALLS else 0)
+        inventoryOf(userId, if (pending) ShopConfig.STARTER_BALLS else 0)
     }
 
-    /** Takes one [ball] for a throw: the items after it, or null when the user has none of it. */
-    suspend fun throwBall(userId: Long, ball: String): Map<String, Int>? = query {
+    /** Takes one [ball] for a throw: the inventory after it, or null when the user has none of it. */
+    suspend fun throwBall(userId: Long, ball: String): Inventory? = query {
         val items = itemsOf(userId)
-        Shop.throwBall(items, ball)?.also { setItem(userId, ball, it.getValue(ball)) }
+        Shop.throwBall(items, ball)?.let {
+            setItem(userId, ball, it.getValue(ball))
+            inventoryOf(userId)
+        }
+    }
+
+    /**
+     * Spends one [berry] the user has and makes it their active berry from now on, in place of the
+     * one before. Nothing changes when it is not a berry or they have none of it.
+     */
+    suspend fun useBerry(userId: Long, berry: String): AccountBerryUse = query {
+        when (val result = Berries.use(itemsOf(userId), berry, clock.instant())) {
+            is UseBerryResult.Used -> {
+                setItem(userId, berry, result.items.getValue(berry))
+                setActiveBerry(userId, result.active)
+                AccountBerryUse(result, inventoryOf(userId))
+            }
+            else -> AccountBerryUse(result, inventoryOf(userId))
+        }
     }
 
     /** One basic ball for a user who has none left, while there are rescues left today. */
@@ -149,9 +232,9 @@ class InventoryRepository(private val database: Database) {
         if (Shop.hasBalls(items)) {
             return@query null
         }
-        val left = takeRescueBall("user:$userId", day) ?: return@query RescueResult(false, 0, items)
+        val left = takeRescueBall("user:$userId", day) ?: return@query RescueResult(false, 0, inventoryOf(userId))
         addItems(userId, mapOf(ShopConfig.BASIC_BALL to 1))
-        RescueResult(true, left, itemsOf(userId))
+        RescueResult(true, left, inventoryOf(userId))
     }
 
     /** Buys the whole cart with the user's money, or nothing. */
@@ -165,9 +248,9 @@ class InventoryRepository(private val database: Database) {
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }
                     .forEach { (id, quantity) -> setItem(userId, id, quantity) }
                 addHoldings(userId, emptyMap(), result.holdings.cosmetics - cosmetics, false)
-                AccountCheckout(result, after, Inventory(itemsOf(userId), cosmeticsOf(userId)))
+                AccountCheckout(result, after, inventoryOf(userId))
             }
-            else -> AccountCheckout(result, balance, Inventory(items, cosmetics))
+            else -> AccountCheckout(result, balance, inventoryOf(userId))
         }
     }
 

@@ -569,7 +569,6 @@
     "card": "Card",
     "characters": "Characters",
     "sections": "Sections of the shop",
-    "noBerries": "No berries on sale yet.",
     "onlyNotOwned": "Only what I do not have",
     "allOwned": "You already have everything in this section.",
     "owned": "Yours",
@@ -595,7 +594,50 @@
     "inventory": "Your inventory",
     "noBalls": "You have no Poké Balls.",
     "addMore": "Buy more",
-    "unitsOwned": "×{count}"
+    "unitsOwned": "×{count}",
+    "inventoryBalls": "Poké Balls"
+  },
+  "berry": {
+    "fewer-escapes": "Wild Pokémon run away less often.",
+    "higher-rarity": "Rarer Pokémon show up more often.",
+    "more-money": "Each Story capture pays +{percent}%.",
+    "more-shinies": "Shiny Pokémon: 1 in {odds} instead of 1 in {usual}.",
+    "more-of-a-type": "{type}-type Pokémon show up more often.",
+    "duration": "Lasts {minutes} min in Story mode. Only one berry works at a time.",
+    "active": "{name} is working",
+    "chip": "{name} is working: {time} left",
+    "inventoryTitle": "Berries",
+    "none": "You have no berries.",
+    "use": "Use",
+    "useNamed": "Use {name}",
+    "replaces": "Using another berry replaces the one working.",
+    "used": "{name} is working for {minutes} minutes!",
+    "noneLeft": "You have none of that berry left.",
+    "failed": "Could not use the berry. Try again."
+  },
+  "berryNames": {
+    "cheri-berry": "Cheri Berry",
+    "chesto-berry": "Chesto Berry",
+    "pecha-berry": "Pecha Berry",
+    "rawst-berry": "Rawst Berry",
+    "chilan-berry": "Chilan Berry",
+    "occa-berry": "Occa Berry",
+    "passho-berry": "Passho Berry",
+    "wacan-berry": "Wacan Berry",
+    "rindo-berry": "Rindo Berry",
+    "yache-berry": "Yache Berry",
+    "chople-berry": "Chople Berry",
+    "kebia-berry": "Kebia Berry",
+    "shuca-berry": "Shuca Berry",
+    "coba-berry": "Coba Berry",
+    "payapa-berry": "Payapa Berry",
+    "tanga-berry": "Tanga Berry",
+    "charti-berry": "Charti Berry",
+    "kasib-berry": "Kasib Berry",
+    "haban-berry": "Haban Berry",
+    "colbur-berry": "Colbur Berry",
+    "babiri-berry": "Babiri Berry",
+    "roseli-berry": "Roseli Berry"
   },
   "earnings": {
     "title": "How to earn money",
@@ -609,7 +651,9 @@
     "shinyTitle": "Shiny Pokémon",
     "shinyAmount": "+{count} shiny token",
     "shinyInfo": "Catching a shiny gives shiny tokens, on top of what the capture pays.",
-    "soon": "More ways to earn money are coming, such as bonuses from berries and from the throw effects of the Workshop."
+    "berryTitle": "Meloc Berry",
+    "berryInfo": "Bought in the shop: for {minutes} minutes, each Story capture pays {percent}% more. The first capture bonus stays the same.",
+    "soon": "More ways to earn money are coming, such as the throw effects of the Workshop."
   },
   "receipt": {
     "title": "What you earned",
@@ -618,6 +662,7 @@
     "arcadeCapture": "Arcade minigame",
     "firstCapture": "First capture",
     "shiny": "Shiny Pokémon",
-    "total": "Total"
+    "total": "Total",
+    "berry": "Meloc Berry (+{percent}%)"
   }
 }

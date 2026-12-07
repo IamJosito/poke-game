@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { computed, effect, inject, PLATFORM_ID, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, PLATFORM_ID, untracked } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -11,12 +11,13 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { CartLine, cosmeticKey, Inventory, Item, ItemKind } from '../models/inventory.model';
+import { CartLine, cosmeticKey, Inventory, Item } from '../models/inventory.model';
 import { Wallet } from '../models/wallet.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { Berry, berryOf } from '../shared/Wallet/berries';
 import { WalletStore } from './wallet.store';
 
 type InventoryState = {
@@ -26,9 +27,22 @@ type InventoryState = {
   starterPack: number;
   /** The inventory is only asked for once something needs it */
   requested: boolean;
+  /** When the berry working ends by the clock of this device, `null` when none is */
+  berryEndsAt: number | null;
+  /** The time the countdown of the berry goes by, ticking while one is working */
+  now: number;
 };
 
-const initialState: InventoryState = { inventory: null, starterPack: 0, requested: false };
+const initialState: InventoryState = {
+  inventory: null,
+  starterPack: 0,
+  requested: false,
+  berryEndsAt: null,
+  now: 0,
+};
+
+/** `none`: there was no unit of that berry left */
+export type UseBerryOutcome = 'used' | 'none' | 'failed';
 
 /** `spent`: there was no rescue ball left for today, so it is time for the arcade */
 export type RescueOutcome = { status: 'granted' | 'spent' | 'failed'; rescuesLeft: number };
@@ -63,7 +77,7 @@ export const InventoryStore = signalStore(
     _queue: inject(RequestQueue),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
-  withComputed(({ inventory }) => ({
+  withComputed(({ inventory, berryEndsAt, now }) => ({
     loaded: computed(() => inventory() !== null),
     /** Units of each ball, by its PokeAPI name */
     balls: computed(
@@ -74,6 +88,23 @@ export const InventoryStore = signalStore(
       (inventory()?.pokeballs ?? []).reduce((total, { quantity }) => total + quantity, 0),
     ),
     cosmetics: computed((): ReadonlySet<string> => new Set(inventory()?.cosmetics ?? [])),
+    /** Units of each berry, by its PokeAPI name */
+    berries: computed(
+      (): ReadonlyMap<string, number> =>
+        new Map((inventory()?.berries ?? []).map(({ id, quantity }) => [id, quantity])),
+    ),
+    /** The berry working and the seconds it has left, or `null` once its time is up */
+    activeBerry: computed((): { berry: Berry; secondsLeft: number } | null => {
+      const id = inventory()?.activeBerry?.id;
+      const endsAt = berryEndsAt();
+      const berry = id ? berryOf(id) : null;
+      const left = endsAt === null ? 0 : Math.ceil((endsAt - now()) / 1000);
+      return berry && left > 0 ? { berry, secondsLeft: left } : null;
+    }),
+  })),
+  withComputed(({ activeBerry }) => ({
+    /** The berry whose effect applies right now */
+    workingBerry: computed(() => activeBerry()?.berry ?? null),
   })),
   withMethods((store) => {
     const guestToken = () => store._guest.wallet()?.token ?? null;
@@ -86,9 +117,13 @@ export const InventoryStore = signalStore(
       if (guest && !session) {
         store._guest.setWallet({ ...guest.wallet, token: guest.token });
       }
+      const berry = inventory.activeBerry;
+      const now = Date.now();
       patchState(store, ({ starterPack }) => ({
         inventory,
         starterPack: starterPack + inventory.starterPack,
+        berryEndsAt: berry ? now + berry.secondsLeft * 1000 : null,
+        now,
       }));
       return true;
     }
@@ -122,7 +157,7 @@ export const InventoryStore = signalStore(
       dismissStarterPack(): void {
         patchState(store, { starterPack: 0 });
       },
-      owns(kind: Exclude<ItemKind, 'ball'>, id: string): boolean {
+      owns(kind: 'card-style' | 'trainer-sprite', id: string): boolean {
         return store.cosmetics().has(cosmeticKey(kind, id));
       },
       /**
@@ -158,6 +193,31 @@ export const InventoryStore = signalStore(
           void load();
         }
         return true;
+      },
+      /**
+       * Spends one [berry] and makes it the one working, in place of the one before. The server
+       * checks there is one and says until when it works
+       */
+      async useBerry(berry: string): Promise<UseBerryOutcome> {
+        if (!store._browser || (store.berries().get(berry) ?? 0) <= 0) {
+          return 'none';
+        }
+        const session = store._session.token();
+        try {
+          await store._queue.run(async () => {
+            if (session) {
+              keep(await firstValueFrom(store._service.useBerry(berry)), session);
+            } else {
+              const guest = await firstValueFrom(store._service.guestUseBerry(berry, guestToken()));
+              keep(guest.inventory, session, guest);
+            }
+          });
+          return 'used';
+        } catch (error) {
+          // The server knows best: its count comes back
+          void load();
+          return error instanceof HttpErrorResponse && error.status === 409 ? 'none' : 'failed';
+        }
       },
       /** Asks for a basic ball when none is left */
       async rescue(): Promise<RescueOutcome> {
@@ -220,10 +280,27 @@ export const InventoryStore = signalStore(
         store._session.token();
         store.requested();
         untracked(() => {
-          patchState(store, { inventory: null });
+          patchState(store, { inventory: null, berryEndsAt: null });
           void store.load();
         });
       });
+
+      // The countdown of the berry ticks each second until it is over, only in the browser
+      let ticking: ReturnType<typeof setInterval> | undefined;
+      effect(() => {
+        const endsAt = store.berryEndsAt();
+        untracked(() => {
+          clearInterval(ticking);
+          if (!store._browser || endsAt === null) {
+            return;
+          }
+          ticking = setInterval(() => {
+            const now = Date.now();
+            patchState(store, now >= endsAt ? { now, berryEndsAt: null } : { now });
+          }, 1000);
+        });
+      });
+      inject(DestroyRef).onDestroy(() => clearInterval(ticking));
     },
   }),
 );

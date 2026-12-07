@@ -1,9 +1,11 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.captures.MAX_POKEMON_ID
+import dev.pokegame.shop.ActiveBerry
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.security.MessageDigest
+import java.time.Instant
 import java.util.Base64
 import java.util.UUID
 import javax.crypto.Mac
@@ -12,8 +14,9 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * What a visitor without an account has earned and bought. [id] tells one wallet from another so it
  * is added to an account only once, [bonusSpecies] are the species whose first capture bonus it
- * paid, [items] the inventory, [cosmetics] the card styles and sprites bought, and [starterGiven]
- * whether it got the starter pack of balls.
+ * paid, [items] the inventory, [cosmetics] the card styles and sprites bought, [starterGiven]
+ * whether it got the starter pack of balls and [activeBerry] the last berry used and when it ends,
+ * which the server checks against its own clock.
  */
 data class GuestWallet(
     val id: UUID,
@@ -22,6 +25,7 @@ data class GuestWallet(
     val items: Map<String, Int> = emptyMap(),
     val cosmetics: Set<String> = emptySet(),
     val starterGiven: Boolean = false,
+    val activeBerry: ActiveBerry? = null,
 ) {
     companion object {
         fun empty() = GuestWallet(UUID.randomUUID(), Money(), emptySet())
@@ -37,6 +41,8 @@ private data class Payload(
     val items: Map<String, Int> = emptyMap(),
     val cosmetics: List<String> = emptyList(),
     val starter: Boolean = false,
+    val berry: String? = null,
+    val berryEndsAt: Long? = null,
 )
 
 private val itemPattern = Regex("[a-z0-9-]{1,32}")
@@ -71,6 +77,8 @@ class GuestWalletSigner(key: String) {
                 wallet.items.filterValues { it > 0 }.toSortedMap(),
                 wallet.cosmetics.sorted(),
                 wallet.starterGiven,
+                wallet.activeBerry?.id,
+                wallet.activeBerry?.endsAt?.toEpochMilli(),
             ),
         ).toByteArray()
         return "${encoder.encodeToString(payload)}.${encoder.encodeToString(mac(payload))}"
@@ -92,7 +100,9 @@ class GuestWalletSigner(key: String) {
             decoded.shinyTokens < 0 ||
             decoded.species.any { it !in 1..MAX_POKEMON_ID } ||
             decoded.items.any { (id, quantity) -> !itemPattern.matches(id) || quantity < 0 } ||
-            decoded.cosmetics.any { !cosmeticPattern.matches(it) }
+            decoded.cosmetics.any { !cosmeticPattern.matches(it) } ||
+            (decoded.berry == null) != (decoded.berryEndsAt == null) ||
+            (decoded.berry != null && BerryConfig.berry(decoded.berry) == null)
         ) {
             return null
         }
@@ -103,6 +113,7 @@ class GuestWalletSigner(key: String) {
             decoded.items,
             decoded.cosmetics.toSet(),
             decoded.starter,
+            decoded.berry?.let { ActiveBerry(it, Instant.ofEpochMilli(checkNotNull(decoded.berryEndsAt))) },
         )
     }.getOrNull()
 

@@ -66,12 +66,13 @@
           {{ 'shop.giftRule' | translate }}
         </p>
       }
-
       @if (section() === 'berries') {
-        <p class="game-panel rounded-2xl p-3 text-center" data-no-berries>
-          {{ 'shop.noBerries' | translate }}
+        <p class="text-center text-sm font-bold text-white" data-berry-rule>
+          {{ 'berry.duration' | translate: { minutes: berryMinutes } }}
         </p>
-      } @else if (!shelf().length) {
+      }
+
+      @if (!shelf().length) {
         <p class="game-panel rounded-2xl p-3 text-center" data-all-owned>
           {{ 'shop.allOwned' | translate }}
         </p>
@@ -98,14 +99,17 @@
                 <img
                   [ngSrc]="item.image"
                   alt=""
-                  [width]="item.kind === 'ball' ? 48 : 80"
-                  [height]="item.kind === 'ball' ? 48 : 80"
+                  [width]="stacks(item.kind) ? 48 : 80"
+                  [height]="stacks(item.kind) ? 48 : 80"
                   class="h-12 w-12 object-contain [image-rendering:pixelated]"
-                  [class.!h-16]="item.kind !== 'ball'"
-                  [class.!w-16]="item.kind !== 'ball'"
+                  [class.!h-16]="!stacks(item.kind)"
+                  [class.!w-16]="!stacks(item.kind)"
                 />
               }
               <span class="font-bold">{{ item.name }}</span>
+              @if (item.detail) {
+                <span class="text-xs leading-tight" data-berry-effect>{{ item.detail }}</span>
+              }
               <span class="tabular-nums" data-price>₽{{ item.price | number }}</span>
               @if (owned) {
                 <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-owned>
@@ -121,7 +125,7 @@
                 >
                   {{ 'shop.add' | translate }}
                 </button>
-              } @else if (item.kind === 'ball') {
+              } @else if (stacks(item.kind)) {
                 <app-quantity-stepper
                   [value]="inCart"
                   [max]="maxQuantity"
@@ -186,7 +190,7 @@
                 ✕
               </button>
               <div class="col-span-2 flex flex-wrap items-center justify-between gap-2">
-                @if (line.kind === 'ball') {
+                @if (stacks(line.kind)) {
                   <app-quantity-stepper
                     [value]="line.quantity"
                     [max]="maxQuantity"
@@ -247,6 +251,7 @@
 
     <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-inventory>
       <h2 class="detail-heading">{{ 'shop.inventory' | translate }}</h2>
+      <h3 class="font-bold">{{ 'shop.inventoryBalls' | translate }}</h3>
       @if (!ownedBalls().length) {
         <p class="text-sm text-gray-700">{{ 'shop.noBalls' | translate }}</p>
       }
@@ -276,13 +281,13 @@
                 value="1"
                 class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold"
                 [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                (keydown.enter)="addMore(owned.id, units)"
+                (keydown.enter)="addMore('ball', owned.id, units)"
                 data-more-units
               />
               <button
                 type="button"
                 class="screen-action !px-3 text-sm"
-                (click)="addMore(owned.id, units)"
+                (click)="addMore('ball', owned.id, units)"
                 data-add-more
               >
                 {{ 'shop.addMore' | translate }}
@@ -291,6 +296,77 @@
           </li>
         }
       </ul>
+
+      <h3 class="mt-1 border-t-2 border-dex-ink/20 pt-2 font-bold">
+        {{ 'berry.inventoryTitle' | translate }}
+      </h3>
+      <app-active-berry />
+      @if (inventory.activeBerry() && ownedBerries().length) {
+        <p class="text-xs text-gray-700" data-berry-replaces>{{ 'berry.replaces' | translate }}</p>
+      }
+      @if (!ownedBerries().length) {
+        <p class="text-sm text-gray-700" data-no-berries>{{ 'berry.none' | translate }}</p>
+      }
+      <ul class="flex flex-col gap-2">
+        @for (owned of ownedBerries(); track owned.id) {
+          <li class="flex flex-wrap items-center gap-2" [attr.data-owned-berry]="owned.id">
+            @if (owned.image) {
+              <img
+                [ngSrc]="owned.image"
+                alt=""
+                width="32"
+                height="32"
+                class="h-8 w-8 [image-rendering:pixelated]"
+              />
+            }
+            <span class="min-w-0 flex-1 truncate">
+              <span class="font-bold">{{ owned.name }}</span>
+              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
+            </span>
+            <button
+              type="button"
+              class="game-button !px-3 !py-1 text-sm"
+              [disabled]="usingBerry() !== null"
+              [attr.aria-label]="'berry.useNamed' | translate: { name: owned.name }"
+              (click)="useBerry(owned.id, owned.name)"
+              data-use-berry
+            >
+              {{ 'berry.use' | translate }}
+            </button>
+            <span class="flex basis-full items-center justify-end gap-2">
+              <input
+                #berryUnits
+                type="number"
+                inputmode="numeric"
+                min="1"
+                [max]="maxQuantity"
+                value="1"
+                class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold"
+                [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
+                (keydown.enter)="addMore('berry', owned.id, berryUnits)"
+                data-more-units
+              />
+              <button
+                type="button"
+                class="screen-action !px-3 text-sm"
+                (click)="addMore('berry', owned.id, berryUnits)"
+                data-add-more
+              >
+                {{ 'shop.addMore' | translate }}
+              </button>
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="text-sm font-bold" role="status" data-berry-status>
+        @if (berryStatus(); as done) {
+          @if (done.outcome === 'used') {
+            {{ 'berry.used' | translate: { name: done.name, minutes: berryMinutes } }}
+          } @else {
+            <span class="text-dex-red">{{ berryStatusKey(done.outcome) | translate }}</span>
+          }
+        }
+      </p>
     </section>
   </ng-template>
 

@@ -6,14 +6,15 @@ data class Money(val pokedollars: Long = 0, val shinyTokens: Int = 0) {
 }
 
 /**
- * What one event paid, with the first capture bonus apart, though already in [total]. A capture
- * says the [rarity] it was paid for, so the player can be shown the breakdown.
+ * What one event paid, with the first capture bonus and the bonus of a berry apart, though already
+ * in [total]. A capture says the [rarity] it was paid for, so the player can be shown the breakdown.
  */
 data class Earnings(
     val total: Money,
     val firstCaptureBonus: Long = 0,
     val rarity: Rarity? = null,
     val arcade: Boolean = false,
+    val berryBonus: Long = 0,
 ) {
     companion object {
         val NONE = Earnings(Money())
@@ -22,13 +23,18 @@ data class Earnings(
 
 /** The amounts of [RewardConfig] applied to what happened. Nothing here reads or writes a wallet. */
 object Rewards {
-    /** A story capture, plus the bonus when it is the first of its species and the tokens when it is shiny. */
-    fun storyCapture(pokemonId: Int, shiny: Boolean, firstOfSpecies: Boolean): Earnings {
+/**
+     * A story capture, plus the bonus when it is the first of its species, the tokens when it is
+     * shiny and what the active [berry] adds when it pays more. The berry adds to the capture only,
+     * not to the first capture bonus.
+     */
+    fun storyCapture(pokemonId: Int, shiny: Boolean, firstOfSpecies: Boolean, berry: Berry? = null): Earnings {
         val bonus = if (firstOfSpecies) RewardConfig.FIRST_CAPTURE_BONUS else 0
         val rarity = rarityOf(pokemonId)
-        val pokedollars = RewardConfig.STORY_CAPTURE.getValue(rarity) + bonus
+        val capture = RewardConfig.STORY_CAPTURE.getValue(rarity)
+        val berryBonus = if (berry?.effect == BerryEffect.MORE_MONEY) capture * BerryConfig.MONEY_BONUS_PERCENT / 100 else 0
         val tokens = if (shiny) RewardConfig.SHINY_TOKENS else 0
-        return Earnings(Money(pokedollars, tokens), bonus, rarity)
+        return Earnings(Money(capture + bonus + berryBonus, tokens), bonus, rarity, berryBonus = berryBonus)
     }
 
     /**

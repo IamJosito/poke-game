@@ -1,5 +1,6 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.shop.addHoldings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,6 +16,7 @@ import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Clock
 
 private object Wallets : Table("wallets") {
     val userId = long("user_id")
@@ -74,8 +76,11 @@ private fun balanceOf(userId: Long): Money = Wallets
     ?.let { Money(it[Wallets.pokedollars], it[Wallets.shinyTokens]) }
     ?: Money()
 
-/** Every balance change happens here, on the server, from what happened in the game. */
-class WalletRepository(private val database: Database) {
+/**
+ * Every balance change happens here, on the server, from what happened in the game. [clock] says
+ * whether a berry still works.
+ */
+class WalletRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
     /** 0 of each for a user who never earned anything. */
     suspend fun balance(userId: Long): Money = query { balanceOf(userId) }
 
@@ -84,14 +89,16 @@ class WalletRepository(private val database: Database) {
 
     /**
      * Pays a story capture. The bonus of the first capture of a species is paid only when its row
-     * could be added, so it never comes twice, not even after releasing every copy.
+     * could be added, so it never comes twice, not even after releasing every copy. The berry the
+     * user has working right now, as the server keeps it, can make it pay more.
      */
     suspend fun payStoryCapture(userId: Long, pokemonId: Int, shiny: Boolean): Pair<Earnings, Money> = query {
         val first = FirstCaptureBonuses.insertIgnore {
             it[FirstCaptureBonuses.userId] = userId
             it[FirstCaptureBonuses.pokemonId] = pokemonId
         }.insertedCount > 0
-        val earnings = Rewards.storyCapture(pokemonId, shiny, first)
+        val berry = activeBerryOf(userId, clock.instant())?.berry
+        val earnings = Rewards.storyCapture(pokemonId, shiny, first, berry)
         earnings to addToWallet(userId, earnings.total)
     }
 
@@ -126,7 +133,7 @@ class WalletRepository(private val database: Database) {
             this[FirstCaptureBonuses.pokemonId] = it
         }
 
-        addHoldings(userId, wallet.items, wallet.cosmetics, wallet.starterGiven)
+        addHoldings(userId, wallet.items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
         val pokedollars = (wallet.money.pokedollars - repeated * RewardConfig.FIRST_CAPTURE_BONUS).coerceAtLeast(0)
         val earned = Money(pokedollars, wallet.money.shinyTokens)
         ClaimResult.Claimed(Earnings(earned), addToWallet(userId, earned))

@@ -47,6 +47,7 @@ import {
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
+import { fleeChanceWith, shinyChanceWith } from '../wild-weights';
 import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
@@ -322,7 +323,7 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
-    this.shinyRoll.set(rollShiny(this.shinyOdds));
+    this.shinyRoll.set(rollShiny(shinyChanceWith(this.shinyOdds, this.encounter.berry())));
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');
@@ -488,7 +489,9 @@ export class CircleCatchComponent {
     this.streak.set(streak);
     const bonus = quality.bonus * streakBonus(streak);
     const outcome = rollThrow(catchChance(detail.captureRate, bonus));
-    const fled = !outcome.caught && Math.random() < fleeChance(detail.captureRate);
+    const fled =
+      !outcome.caught &&
+      Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berry());
     this.motion?.pause();
     this.lastQuality.set(quality.name);
     this.phase.set('catching');

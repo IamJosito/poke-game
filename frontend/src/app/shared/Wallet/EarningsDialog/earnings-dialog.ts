@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Rarity, RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
+import { BERRY_DURATION_MS, MONEY_BONUS_PERCENT } from '../berries';
 import { REWARDS } from '../rewards';
 
 const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
@@ -27,6 +28,8 @@ export class EarningsDialogComponent {
   readonly closed = output<void>();
 
   protected readonly rewards = REWARDS;
+  protected readonly berryPercent = MONEY_BONUS_PERCENT;
+  protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
   protected readonly captures = RARITIES.map((rarity) => ({
     rarity,
     key: rarityKey(rarity),

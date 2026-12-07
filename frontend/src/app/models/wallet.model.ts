@@ -8,13 +8,16 @@ export type Wallet = {
 };
 
 /**
- * What one event paid, worked out by the server; `firstCaptureBonus` is already in `pokedollars`.
- * A capture says the `rarity` it was paid for, and `arcade` marks an arcade capture.
+ * What one event paid, worked out by the server; `firstCaptureBonus` and `berryBonus` are already
+ * in `pokedollars`. A capture says the `rarity` it was paid for, and `arcade` marks an arcade
+ * capture.
  */
 export type Earnings = {
   pokedollars: number;
   shinyTokens: number;
   firstCaptureBonus: number;
+  /** What the berry working added to the capture */
+  berryBonus?: number;
   rarity?: Rarity | null;
   arcade?: boolean;
 };

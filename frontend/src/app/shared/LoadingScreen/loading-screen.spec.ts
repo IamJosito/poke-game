@@ -51,7 +51,7 @@ describe('LoadingScreenComponent', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
-    for (const tag of ['app-sidebar', 'app-box-button', 'app-footer-info', 'app-upcoming-menu']) {
+    for (const tag of ['app-sidebar', 'app-footer-info', 'app-upcoming-menu']) {
       expect(element.querySelector(tag)).toBeNull();
     }
     localStorage.clear();

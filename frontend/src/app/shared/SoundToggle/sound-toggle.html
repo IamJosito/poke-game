@@ -1,6 +1,10 @@
 <button
   type="button"
-  class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow hover:brightness-125"
+  [class]="
+    item()
+      ? 'sidebar-item'
+      : 'flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow-lg hover:brightness-125'
+  "
   [attr.aria-label]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"
   [attr.aria-pressed]="muted()"
   [title]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"
@@ -10,10 +14,13 @@
   <svg
     viewBox="0 0 24 24"
     aria-hidden="true"
-    class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+    [class]="item() ? 'sidebar-icon' : 'h-5 w-5 fill-none stroke-current stroke-[2.5]'"
     stroke-linecap="round"
     stroke-linejoin="round"
   >
     <path [attr.d]="muted() ? icons.off : icons.on" />
   </svg>
+  @if (item()) {
+    {{ (muted() ? 'sound.unmute' : 'sound.mute') | translate }}
+  }
 </button>

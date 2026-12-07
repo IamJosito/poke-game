@@ -66,15 +66,34 @@
     <app-sidebar
       class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
       (cardRequested)="cardOpen.set(true)"
+      (boxRequested)="boxOpen.set(true)"
     />
   }
-  <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
-    <ng-content />
-  </main>
+  <div class="relative flex min-h-0 min-w-0 flex-1">
+    <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+      <ng-content />
+    </main>
+    <!-- With the menu it floats only on wide screens, since on phones it is in the menu -->
+    <app-sound-toggle
+      class="absolute bottom-3 left-3 z-10"
+      [class]="navigation() && user() ? 'hidden md:block' : ''"
+    />
+  </div>
 </div>
 
 @if (drawerOpen()) {
-  <app-nav-drawer (closed)="closeDrawer()" (cardRequested)="openCardFromDrawer()" />
+  <app-nav-drawer
+    (closed)="closeDrawer()"
+    (cardRequested)="openCardFromDrawer()"
+    (boxRequested)="openBoxFromDrawer()"
+  />
+}
+
+<!-- Loaded when first opened, so it does not weigh on the first screen -->
+@if (boxOpen()) {
+  @defer (on immediate) {
+    <app-box (closed)="boxOpen.set(false)" />
+  }
 }
 
 <!-- Loaded when first opened, so it does not weigh on the first screen -->
@@ -88,10 +107,6 @@
   class="flex min-h-12 flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:px-4 sm:py-2"
 >
   <div class="mr-auto flex items-center gap-2">
-    @if (navigation() && user()) {
-      <app-box-button />
-    }
-    <app-sound-toggle />
     <app-fullscreen-button />
   </div>
   <ng-content select="[screenActions]" />

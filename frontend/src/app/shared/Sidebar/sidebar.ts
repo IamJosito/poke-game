@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** Icons of the options, drawn on a 24 by 24 grid */
@@ -11,6 +12,8 @@ export const SIDEBAR_ICONS = {
   home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
   pokedex:
     'M6 3h12a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2zM12 6a3 3 0 100 6 3 3 0 000-6zM8 17h8',
+  // A crate with its lid, and a Poké Ball drawn on its front in the template
+  box: 'M3 8h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8zM2 4h20v4H2zM12 12v5',
   card: 'M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM9 9a2 2 0 100 4 2 2 0 000-4zM6 17c.5-2.5 5.5-2.5 6 0M14 10h4M14 14h3',
   settings:
     'M12 9a3 3 0 100 6 3 3 0 000-6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
@@ -25,7 +28,7 @@ export const SIDEBAR_ICONS = {
   selector: 'app-sidebar',
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, NgOptimizedImage, RouterLink, RouterLinkActive],
+  imports: [TranslatePipe, NgOptimizedImage, RouterLink, RouterLinkActive, SoundToggleComponent],
   host: { class: 'flex h-full min-h-0 flex-col' },
 })
 export class SidebarComponent {
@@ -38,6 +41,7 @@ export class SidebarComponent {
   /** Something was chosen, so a drawer around the menu can close */
   readonly navigated = output<void>();
   readonly cardRequested = output<void>();
+  readonly boxRequested = output<void>();
 
   protected logOut(): void {
     this.navigated.emit();

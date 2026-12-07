@@ -25,6 +25,8 @@ describe('SidebarComponent', () => {
     const fixture = TestBed.createComponent(SidebarComponent);
     const navigated = vi.fn();
     const cardRequested = vi.fn();
+    const boxRequested = vi.fn();
+    fixture.componentInstance.boxRequested.subscribe(boxRequested);
     fixture.componentInstance.navigated.subscribe(navigated);
     fixture.componentInstance.cardRequested.subscribe(cardRequested);
     await fixture.whenStable();
@@ -36,6 +38,7 @@ describe('SidebarComponent', () => {
       element,
       navigated,
       cardRequested,
+      boxRequested,
       options,
       http: TestBed.inject(HttpTestingController),
     };
@@ -46,8 +49,16 @@ describe('SidebarComponent', () => {
 
     expect(element.querySelector('[data-testid="sidebar-user"]')?.textContent).toBe('ash');
     expect(element.querySelector('img')?.getAttribute('src')).toBe('/assets/trainers/lyra.png');
-    expect(options()).toEqual(['Home', 'Pokédex', 'Trainer card', 'Settings', 'Log out']);
-    expect(element.querySelectorAll('svg path')).toHaveLength(5);
+    expect(options()).toEqual([
+      'Home',
+      'Pokédex',
+      'Pokémon Box',
+      'Trainer card',
+      'Settings',
+      'Mute sound',
+      'Log out',
+    ]);
+    expect(element.querySelectorAll('svg path')).toHaveLength(7);
     expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pokedex',
@@ -82,6 +93,25 @@ describe('SidebarComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-testid="open-card"]')!.click();
 
     expect(cardRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the Box', async () => {
+    const { element, boxRequested } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="open-box"]')!.click();
+
+    expect(boxRequested).toHaveBeenCalledTimes(1);
+  });
+
+  it('mutes the sound from the menu', async () => {
+    const { element, fixture } = await setup();
+
+    element.querySelector<HTMLButtonElement>('app-sound-toggle button')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-sound-toggle button')?.textContent?.trim()).toBe(
+      'Turn sound on',
+    );
   });
 
   it('logs out', async () => {

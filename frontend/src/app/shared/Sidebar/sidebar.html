@@ -43,6 +43,13 @@
     </svg>
     {{ 'common.pokedex' | translate }}
   </a>
+  <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+      <path [attr.d]="icons.box" />
+      <circle cx="12" cy="14.5" r="2.5" />
+    </svg>
+    {{ 'box.heading' | translate }}
+  </button>
   <button type="button" class="sidebar-item" data-testid="open-card" (click)="cardRequested.emit()">
     <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
       <path [attr.d]="icons.card" />
@@ -61,9 +68,11 @@
     {{ 'menu.settings' | translate }}
   </a>
 
+  <!-- On wide screens it floats over the page instead -->
+  <app-sound-toggle [item]="true" class="mt-auto block md:hidden" />
   <button
     type="button"
-    class="sidebar-item mt-auto bg-dex-red/80 hover:bg-dex-red"
+    class="sidebar-item mt-1 bg-dex-red/80 hover:bg-dex-red md:mt-auto"
     (click)="logOut()"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">

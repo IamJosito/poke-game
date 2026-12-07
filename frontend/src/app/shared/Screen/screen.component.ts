@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SessionStorageService } from '../../services/session-storage.service';
-import { BoxButtonComponent } from '../BoxButton/box-button';
+import { BoxComponent } from '../../Box/box.component';
 import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import { PokeBallComponent } from '../PokeBall/poke-ball';
@@ -31,7 +31,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
     NavDrawerComponent,
     FooterInfoComponent,
     TrainerCardComponent,
-    BoxButtonComponent,
+    BoxComponent,
     FullscreenButtonComponent,
     SoundToggleComponent,
   ],
@@ -49,6 +49,7 @@ export class ScreenComponent {
 
   protected readonly drawerOpen = signal(false);
   protected readonly cardOpen = signal(false);
+  protected readonly boxOpen = signal(false);
 
   protected closeDrawer(): void {
     this.drawerOpen.set(false);
@@ -57,5 +58,10 @@ export class ScreenComponent {
   protected openCardFromDrawer(): void {
     this.drawerOpen.set(false);
     this.cardOpen.set(true);
+  }
+
+  protected openBoxFromDrawer(): void {
+    this.drawerOpen.set(false);
+    this.boxOpen.set(true);
   }
 }

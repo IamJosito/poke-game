@@ -27,4 +27,15 @@ describe('SoundToggleComponent', () => {
     expect(sound.settings().muted).toBe(false);
     expect(play).toHaveBeenCalledWith('select');
   });
+
+  it('shows its label when it is an option of the menu', async () => {
+    const fixture = TestBed.createComponent(SoundToggleComponent);
+    fixture.componentRef.setInput('item', true);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('button')?.classList).toContain('sidebar-item');
+    expect(element.textContent?.trim()).toBe('Mute sound');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
 });

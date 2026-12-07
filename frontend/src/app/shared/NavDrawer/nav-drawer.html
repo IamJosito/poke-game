@@ -3,7 +3,8 @@
 <dialog
   #dialog
   [attr.aria-label]="'nav.label' | translate"
-  class="fixed inset-y-0 left-0 m-0 flex h-full max-h-none w-72 max-w-[85vw] flex-col border-r-4 border-dex-ink bg-dex-bar p-0 text-white shadow-2xl backdrop:bg-black/60"
+  class="nav-drawer fixed inset-y-0 left-0 m-0 flex h-full max-h-none w-72 max-w-[85vw] flex-col border-r-4 border-dex-ink bg-dex-bar p-0 text-white shadow-2xl backdrop:bg-black/60"
+  [class.nav-drawer-leaving]="leaving()"
   (click)="onClick($event)"
   (cancel)="cancel($event)"
 >
@@ -12,11 +13,15 @@
       type="button"
       class="h-9 w-9 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
       [attr.aria-label]="'nav.close' | translate"
-      (click)="closed.emit()"
+      (click)="close()"
       data-silent
     >
       ✕
     </button>
   </div>
-  <app-sidebar (navigated)="closed.emit()" (cardRequested)="cardRequested.emit()" />
+  <app-sidebar
+    (navigated)="close()"
+    (cardRequested)="leave(() => cardRequested.emit())"
+    (boxRequested)="leave(() => boxRequested.emit())"
+  />
 </dialog>

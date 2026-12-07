@@ -3,6 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
+import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
+import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { pokemonListResponse } from '../../testing/pokemon';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
 import { ScreenComponent } from './screen.component';
@@ -40,13 +43,16 @@ describe('ScreenComponent', () => {
     return { fixture, element, has, http };
   }
 
-  it('gives a logged in trainer the menu, the Box and the links of the bottom bar', async () => {
+  it('gives a logged in trainer the menu with the Box and the links of the bottom bar', async () => {
     const { element, has } = await setup();
 
     expect(has('app-sidebar')).toBe(true);
     expect(has('header [data-testid="open-nav"]')).toBe(true);
-    expect(has('footer app-box-button')).toBe(true);
+    expect(has('app-sidebar [data-testid="open-box"]')).toBe(true);
     expect(has('footer app-footer-info')).toBe(true);
+    // The sound button left the bottom bar to float over the page
+    expect(has('footer app-sound-toggle')).toBe(false);
+    expect(element.querySelector('main + app-sound-toggle')?.className).toContain('md:block');
     expect(has('app-nav-drawer')).toBe(false);
     // The trainer is not in the bottom bar any more
     expect(has('footer img')).toBe(false);
@@ -58,7 +64,7 @@ describe('ScreenComponent', () => {
 
     expect(has('app-sidebar')).toBe(false);
     expect(has('[data-testid="open-nav"]')).toBe(false);
-    expect(has('app-box-button')).toBe(false);
+    expect(has('[data-testid="open-box"]')).toBe(false);
     expect(has('footer app-footer-info')).toBe(true);
   });
 
@@ -66,9 +72,15 @@ describe('ScreenComponent', () => {
     const { has } = await setup({ navigation: false });
 
     expect(has('app-sidebar')).toBe(false);
-    expect(has('app-box-button')).toBe(false);
+    expect(has('[data-testid="open-box"]')).toBe(false);
     expect(has('app-footer-info')).toBe(false);
     expect(has('app-sound-toggle')).toBe(true);
+  });
+
+  it('floats the sound button on every screen for guests', async () => {
+    const { element } = await setup({ loggedIn: false });
+
+    expect(element.querySelector('main + app-sound-toggle')?.className).not.toContain('hidden');
   });
 
   it('puts the back button in the title bar, not in the bottom bar', async () => {
@@ -95,8 +107,12 @@ describe('ScreenComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Close the menu"]')!.click();
-    await fixture.whenStable();
-    expect(has('app-nav-drawer')).toBe(false);
+    // It slides out before it is removed
+    TestBed.tick();
+    expect(element.querySelector('app-nav-drawer dialog')?.classList).toContain(
+      'nav-drawer-leaving',
+    );
+    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -114,9 +130,48 @@ describe('ScreenComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-testid="open-nav"]')!.click();
     TestBed.tick();
     element.querySelector<HTMLButtonElement>('app-nav-drawer [data-testid="open-card"]')!.click();
-    TestBed.tick();
 
-    expect(has('app-nav-drawer')).toBe(false);
+    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
     await vi.waitFor(() => expect(has('app-trainer-card')).toBe(true));
+  });
+
+  async function flushBox(
+    http: HttpTestingController,
+    fixture: { whenStable(): Promise<unknown> },
+  ) {
+    // The page is not stable until the Box has what it asked for
+    await vi.waitFor(() => {
+      TestBed.tick();
+      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30 });
+    });
+    http.expectOne(CAPTURES_URL).flush({ captures: [] });
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse());
+    await fixture.whenStable();
+  }
+
+  it('opens the Box from the menu and closes it again', async () => {
+    const { fixture, element, has, http } = await setup();
+
+    element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="open-box"]')!.click();
+    await flushBox(http, fixture);
+    expect(has('app-box dialog')).toBe(true);
+
+    [...element.querySelectorAll('app-box button')]
+      .find((button) => button.textContent?.trim() === 'Close')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await fixture.whenStable();
+    expect(has('app-box')).toBe(false);
+  });
+
+  it('opens the Box from the drawer, which closes', async () => {
+    const { fixture, element, has, http } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="open-nav"]')!.click();
+    TestBed.tick();
+    element.querySelector<HTMLButtonElement>('app-nav-drawer [data-testid="open-box"]')!.click();
+
+    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
+    await flushBox(http, fixture);
+    expect(has('app-box dialog')).toBe(true);
   });
 });

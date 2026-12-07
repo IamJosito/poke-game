@@ -1,0 +1,11 @@
+register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+resend at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+resend after 59 seconds -> 429 {"error":"wait before asking for another code","retryAfterSeconds":1}
+resend after a minute -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+resend with another email -> 400 {"error":"email does not match the registration"}
+first code -> 400 {"error":"code is not valid"}
+resend 3 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+resend 4 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+resend 5 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
+last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}

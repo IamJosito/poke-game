@@ -1,0 +1,10 @@
+api-key: test-key
+{"sender":{"email":"no-reply@example.com","name":"PokeGame"},"to":[{"email":"ash@example.com"}],"subject":"Your code","htmlContent":"<p>Your code is <code></p>","textContent":"Your code is <code>"}
+
+EmailQuotaException: Brevo refused the email for lack of credits: 402 Payment Required {"code":"not_enough_credits","message":"No credits"}
+
+EmailQuotaException: Brevo refused the email for lack of credits: 400 Bad Request {"code":"not_enough_credits","message":"Daily limit"}
+
+EmailQuotaException: Brevo refused the email for lack of credits: 429 Too Many Requests {"message":"Too many requests"}
+
+EmailFailedException: Brevo refused the email: 401 Unauthorized {"code":"unauthorized","message":"Key not found"}

@@ -1,0 +1,4 @@
+register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+verify after ten minutes -> 410 {"error":"code has expired"}
+resend after ten minutes -> 410 {"error":"code has expired"}
+register same username, another email -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}

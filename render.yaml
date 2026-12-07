@@ -27,3 +27,8 @@ services:
       # Secret that hashes user emails. Render creates it; never change it afterwards.
       - key: EMAIL_HASH_KEY
         generateValue: true
+      # Brevo sends the registration codes. Set both in the dashboard; never commit their values.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_SENDER
+        sync: false

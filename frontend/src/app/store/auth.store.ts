@@ -12,53 +12,82 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
-import { LoginRequest, RegisterRequest, Session } from '../models/auth.model';
+import { LoginRequest, PendingRegistration, RegisterRequest, Session } from '../models/auth.model';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { AuthDialogService } from '../services/auth-dialog.service';
 import { AuthService } from '../services/auth.service';
 import { CaptureService } from '../services/capture.service';
 import { GuestProgressService } from '../services/guest-progress.service';
+import { LanguageService } from '../services/language.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerStore } from './trainer.store';
 import { WalletStore } from './wallet.store';
+
+/** A registration waiting for the code emailed to `email` */
+export type Verification = {
+  registrationToken: string;
+  email: string;
+  /** When another code can be asked for, in milliseconds since the epoch */
+  resendAt: number;
+};
 
 type AuthState = {
   /** The reminder that the progress is only in this browser, closed by the trainer */
   noticeDismissed: boolean;
   pending: boolean;
   error: TranslationKey | null;
+  /** Set between asking for the code and typing it in */
+  verification: Verification | null;
+  /** Whether the code on screen is a new one, to say so */
+  codeResent: boolean;
 };
 
 const initialState: AuthState = {
   noticeDismissed: false,
   pending: false,
   error: null,
+  verification: null,
+  codeResent: false,
 };
 
-/** Validation messages of the API, which only answers in English */
+/** Messages of the API, which only answers in English */
 const API_ERRORS: Record<string, TranslationKey> = {
   'username must have 3 to 30 letters, digits or underscores': 'errors.usernameRules',
   'email is not valid': 'errors.invalidEmail',
   'password must have at least 8 characters': 'errors.passwordTooShort',
+  'password must have an uppercase and a lowercase letter': 'errors.passwordCase',
   'password must not exceed 72 bytes': 'errors.passwordTooLong',
+  'username already in use': 'errors.usernameTaken',
+  'code is not valid': 'errors.invalidCode',
+  'code has expired': 'errors.codeExpired',
+  'too many attempts, ask for a new code': 'errors.tooManyCodeAttempts',
+  'wait before asking for another code': 'errors.waitForCode',
+  'too many codes asked for, try again later': 'errors.tooManyCodes',
+  'too many login attempts, try again later': 'errors.tooManyLogins',
+  'daily email limit reached, try again tomorrow': 'errors.emailQuota',
+};
+
+const STATUS_ERRORS: Partial<Record<number, TranslationKey>> = {
+  0: 'errors.offline',
+  400: 'errors.checkForm',
+  401: 'errors.invalidCredentials',
+  409: 'errors.alreadyInUse',
+  410: 'errors.codeExpired',
+  429: 'errors.tooManyRequests',
+  503: 'errors.emailFailed',
 };
 
 export function authErrorKey(error: unknown): TranslationKey {
   if (!(error instanceof HttpErrorResponse)) {
     return 'errors.unknown';
   }
-  switch (error.status) {
-    case 0:
-      return 'errors.offline';
-    case 400:
-      return API_ERRORS[error.error?.error] ?? 'errors.checkForm';
-    case 401:
-      return 'errors.invalidCredentials';
-    case 409:
-      return 'errors.alreadyInUse';
-    default:
-      return 'errors.unknown';
-  }
+  return API_ERRORS[error.error?.error] ?? STATUS_ERRORS[error.status] ?? 'errors.unknown';
+}
+
+/** Seconds the API asks to wait before trying again, if it says */
+function retryAfterSeconds(error: unknown): number | null {
+  const seconds = error instanceof HttpErrorResponse ? error.error?.retryAfterSeconds : null;
+  return typeof seconds === 'number' ? seconds : null;
 }
 
 export const AuthStore = signalStore(
@@ -76,6 +105,7 @@ export const AuthStore = signalStore(
       _wallet: inject(WalletStore),
       _dialog: inject(AuthDialogService),
       dialog: inject(AuthDialogService).dialog,
+      _language: inject(LanguageService),
       _session: session,
       user: session.user,
     };
@@ -122,6 +152,17 @@ export const AuthStore = signalStore(
       }
     }
 
+    function awaitCode(email: string, pending: PendingRegistration, resent: boolean): void {
+      patchState(store, {
+        codeResent: resent,
+        verification: {
+          registrationToken: pending.registrationToken,
+          email,
+          resendAt: Date.now() + pending.resendAfterSeconds * 1000,
+        },
+      });
+    }
+
     async function start(
       request: Observable<Session>,
       onStarted: (session: Session) => void,
@@ -152,12 +193,73 @@ export const AuthStore = signalStore(
           store._patchNotes.announceIfNew(user.id),
         );
       },
-      register(request: RegisterRequest): Promise<boolean> {
+      /** Asks for the code; the account is created by `verifyCode`. */
+      async register(request: RegisterRequest): Promise<boolean> {
+        patchState(store, { pending: true, error: null });
+        const email = request.email;
+        try {
+          const pending = await firstValueFrom(
+            store._service.register({ ...request, language: store._language.language() }),
+          );
+          awaitCode(email, pending, false);
+          return true;
+        } catch (error) {
+          patchState(store, { error: authErrorKey(error) });
+          return false;
+        } finally {
+          patchState(store, { pending: false });
+        }
+      },
+      /** The right code creates the account and logs it in. */
+      verifyCode(code: string): Promise<boolean> {
+        const verification = store.verification();
+        if (!verification) {
+          return Promise.resolve(false);
+        }
+        const request = { registrationToken: verification.registrationToken, code };
         // A new account has nothing to catch up on
-        return start(store._service.register(request), ({ user }) => {
+        return start(store._service.verify(request), ({ user }) => {
+          patchState(store, { verification: null, codeResent: false });
           store._patchNotes.markSeen(user.id);
           moveGuestLook();
         });
+      },
+      /** A new code, which replaces the one sent before. */
+      async resendCode(): Promise<boolean> {
+        const verification = store.verification();
+        if (!verification) {
+          return false;
+        }
+        patchState(store, { pending: true, error: null });
+        try {
+          const pending = await firstValueFrom(
+            store._service.resend({
+              registrationToken: verification.registrationToken,
+              email: verification.email,
+              language: store._language.language(),
+            }),
+          );
+          awaitCode(verification.email, pending, true);
+          return true;
+        } catch (error) {
+          const wait = retryAfterSeconds(error);
+          patchState(store, {
+            error: authErrorKey(error),
+            codeResent: false,
+            // The countdown follows what the API asks for
+            verification:
+              wait === null
+                ? verification
+                : { ...verification, resendAt: Date.now() + wait * 1000 },
+          });
+          return false;
+        } finally {
+          patchState(store, { pending: false });
+        }
+      },
+      /** Back to the form, to fix the email or start over */
+      editRegistration(): void {
+        patchState(store, { verification: null, codeResent: false, error: null });
       },
       /** Logs out locally even when the API cannot be reached. */
       async logout(): Promise<void> {
@@ -179,7 +281,7 @@ export const AuthStore = signalStore(
       },
       closeDialog(): void {
         store._dialog.close();
-        patchState(store, { error: null });
+        patchState(store, { error: null, verification: null, codeResent: false });
       },
       dismissGuestNotice(): void {
         patchState(store, { noticeDismissed: true });

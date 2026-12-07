@@ -42,11 +42,17 @@ exports[`AuthStore > shows why a login failed and clears it on demand 1`] = `
 exports[`AuthStore > turns API errors into messages 1`] = `
 {
   "conflict": "errors.alreadyInUse",
+  "emailFailed": "errors.emailFailed",
+  "emailQuota": "errors.emailQuota",
+  "expired": "errors.codeExpired",
   "invalid": "errors.invalidEmail",
   "invalidWithoutBody": "errors.checkForm",
+  "limited": "errors.tooManyRequests",
+  "loginLimited": "errors.tooManyLogins",
   "offline": "errors.offline",
   "server": "errors.unknown",
   "unauthorized": "errors.invalidCredentials",
   "unknown": "errors.unknown",
+  "usernameTaken": "errors.usernameTaken",
 }
 `;

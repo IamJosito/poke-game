@@ -52,6 +52,47 @@
       @apply font-bold tabular-nums;
     }
 
+    /* Login and sign up, on a trainer card dealt onto the table */
+    .auth-card {
+      animation: auth-card-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    }
+
+    @keyframes auth-card-in {
+      from {
+        opacity: 0;
+        transform: translateY(1.5rem) rotate(-3deg) scale(0.96);
+      }
+    }
+
+    /* Label of a field on the card */
+    .auth-label {
+      @apply text-sm font-bold uppercase tracking-wide text-[var(--card-accent)];
+    }
+
+    /* One digit of the emailed code; six fit a 375 px wide screen */
+    .auth-code-box {
+      @apply h-12 w-10 text-center text-xl font-bold sm:w-11;
+    }
+
+    /* Requirement of the password, ticked once it is met */
+    .auth-rule {
+      @apply flex items-center gap-2 text-sm text-white/80 transition-colors;
+    }
+
+    .auth-rule[data-met='true'] {
+      @apply text-green-300;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-card {
+        animation: none;
+      }
+
+      .auth-rule {
+        transition: none;
+      }
+    }
+
     /* Entry of the menu at the left of the screen */
     .sidebar-item {
       @apply flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left font-bold text-white hover:bg-white/20;

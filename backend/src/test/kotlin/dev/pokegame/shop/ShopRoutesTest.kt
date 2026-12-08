@@ -128,6 +128,59 @@ class ShopRoutesTest {
     }
 
     @Test
+    fun `a theme is bought once and only then can be worn`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+        pay(dataSource, 12_000)
+        val exchanges = listOf(
+            "wear a theme not bought" to wear(ash, """{"theme":"league"}"""),
+            "wear a theme that does not exist" to wear(ash, """{"theme":"johto"}"""),
+            "wear the free kanto" to wear(ash, """{"theme":"kanto"}"""),
+            "buy the free kanto" to checkout(ash, """[{"kind":"theme","id":"kanto","quantity":1}]"""),
+            "buy a theme that does not exist" to checkout(ash, """[{"kind":"theme","id":"johto","quantity":1}]"""),
+            "buy league and a design, without enough money" to checkout(
+                ash,
+                """[{"kind":"theme","id":"league","quantity":1},{"kind":"card-style","id":"pixel","quantity":1}]""",
+            ),
+            "buy league and a design" to checkout(
+                ash,
+                """[{"kind":"theme","id":"league","quantity":1},{"kind":"card-style","id":"journal","quantity":1}]""",
+            ),
+            "buy league again" to checkout(ash, """[{"kind":"theme","id":"league","quantity":1}]"""),
+            "wear league and the design" to wear(ash, """{"theme":"league","cardStyle":"journal"}"""),
+            "wear a design not bought" to wear(ash, """{"cardStyle":"pixel"}"""),
+            "stored" to client.get("/api/auth/me") { bearerAuth(ash) },
+        )
+
+        assertMatchesSnapshot("shop-themes", describe(exchanges))
+    }
+
+    @Test
+    fun `a theme a visitor bought goes to the account and can be worn there`() = withApi {
+        var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
+        // Mewtwo pays 3,000 and the first capture bonus 500
+        token = tokenOf(postJson("/api/guest-wallet/captures", """{"pokemonId":150,"token":"$token"}"""))
+        val bought = postJson(
+            "/api/guest-wallet/checkout",
+            """{"items":[{"kind":"theme","id":"forest","quantity":1}],"token":"$token"}""",
+        )
+        token = tokenOf(bought)
+        val again = postJson(
+            "/api/guest-wallet/checkout",
+            """{"items":[{"kind":"theme","id":"forest","quantity":1}],"token":"$token"}""",
+        )
+        val ash = registerAndGetToken("ash")
+        val exchanges = listOf(
+            "buy forest" to bought,
+            "buy forest again" to again,
+            "ash wears forest before the import" to wear(ash, """{"theme":"forest"}"""),
+            "import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
+            "ash wears forest" to wear(ash, """{"theme":"forest"}"""),
+        )
+
+        assertMatchesSnapshot("shop-guest-theme", describe(exchanges))
+    }
+
+    @Test
     fun `a visitor plays and shops with a signed wallet, which goes to the account once`() = withApi {
         val start = postJson("/api/guest-wallet/inventory", "{}")
         var token = tokenOf(start)

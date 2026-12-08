@@ -1,5 +1,5 @@
 wrong password -> 401 {"error":"invalid username or password"}
-right password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+right password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
 wrong password 1 -> 401 {"error":"invalid username or password"}
 wrong password 2 -> 401 {"error":"invalid username or password"}
 wrong password 3 -> 401 {"error":"invalid username or password"}
@@ -9,4 +9,4 @@ right password after five wrong -> 429 {"error":"too many login attempts, try ag
 Retry-After -> 900
 another user -> 401 {"error":"invalid username or password"}
 too long password -> 401 {"error":"invalid username or password"}
-fifteen minutes later -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+fifteen minutes later -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}

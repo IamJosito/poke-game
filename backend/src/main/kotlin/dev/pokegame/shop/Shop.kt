@@ -13,6 +13,7 @@ enum class ItemKind {
     @SerialName("berry") BERRY,
     @SerialName("card-style") CARD_STYLE,
     @SerialName("trainer-sprite") TRAINER_SPRITE,
+    @SerialName("theme") THEME,
     ;
 
     /** Balls and berries are bought by the unit and kept in the inventory; cosmetics once */
@@ -96,6 +97,7 @@ object Shop {
         ItemKind.BERRY -> BerryConfig.berry(id)?.price
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]
+        ItemKind.THEME -> CosmeticCatalog.THEME_PRICES[id]
     }
 
     /** Whether the cosmetic can be worn: free ones by anybody, the rest once bought */

@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ThemeService > follows the theme of the account, also when another device changes it 1`] = `
+[
+  "league",
+  "forest",
+  "kanto",
+]
+`;

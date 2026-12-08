@@ -65,6 +65,19 @@ class MigrationTest {
     }
 
     @Test
+    fun `users from before the themes wear none, which is kanto`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("16").load().migrate()
+            database.insertUser("Ash", "hash")
+
+            migrate(database)
+
+            assertEquals(listOf("Ash null"), database.queryRows("SELECT username || ' ' || COALESCE(theme, 'null') FROM users"))
+        }
+    }
+
+    @Test
     fun `sessions expire after 30 days`() {
         startPostgres().use { postgres ->
             val database = postgres.postgresDatabase

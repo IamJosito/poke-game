@@ -1,0 +1,30 @@
+@use 'layout' as *;
+
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 940 / 620;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 940px;
+  height: 620px;
+  transform-origin: top left;
+}
+
+@include vertical {
+  :host {
+    aspect-ratio: 366 / 940;
+  }
+
+  .full {
+    width: 366px;
+    height: 940px;
+  }
+}

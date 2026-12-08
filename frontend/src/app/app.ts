@@ -11,6 +11,7 @@ import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
+import { ThemeService } from './theme/theme.service';
 
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
@@ -55,6 +56,8 @@ export class App {
   protected readonly patchNotes = inject(PatchNotesService);
 
   constructor() {
+    // The theme of the trainer is on from the start, and follows every change
+    inject(ThemeService);
     const sound = inject(SoundService);
     inject(Router)
       .events.pipe(

@@ -1,0 +1,52 @@
+{
+  "themes": [
+    {
+      "id": "kanto",
+      "price": 0,
+      "name": {
+        "en": "Classic Kanto",
+        "es": "Kanto clásico"
+      }
+    },
+    {
+      "id": "lavender",
+      "price": 3000,
+      "name": {
+        "en": "Lavender Town",
+        "es": "Pueblo Lavanda"
+      }
+    },
+    {
+      "id": "forest",
+      "price": 3000,
+      "name": {
+        "en": "Viridian Forest",
+        "es": "Bosque Verde"
+      }
+    },
+    {
+      "id": "cerulean",
+      "price": 4000,
+      "name": {
+        "en": "Cerulean City",
+        "es": "Ciudad Celeste"
+      }
+    },
+    {
+      "id": "cinnabar",
+      "price": 4000,
+      "name": {
+        "en": "Cinnabar Island",
+        "es": "Isla Canela"
+      }
+    },
+    {
+      "id": "league",
+      "price": 10000,
+      "name": {
+        "en": "Pokémon League",
+        "es": "Liga Pokémon"
+      }
+    }
+  ]
+}

@@ -71,7 +71,8 @@ describe('DesignSelectComponent', () => {
       'journal',
     );
     await vi.waitFor(() => expect(document.activeElement).toBe(list()));
-    expect(snapshotHtml(element)).toMatchSnapshot();
+    // The ids count every list made before, in any test of the run
+    expect(snapshotHtml(element).replace(/design-list-\d+/g, 'design-list-N')).toMatchSnapshot();
   });
 
   it('picks a design with a click and closes', async () => {

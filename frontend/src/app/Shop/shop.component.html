@@ -49,7 +49,7 @@
         }
       </div>
 
-      @if (section() === 'card' || section() === 'characters') {
+      @if (section() === 'card' || section() === 'themes' || section() === 'characters') {
         <label class="flex items-center justify-center gap-2 font-bold text-white">
           <input
             type="checkbox"
@@ -72,6 +72,74 @@
         </p>
       }
 
+      @if (section() === 'card') {
+        @if (wornDesign(); as worn) {
+          <div
+            class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
+            data-design-in-use
+          >
+            <span class="min-w-0 font-bold">{{
+              'shop.designInUse' | translate: { name: worn.name }
+            }}</span>
+            <button
+              type="button"
+              class="screen-action px-3 text-sm"
+              (click)="openMyCard()"
+              data-see-card
+            >
+              {{ 'shop.seeMyCard' | translate }}
+            </button>
+          </div>
+        }
+        <h2 class="text-xl font-bold text-white">{{ 'shop.designs' | translate }}</h2>
+      }
+      @if (section() === 'themes') {
+        <p class="text-center text-sm font-bold text-white" data-theme-rule>
+          {{ 'shop.themeRule' | translate }}
+        </p>
+        @if (trying(); as tried) {
+          @let triedState = state('theme', tried);
+          <div
+            class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
+            role="status"
+            data-trying
+          >
+            <span class="min-w-0 font-bold">{{
+              'shop.trying' | translate: { name: tryingName() ?? '' }
+            }}</span>
+            <span class="flex flex-wrap gap-2">
+              @if (triedState !== 'inUse') {
+                <button
+                  type="button"
+                  class="screen-action px-3 text-sm"
+                  [attr.aria-pressed]="triedState === 'inCart' ? true : null"
+                  (click)="press('theme', tried)"
+                  data-trying-action
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="stateLabel"
+                    [ngTemplateOutletContext]="{ $implicit: triedState }"
+                  />
+                </button>
+              }
+              <button
+                type="button"
+                class="screen-action px-3 text-sm"
+                (click)="stopTrying()"
+                data-stop-trying
+              >
+                {{ 'shop.stopTrying' | translate }}
+              </button>
+            </span>
+          </div>
+        }
+      }
+      @if (trainer.saveError(); as error) {
+        <p class="notice-error text-center font-bold" role="alert" data-wear-error>
+          {{ error | translate }}
+        </p>
+      }
+
       @if (!shelf().length) {
         <app-empty-state
           [heading]="'shop.allOwnedTitle' | translate"
@@ -83,6 +151,78 @@
             {{ 'shop.showAll' | translate }}
           </button>
         </app-empty-state>
+      } @else if (section() === 'card' || section() === 'themes') {
+        <!-- Two columns on a phone and three on a big screen, never wider than the window -->
+        <ul class="grid grid-cols-2 gap-2 lg:grid-cols-3">
+          @for (item of shelf(); track item.kind + item.id) {
+            @let itemState = state(item.kind, item.id);
+            <li
+              class="shop-item min-w-0 justify-start"
+              [class.shop-item--in-cart]="itemState === 'inCart'"
+              [attr.data-item]="item.id"
+            >
+              @if (item.layout) {
+                <app-card-thumbnail class="rounded-lg" [layout]="item.layout" [data]="cardData()" />
+              } @else {
+                <!-- The colours of the theme, drawn with its own tokens -->
+                <div
+                  class="flex w-full flex-col overflow-hidden rounded-lg border-2 border-gray-900"
+                  [attr.data-theme]="item.id"
+                  aria-hidden="true"
+                  data-theme-swatch
+                >
+                  <div class="flex h-5 items-center gap-1 bg-dex-bar px-2">
+                    <span class="h-2 w-8 rounded-full bg-dex-pill"></span>
+                  </div>
+                  <div class="flex h-16 items-center justify-center gap-2 bg-dex-sky p-2">
+                    <span
+                      class="h-10 w-12 rounded-md border-4 border-dex-frame bg-dex-cream"
+                    ></span>
+                    <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-red"></span>
+                    <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-orange"></span>
+                  </div>
+                  <div class="h-3 bg-dex-ink"></div>
+                </div>
+              }
+              <span class="font-bold">{{ item.name }}</span>
+              <span class="tabular-nums" data-price>
+                @if (isOwned(item)) {
+                  {{ 'shop.owned' | translate }}
+                } @else {
+                  ₽{{ item.price | number }}
+                }
+              </span>
+              <!-- At the foot, so the buttons of a row line up -->
+              <span class="mt-auto flex flex-wrap justify-center gap-1 pt-1">
+                <button
+                  type="button"
+                  class="screen-action px-2 text-sm sm:px-3"
+                  [attr.aria-label]="'shop.tryNamed' | translate: { name: item.name }"
+                  (click)="item.layout ? tryDesign(item.id) : tryTheme($any(item.id))"
+                  data-try
+                >
+                  {{ 'shop.try' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="screen-action px-2 text-sm sm:px-3"
+                  [attr.aria-pressed]="
+                    itemState === 'inCart' || itemState === 'inUse' ? true : null
+                  "
+                  [attr.aria-label]="stateAriaKey(itemState) | translate: { name: item.name }"
+                  [disabled]="itemState === 'inUse'"
+                  (click)="press(item.kind, item.id)"
+                  [attr.data-state]="itemState"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="stateLabel"
+                    [ngTemplateOutletContext]="{ $implicit: itemState }"
+                  />
+                </button>
+              </span>
+            </li>
+          }
+        </ul>
       } @else {
         <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           @for (item of shelf(); track item.kind + item.id) {
@@ -154,7 +294,25 @@
     </aside>
   </div>
 
-  <!-- The cart and the inventory, beside the shelves from lg and in the drawer below -->
+  <!-- What the button of a design or a theme says -->
+  <ng-template #stateLabel let-state>
+    @switch (state) {
+      @case ('add') {
+        {{ 'shop.add' | translate }}
+      }
+      @case ('inCart') {
+        {{ 'shop.inCart' | translate }} ✓
+      }
+      @case ('use') {
+        {{ 'shop.use' | translate }}
+      }
+      @default {
+        {{ 'shop.inUse' | translate }} ✓
+      }
+    }
+  </ng-template>
+
+  <!-- The cart, the designs and the inventory, beside the shelves from lg and in the drawer below -->
   <ng-template #panels>
     <section
       class="trainer-card card-surface flex flex-col gap-3"
@@ -220,7 +378,7 @@
           </p>
         } @else {
           <p class="notice-error text-sm font-bold" data-short>
-            {{ 'shop.notEnoughMoney' | translate }}
+            {{ 'shop.shortBy' | translate: { amount: (-left() | number) ?? '' } }}
           </p>
         }
       }
@@ -240,11 +398,61 @@
             @if (done.gifts) {
               🎁 {{ 'shop.gifts' | translate: { count: done.gifts } }}
             }
+            @if (done.cosmetics) {
+              {{ 'shop.boughtUse' | translate }}
+            }
           } @else {
             <span class="notice-error">{{ statusKey(done.kind) | translate }}</span>
           }
         }
       </p>
+    </section>
+
+    <section class="trainer-card card-surface flex flex-col gap-2" data-your-designs>
+      <h2 class="card-title">{{ 'shop.yourDesigns' | translate }}</h2>
+      <ul class="flex flex-col gap-2">
+        <li class="flex min-h-9 items-center justify-between gap-2" data-owned-design="classic">
+          <span class="min-w-0 text-sm text-white/80">{{
+            'shop.classicIncluded' | translate
+          }}</span>
+          @if (classicInUse()) {
+            <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
+          } @else {
+            <button
+              type="button"
+              class="screen-action px-3 text-sm"
+              [attr.aria-label]="
+                'shop.useNamed' | translate: { name: ('shop.classicIncluded' | translate) }
+              "
+              (click)="wear('card-style', 'classic')"
+              data-use-design
+            >
+              {{ 'shop.use' | translate }}
+            </button>
+          }
+        </li>
+        @for (design of ownedDesigns(); track design.id) {
+          <li
+            class="flex min-h-9 items-center justify-between gap-2"
+            [attr.data-owned-design]="design.id"
+          >
+            <span class="min-w-0 truncate font-bold">{{ design.name }}</span>
+            @if (design.inUse) {
+              <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
+            } @else {
+              <button
+                type="button"
+                class="screen-action px-3 text-sm"
+                [attr.aria-label]="'shop.useNamed' | translate: { name: design.name }"
+                (click)="wear('card-style', design.id)"
+                data-use-design
+              >
+                {{ 'shop.use' | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
     </section>
 
     <section class="game-panel flex flex-col gap-2 rounded-xl p-3" data-inventory>
@@ -367,6 +575,10 @@
       </p>
     </section>
   </ng-template>
+
+  @if (card(); as open) {
+    <app-trainer-card [shopMode]="open.shopMode" [design]="open.design" (closed)="card.set(null)" />
+  }
 
   <!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
        Escape already closes it from the keyboard, so the click needs no key handler -->

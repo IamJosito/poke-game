@@ -13,6 +13,7 @@ import { snapshotHtml } from '../../testing/html';
 import { flushInventory, settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../../testing/session';
+import { CartStore } from '../../Shop/cart.store';
 import { TrainerCardComponent } from './trainer-card';
 
 const ASH: User = {
@@ -51,6 +52,8 @@ describe('TrainerCardComponent', () => {
     cosmetics = [] as string[],
     pokedollars = 12450,
     names = ['bulbasaur', 'ivysaur', 'venusaur'],
+    /** The design the shop opens it with, in its own mode */
+    shopDesign = null as string | null,
   } = {}) {
     storeSession({ ...ASH_SESSION, user });
     TestBed.configureTestingModule({
@@ -64,6 +67,10 @@ describe('TrainerCardComponent', () => {
       ],
     });
     const fixture = TestBed.createComponent(TrainerCardComponent);
+    if (shopDesign) {
+      fixture.componentRef.setInput('shopMode', true);
+      fixture.componentRef.setInput('design', shopDesign);
+    }
     // Focus only moves to elements of the document
     document.body.appendChild(fixture.nativeElement);
     const closed = vi.fn();
@@ -303,5 +310,65 @@ describe('TrainerCardComponent', () => {
     expect(rows()).toContain('Money: ₽0');
     expect(team()[0]).toContain('You have not caught any Pokémon yet.');
     expect(frame().querySelector('[data-testid="team-empty"] a')).not.toBeNull();
+  });
+
+  describe('in the shop', () => {
+    const action = (find: (selector: string) => HTMLElement | null) => find('[data-shop-action]');
+
+    it('opens on the design tried and puts it in the cart, or takes it out', async () => {
+      const { layout, find, press, http, element } = await setup({ shopDesign: 'collector' });
+      const cart = TestBed.inject(CartStore);
+
+      expect(layout()).toBe('collector');
+      expect(find('[data-testid="buy-design"]')).toBeNull();
+      expect(action(find)!.getAttribute('data-shop-action')).toBe('add');
+      expect(action(find)!.getAttribute('aria-label')).toBe('Add to cart · ₽8,000');
+      expect(action(find)!.querySelector('.buy-short')!.textContent!.trim()).toBe('₽8,000');
+      expect(snapshotHtml(element.querySelector('.controls')!)).toMatchSnapshot();
+
+      await press('[data-shop-action]');
+      expect(cart.quantity('card-style', 'collector')).toBe(1);
+      expect(action(find)!.getAttribute('data-shop-action')).toBe('inCart');
+      expect(action(find)!.getAttribute('aria-label')).toBe('In the cart ✓');
+      expect(action(find)!.getAttribute('aria-pressed')).toBe('true');
+
+      await press('[data-shop-action]');
+      expect(cart.quantity('card-style', 'collector')).toBe(0);
+      http.expectNone(TRAINER_URL);
+      cart.clear();
+    });
+
+    it('only previews whatever is chosen from the list, also the designs the trainer has', async () => {
+      const { layout, choose, find, http } = await setup({
+        shopDesign: 'pixel',
+        cosmetics: ['card-style:journal'],
+      });
+
+      await choose('journal');
+      expect(layout()).toBe('journal');
+      http.expectNone(TRAINER_URL);
+      expect(action(find)!.getAttribute('data-shop-action')).toBe('use');
+      expect(action(find)!.textContent!.trim()).toBe('Use this design');
+
+      // The one worn needs no button
+      await choose('classic');
+      expect(action(find)).toBeNull();
+    });
+
+    it('wears a design the trainer has with the button', async () => {
+      const { find, press, http, fixture } = await setup({
+        shopDesign: 'journal',
+        cosmetics: ['card-style:journal'],
+      });
+
+      await press('[data-shop-action]');
+      const request = http.expectOne(TRAINER_URL);
+      expect(request.request.body).toEqual({ cardStyle: 'journal' });
+      request.flush({ ...ASH, cardStyle: 'journal' });
+      await settle();
+      await fixture.whenStable();
+
+      expect(action(find)).toBeNull();
+    });
   });
 });

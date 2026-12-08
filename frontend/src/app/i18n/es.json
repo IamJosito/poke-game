@@ -414,7 +414,10 @@
     "team": "Equipo",
     "cardDesign": "Diseño de la tarjeta",
     "inUse": "En uso ✓",
-    "buyDesign": "Comprar en la tienda · {price}"
+    "buyDesign": "Comprar en la tienda · {price}",
+    "addDesign": "Añadir al carrito · {price}",
+    "designInCart": "En el carrito ✓",
+    "useDesign": "Usar este diseño"
   },
   "cardJournal": {
     "title": "Mi aventura",
@@ -494,7 +497,10 @@
   },
   "settings": {
     "heading": "Ajustes",
-    "moreSoon": "Pronto habrá más ajustes."
+    "moreSoon": "Pronto habrá más ajustes.",
+    "theme": "Tema",
+    "themeHint": "Elige entre los temas que tienes. Hay más en la tienda.",
+    "toShop": "Ver temas en la tienda"
   },
   "credits": {
     "heading": "Créditos",
@@ -689,7 +695,24 @@
     "noBalls": "No tienes Poké Balls.",
     "addMore": "Comprar más",
     "unitsOwned": "×{count}",
-    "inventoryBalls": "Poké Balls"
+    "inventoryBalls": "Poké Balls",
+    "themes": "Temas",
+    "designs": "Diseños",
+    "designInUse": "Diseño en uso: {name}",
+    "seeMyCard": "Ver mi tarjeta",
+    "try": "Probar",
+    "tryNamed": "Probar {name}",
+    "inCart": "En el carrito",
+    "use": "Usar",
+    "useNamed": "Usar {name}",
+    "inUse": "En uso",
+    "yourDesigns": "Tus diseños de tarjeta",
+    "classicIncluded": "Clásica (incluida)",
+    "shortBy": "No te llega el dinero: faltan ₽{amount}.",
+    "boughtUse": "Pulsa «Usar» en lo que quieras estrenar.",
+    "themeRule": "El tema cambia los colores de la app. Los diseños de tarjeta conservan los suyos.",
+    "trying": "Probando: {name}",
+    "stopTrying": "Dejar de probar"
   },
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",

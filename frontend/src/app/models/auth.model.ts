@@ -8,6 +8,8 @@ export type User = {
   cardStyle?: string | null;
   /** `null` until the trainer chooses one; a code of `LANGUAGES` */
   language?: string | null;
+  /** `null` until the trainer chooses one, which is Kanto; an id of `THEME_IDS` */
+  theme?: string | null;
 };
 
 /** Body of `POST /api/auth/login` */

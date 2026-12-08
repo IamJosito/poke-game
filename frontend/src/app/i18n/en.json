@@ -414,7 +414,10 @@
     "team": "Team",
     "cardDesign": "Card design",
     "inUse": "In use ✓",
-    "buyDesign": "Buy in the shop · {price}"
+    "buyDesign": "Buy in the shop · {price}",
+    "addDesign": "Add to cart · {price}",
+    "designInCart": "In the cart ✓",
+    "useDesign": "Use this design"
   },
   "cardJournal": {
     "title": "My adventure",
@@ -494,7 +497,10 @@
   },
   "settings": {
     "heading": "Settings",
-    "moreSoon": "More settings are on the way."
+    "moreSoon": "More settings are on the way.",
+    "theme": "Theme",
+    "themeHint": "Choose among the themes you have. There are more in the shop.",
+    "toShop": "See themes in the shop"
   },
   "credits": {
     "heading": "Credits",
@@ -689,7 +695,24 @@
     "noBalls": "You have no Poké Balls.",
     "addMore": "Buy more",
     "unitsOwned": "×{count}",
-    "inventoryBalls": "Poké Balls"
+    "inventoryBalls": "Poké Balls",
+    "themes": "Themes",
+    "designs": "Designs",
+    "designInUse": "Design in use: {name}",
+    "seeMyCard": "See my card",
+    "try": "Try",
+    "tryNamed": "Try {name}",
+    "inCart": "In the cart",
+    "use": "Use",
+    "useNamed": "Use {name}",
+    "inUse": "In use",
+    "yourDesigns": "Your card designs",
+    "classicIncluded": "Classic (included)",
+    "shortBy": "Not enough money: ₽{amount} short.",
+    "boughtUse": "Press “Use” on whatever you want to wear.",
+    "themeRule": "The theme changes the colours of the app. Card designs keep their own.",
+    "trying": "Trying: {name}",
+    "stopTrying": "Stop trying"
   },
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",

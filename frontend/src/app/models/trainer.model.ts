@@ -30,9 +30,28 @@ export type CardStyle = {
   name: Record<Language, string>;
 };
 
+/** The colour themes of the app, each one a `data-theme` of the styles */
+export const THEME_IDS = ['kanto', 'lavender', 'forest', 'cerulean', 'cinnabar', 'league'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
+/** The free theme everybody wears until they choose another */
+export const DEFAULT_THEME_ID: ThemeId = 'kanto';
+
+/** The theme [id] when it is one of the app; `null` otherwise */
+export function asThemeId(id: unknown): ThemeId | null {
+  return THEME_IDS.find((theme) => theme === id) ?? null;
+}
+
+export type Theme = {
+  id: ThemeId;
+  /** Cost in the shop; 0 is available to everyone */
+  price: number;
+  name: Record<Language, string>;
+};
+
 /** Body of `PATCH /api/trainer`: only what is sent changes */
 export type TrainerChanges = {
   trainerSprite?: string;
   cardStyle?: string;
   language?: Language;
+  theme?: ThemeId;
 };

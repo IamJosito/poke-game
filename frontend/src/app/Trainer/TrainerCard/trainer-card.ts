@@ -6,25 +6,23 @@ import {
   ElementRef,
   inject,
   Injector,
+  input,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
+import { formatNumber } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CardStyle } from '../../models/trainer.model';
 import { LanguageService } from '../../services/language.service';
-import { SessionStorageService } from '../../services/session-storage.service';
+import { CartStore } from '../../Shop/cart.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore } from '../../store/inventory.store';
-import { PokemonStore } from '../../store/pokemon.store';
 import { TrainerStore } from '../../store/trainer.store';
-import { WalletStore } from '../../store/wallet.store';
-import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
-import { CARD_STYLES, findCardStyle, findSprite } from '../catalog/catalog';
+import { CARD_STYLES, findCardStyle } from '../catalog/catalog';
 import { CharacterPickerComponent } from '../CharacterPicker/character-picker';
 import { DesignOption, DesignSelectComponent } from './DesignSelect/design-select';
-import { TeamMember, TrainerCardData } from './designs/card-design';
 import { ClassicCardComponent } from './designs/classic-card';
 import { CollectorCardComponent } from './designs/collector-card';
 import { HologramCardComponent } from './designs/hologram-card';
@@ -32,15 +30,18 @@ import { JournalCardComponent } from './designs/journal-card';
 import { LeaguePassCardComponent } from './designs/league-pass-card';
 import { PassportCardComponent } from './designs/passport-card';
 import { PixelCardComponent } from './designs/pixel-card';
+import { TrainerCardDataService } from './trainer-card-data';
 
-/** The species of the first generation, the ones the Pokédex counts */
-const POKEDEX_SIZE = 151;
-const TEAM_SIZE = 6;
+/** What the button over the card does in the shop with the design on it */
+export type ShopAction = 'add' | 'inCart' | 'use';
 
 /**
  * Modal with the card of the trainer, in the design they chose. Over it, in one row, the list
  * of designs, the way to the shop when one not bought is being previewed, and the X. Pressing
  * the character opens the picker.
+ *
+ * The shop opens it in its own mode to try a design on: every design is only previewed, and
+ * the button adds the one on the card to the cart, or wears it once it is the trainer's.
  */
 @Component({
   selector: 'app-trainer-card',
@@ -63,23 +64,27 @@ const TEAM_SIZE = 6;
 })
 export class TrainerCardComponent {
   protected readonly trainerStore = inject(TrainerStore);
-  private readonly captureStore = inject(CaptureStore);
   private readonly inventory = inject(InventoryStore);
-  private readonly pokemonStore = inject(PokemonStore);
-  private readonly wallet = inject(WalletStore);
+  private readonly cart = inject(CartStore);
+  private readonly cardData = inject(TrainerCardDataService);
   private readonly languageService = inject(LanguageService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly language = this.languageService.language;
-  private readonly user = inject(SessionStorageService).user;
 
+  /** Opened by the shop to try designs on */
+  readonly shopMode = input(false);
+  /** The design the shop opens it with */
+  readonly design = input<string | null>(null);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly pickingCharacter = signal(false);
-  /** A design not bought yet that is on the card only to see it; it is not saved */
-  protected readonly preview = signal<string | null>(null);
+  /** A design on the card only to see it, not saved: one not bought yet, or any in the shop */
+  protected readonly preview = linkedSignal<string | null>(() =>
+    this.shopMode() ? findCardStyle(this.design()).id : null,
+  );
   /** A design just chosen, shown while it is saved */
   private readonly choosing = signal<string | null>(null);
 
@@ -90,8 +95,20 @@ export class TrainerCardComponent {
     findCardStyle(this.preview() ?? this.choosing() ?? this.worn().id),
   );
   protected readonly previewPrice = computed(() =>
-    this.preview() ? `₽${this.format(this.shown().price)}` : null,
+    this.preview() && !this.shopMode() ? this.price(this.shown()) : null,
   );
+  /** In the shop: what the button does with the design on the card; none for the one worn */
+  protected readonly shopAction = computed((): ShopAction | null => {
+    const style = this.shown();
+    if (!this.shopMode()) {
+      return null;
+    }
+    if (!this.owns(style)) {
+      return this.cart.quantity('card-style', style.id) ? 'inCart' : 'add';
+    }
+    return style.id === (this.choosing() ?? this.worn().id) ? null : 'use';
+  });
+  protected readonly shownPrice = computed(() => this.price(this.shown()));
 
   protected readonly options = computed((): DesignOption[] =>
     CARD_STYLES.map((style) => ({
@@ -101,53 +118,11 @@ export class TrainerCardComponent {
     })),
   );
 
-  private readonly caughtIds = this.captureStore.capturedIds;
-
-  /** The species caught most recently, the latest first */
-  private readonly team = computed((): TeamMember[] => {
-    const pokemons = new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon]));
-    const latest = new Map<number, number>();
-    for (const { pokemonId, capturedAt } of this.captureStore.copies()) {
-      latest.set(pokemonId, Math.max(latest.get(pokemonId) ?? 0, Date.parse(capturedAt)));
-    }
-    // Until the copies arrive, the last ones in the Pokédex
-    const ids = latest.size
-      ? [...latest].sort((a, b) => b[1] - a[1]).map(([id]) => id)
-      : [...this.caughtIds()].sort((a, b) => b - a);
-    return ids
-      .filter((id) => this.caughtIds().has(id) && pokemons.has(id))
-      .slice(0, TEAM_SIZE)
-      .map((id) => {
-        const { displayName, spriteUrl } = pokemons.get(id)!;
-        return { id, name: displayName, spriteUrl };
-      });
-  });
-
-  protected readonly data = computed((): TrainerCardData => {
-    const user = this.user();
-    const sprite = findSprite(this.trainerStore.spriteId());
-    return {
-      name: user?.username ?? this.languageService.translate('nav.guest'),
-      trainerId: String(user?.id ?? 0).padStart(6, '0'),
-      money: this.wallet.wallet().pokedollars,
-      caught: this.caughtIds().size,
-      total: POKEDEX_SIZE,
-      startedAt: user?.createdAt ? this.formatDate(user.createdAt) : null,
-      sprite: {
-        url: trainerSpriteUrl(sprite.id),
-        name: trainerSpriteName(sprite.id),
-        artist: sprite.artist,
-      },
-      team: this.team(),
-    };
-  });
+  protected readonly data = this.cardData.data;
 
   constructor() {
-    // To know which of the designs on sale have been bought
-    this.inventory.show();
-    this.wallet.show();
-    // The dates of the captures say which ones are the latest
-    this.captureStore.loadCopies();
+    // Which designs on sale have been bought, the money and the dates of the latest captures
+    this.cardData.load();
     // A failure from the last time the card was open is old news
     this.trainerStore.dismissError();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
@@ -157,11 +132,28 @@ export class TrainerCardComponent {
   /** Wears a design the trainer has at once; one not bought is only previewed */
   protected async pick(id: string): Promise<void> {
     const style = findCardStyle(id);
-    if (!this.owns(style)) {
+    if (this.shopMode() || !this.owns(style)) {
       this.preview.set(style.id);
       return;
     }
     this.preview.set(null);
+    await this.wear(style);
+  }
+
+  /** The button of the shop: into the cart, out of it, or on the trainer */
+  protected async shopPress(): Promise<void> {
+    const style = this.shown();
+    const action = this.shopAction();
+    if (action === 'add') {
+      this.cart.add('card-style', style.id);
+    } else if (action === 'inCart') {
+      this.cart.remove('card-style', style.id);
+    } else if (action === 'use') {
+      await this.wear(style);
+    }
+  }
+
+  private async wear(style: CardStyle): Promise<void> {
     if (style.id === (this.choosing() ?? this.worn().id)) {
       return;
     }
@@ -213,15 +205,8 @@ export class TrainerCardComponent {
     return style.price === 0 || this.inventory.owns('card-style', style.id);
   }
 
-  private format(value: number): string {
-    return new Intl.NumberFormat(this.language()).format(value);
-  }
-
-  private formatDate(iso: string): string {
-    const date = new Date(iso);
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return this.language() === 'es' ? `${day}/${month}/${year}` : `${month}/${day}/${year}`;
+  /** Written as the shop writes its prices, so both say the same */
+  private price(style: CardStyle): string {
+    return `₽${formatNumber(style.price, 'en-US')}`;
   }
 }

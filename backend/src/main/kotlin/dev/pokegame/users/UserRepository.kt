@@ -25,6 +25,8 @@ data class User(
     val cardStyle: String?,
     /** Null until the user chooses one, and then the app is shown in English */
     val language: String? = null,
+    /** Null until the user chooses one, and then the app wears Kanto */
+    val theme: String? = null,
 )
 
 class UserRepository(private val database: Database) {
@@ -69,11 +71,13 @@ class UserRepository(private val database: Database) {
         trainerSprite: String?,
         cardStyle: String?,
         language: String? = null,
+        theme: String? = null,
     ): User? = query {
         Users.update({ Users.id eq id }) { row ->
             trainerSprite?.let { row[Users.trainerSprite] = it }
             cardStyle?.let { row[Users.cardStyle] = it }
             language?.let { row[Users.language] = it }
+            theme?.let { row[Users.theme] = it }
         }
         findNow(id)
     }
@@ -94,6 +98,7 @@ class UserRepository(private val database: Database) {
         trainerSprite = this[Users.trainerSprite],
         cardStyle = this[Users.cardStyle],
         language = this[Users.language],
+        theme = this[Users.theme],
     )
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

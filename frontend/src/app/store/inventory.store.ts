@@ -11,7 +11,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { CartLine, cosmeticKey, Inventory, Item } from '../models/inventory.model';
+import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
 import { Wallet } from '../models/wallet.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
@@ -157,7 +157,7 @@ export const InventoryStore = signalStore(
       dismissStarterPack(): void {
         patchState(store, { starterPack: 0 });
       },
-      owns(kind: 'card-style' | 'trainer-sprite', id: string): boolean {
+      owns(kind: CosmeticKind, id: string): boolean {
         return store.cosmetics().has(cosmeticKey(kind, id));
       },
       /**

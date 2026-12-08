@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { PokemonCopy } from '../models/capture.model';
-import { TrainerChanges } from '../models/trainer.model';
+import { asThemeId, TrainerChanges } from '../models/trainer.model';
 import { GuestWallet } from '../models/wallet.model';
 
 export const GUEST_PROGRESS_KEY = 'pokegame.guest';
@@ -109,6 +109,10 @@ export class GuestProgressService {
       }
       if (stored?.trainer?.language === 'en' || stored?.trainer?.language === 'es') {
         trainer.language = stored.trainer.language;
+      }
+      const theme = asThemeId(stored?.trainer?.theme);
+      if (theme) {
+        trainer.theme = theme;
       }
       return {
         copies: Array.isArray(stored?.copies)

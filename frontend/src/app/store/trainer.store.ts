@@ -13,6 +13,7 @@ import { TrainerChanges } from '../models/trainer.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerService } from '../services/trainer.service';
+import { ThemeService } from '../theme/theme.service';
 import { DEFAULT_SPRITE_ID } from '../transformer/trainer.transformer';
 
 type TrainerState = {
@@ -33,6 +34,8 @@ export const TrainerStore = signalStore(
     _service: inject(TrainerService),
     _session: inject(SessionStorageService),
     _guest: inject(GuestProgressService),
+    /** The theme of the app the trainer wears; Kanto until they choose another */
+    themeId: inject(ThemeService).worn,
   })),
   withComputed(({ _session, _guest }) => ({
     spriteId: computed(

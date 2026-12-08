@@ -224,6 +224,11 @@
       @apply inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[3px] border-white bg-dex-red px-4 text-[15px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:px-3 max-[939.98px]:text-sm;
     }
 
+    /* The design is already in the cart: pressing it again takes it out */
+    .card-buy--done {
+      @apply bg-dex-ink;
+    }
+
     .card-buy svg {
       @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
       stroke-linecap: round;

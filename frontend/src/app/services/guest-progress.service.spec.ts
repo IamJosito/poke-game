@@ -39,6 +39,16 @@ describe('GuestProgressService', () => {
     });
   });
 
+  it('keeps the theme chosen, and forgets one the app does not have', () => {
+    setup().setTrainer({ theme: 'league' });
+    TestBed.resetTestingModule();
+    expect(setup().trainer()).toEqual({ theme: 'league' });
+
+    localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify({ trainer: { theme: 'johto' } }));
+    TestBed.resetTestingModule();
+    expect(setup().trainer()).toEqual({});
+  });
+
   it('keeps the wallet signed by the server, and forgets it once it went to an account', () => {
     const service = setup();
 

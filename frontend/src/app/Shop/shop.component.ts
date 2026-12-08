@@ -13,6 +13,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ItemKind, stacks } from '../models/inventory.model';
+import { CardLayout, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import {
   ActiveBerryComponent,
@@ -25,7 +26,13 @@ import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.direct
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { InventoryStore, UseBerryOutcome } from '../store/inventory.store';
+import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
+import { ThemeService } from '../theme/theme.service';
+import { findCardStyle, findTheme, THEMES } from '../Trainer/catalog/catalog';
+import { CardThumbnailComponent } from '../Trainer/TrainerCard/designs/card-thumbnail';
+import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
+import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
 import { QuantityStepperComponent } from './QuantityStepper/quantity-stepper';
@@ -39,7 +46,10 @@ import {
 } from './shop-catalog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
-export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'characters';
+export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'themes' | 'characters';
+
+/** What the button of a design or a theme does: in the cart or not, worn or not */
+export type CosmeticState = 'add' | 'inCart' | 'use' | 'inUse';
 
 /** Something on a shelf of the shop or in the cart, ready to show */
 type Entry = {
@@ -50,22 +60,29 @@ type Entry = {
   image: string | null;
   /** What a berry does */
   detail: string | null;
+  /** The design that draws a card style */
+  layout: CardLayout | null;
 };
+
+/** The trainer card open over the shop: to try designs on, or the one worn */
+type OpenCard = { shopMode: boolean; design: string | null };
 
 /** What using a berry came to, said until another one is used */
 type BerryStatus = { outcome: UseBerryOutcome; name: string };
 
 /** What a purchase came to, said until the cart changes */
 type Status =
-  | { kind: 'bought'; charged: number; gifts: number }
+  | { kind: 'bought'; charged: number; gifts: number; cosmetics: boolean }
   | { kind: 'notEnoughMoney' | 'alreadyOwned' | 'invalid' | 'failed' };
 
 const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
 /**
- * The shop: Poké Balls, berries, card styles and characters, with a cart that is paid all at once.
- * Berries are used from the inventory beside it. The server checks every price and the money; a card style or a character is bought
- * only once, and stays on the shelf marked as yours.
+ * The shop: Poké Balls, berries, card designs, themes and characters, with a cart that is paid all
+ * at once. Berries are used from the inventory beside it, and the designs and themes bought are
+ * worn from their shelf. The server checks every price and the money; a design, a theme or a
+ * character is bought only once, and stays on the shelf marked as yours. Designs are tried on
+ * the trainer card, and themes on the whole app, without saving them.
  */
 @Component({
   selector: 'app-shop',
@@ -81,12 +98,17 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     QuantityStepperComponent,
     PurchaseEffectDirective,
     ActiveBerryComponent,
+    CardThumbnailComponent,
+    TrainerCardComponent,
   ],
 })
 export class ShopComponent {
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
+  protected readonly trainer = inject(TrainerStore);
+  private readonly theme = inject(ThemeService);
+  protected readonly cardData = inject(TrainerCardDataService).data;
   private readonly languageService = inject(LanguageService);
   private readonly language = this.languageService.language;
   protected readonly stacks = stacks;
@@ -96,10 +118,11 @@ export class ShopComponent {
     'pokeballs',
     'berries',
     'card',
+    'themes',
     'characters',
   ];
   protected readonly section = signal<ShopSection>('pokeballs');
-  /** Hides the card styles and characters already bought; off at first */
+  /** Hides the designs, themes and characters already had; off at first */
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
@@ -113,6 +136,30 @@ export class ShopComponent {
   private readonly cartDialog = viewChild<ElementRef<HTMLDialogElement>>('cartDialog');
   private cartTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly ballsForAGift = BALLS_FOR_A_GIFT;
+  /** The trainer card over the shop, if it is open */
+  protected readonly card = signal<OpenCard | null>(null);
+  /** The theme being tried on the whole app, never saved */
+  protected readonly trying = signal<ThemeId | null>(null);
+
+  /** The design worn, when it is not the classic one everybody has */
+  protected readonly wornDesign = computed(() => {
+    const style = findCardStyle(this.trainer.cardStyleId());
+    return style.price > 0 ? { id: style.id, name: style.name[this.language()] } : null;
+  });
+
+  /** The designs bought, in the order of the shop, for the panel beside it */
+  protected readonly ownedDesigns = computed(() =>
+    STYLES_ON_SALE.filter(({ id }) => this.inventory.owns('card-style', id)).map((style) => ({
+      id: style.id,
+      name: style.name[this.language()],
+      inUse: this.state('card-style', style.id) === 'inUse',
+    })),
+  );
+  protected readonly classicInUse = computed(() => this.wornDesign() === null);
+  protected readonly tryingName = computed(() => {
+    const id = this.trying();
+    return id ? findTheme(id).name[this.language()] : null;
+  });
 
   /** What the shelf of the chosen section shows */
   protected readonly shelf = computed((): Entry[] => {
@@ -161,11 +208,82 @@ export class ShopComponent {
         dialog.showModal?.();
       }
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.cartTimer));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.cartTimer);
+      // A theme tried here is not taken away from the shop
+      this.theme.stopTrying();
+    });
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
-    return !stacks(kind) && this.inventory.owns(kind, id);
+    return !stacks(kind) && (priceOf(kind, id) === null || this.inventory.owns(kind, id));
+  }
+
+  /** What the button of a design or a theme does now */
+  protected state(kind: ItemKind, id: string): CosmeticState {
+    if (!this.isOwned({ kind, id })) {
+      return this.cart.quantity(kind, id) ? 'inCart' : 'add';
+    }
+    const worn =
+      kind === 'theme' ? this.trainer.themeId() : findCardStyle(this.trainer.cardStyleId()).id;
+    return worn === id ? 'inUse' : 'use';
+  }
+
+  /** The button of a design or a theme: into the cart, out of it, or worn */
+  protected press(kind: ItemKind, id: string): void {
+    switch (this.state(kind, id)) {
+      case 'add':
+        this.add(kind, id);
+        break;
+      case 'inCart':
+        this.setQuantity(kind, id, 0);
+        break;
+      case 'use':
+        this.wear(kind, id);
+        break;
+    }
+  }
+
+  /** What a screen reader hears for the button of a design or a theme */
+  protected stateAriaKey(state: CosmeticState) {
+    const keys = {
+      add: 'shop.addNamed',
+      inCart: 'shop.remove',
+      use: 'shop.useNamed',
+      inUse: 'shop.useNamed',
+    } as const;
+    return keys[state];
+  }
+
+  /** Wears a design or a theme the trainer has; a theme being tried stops being tried */
+  protected wear(kind: ItemKind, id: string): void {
+    this.trainer.dismissError();
+    if (kind === 'theme') {
+      this.stopTrying();
+      void this.trainer.change({ theme: id as ThemeId });
+    } else if (kind === 'card-style') {
+      void this.trainer.change({ cardStyle: id });
+    }
+  }
+
+  /** The design on the trainer card, in the mode of the shop */
+  protected tryDesign(id: string): void {
+    this.card.set({ shopMode: true, design: id });
+  }
+
+  protected openMyCard(): void {
+    this.card.set({ shopMode: false, design: null });
+  }
+
+  /** The theme on the whole app, until another one is tried or it is stopped */
+  protected tryTheme(id: ThemeId): void {
+    this.trying.set(id);
+    this.theme.tryOn(id);
+  }
+
+  protected stopTrying(): void {
+    this.trying.set(null);
+    this.theme.stopTrying();
   }
 
   protected setQuantity(kind: ItemKind, id: string, units: number): void {
@@ -211,8 +329,11 @@ export class ShopComponent {
     this.buying.set(false);
     if (outcome.status === 'bought') {
       const gifts = outcome.gifts.reduce((total, { quantity }) => total + quantity, 0);
+      const cosmetics = this.cart
+        .lines()
+        .some(({ kind }) => kind === 'card-style' || kind === 'theme');
       this.cart.clear();
-      this.status.set({ kind: 'bought', charged: outcome.charged, gifts });
+      this.status.set({ kind: 'bought', charged: outcome.charged, gifts, cosmetics });
       effect.play(outcome.charged);
     } else {
       this.status.set({ kind: outcome.status });
@@ -235,6 +356,8 @@ export class ShopComponent {
         return BERRIES.map(({ id }) => this.entry('berry', id));
       case 'card':
         return STYLES_ON_SALE.map(({ id }) => this.entry('card-style', id));
+      case 'themes':
+        return THEMES.map(({ id }) => this.entry('theme', id));
       case 'characters':
         return SPRITES_ON_SALE.map(({ id }) => this.entry('trainer-sprite', id));
       default:
@@ -253,6 +376,7 @@ export class ShopComponent {
         price,
         image: ball ? ballSpriteUrl(ball) : null,
         detail: null,
+        layout: null,
       };
     }
     if (kind === 'berry') {
@@ -264,17 +388,30 @@ export class ShopComponent {
         price,
         image: berrySpriteUrl(id),
         detail: berry ? berryEffectText(berry, this.languageService) : null,
+        layout: null,
       };
     }
     if (kind === 'card-style') {
-      const style = STYLES_ON_SALE.find((candidate) => candidate.id === id);
+      const style = findCardStyle(id);
       return {
         kind,
         id,
-        name: style?.name[this.language()] ?? id,
+        name: style.name[this.language()],
         price,
         image: null,
         detail: null,
+        layout: style.layout,
+      };
+    }
+    if (kind === 'theme') {
+      return {
+        kind,
+        id,
+        name: findTheme(id).name[this.language()],
+        price,
+        image: null,
+        detail: null,
+        layout: null,
       };
     }
     return {
@@ -284,6 +421,7 @@ export class ShopComponent {
       price,
       image: trainerSpriteUrl(id),
       detail: null,
+      layout: null,
     };
   }
 

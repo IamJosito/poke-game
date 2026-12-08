@@ -25,6 +25,7 @@ class TrainerRoutesTest {
             "choose style" to change(ash, """{"cardStyle":"classic"}"""),
             "both" to change(ash, """{"trainerSprite":"red","cardStyle":"midnight"}"""),
             "choose language" to change(ash, """{"language":"es"}"""),
+            "choose the free theme" to change(ash, """{"theme":"kanto"}"""),
             "stored" to me(ash),
             "other user" to me(misty),
         )
@@ -42,6 +43,8 @@ class TrainerRoutesTest {
             "empty style" to change(ash, """{"cardStyle":""}"""),
             "too long style" to change(ash, """{"cardStyle":"${"a".repeat(33)}"}"""),
             "unknown language" to change(ash, """{"language":"fr"}"""),
+            "unknown theme" to change(ash, """{"theme":"johto"}"""),
+            "theme not bought" to change(ash, """{"theme":"cinnabar"}"""),
             "without session" to change(null, """{"trainerSprite":"red"}"""),
             "unchanged" to me(ash),
         )

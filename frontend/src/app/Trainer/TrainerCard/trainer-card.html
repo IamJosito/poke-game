@@ -34,6 +34,46 @@
         </a>
       }
 
+      @if (shopAction(); as action) {
+        @let price = shownPrice();
+        <button
+          type="button"
+          class="card-buy controls-buy"
+          [class.card-buy--done]="action === 'inCart'"
+          [attr.aria-pressed]="action === 'inCart' ? true : null"
+          [attr.data-shop-action]="action"
+          [attr.aria-label]="
+            action === 'add'
+              ? ('trainer.addDesign' | translate: { price })
+              : action === 'inCart'
+                ? ('trainer.designInCart' | translate)
+                : ('trainer.useDesign' | translate)
+          "
+          (click)="shopPress()"
+        >
+          @if (action === 'use') {
+            <span aria-hidden="true">{{ 'trainer.useDesign' | translate }}</span>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="20" r="1.5"></circle>
+              <circle cx="18" cy="20" r="1.5"></circle>
+              <path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"></path>
+            </svg>
+            @if (action === 'add') {
+              <span class="buy-long" aria-hidden="true">{{
+                'trainer.addDesign' | translate: { price }
+              }}</span>
+              <span class="buy-short" aria-hidden="true">{{ price }}</span>
+            } @else {
+              <span class="buy-long" aria-hidden="true">{{
+                'trainer.designInCart' | translate
+              }}</span>
+              <span class="buy-short" aria-hidden="true">✓</span>
+            }
+          }
+        </button>
+      }
+
       <button
         type="button"
         class="card-close controls-close"

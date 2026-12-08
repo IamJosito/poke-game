@@ -8,4 +8,4 @@ resend 3 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresI
 resend 4 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
 resend 5 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
 sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
-last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}}
+last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}

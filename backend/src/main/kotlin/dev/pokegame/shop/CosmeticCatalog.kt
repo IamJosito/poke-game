@@ -1,7 +1,7 @@
 package dev.pokegame.shop
 
 /**
- * The card styles and trainer sprites that cost something, with their price. The frontend keeps
+ * The card styles, trainer sprites and themes that cost something, with their price. The frontend keeps
  * the full catalogs (`frontend/src/app/Trainer/catalog`); the server has its own copy of the
  * prices so it never trusts the browser about them, and a test checks that both agree.
  * Whatever is not listed here is free, and every trainer can use it.
@@ -15,6 +15,19 @@ object CosmeticCatalog {
         "hologram" to 6000,
         "collector" to 8000,
     )
+
+    /** Every theme of the app, with its price; Kanto is the free one everybody wears at first */
+    val THEMES: Map<String, Long> = linkedMapOf(
+        "kanto" to 0,
+        "lavender" to 3000,
+        "forest" to 3000,
+        "cerulean" to 4000,
+        "cinnabar" to 4000,
+        "league" to 10000,
+    )
+
+    /** The themes that cost something */
+    val THEME_PRICES: Map<String, Long> = THEMES.filterValues { it > 0 }
 
     val TRAINER_SPRITE_PRICES: Map<String, Long> = mapOf(
         "acerola" to 1000,

@@ -42,6 +42,8 @@
       <p class="text-sm text-white/80">{{ 'sound.unlock' | translate }}</p>
     </app-card>
 
+    <app-theme-settings />
+
     @if (session.token()) {
       <app-account-settings />
     }

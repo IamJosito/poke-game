@@ -1,4 +1,4 @@
-me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}
+me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
 me without token -> 401 {"error":"login required"}
 me with unknown token -> 401 {"error":"login required"}
 me with another scheme -> 401 {"error":"login required"}
@@ -6,4 +6,4 @@ logout -> 204
 me after logout -> 401 {"error":"login required"}
 logout again -> 204
 logout without token -> 204
-me on another device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}
+me on another device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}

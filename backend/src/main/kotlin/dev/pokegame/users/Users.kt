@@ -21,5 +21,6 @@ object Users : Table("users") {
     val trainerSprite = varchar("trainer_sprite", 64).nullable()
     val cardStyle = varchar("card_style", 32).nullable()
     val language = varchar("language", 8).nullable()
+    val theme = varchar("theme", 32).nullable()
     val starterPackGiven = bool("starter_pack_given").default(false)
 }

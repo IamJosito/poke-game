@@ -49,6 +49,26 @@ describe('CaptureAnimator', () => {
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
 
+  /**
+   * Plays an animation at 60 frames a second of its own clock, not of the real one: a busy
+   * machine draws fewer frames, and what happens every few frames might not happen at all
+   */
+  async function frameByFrame(animation: Promise<void>): Promise<void> {
+    let done = false;
+    let time = gsap.ticker.time;
+    gsap.ticker.remove(gsap.updateRoot);
+    try {
+      const finished = animation.finally(() => (done = true));
+      while (!done) {
+        gsap.updateRoot((time += 1 / 60));
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+      await finished;
+    } finally {
+      gsap.ticker.add(gsap.updateRoot);
+    }
+  }
+
   it('vibrates in the browser where it can, and never on the server', () => {
     const vibrate = vi.fn(() => true);
     Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true });
@@ -142,7 +162,8 @@ describe('CaptureAnimator', () => {
       gsap.globalTimeline.timeScale(3);
       const ultra = BALLS.find(({ name }) => name === 'ultra-ball')!.animation;
 
-      await animator.fly(stage, ultra, FROM, TO);
+      // The trail leaves a puff every few frames, so the frames must not depend on the machine
+      await frameByFrame(animator.fly(stage, ultra, FROM, TO));
       expect(stage.ball.style.transform).toContain('30px');
       expect(confetti.fire).toHaveBeenCalled();
       gsap.globalTimeline.timeScale(20);

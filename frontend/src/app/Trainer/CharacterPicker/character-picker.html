@@ -24,7 +24,7 @@
         ◀ {{ 'trainer.backToCard' | translate }}
       </button>
       @if (trainerStore.saveError(); as error) {
-        <p class="game-panel w-full rounded-xl p-2 text-center text-red-600" role="alert">
+        <p class="notice-error w-full text-center font-bold" role="alert">
           {{ error | translate }}
         </p>
       }

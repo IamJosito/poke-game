@@ -37,6 +37,7 @@ import {
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
+import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
 export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'characters';
 
@@ -73,6 +74,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
   templateUrl: './shop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EmptyStateComponent,
     TranslatePipe,
     ScreenComponent,
     NgOptimizedImage,

@@ -25,7 +25,7 @@
       @default {
         <section
           aria-labelledby="wild-title"
-          class="flex min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 flex-col items-center gap-3 rounded-3xl border-4 border-dex-frame bg-cover bg-[center_60%] p-2 text-center shadow-lg sm:border-8 sm:p-4 [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:md:!h-auto"
+          class="flex min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 flex-col items-center gap-3 rounded-3xl border-4 border-dex-frame bg-cover bg-[center_60%] p-2 text-center shadow-lg sm:p-4 [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:md:!h-auto"
           [style.background-color]="ground"
           [style.background-image]="background"
           data-tall-grass
@@ -39,12 +39,15 @@
 
           @if (captureStore.loadError(); as error) {
             <div class="game-panel flex items-center gap-3 rounded-xl p-2">
-              <p class="text-red-600" role="alert">{{ error | translate }}</p>
-              <p-button
-                [label]="'common.retry' | translate"
-                size="small"
-                (onClick)="captureStore.reload()"
-              />
+              <p class="notice-error" role="alert">{{ error | translate }}</p>
+              <button
+                type="button"
+                class="game-button game-button--sm"
+                data-retry
+                (click)="captureStore.reload()"
+              >
+                {{ 'common.retry' | translate }}
+              </button>
             </div>
           }
 
@@ -55,14 +58,21 @@
               </p>
             } @else if (pokemonStore.error(); as error) {
               <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-4">
-                <p class="text-red-600" role="alert">{{ error | translate }}</p>
-                <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
+                <p class="notice-error" role="alert">{{ error | translate }}</p>
+                <button
+                  type="button"
+                  class="game-button game-button--sm"
+                  data-retry
+                  (click)="pokemonStore.reload()"
+                >
+                  {{ 'common.retry' | translate }}
+                </button>
               </div>
             } @else if (encounter.available().length) {
               <p class="game-panel rounded-xl px-4 py-2">{{ 'capture.intro' | translate }}</p>
               @if (encounter.failedId(); as failedId) {
                 <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-                  <p class="text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+                  <p class="notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
                   <button
                     type="button"
                     class="screen-action text-sm"

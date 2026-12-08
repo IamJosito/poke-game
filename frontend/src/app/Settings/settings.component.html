@@ -2,17 +2,14 @@
   <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
     <p class="text-center font-bold text-white">{{ 'settings.moreSoon' | translate }}</p>
 
-    <app-settings-card
-      [heading]="'sound.heading' | translate"
-      headingId="sound-heading"
-      data-sound-settings
-    >
+    <app-card [heading]="'sound.heading' | translate" headingId="sound-heading" data-sound-settings>
       @let settings = sound.settings();
       <label class="card-row cursor-pointer font-bold">
         {{ 'sound.effects' | translate }}
         <input
           type="checkbox"
-          class="h-5 w-5 accent-[var(--card-accent)]"
+          role="switch"
+          class="switch"
           [checked]="settings.effects"
           (change)="toggle('effects', $event)"
           data-effects
@@ -22,7 +19,8 @@
         {{ 'sound.music' | translate }}
         <input
           type="checkbox"
-          class="h-5 w-5 accent-[var(--card-accent)]"
+          role="switch"
+          class="switch"
           [checked]="settings.music"
           (change)="toggle('music', $event)"
           data-music
@@ -42,13 +40,13 @@
         />
       </label>
       <p class="text-sm text-white/80">{{ 'sound.unlock' | translate }}</p>
-    </app-settings-card>
+    </app-card>
 
     @if (session.token()) {
       <app-account-settings />
     }
 
-    <app-settings-card [heading]="'credits.heading' | translate" headingId="credits-heading">
+    <app-card [heading]="'credits.heading' | translate" headingId="credits-heading">
       <p>
         {{ 'credits.trainerSprites' | translate }}
         <a
@@ -95,6 +93,6 @@
           }
         </ul>
       </section>
-    </app-settings-card>
+    </app-card>
   </div>
 </app-screen>

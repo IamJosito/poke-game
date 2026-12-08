@@ -5,24 +5,32 @@ import { TestBed } from '@angular/core/testing';
 import { GuestProgressService } from '../../services/guest-progress.service';
 import { snapshotHtml } from '../../testing/html';
 import { findCardStyle } from '../../Trainer/catalog/catalog';
-import { SettingsCardComponent } from './settings-card.component';
+import { CardComponent } from './card.component';
 
 @Component({
-  template: `<app-settings-card heading="Sound" headingId="sound-heading">
+  template: `<app-card heading="Sound" headingId="sound-heading">
     <p>Content</p>
-  </app-settings-card>`,
-  imports: [SettingsCardComponent],
+    <button cardActions type="button" class="card-button card-button--ghost">Cancel</button>
+    <button cardActions type="button" class="card-button">Save</button>
+  </app-card>`,
+  imports: [CardComponent],
 })
 class HostComponent {}
 
-describe('SettingsCardComponent', () => {
+@Component({
+  template: `<app-card heading="Credits" headingId="credits-heading"><p>Thanks</p></app-card>`,
+  imports: [CardComponent],
+})
+class NoActionsHostComponent {}
+
+describe('CardComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup() {
+  async function setup<T>(host: new () => T = HostComponent as new () => T) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    const fixture = TestBed.createComponent(HostComponent);
+    const fixture = TestBed.createComponent(host);
     await fixture.whenStable();
     const card = () => (fixture.nativeElement as HTMLElement).querySelector('article')!;
     return { fixture, card };
@@ -35,6 +43,25 @@ describe('SettingsCardComponent', () => {
     expect(card().querySelector('#sound-heading')!.textContent!.trim()).toBe('Sound');
     expect(card().dataset['style']).toBe(findCardStyle(null).id);
     expect(snapshotHtml(card())).toMatchSnapshot();
+  });
+
+  it('puts the actions at the foot, the second one first and the main one last', async () => {
+    const { card } = await setup();
+
+    const actions = card().querySelector('[data-card-actions]')!;
+    expect(card().lastElementChild).toBe(actions);
+    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Cancel',
+      'Save',
+    ]);
+  });
+
+  it('leaves the foot empty, and so hidden, when there are no actions', async () => {
+    const { card } = await setup(NoActionsHostComponent);
+
+    const actions = card().querySelector('[data-card-actions]')!;
+    expect(actions.childElementCount).toBe(0);
+    expect(actions.classList).toContain('empty:hidden');
   });
 
   it('is painted with the card style the trainer chose', async () => {

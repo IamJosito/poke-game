@@ -10,7 +10,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from 'primeng/button';
 import { Pokemon } from '../models/pokemon.model';
 import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 import { PokemonArtworkComponent } from '../shared/PokemonArtwork/pokemon-artwork';
@@ -34,7 +33,6 @@ const PAGE_SIZE = 8;
     TranslatePipe,
     DecimalPipe,
     RouterLink,
-    Button,
     ScreenComponent,
     PokeBallComponent,
     PokemonArtworkComponent,

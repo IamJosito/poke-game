@@ -15,18 +15,21 @@
   <div class="mx-auto flex h-full max-w-6xl flex-col gap-2 p-2 sm:gap-3 sm:p-3">
     @if (captureStore.loadError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
-        <p-button
-          [label]="'common.retry' | translate"
-          size="small"
-          (onClick)="captureStore.reload()"
-        />
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
+        <button
+          type="button"
+          class="game-button game-button--sm"
+          data-retry
+          (click)="captureStore.reload()"
+        >
+          {{ 'common.retry' | translate }}
+        </button>
       </div>
     }
 
     @if (captureStore.releaseError(); as error) {
       <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
       </div>
     }
 
@@ -36,8 +39,15 @@
       </p>
     } @else if (pokemonStore.error(); as error) {
       <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
-        <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
+        <button
+          type="button"
+          class="game-button game-button--sm"
+          data-retry
+          (click)="pokemonStore.reload()"
+        >
+          {{ 'common.retry' | translate }}
+        </button>
       </div>
     } @else if (selected(); as pokemon) {
       @let discovered = captureStore.capturedIds().has(pokemon.id);
@@ -47,7 +57,7 @@
       >
         <section
           [attr.aria-label]="'pokedex.selected' | translate"
-          class="flex w-full items-center gap-2 self-center justify-self-center rounded-2xl border-4 border-dex-frame bg-dex-stripes p-2 shadow-lg md:max-w-xs md:flex-col md:gap-6 md:rounded-3xl md:border-8 md:px-8 md:py-8"
+          class="flex w-full items-center gap-2 self-center justify-self-center rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 shadow-lg md:max-w-xs md:flex-col md:gap-6 md:px-8 md:py-8"
         >
           <app-pokemon-artwork
             class="h-24 w-24 shrink-0 md:h-48 md:w-full"
@@ -55,7 +65,7 @@
             [discovered]="discovered"
           />
           <div
-            class="game-panel flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl p-2 text-center md:w-full md:flex-none"
+            class="game-panel flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl p-2 text-center md:w-full md:flex-none"
           >
             <h2 class="text-base font-bold text-dex-ink md:text-2xl">
               <span class="mr-2 tabular-nums"
@@ -82,7 +92,7 @@
                 </button>
                 <button
                   type="button"
-                  class="rounded-full border-2 border-dex-red px-4 text-sm font-bold text-dex-red hover:bg-dex-red hover:text-white disabled:cursor-wait disabled:opacity-60"
+                  class="inline-flex min-h-9 items-center rounded-full border-2 border-dex-red bg-white px-4 text-sm font-bold text-dex-red shadow hover:bg-dex-red hover:text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60"
                   [disabled]="releasing"
                   (click)="askToRelease(pokemon)"
                 >
@@ -104,7 +114,7 @@
           tabindex="0"
           [attr.aria-label]="'pokedex.list' | translate"
           [attr.aria-activedescendant]="'pokedex-entry-' + pokemon.id"
-          class="min-h-0 overflow-y-auto rounded-xl pr-1 [scrollbar-color:#e8403a_#1f4f9e] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+          class="min-h-0 overflow-y-auto rounded-xl pr-1 [scrollbar-color:rgb(var(--dex-red))_rgb(var(--dex-ink))] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
           (keydown)="onKeydown($event)"
         >
           @for (entry of pokemonStore.pokemons(); track entry.id) {

@@ -169,7 +169,7 @@ describe('ArcadeComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
 
-    element.querySelector<HTMLButtonElement>('p-button button')!.click();
+    element.querySelector<HTMLButtonElement>('[data-retry]')!.click();
     TestBed.tick();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();

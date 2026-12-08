@@ -38,6 +38,11 @@ describe('SettingsComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const sound = TestBed.inject(SoundService);
     const input = (name: string) => element.querySelector<HTMLInputElement>(`[data-${name}]`)!;
+    // Switches that a screen reader announces as on or off
+    expect([input('effects').getAttribute('role'), input('music').getAttribute('role')]).toEqual([
+      'switch',
+      'switch',
+    ]);
     expect([input('effects').checked, input('music').checked, input('volume').value]).toEqual([
       true,
       true,

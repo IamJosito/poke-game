@@ -6,9 +6,11 @@
     selected() ? '▶' : ''
   }}</span>
   <div
-    class="flex min-w-0 flex-1 items-center gap-2 rounded-l-full px-2 sm:gap-3 sm:px-3 shadow-sm"
+    class="flex min-w-0 flex-1 items-center gap-2 rounded-l-full px-2 sm:gap-3 sm:px-3 shadow"
     [class]="
-      selected() ? 'bg-dex-orange text-white ring-2 ring-white' : 'bg-dex-cream text-gray-700'
+      selected()
+        ? 'bg-dex-orange text-dex-orange-ink ring-2 ring-white'
+        : 'bg-dex-cream text-gray-700'
     "
   >
     <app-poke-ball class="h-6 w-6 sm:h-7 sm:w-7" [filled]="discovered()" />

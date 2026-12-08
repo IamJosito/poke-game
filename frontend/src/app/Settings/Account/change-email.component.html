@@ -9,7 +9,7 @@
     >
       @if (flow.error(); as error) {
         <div role="alert">
-          <p-message severity="error">{{ error | translate }}</p-message>
+          <p class="notice-error font-bold">{{ error | translate }}</p>
         </div>
       }
       <p class="text-sm">{{ 'account.changeEmailIntro' | translate }}</p>
@@ -28,7 +28,7 @@
           [invalid]="showError('start', 'password')"
         />
         @if (showError('start', 'password')) {
-          <small class="text-red-300">{{ 'auth.enterPassword' | translate }}</small>
+          <small class="notice-error">{{ 'auth.enterPassword' | translate }}</small>
         }
       </div>
 
@@ -45,17 +45,18 @@
           [invalid]="showError('start', 'email')"
         />
         @if (showError('start', 'email')) {
-          <small class="text-red-300">{{ 'auth.invalidEmail' | translate }}</small>
+          <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
         }
       </div>
 
-      <p-button
+      <button
         type="submit"
-        [label]="'account.sendCode' | translate"
-        severity="danger"
-        [loading]="flow.pending()"
-        [fluid]="true"
-      />
+        class="card-button"
+        [disabled]="flow.pending()"
+        [attr.aria-busy]="flow.pending()"
+      >
+        {{ 'account.sendCode' | translate }}
+      </button>
     </form>
   }
   @case ('new-email') {
@@ -68,7 +69,7 @@
     >
       @if (flow.error(); as error) {
         <div role="alert">
-          <p-message severity="error">{{ error | translate }}</p-message>
+          <p class="notice-error font-bold">{{ error | translate }}</p>
         </div>
       }
       <p class="text-sm">{{ 'account.newEmailIntro' | translate }}</p>
@@ -84,17 +85,18 @@
           [invalid]="showError('new', 'email')"
         />
         @if (showError('new', 'email')) {
-          <small class="text-red-300">{{ 'auth.invalidEmail' | translate }}</small>
+          <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
         }
       </div>
 
-      <p-button
+      <button
         type="submit"
-        [label]="'account.sendCode' | translate"
-        severity="danger"
-        [loading]="flow.pending()"
-        [fluid]="true"
-      />
+        class="card-button"
+        [disabled]="flow.pending()"
+        [attr.aria-busy]="flow.pending()"
+      >
+        {{ 'account.sendCode' | translate }}
+      </button>
 
       <p class="text-center text-sm">
         <button
@@ -110,16 +112,17 @@
   }
   @case ('done') {
     <div class="flex w-full flex-col gap-4" data-testid="email-done">
-      <p role="status" class="rounded-lg bg-green-100 px-3 py-2 font-bold text-green-900">
+      <p role="status" class="notice-ok">
         {{ 'account.emailChanged' | translate }}
       </p>
-      <p-button
-        [label]="'account.changeAgain' | translate"
-        severity="secondary"
-        [fluid]="true"
+      <button
+        type="button"
+        class="card-button card-button--ghost"
         data-testid="restart"
-        (onClick)="restart()"
-      />
+        (click)="restart()"
+      >
+        {{ 'account.changeAgain' | translate }}
+      </button>
     </div>
   }
   @default {

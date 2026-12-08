@@ -2,7 +2,7 @@
   [href]="projectUrl"
   target="_blank"
   rel="noopener noreferrer"
-  class="footer-icon"
+  class="icon-button"
   [attr.aria-label]="'footer.project' | translate"
   [title]="'footer.project' | translate"
   data-testid="project-link"
@@ -21,7 +21,7 @@
   [href]="authorGithubUrl"
   target="_blank"
   rel="noopener noreferrer"
-  class="footer-icon"
+  class="icon-button"
   [attr.aria-label]="'footer.github' | translate"
   [title]="'footer.github' | translate"
   data-testid="github-link"
@@ -36,7 +36,7 @@
   [href]="authorInstagramUrl"
   target="_blank"
   rel="noopener noreferrer"
-  class="footer-icon"
+  class="icon-button"
   [attr.aria-label]="'footer.instagram' | translate"
   [title]="'footer.instagram' | translate"
   data-testid="instagram-link"
@@ -54,12 +54,12 @@
   </svg>
 </a>
 
-<span class="font-bold tabular-nums text-dex-ink" data-version>
+<span class="font-bold tabular-nums text-white" data-version>
   {{ 'footer.version' | translate: { version } }}
 </span>
 <button
   type="button"
-  class="footer-icon"
+  class="icon-button"
   [attr.aria-label]="'patch.heading' | translate"
   [title]="'patch.heading' | translate"
   (click)="patchNotes.show()"

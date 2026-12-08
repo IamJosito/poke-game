@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Button } from 'primeng/button';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -44,7 +43,7 @@ export const PRESS_MS = 220;
   selector: 'app-memory-lights',
   templateUrl: './memory-lights.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, Button, PokemonArtworkComponent, TypeLabelComponent],
+  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent],
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown)': 'pressByKey($event)',

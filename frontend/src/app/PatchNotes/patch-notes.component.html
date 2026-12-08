@@ -13,7 +13,7 @@
     <header class="flex items-center gap-3 border-b-4 border-dex-ink bg-dex-bar px-4 py-2">
       <h2
         id="patch-notes-title"
-        class="min-w-0 flex-1 truncate text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl"
+        class="min-w-0 flex-1 truncate text-xl font-bold text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] sm:text-2xl"
       >
         {{ 'patch.heading' | translate }}
       </h2>
@@ -38,7 +38,7 @@
         </p>
       }
       @for (release of releases; track release.version) {
-        <article class="game-panel flex flex-col gap-3 rounded-2xl p-3 sm:p-5">
+        <article class="game-panel flex flex-col gap-3 rounded-xl p-3 sm:p-5">
           <header class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="game-title rounded-full bg-dex-red px-4 py-1 text-xl font-bold text-white">
               {{ 'home.version' | translate: { version: release.version } }}

@@ -14,7 +14,7 @@
       <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
         <h2
           id="pokemon-detail-title"
-          class="truncate text-xl font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl"
+          class="truncate text-xl font-bold text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] sm:text-2xl"
         >
           <span class="mr-2 tabular-nums"
             >{{ 'pokedex.number' | translate }} {{ pokemon().id | number: '3.0-0' }}</span
@@ -46,8 +46,8 @@
           {{ 'detail.loading' | translate }}
         </p>
       } @else if (resource.error()) {
-        <div class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6">
-          <p class="text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+        <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-6">
+          <p class="notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
           <button type="button" class="screen-action" (click)="resource.reload()">
             {{ 'common.retry' | translate }}
           </button>
@@ -56,7 +56,7 @@
         @let detail = resource.value();
         <div class="grid items-start gap-3 md:grid-cols-2">
           <div class="flex flex-col gap-3">
-            <section class="game-panel rounded-2xl p-3">
+            <section class="game-panel rounded-xl p-3">
               <app-sprite-viewer
                 [name]="pokemon().displayName"
                 [sprites]="detail.sprites"
@@ -64,7 +64,7 @@
               />
             </section>
 
-            <section class="game-panel rounded-2xl p-3">
+            <section class="game-panel rounded-xl p-3">
               <h3 class="detail-heading">{{ 'detail.evolutions' | translate }}</h3>
               <ol class="flex flex-wrap items-center justify-center gap-2">
                 @for (stage of evolutionStages(); track $index) {
@@ -100,7 +100,7 @@
           </div>
 
           <div class="flex flex-col gap-3">
-            <section class="game-panel flex flex-col gap-3 rounded-2xl p-3">
+            <section class="game-panel flex flex-col gap-3 rounded-xl p-3">
               <p class="font-bold text-dex-ink">{{ detail.genus[language()] }}</p>
               <p class="text-gray-700">{{ detail.description[language()] }}</p>
               <dl class="grid grid-cols-2 gap-2 text-sm">
@@ -143,7 +143,7 @@
               </dl>
             </section>
 
-            <section class="game-panel rounded-2xl p-3">
+            <section class="game-panel rounded-xl p-3">
               <h3 class="detail-heading">{{ 'detail.stats' | translate }}</h3>
               <dl class="flex flex-col gap-1 text-sm">
                 @for (stat of detail.stats; track stat.name) {

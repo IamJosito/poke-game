@@ -123,6 +123,7 @@
     "count": "Copias: {count}",
     "loading": "Abriendo la caja...",
     "emptyBox": "Aún no tienes ningún Pokémon en la Caja.",
+    "emptyTitle": "Caja vacía",
     "catchOne": "Captura uno en el modo historia",
     "release": "Liberar",
     "open": "Abrir la Caja Pokémon",
@@ -255,7 +256,8 @@
     "toArcade": "Ir al Arcade",
     "toShop": "Ir a la tienda",
     "rescueFailed": "No se pudo pedir una ball de rescate.",
-    "noBallsToChoose": "No te quedan Poké Balls para elegir. Consigue más en la tienda."
+    "noBallsToChoose": "No te quedan Poké Balls para elegir. Consigue más en la tienda.",
+    "noBallsTitle": "Sin Poké Balls"
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -584,6 +586,8 @@
     "sections": "Secciones de la tienda",
     "onlyNotOwned": "Solo lo que no tengo",
     "allOwned": "Ya tienes todo lo de esta sección.",
+    "allOwnedTitle": "Todo es tuyo",
+    "showAll": "Ver todo",
     "owned": "Tuyo",
     "add": "Añadir",
     "addNamed": "Añadir {name} al carrito",

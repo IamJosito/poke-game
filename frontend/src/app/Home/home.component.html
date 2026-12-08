@@ -1,7 +1,7 @@
 <app-screen [heading]="'home.heading' | translate">
   <div class="flex min-h-full flex-col items-center justify-center gap-3 p-3 sm:gap-8 sm:p-6">
     <p
-      class="text-center font-pokefont text-3xl text-dex-frame [text-shadow:0_4px_0_#1f4f9e] sm:text-7xl"
+      class="text-center font-pokefont text-3xl text-dex-frame [text-shadow:0_4px_0_rgb(var(--dex-ink))] sm:text-7xl"
     >
       {{ 'home.welcome' | translate }}
     </p>
@@ -21,7 +21,7 @@
             <li>
               <a
                 [routerLink]="section.link"
-                class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:border-8 sm:p-4"
+                class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:p-4"
               >
                 <img
                   [ngSrc]="section.imageUrl"

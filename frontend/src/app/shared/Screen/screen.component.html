@@ -6,7 +6,7 @@
     @if (navigation()) {
       <button
         type="button"
-        class="header-button md:hidden"
+        class="icon-button md:hidden"
         [attr.aria-label]="'nav.open' | translate"
         [attr.aria-expanded]="drawerOpen()"
         (click)="drawerOpen.set(true)"
@@ -25,7 +25,7 @@
     @if (backLink(); as link) {
       <a
         [routerLink]="link"
-        class="header-button gap-1 sm:px-3"
+        class="icon-button gap-1 sm:px-3"
         [attr.aria-label]="'common.back' | translate"
         data-sound="back"
       >
@@ -45,7 +45,9 @@
       class="flex min-w-0 items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
     >
       <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
-      <h1 class="text-base font-bold text-white [text-shadow:0_2px_2px_#1f4f9e] sm:text-2xl">
+      <h1
+        class="text-xl font-bold leading-tight text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] md:text-2xl"
+      >
         {{ heading() }}
       </h1>
     </div>
@@ -82,7 +84,7 @@
     data-testid="guest-notice"
   >
     <span>{{ 'auth.guestNotice' | translate }}</span>
-    <button type="button" class="screen-action !py-0 text-sm" (click)="authStore.openLogin()">
+    <button type="button" class="screen-action text-sm" (click)="authStore.openLogin()">
       {{ 'common.logIn' | translate }}
     </button>
     <button

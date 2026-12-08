@@ -2,23 +2,21 @@
 <dialog
   #dialog
   aria-labelledby="earnings-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 text-left font-normal text-dex-ink shadow-2xl backdrop:bg-black/60"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto text-left font-normal backdrop:bg-black/60"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
   data-earnings
 >
   <div class="flex flex-col gap-3">
-    <div class="game-panel flex items-center justify-between gap-3 rounded-2xl p-3">
-      <h2 id="earnings-title" class="text-lg font-bold">{{ 'earnings.title' | translate }}</h2>
-      <button type="button" class="screen-action" (click)="close()" data-close>
-        {{ 'common.close' | translate }}
-      </button>
-    </div>
+    <!-- The dialog opens on its title, not on the button at its foot -->
+    <h2 id="earnings-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
+      {{ 'earnings.title' | translate }}
+    </h2>
 
-    <section class="game-panel flex flex-col gap-2 rounded-2xl p-3" data-earn="capture">
-      <h3 class="font-bold">{{ 'earnings.captureTitle' | translate }}</h3>
-      <p class="text-sm text-gray-700">{{ 'earnings.captureInfo' | translate }}</p>
+    <section class="card-section" data-earn="capture">
+      <h3 class="font-bold text-[var(--card-accent)]">{{ 'earnings.captureTitle' | translate }}</h3>
+      <p class="text-sm text-white/80">{{ 'earnings.captureInfo' | translate }}</p>
       <!-- Each rarity right next to what it pays, from the least to the most -->
       <ul class="flex flex-col gap-1 text-sm">
         @for (capture of captures; track capture.rarity) {
@@ -34,22 +32,22 @@
       </ul>
     </section>
 
-    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="first">
-      <h3 class="flex justify-between gap-2 font-bold">
+    <section class="card-section gap-1" data-earn="first">
+      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
         {{ 'earnings.firstTitle' | translate }}
         <span class="tabular-nums">+₽{{ rewards.firstCaptureBonus | number }}</span>
       </h3>
-      <p class="text-sm text-gray-700">{{ 'earnings.firstInfo' | translate }}</p>
+      <p class="text-sm text-white/80">{{ 'earnings.firstInfo' | translate }}</p>
     </section>
 
-    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="arcade">
-      <h3 class="flex justify-between gap-2 font-bold">
+    <section class="card-section gap-1" data-earn="arcade">
+      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
         {{ 'earnings.arcadeTitle' | translate }}
         <span class="tabular-nums"
           >₽{{ rewards.arcadePerCapture | number }}{{ 'earnings.perCapture' | translate }}</span
         >
       </h3>
-      <p class="text-sm text-gray-700">
+      <p class="text-sm text-white/80">
         {{
           'earnings.arcadeInfo'
             | translate
@@ -61,29 +59,34 @@
       </p>
     </section>
 
-    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="shiny">
-      <h3 class="flex justify-between gap-2 font-bold">
+    <section class="card-section gap-1" data-earn="shiny">
+      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
         {{ 'earnings.shinyTitle' | translate }}
         <span class="tabular-nums"
           ><span aria-hidden="true">✦</span>
           {{ 'earnings.shinyAmount' | translate: { count: rewards.shinyTokens } }}</span
         >
       </h3>
-      <p class="text-sm text-gray-700">{{ 'earnings.shinyInfo' | translate }}</p>
+      <p class="text-sm text-white/80">{{ 'earnings.shinyInfo' | translate }}</p>
     </section>
 
-    <section class="game-panel flex flex-col gap-1 rounded-2xl p-3" data-earn="berry">
-      <h3 class="flex justify-between gap-2 font-bold">
+    <section class="card-section gap-1" data-earn="berry">
+      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
         {{ 'earnings.berryTitle' | translate }}
         <span class="tabular-nums">+{{ berryPercent }}%</span>
       </h3>
-      <p class="text-sm text-gray-700">
+      <p class="text-sm text-white/80">
         {{ 'earnings.berryInfo' | translate: { percent: berryPercent, minutes: berryMinutes } }}
       </p>
     </section>
 
-    <p class="game-panel rounded-xl px-3 py-2 text-center text-xs" data-earn-soon>
+    <p class="text-center text-xs text-white/80" data-earn-soon>
       {{ 'earnings.soon' | translate }}
     </p>
+    <div class="flex justify-end">
+      <button type="button" class="card-button" (click)="close()" data-close>
+        {{ 'common.close' | translate }}
+      </button>
+    </div>
   </div>
 </dialog>

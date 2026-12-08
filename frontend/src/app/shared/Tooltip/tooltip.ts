@@ -29,7 +29,7 @@ let nextId = 0;
   selector: 'app-tooltip',
   template: `
     <p
-      class="effect-pop rounded-xl border-[3px] border-dex-ink bg-white px-3 py-1 text-center text-xs font-bold text-dex-ink shadow-[0_8px_18px_rgba(15,35,75,0.45)]"
+      class="effect-pop rounded-xl border-[3px] border-dex-ink bg-white px-3 py-1 text-center text-xs font-bold text-dex-ink shadow-lg shadow-dex-ink/40"
     >
       {{ text() }}
     </p>

@@ -71,7 +71,8 @@ describe('DesignSelectComponent', () => {
       'journal',
     );
     await vi.waitFor(() => expect(document.activeElement).toBe(list()));
-    expect(snapshotHtml(element)).toMatchSnapshot();
+    // The list id comes from a counter shared by every test file, so it is left out
+    expect(snapshotHtml(element).replace(/design-list-\d+/g, 'design-list')).toMatchSnapshot();
   });
 
   it('picks a design with a click and closes', async () => {

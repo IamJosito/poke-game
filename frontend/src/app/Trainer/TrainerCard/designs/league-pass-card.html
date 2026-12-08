@@ -1,0 +1,112 @@
+<article class="league" data-layout="league-pass">
+  <div class="pass">
+    <div class="stripe" aria-hidden="true"></div>
+    <div class="character">
+      <button
+        type="button"
+        class="card-who"
+        data-testid="change-character"
+        aria-haspopup="dialog"
+        [attr.aria-label]="'trainer.changeCharacter' | translate"
+        [title]="'trainer.changeCharacter' | translate"
+        (click)="changeCharacter.emit()"
+      >
+        <img
+          [ngSrc]="data().sprite.url"
+          [alt]="data().sprite.name"
+          width="80"
+          height="80"
+          priority
+          class="who"
+        />
+        <span class="card-who-pen" aria-hidden="true">✎</span>
+      </button>
+    </div>
+
+    <div class="main">
+      <p class="season">{{ 'cardLeaguePass.season' | translate }}</p>
+      <div>
+        <h2 class="name">{{ data().name }}</h2>
+        @if (data().sprite.artist; as artist) {
+          <small class="card-credit">{{ 'credits.spriteBy' | translate: { artist } }}</small>
+        }
+      </div>
+
+      <dl class="panel stats">
+        <div>
+          <dt>{{ 'cardLeaguePass.pokedex' | translate }}</dt>
+          <dd>{{ data().caught }} / {{ data().total }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'cardLeaguePass.funds' | translate }}</dt>
+          <dd>{{ money() }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'cardLeaguePass.playing' | translate }}</dt>
+          <dd>—</dd>
+        </div>
+        <div>
+          <dt>{{ 'cardLeaguePass.debut' | translate }}</dt>
+          <dd>{{ data().startedAt ?? '—' }}</dd>
+        </div>
+      </dl>
+
+      <div class="panel">
+        <p class="road">
+          <span>{{ 'cardLeaguePass.road' | translate }}</span>
+          <span>
+            {{
+              'cardLeaguePass.progress'
+                | translate: { earned: medalsEarned, total: medalCount, percent: 0 }
+            }}
+          </span>
+        </p>
+        <ul class="steps">
+          @for (slot of medals; track slot) {
+            <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
+          }
+        </ul>
+      </div>
+
+      <ul class="team" data-testid="team">
+        @for (pokemon of data().team; track pokemon.id) {
+          <li class="member">
+            <img
+              [ngSrc]="pokemon.spriteUrl"
+              [alt]="pokemon.name"
+              width="64"
+              height="64"
+              loading="eager"
+            />
+          </li>
+        } @empty {
+          <li class="empty" data-testid="team-empty">
+            {{ 'cardLeaguePass.empty' | translate }}
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="tear" aria-hidden="true"></div>
+
+  <aside class="stub">
+    <div>
+      <p class="credential">{{ 'cardLeaguePass.credential' | translate }}</p>
+      <p class="number">#{{ data().trainerId }}</p>
+    </div>
+    <p
+      class="stars"
+      role="img"
+      [attr.aria-label]="'trainer.stars' | translate: { earned: starsEarned, total: starCount }"
+    >
+      <strong aria-hidden="true">{{ starsEarned }}</strong>
+      <span aria-hidden="true">{{ 'cardLeaguePass.stars' | translate }}</span>
+    </p>
+    <p class="fame">
+      {{ 'cardLeaguePass.hallOfFame' | translate }}<br />
+      <strong>—</strong>
+    </p>
+    <div class="barcode" aria-hidden="true"></div>
+  </aside>
+</article>

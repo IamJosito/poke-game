@@ -20,7 +20,7 @@ import { WalletStore } from './wallet.store';
 
 const CART: CartLine[] = [
   { kind: 'ball', id: 'poke-ball', quantity: 10 },
-  { kind: 'card-style', id: 'gold', quantity: 1 },
+  { kind: 'card-style', id: 'league-pass', quantity: 1 },
 ];
 
 describe('InventoryStore', () => {
@@ -60,13 +60,13 @@ describe('InventoryStore', () => {
         { id: 'poke-ball', quantity: 10 },
         { id: 'dusk-ball', quantity: 2 },
       ],
-      cosmetics: ['card-style:gold'],
+      cosmetics: ['card-style:league-pass'],
     });
 
     expect(store.loaded()).toBe(true);
     expect(store.ballCount()).toBe(12);
     expect(store.balls().get('dusk-ball')).toBe(2);
-    expect(store.owns('card-style', 'gold')).toBe(true);
+    expect(store.owns('card-style', 'league-pass')).toBe(true);
     expect(store.owns('trainer-sprite', 'brock')).toBe(false);
 
     TestBed.inject(SessionStorageService).save({
@@ -155,7 +155,7 @@ describe('InventoryStore', () => {
       charged: 7000,
       gifts: [{ id: 'premier-ball', quantity: 1 }],
       wallet: { pokedollars: 300, shinyTokens: 2 },
-      inventory: inventoryOf({ cosmetics: ['card-style:gold'] }),
+      inventory: inventoryOf({ cosmetics: ['card-style:league-pass'] }),
     });
 
     expect(await bought).toEqual({
@@ -164,7 +164,7 @@ describe('InventoryStore', () => {
       gifts: [{ id: 'premier-ball', quantity: 1 }],
     });
     expect(wallet.wallet()).toEqual({ pokedollars: 300, shinyTokens: 2 });
-    expect(store.owns('card-style', 'gold')).toBe(true);
+    expect(store.owns('card-style', 'league-pass')).toBe(true);
   });
 
   it('says why a purchase was refused, and buys nothing without a cart', async () => {

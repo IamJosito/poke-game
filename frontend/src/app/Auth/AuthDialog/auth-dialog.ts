@@ -2,7 +2,6 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  computed,
   ElementRef,
   inject,
   viewChild,
@@ -13,8 +12,6 @@ import { LoginComponent } from '../Login/login.component';
 import { RegisterComponent } from '../Register/register.component';
 import { ForgotPasswordComponent } from '../ForgotPassword/forgot-password.component';
 import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
-import { findCardStyle } from '../../Trainer/catalog/catalog';
-import { TrainerStore } from '../../store/trainer.store';
 
 /**
  * Modal to log in or sign up, over whatever page the trainer is on. Logging in is optional:
@@ -35,8 +32,6 @@ import { TrainerStore } from '../../store/trainer.store';
 })
 export class AuthDialogComponent {
   protected readonly authStore = inject(AuthStore);
-  private readonly trainerStore = inject(TrainerStore);
-  protected readonly cardStyle = computed(() => findCardStyle(this.trainerStore.cardStyleId()));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

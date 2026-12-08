@@ -7,7 +7,7 @@ import trainerSprites from './trainer-sprites.json';
  * who made it. Free items can be used right away.
  */
 export const TRAINER_SPRITES: readonly TrainerSprite[] = trainerSprites.sprites;
-export const CARD_STYLES: readonly CardStyle[] = cardStyles.styles;
+export const CARD_STYLES: readonly CardStyle[] = cardStyles.styles as CardStyle[];
 export const SPRITES_SOURCE = { url: trainerSprites.source, notice: trainerSprites.notice };
 
 const spritesById = new Map(TRAINER_SPRITES.map((sprite) => [sprite.id, sprite]));
@@ -16,6 +16,7 @@ export function findSprite(id: string): TrainerSprite {
   return spritesById.get(id) ?? spritesById.get(trainerSprites.defaultSpriteId)!;
 }
 
+/** The style [id]; one no longer sold, like the old colours, or unknown is the classic one */
 export function findCardStyle(id: string | null): CardStyle {
   return (
     CARD_STYLES.find((style) => style.id === id) ??

@@ -118,13 +118,8 @@ exports[`trainer catalogs > give away the characters of the games and some card 
 [
   {
     "artist": null,
-    "colors": {
-      "accent": "#f2b942",
-      "background": "#242440",
-      "ink": "#1c1c2e",
-      "row": "#c9c9d1",
-    },
     "id": "classic",
+    "layout": "classic",
     "name": {
       "en": "Classic",
       "es": "Clásica",
@@ -133,48 +128,63 @@ exports[`trainer catalogs > give away the characters of the games and some card 
   },
   {
     "artist": null,
-    "colors": {
-      "accent": "#8fe3f7",
-      "background": "#103b5c",
-      "ink": "#0b2a42",
-      "row": "#d5eef7",
-    },
-    "id": "ocean",
+    "id": "journal",
+    "layout": "journal",
     "name": {
-      "en": "Ocean",
-      "es": "Océano",
-    },
-    "price": 0,
-  },
-  {
-    "artist": null,
-    "colors": {
-      "accent": "#b5e27a",
-      "background": "#1d3b26",
-      "ink": "#12261a",
-      "row": "#dcead2",
-    },
-    "id": "forest",
-    "name": {
-      "en": "Forest",
-      "es": "Bosque",
+      "en": "Adventure journal",
+      "es": "Diario de aventuras",
     },
     "price": 2000,
   },
   {
     "artist": null,
-    "colors": {
-      "accent": "#ffe27a",
-      "background": "#5c4308",
-      "ink": "#3d2c05",
-      "row": "#fff1bd",
-    },
-    "id": "gold",
+    "id": "passport",
+    "layout": "passport",
     "name": {
-      "en": "Gold",
-      "es": "Dorada",
+      "en": "Passport",
+      "es": "Pasaporte",
+    },
+    "price": 3000,
+  },
+  {
+    "artist": null,
+    "id": "pixel",
+    "layout": "pixel",
+    "name": {
+      "en": "Retro pixel",
+      "es": "Píxel retro",
+    },
+    "price": 4000,
+  },
+  {
+    "artist": null,
+    "id": "league-pass",
+    "layout": "league-pass",
+    "name": {
+      "en": "League pass",
+      "es": "Pase de Liga",
     },
     "price": 5000,
+  },
+  {
+    "artist": null,
+    "id": "hologram",
+    "layout": "hologram",
+    "name": {
+      "en": "Hologram",
+      "es": "Holograma",
+    },
+    "price": 6000,
+  },
+  {
+    "artist": null,
+    "id": "collector",
+    "layout": "collector",
+    "name": {
+      "en": "Collector",
+      "es": "Coleccionista",
+    },
+    "price": 8000,
   },
 ]
 `;

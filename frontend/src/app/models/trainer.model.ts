@@ -9,12 +9,25 @@ export type TrainerSprite = {
   price: number;
 };
 
+/** The designs of the trainer card, each one drawn by its own component */
+export const CARD_LAYOUTS = [
+  'classic',
+  'journal',
+  'passport',
+  'pixel',
+  'league-pass',
+  'hologram',
+  'collector',
+] as const;
+export type CardLayout = (typeof CARD_LAYOUTS)[number];
+
 export type CardStyle = {
   id: string;
   price: number;
   artist: string | null;
+  /** Which design draws it */
+  layout: CardLayout;
   name: Record<Language, string>;
-  colors: { background: string; accent: string; row: string; ink: string };
 };
 
 /** Body of `PATCH /api/trainer`: only what is sent changes */

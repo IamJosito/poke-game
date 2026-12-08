@@ -1,0 +1,98 @@
+<article class="collector" data-layout="collector">
+  <div class="inner">
+    <div class="portrait">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="stage">
+        <button
+          type="button"
+          class="card-who"
+          data-testid="change-character"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'trainer.changeCharacter' | translate"
+          [title]="'trainer.changeCharacter' | translate"
+          (click)="changeCharacter.emit()"
+        >
+          <img
+            [ngSrc]="data().sprite.url"
+            [alt]="data().sprite.name"
+            width="80"
+            height="80"
+            priority
+            class="who"
+          />
+          <span class="card-who-pen" aria-hidden="true">✎</span>
+        </button>
+      </div>
+      <div class="plate">
+        <strong class="name">{{ data().name }}</strong>
+        <p class="caption">
+          {{ 'cardCollector.trainerNumber' | translate: { id: data().trainerId } }}
+        </p>
+        @if (data().sprite.artist; as artist) {
+          <small class="card-credit">{{ 'credits.spriteBy' | translate: { artist } }}</small>
+        }
+      </div>
+    </div>
+
+    <div class="side">
+      <header class="head">
+        <h2 class="title">{{ 'cardCollector.title' | translate }}</h2>
+        <p
+          class="gems"
+          role="img"
+          [attr.aria-label]="'trainer.stars' | translate: { earned: starsEarned, total: starCount }"
+        >
+          @for (earned of stars; track $index) {
+            <span [class.earned]="earned"></span>
+          }
+        </p>
+      </header>
+
+      <dl class="stats">
+        <div>
+          <dt>{{ 'cardCollector.pokedollars' | translate }}</dt>
+          <dd>{{ money() }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'common.pokedex' | translate }}</dt>
+          <dd>{{ data().caught }} / {{ data().total }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'cardCollector.time' | translate }}</dt>
+          <dd>—</dd>
+        </div>
+        <div>
+          <dt>{{ 'cardCollector.since' | translate }}</dt>
+          <dd>{{ data().startedAt ?? '—' }}</dd>
+        </div>
+      </dl>
+
+      <section>
+        <h3 class="label">
+          {{ 'cardCollector.medals' | translate: { earned: medalsEarned, total: medalCount } }}
+        </h3>
+        <ul class="medals">
+          @for (slot of medals; track slot) {
+            <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
+          }
+        </ul>
+      </section>
+
+      <section>
+        <h3 class="label">{{ 'cardCollector.team' | translate }}</h3>
+        <ul class="team" data-testid="team">
+          @for (pokemon of data().team; track pokemon.id) {
+            <li class="member">
+              <img [ngSrc]="pokemon.spriteUrl" alt="" width="64" height="64" loading="eager" />
+              <span class="member-name">{{ pokemon.name }}</span>
+            </li>
+          } @empty {
+            <li class="empty" data-testid="team-empty">
+              {{ 'cardCollector.empty' | translate }}
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+</article>

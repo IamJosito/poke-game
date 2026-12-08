@@ -13,7 +13,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
-import { findCardStyle, findSprite, TRAINER_SPRITES } from '../catalog/catalog';
+import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
 
 /** Modal over the trainer card where the character is chosen, in the colours of the card */
 @Component({
@@ -37,7 +37,6 @@ export class CharacterPickerComponent {
   }));
 
   protected readonly sprite = computed(() => findSprite(this.trainerStore.spriteId()));
-  protected readonly cardStyle = computed(() => findCardStyle(this.trainerStore.cardStyleId()));
 
   constructor() {
     // To know which of the characters on sale have been bought

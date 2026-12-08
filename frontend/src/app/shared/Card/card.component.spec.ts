@@ -4,7 +4,6 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { GuestProgressService } from '../../services/guest-progress.service';
 import { snapshotHtml } from '../../testing/html';
-import { findCardStyle } from '../../Trainer/catalog/catalog';
 import { CardComponent } from './card.component';
 
 @Component({
@@ -36,12 +35,11 @@ describe('CardComponent', () => {
     return { fixture, card };
   }
 
-  it('is named by its heading and shows its content on the default card style', async () => {
+  it('is named by its heading and shows its content ', async () => {
     const { card } = await setup();
 
     expect(card().getAttribute('aria-labelledby')).toBe('sound-heading');
     expect(card().querySelector('#sound-heading')!.textContent!.trim()).toBe('Sound');
-    expect(card().dataset['style']).toBe(findCardStyle(null).id);
     expect(snapshotHtml(card())).toMatchSnapshot();
   });
 
@@ -64,15 +62,14 @@ describe('CardComponent', () => {
     expect(actions.classList).toContain('empty:hidden');
   });
 
-  it('is painted with the card style the trainer chose', async () => {
+  it('keeps the colours of the theme whatever card the trainer wears', async () => {
     const { fixture, card } = await setup();
 
-    TestBed.inject(GuestProgressService).setTrainer({ cardStyle: 'ocean' });
+    TestBed.inject(GuestProgressService).setTrainer({ cardStyle: 'hologram' });
     await fixture.whenStable();
 
-    expect(card().dataset['style']).toBe('ocean');
-    expect(card().style.getPropertyValue('--card-background')).toBe(
-      findCardStyle('ocean').colors.background,
-    );
+    expect(card().dataset['style']).toBeUndefined();
+    expect(card().getAttribute('style')).toBeNull();
+    expect(card().classList).toContain('trainer-card');
   });
 });

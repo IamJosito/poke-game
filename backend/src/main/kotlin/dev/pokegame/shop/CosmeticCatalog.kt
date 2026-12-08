@@ -8,8 +8,12 @@ package dev.pokegame.shop
  */
 object CosmeticCatalog {
     val CARD_STYLE_PRICES: Map<String, Long> = mapOf(
-        "forest" to 2000,
-        "gold" to 5000,
+        "journal" to 2000,
+        "passport" to 3000,
+        "pixel" to 4000,
+        "league-pass" to 5000,
+        "hologram" to 6000,
+        "collector" to 8000,
     )
 
     val TRAINER_SPRITE_PRICES: Map<String, Long> = mapOf(

@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import { existsSync, readdirSync } from 'node:fs';
+import { CARD_LAYOUTS } from '../../models/trainer.model';
 import { DEFAULT_SPRITE_ID, trainerSpriteName } from '../../transformer/trainer.transformer';
 import trainerSprites from './trainer-sprites.json';
 import { artistCredits, CARD_STYLES, findCardStyle, findSprite, TRAINER_SPRITES } from './catalog';
@@ -38,10 +39,27 @@ describe('trainer catalogs', () => {
     expect(CARD_STYLES).toMatchSnapshot();
   });
 
+  it('list the seven designs, each one with a layout of its own', () => {
+    expect(CARD_STYLES.map(({ id, layout, price }) => `${id}:${layout}:${price}`)).toEqual([
+      'classic:classic:0',
+      'journal:journal:2000',
+      'passport:passport:3000',
+      'pixel:pixel:4000',
+      'league-pass:league-pass:5000',
+      'hologram:hologram:6000',
+      'collector:collector:8000',
+    ]);
+    expect(CARD_STYLES.map(({ layout }) => layout)).toEqual([...CARD_LAYOUTS]);
+  });
+
   it('fall back to the defaults for unknown identifiers', () => {
     expect(findSprite('lyra').id).toBe('lyra');
     expect(findSprite('missingno').id).toBe('red');
-    expect(findCardStyle('ocean').id).toBe('ocean');
+    expect(findCardStyle('journal').id).toBe('journal');
+    // The colours retired for the designs: whoever wore them sees the classic one
+    for (const retired of ['ocean', 'forest', 'gold']) {
+      expect(findCardStyle(retired).id).toBe('classic');
+    }
     expect(findCardStyle('missingno').id).toBe('classic');
     expect(findCardStyle(null).id).toBe('classic');
   });

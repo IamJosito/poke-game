@@ -1,0 +1,60 @@
+<div class="relative w-full">
+  <button
+    #trigger
+    type="button"
+    class="design-select"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() ? listId : null"
+    [attr.aria-label]="('trainer.cardDesign' | translate) + ': ' + current().style.name[language()]"
+    data-testid="design-select"
+    (click)="toggle()"
+    (keydown)="onTriggerKey($event)"
+  >
+    <span class="truncate">{{ current().style.name[language()] }}</span>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="design-select-arrow"
+      [class.rotate-180]="open()"
+    >
+      <path d="M6 9l6 6 6-6"></path>
+    </svg>
+  </button>
+
+  @if (open()) {
+    <ul
+      #list
+      role="listbox"
+      tabindex="-1"
+      class="design-select-menu"
+      [id]="listId"
+      [attr.aria-label]="'trainer.cardDesign' | translate"
+      [attr.aria-activedescendant]="optionId(active())"
+      (keydown)="onListKey($event)"
+    >
+      @for (option of options(); track option.style.id; let index = $index) {
+        <!-- The list takes the keys for its options, as the listbox pattern does -->
+        <li
+          role="option"
+          class="design-select-option"
+          [id]="optionId(index)"
+          [attr.aria-selected]="option.style.id === selected()"
+          [class.design-select-option--active]="index === active()"
+          [attr.data-design]="option.style.id"
+          (click)="choose(index)"
+          (pointerenter)="active.set(index)"
+        >
+          <span class="truncate">{{ option.style.name[language()] }}</span>
+          @if (option.inUse) {
+            <span class="design-select-status">{{ 'trainer.inUse' | translate }}</span>
+          } @else if (option.locked) {
+            <span class="design-select-status"
+              >🔒 ₽{{ option.style.price.toLocaleString(language()) }}</span
+            >
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

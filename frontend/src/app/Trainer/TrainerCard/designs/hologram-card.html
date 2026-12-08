@@ -1,0 +1,123 @@
+<article class="hologram" data-layout="hologram">
+  <div class="inner">
+    <header class="head">
+      <h2>{{ 'cardHologram.title' | translate }}</h2>
+      <span>#{{ data().trainerId }}</span>
+    </header>
+
+    <div class="body">
+      <div class="projector">
+        <div class="beam" aria-hidden="true"></div>
+        <div class="base" aria-hidden="true"></div>
+        <div class="figure">
+          <button
+            type="button"
+            class="card-who"
+            data-testid="change-character"
+            aria-haspopup="dialog"
+            [attr.aria-label]="'trainer.changeCharacter' | translate"
+            [title]="'trainer.changeCharacter' | translate"
+            (click)="changeCharacter.emit()"
+          >
+            <img
+              [ngSrc]="data().sprite.url"
+              [alt]="data().sprite.name"
+              width="80"
+              height="80"
+              priority
+              class="who"
+            />
+            <span class="card-who-pen" aria-hidden="true">✎</span>
+          </button>
+        </div>
+        <strong class="name">{{ data().name }}</strong>
+        @if (data().sprite.artist; as artist) {
+          <small class="card-credit credit">{{ 'credits.spriteBy' | translate: { artist } }}</small>
+        }
+      </div>
+
+      <div class="panels">
+        <div class="sync">
+          <div class="ring" [style.--done]="completion() * 360 + 'deg'">
+            <div class="ring-core">
+              <strong>{{ data().caught }}</strong>
+              <span>{{ 'cardHologram.of' | translate: { total: data().total } }}</span>
+            </div>
+          </div>
+          <div class="panel">
+            <h3 class="label">{{ 'cardHologram.synced' | translate }}</h3>
+            <p class="muted">
+              {{ 'cardHologram.completed' | translate: { percent: percent() } }}
+            </p>
+            <p
+              class="stars"
+              role="img"
+              [attr.aria-label]="
+                'trainer.stars' | translate: { earned: starsEarned, total: starCount }
+              "
+            >
+              @for (earned of stars; track $index) {
+                <span [class.earned]="earned"></span>
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3 class="label">{{ 'cardHologram.record' | translate }}</h3>
+          <dl class="record">
+            <div>
+              <dt>{{ 'cardHologram.identifier' | translate }}</dt>
+              <dd>{{ data().trainerId }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'cardHologram.funds' | translate }}</dt>
+              <dd>{{ money() }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'cardHologram.playTime' | translate }}</dt>
+              <dd>—</dd>
+            </div>
+            <div>
+              <dt>{{ 'cardHologram.firstLogin' | translate }}</dt>
+              <dd>{{ data().startedAt ?? '—' }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'cardHologram.hallOfFame' | translate }}</dt>
+              <dd>—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="panel">
+          <h3 class="label">
+            {{ 'cardHologram.medals' | translate: { earned: medalsEarned, total: medalCount } }}
+          </h3>
+          <ul class="medals">
+            @for (slot of medals; track slot) {
+              <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }">
+                {{ slot }}
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h3 class="label">{{ 'cardHologram.team' | translate }}</h3>
+          <ul class="team" data-testid="team">
+            @for (pokemon of data().team; track pokemon.id) {
+              <li class="member">
+                <img [ngSrc]="pokemon.spriteUrl" alt="" width="64" height="64" loading="eager" />
+                <span class="member-name">{{ pokemon.name }}</span>
+              </li>
+            } @empty {
+              <li class="empty" data-testid="team-empty">
+                {{ 'cardHologram.empty' | translate }}
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,100 @@
+<article class="pixel" data-layout="pixel">
+  <div class="screen">
+    <header class="head">
+      <h2 class="title">{{ 'cardPixel.title' | translate }}</h2>
+      <p
+        role="img"
+        [attr.aria-label]="'trainer.stars' | translate: { earned: starsEarned, total: starCount }"
+      >
+        @for (earned of stars; track $index) {
+          <span aria-hidden="true">{{ earned ? '★' : '☆' }}</span>
+        }
+      </p>
+    </header>
+
+    <div class="body">
+      <div class="box box--character">
+        <button
+          type="button"
+          class="card-who"
+          data-testid="change-character"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'trainer.changeCharacter' | translate"
+          [title]="'trainer.changeCharacter' | translate"
+          (click)="changeCharacter.emit()"
+        >
+          <img
+            [ngSrc]="data().sprite.url"
+            [alt]="data().sprite.name"
+            width="80"
+            height="80"
+            priority
+            class="who tinted"
+          />
+          <span class="card-who-pen" aria-hidden="true">✎</span>
+        </button>
+        <span class="upper">{{ data().name }}</span>
+        @if (data().sprite.artist; as artist) {
+          <small class="card-credit">{{ 'credits.spriteBy' | translate: { artist } }}</small>
+        }
+      </div>
+
+      <dl class="box box--data">
+        <div class="line">
+          <dt>{{ 'cardPixel.id' | translate }}</dt>
+          <dd>{{ data().trainerId }}</dd>
+        </div>
+        <div class="line">
+          <dt>{{ 'cardPixel.money' | translate }}</dt>
+          <dd>{{ money() }}</dd>
+        </div>
+        <div class="line">
+          <dt>{{ 'cardPixel.time' | translate }}</dt>
+          <dd>—</dd>
+        </div>
+        <div class="line">
+          <dt>{{ 'cardPixel.start' | translate }}</dt>
+          <dd>{{ data().startedAt ?? '—' }}</dd>
+        </div>
+        <div class="line">
+          <dt>{{ 'cardPixel.fame' | translate }}</dt>
+          <dd>—</dd>
+        </div>
+        <div class="line line--pokedex">
+          <dt>{{ 'cardPixel.pokedex' | translate }}</dt>
+          <dd>{{ data().caught }}/{{ data().total }}</dd>
+          <dd class="bar" aria-hidden="true">
+            <span [style.width.%]="percent()"></span>
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="box box--medals">
+      <h3>{{ 'cardPixel.medals' | translate }}</h3>
+      <ul class="medals">
+        @for (slot of medals; track slot) {
+          <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
+        }
+      </ul>
+    </div>
+
+    <ul class="box team" data-testid="team">
+      @for (pokemon of data().team; track pokemon.id) {
+        <li class="member">
+          <img
+            [ngSrc]="pokemon.spriteUrl"
+            alt=""
+            width="64"
+            height="64"
+            loading="eager"
+            class="tinted"
+          />
+          <span class="name">{{ pokemon.name }}</span>
+        </li>
+      } @empty {
+        <li class="empty" data-testid="team-empty">{{ 'cardPixel.empty' | translate }}</li>
+      }
+    </ul>
+  </div>
+</article>

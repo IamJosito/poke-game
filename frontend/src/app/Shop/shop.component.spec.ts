@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
 import { CHECKOUT_URL, INVENTORY_URL } from '../services/inventory.service';
 import { WALLET_URL } from '../services/wallet.service';
@@ -18,10 +18,22 @@ describe('ShopComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(inventory: Partial<Inventory> = {}, pokedollars = 20000) {
+  async function setup(
+    inventory: Partial<Inventory> = {},
+    pokedollars = 20000,
+    queryParams: Record<string, string> = {},
+  ) {
     storeSession();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } },
+        },
+      ],
     });
     const spend = vi.spyOn(TestBed.inject(MoneyEffectsService), 'spend').mockReturnValue();
     const fixture = TestBed.createComponent(ShopComponent);
@@ -52,6 +64,16 @@ describe('ShopComponent', () => {
       all('[data-line]').map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
     return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
   }
+
+  it('opens on the section a link asks for, and ignores the unknown ones', async () => {
+    const card = await setup({}, 20000, { section: 'card' });
+    expect(card.find('[data-section="card"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(card.shelf()).toContain('hologram');
+
+    TestBed.resetTestingModule();
+    const unknown = await setup({}, 20000, { section: 'nowhere' });
+    expect(unknown.find('[data-section="pokeballs"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
 
   it('sells the Poké Balls of the catalog, with the inventory beside the cart', async () => {
     const { element, shelf, text, find } = await setup({
@@ -196,17 +218,27 @@ describe('ShopComponent', () => {
 
   it('marks the card styles and characters already bought, and can hide them', async () => {
     const { click, shelf, text, find } = await setup({
-      cosmetics: ['card-style:gold', 'trainer-sprite:brock'],
+      cosmetics: ['card-style:league-pass', 'trainer-sprite:brock'],
     });
 
     await click('[data-section="card"]');
-    expect(shelf()).toEqual(['forest', 'gold']);
-    expect(text('[data-item="gold"] [data-owned]')).toBe('✓ Yours');
-    expect(find('[data-item="gold"] [data-add]')).toBeNull();
+    // The six designs, with their name and price; the classic one is free
+    expect(shelf()).toEqual([
+      'journal',
+      'passport',
+      'pixel',
+      'league-pass',
+      'hologram',
+      'collector',
+    ]);
+    expect(text('[data-item="collector"]')).toContain('Collector');
+    expect(text('[data-item="collector"]')).toContain('₽8,000');
+    expect(text('[data-item="league-pass"] [data-owned]')).toBe('✓ Yours');
+    expect(find('[data-item="league-pass"] [data-add]')).toBeNull();
     expect(find<HTMLInputElement>('[data-only-not-owned]')!.checked).toBe(false);
 
     await click('[data-only-not-owned]');
-    expect(shelf()).toEqual(['forest']);
+    expect(shelf()).toEqual(['journal', 'passport', 'pixel', 'hologram', 'collector']);
 
     await click('[data-section="characters"]');
     expect(shelf()).not.toContain('brock');
@@ -315,7 +347,9 @@ describe('ShopComponent', () => {
 
   it('says when every item of a section is already the trainer’s', async () => {
     const { click, text, find } = await setup({
-      cosmetics: ['card-style:gold', 'card-style:forest'],
+      cosmetics: ['journal', 'passport', 'pixel', 'league-pass', 'hologram', 'collector'].map(
+        (id) => `card-style:${id}`,
+      ),
     });
 
     await click('[data-section="card"]');
@@ -328,14 +362,14 @@ describe('ShopComponent', () => {
     await click('[data-all-owned] button');
 
     expect(find('[data-all-owned]')).toBeNull();
-    expect(find('[data-item="gold"] [data-owned]')).not.toBeNull();
+    expect(find('[data-item="league-pass"] [data-owned]')).not.toBeNull();
   });
 
   it('buys the whole cart at once and plays the purchase', async () => {
     const { fixture, http, click, text, lines, spend, find } = await setup();
     await click('[data-item="poke-ball"] [data-add]');
     await click('[data-section="card"]');
-    await click('[data-item="forest"] [data-add]');
+    await click('[data-item="journal"] [data-add]');
 
     await click('[data-buy]');
     expect(text('[data-buy]')).toBe('Buying...');
@@ -343,21 +377,21 @@ describe('ShopComponent', () => {
     expect(request.request.body).toEqual({
       items: [
         { kind: 'ball', id: 'poke-ball', quantity: 1 },
-        { kind: 'card-style', id: 'forest', quantity: 1 },
+        { kind: 'card-style', id: 'journal', quantity: 1 },
       ],
     });
     request.flush({
       charged: 2200,
       gifts: [{ id: 'premier-ball', quantity: 1 }],
       wallet: { pokedollars: 17800, shinyTokens: 0 },
-      inventory: inventoryOf({ cosmetics: ['card-style:forest'] }),
+      inventory: inventoryOf({ cosmetics: ['card-style:journal'] }),
     });
     await settle();
     await fixture.whenStable();
 
     expect(lines()).toEqual([]);
     expect(text('[data-status]')).toBe('Bought! ₽2,200 spent. 🎁 Gift: 1 × Premier Ball');
-    expect(text('[data-item="forest"] [data-owned]')).toBe('✓ Yours');
+    expect(text('[data-item="journal"] [data-owned]')).toBe('✓ Yours');
     expect(spend).toHaveBeenCalledWith(find('[data-cart]'), 2200);
   });
 

@@ -93,16 +93,7 @@
               [class.shop-item--in-cart]="inCart > 0"
               [attr.data-item]="item.id"
             >
-              @if (item.style; as colors) {
-                <span
-                  class="flex h-12 w-20 items-center justify-center rounded-xl border-4"
-                  [style.background]="colors.background"
-                  [style.border-color]="colors.accent"
-                  aria-hidden="true"
-                >
-                  <span class="h-2 w-10 rounded-full" [style.background]="colors.row"></span>
-                </span>
-              } @else if (item.image) {
+              @if (item.image) {
                 <img
                   [ngSrc]="item.image"
                   alt=""

@@ -11,7 +11,7 @@ describe('CartStore', () => {
     cart.add('ball', 'poke-ball');
     cart.add('ball', 'poke-ball', 24);
     cart.add('ball', 'luxury-ball');
-    cart.add('card-style', 'gold');
+    cart.add('card-style', 'league-pass');
 
     expect(cart.lines()).toMatchSnapshot();
     expect(cart.total()).toBe(25 * 200 + 3000 + 5000);
@@ -36,17 +36,17 @@ describe('CartStore', () => {
     const cart = setup();
 
     cart.set('ball', 'poke-ball', 5000);
-    cart.add('card-style', 'gold', 3);
+    cart.add('card-style', 'league-pass', 3);
     cart.set('ball', 'great-ball', 2.7);
     cart.set('ball', 'ultra-ball', Number.NaN);
 
     expect(cart.quantity('ball', 'poke-ball')).toBe(999);
-    expect(cart.quantity('card-style', 'gold')).toBe(1);
+    expect(cart.quantity('card-style', 'league-pass')).toBe(1);
     expect(cart.quantity('ball', 'great-ball')).toBe(2);
     expect(cart.quantity('ball', 'ultra-ball')).toBe(0);
 
     cart.set('ball', 'poke-ball', -3);
-    cart.remove('card-style', 'gold');
+    cart.remove('card-style', 'league-pass');
     expect(cart.lines()).toEqual([{ kind: 'ball', id: 'great-ball', quantity: 2 }]);
     cart.clear();
     expect(cart.lines()).toEqual([]);

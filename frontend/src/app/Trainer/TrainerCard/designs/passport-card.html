@@ -1,0 +1,111 @@
+<article class="passport" data-layout="passport">
+  <div class="page page--identity">
+    <header class="head">
+      <h2 class="title">{{ 'cardPassport.title' | translate }}</h2>
+      <p
+        class="stars"
+        role="img"
+        [attr.aria-label]="'trainer.stars' | translate: { earned: starsEarned, total: starCount }"
+      >
+        @for (earned of stars; track $index) {
+          <span aria-hidden="true">{{ earned ? '★' : '☆' }}</span>
+        }
+      </p>
+    </header>
+
+    <div class="identity">
+      <div class="photo">
+        <button
+          type="button"
+          class="card-who"
+          data-testid="change-character"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'trainer.changeCharacter' | translate"
+          [title]="'trainer.changeCharacter' | translate"
+          (click)="changeCharacter.emit()"
+        >
+          <img
+            [ngSrc]="data().sprite.url"
+            [alt]="data().sprite.name"
+            width="80"
+            height="80"
+            priority
+            class="who"
+          />
+          <span class="card-who-pen" aria-hidden="true">✎</span>
+        </button>
+      </div>
+      <dl class="fields">
+        <div class="field">
+          <dt>{{ 'cardPassport.name' | translate }}</dt>
+          <dd>{{ data().name }}</dd>
+        </div>
+        <div class="field">
+          <dt>{{ 'cardPassport.idNumber' | translate }}</dt>
+          <dd>{{ data().trainerId }}</dd>
+        </div>
+        <div class="field">
+          <dt>{{ 'cardPassport.issued' | translate }}</dt>
+          <dd>{{ data().startedAt ?? '—' }}</dd>
+        </div>
+        <div class="field">
+          <dt>{{ 'cardPassport.funds' | translate }}</dt>
+          <dd>{{ money() }}</dd>
+        </div>
+      </dl>
+    </div>
+    @if (data().sprite.artist; as artist) {
+      <p class="card-credit">{{ 'credits.spriteBy' | translate: { artist } }}</p>
+    }
+
+    <dl class="fields fields--grid">
+      <div class="field">
+        <dt>{{ 'common.pokedex' | translate }}</dt>
+        <dd>{{ data().caught }} / {{ data().total }}</dd>
+      </div>
+      <div class="field">
+        <dt>{{ 'cardPassport.playTime' | translate }}</dt>
+        <dd>—</dd>
+      </div>
+      <div class="field">
+        <dt>{{ 'cardPassport.hallOfFame' | translate }}</dt>
+        <dd>—</dd>
+      </div>
+      <div class="field field--signature">
+        <dt>{{ 'cardPassport.signature' | translate }}</dt>
+        <dd>{{ data().name }}</dd>
+      </div>
+    </dl>
+
+    <p class="machine" aria-hidden="true">
+      @for (line of machineLines(); track $index) {
+        <span class="block">{{ line }}</span>
+      }
+    </p>
+  </div>
+
+  <div class="page page--stamps">
+    <h3 class="label">{{ 'cardPassport.stamps' | translate }}</h3>
+    <ul class="stamps">
+      @for (slot of medals; track slot) {
+        <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }">{{ slot }}</li>
+      }
+    </ul>
+
+    <h3 class="label label--visas">{{ 'cardPassport.visas' | translate }}</h3>
+    <ul class="visas" data-testid="team">
+      @for (pokemon of data().team; track pokemon.id) {
+        <li class="visa">
+          <span class="visa-inner">
+            <img [ngSrc]="pokemon.spriteUrl" alt="" width="64" height="64" loading="eager" />
+            <span class="name">{{ pokemon.name }}</span>
+          </span>
+        </li>
+      } @empty {
+        <li class="empty" data-testid="team-empty">
+          {{ 'cardPassport.empty' | translate }}
+        </li>
+      }
+    </ul>
+  </div>
+</article>

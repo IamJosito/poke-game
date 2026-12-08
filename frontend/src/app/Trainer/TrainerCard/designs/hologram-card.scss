@@ -1,0 +1,305 @@
+@use 'layout' as *;
+
+@include host;
+
+$cyan: #5ef2ff;
+$deep: #071426;
+$muted: #9fb8cc;
+$cut: polygon(28px 0, 100% 0, 100% calc(100% - 28px), calc(100% - 28px) 100%, 0 100%, 0 28px);
+$small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+
+// A holographic identity: the trainer projected over a ring of light, on a dark grid
+.hologram {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 2px;
+  background: linear-gradient(135deg, $cyan, #2a4a8a 40%, #b06bff);
+  clip-path: $cut;
+}
+
+.inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px;
+  color: #eafcff;
+  background:
+    linear-gradient(rgba(94, 242, 255, 0.07) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, rgba(94, 242, 255, 0.07) 1px, transparent 1px) 0 0 / 28px 100%,
+    $deep;
+  clip-path: $cut;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: $cyan;
+
+  h2 {
+    font-size: inherit;
+    font-weight: 400;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+}
+
+.projector {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 300px;
+}
+
+.beam {
+  position: absolute;
+  bottom: 56px;
+  width: 230px;
+  height: 250px;
+  background: linear-gradient(rgba(94, 242, 255, 0), rgba(94, 242, 255, 0.35));
+  clip-path: polygon(10% 0, 90% 0, 72% 100%, 28% 100%);
+}
+
+.base {
+  position: absolute;
+  bottom: 36px;
+  width: 240px;
+  height: 54px;
+  border: 2px solid $cyan;
+  border-radius: 50%;
+  box-shadow:
+    0 0 22px $cyan,
+    inset 0 0 22px $cyan;
+}
+
+.figure {
+  position: relative;
+  margin-bottom: 46px;
+}
+
+.who {
+  width: 300px;
+  height: 300px;
+  filter: drop-shadow(0 0 10px rgba(94, 242, 255, 0.8));
+}
+
+.name {
+  position: relative;
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 12px $cyan;
+}
+
+.credit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  color: $muted;
+}
+
+.panels {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sync {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .panel {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+// How much of the Pokédex is filled, as a ring of light
+.ring {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: conic-gradient($cyan 0 var(--done), rgba(94, 242, 255, 0.16) var(--done));
+  box-shadow: 0 0 24px rgba(94, 242, 255, 0.35);
+}
+
+.ring-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: $deep;
+
+  strong {
+    font-size: 30px;
+    line-height: 1;
+  }
+
+  span {
+    font-size: 11px;
+    color: $muted;
+  }
+}
+
+.panel {
+  padding: 12px 14px;
+  border: 1px solid rgba(94, 242, 255, 0.45);
+  background: rgba(94, 242, 255, 0.08);
+  clip-path: $small-cut;
+}
+
+.label {
+  margin-bottom: 6px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  color: $cyan;
+}
+
+.muted {
+  font-size: 13px;
+  color: $muted;
+}
+
+.stars {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+
+  span {
+    width: 26px;
+    height: 5px;
+    background: rgba(94, 242, 255, 0.2);
+  }
+
+  .earned {
+    background: $cyan;
+  }
+}
+
+.record div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(94, 242, 255, 0.2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.record dt {
+  color: $muted;
+}
+
+.record dd {
+  font-weight: 700;
+}
+
+.medals {
+  display: flex;
+  justify-content: space-between;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 36px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #7fa6bd;
+    background: rgba(94, 242, 255, 0.16);
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-bottom: 3px solid $cyan;
+  background: linear-gradient(transparent, rgba(94, 242, 255, 0.22));
+
+  img {
+    width: 54px;
+    height: 54px;
+    image-rendering: pixelated;
+  }
+}
+
+.member-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: $muted;
+}
+
+@include vertical {
+  .body {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .projector {
+    width: 100%;
+    height: 230px;
+  }
+
+  .who {
+    width: 165px;
+    height: 165px;
+  }
+
+  .medals li {
+    width: 34px;
+    height: 30px;
+  }
+
+  .team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .member img {
+    width: 50px;
+    height: 50px;
+  }
+}

@@ -1,0 +1,296 @@
+@use 'layout' as *;
+
+@include host;
+
+$night: #1d1840;
+$coral: #ff6f61;
+$amber: #ffb85c;
+$lilac: #a29cd6;
+$ticket: #fff3df;
+
+// A ticket for the league: the pass with the trainer over a coral stripe, and a stub to tear off
+.league {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+}
+
+.pass {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: 22px 0 0 22px;
+  color: #fff;
+  background: $night;
+}
+
+.stripe {
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 280px;
+  height: 780px;
+  background: linear-gradient(90deg, $coral 0 55%, $amber 55% 75%, transparent 75%);
+  transform: rotate(18deg);
+}
+
+.character {
+  position: absolute;
+  right: 20px;
+  bottom: 0;
+  z-index: 2;
+}
+
+.who {
+  width: 370px;
+  height: 370px;
+  filter: drop-shadow(-10px 6px 0 rgba(29, 24, 64, 0.45));
+}
+
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  width: 370px;
+  height: 100%;
+}
+
+.season {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: $amber;
+}
+
+.name {
+  font-family: Pokefont, 'Noto Sans', sans-serif;
+  font-size: 60px;
+  font-weight: 400;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(29, 24, 64, 0.9);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  div {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: $lilac;
+  }
+
+  dd {
+    overflow: hidden;
+    font-size: 21px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.road {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: $lilac;
+}
+
+// The eight steps to the league, lit as the medals are won
+.steps {
+  display: flex;
+  gap: 5px;
+
+  li {
+    flex: 1;
+    height: 14px;
+    background: rgba(255, 255, 255, 0.16);
+    transform: skewX(-20deg);
+  }
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  margin-right: -8px;
+  border: 3px solid $coral;
+  border-radius: 50%;
+  background: $ticket;
+
+  img {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+  }
+}
+
+.empty {
+  font-size: 13px;
+  color: $lilac;
+}
+
+.tear {
+  width: 0;
+  border-left: 4px dashed $night;
+}
+
+.stub {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 210px;
+  padding: 18px;
+  border-radius: 0 22px 22px 0;
+  text-align: center;
+  color: $night;
+  background: $ticket;
+}
+
+.credential {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.number {
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.stars {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border: 4px solid $night;
+  border-radius: 50%;
+
+  strong {
+    font-size: 30px;
+    line-height: 1;
+  }
+
+  span {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+}
+
+.fame {
+  font-size: 12px;
+}
+
+.barcode {
+  width: 100%;
+  height: 56px;
+  background: repeating-linear-gradient(
+    90deg,
+    $night 0 2px,
+    transparent 2px 4px,
+    $night 4px 8px,
+    transparent 8px 9px,
+    $night 9px 10px,
+    transparent 10px 13px
+  );
+}
+
+@include vertical {
+  .league {
+    flex-direction: column;
+  }
+
+  .pass {
+    border-radius: 22px 22px 0 0;
+  }
+
+  .stripe {
+    right: -90px;
+    height: 760px;
+  }
+
+  .character {
+    top: 56px;
+    right: 4px;
+    bottom: auto;
+  }
+
+  .who {
+    width: 170px;
+    height: 170px;
+  }
+
+  .main {
+    width: 100%;
+  }
+
+  .season {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .name {
+    width: 200px;
+    height: 150px;
+    font-size: 38px;
+  }
+
+  .stats dd {
+    font-size: 17px;
+  }
+
+  .member {
+    width: 50px;
+    height: 50px;
+
+    img {
+      width: 52px;
+      height: 52px;
+    }
+  }
+
+  .tear {
+    width: auto;
+    height: 0;
+    border-top: 4px dashed rgba(255, 255, 255, 0.35);
+    border-left: 0;
+  }
+
+  .stub {
+    width: 100%;
+    border-radius: 0 0 22px 22px;
+  }
+}

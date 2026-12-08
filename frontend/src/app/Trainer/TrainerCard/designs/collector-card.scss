@@ -1,0 +1,290 @@
+@use 'layout' as *;
+
+@include host;
+
+$soft: #b9c0ff;
+$hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+
+// A rare collector's card: a rainbow foil frame that shines, around a portrait with rays
+.collector {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 30px;
+  background: linear-gradient(115deg, #ff9ad5, #ffe27a, #9dffcf, #8fd3ff, #c3a6ff, #ff9ad5);
+  background-size: 200% 100%;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+  animation: shine 7s linear infinite;
+}
+
+@keyframes shine {
+  from {
+    background-position: 0% 50%;
+  }
+
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collector {
+    animation: none;
+  }
+}
+
+.inner {
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  padding: 14px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(150deg, #232a66, #12142f);
+}
+
+.portrait {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 360px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: repeating-conic-gradient(from 0deg at 50% 62%, #6a5cff 0 9deg, #4a3fd1 9deg 18deg);
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(255, 255, 255, 0.85),
+    rgba(255, 255, 255, 0) 55%
+  );
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+}
+
+.who {
+  width: 340px;
+  height: 340px;
+  filter: drop-shadow(0 8px 4px rgba(0, 0, 0, 0.35));
+}
+
+.plate {
+  position: relative;
+  padding: 8px;
+  border-top: 3px solid #fff;
+  text-align: center;
+  background: #111433;
+}
+
+.name {
+  font-size: 24px;
+}
+
+.caption {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: $soft;
+}
+
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+// The stars, as gems still to be set
+.gems {
+  display: flex;
+  gap: 8px;
+
+  span {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    transform: rotate(45deg);
+  }
+
+  .earned {
+    background: linear-gradient(135deg, #fff7b0, #ff9ad5, #8fe8ff);
+  }
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 16px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  dt {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $soft;
+  }
+
+  dd {
+    overflow: hidden;
+    font-size: 22px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.label {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: $soft;
+}
+
+.medals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+
+  li {
+    width: 40px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.12);
+    clip-path: $hexagon;
+  }
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 14px 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.06));
+
+  img {
+    width: 56px;
+    height: 56px;
+    image-rendering: pixelated;
+  }
+}
+
+.member-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: #cfd3ff;
+}
+
+@include vertical {
+  .inner {
+    flex-direction: column;
+  }
+
+  .portrait {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .who {
+    width: 215px;
+    height: 215px;
+  }
+
+  .side {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  .title {
+    font-size: 15px;
+  }
+
+  .stats {
+    div {
+      padding: 8px 12px;
+    }
+
+    dd {
+      font-size: 18px;
+    }
+  }
+
+  .medals li {
+    width: 32px;
+    height: 36px;
+  }
+
+  .team {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .member {
+    padding: 4px 0;
+
+    img {
+      width: 48px;
+      height: 48px;
+    }
+  }
+}

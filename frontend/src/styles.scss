@@ -147,7 +147,6 @@
     .game-button,
     .card-button,
     .picker-option,
-    .card-swatch,
     .menu-option,
     .sidebar-item {
       @apply focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
@@ -170,6 +169,74 @@
         var(--card-background);
       /* Inherited by the lists that scroll inside the card */
       scrollbar-color: var(--card-accent) transparent;
+    }
+
+    /* The character of a trainer card: pressing it opens the picker, as its ✎ badge says */
+    .card-who {
+      @apply relative block flex-none cursor-pointer rounded-[18px] border-0 bg-transparent p-0 leading-[0];
+    }
+
+    .card-who:hover,
+    .card-who:focus-visible {
+      outline: 3px dashed #fff;
+      outline-offset: -2px;
+      filter: brightness(1.08);
+    }
+
+    .card-who img {
+      @apply block object-contain [image-rendering:pixelated];
+    }
+
+    .card-who-pen {
+      @apply absolute bottom-2 right-[30px] flex h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-dex-ink bg-white text-base font-bold leading-none text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)];
+    }
+
+    /* List of the designs of the trainer card: a white pill, and its options under it */
+    .design-select {
+      @apply flex min-h-10 w-full cursor-pointer items-center justify-between gap-1.5 rounded-full border-2 border-dex-ink bg-white py-0.5 pl-4 pr-3 text-left text-[15px] font-bold leading-tight text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:bg-dex-cream focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:pl-3 max-[939.98px]:pr-2 max-[939.98px]:text-[13px];
+    }
+
+    .design-select-arrow {
+      @apply h-4 w-4 flex-none fill-none stroke-current stroke-[3] transition-transform motion-reduce:transition-none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .design-select-menu {
+      @apply absolute left-0 top-[calc(100%+6px)] z-30 flex w-[max(100%,280px)] max-w-[calc(100vw-1rem)] flex-col gap-0.5 rounded-[18px] border-2 border-dex-ink bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus:outline-none;
+    }
+
+    .design-select-option {
+      @apply flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-1 text-left text-sm font-bold text-dex-ink hover:bg-dex-cream aria-selected:bg-dex-ink aria-selected:text-white;
+    }
+
+    /* The option the keyboard is on */
+    .design-select-option--active {
+      @apply bg-dex-cream outline outline-2 -outline-offset-2 outline-dex-orange;
+    }
+
+    .design-select-status {
+      @apply whitespace-nowrap text-[13px] font-normal;
+    }
+
+    /* Leads to the shop to buy the design being previewed */
+    .card-buy {
+      @apply inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[3px] border-white bg-dex-red px-4 text-[15px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:px-3 max-[939.98px]:text-sm;
+    }
+
+    .card-buy svg {
+      @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-close {
+      @apply h-10 w-10 justify-self-end rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    }
+
+    /* Credit of the artist of the sprite, small on any card */
+    .card-credit {
+      @apply text-[10px] leading-tight opacity-80;
     }
 
     /* Card surface: settings, access, confirmations, the cart... (with .trainer-card) */
@@ -378,9 +445,6 @@
     }
 
     /* Colours a trainer card can take */
-    .card-swatch {
-      @apply flex h-full flex-col items-center gap-1 rounded-xl border-4 border-transparent px-3 py-1 text-sm text-white enabled:hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-white aria-pressed:bg-white/20 aria-pressed:enabled:hover:border-white;
-    }
 
     /* Something that can be chosen from a grid: what a trainer wears, a Poké Ball. On a box
        that holds its own button, --chosen marks the chosen one. */

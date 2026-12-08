@@ -1,0 +1,272 @@
+@use 'sass:list';
+@use 'layout' as *;
+
+@include host;
+
+$burgundy: #7a2330;
+$gold: #d9b45a;
+$paper: #f7efdc;
+$rule: #b9a37c;
+$caption: #8a6d3b;
+
+// An open passport: two pages of guilloche paper inside a burgundy cover
+.passport {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 12px;
+  border: 3px solid $gold;
+  border-radius: 20px;
+  color: #111;
+  background: $burgundy;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  background:
+    repeating-radial-gradient(
+      circle at 100% 0,
+      rgba(122, 35, 48, 0.07) 0 2px,
+      transparent 2px 12px
+    ),
+    $paper;
+}
+
+.page--identity {
+  border-radius: 12px 0 0 12px;
+}
+
+.page--stamps {
+  border-radius: 0 12px 12px 0;
+  box-shadow: inset 18px 0 18px -14px rgba(0, 0, 0, 0.3);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: $burgundy;
+}
+
+.stars {
+  font-size: 18px;
+  color: #b8860b;
+}
+
+.identity {
+  display: flex;
+  gap: 14px;
+}
+
+.photo {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 200px;
+  height: 270px;
+  overflow: hidden;
+  border: 2px solid $burgundy;
+  background: linear-gradient(#cfe0f2, #eef5fd);
+}
+
+.who {
+  width: 250px;
+  height: 250px;
+}
+
+.fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fields--grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.field {
+  min-width: 0;
+  padding: 2px 0;
+  border-bottom: 1px solid $rule;
+
+  dt {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: $caption;
+  }
+
+  dd {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.field--signature dd {
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 400;
+  color: #1c3a6e;
+  transform: rotate(-3deg);
+}
+
+.machine {
+  overflow: hidden;
+  font-family: ui-monospace, 'DejaVu Sans Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #333;
+  white-space: nowrap;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: $burgundy;
+}
+
+.label--visas {
+  margin-top: 6px;
+}
+
+// Spots for the gym stamps, still unstamped
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    border: 2px dashed #c9b690;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    color: $rule;
+  }
+}
+
+.visas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+
+  $turns:
+    -3deg,
+    2deg,
+    -1deg,
+    3deg,
+    -2deg,
+    1deg;
+  @for $index from 1 through 6 {
+    .visa:nth-child(#{$index}) {
+      transform: rotate(list.nth($turns, $index));
+    }
+  }
+}
+
+.visa {
+  padding: 3px;
+  border: 3px dotted $paper;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+}
+
+.visa-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid $caption;
+  background: #fdf8ea;
+
+  img {
+    width: 80px;
+    height: 80px;
+    image-rendering: pixelated;
+  }
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: $caption;
+}
+
+@include vertical {
+  .passport {
+    flex-direction: column;
+  }
+
+  .page--identity {
+    flex: none;
+    justify-content: flex-start;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .page--stamps {
+    border-top: 2px dashed $rule;
+    border-radius: 0 0 12px 12px;
+    box-shadow: none;
+  }
+
+  .title {
+    font-size: 14px;
+  }
+
+  .photo {
+    width: 120px;
+    height: 150px;
+  }
+
+  .who {
+    width: 130px;
+    height: 130px;
+  }
+
+  .machine {
+    font-size: 11px;
+  }
+
+  .visa-inner img {
+    width: 46px;
+    height: 46px;
+  }
+}

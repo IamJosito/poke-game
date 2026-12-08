@@ -1,0 +1,58 @@
+import { computed, Directive, inject, input, output } from '@angular/core';
+import { LanguageService } from '../../../services/language.service';
+
+/** One of the Pokémon of the team, as every design draws it */
+export type TeamMember = { id: number; name: string; spriteUrl: string };
+
+/** What every design of the trainer card shows */
+export type TrainerCardData = {
+  /** Their username, or the word for a visitor */
+  name: string;
+  /** Six digits, with zeros on the left */
+  trainerId: string;
+  money: number;
+  /** How many species they have caught, out of `total` */
+  caught: number;
+  total: number;
+  /** The day the adventure started, already written in the language; `null` when unknown */
+  startedAt: string | null;
+  sprite: { url: string; name: string; artist: string | null };
+  /** The species caught most recently, the latest first, six at most */
+  team: TeamMember[];
+};
+
+export const STAR_COUNT = 5;
+export const MEDAL_COUNT = 8;
+
+/**
+ * What all the designs of the trainer card share: the same inputs and outputs, so the card
+ * swaps one for another. Stars, medals and play time are not counted yet: they show empty.
+ */
+@Directive()
+export abstract class CardDesign {
+  readonly data = input.required<TrainerCardData>();
+  /** The character was pressed: the picker opens */
+  readonly changeCharacter = output<void>();
+  /** A link inside the card goes somewhere else, so the card closes */
+  readonly leave = output<void>();
+
+  protected readonly language = inject(LanguageService).language;
+
+  protected readonly starsEarned = 0;
+  /** Whether each star is earned: none yet */
+  protected readonly stars: readonly boolean[] = Array.from({ length: STAR_COUNT }, () => false);
+  protected readonly medalsEarned = 0;
+  protected readonly medals = Array.from({ length: MEDAL_COUNT }, (_, index) => index + 1);
+  protected readonly starCount = STAR_COUNT;
+  protected readonly medalCount = MEDAL_COUNT;
+
+  protected readonly money = computed(
+    () => `₽${new Intl.NumberFormat(this.language()).format(this.data().money)}`,
+  );
+  /** Share of the Pokédex caught, from 0 to 1 */
+  protected readonly completion = computed(() => {
+    const { caught, total } = this.data();
+    return total ? Math.min(caught / total, 1) : 0;
+  });
+  protected readonly percent = computed(() => Math.round(this.completion() * 100));
+}

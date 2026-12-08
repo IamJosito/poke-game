@@ -99,7 +99,7 @@ class ShopRoutesTest {
             "the same ball twice" to
                 """[{"kind":"ball","id":"poke-ball","quantity":1},{"kind":"ball","id":"poke-ball","quantity":1}]""",
             "a free style" to """[{"kind":"card-style","id":"classic","quantity":1}]""",
-            "two of a style" to """[{"kind":"card-style","id":"forest","quantity":2}]""",
+            "two of a style" to """[{"kind":"card-style","id":"journal","quantity":2}]""",
             "an unknown sprite" to """[{"kind":"trainer-sprite","id":"nobody","quantity":1}]""",
         )
         val exchanges = carts.map { (name, cart) -> name to checkout(ash, cart) } +
@@ -113,13 +113,13 @@ class ShopRoutesTest {
         val ash = registerAndGetToken("ash")
         pay(dataSource, 3_000)
         val exchanges = listOf(
-            "wear a style not bought" to wear(ash, """{"cardStyle":"forest"}"""),
+            "wear a style not bought" to wear(ash, """{"cardStyle":"journal"}"""),
             "buy the style and a sprite" to checkout(
                 ash,
-                """[{"kind":"card-style","id":"forest","quantity":1},{"kind":"trainer-sprite","id":"brock","quantity":1}]""",
+                """[{"kind":"card-style","id":"journal","quantity":1},{"kind":"trainer-sprite","id":"brock","quantity":1}]""",
             ),
-            "buy the style again" to checkout(ash, """[{"kind":"card-style","id":"forest","quantity":1}]"""),
-            "wear them" to wear(ash, """{"cardStyle":"forest","trainerSprite":"brock"}"""),
+            "buy the style again" to checkout(ash, """[{"kind":"card-style","id":"journal","quantity":1}]"""),
+            "wear them" to wear(ash, """{"cardStyle":"journal","trainerSprite":"brock"}"""),
             "wear a free one" to wear(ash, """{"trainerSprite":"red"}"""),
             "wear a sprite not bought" to wear(ash, """{"trainerSprite":"misty"}"""),
         )

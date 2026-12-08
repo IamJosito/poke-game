@@ -1,0 +1,214 @@
+@use 'layout' as *;
+
+@include host;
+
+$ink: #3a2206;
+$screen: #f6c24a;
+
+// A handheld console: an amber screen with scan lines, drawn in two colours only
+.pixel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 14px;
+  border: 4px solid #11131a;
+  border-radius: 24px;
+  background: #2b2f3a;
+  box-shadow:
+    inset 0 0 0 2px $screen,
+    0 24px 50px rgba(0, 0, 0, 0.5);
+}
+
+.screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 18px;
+  border-radius: 10px;
+  font-family: ui-monospace, 'DejaVu Sans Mono', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: $ink;
+  background: repeating-linear-gradient(rgba(58, 34, 6, 0.07) 0 1px, transparent 1px 3px), $screen;
+  text-transform: uppercase;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.title {
+  font-size: inherit;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+}
+
+.box {
+  padding: 11px;
+  border: 3px solid $ink;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 3px $screen,
+    inset 0 0 0 5px $ink;
+}
+
+.box--character {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 300px;
+  text-align: center;
+}
+
+.who {
+  width: 290px;
+  height: 290px;
+}
+
+// The sprites take the two colours of the screen
+.tinted {
+  filter: grayscale(1) sepia(1) saturate(2.2) contrast(1.25);
+  mix-blend-mode: multiply;
+}
+
+.box--data {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.line--pokedex {
+  flex-wrap: wrap;
+}
+
+.bar {
+  flex-basis: 100%;
+  height: 12px;
+  margin-top: 4px;
+  border: 3px solid $ink;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $ink;
+  }
+}
+
+.box--medals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h3 {
+    font-size: inherit;
+  }
+}
+
+.medals {
+  display: flex;
+  gap: 12px;
+
+  li {
+    width: 18px;
+    height: 18px;
+    border: 3px solid $ink;
+  }
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+
+  img {
+    width: 84px;
+    height: 84px;
+    image-rendering: pixelated;
+  }
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 12px;
+  text-align: center;
+}
+
+@include vertical {
+  .screen {
+    padding: 12px;
+    font-size: 13px;
+  }
+
+  .body {
+    flex-direction: column;
+  }
+
+  .box--character {
+    flex: 1;
+    width: 100%;
+  }
+
+  .who {
+    width: 250px;
+    height: 250px;
+  }
+
+  .box--data {
+    flex: none;
+    gap: 10px;
+  }
+
+  .medals {
+    gap: 6px;
+  }
+
+  .team {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .member img {
+    width: 70px;
+    height: 70px;
+  }
+}

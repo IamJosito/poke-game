@@ -10,8 +10,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
-import { CardStyle } from '../models/trainer.model';
 import { ItemKind, stacks } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
 import {
@@ -48,8 +48,6 @@ type Entry = {
   name: string;
   price: number;
   image: string | null;
-  /** Colours of a card style, drawn as a small card */
-  style: CardStyle['colors'] | null;
   /** What a berry does */
   detail: string | null;
 };
@@ -149,6 +147,12 @@ export class ShopComponent {
   protected readonly left = computed(() => this.balance() - this.cart.total());
 
   constructor() {
+    // A link can open a section, as the trainer card does with `?section=card`
+    const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
+    const section = this.sections.find((candidate) => candidate === wanted);
+    if (section) {
+      this.section.set(section);
+    }
     this.inventory.show();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     effect(() => {
@@ -248,7 +252,6 @@ export class ShopComponent {
         name: ball?.label[this.language()] ?? id,
         price,
         image: ball ? ballSpriteUrl(ball) : null,
-        style: null,
         detail: null,
       };
     }
@@ -260,7 +263,6 @@ export class ShopComponent {
         name: this.languageService.translate(berryNameKey(id)),
         price,
         image: berrySpriteUrl(id),
-        style: null,
         detail: berry ? berryEffectText(berry, this.languageService) : null,
       };
     }
@@ -272,7 +274,6 @@ export class ShopComponent {
         name: style?.name[this.language()] ?? id,
         price,
         image: null,
-        style: style?.colors ?? null,
         detail: null,
       };
     }
@@ -282,7 +283,6 @@ export class ShopComponent {
       name: trainerSpriteName(id),
       price,
       image: trainerSpriteUrl(id),
-      style: null,
       detail: null,
     };
   }

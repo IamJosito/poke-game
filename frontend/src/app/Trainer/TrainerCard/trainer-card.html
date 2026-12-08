@@ -1,212 +1,86 @@
-@let colors = cardStyle().colors;
 <!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
      Escape already closes it from the keyboard, so the click needs no key handler -->
 <dialog
   #dialog
-  aria-labelledby="trainer-card-title"
-  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 text-base backdrop:bg-black/60"
+  class="card-dialog"
+  [attr.aria-label]="'trainer.cardTitle' | translate"
   (click)="onClick($event)"
   (cancel)="close($event)"
 >
-  <article
-    class="trainer-card relative flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-3xl border-8 border-black shadow-2xl"
-    [style.--card-background]="colors.background"
-    [style.--card-accent]="colors.accent"
-    [style.--card-row]="colors.row"
-    [style.--card-ink]="colors.ink"
-    [attr.data-style]="cardStyle().id"
-  >
-    <app-poke-ball class="pointer-events-none absolute -left-10 -top-16 h-80 w-80 opacity-10" />
-
-    <header class="relative flex items-center gap-3 px-4 py-3 sm:px-6">
-      <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2
-          id="trainer-card-title"
-          class="flex items-center gap-3 text-xl font-bold uppercase text-[var(--card-accent)] sm:text-3xl"
-        >
-          <app-poke-ball class="h-7 w-7" />
-          {{ 'trainer.cardTitle' | translate }}
-          <app-poke-ball class="hidden h-7 w-7 sm:block" />
-        </h2>
-        <p
-          class="flex gap-1 text-2xl leading-none text-yellow-300 sm:text-3xl"
-          role="img"
-          [attr.aria-label]="'trainer.stars' | translate: { earned: 0, total: stars.length }"
-        >
-          @for (star of stars; track $index) {
-            <span aria-hidden="true">☆</span>
-          }
-        </p>
+  <div class="stage" data-backdrop>
+    <div class="controls">
+      <div class="controls-select">
+        <app-design-select [options]="options()" [selected]="shown().id" (picked)="pick($event)" />
       </div>
+
+      @if (previewPrice(); as price) {
+        <a
+          class="card-buy controls-buy"
+          routerLink="/shop"
+          [queryParams]="{ section: 'card' }"
+          data-testid="buy-design"
+          [attr.aria-label]="'trainer.buyDesign' | translate: { price }"
+          (click)="close()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.5"></circle>
+            <circle cx="18" cy="20" r="1.5"></circle>
+            <path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 7H6"></path>
+          </svg>
+          <span class="buy-long" aria-hidden="true">{{
+            'trainer.buyDesign' | translate: { price }
+          }}</span>
+          <span class="buy-short" aria-hidden="true">{{ price }}</span>
+        </a>
+      }
+
       <button
         type="button"
-        class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+        class="card-close controls-close"
         data-testid="close-card"
         [attr.aria-label]="'common.close' | translate"
         (click)="close()"
       >
         ✕
       </button>
-    </header>
-
-    <div class="relative flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
-      @if (trainerStore.saveError(); as error) {
-        <p class="notice-error text-center font-bold" role="alert">
-          {{ error | translate }}
-        </p>
-      }
-
-      <div class="grid shrink-0 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <dl class="flex flex-col justify-between gap-2">
-          <div class="card-row">
-            <dt>{{ 'trainer.idNumber' | translate }}</dt>
-            <dd>{{ trainerId() }}</dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'trainer.name' | translate }}</dt>
-            <dd class="truncate">{{ user()?.username ?? ('nav.guest' | translate) }}</dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'trainer.money' | translate }}</dt>
-            <dd>₽{{ money | number }}</dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'common.pokedex' | translate }}</dt>
-            <dd>{{ caught().length }} Pokémon</dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'trainer.playTime' | translate }}</dt>
-            <dd>—</dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'trainer.adventureStarted' | translate }}</dt>
-            <dd>
-              @if (user()?.createdAt; as createdAt) {
-                {{ createdAt | date: dateFormat() }}
-              } @else {
-                —
-              }
-            </dd>
-          </div>
-          <div class="card-row">
-            <dt>{{ 'trainer.hallOfFame' | translate }}</dt>
-            <dd>—</dd>
-          </div>
-        </dl>
-
-        <figure class="flex flex-col items-center gap-1">
-          <button
-            #characterButton
-            type="button"
-            class="group flex w-full flex-1 flex-col items-center justify-end gap-2 rounded-xl border-4 border-transparent bg-white/10 p-3 hover:border-[var(--card-accent)] hover:bg-white/20 focus-visible:border-[var(--card-accent)]"
-            data-testid="change-character"
-            aria-haspopup="dialog"
-            (click)="openPicker()"
-          >
-            <img
-              [ngSrc]="spriteUrl()"
-              [alt]="spriteName()"
-              width="80"
-              height="80"
-              priority
-              class="h-44 w-44 object-contain transition-transform [image-rendering:pixelated] group-hover:scale-105"
-            />
-            <span class="rounded-full bg-white px-3 text-sm font-bold text-dex-ink">
-              ✎ {{ 'trainer.changeCharacter' | translate }}
-            </span>
-          </button>
-          @if (sprite().artist; as artist) {
-            <figcaption class="text-center text-xs text-white">
-              {{ 'credits.spriteBy' | translate: { artist } }}
-            </figcaption>
-          }
-        </figure>
-      </div>
-
-      <section class="shrink-0">
-        <h3 class="card-heading">{{ 'trainer.medals' | translate }}</h3>
-        <ul class="grid grid-cols-4 justify-items-center gap-2 sm:grid-cols-8">
-          @for (slot of medals; track slot) {
-            <li
-              class="flex h-12 w-12 items-center justify-center rounded-full border-4 border-dashed border-white/40 font-bold text-white/60"
-              [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"
-            >
-              ?
-            </li>
-          }
-        </ul>
-        <p class="mt-1 text-center text-sm text-white">{{ 'trainer.medalsSoon' | translate }}</p>
-      </section>
-
-      <section class="shrink-0">
-        <h3 class="card-heading">{{ 'trainer.caughtPokemon' | translate }}</h3>
-        @if (caught().length) {
-          <!-- Room on the right so the scrollbar never covers the last column. Focusable,
-               so the list can be scrolled with the keyboard -->
-          <ul
-            class="grid max-h-48 grid-cols-3 gap-2 overflow-y-auto pr-4 [scrollbar-gutter:stable] sm:grid-cols-6"
-            data-testid="caught"
-            tabindex="0"
-            [attr.aria-label]="'trainer.caughtPokemon' | translate"
-          >
-            @for (pokemon of caught(); track pokemon.id) {
-              <li class="flex flex-col items-center rounded-xl bg-[var(--card-row)] p-1">
-                <img
-                  [ngSrc]="pokemon.spriteUrl"
-                  alt=""
-                  width="64"
-                  height="64"
-                  loading="eager"
-                  class="[image-rendering:pixelated]"
-                />
-                <span class="w-full truncate text-center text-xs font-bold text-[var(--card-ink)]">
-                  {{ pokemon.displayName }}
-                </span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="py-3 text-center text-white">
-            {{ 'trainer.noPokemon' | translate }}
-            <a routerLink="/minigames" class="font-bold underline" (click)="close()">
-              {{ 'pokedex.catchIt' | translate }}
-            </a>
-          </p>
-        }
-      </section>
-
-      <section class="shrink-0">
-        <h3 class="card-heading">{{ 'trainer.cardStyle' | translate }}</h3>
-        <ul class="flex flex-wrap justify-center gap-3">
-          @for (style of cardStyles; track style.id) {
-            @let locked = style.price > 0 && !inventory.owns('card-style', style.id);
-            <li>
-              <button
-                type="button"
-                class="card-swatch"
-                [attr.data-card-style]="style.id"
-                [attr.aria-pressed]="cardStyle().id === style.id"
-                [disabled]="locked"
-                [attr.title]="locked ? ('trainer.buyInShop' | translate) : null"
-                (click)="trainerStore.change({ cardStyle: style.id })"
-              >
-                <span
-                  class="h-8 w-14 rounded-xl border-4"
-                  aria-hidden="true"
-                  [style.background-color]="style.colors.background"
-                  [style.border-color]="style.colors.accent"
-                ></span>
-                <span class="font-bold">{{ style.name[language()] }}</span>
-                @if (locked) {
-                  <span class="text-xs">🔒 ₽{{ style.price | number }}</span>
-                }
-              </button>
-            </li>
-          }
-        </ul>
-      </section>
     </div>
-  </article>
+
+    @if (trainerStore.saveError(); as error) {
+      <p class="notice-error error text-center font-bold" role="alert">
+        {{ error | translate }}
+      </p>
+    }
+
+    <div class="frame" [attr.data-style]="shown().id" [attr.data-preview]="preview() ? '' : null">
+      @switch (shown().layout) {
+        @case ('journal') {
+          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+        @case ('passport') {
+          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+        @case ('pixel') {
+          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+        @case ('league-pass') {
+          <app-league-pass-card
+            [data]="data()"
+            (changeCharacter)="openPicker()"
+            (leave)="close()"
+          />
+        }
+        @case ('hologram') {
+          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+        @case ('collector') {
+          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+        @default {
+          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+        }
+      }
+    </div>
+  </div>
 </dialog>
 
 @if (pickingCharacter()) {

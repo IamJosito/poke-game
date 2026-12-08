@@ -1,0 +1,332 @@
+@use 'sass:list';
+@use 'layout' as *;
+
+@include host;
+
+// A scrapbook of kraft paper, bound with rings, with a polaroid and stickers on it
+.journal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 22px 26px 26px 38px;
+  border-radius: 14px;
+  color: #111;
+  background:
+    radial-gradient(rgba(80, 50, 20, 0.14) 1px, transparent 1.5px) 0 0 / 9px 9px,
+    #d9b98c;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+}
+
+.rings {
+  position: absolute;
+  left: -10px;
+  top: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  span {
+    width: 30px;
+    height: 9px;
+    border-radius: 9px;
+    background: linear-gradient(#eee, #777);
+  }
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-family: Pokefont, 'Noto Sans', sans-serif;
+  font-size: 34px;
+  font-weight: 400;
+  color: #7a2d1d;
+}
+
+.stars {
+  color: #e0a100;
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-shadow: 0 2px 0 #fff;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  gap: 28px;
+  min-height: 0;
+}
+
+.left {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 20px;
+  width: 300px;
+}
+
+.tape {
+  position: absolute;
+  width: 76px;
+  height: 22px;
+  background: rgba(255, 236, 160, 0.82);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.tape--top {
+  top: -11px;
+  left: 50%;
+  margin-left: -38px;
+  transform: rotate(4deg);
+}
+
+.tape--corner {
+  top: -10px;
+  right: -18px;
+  transform: rotate(38deg);
+}
+
+.polaroid {
+  position: relative;
+  align-self: center;
+  padding: 12px 12px 8px;
+  background: #fff;
+  transform: rotate(-3deg);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+}
+
+.scene {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 220px;
+  height: 220px;
+  background: linear-gradient(#8fd0ff 0 62%, #8ac96b 62%);
+}
+
+.who {
+  width: 200px;
+  height: 200px;
+}
+
+.caption {
+  padding-top: 6px;
+  text-align: center;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 700;
+  color: #2b3a67;
+}
+
+.paper {
+  position: relative;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: #2b3a67;
+  background:
+    repeating-linear-gradient(transparent 0 27px, #b9d4ee 27px 28px) 0 14px,
+    #fffdf4;
+  transform: rotate(1.2deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    line-height: 28px;
+    white-space: nowrap;
+  }
+
+  dd {
+    font-weight: 700;
+  }
+}
+
+.right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+}
+
+.label {
+  font-style: italic;
+  font-weight: 700;
+  color: #4a3418;
+}
+
+// Spots for the gym stickers, each one cut in its own shape
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  gap: 12px;
+  margin-top: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 78px;
+    height: 78px;
+    border: 2px dashed #8a6a45;
+    font-size: 13px;
+    color: #8a6a45;
+  }
+
+  $shapes: (
+    1: (
+      50%,
+      -10deg,
+    ),
+    2: (
+      30% 70% 40% 60%,
+      7deg,
+    ),
+    3: (
+      12px,
+      -4deg,
+    ),
+    4: (
+      50% 50% 12px 12px,
+      12deg,
+    ),
+    5: (
+      60% 40% 60% 40%,
+      -8deg,
+    ),
+    6: (
+      50%,
+      5deg,
+    ),
+    7: (
+      12px 50%,
+      -12deg,
+    ),
+    8: (
+      40%,
+      9deg,
+    ),
+  );
+  @each $index, $shape in $shapes {
+    li:nth-child(#{$index}) {
+      border-radius: list.nth($shape, 1);
+      transform: rotate(list.nth($shape, 2));
+    }
+  }
+}
+
+.companions {
+  padding-top: 12px;
+  border-top: 3px dashed #8a6a45;
+}
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+
+  $turns:
+    -5deg,
+    3deg,
+    -2deg,
+    5deg,
+    -4deg,
+    2deg;
+  @for $index from 1 through 6 {
+    .snapshot:nth-child(#{$index}) {
+      transform: rotate(list.nth($turns, $index));
+    }
+  }
+}
+
+.snapshot {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 4px 2px;
+  text-align: center;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.22);
+}
+
+.photo {
+  display: flex;
+  justify-content: center;
+  background: #eaf3fb;
+
+  img {
+    width: 88px;
+    height: 88px;
+    image-rendering: pixelated;
+  }
+}
+
+.name {
+  font-size: 11px;
+  font-style: italic;
+  color: #2b3a67;
+}
+
+.empty {
+  color: #4a3418;
+}
+
+@include vertical {
+  .journal {
+    padding: 18px;
+  }
+
+  .rings {
+    display: none;
+  }
+
+  .content {
+    gap: 10px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .body {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .left {
+    width: 100%;
+  }
+
+  .right {
+    flex: 1;
+    gap: 10px;
+  }
+
+  .stickers li {
+    width: 44px;
+    height: 44px;
+  }
+
+  .photo img {
+    width: 56px;
+    height: 56px;
+  }
+}

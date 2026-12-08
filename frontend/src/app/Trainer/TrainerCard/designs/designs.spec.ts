@@ -1,0 +1,142 @@
+import { Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { snapshotHtml } from '../../../testing/html';
+import { CardDesign, TrainerCardData } from './card-design';
+import { ClassicCardComponent } from './classic-card';
+import { CollectorCardComponent } from './collector-card';
+import { HologramCardComponent } from './hologram-card';
+import { JournalCardComponent } from './journal-card';
+import { LeaguePassCardComponent } from './league-pass-card';
+import { PassportCardComponent } from './passport-card';
+import { PixelCardComponent } from './pixel-card';
+
+const TEAM = [
+  { id: 25, name: 'Pikachu', spriteUrl: '/sprites/25.png' },
+  { id: 6, name: 'Charizard', spriteUrl: '/sprites/6.png' },
+  { id: 9, name: 'Blastoise', spriteUrl: '/sprites/9.png' },
+  { id: 3, name: 'Venusaur', spriteUrl: '/sprites/3.png' },
+  { id: 94, name: 'Gengar', spriteUrl: '/sprites/94.png' },
+  { id: 54, name: 'Psyduck', spriteUrl: '/sprites/54.png' },
+];
+
+const VETERAN: TrainerCardData = {
+  name: 'Ash',
+  trainerId: '000042',
+  money: 12450,
+  caught: 6,
+  total: 151,
+  startedAt: '12/01/2026',
+  sprite: { url: '/assets/trainers/brendan.png', name: 'Brendan', artist: 'hyo-oppa' },
+  team: TEAM,
+};
+
+const NEWCOMER: TrainerCardData = {
+  name: 'Guest trainer',
+  trainerId: '000000',
+  money: 0,
+  caught: 0,
+  total: 151,
+  startedAt: null,
+  sprite: { url: '/assets/trainers/red.png', name: 'Red', artist: null },
+  team: [],
+};
+
+const DESIGNS: [string, Type<CardDesign>][] = [
+  ['classic', ClassicCardComponent],
+  ['journal', JournalCardComponent],
+  ['passport', PassportCardComponent],
+  ['pixel', PixelCardComponent],
+  ['league-pass', LeaguePassCardComponent],
+  ['hologram', HologramCardComponent],
+  ['collector', CollectorCardComponent],
+];
+
+function render(design: Type<CardDesign>, data: TrainerCardData) {
+  TestBed.configureTestingModule({
+    providers: [provideRouter([{ path: 'minigames', children: [] }])],
+  });
+  const fixture = TestBed.createComponent(design);
+  fixture.componentRef.setInput('data', data);
+  fixture.detectChanges();
+  const changeCharacter = vi.fn();
+  const leave = vi.fn();
+  fixture.componentInstance.changeCharacter.subscribe(changeCharacter);
+  fixture.componentInstance.leave.subscribe(leave);
+  const element = fixture.nativeElement as HTMLElement;
+  return { fixture, element, changeCharacter, leave };
+}
+
+describe('trainer card designs', () => {
+  describe.each(DESIGNS)('%s', (layout, design) => {
+    it('draws a trainer with money, Pokémon and an artist to credit', () => {
+      const { element } = render(design, VETERAN);
+
+      expect(element.querySelector(`[data-layout="${layout}"]`)).not.toBeNull();
+      expect(element.textContent).toContain('000042');
+      expect(element.textContent).toContain('₽12,450');
+      expect(element.textContent).toContain('Sprite by hyo-oppa');
+      expect(element.querySelectorAll('[data-testid="team"] img')).toHaveLength(6);
+      expect(element.querySelector('[data-testid="team-empty"]')).toBeNull();
+      // Medals are not won yet: all eight are locked
+      expect(element.querySelectorAll('[aria-label^="Medal"]')).toHaveLength(8);
+      expect(snapshotHtml(element)).toMatchSnapshot();
+    });
+
+    it('draws a new trainer, with the empty team and no date', () => {
+      const { element } = render(design, NEWCOMER);
+
+      expect(element.querySelector('[data-testid="team-empty"]')).not.toBeNull();
+      expect(element.querySelectorAll('[data-testid="team"] img')).toHaveLength(0);
+      expect(element.textContent).toContain('₽0');
+      expect(element.textContent).not.toContain('Sprite by');
+      expect(snapshotHtml(element)).toMatchSnapshot();
+    });
+
+    it('opens the picker from the character, which has a ✎ badge', () => {
+      const { element, changeCharacter } = render(design, VETERAN);
+      const character = element.querySelector<HTMLButtonElement>(
+        '[data-testid="change-character"]',
+      )!;
+
+      expect(character.querySelector('img')!.alt).toBe('Brendan');
+      expect(character.textContent).toContain('✎');
+      expect(character.getAttribute('aria-label')).toBe('Change character');
+      character.click();
+
+      expect(changeCharacter).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('sends a new trainer from the classic card to catch some, closing it', async () => {
+    const { element, leave } = render(ClassicCardComponent, NEWCOMER);
+    const link = element.querySelector<HTMLAnchorElement>('[data-testid="team-empty"] a')!;
+
+    expect(link.getAttribute('href')).toBe('/minigames');
+    link.click();
+
+    expect(leave).toHaveBeenCalled();
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/minigames'));
+  });
+
+  it('writes the machine lines of the passport with the data of the trainer', () => {
+    const { element } = render(PassportCardComponent, VETERAN);
+    const lines = [...element.querySelectorAll('.machine span')].map((line) =>
+      line.textContent!.trim(),
+    );
+
+    expect(lines).toEqual(['P<POKASH'.padEnd(30, '<'), '000042<1POK006<<0MED'.padEnd(30, '<')]);
+  });
+
+  it('fills the ring of the hologram and the bar of the pixel card with the Pokédex', () => {
+    const hologram = render(HologramCardComponent, { ...VETERAN, caught: 151 });
+    expect(
+      hologram.element.querySelector<HTMLElement>('.ring')!.style.getPropertyValue('--done'),
+    ).toBe('360deg');
+    expect(hologram.element.textContent).toContain('100 % complete');
+
+    TestBed.resetTestingModule();
+    const pixel = render(PixelCardComponent, { ...VETERAN, total: 0 });
+    expect(pixel.element.querySelector<HTMLElement>('.bar span')!.style.width).toBe('0%');
+  });
+});

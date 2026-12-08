@@ -1,0 +1,15 @@
+// Below this width of the window every design turns into its vertical card
+@mixin vertical {
+  @media (max-width: 939.98px) {
+    @content;
+  }
+}
+
+// The design fills the frame the card gives it, whose size is the same for all
+@mixin host {
+  :host {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

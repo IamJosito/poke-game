@@ -97,4 +97,13 @@ describe('LoginComponent', () => {
 
     expect(TestBed.inject(AuthStore).dialog()).toBe('register');
   });
+
+  it('opens the recovery of a forgotten password', async () => {
+    const { fixture, element } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="go-forgot"]')!.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(AuthStore).dialog()).toBe('forgot');
+  });
 });

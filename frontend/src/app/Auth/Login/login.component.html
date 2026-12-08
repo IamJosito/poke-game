@@ -35,6 +35,17 @@
     }
   </div>
 
+  <p class="-mt-2 text-right text-sm">
+    <button
+      type="button"
+      class="font-bold text-[var(--card-accent)] underline"
+      data-testid="go-forgot"
+      (click)="authStore.openForgot()"
+    >
+      {{ 'account.forgotLink' | translate }}
+    </button>
+  </p>
+
   <p-button
     type="submit"
     [label]="'common.logIn' | translate"

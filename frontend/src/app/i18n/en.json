@@ -85,7 +85,13 @@
     "tooManyLogins": "Too many failed attempts. Try again in a few minutes",
     "emailQuota": "We cannot send more emails today. Try again tomorrow",
     "tooManyRequests": "Too many attempts. Try again later",
-    "emailFailed": "The email could not be sent. Try again later"
+    "emailFailed": "The email could not be sent. Try again later",
+    "wrongStep": "That step is not available yet. Start again",
+    "wrongPassword": "The current password is not correct",
+    "tooManyPasswords": "Too many wrong passwords. Try again in a few minutes",
+    "emailMismatch": "That is not the email of your account",
+    "sameEmail": "That is already your email",
+    "emailTaken": "That email is already in use"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -671,5 +677,29 @@
     "shiny": "Shiny Pokémon",
     "total": "Total",
     "berry": "Meloc Berry (+{percent}%)"
+  },
+  "account": {
+    "heading": "Account",
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Recover password",
+    "forgotIntro": "Type the email of your account and we will send you a code to choose a new password.",
+    "sendCode": "Send code",
+    "backToLogin": "Back to log in",
+    "changeEmailTyped": "Change the email",
+    "newPassword": "New password",
+    "savePassword": "Save password",
+    "startAgain": "Start again",
+    "passwordReset": "Your password has changed. Log in with the new one: every device has been logged out.",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "otherDevices": "Your other devices will be logged out; this one stays logged in.",
+    "passwordChanged": "Your password has changed. Your other devices have been logged out.",
+    "changeEmail": "Change email",
+    "changeEmailIntro": "First we send a code to your current email, to check that it is yours.",
+    "currentEmail": "Current email",
+    "newEmailIntro": "Now type the new email. We will send it another code, and it is saved once you type it.",
+    "newEmail": "New email",
+    "emailChanged": "Your email has changed. Your other devices have been logged out.",
+    "changeAgain": "Change it again"
   }
 }

@@ -2,11 +2,13 @@ package dev.pokegame
 
 import dev.pokegame.arcade.ArcadeRepository
 import dev.pokegame.arcade.arcadeRoutes
+import dev.pokegame.auth.AccountCodeRepository
 import dev.pokegame.auth.EmailHasher
 import dev.pokegame.auth.LoginLimiter
 import dev.pokegame.auth.PendingRegistrationRepository
 import dev.pokegame.auth.Registration
 import dev.pokegame.auth.VerificationCodes
+import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
@@ -87,6 +89,7 @@ fun Application.configureApi(
         captureRoutes(CaptureRepository(database), sessions, wallets)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
+        accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)

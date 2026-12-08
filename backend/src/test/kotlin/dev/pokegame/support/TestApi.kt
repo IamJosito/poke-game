@@ -42,7 +42,7 @@ fun withApi(
     }
 }
 
-private val tokenPattern = Regex(""""(token|registrationToken)":"[A-Za-z0-9_-]+"""")
+private val tokenPattern = Regex(""""(token|registrationToken|operationToken)":"[A-Za-z0-9_-]+"""")
 
 private val createdAtPattern = Regex(""""(createdAt|capturedAt)":"\d{4}-\d{2}-\d{2}T[0-9:.]+Z"""")
 

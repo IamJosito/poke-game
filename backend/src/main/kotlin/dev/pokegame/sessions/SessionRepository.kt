@@ -7,6 +7,7 @@ import org.jetbrains.exposed.v1.core.QueryBuilder
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.not
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -51,6 +52,18 @@ class SessionRepository(private val database: Database) {
 
     suspend fun delete(token: String) {
         query { Sessions.deleteWhere { tokenHash eq SessionToken.hash(token) } }
+    }
+
+    /** Logs [userId] out everywhere. */
+    suspend fun deleteAll(userId: Long) {
+        query { Sessions.deleteWhere { Sessions.userId eq userId } }
+    }
+
+    /** Logs [userId] out of every device but the one of [keptToken]. */
+    suspend fun deleteOthers(userId: Long, keptToken: String) {
+        query {
+            Sessions.deleteWhere { (Sessions.userId eq userId) and (tokenHash neq SessionToken.hash(keptToken)) }
+        }
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

@@ -1,3 +1,13 @@
+account_codes.id bigint not null
+account_codes.token_hash character varying not null
+account_codes.user_id bigint null
+account_codes.operation character varying not null
+account_codes.step character varying not null
+account_codes.email_hash character varying not null
+account_codes.language character varying not null
+account_codes.code_hash character varying null
+account_codes.expires_at timestamp with time zone not null
+account_codes.attempts integer not null
 active_berries.user_id bigint not null
 active_berries.berry_id character varying not null
 active_berries.ends_at timestamp with time zone not null

@@ -231,7 +231,7 @@ describe('RegisterComponent', () => {
     const { element, askForCode, click } = await setup();
     await askForCode();
 
-    await click('edit-registration');
+    await click('code-back');
 
     expect(element.querySelector('[data-testid="code-step"]')).toBeNull();
     expect(element.querySelector<HTMLInputElement>('#register-username')!.value).toBe(

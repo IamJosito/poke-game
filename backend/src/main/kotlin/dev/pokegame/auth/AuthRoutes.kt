@@ -217,22 +217,22 @@ private fun pendingResponse(token: String) =
     PendingResponse(token, RESEND_INTERVAL.seconds, CODE_LIFETIME.seconds)
 
 /** Sends the code, or the notice when [code] is null. Answers the error itself and returns false. */
-private suspend fun ApplicationCall.sendCode(
+internal suspend fun ApplicationCall.sendCode(
     mailer: CodeMailer,
     email: String,
     emailHash: String,
     language: EmailLanguage,
     code: String?,
+    purpose: CodePurpose = CodePurpose.REGISTER,
 ): Boolean {
     try {
-        mailer.send(email, emailHash, CodePurpose.REGISTER, language, code)
+        mailer.send(email, emailHash, purpose, language, code)
         return true
     } catch (limit: TooManyEmailsException) {
-        val message = if (limit.tooSoon) "wait before asking for another code" else "too many codes asked for, try again later"
-        respondLimit(message, limit.retryAfterSeconds)
+        respondLimit(limit)
     } catch (failure: EmailException) {
         // The message names the cause, never the address nor the code
-        application.log.error("The registration email could not be sent: {}", failure.message)
+        application.log.error("The {} email could not be sent: {}", purpose.id, failure.message)
         val message = when (failure) {
             is EmailQuotaException -> "daily email limit reached, try again tomorrow"
             is EmailUnavailableException -> "email is not available, try again later"
@@ -243,7 +243,12 @@ private suspend fun ApplicationCall.sendCode(
     return false
 }
 
-private suspend fun ApplicationCall.respondLimit(message: String, retryAfterSeconds: Long) {
+internal suspend fun ApplicationCall.respondLimit(limit: TooManyEmailsException) {
+    val message = if (limit.tooSoon) "wait before asking for another code" else "too many codes asked for, try again later"
+    respondLimit(message, limit.retryAfterSeconds)
+}
+
+internal suspend fun ApplicationCall.respondLimit(message: String, retryAfterSeconds: Long) {
     response.header(HttpHeaders.RetryAfter, retryAfterSeconds.toString())
     respond(HttpStatusCode.TooManyRequests, LimitResponse(message, retryAfterSeconds))
 }
@@ -254,11 +259,14 @@ private fun validate(request: RegisterRequest): String? {
         !usernamePattern.matches(request.username) ->
             "username must have 3 to 30 letters, digits or underscores"
 
-        email.length > MAX_EMAIL_LENGTH || !emailPattern.matches(email) -> "email is not valid"
+        !isValidEmail(email) -> "email is not valid"
 
         else -> passwordError(request.password)
     }
 }
+
+/** Whether [email], already trimmed, looks like an address. */
+internal fun isValidEmail(email: String) = email.length <= MAX_EMAIL_LENGTH && emailPattern.matches(email)
 
 /** An error from a limit, with the seconds to wait before trying again. */
 @Serializable

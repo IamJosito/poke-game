@@ -11,6 +11,7 @@ import { AuthStore } from '../../store/auth.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { LoginComponent } from '../Login/login.component';
 import { RegisterComponent } from '../Register/register.component';
+import { ForgotPasswordComponent } from '../ForgotPassword/forgot-password.component';
 import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { findCardStyle } from '../../Trainer/catalog/catalog';
 import { TrainerStore } from '../../store/trainer.store';
@@ -24,7 +25,13 @@ import { TrainerStore } from '../../store/trainer.store';
   selector: 'app-auth-dialog',
   templateUrl: './auth-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, LoginComponent, RegisterComponent, PokeBallComponent],
+  imports: [
+    TranslatePipe,
+    LoginComponent,
+    RegisterComponent,
+    ForgotPasswordComponent,
+    PokeBallComponent,
+  ],
 })
 export class AuthDialogComponent {
   protected readonly authStore = inject(AuthStore);

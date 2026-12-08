@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { SessionStorageService } from '../services/session-storage.service';
 import { AccountSettingsComponent } from './Account/account-settings.component';
+import { SettingsCardComponent } from './SettingsCard/settings-card.component';
 import { SoundService } from '../sound/sound.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { artistCredits, SPRITES_SOURCE } from '../Trainer/catalog/catalog';
@@ -12,7 +13,7 @@ import { trainerSpriteName } from '../transformer/trainer.transformer';
   selector: 'app-settings',
   templateUrl: './settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ScreenComponent, AccountSettingsComponent],
+  imports: [TranslatePipe, ScreenComponent, SettingsCardComponent, AccountSettingsComponent],
 })
 export class SettingsComponent {
   protected readonly sound = inject(SoundService);

@@ -147,7 +147,7 @@ describe('MinigamesComponent', () => {
   it('lets the user retry failed requests, and log out', async () => {
     const { fixture, element, http } = setup();
     const retry = () => {
-      element.querySelector<HTMLButtonElement>('[data-tall-grass] p-button button')!.click();
+      element.querySelector<HTMLButtonElement>('[data-tall-grass] [data-retry]')!.click();
       TestBed.tick();
     };
 

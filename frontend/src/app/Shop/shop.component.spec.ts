@@ -314,14 +314,21 @@ describe('ShopComponent', () => {
   });
 
   it('says when every item of a section is already the trainer’s', async () => {
-    const { click, text } = await setup({
+    const { click, text, find } = await setup({
       cosmetics: ['card-style:gold', 'card-style:forest'],
     });
 
     await click('[data-section="card"]');
     await click('[data-only-not-owned]');
 
-    expect(text('[data-all-owned]')).toBe('You already have everything in this section.');
+    expect(text('[data-all-owned] [data-empty-state]')).toBe(
+      '✓All yoursYou already have everything in this section. Show everything',
+    );
+
+    await click('[data-all-owned] button');
+
+    expect(find('[data-all-owned]')).toBeNull();
+    expect(find('[data-item="gold"] [data-owned]')).not.toBeNull();
   });
 
   it('buys the whole cart at once and plays the purchase', async () => {

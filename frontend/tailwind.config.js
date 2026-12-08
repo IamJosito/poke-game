@@ -5,16 +5,22 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Palette of the game screens
+        // Palette of the game screens: each theme sets these variables (styles.scss)
         dex: {
-          sky: '#4a8ee8',
-          bar: '#6aa0f5',
-          ink: '#1f4f9e',
-          pill: '#8fe3f7',
-          cream: '#fcefb4',
-          frame: '#f7d94c',
-          orange: '#f7941d',
-          red: '#e8403a',
+          sky: 'rgb(var(--dex-sky) / <alpha-value>)',
+          bar: 'rgb(var(--dex-bar) / <alpha-value>)',
+          ink: 'rgb(var(--dex-ink) / <alpha-value>)',
+          pill: 'rgb(var(--dex-pill) / <alpha-value>)',
+          cream: 'rgb(var(--dex-cream) / <alpha-value>)',
+          frame: 'rgb(var(--dex-frame) / <alpha-value>)',
+          orange: 'rgb(var(--dex-orange) / <alpha-value>)',
+          'orange-ink': 'rgb(var(--dex-orange-ink) / <alpha-value>)',
+          red: 'rgb(var(--dex-red) / <alpha-value>)',
+          stripe: 'rgb(var(--dex-stripe) / <alpha-value>)',
+          card: 'rgb(var(--dex-card) / <alpha-value>)',
+          'card-accent': 'rgb(var(--dex-card-accent) / <alpha-value>)',
+          'card-row': 'rgb(var(--dex-card-row) / <alpha-value>)',
+          'card-ink': 'rgb(var(--dex-card-ink) / <alpha-value>)',
         },
         purple: {
           0: '#ffffff',
@@ -54,7 +60,8 @@ module.exports = {
         ground: 'ground 0.8s steps(8) infinite',
       },
       backgroundImage: {
-        'dex-stripes': 'repeating-linear-gradient(#ffffff 0 12px, #cfe6f8 12px 24px)',
+        'dex-stripes':
+          'repeating-linear-gradient(#ffffff 0 12px, rgb(var(--dex-stripe)) 12px 24px)',
       },
       fontFamily: {
         pokefont: ['Pokefont', 'sans-serif'],

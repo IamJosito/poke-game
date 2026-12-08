@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { MAX_EMAIL_LENGTH } from '../../Auth/auth-validators';
 import { CodeFlow } from '../../Auth/code-flow';
@@ -20,15 +18,7 @@ export type EmailStep = 'start' | 'current-code' | 'new-email' | 'new-code' | 'd
   selector: 'app-change-email',
   templateUrl: './change-email.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    TranslatePipe,
-    ReactiveFormsModule,
-    Button,
-    InputText,
-    Message,
-    Password,
-    CodeStepComponent,
-  ],
+  imports: [TranslatePipe, ReactiveFormsModule, InputText, Password, CodeStepComponent],
 })
 export class ChangeEmailComponent {
   protected readonly flow = new CodeFlow();

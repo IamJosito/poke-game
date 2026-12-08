@@ -44,13 +44,20 @@
           </p>
         } @else if (pokemonStore.error(); as error) {
           <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-4">
-            <p class="text-red-600" role="alert">{{ error | translate }}</p>
-            <p-button [label]="'common.retry' | translate" (onClick)="pokemonStore.reload()" />
+            <p class="notice-error" role="alert">{{ error | translate }}</p>
+            <button
+              type="button"
+              class="game-button game-button--sm"
+              data-retry
+              (click)="pokemonStore.reload()"
+            >
+              {{ 'common.retry' | translate }}
+            </button>
           </div>
         } @else {
           @if (encounter.failedId(); as failedId) {
             <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-              <p class="text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+              <p class="notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
               <button
                 type="button"
                 class="screen-action text-sm"
@@ -105,7 +112,7 @@
           </h2>
           @if (arcadeStore.error(); as error) {
             <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-              <p class="text-red-600" role="alert">{{ error | translate }}</p>
+              <p class="notice-error" role="alert">{{ error | translate }}</p>
               <button
                 type="button"
                 class="screen-action text-sm"

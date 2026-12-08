@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Button } from 'primeng/button';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -18,7 +17,6 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    Button,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,

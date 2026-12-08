@@ -14,7 +14,7 @@
   <form class="flex w-full flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (authStore.error(); as error) {
       <div role="alert">
-        <p-message severity="error">{{ error | translate }}</p-message>
+        <p class="notice-error font-bold">{{ error | translate }}</p>
       </div>
     }
 
@@ -28,7 +28,7 @@
         [invalid]="showError('username')"
       />
       @if (showError('username')) {
-        <small class="text-red-300">{{ 'auth.usernameRules' | translate }}</small>
+        <small class="notice-error">{{ 'auth.usernameRules' | translate }}</small>
       }
     </div>
 
@@ -43,7 +43,7 @@
         [invalid]="showError('email')"
       />
       @if (showError('email')) {
-        <small class="text-red-300">{{ 'auth.invalidEmail' | translate }}</small>
+        <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
       }
     </div>
 
@@ -61,9 +61,9 @@
       <app-password-rules [password]="password()" />
       @if (showError('password')) {
         @if (form.controls.password.hasError('maxBytes')) {
-          <small class="text-red-300">{{ 'auth.passwordTooLong' | translate }}</small>
+          <small class="notice-error">{{ 'auth.passwordTooLong' | translate }}</small>
         } @else {
-          <small class="text-red-300">{{ 'auth.passwordWeak' | translate }}</small>
+          <small class="notice-error">{{ 'auth.passwordWeak' | translate }}</small>
         }
       }
     </div>
@@ -82,17 +82,18 @@
         [invalid]="showError('confirmPassword') || showMismatch"
       />
       @if (showMismatch) {
-        <small class="text-red-300">{{ 'auth.passwordMismatch' | translate }}</small>
+        <small class="notice-error">{{ 'auth.passwordMismatch' | translate }}</small>
       }
     </div>
 
-    <p-button
+    <button
       type="submit"
-      [label]="'auth.createAccount' | translate"
-      severity="danger"
-      [loading]="authStore.pending()"
-      [fluid]="true"
-    />
+      class="card-button"
+      [disabled]="authStore.pending()"
+      [attr.aria-busy]="authStore.pending()"
+    >
+      {{ 'auth.createAccount' | translate }}
+    </button>
 
     <p class="text-center">
       {{ 'auth.haveAccount' | translate }}

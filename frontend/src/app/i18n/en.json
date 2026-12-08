@@ -123,6 +123,7 @@
     "count": "Copies: {count}",
     "loading": "Opening the box...",
     "emptyBox": "You have no Pokémon in the Box yet.",
+    "emptyTitle": "Empty Box",
     "catchOne": "Catch one in story mode",
     "release": "Release",
     "open": "Open the Pokémon Box",
@@ -255,7 +256,8 @@
     "toArcade": "Go to the arcade",
     "toShop": "Go to the shop",
     "rescueFailed": "Could not ask for a rescue ball.",
-    "noBallsToChoose": "You have no Poké Balls left to choose. Get more in the shop."
+    "noBallsToChoose": "You have no Poké Balls left to choose. Get more in the shop.",
+    "noBallsTitle": "No Poké Balls"
   },
   "memory": {
     "title": "Memory sequence",
@@ -584,6 +586,8 @@
     "sections": "Sections of the shop",
     "onlyNotOwned": "Only what I do not have",
     "allOwned": "You already have everything in this section.",
+    "allOwnedTitle": "All yours",
+    "showAll": "Show everything",
     "owned": "Yours",
     "add": "Add",
     "addNamed": "Add {name} to the cart",

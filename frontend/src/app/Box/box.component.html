@@ -13,7 +13,7 @@
   >
     @if (captureStore.copiesError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
         <button type="button" class="screen-action" (click)="captureStore.reloadCopies()">
           {{ 'common.retry' | translate }}
         </button>
@@ -22,13 +22,13 @@
 
     @if (trashRefused()) {
       <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="text-red-600" role="alert">{{ 'box.trashProtected' | translate }}</p>
+        <p class="notice-error" role="alert">{{ 'box.trashProtected' | translate }}</p>
       </div>
     }
 
     @if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
       <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
       </div>
     }
 
@@ -38,7 +38,7 @@
       </p>
     } @else if (pokemonStore.error(); as error) {
       <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
-        <p class="text-red-600" role="alert">{{ error | translate }}</p>
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
         <button type="button" class="screen-action" (click)="pokemonStore.reload()">
           {{ 'common.retry' | translate }}
         </button>
@@ -316,7 +316,7 @@
               </p>
               <button
                 type="button"
-                class="screen-action !px-3 !py-1 text-sm"
+                class="screen-action px-3 text-sm"
                 (click)="stopSelecting()"
                 data-silent
               >
@@ -325,7 +325,7 @@
             } @else {
               <button
                 type="button"
-                class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+                class="screen-action px-3 text-sm"
                 [disabled]="!captureStore.copies().length"
                 (click)="sortBox()"
                 data-silent
@@ -343,7 +343,7 @@
               </button>
               <button
                 type="button"
-                class="screen-action flex items-center gap-1 !px-3 !py-1 text-sm disabled:opacity-40"
+                class="screen-action px-3 text-sm"
                 [disabled]="!captureStore.copies().length"
                 (click)="askToSortAll()"
               >
@@ -404,12 +404,16 @@
       </div>
 
       @if (!captureStore.copies().length) {
-        <div class="game-panel flex flex-col items-center gap-1 rounded-xl p-3 text-center">
-          <p class="font-bold text-dex-ink">{{ 'box.emptyBox' | translate }}</p>
-          <a routerLink="/minigames" class="font-bold text-dex-red underline">
+        <app-empty-state
+          [heading]="'box.emptyTitle' | translate"
+          [message]="'box.emptyBox' | translate"
+          [row]="true"
+        >
+          <app-poke-ball emptyIcon class="h-12 w-12" [filled]="false" />
+          <a emptyAction routerLink="/minigames" class="card-button">
             {{ 'box.catchOne' | translate }}
           </a>
-        </div>
+        </app-empty-state>
       }
     }
 

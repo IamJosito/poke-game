@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { SettingsCardComponent } from '../SettingsCard/settings-card.component';
+import { CardComponent } from '../../shared/Card/card.component';
 import { ChangeEmailComponent } from './change-email.component';
 import { ChangePasswordComponent } from './change-password.component';
 
@@ -8,7 +8,7 @@ import { ChangePasswordComponent } from './change-password.component';
 @Component({
   selector: 'app-account-settings',
   template: `
-    <app-settings-card
+    <app-card
       [heading]="'account.heading' | translate"
       headingId="account-heading"
       data-testid="account-settings"
@@ -25,9 +25,9 @@ import { ChangePasswordComponent } from './change-password.component';
         </h3>
         <app-change-email />
       </section>
-    </app-settings-card>
+    </app-card>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, SettingsCardComponent, ChangePasswordComponent, ChangeEmailComponent],
+  imports: [TranslatePipe, CardComponent, ChangePasswordComponent, ChangeEmailComponent],
 })
 export class AccountSettingsComponent {}

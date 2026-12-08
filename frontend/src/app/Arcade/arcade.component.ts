@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
-import { Button } from 'primeng/button';
 import { TranslationKey } from '../i18n/translations';
 import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
 import { MemoryLightsComponent } from '../Minigames/MemoryLights/memory-lights';
@@ -31,7 +30,6 @@ type ArcadeGame = {
   imports: [
     TranslatePipe,
     NgTemplateOutlet,
-    Button,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,

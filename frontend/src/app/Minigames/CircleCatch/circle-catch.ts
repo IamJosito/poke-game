@@ -14,7 +14,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Button } from 'primeng/button';
 import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
 import { SoundService } from '../../sound/sound.service';
@@ -94,7 +93,6 @@ const RING_COLORS: Record<Difficulty, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    Button,
     PokemonArtworkComponent,
     TypeLabelComponent,
     BallDialogComponent,

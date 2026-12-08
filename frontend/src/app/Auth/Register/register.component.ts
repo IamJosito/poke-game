@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { AuthStore } from '../../store/auth.store';
 import {
@@ -28,9 +26,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
   imports: [
     TranslatePipe,
     ReactiveFormsModule,
-    Button,
     InputText,
-    Message,
     Password,
     CodeStepComponent,
     PasswordRulesComponent,

@@ -2,7 +2,7 @@
   @let current = shown();
   <!-- Stays in sight while the list scrolls -->
   <div
-    class="game-panel sticky top-0 z-10 flex flex-col gap-2 rounded-2xl p-2 text-center sm:w-1/2"
+    class="game-panel sticky top-0 z-10 flex flex-col gap-2 rounded-xl p-2 text-center sm:w-1/2"
     [class]="current.effect.tint"
     data-example
   >
@@ -38,7 +38,7 @@
       {{ 'effects.collected' | translate }}
     </p>
     @for (group of groups(); track group.kind) {
-      <section class="game-panel rounded-2xl p-2" [class]="group.tint">
+      <section class="game-panel rounded-xl p-2" [class]="group.tint">
         <h3 class="rounded-xl bg-[var(--effect)] px-3 py-1 text-sm font-bold text-white">
           {{ group.name | translate }}
         </h3>

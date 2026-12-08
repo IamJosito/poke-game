@@ -24,6 +24,7 @@ import { EffectGuideComponent } from './EffectGuide/effect-guide';
 import { EffectIconComponent } from './EffectIcon/effect-icon';
 import { EffectTooltipComponent, TooltipAnchor } from './EffectTooltip/effect-tooltip';
 import { SeenEffectsService } from './seen-effects.service';
+import { EmptyStateComponent } from '../../../shared/EmptyState/empty-state';
 
 /**
  * Modal where the trainer picks the Poké Ball to throw, with how many are left of each, and where
@@ -34,6 +35,7 @@ import { SeenEffectsService } from './seen-effects.service';
   templateUrl: './ball-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EmptyStateComponent,
     TranslatePipe,
     NgOptimizedImage,
     EffectGuideComponent,

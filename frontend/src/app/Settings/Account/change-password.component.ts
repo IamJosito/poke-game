@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button } from 'primeng/button';
-import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { maxPasswordBytes, passwordRules, passwordsMatch } from '../../Auth/auth-validators';
 import { CodeFlow } from '../../Auth/code-flow';
@@ -15,7 +13,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
   selector: 'app-change-password',
   templateUrl: './change-password.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, Button, Message, Password, PasswordRulesComponent],
+  imports: [TranslatePipe, ReactiveFormsModule, Password, PasswordRulesComponent],
 })
 export class ChangePasswordComponent {
   protected readonly flow = new CodeFlow();

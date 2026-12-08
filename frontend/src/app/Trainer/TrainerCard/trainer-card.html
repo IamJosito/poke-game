@@ -51,7 +51,7 @@
 
     <div class="relative flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
       @if (trainerStore.saveError(); as error) {
-        <p class="game-panel rounded-xl p-2 text-center text-red-600" role="alert">
+        <p class="notice-error text-center font-bold" role="alert">
           {{ error | translate }}
         </p>
       }
@@ -98,7 +98,7 @@
           <button
             #characterButton
             type="button"
-            class="group flex w-full flex-1 flex-col items-center justify-end gap-2 rounded-2xl border-4 border-transparent bg-white/10 p-3 hover:border-[var(--card-accent)] hover:bg-white/20 focus-visible:border-[var(--card-accent)]"
+            class="group flex w-full flex-1 flex-col items-center justify-end gap-2 rounded-xl border-4 border-transparent bg-white/10 p-3 hover:border-[var(--card-accent)] hover:bg-white/20 focus-visible:border-[var(--card-accent)]"
             data-testid="change-character"
             aria-haspopup="dialog"
             (click)="openPicker()"
@@ -191,7 +191,7 @@
                 (click)="trainerStore.change({ cardStyle: style.id })"
               >
                 <span
-                  class="h-8 w-14 rounded-lg border-4"
+                  class="h-8 w-14 rounded-xl border-4"
                   aria-hidden="true"
                   [style.background-color]="style.colors.background"
                   [style.border-color]="style.colors.accent"

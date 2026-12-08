@@ -2,9 +2,7 @@
 
 exports[`PokeGamePreset > styles the components in use, each with its tokens 1`] = `
 [
-  "button",
   "inputtext",
-  "message",
   "password",
 ]
 `;

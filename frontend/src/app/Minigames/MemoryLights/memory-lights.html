@@ -1,6 +1,6 @@
 <section
   aria-labelledby="memory-title"
-  class="memory-room relative isolate flex flex-1 flex-col items-center gap-2 overflow-clip rounded-3xl border-4 border-dex-pill p-2 text-center shadow-lg [container-type:inline-size] sm:gap-3 sm:border-8 sm:p-4"
+  class="memory-room relative isolate flex flex-1 flex-col items-center gap-2 overflow-clip rounded-3xl border-4 border-dex-pill p-2 text-center shadow-lg [container-type:inline-size] sm:gap-3 sm:p-4"
 >
   <h2
     id="memory-title"
@@ -11,16 +11,19 @@
 
   @if (captureStore.loadError(); as error) {
     <div class="game-panel flex items-center gap-3 rounded-xl p-2">
-      <p class="text-red-600" role="alert">{{ error | translate }}</p>
-      <p-button
-        [label]="'common.retry' | translate"
-        size="small"
-        (onClick)="captureStore.reload()"
-      />
+      <p class="notice-error" role="alert">{{ error | translate }}</p>
+      <button
+        type="button"
+        class="game-button game-button--sm"
+        data-retry
+        (click)="captureStore.reload()"
+      >
+        {{ 'common.retry' | translate }}
+      </button>
     </div>
   }
   @if (captureStore.saveError(); as error) {
-    <p class="game-panel rounded-xl px-4 py-2 text-red-600" role="alert">{{ error | translate }}</p>
+    <p class="game-panel rounded-xl px-4 py-2 notice-error" role="alert">{{ error | translate }}</p>
   }
 
   @if (encounter.wild(); as pokemon) {
@@ -90,7 +93,7 @@
         aria-live="polite"
       >
         @if (encounter.failedId(); as failedId) {
-          <p class="text-sm text-red-600" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+          <p class="text-sm notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
           <button
             type="button"
             class="screen-action text-sm"
@@ -167,7 +170,7 @@
         @if (!caught && phase() === 'ready') {
           <button
             type="button"
-            class="game-button !px-4 !py-0.5 !text-base sm:!px-8 sm:!py-1 sm:!text-lg"
+            class="game-button game-button--sm py-0.5 sm:px-8 sm:py-1 sm:text-lg"
             [disabled]="encounter.searching()"
             (click)="show()"
             data-show

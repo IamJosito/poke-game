@@ -11,9 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button } from 'primeng/button';
 import { InputOtp } from 'primeng/inputotp';
-import { Message } from 'primeng/message';
 import { TranslationKey } from '../../i18n/translations';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { CODE_PATTERN } from '../auth-validators';
@@ -28,7 +26,7 @@ export const CODE_LENGTH = 6;
   selector: 'app-code-step',
   templateUrl: './code-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, Button, InputOtp, Message],
+  imports: [TranslatePipe, ReactiveFormsModule, InputOtp],
 })
 export class CodeStepComponent {
   readonly email = input.required<string>();

@@ -1,9 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
-import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
 import { AccountService } from '../../services/account.service';
 import { AuthDialogService } from '../../services/auth-dialog.service';
@@ -32,9 +30,7 @@ export type ForgotStep = 'email' | 'code' | 'password' | 'done';
   imports: [
     TranslatePipe,
     ReactiveFormsModule,
-    Button,
     InputText,
-    Message,
     Password,
     CodeStepComponent,
     PasswordRulesComponent,

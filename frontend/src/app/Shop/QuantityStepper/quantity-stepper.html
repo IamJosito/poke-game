@@ -1,7 +1,7 @@
 <!-- Held down, − and + keep counting; a long press must not open the menu of the browser -->
 <button
   type="button"
-  class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  class="relative h-7 w-7 touch-manipulation select-none rounded-full border-2 border-white bg-dex-ink font-bold leading-none text-white shadow after:absolute after:-inset-1 after:content-[''] hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:cursor-not-allowed disabled:opacity-60"
   [disabled]="value() <= min()"
   [attr.aria-label]="'shop.less' | translate"
   (click)="click($event, -1)"
@@ -17,7 +17,7 @@
 <input
   type="number"
   inputmode="numeric"
-  class="h-7 w-14 rounded-lg border-2 border-dex-ink text-center font-bold tabular-nums"
+  class="h-7 w-14 rounded-xl border-2 border-dex-ink text-center font-bold tabular-nums"
   [min]="min()"
   [max]="max()"
   [value]="value()"
@@ -28,7 +28,7 @@
 />
 <button
   type="button"
-  class="h-7 w-7 touch-manipulation select-none rounded-full bg-dex-ink font-bold text-white disabled:opacity-40"
+  class="relative h-7 w-7 touch-manipulation select-none rounded-full border-2 border-white bg-dex-ink font-bold leading-none text-white shadow after:absolute after:-inset-1 after:content-[''] hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:cursor-not-allowed disabled:opacity-60"
   [disabled]="value() >= max()"
   [attr.aria-label]="'shop.more' | translate"
   (click)="click($event, 1)"

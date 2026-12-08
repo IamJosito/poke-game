@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EmptyStateComponent > shows an icon, a title, a sentence and the main action, in that order, on a card 1`] = `"<div class="flex h-12 shrink-0 items-center justify-center text-[var(--card-accent)]"><span emptyicon="">★</span></div><div data-empty-text="" class="flex min-w-0 flex-1 flex-col gap-1"><p class="card-title">Empty Box</p><p class="text-white/90">Catch your first Pokémon.</p></div><a emptyaction="" href="/minigames" class="card-button">Catch one</a>"`;

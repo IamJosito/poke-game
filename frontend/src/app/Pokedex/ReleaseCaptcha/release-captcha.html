@@ -2,19 +2,19 @@
 <dialog
   #dialog
   aria-labelledby="release-captcha-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 shadow-2xl backdrop:bg-black/60"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
   (cancel)="cancel($event)"
 >
   <div class="flex flex-col gap-3">
-    <div class="game-panel rounded-2xl p-3 text-center">
-      <h2 id="release-captcha-title" class="text-lg font-bold text-dex-ink">
+    <div class="flex flex-col gap-2 text-center">
+      <h2 id="release-captcha-title" class="card-title">
         {{ 'captcha.title' | translate: { name: pokemon().displayName } }}
       </h2>
-      <p class="text-gray-700">
+      <p class="text-white/90">
         {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
       </p>
       @if (failed()) {
-        <p class="font-bold text-red-600" role="alert">{{ 'captcha.failed' | translate }}</p>
+        <p class="font-bold notice-error" role="alert">{{ 'captcha.failed' | translate }}</p>
       }
     </div>
 
@@ -23,7 +23,7 @@
         <li>
           <button
             type="button"
-            class="game-panel flex aspect-square w-full items-center justify-center rounded-xl aria-pressed:border-4 aria-pressed:border-dex-red aria-pressed:bg-dex-cream"
+            class="picker-option aspect-square justify-center p-1 aria-pressed:border-dex-red"
             [attr.aria-pressed]="picked().has($index)"
             (click)="toggle($index)"
           >
@@ -40,13 +40,13 @@
       }
     </ul>
 
-    <div class="flex flex-wrap justify-center gap-2">
-      <button type="button" class="screen-action" (click)="cancel()">
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" class="card-button card-button--ghost" (click)="cancel()">
         {{ 'common.cancel' | translate }}
       </button>
       <button
         type="button"
-        class="game-button !px-4 !py-1 !text-base disabled:!cursor-not-allowed"
+        class="card-button disabled:cursor-not-allowed"
         [disabled]="!picked().size"
         (click)="verify()"
       >

@@ -1,0 +1,12 @@
+forgot -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+resend at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+wrong code 1 -> 400 {"error":"code is not valid"}
+wrong code 2 -> 400 {"error":"code is not valid"}
+wrong code 3 -> 400 {"error":"code is not valid"}
+wrong code 4 -> 400 {"error":"code is not valid"}
+wrong code 5 -> 400 {"error":"code is not valid"}
+after five codes -> 429 {"error":"too many attempts, ask for a new code"}
+resend after a minute -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
+new password without the code -> 409 {"error":"complete the previous step first"}
+invalid email -> 400 {"error":"email is not valid"}

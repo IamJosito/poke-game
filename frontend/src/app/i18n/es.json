@@ -85,7 +85,13 @@
     "tooManyLogins": "Demasiados intentos fallidos. Inténtalo dentro de unos minutos",
     "emailQuota": "Hoy no podemos enviar más correos. Inténtalo mañana",
     "tooManyRequests": "Demasiados intentos. Inténtalo más tarde",
-    "emailFailed": "No se ha podido enviar el correo. Inténtalo más tarde"
+    "emailFailed": "No se ha podido enviar el correo. Inténtalo más tarde",
+    "wrongStep": "Ese paso todavía no está disponible. Vuelve a empezar",
+    "wrongPassword": "La contraseña actual no es correcta",
+    "tooManyPasswords": "Demasiadas contraseñas incorrectas. Inténtalo dentro de unos minutos",
+    "emailMismatch": "Ese no es el correo de tu cuenta",
+    "sameEmail": "Ese ya es tu correo",
+    "emailTaken": "Ese correo ya está en uso"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -671,5 +677,29 @@
     "shiny": "Pokémon shiny",
     "total": "Total",
     "berry": "Baya Meloc (+{percent} %)"
+  },
+  "account": {
+    "heading": "Cuenta",
+    "forgotLink": "¿Has olvidado tu contraseña?",
+    "forgotTitle": "Recuperar contraseña",
+    "forgotIntro": "Escribe el correo de tu cuenta y te enviaremos un código para elegir una contraseña nueva.",
+    "sendCode": "Enviar código",
+    "backToLogin": "Volver a iniciar sesión",
+    "changeEmailTyped": "Cambiar el correo",
+    "newPassword": "Contraseña nueva",
+    "savePassword": "Guardar contraseña",
+    "startAgain": "Volver a empezar",
+    "passwordReset": "Tu contraseña ha cambiado. Inicia sesión con la nueva: se ha cerrado la sesión en todos los dispositivos.",
+    "changePassword": "Cambiar contraseña",
+    "currentPassword": "Contraseña actual",
+    "otherDevices": "Se cerrará la sesión en tus otros dispositivos; en este seguirá abierta.",
+    "passwordChanged": "Tu contraseña ha cambiado. Se ha cerrado la sesión en tus otros dispositivos.",
+    "changeEmail": "Cambiar correo",
+    "changeEmailIntro": "Primero enviamos un código a tu correo actual, para comprobar que es tuyo.",
+    "currentEmail": "Correo actual",
+    "newEmailIntro": "Ahora escribe el correo nuevo. Le enviaremos otro código, y se guarda cuando lo escribas.",
+    "newEmail": "Correo nuevo",
+    "emailChanged": "Tu correo ha cambiado. Se ha cerrado la sesión en tus otros dispositivos.",
+    "changeAgain": "Cambiarlo otra vez"
   }
 }

@@ -41,8 +41,8 @@ class TooManyEmailsException(val tooSoon: Boolean, val retryAfterSeconds: Long) 
 
 /**
  * Sends the codes that prove someone owns an address, or a notice when the address cannot be used,
- * and keeps each address under [RESEND_INTERVAL] and [MAX_EMAILS_PER_HOUR]. Registering uses it,
- * and so can recovering the password or changing the email: each [CodePurpose] counts apart.
+ * and keeps each address under [RESEND_INTERVAL] and [MAX_EMAILS_PER_HOUR]. Registering, recovering
+ * the password and changing the email use it: each [CodePurpose] counts apart.
  * Only the address's hash is kept, never the address nor the code.
  */
 class CodeMailer(
@@ -65,6 +65,17 @@ class CodeMailer(
             EmailTemplates.code(to, purpose, language, code, CODE_LIFETIME.toMinutes())
         }
         sender.send(email)
+        record(emailHash, purpose)
+    }
+
+    /**
+     * Counts an email to [emailHash] without sending anything, so an address with no account
+     * meets the same limits, at the same moments, as one that has an account.
+     *
+     * @throws TooManyEmailsException when the address must wait
+     */
+    suspend fun countWithoutSending(emailHash: String, purpose: CodePurpose) {
+        checkAllowed(emailHash, purpose)
         record(emailHash, purpose)
     }
 

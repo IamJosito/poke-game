@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { SOUND_SETTINGS_KEY, SoundService } from '../sound/sound.service';
 import { artistCredits } from '../Trainer/catalog/catalog';
 import { snapshotHtml } from '../testing/html';
+import { storeSession } from '../testing/session';
 import { SettingsComponent } from './settings.component';
 
 describe('SettingsComponent', () => {
@@ -51,5 +52,29 @@ describe('SettingsComponent', () => {
 
     expect(sound.settings()).toEqual({ muted: false, effects: false, music: false, volume: 0.25 });
     expect(JSON.parse(localStorage.getItem(SOUND_SETTINGS_KEY)!).volume).toBe(0.25);
+  });
+
+  it('lets only a logged in trainer change the password and the email', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const guest = TestBed.createComponent(SettingsComponent);
+    await guest.whenStable();
+    expect(guest.nativeElement.querySelector('app-account-settings')).toBeNull();
+    guest.destroy();
+
+    storeSession();
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    const account = fixture.nativeElement.querySelector('[data-testid="account-settings"]');
+
+    expect(
+      [...account.querySelectorAll('h2, h3')].map((h: Element) => h.textContent?.trim()),
+    ).toEqual(['Account', 'Change password', 'Change email']);
+    expect(snapshotHtml(account)).toMatchSnapshot();
   });
 });

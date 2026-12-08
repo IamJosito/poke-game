@@ -3,7 +3,9 @@ package dev.pokegame.users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -44,6 +46,21 @@ class UserRepository(private val database: Database) {
 
     suspend fun emailInUse(emailHash: String): Boolean = query {
         Users.select(Users.id).where { Users.emailHash eq emailHash }.any()
+    }
+
+    suspend fun findByEmailHash(emailHash: String): User? = query {
+        Users.selectAll().where { Users.emailHash eq emailHash }.singleOrNull()?.toUser()
+    }
+
+    suspend fun updatePassword(id: Long, passwordHash: String) {
+        query { Users.update({ Users.id eq id }) { it[Users.passwordHash] = passwordHash } }
+    }
+
+    /** False when another account took [emailHash] in the meantime: the column is unique. */
+    suspend fun updateEmailHash(id: Long, emailHash: String): Boolean = query {
+        val taken = Users.select(Users.id).where { (Users.emailHash eq emailHash) and (Users.id neq id) }.any()
+        if (!taken) Users.update({ Users.id eq id }) { it[Users.emailHash] = emailHash }
+        !taken
     }
 
     /** Changes only what is given, and returns the user as it ends up. */

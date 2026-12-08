@@ -51,3 +51,27 @@ export type Session = {
   token: string;
   user: User;
 };
+
+/**
+ * Response when a code is emailed to recover the password or to change the email. Recovering
+ * answers the same whether the email has an account or not; without one, nothing is sent.
+ */
+export type PendingOperation = {
+  /** Names the operation in its later steps; it is not a session */
+  operationToken: string;
+  resendAfterSeconds: number;
+  expiresInSeconds: number;
+};
+
+/** Body of asking for another code. The API only kept the email's hash */
+export type ResendCodeRequest = {
+  operationToken: string;
+  email: string;
+  language?: string;
+};
+
+/** Body of each step that checks a code */
+export type CodeRequest = {
+  operationToken: string;
+  code: string;
+};

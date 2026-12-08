@@ -26,6 +26,8 @@
       >
         @if (authStore.dialog() === 'register') {
           {{ 'common.signUp' | translate }}
+        } @else if (authStore.dialog() === 'forgot') {
+          {{ 'account.forgotTitle' | translate }}
         } @else {
           {{ 'common.logIn' | translate }}
         }
@@ -48,6 +50,8 @@
       </p>
       @if (authStore.dialog() === 'register') {
         <app-register />
+      } @else if (authStore.dialog() === 'forgot') {
+        <app-forgot-password />
       } @else {
         <app-login />
       }

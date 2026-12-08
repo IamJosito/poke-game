@@ -41,6 +41,10 @@
       <p class="text-sm text-gray-700">{{ 'sound.unlock' | translate }}</p>
     </section>
 
+    @if (session.token()) {
+      <app-account-settings />
+    }
+
     <section class="game-panel flex flex-col gap-3 rounded-2xl p-3">
       <h2 class="detail-heading">{{ 'credits.heading' | translate }}</h2>
       <p>

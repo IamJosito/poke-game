@@ -1,5 +1,4 @@
 import { TranslationKey } from '../i18n/translations';
-import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
@@ -22,6 +21,9 @@ import { LanguageService } from '../services/language.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerStore } from './trainer.store';
 import { WalletStore } from './wallet.store';
+import { authErrorKey, retryAfterSeconds } from './auth-errors';
+
+export { authErrorKey } from './auth-errors';
 
 /** A registration waiting for the code emailed to `email` */
 export type Verification = {
@@ -49,46 +51,6 @@ const initialState: AuthState = {
   verification: null,
   codeResent: false,
 };
-
-/** Messages of the API, which only answers in English */
-const API_ERRORS: Record<string, TranslationKey> = {
-  'username must have 3 to 30 letters, digits or underscores': 'errors.usernameRules',
-  'email is not valid': 'errors.invalidEmail',
-  'password must have at least 8 characters': 'errors.passwordTooShort',
-  'password must have an uppercase and a lowercase letter': 'errors.passwordCase',
-  'password must not exceed 72 bytes': 'errors.passwordTooLong',
-  'username already in use': 'errors.usernameTaken',
-  'code is not valid': 'errors.invalidCode',
-  'code has expired': 'errors.codeExpired',
-  'too many attempts, ask for a new code': 'errors.tooManyCodeAttempts',
-  'wait before asking for another code': 'errors.waitForCode',
-  'too many codes asked for, try again later': 'errors.tooManyCodes',
-  'too many login attempts, try again later': 'errors.tooManyLogins',
-  'daily email limit reached, try again tomorrow': 'errors.emailQuota',
-};
-
-const STATUS_ERRORS: Partial<Record<number, TranslationKey>> = {
-  0: 'errors.offline',
-  400: 'errors.checkForm',
-  401: 'errors.invalidCredentials',
-  409: 'errors.alreadyInUse',
-  410: 'errors.codeExpired',
-  429: 'errors.tooManyRequests',
-  503: 'errors.emailFailed',
-};
-
-export function authErrorKey(error: unknown): TranslationKey {
-  if (!(error instanceof HttpErrorResponse)) {
-    return 'errors.unknown';
-  }
-  return API_ERRORS[error.error?.error] ?? STATUS_ERRORS[error.status] ?? 'errors.unknown';
-}
-
-/** Seconds the API asks to wait before trying again, if it says */
-function retryAfterSeconds(error: unknown): number | null {
-  const seconds = error instanceof HttpErrorResponse ? error.error?.retryAfterSeconds : null;
-  return typeof seconds === 'number' ? seconds : null;
-}
 
 export const AuthStore = signalStore(
   { providedIn: 'root' },
@@ -273,6 +235,11 @@ export const AuthStore = signalStore(
       },
       openLogin(): void {
         store._dialog.open('login');
+        patchState(store, { error: null });
+      },
+      /** Recovering the password, in place of the login form */
+      openForgot(): void {
+        store._dialog.open('forgot');
         patchState(store, { error: null });
       },
       openRegister(): void {

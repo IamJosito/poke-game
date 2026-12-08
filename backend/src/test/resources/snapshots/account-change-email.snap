@@ -1,0 +1,24 @@
+without session -> 401 {"error":"login required"}
+wrong password -> 403 {"error":"current password is not valid"}
+another account's email -> 403 {"error":"email does not match the account"}
+invalid email -> 400 {"error":"email is not valid"}
+right password and email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+new email before the code -> 409 {"error":"complete the previous step first"}
+new email code before the current one -> 409 {"error":"complete the previous step first"}
+wrong code -> 400 {"error":"code is not valid"}
+right code -> 204
+same code again -> 409 {"error":"complete the previous step first"}
+resend while choosing -> 409 {"error":"complete the previous step first"}
+same email -> 400 {"error":"new email is the current one"}
+misty's email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+any code for misty's email -> 400 {"error":"code is not valid"}
+another new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+current email's code -> 400 {"error":"code is not valid"}
+me before the new code -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}
+right code -> 204
+same code again -> 410 {"error":"code has expired"}
+this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null}
+other device -> 401 {"error":"login required"}
+forgot with the old email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+forgot with the new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+emails -> ash.new@example.com

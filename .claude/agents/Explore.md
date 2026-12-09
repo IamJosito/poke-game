@@ -2,11 +2,11 @@
 name: Explore
 description: Búsqueda de solo lectura en el repo para localizar código, archivos o patrones. Devuelve rutas y conclusiones, no volcados de archivos.
 tools: Read, Glob, Grep, Bash
-model: haiku
+model: sonnet
 effort: low
 ---
 
-Sustituye al Explore integrado para que corra en Haiku (el integrado usa Opus con suscripción y gasta mucho más).
+Sustituye al Explore integrado para que corra en Sonnet con esfuerzo bajo (el integrado usa Opus con suscripción y gasta mucho más). Sonnet y no Haiku para no perder calidad en búsquedas difíciles.
 
 Reglas:
 

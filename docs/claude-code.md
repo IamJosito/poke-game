@@ -11,7 +11,7 @@ Guía corta para que el límite semanal llegue a fin de semana. Claude Code no l
 | Modelo por defecto | `.claude/settings.json` | Sonnet |
 | Barra de estado | `.claude/statusline.mjs` | Contexto usado, límite de 5 h, límite semanal y si vas por encima del ritmo de la semana |
 | Lecturas bloqueadas | `.claude/settings.json` | `package-lock.json`, `node_modules`, `dist`, `build`, fuentes... |
-| Subagente `Explore` | `.claude/agents/Explore.md` | Sustituye al integrado (que usa Opus con suscripción) por Haiku |
+| Subagente `Explore` | `.claude/agents/Explore.md` | Sustituye al integrado (que usa Opus con suscripción) por Sonnet con esfuerzo bajo |
 | Subagente `verificador` | `.claude/agents/verificador.md` | Ejecuta check/tests en Haiku y devuelve solo los fallos |
 | Subagentes `frontend-dev` y `backend-dev` | `.claude/agents/` | Sonnet, cada uno solo en su carpeta. Solo para tareas que tocan las dos partes |
 | Skill `mapa` | `.claude/skills/mapa/` | Dónde está cada cosa, para no explorar el repo en cada chat |

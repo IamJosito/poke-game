@@ -26,7 +26,7 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
 
 ## Convenciones
 
-- Rama `Task-N` creada desde `dev`, commit `Task-N: Description`, PR a `dev`.
+- Rama `Task-N` creada desde `dev`, commit `Task-N: Description`, PR a `dev`. Sin líneas de atribución ("Generated with Claude Code", `Co-Authored-By`, enlaces de sesión) en commits ni PRs.
 - `master` es lo publicado: sin push directo, solo recibe PRs desde `dev`, con merge commit (sin squash ni rebase).
 - La versión de la app (SemVer) está en `frontend/package.json`: se sube solo al preparar una publicación, anotándola en `CHANGELOG.md` y en `frontend/src/app/PatchNotes/releases.ts` (ver "Versioning" en el README).
 - Repo público: nunca subas tokens, claves ni `.env`.

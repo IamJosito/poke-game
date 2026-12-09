@@ -1,0 +1,21 @@
+exports[`Claude Code status line > keeps the pace within the week when the reset time is odd 1`] = `
+[
+  "Claude | semana 10% (ritmo 0%)",
+  "Claude | semana 10%"
+]
+`;
+
+exports[`Claude Code status line > shows context and plan usage on a calm week 1`] = `
+"Sonnet | ctx 32% | 5h 12% | semana 40% (ritmo 57%)"
+`;
+
+exports[`Claude Code status line > shows only the model before the first response 1`] = `
+[
+  "Claude",
+  "Sonnet"
+]
+`;
+
+exports[`Claude Code status line > warns about a full context and a week spent too fast 1`] = `
+"Sonnet | ctx 75% ⚠ /compact o /clear | semana 95% (ritmo 57%) ⚠ vas rápido"
+`;

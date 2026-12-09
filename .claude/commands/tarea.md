@@ -1,6 +1,7 @@
 ---
 description: Planificar una tarea del roadmap sin escribir el código
 argument-hint: Task-N
+disable-model-invocation: true
 ---
 
 Prepárame la tarea $ARGUMENTS de `docs/roadmap.md`.

@@ -4,7 +4,6 @@ import dev.pokegame.support.TEST_EMAIL_HASH_KEY
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
-import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.postJson
 import dev.pokegame.support.startPostgres
 import io.ktor.client.request.get

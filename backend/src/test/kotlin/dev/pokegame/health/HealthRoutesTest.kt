@@ -5,7 +5,7 @@ import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
 import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.jdbcUrl
-import dev.pokegame.support.startPostgres
+import dev.pokegame.support.startOwnPostgres
 import dev.pokegame.support.TestMailbox
 import dev.pokegame.support.testCodes
 import dev.pokegame.support.testEmailHasher
@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 class HealthRoutesTest {
     @Test
     fun `health answers without a database`() {
-        val postgres = startPostgres()
+        val postgres = startOwnPostgres()
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             postgres.close()
 
@@ -37,7 +37,7 @@ class HealthRoutesTest {
 
     @Test
     fun `database health returns 503 when the database goes away`() {
-        val postgres = startPostgres()
+        val postgres = startOwnPostgres()
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             dataSource.connectionTimeout = 500
             postgres.close()

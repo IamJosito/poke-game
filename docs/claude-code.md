@@ -1,63 +1,127 @@
 # Cómo usar Claude Code en este repo (plan Pro)
 
-Guía corta para que el límite semanal llegue a fin de semana. Claude Code no lee este archivo salvo que se lo pidas.
+Guía para trabajar con calidad y que el límite semanal llegue a fin de semana. Claude Code no lee este archivo salvo que se lo pidas.
 
-## Qué hay configurado
+## 1. Qué hay configurado
 
 | Pieza | Dónde | Para qué |
 | --- | --- | --- |
-| Instrucciones generales | `CLAUDE.md` | Flujo de tareas y reglas de ahorro. Corto a propósito: se envía en cada mensaje |
+| Instrucciones generales | `CLAUDE.md` | Flujo de tareas (rama, PR) y reglas de ahorro. Corto a propósito: se envía en cada mensaje |
 | Instrucciones de frontend y backend | `frontend/CLAUDE.md`, `backend/CLAUDE.md` | Solo se cargan cuando Claude toca archivos de esa parte |
-| Modelo por defecto | `.claude/settings.json` | Sonnet |
-| Barra de estado | `.claude/statusline.mjs` | Contexto usado, límite de 5 h, límite semanal y si vas por encima del ritmo de la semana |
-| Lecturas bloqueadas | `.claude/settings.json` | `package-lock.json`, `node_modules`, `dist`, `build`, fuentes... |
-| Subagente `Explore` | `.claude/agents/Explore.md` | Sustituye al integrado (que usa Opus con suscripción) por Sonnet con esfuerzo bajo |
-| Subagente `verificador` | `.claude/agents/verificador.md` | Ejecuta check/tests en Haiku y devuelve solo los fallos |
-| Subagentes `frontend-dev` y `backend-dev` | `.claude/agents/` | Sonnet, cada uno solo en su carpeta. Solo para tareas que tocan las dos partes |
+| Ajustes | `.claude/settings.json` | Sonnet por defecto, lecturas pesadas bloqueadas, sin firmas en commits ni PRs |
+| Barra de estado | `.claude/statusline.mjs` | Contexto usado, límite de 5 h, límite semanal y aviso de ritmo |
+| Subagente `Explore` | `.claude/agents/Explore.md` | Busca en el repo con Sonnet y esfuerzo bajo (el integrado usa Opus) |
+| Subagente `verificador` | `.claude/agents/verificador.md` | Ejecuta check y tests en Haiku y devuelve solo los fallos |
+| Subagentes `frontend-dev` y `backend-dev` | `.claude/agents/` | Sonnet, cada uno solo en su carpeta. Los usa `/orquestar` |
 | Skill `mapa` | `.claude/skills/mapa/` | Dónde está cada cosa, para no explorar el repo en cada chat |
-| `/orquestar` | `.claude/skills/orquestar/` | Tarea grande de frontend + backend con los subagentes |
+| `/orquestar` | `.claude/skills/orquestar/` | Tarea de frontend + backend repartida entre los subagentes |
 | `/rapido` | `.claude/skills/rapido/` | Cambio pequeño con Haiku y poco razonamiento |
-| `/tarea`, `/pista`, `/revisar` | `.claude/commands/` | Planificar sin código, pedir pista, revisar antes de la PR |
+| `/tarea`, `/pista`, `/revisar` | `.claude/commands/` | Planificar sin código, pedir una pista, revisar antes de la PR |
 
-## Qué modo usar
+## 2. Qué se activa solo y qué activas tú
 
-| Lo que quieres | Cómo | Gasto |
+Al abrir `claude` en la raíz del repo ya se cargan `CLAUDE.md`, los ajustes y la barra de estado. En los prompts no hace falta hablar de rama, commit ni PR: lo hace siempre.
+
+| Pieza | ¿Cuándo se usa? | ¿Le escribes tú el prompt? |
 | --- | --- | --- |
-| Cambiar un texto, un color, un valor | `/rapido el botón X debe decir Y` | Muy bajo |
-| Entender algo o atascado | `/pista ...` | Bajo |
-| Planificar una tarea para hacerla tú | `/tarea Task-N` | Bajo |
-| Tarea de una sola parte (solo front o solo back) | Prompt normal; si es delicada, antes Shift+Tab para modo plan | Medio |
-| Tarea que toca front y back | `/orquestar ...` | Alto: úsalo para tareas que valgan la pena |
-| Revisar antes de la PR | `/revisar` | Bajo-medio |
+| `Explore` | Solo, cuando Claude necesita buscar por el repo | No |
+| `verificador` | Solo, al final de cada tarea | No. Para forzarlo: «verifica» |
+| `mapa` | Solo, cuando Claude necesita saber dónde está algo | No |
+| `frontend-dev` / `backend-dev` | Con `/orquestar` | No: el Claude principal les escribe el encargo |
+| `/rapido`, `/orquestar`, `/tarea`, `/pista`, `/revisar` | Solo si los escribes tú | Sí: lo que pongas detrás del comando |
 
-Los subagentes **no son gratis**: cada uno arranca de cero y gasta del mismo límite. Ahorran porque la conversación principal no se llena, no porque trabajen gratis. Por eso `/orquestar` es solo para tareas grandes.
+Tú siempre hablas con el Claude principal. Él decide y redacta lo que le pasa a cada subagente. Cada subagente empieza sin ver tu chat, así que la calidad depende de que tu prompt sea claro. Para llamar a uno a mano: `@agent-backend-dev` y el encargo (no suele hacer falta).
 
-## Hábitos que más ahorran
+## 3. Cómo escribir un buen prompt
 
-1. **Un chat por tarea** y `/clear` al cambiar de tarea. Cada mensaje reenvía toda la conversación: un chat de 3 horas es lo que más consume.
+```
+Qué: añadir un filtro por tipo en la Pokédex.
+Dónde: Pokedex/ (pokedex.component) y el store de pokemon.
+Cómo: un selector con los 18 tipos, como el de idioma en Ajustes. Persistir el filtro en la sesión.
+Hecho cuando: al elegir "Fuego" solo salen Pokémon de fuego, y al quitarlo vuelven todos. Tests con snapshot.
+Fuera de alcance: no tocar el backend ni el diseño de las tarjetas.
+```
+
+Lo que más ayuda, de más a menos:
+
+1. **Dónde**: la pantalla o carpeta. Si sabes el archivo, ponlo con `@` (`@frontend/src/app/Shop/shop.component.ts`) y Claude lo lee sin buscar. Con `@`, solo archivos pequeños.
+2. **Un ejemplo del repo a imitar** («como el diálogo de confirmación de la Caja»). Es lo que más sube la calidad.
+3. **Criterio de hecho**: así se comprueba solo y hay menos idas y vueltas.
+4. **Fuera de alcance**: evita que «mejore» otras cosas por su cuenta.
+5. **Decisiones ya tomadas**: si vienen de Claude Docs, solo la parte relevante, no el documento entero.
+
+Lo que gasta mucho sin dar mejores resultados:
+
+- Peticiones vagas: «mejora la tienda», «revisa todo el proyecto».
+- Pegar logs enteros: mejor «falla el test X en `npm run check`» y que lo ejecute él.
+- Pedir que repita el código que ya ha escrito: míralo en el diff del IDE.
+- Seguir en el chat de una tarea anterior.
+
+## 4. Qué modo usar
+
+| Situación | Qué haces | Ejemplo |
+| --- | --- | --- |
+| Cambio mínimo (texto, color, valor) | `/rapido` | `/rapido en la tienda, el botón "Comprar" debe decir "Añadir al carrito"` |
+| Quieres programarlo tú | `/tarea` y `/pista` si te atascas | `/tarea Task-60` |
+| Tarea normal de una sola parte | Prompt normal | El de la sección 3 |
+| Tarea delicada o con varias opciones | **Shift+Tab** hasta «plan mode», prompt, revisas el plan y lo apruebas | Rediseño de la Caja |
+| Tarea de frontend + backend | `/orquestar` + prompt completo | `/orquestar sistema de amigos: …` |
+| Revisar lo que has hecho tú | `/revisar` | — |
+
+Los subagentes **no son gratis**: cada uno arranca de cero y gasta del mismo límite. Ahorran porque la conversación principal no se llena. Por eso `/orquestar` es solo para tareas grandes.
+
+El **modo plan** es lo que más protege la calidad: ves qué va a hacer antes de que toque nada y corriges cuando cuesta poco. Úsalo si la tarea toca más de un par de archivos o tiene alguna decisión.
+
+## 5. Flujo de una tarea
+
+1. **Diseña** en Claude Docs o Claude Design y cierra las decisiones allí. Pide allí el prompt (skill `poke-prompt`).
+2. **Chat nuevo** en Claude Code (o `/clear`).
+3. **Pega el prompt**. Agrupa tareas relacionadas en uno.
+4. Si es mediana o grande, **revisa el plan** en modo plan.
+5. **Deja que trabaje**. Si se va por mal camino, **Esc** en seguida y corrige. `/rewind` (o doble Esc) vuelve a un punto anterior.
+6. **Al terminar** verifica y abre la PR solo. Revisa el diff y la PR en GitHub.
+7. **Cambios sobre esa PR**: en el mismo chat. **Tarea nueva**: `/clear` o chat nuevo.
+
+## 6. Barra de estado y comandos
+
+```
+Sonnet | ctx 45% | 5h 30% | semana 50% (ritmo 57%)
+```
+
+- **ctx**: lo que ocupa la conversación. Por encima del 70%: `/compact` si sigues con la misma tarea, `/clear` si ya acabó.
+- **5h / semana**: tus límites del plan Pro. Salen tras la primera respuesta de cada sesión.
+- **ritmo**: parte de la semana que ya ha pasado. Si «semana» lo supera en más de 10 puntos sale «⚠ vas rápido»: ese día, `/rapido`, `/tarea` y `/pista`.
+
+Necesita Node y arrancar `claude` en la raíz del repo.
+
+| Comando | Para qué |
+| --- | --- |
+| `/clear` | Empezar de cero. Gratis y lo que más ahorra |
+| `/compact` | Resumir el chat y seguir con la misma tarea |
+| `/context` | Ver qué ocupa el contexto |
+| `/usage` | Consumo y recomendaciones; con `f` aplica las que puede. Una vez por semana |
+| `/model` | Cambiar de modelo |
+| `/effort low` | Menos razonamiento para tareas mecánicas |
+| `/mcp` | Desactivar el MCP de Angular si no lo usas |
+
+## 7. Hábitos que más ahorran
+
+1. **Un chat por tarea** y `/clear` al cambiar. Cada mensaje reenvía toda la conversación.
 2. **No retomes un chat enorme tras un descanso largo**: la caché caduca y el siguiente mensaje se cobra entero. Mejor `/clear` y un resumen de 3 líneas.
-3. **Mira la barra de estado**: si `ctx` pasa del 70%, `/compact` (o `/clear` si la tarea terminó). Si aparece "vas rápido", baja a `/rapido` y `/tarea` el resto del día.
-4. **Sonnet siempre**. Opus solo si Sonnet se atasca en algo de diseño, y vuelve con `/model sonnet` en cuanto acabe.
-5. **Esfuerzo**: `/effort low` para tareas mecánicas; deja `medium` (el valor por defecto) para lo normal. No uses `high` o `max` salvo para un bug difícil.
-6. **Prompts concretos**: "en `Shop/shop.component.ts` añade X" gasta mucho menos que "mejora la tienda".
-7. **Agrupa tareas pequeñas** en un mismo prompt en vez de muchos chats sueltos (ya lo haces).
-8. **MCP de Angular**: si no lo estás usando, desactívalo con `/mcp`.
-9. **Revisa cada semana con `/usage`**: muestra qué se lleva el consumo (skills, subagentes, MCP) y recomendaciones; con `f` aplica las que pueda.
+3. **Sonnet siempre**. Opus solo para arquitectura, configuración o un bug que Sonnet no saca; después, `/model sonnet`.
+4. **Esfuerzo**: `/effort low` para lo mecánico, `medium` (por defecto) para lo normal; `high` o `max` solo para un bug difícil.
+5. **Prompts concretos** y tareas relacionadas agrupadas.
 
-## Claude Docs y Claude Design
+## 8. Claude Docs y Claude Design
 
-El chat de claude.ai (Docs, Design) y Claude Code comparten el mismo límite del plan Pro. Para que no se coman la semana:
+Comparten el mismo límite del plan Pro que Claude Code.
 
-- Usa Docs/Design para pensar y diseñar, y pasa a Claude Code con un prompt ya decidido (agrupado, con los archivos concretos).
-- Sincroniza el artefacto Poke-project solo cuando lo vayas a mirar, no tras cada tarea.
+- Usa Docs y Design para pensar y diseñar, y pasa a Claude Code con un prompt ya decidido.
+- Sincroniza el artefacto Poke-project solo cuando lo vayas a mirar.
 - En Design, pide cambios concretos sobre una pantalla en vez de regenerar el lienzo entero.
 
-## Barra de estado
+## 9. Mantenimiento
 
-Necesita Node (ya lo tienes para el frontend) y arrancar `claude` en la raíz del repo. Ejemplo:
-
-```
-Sonnet | ctx 32% | 5h 12% | semana 40% (ritmo 57%)
-```
-
-"ritmo" es la parte de la semana que ya ha pasado: si el uso semanal está más de 10 puntos por encima, aparece "⚠ vas rápido". Los datos de límites salen tras la primera respuesta de cada sesión.
+- **Skill `mapa`**: al acabar una funcionalidad grande (pantalla nueva, dominio nuevo del backend), pide en el mismo chat «actualiza la skill mapa con lo nuevo».
+- **`CLAUDE.md`**: si corriges a Claude dos veces en lo mismo, falta una regla. Pide que la añada en una línea al `CLAUDE.md` que toque (raíz, `frontend/` o `backend/`). El de la raíz, corto.
+- **Cada semana**: `/usage`, por si algo (un MCP, un subagente) se lleva más de lo normal.

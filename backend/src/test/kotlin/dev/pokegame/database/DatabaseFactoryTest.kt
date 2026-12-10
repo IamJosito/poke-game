@@ -2,7 +2,6 @@ package dev.pokegame.database
 
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
 import java.sql.Connection
 import kotlin.test.Test

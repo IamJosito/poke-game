@@ -3,7 +3,6 @@ package dev.pokegame.keepalive
 import dev.pokegame.module
 import dev.pokegame.support.TEST_EMAIL_HASH_KEY
 import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.config.MapApplicationConfig

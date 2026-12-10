@@ -3,7 +3,6 @@ package dev.pokegame.support
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
-import dev.pokegame.database.migrate
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -29,9 +28,8 @@ fun withApi(
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
-    startPostgres().use { postgres ->
+    startMigratedPostgres().use { postgres ->
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
-            migrate(dataSource)
             testApplication {
                 application {
                     configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock)

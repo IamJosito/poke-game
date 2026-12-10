@@ -2,10 +2,8 @@ package dev.pokegame.arcade
 
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
-import dev.pokegame.database.migrate
 import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
-import dev.pokegame.support.startPostgres
+import dev.pokegame.support.startMigratedPostgres
 import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
 import kotlin.test.Test
@@ -39,9 +37,8 @@ class ArcadeRepositoryTest {
     }
 
     private fun withRepository(block: suspend (ArcadeRepository, List<Long>) -> Unit) {
-        startPostgres().use { postgres ->
+        startMigratedPostgres().use { postgres ->
             createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
-                migrate(dataSource)
                 val ids = dataSource.insertUsers(5)
                 kotlinx.coroutines.runBlocking { block(ArcadeRepository(Database.connect(dataSource)), ids) }
             }

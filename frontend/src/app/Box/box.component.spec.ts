@@ -636,6 +636,26 @@ describe('BoxComponent', () => {
     const sent = (http: HttpTestingController, copyId: number) =>
       vi.waitFor(() => http.expectOne(`${COPIES_URL}/${copyId}/position`));
 
+    it('marks a shiny copy in its slot and while it is dragged, and shows its shiny sprite', async () => {
+      const context = setup();
+      const { element, load, slot } = context;
+      await load([{ ...copy(1, 1, 1, 0), shiny: true, protected: true }, copy(2, 2, 1, 1)]);
+
+      expect(slot(0).querySelector('[data-testid="shiny-mark"]')?.textContent?.trim()).toBe('✨');
+      expect(slot(0).querySelector('[data-testid="lock"]')).not.toBeNull();
+      expect(slot(1).querySelector('[data-testid="shiny-mark"]')).toBeNull();
+
+      await drag(context, 0, slot(5), false);
+      expect(element.querySelector('[data-testid="drag-shiny"]')).not.toBeNull();
+      expect(
+        element.querySelector('[data-testid="preview-sprite"]')?.getAttribute('src'),
+      ).toContain('/sprites/pokemon/shiny/1.png');
+      expect(
+        snapshotHtml(element.querySelector<HTMLElement>('[data-testid="drag-ghost"]')!),
+      ).toMatchSnapshot();
+      fire('pointercancel', document, 40, 40);
+    });
+
     it('moves a copy to a free slot and keeps the answer of the API', async () => {
       const context = setup();
       const { fixture, element, http, load, slot, filled } = context;

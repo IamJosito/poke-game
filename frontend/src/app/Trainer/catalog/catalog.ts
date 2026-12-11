@@ -1,5 +1,12 @@
-import { CardStyle, TrainerSprite } from '../../models/trainer.model';
+import {
+  asThemeId,
+  CardStyle,
+  DEFAULT_THEME_ID,
+  Theme,
+  TrainerSprite,
+} from '../../models/trainer.model';
 import cardStyles from './card-styles.json';
+import themes from './themes.json';
 import trainerSprites from './trainer-sprites.json';
 
 /**
@@ -7,7 +14,9 @@ import trainerSprites from './trainer-sprites.json';
  * who made it. Free items can be used right away.
  */
 export const TRAINER_SPRITES: readonly TrainerSprite[] = trainerSprites.sprites;
-export const CARD_STYLES: readonly CardStyle[] = cardStyles.styles;
+export const CARD_STYLES: readonly CardStyle[] = cardStyles.styles as CardStyle[];
+/** The colour themes of the app, in the order of the shop */
+export const THEMES: readonly Theme[] = themes.themes as Theme[];
 export const SPRITES_SOURCE = { url: trainerSprites.source, notice: trainerSprites.notice };
 
 const spritesById = new Map(TRAINER_SPRITES.map((sprite) => [sprite.id, sprite]));
@@ -16,11 +25,18 @@ export function findSprite(id: string): TrainerSprite {
   return spritesById.get(id) ?? spritesById.get(trainerSprites.defaultSpriteId)!;
 }
 
+/** The style [id]; one no longer sold, like the old colours, or unknown is the classic one */
 export function findCardStyle(id: string | null): CardStyle {
   return (
     CARD_STYLES.find((style) => style.id === id) ??
     CARD_STYLES.find((style) => style.id === cardStyles.defaultStyleId)!
   );
+}
+
+/** The theme [id]; an unknown one, or none, is Kanto */
+export function findTheme(id: string | null | undefined): Theme {
+  const wanted = asThemeId(id) ?? DEFAULT_THEME_ID;
+  return THEMES.find((theme) => theme.id === wanted)!;
 }
 
 export type ArtistCredit = { artist: string; sprites: string[] };

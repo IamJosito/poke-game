@@ -1,0 +1,366 @@
+package dev.pokegame.admin
+
+import dev.pokegame.captures.addCopy
+import dev.pokegame.captures.releaseAllCopies
+import dev.pokegame.database.InstantColumnType
+import dev.pokegame.notices.NoticeHub
+import dev.pokegame.notices.addGiftNotice
+import dev.pokegame.notices.addResetNotice
+import dev.pokegame.shop.changeItem as changeInventoryItem
+import dev.pokegame.shop.clearHoldings
+import dev.pokegame.shop.unlockAllCosmetics
+import dev.pokegame.users.Role
+import dev.pokegame.users.Users
+import dev.pokegame.wallet.Applied
+import dev.pokegame.wallet.Currency
+import dev.pokegame.wallet.changeWallet
+import dev.pokegame.wallet.emptyWallet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import org.jetbrains.exposed.v1.core.Expression
+import org.jetbrains.exposed.v1.core.LikePattern
+import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.QueryBuilder
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.like
+import org.jetbrains.exposed.v1.core.lowerCase
+import org.jetbrains.exposed.v1.core.neq
+import org.jetbrains.exposed.v1.core.or
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Clock
+
+@Serializable
+data class AdminUser(val id: Long, val username: String, val role: String)
+
+data class UserPage(val users: List<AdminUser>, val total: Long)
+
+enum class RoleChange { CHANGED, NOT_FOUND, TARGET_IS_ADMIN }
+
+/** What an admin did, as the history shows it. */
+enum class AdminAction {
+    ROLE_CHANGED,
+    ITEM_GIVEN,
+    ITEM_REMOVED,
+    MONEY_GIVEN,
+    MONEY_REMOVED,
+    POKEMON_ADDED,
+    ALWAYS_SHINY_CHANGED,
+    UNLOCKED_ALL,
+    RESET_ALL,
+}
+
+/** What happened when an admin acted on an account. Nothing changed unless it is [Done]. */
+sealed interface AdminOutcome<out T> {
+    data class Done<T>(val value: T) : AdminOutcome<T>
+    data object NotFound : AdminOutcome<Nothing>
+
+    /** The account is another admin's, which no admin can change */
+    data object TargetIsAdmin : AdminOutcome<Nothing>
+
+    /** The account already has that legendary */
+    data object AlreadyOwned : AdminOutcome<Nothing>
+}
+
+/** A line of the history: who did what to whom, and when. [details] depend on the action. */
+data class HistoryEntry(
+    val id: Long,
+    val createdAt: String,
+    val adminName: String,
+    val targetName: String,
+    val action: String,
+    val details: JsonObject,
+)
+
+/** A page of the history, newest first; [nextBefore] asks for the next one, null on the last. */
+data class HistoryPage(val entries: List<HistoryEntry>, val nextBefore: Long?)
+
+private object AdminAuditLog : Table("admin_audit_log") {
+    val id = long("id").autoIncrement()
+    val adminId = long("admin_id").nullable()
+    val adminName = varchar("admin_name", 30)
+    val targetId = long("target_id").nullable()
+    val targetName = varchar("target_name", 30)
+    val action = varchar("action", 32)
+    val details = text("details")
+    val createdAt = registerColumn("created_at", InstantColumnType())
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * The notices the target of an admin change gets, written in its transaction. Nothing an admin
+ * does to their own account makes a notice.
+ */
+private class TargetNotices(private val adminId: Long, private val targetId: Long, private val clock: Clock) {
+    /** Whether a notice was written, to send it after the commit. */
+    var added = false
+        private set
+
+    /** What was really given, as `{"itemId", "quantity"}`, `{"currency", "quantity"}` or `{"pokemonId", "shiny"}`. */
+    fun gift(details: JsonObject) {
+        if (adminId == targetId) return
+        addGiftNotice(targetId, details, clock.instant())
+        added = true
+    }
+
+    fun resetNotice() {
+        if (adminId == targetId) return
+        addResetNotice(targetId, clock.instant())
+        added = true
+    }
+}
+
+/** An account an admin acts as or on. */
+private class Party(val id: Long, val name: String, val role: Role)
+
+/**
+ * The admin panel's reads and changes. Each change and its line of the history are written in the
+ * same transaction, and so is the notice the target gets for a gift or a reset, which [notices]
+ * sends only after the commit. [clock] dates the history and the notices.
+ */
+class AdminRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val notices: NoticeHub = NoticeHub(),
+) {
+    /**
+     * The accounts whose username contains [search], regardless of case, sorted by username with
+     * the account of [selfId] first, so admins always find their own.
+     */
+    suspend fun users(selfId: Long, search: String, offset: Long, limit: Int): UserPage = query {
+        val matches = if (search.isEmpty()) Op.TRUE else Users.username.lowerCase() like contains(search)
+        val total = Users.select(Users.id).where { matches }.count()
+        val users = Users
+            .select(Users.id, Users.username, Users.role)
+            .where { matches }
+            // false sorts before true, so the own account comes first
+            .orderBy(Users.id neq selfId to SortOrder.ASC, UsernameInCodeOrder to SortOrder.ASC)
+            .limit(limit)
+            .offset(offset)
+            .map { AdminUser(it[Users.id], it[Users.username], Role.of(it[Users.role]).name) }
+        UserPage(users, total)
+    }
+
+    /** Switches an account between USER and TESTER; an ADMIN is only changed from the database. */
+    suspend fun changeRole(adminId: Long, targetId: Long, role: Role): RoleChange = query {
+        require(role != Role.ADMIN) { "ADMIN is only given from the database" }
+        val parties = lockParties(adminId, targetId)
+        val admin = parties.getValue(adminId)
+        val target = parties[targetId]
+        when {
+            target == null -> RoleChange.NOT_FOUND
+            target.role == Role.ADMIN -> RoleChange.TARGET_IS_ADMIN
+            else -> {
+                if (target.role != role) {
+                    Users.update({ Users.id eq targetId }) { it[Users.role] = role.name }
+                    log(admin, target, AdminAction.ROLE_CHANGED, buildJsonObject { put("role", role.name) })
+                }
+                RoleChange.CHANGED
+            }
+        }
+    }
+
+    /** Gives or takes a ball or a berry: [Applied] says how many really changed hands. */
+    suspend fun changeItem(adminId: Long, targetId: Long, itemId: String, quantity: Int, give: Boolean) =
+        onTarget(adminId, targetId) { admin, target ->
+            val applied = changeInventoryItem(target.id, itemId, quantity, give)
+            if (applied.applied > 0) {
+                val action = if (give) AdminAction.ITEM_GIVEN else AdminAction.ITEM_REMOVED
+                log(admin, target, action, buildJsonObject {
+                    put("itemId", itemId)
+                    put("quantity", applied.applied)
+                })
+                if (give) gift(buildJsonObject {
+                    put("itemId", itemId)
+                    put("quantity", applied.applied)
+                })
+            }
+            AdminOutcome.Done(applied)
+        }
+
+    /** Gives or takes money: [Applied] says how much really changed hands. */
+    suspend fun changeMoney(adminId: Long, targetId: Long, currency: Currency, quantity: Long, give: Boolean) =
+        onTarget(adminId, targetId) { admin, target ->
+            val applied: Applied = changeWallet(target.id, currency, quantity, give)
+            if (applied.applied > 0) {
+                val action = if (give) AdminAction.MONEY_GIVEN else AdminAction.MONEY_REMOVED
+                log(admin, target, action, buildJsonObject {
+                    put("currency", currency.id)
+                    put("quantity", applied.applied)
+                })
+                if (give) gift(buildJsonObject {
+                    put("currency", currency.id)
+                    put("quantity", applied.applied)
+                })
+            }
+            AdminOutcome.Done(applied)
+        }
+
+    /** Adds a copy in the first free slot, which pays nothing and counts for the rankings. */
+    suspend fun addPokemon(adminId: Long, targetId: Long, pokemonId: Int, shiny: Boolean): AdminOutcome<Unit> =
+        onTarget(adminId, targetId) { admin, target ->
+            if (!addCopy(target.id, pokemonId, shiny).added) {
+                return@onTarget AdminOutcome.AlreadyOwned
+            }
+            log(admin, target, AdminAction.POKEMON_ADDED, buildJsonObject {
+                put("pokemonId", pokemonId)
+                put("shiny", shiny)
+            })
+            gift(buildJsonObject {
+                put("pokemonId", pokemonId)
+                put("shiny", shiny)
+            })
+            AdminOutcome.Done(Unit)
+        }
+
+    /**
+     * Takes everything away: every copy (protected ones too), the inventory, the berry working,
+     * the cosmetics bought and worn and the money, and turns "always shiny" off. The Arcade
+     * ranking, the first capture bonuses already paid, the effects seen, the language and the
+     * starter pack stay.
+     */
+    suspend fun reset(adminId: Long, targetId: Long): AdminOutcome<Unit> = onTarget(adminId, targetId) { admin, target ->
+        releaseAllCopies(target.id)
+        clearHoldings(target.id)
+        emptyWallet(target.id)
+        Users.update({ Users.id eq target.id }) { it[alwaysShiny] = false }
+        log(admin, target, AdminAction.RESET_ALL, JsonObject(emptyMap()))
+        resetNotice()
+        AdminOutcome.Done(Unit)
+    }
+
+    /** Turns "always shiny" on or off for the admin's own account. */
+    suspend fun setAlwaysShiny(adminId: Long, enabled: Boolean): Unit = query {
+        val admin = lockParties(adminId, adminId).getValue(adminId)
+        Users.update({ Users.id eq adminId }) { it[alwaysShiny] = enabled }
+        log(admin, admin, AdminAction.ALWAYS_SHINY_CHANGED, buildJsonObject { put("enabled", enabled) })
+    }
+
+    /** Gives the admin's own account every paid design, theme and character. */
+    suspend fun unlockAll(adminId: Long): Unit = query {
+        val admin = lockParties(adminId, adminId).getValue(adminId)
+        unlockAllCosmetics(adminId)
+        log(admin, admin, AdminAction.UNLOCKED_ALL, JsonObject(emptyMap()))
+    }
+
+    /**
+     * The history, newest first, filtered by part of the admin's and the target's names regardless
+     * of case. [before] is the id of the last entry of the page before.
+     */
+    suspend fun history(adminName: String, targetName: String, before: Long?, limit: Int): HistoryPage = query {
+        var where: Op<Boolean> = Op.TRUE
+        if (adminName.isNotEmpty()) where = where and (AdminAuditLog.adminName.lowerCase() like contains(adminName))
+        if (targetName.isNotEmpty()) where = where and (AdminAuditLog.targetName.lowerCase() like contains(targetName))
+        if (before != null) {
+            val cursor = AdminAuditLog.select(AdminAuditLog.createdAt).where { AdminAuditLog.id eq before }.singleOrNull()
+                ?: return@query HistoryPage(emptyList(), null)
+            val at = cursor[AdminAuditLog.createdAt]
+            where = where and (
+                (AdminAuditLog.createdAt less at) or ((AdminAuditLog.createdAt eq at) and (AdminAuditLog.id less before))
+                )
+        }
+        val rows = AdminAuditLog
+            .select(
+                AdminAuditLog.id,
+                AdminAuditLog.adminName,
+                AdminAuditLog.targetName,
+                AdminAuditLog.action,
+                AdminAuditLog.details,
+                AdminAuditLog.createdAt,
+            )
+            .where { where }
+            .orderBy(AdminAuditLog.createdAt to SortOrder.DESC, AdminAuditLog.id to SortOrder.DESC)
+            .limit(limit + 1)
+            .map {
+                HistoryEntry(
+                    it[AdminAuditLog.id],
+                    it[AdminAuditLog.createdAt].toString(),
+                    it[AdminAuditLog.adminName],
+                    it[AdminAuditLog.targetName],
+                    it[AdminAuditLog.action],
+                    Json.parseToJsonElement(it[AdminAuditLog.details]).jsonObject,
+                )
+            }
+        val page = rows.take(limit)
+        HistoryPage(page, if (rows.size > limit) page.last().id else null)
+    }
+
+    /**
+     * Runs [block] on the target, both accounts locked, unless the target does not exist or is
+     * another admin. An admin can always act on their own account. The notices [block] adds are
+     * sent once the transaction is committed.
+     */
+    private suspend fun <T> onTarget(
+        adminId: Long,
+        targetId: Long,
+        block: TargetNotices.(admin: Party, target: Party) -> AdminOutcome<T>,
+    ): AdminOutcome<T> {
+        val notices = TargetNotices(adminId, targetId, clock)
+        val outcome = query {
+            val parties = lockParties(adminId, targetId)
+            val admin = parties.getValue(adminId)
+            val target = parties[targetId]
+            when {
+                target == null -> AdminOutcome.NotFound
+                target.id != admin.id && target.role == Role.ADMIN -> AdminOutcome.TargetIsAdmin
+                else -> notices.block(admin, target)
+            }
+        }
+        if (notices.added) this.notices.notify(targetId)
+        return outcome
+    }
+
+    /** Locks both accounts, always in the same order so two admins never wait for each other. */
+    private fun lockParties(adminId: Long, targetId: Long): Map<Long, Party> = Users
+        .select(Users.id, Users.username, Users.role)
+        .where { Users.id inList setOf(adminId, targetId) }
+        .orderBy(Users.id)
+        .forUpdate()
+        .associate { it[Users.id] to Party(it[Users.id], it[Users.username], Role.of(it[Users.role])) }
+
+    private fun log(admin: Party, target: Party, action: AdminAction, details: JsonObject) {
+        AdminAuditLog.insert {
+            it[adminId] = admin.id
+            it[adminName] = admin.name
+            it[AdminAuditLog.targetId] = target.id
+            it[targetName] = target.name
+            it[AdminAuditLog.action] = action.name
+            it[AdminAuditLog.details] = details.toString()
+            it[createdAt] = clock.instant()
+        }
+    }
+
+    private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
+        transaction(database) { block() }
+    }
+}
+
+/** Part of a name, regardless of case; `_` and `%` in it are matched as themselves. */
+private fun contains(search: String) = LikePattern("%${escapeLike(search.lowercase())}%", '\\')
+
+private fun escapeLike(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+/**
+ * Lowercase username with byte-order collation, so the list is sorted the same on every server
+ * (the default collation depends on the server's locale, e.g. whether `_` goes before `1`).
+ */
+private object UsernameInCodeOrder : Expression<String>() {
+    override fun toQueryBuilder(queryBuilder: QueryBuilder) {
+        queryBuilder.append("LOWER(users.username) COLLATE \"C\"")
+    }
+}

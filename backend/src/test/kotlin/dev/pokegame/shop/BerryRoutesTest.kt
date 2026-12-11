@@ -1,7 +1,6 @@
 package dev.pokegame.shop
 
 import dev.pokegame.support.TestClock
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -18,6 +17,7 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Duration
 import javax.sql.DataSource
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class BerryRoutesTest {
@@ -41,7 +41,15 @@ class BerryRoutesTest {
             "inventory, with the berries in their section" to inventory(ash),
         )
 
-        assertMatchesSnapshot("berries-checkout", describe(exchanges))
+        assertEquals("""
+            a zreza and an atania, with the exact money for them and ten chilan -> 200 {"charged":8300,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            one more chilan, without money -> 402 {"error":"The cart costs 600 pokédollars, more than there is"}
+            a berry sold as a ball -> 400 {"error":"cheri-berry is not sold"}
+            a berry not sold -> 400 {"error":"oran-berry is not sold"}
+            no units of a berry -> 400 {"error":"quantity must be between 1 and 999"}
+            wallet -> 200 {"pokedollars":0,"shinyTokens":0}
+            inventory, with the berries in their section -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"activeBerry":null}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -63,7 +71,15 @@ class BerryRoutesTest {
                 add("inventory" to inventory(ash))
             }
 
-            assertMatchesSnapshot("berries-use", describe(exchanges))
+            assertEquals("""
+                use a berry not owned -> 409 {"error":"There is none of that berry left"}
+                use a ball as a berry -> 400 {"error":"berry is not a berry of the shop"}
+                use a berry not of the shop -> 400 {"error":"berry is not a berry of the shop"}
+                use zreza -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"chesto-berry","quantity":1}],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"cheri-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
+                use zreza again, with none left -> 409 {"error":"There is none of that berry left"}
+                a minute later, use atania, which replaces zreza -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"chesto-berry","endsAt":"2026-12-07T10:04:00Z","secondsLeft":180}}
+                inventory -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"chesto-berry","endsAt":"2026-12-07T10:04:00Z","secondsLeft":180}}
+            """.trimIndent(), describe(exchanges))
         }
     }
 
@@ -83,7 +99,11 @@ class BerryRoutesTest {
                 add("at three minutes, with no berry working" to inventory(ash))
             }
 
-            assertMatchesSnapshot("berries-expire", describe(exchanges))
+            assertEquals("""
+                use zreza -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"cheri-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
+                one second before the three minutes -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"cheri-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":1}}
+                at three minutes, with no berry working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+            """.trimIndent(), describe(exchanges))
         }
     }
 
@@ -105,7 +125,13 @@ class BerryRoutesTest {
                 add("pidgey once meloc is over" to capture(ash, 16))
             }
 
-            assertMatchesSnapshot("berries-meloc", describe(exchanges))
+            assertEquals("""
+                pidgey without a berry -> 201 {"pokemonId":16,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+                use meloc -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
+                rattata, first of its species, with meloc -> 201 {"pokemonId":19,"quantity":1,"earned":{"pokedollars":950,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":150},"wallet":{"pokedollars":1750,"shinyTokens":0}}
+                mewtwo, shiny, with meloc -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":5000,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":1500},"wallet":{"pokedollars":6750,"shinyTokens":1}}
+                pidgey once meloc is over -> 201 {"pokemonId":16,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":7050,"shinyTokens":1}}
+            """.trimIndent(), describe(exchanges))
         }
     }
 
@@ -137,7 +163,14 @@ class BerryRoutesTest {
                 "inventory of ash, with the berry still working" to inventory(ash),
             )
 
-            assertMatchesSnapshot("berries-guest", describe(exchanges))
+            assertEquals("""
+                use a berry not owned -> 409 {"error":"There is none of that berry left"}
+                buy two meloc -> 200 {"charged":2000,"gifts":[],"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":2}],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+                use one -> 200 {"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}},"token":"<wallet>"}
+                pidgey with meloc -> 200 {"earned":{"pokedollars":950,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":150},"wallet":{"pokedollars":2450,"shinyTokens":0},"token":"<wallet>"}
+                a minute later, import into ash -> 200 {"earned":{"pokedollars":2450,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":2450,"shinyTokens":0}}
+                inventory of ash, with the berry still working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":120}}
+            """.trimIndent(), describe(exchanges))
         }
     }
 
@@ -158,14 +191,20 @@ class BerryRoutesTest {
                 "a berry with a made up token" to postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"x.y"}"""),
             )
 
-            assertMatchesSnapshot("berries-guest-expire", describe(exchanges))
+            assertEquals("""
+                inventory at three minutes -> 200 {"wallet":{"pokedollars":2500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+                pidgey without meloc -> 200 {"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3300,"shinyTokens":0},"token":"<wallet>"}
+                a berry with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+            """.trimIndent(), describe(exchanges))
         }
     }
 
     @Test
     fun `using a berry needs a valid session`() = withApi {
-        assertMatchesSnapshot(
-            "berries-without-session",
+        assertEquals(
+            """
+                use a berry -> 401 {"error":"login required"}
+            """.trimIndent(),
             describe(listOf("use a berry" to postJson("/api/inventory/berries", """{"berry":"cheri-berry"}"""))),
         )
     }

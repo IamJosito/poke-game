@@ -1,6 +1,7 @@
 package dev.pokegame.captures
 
 import dev.pokegame.users.Users
+import dev.pokegame.users.catchesAlwaysShiny
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ColumnType
@@ -44,6 +45,8 @@ private object PokemonCopies : Table("pokemon_copies") {
     val boxNumber = integer("box_number")
     val boxSlot = integer("box_slot")
     val isProtected = bool("protected").default(false)
+    val shiny = bool("shiny").default(false)
+    val countsForRanking = bool("counts_for_ranking").default(true)
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -59,6 +62,7 @@ data class PokemonCopy(
     val boxNumber: Int,
     val boxSlot: Int,
     val isProtected: Boolean = false,
+    val shiny: Boolean = false,
 )
 
 /** [added] is false when nothing changed because the user already had that unique Pokémon. */
@@ -108,6 +112,7 @@ class CaptureRepository(private val database: Database) {
                 PokemonCopies.boxNumber,
                 PokemonCopies.boxSlot,
                 PokemonCopies.isProtected,
+                PokemonCopies.shiny,
             )
             .where { PokemonCopies.userId eq userId }
             .orderBy(PokemonCopies.boxNumber to SortOrder.ASC, PokemonCopies.boxSlot to SortOrder.ASC)
@@ -119,6 +124,7 @@ class CaptureRepository(private val database: Database) {
                     it[PokemonCopies.boxNumber],
                     it[PokemonCopies.boxSlot],
                     it[PokemonCopies.isProtected],
+                    it[PokemonCopies.shiny],
                 )
             }
 
@@ -126,29 +132,23 @@ class CaptureRepository(private val database: Database) {
      * Adds a copy in the first free slot, unless the Pokémon is unique and the user already has it.
      * The user's row is locked meanwhile so that two captures never take the same slot.
      */
-    suspend fun save(userId: Long, pokemonId: Int): SaveResult = query {
-        lock(userId)
-        val owned = quantityOf(userId, pokemonId)
-        if (pokemonId in UNIQUE_POKEMON && owned > 0) {
-            return@query SaveResult(owned, false)
-        }
-
-        val position = firstFreePosition(userId)
-        PokemonCopies.insert {
-            it[PokemonCopies.userId] = userId
-            it[PokemonCopies.pokemonId] = pokemonId
-            it[boxNumber] = position / BOX_SIZE + 1
-            it[boxSlot] = position % BOX_SIZE
-        }
-        SaveResult(owned + 1, true)
+    suspend fun save(userId: Long, pokemonId: Int, shiny: Boolean = false): SaveResult = query {
+        // An admin with "always shiny" on gets a shiny copy that counts for no ranking
+        val forced = catchesAlwaysShiny(userId)
+        addCopy(userId, pokemonId, shiny || forced, countsForRanking = !forced)
     }
 
     /**
      * Adds the copies a visitor caught before having an account, in the order given and in the first
-     * free slots, protected when their index is in [protectedIndexes]. Unique Pokémon are skipped when
-     * the user already has them, or when they come twice.
+     * free slots, protected when their index is in [protectedIndexes] and shiny when it is in
+     * [shinyIndexes]. Unique Pokémon are skipped when the user already has them, or when they come twice.
      */
-    suspend fun importCopies(userId: Long, pokemonIds: List<Int>, protectedIndexes: Set<Int> = emptySet()): Unit = query {
+    suspend fun importCopies(
+        userId: Long,
+        pokemonIds: List<Int>,
+        protectedIndexes: Set<Int> = emptySet(),
+        shinyIndexes: Set<Int> = emptySet(),
+    ): Unit = query {
         lock(userId)
         val taken = PokemonCopies
             .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
@@ -176,6 +176,7 @@ class CaptureRepository(private val database: Database) {
                 it[boxNumber] = position / BOX_SIZE + 1
                 it[boxSlot] = position % BOX_SIZE
                 it[isProtected] = index in protectedIndexes
+                it[shiny] = index in shinyIndexes
             }
         }
     }
@@ -345,33 +346,62 @@ class CaptureRepository(private val database: Database) {
         }
     }
 
-    private fun owned(userId: Long, pokemonId: Int) =
-        (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId eq pokemonId)
-
-    private fun quantityOf(userId: Long, pokemonId: Int): Int {
-        val copies = PokemonCopies.id.count()
-        return PokemonCopies
-            .select(copies)
-            .where { owned(userId, pokemonId) }
-            .single()[copies]
-            .toInt()
-    }
-
-    /** The slot counted from the first one of the first Box: 0 to 29 in Box 1, 30 to 59 in Box 2... */
-    private fun firstFreePosition(userId: Long): Int {
-        val taken = PokemonCopies
-            .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
-            .where { PokemonCopies.userId eq userId }
-            .map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }
-            .toSet()
-        return generateSequence(0) { it + 1 }.first { it !in taken }
-    }
-
-    private fun lock(userId: Long) {
-        Users.select(Users.id).where { Users.id eq userId }.forUpdate().toList()
-    }
-
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
         transaction(database) { block() }
     }
+}
+
+private fun owned(userId: Long, pokemonId: Int) =
+    (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId eq pokemonId)
+
+private fun quantityOf(userId: Long, pokemonId: Int): Int {
+    val copies = PokemonCopies.id.count()
+    return PokemonCopies
+        .select(copies)
+        .where { owned(userId, pokemonId) }
+        .single()[copies]
+        .toInt()
+}
+
+/** The slot counted from the first one of the first Box: 0 to 29 in Box 1, 30 to 59 in Box 2... */
+private fun firstFreePosition(userId: Long): Int {
+    val taken = PokemonCopies
+        .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
+        .where { PokemonCopies.userId eq userId }
+        .map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }
+        .toSet()
+    return generateSequence(0) { it + 1 }.first { it !in taken }
+}
+
+private fun lock(userId: Long) {
+    Users.select(Users.id).where { Users.id eq userId }.forUpdate().toList()
+}
+
+/**
+ * Adds a copy in the first free slot, unless the Pokémon is unique and the user already has it.
+ * The user's row is locked meanwhile so that two captures never take the same slot. Inside a
+ * transaction only.
+ */
+fun addCopy(userId: Long, pokemonId: Int, shiny: Boolean, countsForRanking: Boolean = true): SaveResult {
+    lock(userId)
+    val owned = quantityOf(userId, pokemonId)
+    if (pokemonId in UNIQUE_POKEMON && owned > 0) {
+        return SaveResult(owned, false)
+    }
+
+    val position = firstFreePosition(userId)
+    PokemonCopies.insert {
+        it[PokemonCopies.userId] = userId
+        it[PokemonCopies.pokemonId] = pokemonId
+        it[boxNumber] = position / BOX_SIZE + 1
+        it[boxSlot] = position % BOX_SIZE
+        it[PokemonCopies.shiny] = shiny
+        it[PokemonCopies.countsForRanking] = countsForRanking
+    }
+    return SaveResult(owned + 1, true)
+}
+
+/** Releases every copy of the user, protected ones too. Inside a transaction only. */
+fun releaseAllCopies(userId: Long) {
+    PokemonCopies.deleteWhere { PokemonCopies.userId eq userId }
 }

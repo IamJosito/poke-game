@@ -6,8 +6,15 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import dev.pokegame.users.Role
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 
 private const val BEARER = "Bearer "
+
+/** How long typing the password again opens the admin panel, for that session only. */
+val ADMIN_CONFIRMATION: Duration = Duration.ofMinutes(15)
 
 /** The token sent as `Authorization: Bearer <token>`, if any. */
 fun ApplicationCall.sessionToken(): String? = request.headers[HttpHeaders.Authorization]
@@ -27,4 +34,37 @@ suspend fun ApplicationCall.requireUserId(sessions: SessionRepository): Long? {
         respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
     }
     return userId
+}
+
+/** An admin request: the user, and the token of the session it came from. */
+class AdminSession(val userId: Long, val token: String, val confirmedUntil: Instant?)
+
+/**
+ * Lets only an ADMIN through, read in the same query that checks the session: 401 without a
+ * session, 403 when the account is not ADMIN and, when [confirmed] is required, 428 until the
+ * password was typed again in this session less than [ADMIN_CONFIRMATION] ago. When it answers
+ * an error it returns null, so the route only has to stop.
+ */
+suspend fun ApplicationCall.requireAdmin(
+    sessions: SessionRepository,
+    clock: Clock,
+    confirmed: Boolean = true,
+): AdminSession? {
+    val token = sessionToken()
+    val session = token?.let { sessions.findSession(it) }
+    when {
+        token == null || session == null -> {
+            response.header(HttpHeaders.WWWAuthenticate, "Bearer")
+            respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
+        }
+
+        session.role != Role.ADMIN ->
+            respond(HttpStatusCode.Forbidden, ErrorResponse("admin role required"))
+
+        confirmed && session.adminConfirmedUntil?.isAfter(clock.instant()) != true ->
+            respond(HttpStatusCode.PreconditionRequired, ErrorResponse("confirm your password first"))
+
+        else -> return AdminSession(session.userId, token, session.adminConfirmedUntil)
+    }
+    return null
 }

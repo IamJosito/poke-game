@@ -5,7 +5,10 @@
     "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
     "settings": "Settings | PokeGame",
-    "shop": "Shop | PokeGame"
+    "shop": "Shop | PokeGame",
+    "adminUsers": "Manage users | PokeGame",
+    "adminResources": "Manage resources | PokeGame",
+    "adminHistory": "Change history | PokeGame"
   },
   "loading": {
     "heading": "Loading",

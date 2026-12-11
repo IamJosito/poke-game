@@ -1,6 +1,5 @@
 package dev.pokegame.arcade
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
@@ -13,6 +12,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class ArcadeRoutesTest {
@@ -29,7 +29,15 @@ class ArcadeRoutesTest {
             "ranking" to ranking(ash),
         )
 
-        assertMatchesSnapshot("arcade-captures-and-streak", describe(exchanges))
+        assertEquals("""
+            escape before capturing -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
+            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
+            capture -> 201 {"score":{"captures":2,"streak":2,"bestStreak":2},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0}}
+            capture -> 201 {"score":{"captures":3,"streak":3,"bestStreak":3},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":150,"shinyTokens":0}}
+            escape -> 200 {"score":{"captures":3,"streak":0,"bestStreak":3},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":150,"shinyTokens":0}}
+            capture -> 201 {"score":{"captures":4,"streak":1,"bestStreak":3},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":200,"shinyTokens":0}}
+            ranking -> 200 {"top":[{"rank":1,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":4,"bestStreak":3}],"me":{"rank":1,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":4,"bestStreak":3}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -55,7 +63,10 @@ class ArcadeRoutesTest {
             "gary" to ranking(gary),
         )
 
-        assertMatchesSnapshot("arcade-ranking-order", describe(exchanges))
+        assertEquals("""
+            ash -> 200 {"top":[{"rank":1,"username":"brock","trainerSprite":null,"cardStyle":null,"captures":5,"bestStreak":5},{"rank":2,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":5,"bestStreak":3},{"rank":3,"username":"misty","trainerSprite":"leaf-gen3","cardStyle":"classic","captures":3,"bestStreak":3},{"rank":4,"username":"gary","trainerSprite":null,"cardStyle":null,"captures":3,"bestStreak":3}],"me":{"rank":2,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":5,"bestStreak":3}}
+            gary -> 200 {"top":[{"rank":1,"username":"brock","trainerSprite":null,"cardStyle":null,"captures":5,"bestStreak":5},{"rank":2,"username":"ash","trainerSprite":null,"cardStyle":null,"captures":5,"bestStreak":3},{"rank":3,"username":"misty","trainerSprite":"leaf-gen3","cardStyle":"classic","captures":3,"bestStreak":3},{"rank":4,"username":"gary","trainerSprite":null,"cardStyle":null,"captures":3,"bestStreak":3}],"me":{"rank":4,"username":"gary","trainerSprite":null,"cardStyle":null,"captures":3,"bestStreak":3}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -69,7 +80,10 @@ class ArcadeRoutesTest {
             "misty" to ranking(misty),
         )
 
-        assertMatchesSnapshot("arcade-ranking-without-captures", describe(exchanges))
+        assertEquals("""
+            ash -> 200 {"top":[{"rank":1,"username":"misty","trainerSprite":null,"cardStyle":null,"captures":1,"bestStreak":1}],"me":null}
+            misty -> 200 {"top":[{"rank":1,"username":"misty","trainerSprite":null,"cardStyle":null,"captures":1,"bestStreak":1}],"me":{"rank":1,"username":"misty","trainerSprite":null,"cardStyle":null,"captures":1,"bestStreak":1}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -82,7 +96,13 @@ class ArcadeRoutesTest {
             "ranking with unknown token" to ranking("not-a-token"),
         )
 
-        assertMatchesSnapshot("arcade-without-session", describe(exchanges))
+        assertEquals("""
+            capture without token -> 401 {"error":"login required"}
+            escape without token -> 401 {"error":"login required"}
+            ranking without token -> 401 {"error":"login required"}
+            capture with unknown token -> 401 {"error":"login required"}
+            ranking with unknown token -> 401 {"error":"login required"}
+        """.trimIndent(), describe(exchanges))
     }
 
     private suspend fun ApplicationTestBuilder.capture(token: String) =

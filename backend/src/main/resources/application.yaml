@@ -17,3 +17,12 @@ keepAlive:
 security:
   # Secret used to hash emails, at least 32 characters. Changing it orphans stored hashes.
   emailHashKey: "$EMAIL_HASH_KEY"
+
+email:
+  # Brevo's HTTP API key and the sender, as `ash@example.com` or `PokeGame <ash@example.com>`.
+  # Without both, emails (and their codes) are only written to the log, for local development.
+  brevoApiKey: "$BREVO_API_KEY:"
+  sender: "$EMAIL_SENDER:"
+  # Render sets RENDER=true. There a missing key or sender makes registering fail with a clear
+  # error instead of writing codes to the log.
+  required: "$RENDER:false"

@@ -1,0 +1,84 @@
+<form
+  class="flex w-full flex-col gap-4"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  data-testid="code-step"
+>
+  @if (error(); as error) {
+    <div role="alert">
+      <p class="notice-error font-bold">{{ error | translate }}</p>
+    </div>
+  }
+  <div role="status">
+    @if (resent()) {
+      <p class="notice-ok">
+        {{ 'auth.codeResent' | translate }}
+      </p>
+    }
+  </div>
+
+  <p class="text-center">
+    {{ 'auth.codeSent' | translate }}
+    <strong class="block break-all text-[var(--card-accent)]" data-testid="code-email">{{
+      email()
+    }}</strong>
+  </p>
+
+  <fieldset class="auth-code flex flex-col items-center gap-2">
+    <legend class="auth-label mb-2 w-full text-center">{{ 'auth.code' | translate }}</legend>
+    <p-inputotp
+      formControlName="code"
+      [length]="codeLength"
+      [integerOnly]="true"
+      [autofocus]="true"
+      styleClass="auth-code-box"
+    />
+    @if (form.controls.code.invalid && form.controls.code.touched) {
+      <small class="notice-error">{{ 'auth.enterCode' | translate: { length: codeLength } }}</small>
+    }
+  </fieldset>
+
+  <p class="card-row justify-start text-sm" data-testid="spam-notice">
+    <!-- An envelope in the colour of the text, which reads on every card style -->
+    <svg
+      viewBox="0 0 24 24"
+      class="h-5 w-5 shrink-0 fill-none stroke-current stroke-2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </svg>
+    {{ 'auth.checkSpam' | translate }}
+  </p>
+
+  <button type="submit" class="card-button" [disabled]="pending()" [attr.aria-busy]="pending()">
+    {{ 'auth.verify' | translate }}
+  </button>
+
+  <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+    <button
+      type="button"
+      class="font-bold text-[var(--card-accent)] underline"
+      data-testid="code-back"
+      (click)="back.emit()"
+    >
+      {{ backLabel() | translate }}
+    </button>
+    <button
+      type="button"
+      class="font-bold text-[var(--card-accent)] underline disabled:cursor-not-allowed disabled:text-white/60 disabled:no-underline"
+      data-testid="resend-code"
+      [disabled]="secondsToResend() > 0 || pending()"
+      (click)="resend.emit()"
+    >
+      @if (secondsToResend() > 0) {
+        {{ 'auth.resendIn' | translate: { seconds: secondsToResend() } }}
+      } @else {
+        {{ 'auth.resend' | translate }}
+      }
+    </button>
+  </div>
+</form>

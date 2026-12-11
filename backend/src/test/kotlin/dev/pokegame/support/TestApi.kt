@@ -3,7 +3,6 @@ package dev.pokegame.support
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
-import dev.pokegame.database.migrate
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -16,26 +15,38 @@ import io.ktor.server.testing.testApplication
 import java.time.Clock
 import javax.sql.DataSource
 
-/** The API on a migrated, throwaway database, telling the time with [clock]. */
-fun withApi(clock: Clock = Clock.systemUTC(), block: suspend ApplicationTestBuilder.(DataSource) -> Unit) {
-    startPostgres().use { postgres ->
+/** The mailbox of the API that is running, read by [registerAndGetToken]. */
+private var currentMailbox = TestMailbox()
+
+/**
+ * The API on a migrated, throwaway database, telling the time with [clock]. Its emails stay in
+ * [mailbox] instead of being sent.
+ */
+fun withApi(
+    clock: Clock = Clock.systemUTC(),
+    mailbox: TestMailbox = TestMailbox(),
+    block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
+) {
+    currentMailbox = mailbox
+    startMigratedPostgres().use { postgres ->
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
-            migrate(dataSource)
             testApplication {
-                application { configureApi(dataSource, testEmailHasher, testGuestWallets, clock) }
+                application {
+                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock)
+                }
                 block(dataSource)
             }
         }
     }
 }
 
-private val tokenPattern = Regex(""""token":"[A-Za-z0-9_-]+"""")
+private val tokenPattern = Regex(""""(token|registrationToken|operationToken)":"[A-Za-z0-9_-]+"""")
 
 private val createdAtPattern = Regex(""""(createdAt|capturedAt)":"\d{4}-\d{2}-\d{2}T[0-9:.]+Z"""")
 
-/** Tokens are random and dates change, so snapshots show placeholders instead. */
+/** Tokens are random and dates change, so tests compare placeholders instead. */
 fun maskTokens(text: String) = text
-    .replace(tokenPattern, "\"token\":\"<token>\"")
+    .replace(tokenPattern) { "\"${it.groupValues[1]}\":\"<token>\"" }
     .replace(createdAtPattern) { "\"${it.groupValues[1]}\":\"<date>\"" }
 
 suspend fun HttpResponse.describe() = "${status.value} ${maskTokens(bodyAsText())}".trimEnd()
@@ -47,11 +58,23 @@ suspend fun ApplicationTestBuilder.postJson(path: String, body: String, token: S
         setBody(body)
     }
 
-/** Registers a user and returns their session token. */
+/** A password that follows the rules, used by every test account. */
+const val TEST_PASSWORD = "Pikachu-1234"
+
+fun valueOf(field: String, body: String): String =
+    checkNotNull(Regex(""""$field":"([^"]+)"""").find(body)) { "No $field in: $body" }.groupValues[1]
+
+/** Registers a user, verifies their email with the code sent and returns their session token. */
 suspend fun ApplicationTestBuilder.registerAndGetToken(username: String): String {
-    val body = postJson(
+    val email = "$username@example.com"
+    val pending = postJson(
         "/api/auth/register",
-        """{"username":"$username","email":"$username@example.com","password":"pikachu-1234"}""",
+        """{"username":"$username","email":"$email","password":"$TEST_PASSWORD"}""",
     ).bodyAsText()
-    return checkNotNull(Regex(""""token":"([^"]+)"""").find(body)).groupValues[1]
+    val registrationToken = valueOf("registrationToken", pending)
+    val session = postJson(
+        "/api/auth/register/verify",
+        """{"registrationToken":"$registrationToken","code":"${currentMailbox.lastCode(email)}"}""",
+    ).bodyAsText()
+    return valueOf("token", session)
 }

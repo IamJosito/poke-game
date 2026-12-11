@@ -1,6 +1,5 @@
 package dev.pokegame.effects
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -8,6 +7,7 @@ import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class EffectRoutesTest {
@@ -25,7 +25,14 @@ class EffectRoutesTest {
             "other user" to seen(misty),
         )
 
-        assertMatchesSnapshot("effects-seen", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            new user -> 200 {"effects":[]}
+            first -> 200 {"effects":["burst.fountain","flight.arc","impact.flash"]}
+            again, with a new one -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+            nothing new -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+            another device -> 200 {"effects":["burst.fountain","flight.arc","impact.flash","impact.quake"]}
+            other user -> 200 {"effects":[]}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     @Test
@@ -44,7 +51,14 @@ class EffectRoutesTest {
             "unchanged" to seen(ash),
         )
 
-        assertMatchesSnapshot("effects-rejected", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            unknown kind -> 400 {"error":"Unknown throw effects"}
+            not a style -> 400 {"error":"Unknown throw effects"}
+            too many -> 400 {"error":"Unknown throw effects"}
+            without session, reading -> 401 {"error":"login required"}
+            without session, writing -> 401 {"error":"login required"}
+            unchanged -> 200 {"effects":[]}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     private suspend fun ApplicationTestBuilder.seen(token: String) =

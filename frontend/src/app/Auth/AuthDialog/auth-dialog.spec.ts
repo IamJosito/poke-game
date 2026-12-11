@@ -9,13 +9,15 @@ import { AuthDialogComponent } from './auth-dialog';
 describe('AuthDialogComponent', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup(form: 'login' | 'register' = 'login') {
+  async function setup(form: 'login' | 'register' | 'forgot' = 'login') {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const authStore = TestBed.inject(AuthStore);
     if (form === 'login') {
       authStore.openLogin();
+    } else if (form === 'forgot') {
+      authStore.openForgot();
     } else {
       authStore.openRegister();
     }
@@ -41,6 +43,13 @@ describe('AuthDialogComponent', () => {
 
     expect(element.querySelector('h2')?.textContent?.trim()).toBe('Sign up');
     expect(element.querySelector('app-register')).not.toBeNull();
+  });
+
+  it('shows the recovery of a forgotten password', async () => {
+    const { element } = await setup('forgot');
+
+    expect(element.querySelector('h2')?.textContent?.trim()).toBe('Recover password');
+    expect(element.querySelector('app-forgot-password')).not.toBeNull();
   });
 
   it('closes with its button, with Escape or by clicking outside', async () => {

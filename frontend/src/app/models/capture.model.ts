@@ -28,6 +28,8 @@ export type PokemonCopy = {
   slot: number;
   /** A protected copy cannot be released until the protection is taken off */
   protected: boolean;
+  /** Missing in copies caught before shiny ones were kept, which are not shiny */
+  shiny?: boolean;
 };
 
 /** Response of `GET /api/captures/copies`, in the order of the Boxes */

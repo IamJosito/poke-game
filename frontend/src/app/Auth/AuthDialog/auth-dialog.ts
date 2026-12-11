@@ -10,16 +10,25 @@ import { AuthStore } from '../../store/auth.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { LoginComponent } from '../Login/login.component';
 import { RegisterComponent } from '../Register/register.component';
+import { ForgotPasswordComponent } from '../ForgotPassword/forgot-password.component';
+import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 
 /**
  * Modal to log in or sign up, over whatever page the trainer is on. Logging in is optional:
  * it only keeps their progress in an account, and what they caught so far moves to it.
+ * It looks like the trainer card, in the style the trainer chose.
  */
 @Component({
   selector: 'app-auth-dialog',
   templateUrl: './auth-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, LoginComponent, RegisterComponent],
+  imports: [
+    TranslatePipe,
+    LoginComponent,
+    RegisterComponent,
+    ForgotPasswordComponent,
+    PokeBallComponent,
+  ],
 })
 export class AuthDialogComponent {
   protected readonly authStore = inject(AuthStore);

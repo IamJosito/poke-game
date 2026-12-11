@@ -1,6 +1,5 @@
 package dev.pokegame.database
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
 import javax.sql.DataSource
@@ -14,7 +13,100 @@ class MigrationTest {
         startPostgres().use { postgres ->
             migrate(postgres.postgresDatabase)
 
-            assertMatchesSnapshot("schema", postgres.postgresDatabase.describeSchema())
+            assertEquals("""
+                account_codes.id bigint not null
+                account_codes.token_hash character varying not null
+                account_codes.user_id bigint null
+                account_codes.operation character varying not null
+                account_codes.step character varying not null
+                account_codes.email_hash character varying not null
+                account_codes.language character varying not null
+                account_codes.code_hash character varying null
+                account_codes.expires_at timestamp with time zone not null
+                account_codes.attempts integer not null
+                active_berries.user_id bigint not null
+                active_berries.berry_id character varying not null
+                active_berries.ends_at timestamp with time zone not null
+                admin_audit_log.id bigint not null
+                admin_audit_log.admin_id bigint null
+                admin_audit_log.admin_name character varying not null
+                admin_audit_log.target_id bigint null
+                admin_audit_log.target_name character varying not null
+                admin_audit_log.action character varying not null
+                admin_audit_log.details text not null
+                admin_audit_log.created_at timestamp with time zone not null
+                arcade_scores.user_id bigint not null
+                arcade_scores.captures integer not null
+                arcade_scores.streak integer not null
+                arcade_scores.best_streak integer not null
+                arcade_scores.game_captures integer not null
+                email_sends.id bigint not null
+                email_sends.email_hash character varying not null
+                email_sends.purpose character varying not null
+                email_sends.sent_at timestamp with time zone not null
+                first_capture_bonuses.user_id bigint not null
+                first_capture_bonuses.pokemon_id integer not null
+                first_capture_bonuses.paid_at timestamp with time zone not null
+                guest_wallet_claims.wallet_id uuid not null
+                guest_wallet_claims.user_id bigint not null
+                guest_wallet_claims.claimed_at timestamp with time zone not null
+                inventory_items.user_id bigint not null
+                inventory_items.item_id character varying not null
+                inventory_items.quantity integer not null
+                owned_cosmetics.user_id bigint not null
+                owned_cosmetics.cosmetic_id character varying not null
+                owned_cosmetics.bought_at timestamp with time zone not null
+                pending_registrations.id bigint not null
+                pending_registrations.token_hash character varying not null
+                pending_registrations.username character varying not null
+                pending_registrations.email_hash character varying not null
+                pending_registrations.password_hash character varying not null
+                pending_registrations.language character varying not null
+                pending_registrations.code_hash character varying null
+                pending_registrations.expires_at timestamp with time zone not null
+                pending_registrations.attempts integer not null
+                pokemon_copies.id bigint not null
+                pokemon_copies.user_id bigint not null
+                pokemon_copies.pokemon_id integer not null
+                pokemon_copies.captured_at timestamp with time zone not null
+                pokemon_copies.box_number integer not null
+                pokemon_copies.box_slot integer not null
+                pokemon_copies.protected boolean not null
+                pokemon_copies.shiny boolean not null
+                pokemon_copies.counts_for_ranking boolean not null
+                rescue_balls.subject character varying not null
+                rescue_balls.day date not null
+                rescue_balls.given integer not null
+                seen_effects.user_id bigint not null
+                seen_effects.effect character varying not null
+                sessions.id bigint not null
+                sessions.user_id bigint not null
+                sessions.token_hash character varying not null
+                sessions.created_at timestamp with time zone not null
+                sessions.expires_at timestamp with time zone not null
+                sessions.admin_confirmed_until timestamp with time zone null
+                user_notices.id bigint not null
+                user_notices.user_id bigint not null
+                user_notices.kind character varying not null
+                user_notices.details text not null
+                user_notices.created_at timestamp with time zone not null
+                user_notices.read_at timestamp with time zone null
+                users.id bigint not null
+                users.username character varying not null
+                users.password_hash character varying not null
+                users.created_at timestamp with time zone not null
+                users.email_hash character varying not null
+                users.trainer_sprite character varying null
+                users.card_style character varying null
+                users.language character varying null
+                users.starter_pack_given boolean not null
+                users.theme character varying null
+                users.role character varying not null
+                users.always_shiny boolean not null
+                wallets.user_id bigint not null
+                wallets.pokedollars bigint not null
+                wallets.shiny_tokens integer not null
+            """.trimIndent(), postgres.postgresDatabase.describeSchema())
         }
     }
 
@@ -53,7 +145,7 @@ class MigrationTest {
                 "INSERT INTO captured_pokemons (user_id, pokemon_id) SELECT id, 25 FROM users",
             )
 
-            migrate(database)
+            migrateBeforeAccountsWereDeleted(database)
 
             assertEquals(
                 listOf("ash 25"),
@@ -61,6 +153,19 @@ class MigrationTest {
                     "SELECT username || ' ' || pokemon_id FROM users JOIN pokemon_copies ON users.id = user_id",
                 ),
             )
+        }
+    }
+
+    @Test
+    fun `users from before the themes wear none, which is kanto`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("16").load().migrate()
+            database.insertUser("Ash", "hash")
+
+            migrateBeforeAccountsWereDeleted(database)
+
+            assertEquals(listOf("Ash null"), database.queryRows("SELECT username || ' ' || COALESCE(theme, 'null') FROM users"))
         }
     }
 
@@ -77,6 +182,63 @@ class MigrationTest {
                 database.queryRows("SELECT (expires_at - created_at)::text FROM sessions"),
             )
         }
+    }
+
+    @Test
+    fun `accounts from before the email verification are deleted with all their data`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("20").load().migrate()
+            database.insertUser("Ash", "ash-hash")
+            database.insertUser("Misty", "misty-hash")
+            val ash = "(SELECT id FROM users WHERE username = 'Ash')"
+            val misty = "(SELECT id FROM users WHERE username = 'Misty')"
+            database.execute(
+                "INSERT INTO sessions (user_id, token_hash) SELECT id, 'token-' || id FROM users",
+                "INSERT INTO wallets (user_id, pokedollars) SELECT id, 500 FROM users",
+                "INSERT INTO first_capture_bonuses (user_id, pokemon_id) SELECT id, 25 FROM users",
+                "INSERT INTO guest_wallet_claims (wallet_id, user_id) VALUES (gen_random_uuid(), $ash)",
+                "INSERT INTO inventory_items (user_id, item_id, quantity) SELECT id, 'poke-ball', 3 FROM users",
+                "INSERT INTO owned_cosmetics (user_id, cosmetic_id) SELECT id, 'card-style' FROM users",
+                "INSERT INTO seen_effects (user_id, effect) SELECT id, 'confetti' FROM users",
+                "INSERT INTO active_berries (user_id, berry_id, ends_at) SELECT id, 'razz', now() FROM users",
+                "INSERT INTO arcade_scores (user_id) SELECT id FROM users",
+                "INSERT INTO pokemon_copies (user_id, pokemon_id, box_number, box_slot) SELECT id, 25, 1, 0 FROM users",
+                "INSERT INTO user_notices (user_id, kind) SELECT id, 'gift' FROM users",
+                "INSERT INTO admin_audit_log (admin_id, admin_name, target_id, target_name, action) " +
+                    "VALUES ($ash, 'Ash', $misty, 'Misty', 'gift')",
+                "INSERT INTO account_codes (token_hash, user_id, operation, step, email_hash, language, expires_at) " +
+                    "VALUES ('code-1', $ash, 'reset_password', 'code', 'ash-hash', 'en', now()), " +
+                    "('code-2', NULL, 'reset_password', 'code', 'nobody-hash', 'en', now())",
+                "INSERT INTO pending_registrations (token_hash, username, email_hash, password_hash, language, expires_at) " +
+                    "VALUES ('registration', 'Brock', 'brock-hash', 'hash', 'es', now())",
+                "INSERT INTO email_sends (email_hash, purpose, sent_at) VALUES ('brock-hash', 'register', now())",
+                "INSERT INTO rescue_balls (subject, day, given) " +
+                    "SELECT 'user:' || id, current_date, 1 FROM users " +
+                    "UNION ALL SELECT 'guest:00000000-0000-0000-0000-000000000001', current_date, 1",
+            )
+
+            migrate(database)
+
+            val userTables = listOf(
+                "users", "sessions", "wallets", "first_capture_bonuses", "guest_wallet_claims",
+                "inventory_items", "owned_cosmetics", "seen_effects", "active_berries", "arcade_scores",
+                "pokemon_copies", "user_notices", "admin_audit_log", "account_codes",
+                "pending_registrations", "email_sends",
+            )
+            userTables.forEach { table ->
+                assertEquals(listOf("0"), database.queryRows("SELECT count(*) FROM $table"), table)
+            }
+            assertEquals(
+                listOf("guest:00000000-0000-0000-0000-000000000001"),
+                database.queryRows("SELECT subject FROM rescue_balls"),
+            )
+        }
+    }
+
+    /** Those tests look at users, which the migration that deletes every account would remove. */
+    private fun migrateBeforeAccountsWereDeleted(database: DataSource) {
+        Flyway.configure().dataSource(database).target("20").load().migrate()
     }
 
     private fun DataSource.execute(vararg statements: String) {

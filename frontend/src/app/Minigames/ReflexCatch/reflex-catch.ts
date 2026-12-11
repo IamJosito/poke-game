@@ -9,7 +9,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Button } from 'primeng/button';
 import { TranslationKey } from '../../i18n/translations';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -36,7 +35,7 @@ type Feedback = 'hit' | 'escaped' | 'early';
   selector: 'app-reflex-catch',
   templateUrl: './reflex-catch.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, Button, PokemonArtworkComponent, TypeLabelComponent],
+  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent],
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown.enter)': 'tapByKey($event)',

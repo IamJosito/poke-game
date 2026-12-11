@@ -1,3 +1,3 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`GuestProgressService > keeps the copies and the look in the browser, and reads them back > stored 1`] = `"{"copies":[{"id":1,"pokemonId":25,"capturedAt":"2026-12-07T10:00:00.000Z","box":1,"slot":0,"protected":false}],"trainer":{"trainerSprite":"lyra","cardStyle":"night"},"wallet":null}"`;
+exports[`GuestProgressService > keeps the copies and the look in the browser, and reads them back > stored 1`] = `"{"copies":[{"id":1,"pokemonId":25,"capturedAt":"2026-12-07T10:00:00.000Z","box":1,"slot":0,"protected":false,"shiny":false}],"trainer":{"trainerSprite":"lyra","cardStyle":"night"},"wallet":null}"`;

@@ -11,7 +11,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { CartLine, cosmeticKey, Inventory, Item } from '../models/inventory.model';
+import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
 import { Wallet } from '../models/wallet.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
@@ -49,7 +49,7 @@ export type RescueOutcome = { status: 'granted' | 'spent' | 'failed'; rescuesLef
 
 export type CheckoutOutcome =
   | { status: 'bought'; charged: number; gifts: Item[] }
-  | { status: 'notEnoughMoney' | 'alreadyOwned' | 'invalid' | 'failed' };
+  | { status: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
 
 type Rejected = Exclude<CheckoutOutcome['status'], 'bought'>;
 
@@ -58,6 +58,15 @@ const CHECKOUT_ERRORS: Record<number, Rejected> = {
   402: 'notEnoughMoney',
   409: 'alreadyOwned',
 };
+
+/** A line of the cart would go over the most an account can have, so nothing was bought */
+function isItemLimit(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 409 &&
+    (error.error as { code?: string } | null)?.code === 'ITEM_LIMIT'
+  );
+}
 
 /** Without a session a visitor's answer carries their new signed wallet */
 type Guest = { wallet: Wallet; token: string };
@@ -157,7 +166,7 @@ export const InventoryStore = signalStore(
       dismissStarterPack(): void {
         patchState(store, { starterPack: 0 });
       },
-      owns(kind: 'card-style' | 'trainer-sprite', id: string): boolean {
+      owns(kind: CosmeticKind, id: string): boolean {
         return store.cosmetics().has(cosmeticKey(kind, id));
       },
       /**
@@ -267,6 +276,11 @@ export const InventoryStore = signalStore(
             return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
           });
         } catch (error) {
+          if (isItemLimit(error)) {
+            // Something filled up meanwhile: nothing was charged, and the real counts come back
+            await load();
+            return { status: 'itemLimit' };
+          }
           const status = error instanceof HttpErrorResponse ? CHECKOUT_ERRORS[error.status] : null;
           return { status: status ?? 'failed' };
         }

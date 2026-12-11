@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`NoticeStore > listens to the stream of the session and shows every gift in one modal 1`] = `
+{
+  "kind": "GIFT",
+  "notices": [
+    {
+      "createdAt": "2026-12-01T10:00:00Z",
+      "id": 1,
+      "itemId": "great-ball",
+      "kind": "GIFT",
+      "quantity": 3,
+    },
+    {
+      "createdAt": "2026-12-01T10:00:00Z",
+      "currency": "pokedollars",
+      "id": 2,
+      "kind": "GIFT",
+      "quantity": 500,
+    },
+  ],
+}
+`;

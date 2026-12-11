@@ -2,7 +2,7 @@
   [attr.aria-label]="'nav.label' | translate"
   class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 text-base"
 >
-  <div class="mb-1 flex items-center gap-2 rounded-2xl bg-dex-ink p-2 text-white">
+  <div class="mb-1 flex items-center gap-2 rounded-xl bg-dex-ink p-2 text-white">
     <span
       class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-dex-cream"
     >
@@ -22,7 +22,7 @@
 
   <a
     routerLink="/"
-    routerLinkActive="bg-dex-orange"
+    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
     [routerLinkActiveOptions]="{ exact: true }"
     class="sidebar-item"
     (click)="navigated.emit()"
@@ -34,7 +34,7 @@
   </a>
   <a
     routerLink="/pokedex"
-    routerLinkActive="bg-dex-orange"
+    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
     class="sidebar-item"
     (click)="navigated.emit()"
   >
@@ -45,7 +45,7 @@
   </a>
   <a
     routerLink="/shop"
-    routerLinkActive="bg-dex-orange"
+    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
     class="sidebar-item"
     (click)="navigated.emit()"
   >
@@ -67,9 +67,50 @@
     </svg>
     {{ 'menu.trainerCard' | translate }}
   </button>
+  @if (authStore.isAdmin()) {
+    <button
+      type="button"
+      class="sidebar-item"
+      aria-controls="sidebar-admin-sections"
+      [attr.aria-expanded]="adminOpen()"
+      data-testid="admin-panel"
+      (click)="adminOpen.set(!adminOpen())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+        <path [attr.d]="icons.admin" />
+      </svg>
+      <span>{{ 'admin.heading' | translate }}</span>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="sidebar-icon ml-auto h-[18px] w-[18px] stroke-[3] transition-transform motion-reduce:transition-none"
+        [class.rotate-180]="adminOpen()"
+      >
+        <path [attr.d]="icons.chevron" />
+      </svg>
+    </button>
+    @if (adminOpen()) {
+      <!-- The line at the left ties the sections to the panel -->
+      <div
+        id="sidebar-admin-sections"
+        class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
+      >
+        @for (section of adminSections; track section.path) {
+          <a
+            [routerLink]="section.path"
+            routerLinkActive="bg-dex-orange !text-dex-orange-ink"
+            class="sidebar-item text-sm"
+            (click)="navigated.emit()"
+          >
+            {{ section.label | translate }}
+          </a>
+        }
+      </div>
+    }
+  }
   <a
     routerLink="/settings"
-    routerLinkActive="bg-dex-orange"
+    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
     class="sidebar-item"
     (click)="navigated.emit()"
   >
@@ -96,7 +137,7 @@
   } @else {
     <button
       type="button"
-      class="sidebar-item mt-1 bg-dex-orange/80 hover:bg-dex-orange md:mt-auto"
+      class="sidebar-item mt-1 bg-dex-orange text-dex-orange-ink hover:brightness-110 md:mt-auto"
       data-testid="log-in"
       (click)="logIn()"
     >

@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CardComponent > is named by its heading and shows its content  1`] = `"<h2 class="card-title" id="sound-heading"> Sound </h2><p>Content</p><div data-card-actions="" class="flex flex-wrap items-center justify-end gap-2 empty:hidden"><button cardactions="" type="button" class="card-button card-button--ghost">Cancel</button><button cardactions="" type="button" class="card-button">Save</button></div>"`;

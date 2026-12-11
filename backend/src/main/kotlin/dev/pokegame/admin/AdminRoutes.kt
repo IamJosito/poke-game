@@ -1,0 +1,289 @@
+package dev.pokegame.admin
+
+import dev.pokegame.CodedErrorResponse
+import dev.pokegame.ErrorResponse
+import dev.pokegame.auth.LoginLimiter
+import dev.pokegame.auth.PasswordHasher
+import dev.pokegame.auth.respondLimit
+import dev.pokegame.sessions.ADMIN_CONFIRMATION
+import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.sessions.requireAdmin
+import dev.pokegame.users.Role
+import dev.pokegame.shop.BallCatalog
+import dev.pokegame.users.UserRepository
+import dev.pokegame.wallet.Currency
+import dev.pokegame.wallet.Limits
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.RoutingCall
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.put
+import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import java.time.Clock
+
+// Not a data class, so that printing a request never shows the password
+@Serializable
+class ConfirmRequest(val password: String)
+
+/** ISO 8601 instant until when the session may use the panel, or null when it may not. */
+@Serializable
+data class ConfirmResponse(val expiresAt: String?)
+
+@Serializable
+data class UsersResponse(val users: List<AdminUser>, val total: Long)
+
+@Serializable
+data class RoleRequest(val role: String)
+
+/** Accounts a page of the user list may hold. */
+const val MAX_USERS_PAGE = 50
+
+private const val DEFAULT_USERS_PAGE = 20
+
+/** What the admin routes need besides users and sessions. */
+class AdminAccess(
+    val admins: AdminRepository,
+    /** Wrong passwords of each admin, keyed by user id */
+    val confirmations: LoginLimiter,
+    val clock: Clock,
+)
+
+/**
+ * The admin panel. Every route needs an ADMIN; all but the confirmation itself also need the
+ * password typed again in this session within [ADMIN_CONFIRMATION].
+ */
+fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access: AdminAccess) {
+    val admins = access.admins
+    val clock = access.clock
+
+    route("/api/admin") {
+        get("/confirm") {
+            val admin = call.requireAdmin(sessions, clock, confirmed = false) ?: return@get
+            val expiresAt = admin.confirmedUntil?.takeIf { it.isAfter(clock.instant()) }
+            call.respond(ConfirmResponse(expiresAt?.toString()))
+        }
+
+        post("/confirm") {
+            val admin = call.requireAdmin(sessions, clock, confirmed = false) ?: return@post
+            val key = admin.userId.toString()
+            val retryAfter = access.confirmations.retryAfterSeconds(key)
+            if (retryAfter != null) {
+                call.respondLimit("too many wrong passwords, try again later", retryAfter)
+                return@post
+            }
+
+            val request = call.receive<ConfirmRequest>()
+            val user = checkNotNull(users.findById(admin.userId)) { "A session outlived its user" }
+            val matches = withContext(Dispatchers.Default) { PasswordHasher.matches(request.password, user.passwordHash) }
+            if (!matches) {
+                access.confirmations.failed(key)
+                // Never 401, which would log the app out
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("wrong password"))
+                return@post
+            }
+
+            access.confirmations.succeeded(key)
+            val until = clock.instant().plus(ADMIN_CONFIRMATION)
+            sessions.confirmAdmin(admin.token, until)
+            call.respond(ConfirmResponse(until.toString()))
+        }
+
+        get("/users") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@get
+            val parameters = call.request.queryParameters
+            val search = parameters["query"].orEmpty().trim()
+            val offset = parameters["offset"]?.toLongOrNull() ?: 0
+            val limit = parameters["limit"]?.toIntOrNull() ?: DEFAULT_USERS_PAGE
+            if (offset < 0 || limit !in 1..MAX_USERS_PAGE || search.length > USERNAME_MAX_LENGTH) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("offset, limit or query is not valid"))
+                return@get
+            }
+            val page = admins.users(admin.userId, search, offset, limit)
+            call.respond(UsersResponse(page.users, page.total))
+        }
+
+        put("/users/{id}/role") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@put
+            val targetId = call.parameters["id"]?.toLongOrNull()
+            val requested = call.receive<RoleRequest>().role
+            val role = Role.entries.firstOrNull { it.name == requested }
+            if (role == null || role == Role.ADMIN) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("role must be USER or TESTER"))
+                return@put
+            }
+            when (targetId?.let { admins.changeRole(admin.userId, it, role) } ?: RoleChange.NOT_FOUND) {
+                RoleChange.CHANGED -> call.respond(HttpStatusCode.NoContent)
+                RoleChange.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
+                RoleChange.TARGET_IS_ADMIN -> call.respond(
+                    HttpStatusCode.Conflict,
+                    CodedErrorResponse("the role of an admin cannot be changed", "TARGET_IS_ADMIN"),
+                )
+            }
+        }
+
+        // Gives or takes a ball of the game or a berry of the shop, as much as fits or as there is
+        post("/users/{id}/items") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<ItemRequest>()
+            val give = call.requireOperation(request.operation) ?: return@post
+            if (!BallCatalog.isGameItem(request.itemId) || request.quantity !in 1..Limits.MAX_ITEMS) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("itemId must be a ball or a berry and quantity between 1 and ${Limits.MAX_ITEMS}"),
+                )
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.changeItem(admin.userId, it, request.itemId, request.quantity, give) }
+            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, Limits.MAX_ITEMS.toLong())) }
+        }
+
+        // Gives or takes pokédollars or shiny tokens, as much as fits or as there is
+        post("/users/{id}/money") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<MoneyRequest>()
+            val give = call.requireOperation(request.operation) ?: return@post
+            val currency = Currency.of(request.currency)
+            if (currency == null || request.quantity !in 1..currency.max) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse(
+                        "currency must be pokedollars (1 to ${Limits.MAX_POKEDOLLARS}) " +
+                            "or shinyTokens (1 to ${Limits.MAX_SHINY_TOKENS})",
+                    ),
+                )
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.changeMoney(admin.userId, it, currency, request.quantity, give) }
+            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, currency.max)) }
+        }
+
+        // Adds a first generation Pokémon in the first free slot, without paying anything
+        post("/users/{id}/pokemon") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<PokemonRequest>()
+            if (request.pokemonId !in 1..MAX_ADMIN_POKEMON_ID) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_ADMIN_POKEMON_ID"))
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.addPokemon(admin.userId, it, request.pokemonId, request.shiny) }
+            call.respondOutcome(outcome) { call.respond(HttpStatusCode.Created) }
+        }
+
+        post("/users/{id}/reset") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val outcome = call.targetId()?.let { admins.reset(admin.userId, it) }
+            call.respondOutcome(outcome) { call.respond(HttpStatusCode.NoContent) }
+        }
+
+        // The admin's own account
+        put("/me/always-shiny") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@put
+            admins.setAlwaysShiny(admin.userId, call.receive<AlwaysShinyRequest>().enabled)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        post("/me/unlock-all") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            admins.unlockAll(admin.userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        // The same as resetting the own account
+        post("/me/lock-all") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            admins.reset(admin.userId, admin.userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/history") {
+            call.requireAdmin(sessions, clock) ?: return@get
+            val parameters = call.request.queryParameters
+            val adminName = parameters["admin"].orEmpty().trim()
+            val targetName = parameters["target"].orEmpty().trim()
+            val before = parameters["before"]?.let { it.toLongOrNull() ?: -1 }
+            val limit = parameters["limit"]?.toIntOrNull() ?: DEFAULT_HISTORY_PAGE
+            if (
+                (before != null && before < 1) || limit !in 1..MAX_HISTORY_PAGE ||
+                adminName.length > USERNAME_MAX_LENGTH || targetName.length > USERNAME_MAX_LENGTH
+            ) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("admin, target, before or limit is not valid"))
+                return@get
+            }
+            val page = admins.history(adminName, targetName, before, limit)
+            call.respond(HistoryResponse(page.entries.map { it.toJson() }, page.nextBefore))
+        }
+    }
+}
+
+@Serializable
+data class ItemRequest(val itemId: String, val quantity: Int, val operation: String)
+
+@Serializable
+data class MoneyRequest(val currency: String, val quantity: Long, val operation: String)
+
+@Serializable
+data class PokemonRequest(val pokemonId: Int, val shiny: Boolean = false)
+
+@Serializable
+data class AlwaysShinyRequest(val enabled: Boolean)
+
+/** How much really changed hands, how much there is now and the most there can be. */
+@Serializable
+data class AppliedResponse(val applied: Long, val total: Long, val max: Long)
+
+/** Each entry has id, createdAt, adminName, targetName and action, plus the details of the action. */
+@Serializable
+data class HistoryResponse(val entries: List<JsonObject>, val nextBefore: Long?)
+
+/** Entries a page of the history may hold. */
+const val MAX_HISTORY_PAGE = 50
+
+private const val DEFAULT_HISTORY_PAGE = 20
+
+/** The admin panel adds first generation Pokémon only. */
+private const val MAX_ADMIN_POKEMON_ID = 151
+
+private const val USERNAME_MAX_LENGTH = 30
+
+private fun HistoryEntry.toJson() = buildJsonObject {
+    put("id", id)
+    put("createdAt", createdAt)
+    put("adminName", adminName)
+    put("targetName", targetName)
+    put("action", action)
+    details.forEach { (key, value) -> put(key, value) }
+}
+
+/** The id of the account in the path, or null when it is not a number (and so no account). */
+private fun RoutingCall.targetId(): Long? = parameters["id"]?.toLongOrNull()
+
+/** True to give, false to take, or null after answering 400. */
+private suspend fun RoutingCall.requireOperation(operation: String): Boolean? = when (operation) {
+    "give" -> true
+    "remove" -> false
+    else -> {
+        respond(HttpStatusCode.BadRequest, ErrorResponse("operation must be give or remove"))
+        null
+    }
+}
+
+/** Answers what went wrong, or runs [done] with the result; a missing [outcome] is a missing account. */
+private suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, done: suspend (T) -> Unit) {
+    when (outcome) {
+        is AdminOutcome.Done -> done(outcome.value)
+        null, AdminOutcome.NotFound -> respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
+        AdminOutcome.TargetIsAdmin ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("another admin cannot be changed", "TARGET_IS_ADMIN"))
+        AdminOutcome.AlreadyOwned ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("that Pokémon is unique and already owned", "ALREADY_OWNED"))
+    }
+}

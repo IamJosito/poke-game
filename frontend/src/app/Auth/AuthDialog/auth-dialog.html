@@ -3,35 +3,52 @@
 <dialog
   #dialog
   aria-labelledby="auth-dialog-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(26rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-white p-5 shadow-2xl backdrop:bg-black/60"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(27rem,calc(100vw-1rem))] overflow-visible bg-transparent p-0 backdrop:bg-black/60"
   (click)="onClick($event)"
   (cancel)="cancel($event)"
 >
-  <div class="mb-3 flex items-center justify-between gap-2">
-    <h2 id="auth-dialog-title" class="text-xl font-bold text-dex-ink">
+  <article
+    class="trainer-card auth-card relative flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-3xl border-8 border-black text-white shadow-2xl"
+  >
+    <app-poke-ball class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 opacity-10" />
+
+    <header class="relative flex items-center gap-3 px-4 pb-2 pt-3 sm:px-5">
+      <app-poke-ball class="h-7 w-7" />
+      <h2
+        id="auth-dialog-title"
+        class="min-w-0 flex-1 truncate text-xl font-bold uppercase text-[var(--card-accent)]"
+      >
+        @if (authStore.dialog() === 'register') {
+          {{ 'common.signUp' | translate }}
+        } @else if (authStore.dialog() === 'forgot') {
+          {{ 'account.forgotTitle' | translate }}
+        } @else {
+          {{ 'common.logIn' | translate }}
+        }
+      </h2>
+      <button
+        type="button"
+        class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+        [attr.aria-label]="'common.close' | translate"
+        data-testid="close-auth"
+        (click)="authStore.closeDialog()"
+        data-silent
+      >
+        ✕
+      </button>
+    </header>
+
+    <div class="relative flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4 sm:px-5">
+      <p class="card-row text-sm" data-testid="auth-benefit">
+        {{ 'auth.benefit' | translate }}
+      </p>
       @if (authStore.dialog() === 'register') {
-        {{ 'common.signUp' | translate }}
+        <app-register />
+      } @else if (authStore.dialog() === 'forgot') {
+        <app-forgot-password />
       } @else {
-        {{ 'common.logIn' | translate }}
+        <app-login />
       }
-    </h2>
-    <button
-      type="button"
-      class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
-      [attr.aria-label]="'common.close' | translate"
-      data-testid="close-auth"
-      (click)="authStore.closeDialog()"
-      data-silent
-    >
-      ✕
-    </button>
-  </div>
-  <p class="mb-3 text-sm text-gray-700" data-testid="auth-benefit">
-    {{ 'auth.benefit' | translate }}
-  </p>
-  @if (authStore.dialog() === 'register') {
-    <app-register />
-  } @else {
-    <app-login />
-  }
+    </div>
+  </article>
 </dialog>

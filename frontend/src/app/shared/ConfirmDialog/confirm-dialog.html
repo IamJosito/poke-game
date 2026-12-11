@@ -4,21 +4,23 @@
   role="alertdialog"
   aria-labelledby="confirm-dialog-title"
   aria-describedby="confirm-dialog-message"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-3xl border-8 border-dex-frame bg-dex-stripes p-4 shadow-2xl backdrop:bg-black/60"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
   (cancel)="cancel($event)"
 >
   <div class="flex flex-col gap-3">
-    <div class="game-panel rounded-2xl p-3 text-center">
-      <h2 id="confirm-dialog-title" class="text-lg font-bold text-dex-ink">
-        <span aria-hidden="true">⚠ </span>{{ heading() }}
-      </h2>
-      <p id="confirm-dialog-message" class="text-gray-700">{{ message() }}</p>
-    </div>
-    <div class="flex justify-center gap-3">
-      <button type="button" class="screen-action" (click)="cancelled.emit()">
+    <h2 id="confirm-dialog-title" class="card-title">
+      <span aria-hidden="true">⚠ </span>{{ heading() }}
+    </h2>
+    <p id="confirm-dialog-message" class="text-white/90">{{ message() }}</p>
+    <div
+      class="flex flex-wrap gap-2"
+      [class.justify-end]="!centered()"
+      [class.justify-center]="centered()"
+    >
+      <button type="button" class="card-button card-button--ghost" (click)="cancelled.emit()">
         {{ 'common.cancel' | translate }}
       </button>
-      <button type="button" class="game-button !px-6 !py-1" (click)="confirmed.emit()">
+      <button type="button" class="card-button" (click)="confirmed.emit()">
         {{ confirmLabel() }}
       </button>
     </div>

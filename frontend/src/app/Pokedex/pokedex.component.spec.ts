@@ -202,7 +202,7 @@ describe('PokedexComponent', () => {
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
 
-    element.querySelector<HTMLButtonElement>('p-button button')!.click();
+    element.querySelector<HTMLButtonElement>('[data-retry]')!.click();
     TestBed.tick();
     http.expectOne(FIRST_GENERATION_URL);
   });

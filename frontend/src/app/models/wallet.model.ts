@@ -39,3 +39,7 @@ export type GuestWallet = Wallet & {
 };
 
 export const EMPTY_WALLET: Wallet = { pokedollars: 0, shinyTokens: 0 };
+
+/** The most a wallet can hold, in the whole game */
+export const POKEDOLLARS_MAX = 999_999;
+export const SHINY_TOKENS_MAX = 999;

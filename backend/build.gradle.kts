@@ -27,6 +27,9 @@ dependencies {
     implementation(libs.postgresql)
     implementation(libs.logback)
     implementation(libs.bcrypt)
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.java)
+    implementation(libs.ktor.client.content.negotiation)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.ktor.server.test.host)
@@ -36,8 +39,6 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // ./gradlew test -PupdateSnapshots rewrites the stored snapshots
-    systemProperty("updateSnapshots", providers.gradleProperty("updateSnapshots").isPresent)
 }
 
 // Gives `./gradlew run` the same variables Docker Compose reads from the root .env file
@@ -58,6 +59,14 @@ tasks.register<JavaExec>("runLocal") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.pokegame.LocalServerKt"
     workingDir = projectDir
+    // Only LOCAL_ADMINS is read from the root .env, so Brevo and the email key stay local
+    val envFile = rootDir.resolve("../.env")
+    if (envFile.exists()) {
+        envFile.readLines()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("LOCAL_ADMINS=") }
+            ?.let { environment("LOCAL_ADMINS", it.substringAfter("=")) }
+    }
 }
 
 kover {

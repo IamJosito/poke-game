@@ -1,2 +1,0 @@
-throw without balls -> 409 {"error":"There is none of that ball left"}
-rescue -> 200 {"granted":true,"rescuesLeft":4,"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}

@@ -24,7 +24,9 @@ import { SoundService } from '../sound/sound.service';
 import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
-import { menuIconUrl } from '../transformer/pokemon.transformer';
+import { menuIconUrl, shinySpriteUrl } from '../transformer/pokemon.transformer';
+import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
+import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -70,6 +72,8 @@ const MENU_PLACEMENT = {
   templateUrl: './box.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    EmptyStateComponent,
+    PokeBallComponent,
     TranslatePipe,
     DatePipe,
     DecimalPipe,
@@ -94,6 +98,7 @@ export class BoxComponent {
 
   protected readonly columns = COLUMNS;
   protected readonly menuIconUrl = menuIconUrl;
+  protected readonly shinySpriteUrl = shinySpriteUrl;
 
   /** The box on screen, starting at 1 */
   private readonly requestedBox = signal(1);

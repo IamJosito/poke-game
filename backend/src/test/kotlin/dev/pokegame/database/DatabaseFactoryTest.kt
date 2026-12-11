@@ -1,10 +1,9 @@
 package dev.pokegame.database
 
 import dev.pokegame.config.DatabaseConfig
-import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
 import java.sql.Connection
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class DatabaseFactoryTest {
@@ -25,7 +24,7 @@ class DatabaseFactoryTest {
 
                 val answer = pool.connection.use { it.queryOne("SELECT 'after'") }
 
-                assertMatchesSnapshot("database-reconnect", answer)
+                assertEquals("after", answer)
             }
         }
     }
@@ -34,8 +33,14 @@ class DatabaseFactoryTest {
     fun `the pool lets an idle database suspend`() {
         startPostgres().use { postgres ->
             createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { pool ->
-                assertMatchesSnapshot(
-                    "database-pool",
+                assertEquals(
+                    """
+                        maximumPoolSize=10
+                        minimumIdle=0
+                        idleTimeoutMs=60000
+                        keepaliveTimeMs=0
+                        socketTimeoutSeconds=30
+                    """.trimIndent(),
                     """
                     maximumPoolSize=${pool.maximumPoolSize}
                     minimumIdle=${pool.minimumIdle}

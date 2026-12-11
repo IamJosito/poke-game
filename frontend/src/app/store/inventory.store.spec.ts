@@ -20,7 +20,7 @@ import { WalletStore } from './wallet.store';
 
 const CART: CartLine[] = [
   { kind: 'ball', id: 'poke-ball', quantity: 10 },
-  { kind: 'card-style', id: 'gold', quantity: 1 },
+  { kind: 'card-style', id: 'league-pass', quantity: 1 },
 ];
 
 describe('InventoryStore', () => {
@@ -60,13 +60,13 @@ describe('InventoryStore', () => {
         { id: 'poke-ball', quantity: 10 },
         { id: 'dusk-ball', quantity: 2 },
       ],
-      cosmetics: ['card-style:gold'],
+      cosmetics: ['card-style:league-pass'],
     });
 
     expect(store.loaded()).toBe(true);
     expect(store.ballCount()).toBe(12);
     expect(store.balls().get('dusk-ball')).toBe(2);
-    expect(store.owns('card-style', 'gold')).toBe(true);
+    expect(store.owns('card-style', 'league-pass')).toBe(true);
     expect(store.owns('trainer-sprite', 'brock')).toBe(false);
 
     TestBed.inject(SessionStorageService).save({
@@ -155,7 +155,7 @@ describe('InventoryStore', () => {
       charged: 7000,
       gifts: [{ id: 'premier-ball', quantity: 1 }],
       wallet: { pokedollars: 300, shinyTokens: 2 },
-      inventory: inventoryOf({ cosmetics: ['card-style:gold'] }),
+      inventory: inventoryOf({ cosmetics: ['card-style:league-pass'] }),
     });
 
     expect(await bought).toEqual({
@@ -164,7 +164,7 @@ describe('InventoryStore', () => {
       gifts: [{ id: 'premier-ball', quantity: 1 }],
     });
     expect(wallet.wallet()).toEqual({ pokedollars: 300, shinyTokens: 2 });
-    expect(store.owns('card-style', 'gold')).toBe(true);
+    expect(store.owns('card-style', 'league-pass')).toBe(true);
   });
 
   it('says why a purchase was refused, and buys nothing without a cart', async () => {
@@ -184,6 +184,20 @@ describe('InventoryStore', () => {
     }
     expect(await store.checkout([])).toEqual({ status: 'invalid' });
     http.expectNone(CHECKOUT_URL);
+  });
+
+  it('buys nothing when a line no longer fits, and brings back the real counts', async () => {
+    const { store, http } = await shown();
+    await flushInventory(http);
+
+    const refused = store.checkout(CART);
+    http
+      .expectOne(CHECKOUT_URL)
+      .flush({ code: 'ITEM_LIMIT' }, { status: 409, statusText: 'Conflict' });
+    await flushInventory(http, { pokeballs: [{ id: 'poke-ball', quantity: 999 }] });
+
+    expect(await refused).toEqual({ status: 'itemLimit' });
+    expect(store.balls().get('poke-ball')).toBe(999);
   });
 
   it('keeps the inventory of a visitor in their signed wallet, one request after the other', async () => {

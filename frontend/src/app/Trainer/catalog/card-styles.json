@@ -5,29 +5,50 @@
       "id": "classic",
       "price": 0,
       "artist": null,
-      "name": { "en": "Classic", "es": "Clásica" },
-      "colors": { "background": "#242440", "accent": "#f2b942", "row": "#c9c9d1", "ink": "#1c1c2e" }
+      "layout": "classic",
+      "name": { "en": "Classic", "es": "Clásica" }
     },
     {
-      "id": "ocean",
-      "price": 0,
-      "artist": null,
-      "name": { "en": "Ocean", "es": "Océano" },
-      "colors": { "background": "#103b5c", "accent": "#8fe3f7", "row": "#d5eef7", "ink": "#0b2a42" }
-    },
-    {
-      "id": "forest",
+      "id": "journal",
       "price": 2000,
       "artist": null,
-      "name": { "en": "Forest", "es": "Bosque" },
-      "colors": { "background": "#1d3b26", "accent": "#b5e27a", "row": "#dcead2", "ink": "#12261a" }
+      "layout": "journal",
+      "name": { "en": "Adventure journal", "es": "Diario de aventuras" }
     },
     {
-      "id": "gold",
+      "id": "passport",
+      "price": 3000,
+      "artist": null,
+      "layout": "passport",
+      "name": { "en": "Passport", "es": "Pasaporte" }
+    },
+    {
+      "id": "pixel",
+      "price": 4000,
+      "artist": null,
+      "layout": "pixel",
+      "name": { "en": "Retro pixel", "es": "Píxel retro" }
+    },
+    {
+      "id": "league-pass",
       "price": 5000,
       "artist": null,
-      "name": { "en": "Gold", "es": "Dorada" },
-      "colors": { "background": "#5c4308", "accent": "#ffe27a", "row": "#fff1bd", "ink": "#3d2c05" }
+      "layout": "league-pass",
+      "name": { "en": "League pass", "es": "Pase de Liga" }
+    },
+    {
+      "id": "hologram",
+      "price": 6000,
+      "artist": null,
+      "layout": "hologram",
+      "name": { "en": "Hologram", "es": "Holograma" }
+    },
+    {
+      "id": "collector",
+      "price": 8000,
+      "artist": null,
+      "layout": "collector",
+      "name": { "en": "Collector", "es": "Coleccionista" }
     }
   ]
 }

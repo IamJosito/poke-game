@@ -12,6 +12,22 @@ data class UserResponse(
     val cardStyle: String?,
     /** Language of the app chosen by the user; null when they never chose */
     val language: String?,
+    /** Theme of the app the user wears; null when they never chose, which is Kanto */
+    val theme: String?,
+    /** USER, TESTER or ADMIN */
+    val role: String,
+    /** Whether every capture comes out shiny; only an ADMIN can turn it on */
+    val alwaysShiny: Boolean,
 )
 
-fun User.toResponse() = UserResponse(id, username, createdAt.toString(), trainerSprite, cardStyle, language)
+fun User.toResponse() = UserResponse(
+    id,
+    username,
+    createdAt.toString(),
+    trainerSprite,
+    cardStyle,
+    language,
+    theme,
+    role.name,
+    alwaysShiny,
+)

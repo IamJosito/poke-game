@@ -1,0 +1,141 @@
+@switch (step()) {
+  @case ('start') {
+    <form
+      class="flex w-full flex-col gap-4"
+      [formGroup]="startForm"
+      (ngSubmit)="start()"
+      novalidate
+      data-testid="email-start"
+    >
+      @if (flow.error(); as error) {
+        <div role="alert">
+          <p class="notice-error font-bold">{{ error | translate }}</p>
+        </div>
+      }
+      <p class="text-sm">{{ 'account.changeEmailIntro' | translate }}</p>
+
+      <div class="flex flex-col gap-1">
+        <label for="email-password" class="auth-label">{{
+          'account.currentPassword' | translate
+        }}</label>
+        <p-password
+          inputId="email-password"
+          formControlName="password"
+          autocomplete="current-password"
+          [feedback]="false"
+          [toggleMask]="true"
+          [fluid]="true"
+          [invalid]="showError('start', 'password')"
+        />
+        @if (showError('start', 'password')) {
+          <small class="notice-error">{{ 'auth.enterPassword' | translate }}</small>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="email-current" class="auth-label">{{
+          'account.currentEmail' | translate
+        }}</label>
+        <input
+          pInputText
+          id="email-current"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [invalid]="showError('start', 'email')"
+        />
+        @if (showError('start', 'email')) {
+          <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="card-button"
+        [disabled]="flow.pending()"
+        [attr.aria-busy]="flow.pending()"
+      >
+        {{ 'account.sendCode' | translate }}
+      </button>
+    </form>
+  }
+  @case ('new-email') {
+    <form
+      class="flex w-full flex-col gap-4"
+      [formGroup]="newForm"
+      (ngSubmit)="sendNewEmail()"
+      novalidate
+      data-testid="email-new"
+    >
+      @if (flow.error(); as error) {
+        <div role="alert">
+          <p class="notice-error font-bold">{{ error | translate }}</p>
+        </div>
+      }
+      <p class="text-sm">{{ 'account.newEmailIntro' | translate }}</p>
+
+      <div class="flex flex-col gap-1">
+        <label for="email-new" class="auth-label">{{ 'account.newEmail' | translate }}</label>
+        <input
+          pInputText
+          id="email-new"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [invalid]="showError('new', 'email')"
+        />
+        @if (showError('new', 'email')) {
+          <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
+        }
+      </div>
+
+      <button
+        type="submit"
+        class="card-button"
+        [disabled]="flow.pending()"
+        [attr.aria-busy]="flow.pending()"
+      >
+        {{ 'account.sendCode' | translate }}
+      </button>
+
+      <p class="text-center text-sm">
+        <button
+          type="button"
+          class="font-bold text-[var(--card-accent)] underline"
+          data-testid="restart"
+          (click)="restart()"
+        >
+          {{ 'account.startAgain' | translate }}
+        </button>
+      </p>
+    </form>
+  }
+  @case ('done') {
+    <div class="flex w-full flex-col gap-4" data-testid="email-done">
+      <p role="status" class="notice-ok">
+        {{ 'account.emailChanged' | translate }}
+      </p>
+      <button
+        type="button"
+        class="card-button card-button--ghost"
+        data-testid="restart"
+        (click)="restart()"
+      >
+        {{ 'account.changeAgain' | translate }}
+      </button>
+    </div>
+  }
+  @default {
+    <app-code-step
+      [email]="flow.email()"
+      [resendAt]="flow.resendAt()"
+      [pending]="flow.pending()"
+      [resent]="flow.resent()"
+      [error]="flow.error()"
+      [backLabel]="step() === 'new-code' ? 'account.changeEmailTyped' : 'account.startAgain'"
+      (verify)="verify($event)"
+      (resend)="resend()"
+      (back)="step() === 'new-code' ? editNewEmail() : restart()"
+    />
+  }
+}

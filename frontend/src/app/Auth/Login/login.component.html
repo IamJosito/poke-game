@@ -1,12 +1,12 @@
 <form class="flex w-full flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   @if (authStore.error(); as error) {
     <div role="alert">
-      <p-message severity="error">{{ error | translate }}</p-message>
+      <p class="notice-error font-bold">{{ error | translate }}</p>
     </div>
   }
 
   <div class="flex flex-col gap-1">
-    <label for="login-username" class="font-bold">{{ 'auth.username' | translate }}</label>
+    <label for="login-username" class="auth-label">{{ 'auth.username' | translate }}</label>
     <input
       pInputText
       id="login-username"
@@ -15,12 +15,12 @@
       [invalid]="form.controls.username.invalid && form.controls.username.touched"
     />
     @if (form.controls.username.invalid && form.controls.username.touched) {
-      <small class="text-red-600">{{ 'auth.enterUsername' | translate }}</small>
+      <small class="notice-error">{{ 'auth.enterUsername' | translate }}</small>
     }
   </div>
 
   <div class="flex flex-col gap-1">
-    <label for="login-password" class="font-bold">{{ 'auth.password' | translate }}</label>
+    <label for="login-password" class="auth-label">{{ 'auth.password' | translate }}</label>
     <p-password
       inputId="login-password"
       formControlName="password"
@@ -31,23 +31,35 @@
       [invalid]="form.controls.password.invalid && form.controls.password.touched"
     />
     @if (form.controls.password.invalid && form.controls.password.touched) {
-      <small class="text-red-600">{{ 'auth.enterPassword' | translate }}</small>
+      <small class="notice-error">{{ 'auth.enterPassword' | translate }}</small>
     }
   </div>
 
-  <p-button
+  <p class="-mt-2 text-right text-sm">
+    <button
+      type="button"
+      class="font-bold text-[var(--card-accent)] underline"
+      data-testid="go-forgot"
+      (click)="authStore.openForgot()"
+    >
+      {{ 'account.forgotLink' | translate }}
+    </button>
+  </p>
+
+  <button
     type="submit"
-    [label]="'common.logIn' | translate"
-    severity="danger"
-    [loading]="authStore.pending()"
-    [fluid]="true"
-  />
+    class="card-button"
+    [disabled]="authStore.pending()"
+    [attr.aria-busy]="authStore.pending()"
+  >
+    {{ 'common.logIn' | translate }}
+  </button>
 
   <p class="text-center">
     {{ 'auth.newHere' | translate }}
     <button
       type="button"
-      class="font-bold text-purple-500 underline"
+      class="font-bold text-[var(--card-accent)] underline"
       data-testid="go-register"
       (click)="authStore.openRegister()"
     >

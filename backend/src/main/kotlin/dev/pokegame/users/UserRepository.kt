@@ -3,10 +3,13 @@ package dev.pokegame.users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.lowerCase
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
@@ -22,6 +25,11 @@ data class User(
     val cardStyle: String?,
     /** Null until the user chooses one, and then the app is shown in English */
     val language: String? = null,
+    /** Null until the user chooses one, and then the app wears Kanto */
+    val theme: String? = null,
+    val role: Role = Role.USER,
+    /** Only applied while the account is ADMIN */
+    val alwaysShiny: Boolean = false,
 )
 
 class UserRepository(private val database: Database) {
@@ -41,17 +49,38 @@ class UserRepository(private val database: Database) {
 
     suspend fun findById(id: Long): User? = query { findNow(id) }
 
+    suspend fun emailInUse(emailHash: String): Boolean = query {
+        Users.select(Users.id).where { Users.emailHash eq emailHash }.any()
+    }
+
+    suspend fun findByEmailHash(emailHash: String): User? = query {
+        Users.selectAll().where { Users.emailHash eq emailHash }.singleOrNull()?.toUser()
+    }
+
+    suspend fun updatePassword(id: Long, passwordHash: String) {
+        query { Users.update({ Users.id eq id }) { it[Users.passwordHash] = passwordHash } }
+    }
+
+    /** False when another account took [emailHash] in the meantime: the column is unique. */
+    suspend fun updateEmailHash(id: Long, emailHash: String): Boolean = query {
+        val taken = Users.select(Users.id).where { (Users.emailHash eq emailHash) and (Users.id neq id) }.any()
+        if (!taken) Users.update({ Users.id eq id }) { it[Users.emailHash] = emailHash }
+        !taken
+    }
+
     /** Changes only what is given, and returns the user as it ends up. */
     suspend fun updateAppearance(
         id: Long,
         trainerSprite: String?,
         cardStyle: String?,
         language: String? = null,
+        theme: String? = null,
     ): User? = query {
         Users.update({ Users.id eq id }) { row ->
             trainerSprite?.let { row[Users.trainerSprite] = it }
             cardStyle?.let { row[Users.cardStyle] = it }
             language?.let { row[Users.language] = it }
+            theme?.let { row[Users.theme] = it }
         }
         findNow(id)
     }
@@ -72,6 +101,9 @@ class UserRepository(private val database: Database) {
         trainerSprite = this[Users.trainerSprite],
         cardStyle = this[Users.cardStyle],
         language = this[Users.language],
+        theme = this[Users.theme],
+        role = Role.of(this[Users.role]),
+        alwaysShiny = this[Users.alwaysShiny],
     )
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

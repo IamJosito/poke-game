@@ -1,8 +1,17 @@
 package dev.pokegame
 
+import dev.pokegame.admin.AdminAccess
+import dev.pokegame.admin.AdminRepository
+import dev.pokegame.admin.adminRoutes
 import dev.pokegame.arcade.ArcadeRepository
 import dev.pokegame.arcade.arcadeRoutes
+import dev.pokegame.auth.AccountCodeRepository
 import dev.pokegame.auth.EmailHasher
+import dev.pokegame.auth.LoginLimiter
+import dev.pokegame.auth.PendingRegistrationRepository
+import dev.pokegame.auth.Registration
+import dev.pokegame.auth.VerificationCodes
+import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
@@ -11,7 +20,14 @@ import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
 import dev.pokegame.effects.SeenEffectRepository
 import dev.pokegame.effects.effectRoutes
+import dev.pokegame.email.CodeMailer
+import dev.pokegame.email.EmailConfig
+import dev.pokegame.email.EmailSender
+import dev.pokegame.email.emailSenderFor
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.notices.NoticeHub
+import dev.pokegame.notices.NoticeRepository
+import dev.pokegame.notices.noticeRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -38,36 +54,55 @@ fun Application.module() {
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource, emails, GuestWalletSigner(key))
+    // Without Brevo, registering fails in production and only logs the emails elsewhere
+    val emailSender = emailSenderFor(EmailConfig.from(environment.config))
+    configureApi(dataSource, emails, GuestWalletSigner(key), emailSender, VerificationCodes(key))
     // Only Render provides a public URL, so nothing is scheduled elsewhere
     environment.config.propertyOrNull("keepAlive.url")?.getString()
         ?.takeIf { it.isNotBlank() }
         ?.let { keepAlive(it) }
 }
 
-/** [clock] says when berries start and end and which day the rescue balls count for. */
+/**
+ * [clock] says when berries start and end, which day the rescue balls count for and when codes
+ * expire. [emailSender] delivers the codes that [codes] generates.
+ */
 fun Application.configureApi(
     dataSource: DataSource,
     emails: EmailHasher,
     guestWallets: GuestWalletSigner,
+    emailSender: EmailSender,
+    codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
-    val sessions = SessionRepository(database)
+    // The open notice streams, which close when their session logs out
+    val noticeHub = NoticeHub()
+    val sessions = SessionRepository(database, noticeHub)
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
+    val registration = Registration(
+        PendingRegistrationRepository(database),
+        codes,
+        CodeMailer(database, emailSender, clock),
+        LoginLimiter(clock),
+        clock,
+    )
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
         arcadeRoutes(ArcadeRepository(database), sessions)
-        authRoutes(users, emails, sessions)
+        authRoutes(users, emails, sessions, registration)
+        accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)
         effectRoutes(SeenEffectRepository(database), sessions)
+        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock, noticeHub), LoginLimiter(clock), clock))
+        noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
     }
 }

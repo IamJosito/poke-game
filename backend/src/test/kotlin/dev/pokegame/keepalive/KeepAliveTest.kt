@@ -2,8 +2,6 @@ package dev.pokegame.keepalive
 
 import dev.pokegame.module
 import dev.pokegame.support.TEST_EMAIL_HASH_KEY
-import dev.pokegame.support.assertMatchesSnapshot
-import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startPostgres
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.config.MapApplicationConfig
@@ -21,6 +19,7 @@ import java.net.URI
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 class KeepAliveTest {
@@ -48,7 +47,11 @@ class KeepAliveTest {
         }
         startApplication()
 
-        assertMatchesSnapshot("keep-alive-requests", seen.joinToString("\n"))
+        assertEquals("""
+            https://api.example.com/health
+            https://api.example.com/health
+            https://api.example.com/health
+        """.trimIndent(), seen.joinToString("\n"))
     }
 
     @Test
@@ -62,7 +65,10 @@ class KeepAliveTest {
             val found = httpStatus(URI.create("$base/health"))
             val missing = httpStatus(URI.create("$base/missing"))
 
-            assertMatchesSnapshot("keep-alive-status-codes", "$found\n$missing")
+            assertEquals("""
+                200
+                404
+            """.trimIndent(), "$found\n$missing")
         } finally {
             server.stop()
         }

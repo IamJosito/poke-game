@@ -1,4 +1,4 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -9,14 +9,43 @@ import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
-import { SessionStorageService } from '../services/session-storage.service';
+import { LanguageService } from '../services/language.service';
+import { SESSION_STORAGE_KEY, SessionStorageService } from '../services/session-storage.service';
+import { authInterceptor } from '../interceptors/auth.interceptor';
 import { WALLET_URL } from '../services/wallet.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
+import { PendingRegistration } from '../models/auth.model';
 import { authErrorKey, AuthStore } from './auth.store';
 
+const PENDING: PendingRegistration = {
+  registrationToken: 'registration-token',
+  resendAfterSeconds: 60,
+  expiresInSeconds: 600,
+};
+
+const ASH_REGISTRATION = { username: 'ash', email: 'ash@example.com', password: 'Pikachu-1234' };
+
 describe('AuthStore', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    vi.useRealTimers();
+  });
+
+  /** Asks for the code, then sends it. The verification may still be waiting for more requests */
+  async function registerAndVerify(
+    store: InstanceType<typeof AuthStore>,
+    http: HttpTestingController,
+  ): Promise<{ verified: Promise<boolean> }> {
+    const register = store.register(ASH_REGISTRATION);
+    http.expectOne(`${AUTH_URL}/register`).flush(PENDING, { status: 202, statusText: 'Accepted' });
+    expect(await register).toBe(true);
+    const verify = store.verifyCode('123456');
+    http
+      .expectOne(`${AUTH_URL}/register/verify`)
+      .flush(ASH_SESSION, { status: 201, statusText: 'Created' });
+    return { verified: verify };
+  }
 
   function setup() {
     TestBed.configureTestingModule({
@@ -73,14 +102,117 @@ describe('AuthStore', () => {
     expect(store.dialog()).toBeNull();
   });
 
-  it('registers and logs in at once', async () => {
+  it('asks for a code and creates the account with it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+    const { store, http, state } = setup();
+    store.openRegister();
+
+    const register = store.register(ASH_REGISTRATION);
+    const request = http.expectOne(`${AUTH_URL}/register`);
+    // The code is emailed in the language of the app
+    expect(request.request.body).toEqual({ ...ASH_REGISTRATION, language: 'en' });
+    request.flush(PENDING, { status: 202, statusText: 'Accepted' });
+    expect(await register).toBe(true);
+    expect(state().isLoggedIn).toBe(false);
+    expect(store.verification()).toEqual({
+      registrationToken: 'registration-token',
+      email: 'ash@example.com',
+      resendAt: Date.parse('2026-12-07T10:01:00Z'),
+    });
+
+    const verify = store.verifyCode('123456');
+    const verification = http.expectOne(`${AUTH_URL}/register/verify`);
+    expect(verification.request.body).toEqual({
+      registrationToken: 'registration-token',
+      code: '123456',
+    });
+    verification.flush(ASH_SESSION, { status: 201, statusText: 'Created' });
+
+    expect(await verify).toBe(true);
+    expect(state().isLoggedIn).toBe(true);
+    expect(store.verification()).toBeNull();
+    expect(store.dialog()).toBeNull();
+  });
+
+  it('keeps the code step when the code is wrong, and goes back to the form on demand', async () => {
     const { store, http, state } = setup();
 
-    const register = store.register({ username: 'ash', email: 'ash@example.com', password: 'x' });
-    http.expectOne(`${AUTH_URL}/register`).flush(ASH_SESSION, { status: 201, statusText: 'OK' });
+    const register = store.register(ASH_REGISTRATION);
+    http.expectOne(`${AUTH_URL}/register`).flush(PENDING, { status: 202, statusText: 'Accepted' });
+    await register;
+    const verify = store.verifyCode('000000');
+    http
+      .expectOne(`${AUTH_URL}/register/verify`)
+      .flush({ error: 'code is not valid' }, { status: 400, statusText: 'Bad Request' });
 
-    expect(await register).toBe(true);
-    expect(state().isLoggedIn).toBe(true);
+    expect(await verify).toBe(false);
+    expect(state().error).toBe('errors.invalidCode');
+    expect(store.verification()).not.toBeNull();
+
+    store.editRegistration();
+    expect(store.verification()).toBeNull();
+    expect(state().error).toBeNull();
+    expect(await store.verifyCode('123456')).toBe(false);
+    expect(await store.resendCode()).toBe(false);
+    http.verify();
+  });
+
+  it('does not leave the form when the code cannot be sent', async () => {
+    const { store, http, state } = setup();
+
+    const register = store.register(ASH_REGISTRATION);
+    http
+      .expectOne(`${AUTH_URL}/register`)
+      .flush({ error: 'username already in use' }, { status: 409, statusText: 'Conflict' });
+
+    expect(await register).toBe(false);
+    expect(state().error).toBe('errors.usernameTaken');
+    expect(store.verification()).toBeNull();
+  });
+
+  it('sends another code and follows the wait the API asks for', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+    const { store, http, state } = setup();
+    TestBed.inject(LanguageService).use('es');
+    const register = store.register(ASH_REGISTRATION);
+    http.expectOne(`${AUTH_URL}/register`).flush(PENDING, { status: 202, statusText: 'Accepted' });
+    await register;
+
+    vi.setSystemTime(new Date('2026-12-07T10:01:00Z'));
+    const resend = store.resendCode();
+    const request = http.expectOne(`${AUTH_URL}/register/resend`);
+    expect(request.request.body).toEqual({
+      registrationToken: 'registration-token',
+      email: 'ash@example.com',
+      language: 'es',
+    });
+    request.flush(PENDING, { status: 202, statusText: 'Accepted' });
+    expect(await resend).toBe(true);
+    expect(store.codeResent()).toBe(true);
+    expect(store.verification()?.resendAt).toBe(Date.parse('2026-12-07T10:02:00Z'));
+
+    const tooSoon = store.resendCode();
+    http
+      .expectOne(`${AUTH_URL}/register/resend`)
+      .flush(
+        { error: 'too many codes asked for, try again later', retryAfterSeconds: 3000 },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+    expect(await tooSoon).toBe(false);
+    expect(state().error).toBe('errors.tooManyCodes');
+    expect(store.codeResent()).toBe(false);
+    expect(store.verification()?.resendAt).toBe(Date.parse('2026-12-07T10:51:00Z'));
+
+    const offline = store.resendCode();
+    http.expectOne(`${AUTH_URL}/register/resend`).error(new ProgressEvent('error'));
+    expect(await offline).toBe(false);
+    expect(state().error).toBe('errors.offline');
+    expect(store.verification()?.resendAt).toBe(Date.parse('2026-12-07T10:51:00Z'));
+
+    store.closeDialog();
+    expect(store.verification()).toBeNull();
   });
 
   it('opens the patch notes after a login when the version is new, and only once', async () => {
@@ -103,9 +235,7 @@ describe('AuthStore', () => {
   it('does not show the patch notes to a new account', async () => {
     const { store, http } = setup();
 
-    const register = store.register({ username: 'ash', email: 'ash@example.com', password: 'x' });
-    http.expectOne(`${AUTH_URL}/register`).flush(ASH_SESSION, { status: 201, statusText: 'OK' });
-    await register;
+    expect(await (await registerAndVerify(store, http)).verified).toBe(true);
 
     expect(TestBed.inject(PatchNotesService).open()).toBe(false);
   });
@@ -162,10 +292,38 @@ describe('AuthStore', () => {
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
       JSON.stringify({
-        copies: [guestCopy(1, 25), { ...guestCopy(2, 4), protected: true }],
+        copies: [
+          { ...guestCopy(1, 25), shiny: true },
+          { ...guestCopy(2, 4), protected: true },
+        ],
         trainer,
       }),
     );
+
+  it('treats a session of a deleted account as a guest, keeping what was caught without one', async () => {
+    storeSession();
+    storeGuest({ trainerSprite: 'lyra' });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    const store = TestBed.inject(AuthStore);
+    const http = TestBed.inject(HttpTestingController);
+    const guest = TestBed.inject(GuestProgressService);
+
+    http.expectOne(`${AUTH_URL}/me`).flush('', { status: 401, statusText: 'Unauthorized' });
+
+    await vi.waitFor(() => expect(store.isLoggedIn()).toBe(false));
+    expect(store.user()).toBeNull();
+    expect(store.error()).toBeNull();
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    expect(guest.copies()).toHaveLength(2);
+    expect(guest.trainer()).toEqual({ trainerSprite: 'lyra' });
+    expect(store.showGuestNotice()).toBe(true);
+  });
 
   it('moves what was caught without an account to the account before the session starts', async () => {
     storeGuest();
@@ -178,7 +336,11 @@ describe('AuthStore', () => {
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
-    expect(request.request.body).toEqual({ pokemonIds: [25, 4], protectedIndexes: [1] });
+    expect(request.request.body).toEqual({
+      pokemonIds: [25, 4],
+      protectedIndexes: [1],
+      shinyIndexes: [0],
+    });
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
     expect(session.token()).toBeNull();
 
@@ -251,8 +413,7 @@ describe('AuthStore', () => {
     const { store, http } = setup();
     const guest = TestBed.inject(GuestProgressService);
 
-    const register = store.register({ username: 'ash', email: 'ash@example.com', password: 'x' });
-    http.expectOne(`${AUTH_URL}/register`).flush(ASH_SESSION, { status: 201, statusText: 'OK' });
+    const register = (await registerAndVerify(store, http)).verified;
     let request!: TestRequest;
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
@@ -287,6 +448,12 @@ describe('AuthStore', () => {
       invalidWithoutBody: error(400),
       unauthorized: error(401),
       conflict: error(409),
+      usernameTaken: error(409, { error: 'username already in use' }),
+      expired: error(410),
+      limited: error(429),
+      loginLimited: error(429, { error: 'too many login attempts, try again later' }),
+      emailQuota: error(503, { error: 'daily email limit reached, try again tomorrow' }),
+      emailFailed: error(503, { error: 'email could not be sent, try again later' }),
       server: error(500),
       unknown: authErrorKey(new Error('boom')),
     }).toMatchSnapshot();

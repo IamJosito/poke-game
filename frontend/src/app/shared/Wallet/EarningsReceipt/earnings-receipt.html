@@ -1,5 +1,5 @@
 <section
-  class="effect-pop game-panel w-64 rounded-2xl border-4 border-dex-ink p-3 text-left text-sm text-dex-ink shadow-xl"
+  class="effect-pop game-panel w-64 rounded-3xl p-3 text-left text-sm text-dex-ink"
   aria-labelledby="earnings-receipt-title"
   data-receipt
 >
@@ -7,7 +7,7 @@
     <h2 id="earnings-receipt-title" class="font-bold">{{ 'receipt.title' | translate }}</h2>
     <button
       type="button"
-      class="h-6 w-6 rounded-full font-bold text-dex-red hover:bg-dex-red hover:text-white"
+      class="relative h-6 w-6 rounded-full font-bold text-dex-red after:absolute after:-inset-1.5 after:content-[''] hover:bg-dex-red hover:text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
       [attr.aria-label]="'receipt.close' | translate"
       (click)="closed.emit()"
       data-close-receipt

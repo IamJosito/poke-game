@@ -13,7 +13,7 @@ exports[`CartStore > adds items, keeps one line each, and adds up the total 1`] 
     "quantity": 1,
   },
   {
-    "id": "gold",
+    "id": "league-pass",
     "kind": "card-style",
     "quantity": 1,
   },

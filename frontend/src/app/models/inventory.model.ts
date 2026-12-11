@@ -13,7 +13,7 @@ export type ActiveBerry = { id: string; endsAt: string; secondsLeft: number };
 export type Inventory = {
   pokeballs: Item[];
   berries: Item[];
-  /** Card styles and characters bought, as `card-style:gold` or `trainer-sprite:brock` */
+  /** Card styles, characters and themes bought, as `card-style:pixel` or `theme:league` */
   cosmetics: string[];
   /** Poké Balls given just now as the starter pack, so it can be told once */
   starterPack: number;
@@ -28,9 +28,12 @@ export const EMPTY_INVENTORY: Inventory = {
   starterPack: 0,
 };
 
-export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite';
+export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite' | 'theme';
 
-/** Balls and berries are bought by the unit; a card style or a character only once */
+/** What is bought only once and then kept */
+export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry'>;
+
+/** Balls and berries are bought by the unit; a card style, a character or a theme only once */
 export function stacks(kind: ItemKind): kind is 'ball' | 'berry' {
   return kind === 'ball' || kind === 'berry';
 }
@@ -54,6 +57,9 @@ export type GuestInventory = { wallet: Wallet; inventory: Inventory; token: stri
 export type GuestRescue = Rescue & { wallet: Wallet; token: string };
 export type GuestCheckout = Checkout & { token: string };
 
-export function cosmeticKey(kind: 'card-style' | 'trainer-sprite', id: string): string {
+export function cosmeticKey(kind: CosmeticKind, id: string): string {
   return `${kind}:${id}`;
 }
+
+/** The most units of one ball or berry an account can have, in the whole game */
+export const ITEM_MAX = 999;

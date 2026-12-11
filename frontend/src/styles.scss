@@ -10,6 +10,111 @@
 @layer tailwind-base {
   @tailwind base;
 
+  /* Colours of the interface, as RGB channels so Tailwind can add opacity. Kanto is the
+     default theme; the others apply with data-theme on the root element. */
+  :root,
+  [data-theme='kanto'] {
+    --dex-sky: 46 116 204;
+    --dex-bar: 40 102 184;
+    --dex-ink: 31 79 158;
+    --dex-pill: 39 147 186;
+    --dex-cream: 252 239 180;
+    --dex-frame: 247 217 76;
+    --dex-orange: 173 90 0;
+    --dex-orange-ink: 255 255 255;
+    --dex-red: 214 54 47;
+    --dex-stripe: 207 230 248;
+    --dex-card: 36 36 64;
+    --dex-card-accent: 242 185 66;
+    --dex-card-row: 201 201 209;
+    --dex-card-ink: 28 28 46;
+  }
+
+  [data-theme='lavender'] {
+    --dex-sky: 58 61 120;
+    --dex-bar: 74 78 145;
+    --dex-ink: 43 45 99;
+    --dex-pill: 125 120 201;
+    --dex-cream: 233 227 255;
+    --dex-frame: 195 174 255;
+    --dex-orange: 184 92 0;
+    --dex-orange-ink: 255 255 255;
+    --dex-red: 194 47 94;
+    --dex-stripe: 228 224 246;
+    --dex-card: 29 28 56;
+    --dex-card-accent: 195 174 255;
+    --dex-card-row: 220 216 238;
+    --dex-card-ink: 28 26 56;
+  }
+
+  [data-theme='forest'] {
+    --dex-sky: 37 112 74;
+    --dex-bar: 45 127 85;
+    --dex-ink: 20 82 58;
+    --dex-pill: 63 158 112;
+    --dex-cream: 239 246 194;
+    --dex-frame: 213 232 91;
+    --dex-orange: 168 91 0;
+    --dex-orange-ink: 255 255 255;
+    --dex-red: 192 57 47;
+    --dex-stripe: 216 239 221;
+    --dex-card: 29 59 38;
+    --dex-card-accent: 181 226 122;
+    --dex-card-row: 220 234 210;
+    --dex-card-ink: 18 38 26;
+  }
+
+  [data-theme='cerulean'] {
+    --dex-sky: 13 111 138;
+    --dex-bar: 16 125 155;
+    --dex-ink: 10 73 99;
+    --dex-pill: 42 155 184;
+    --dex-cream: 215 245 241;
+    --dex-frame: 126 224 232;
+    --dex-orange: 169 95 0;
+    --dex-orange-ink: 255 255 255;
+    --dex-red: 198 61 54;
+    --dex-stripe: 211 238 244;
+    --dex-card: 16 59 92;
+    --dex-card-accent: 143 227 247;
+    --dex-card-row: 213 238 247;
+    --dex-card-ink: 11 42 66;
+  }
+
+  [data-theme='cinnabar'] {
+    --dex-sky: 162 58 38;
+    --dex-bar: 176 67 45;
+    --dex-ink: 107 31 23;
+    --dex-pill: 201 96 60;
+    --dex-cream: 255 227 184;
+    --dex-frame: 255 193 61;
+    --dex-orange: 255 210 122;
+    --dex-orange-ink: 58 22 18;
+    --dex-red: 143 29 22;
+    --dex-stripe: 251 224 212;
+    --dex-card: 58 22 18;
+    --dex-card-accent: 255 179 71;
+    --dex-card-row: 243 217 207;
+    --dex-card-ink: 46 16 12;
+  }
+
+  [data-theme='league'] {
+    --dex-sky: 42 45 56;
+    --dex-bar: 58 63 79;
+    --dex-ink: 21 23 30;
+    --dex-pill: 107 114 137;
+    --dex-cream: 236 238 245;
+    --dex-frame: 201 209 227;
+    --dex-orange: 228 232 242;
+    --dex-orange-ink: 21 23 30;
+    --dex-red: 200 16 46;
+    --dex-stripe: 227 230 238;
+    --dex-card: 18 19 25;
+    --dex-card-accent: 255 122 138;
+    --dex-card-row: 223 226 234;
+    --dex-card-ink: 20 22 28;
+  }
+
   body {
     @apply bg-dex-sky font-notosans;
   }
@@ -22,34 +127,202 @@
   @layer components {
     /* Text box that has to stand out over the striped background */
     .game-panel {
-      @apply border-2 border-dex-ink bg-white shadow-[0_4px_10px_rgba(31,79,158,0.4)];
+      @apply border-2 border-dex-ink bg-white shadow-lg shadow-dex-ink/40;
     }
 
     /* Dark title pill over the striped background */
     .game-title {
-      @apply border-2 border-white shadow-[0_4px_10px_rgba(31,79,158,0.4)] ring-2 ring-dex-ink;
+      @apply border-2 border-white shadow-lg shadow-dex-ink/40 ring-2 ring-dex-ink;
     }
 
     /* Option of a group where one is chosen */
     .chip {
-      @apply rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-40 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
+      @apply relative rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
+    }
+
+    /* Every button: a visible focus in the colour of the selection */
+    .chip,
+    .icon-button,
+    .screen-action,
+    .game-button,
+    .card-button,
+    .picker-option,
+    .menu-option,
+    .sidebar-item {
+      @apply focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    }
+
+    /* A small control still gets a touch area of at least 36 px, without growing */
+    .chip::after {
+      content: '';
+      @apply absolute inset-x-0 top-1/2 min-h-9 -translate-y-1/2;
     }
 
     /* Fine horizontal lines over the colour of the chosen trainer card */
     .trainer-card {
+      /* Colours of the theme, unless a design of the card sets its own */
+      --card-background: rgb(var(--dex-card));
+      --card-accent: rgb(var(--dex-card-accent));
+      --card-row: rgb(var(--dex-card-row));
+      --card-ink: rgb(var(--dex-card-ink));
       background: repeating-linear-gradient(transparent 0 3px, rgb(255 255 255 / 6%) 3px 5px)
         var(--card-background);
       /* Inherited by the lists that scroll inside the card */
       scrollbar-color: var(--card-accent) transparent;
     }
 
+    /* The character of a trainer card: pressing it opens the picker, as its ✎ badge says */
+    .card-who {
+      @apply relative block flex-none cursor-pointer rounded-[18px] border-0 bg-transparent p-0 leading-[0];
+    }
+
+    .card-who:hover,
+    .card-who:focus-visible {
+      outline: 3px dashed #fff;
+      outline-offset: -2px;
+      filter: brightness(1.08);
+    }
+
+    .card-who img {
+      @apply block object-contain [image-rendering:pixelated];
+    }
+
+    .card-who-pen {
+      @apply absolute bottom-2 right-[30px] flex h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-dex-ink bg-white text-base font-bold leading-none text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)];
+    }
+
+    /* List of the designs of the trainer card: a white pill, and its options under it */
+    .design-select {
+      @apply flex min-h-10 w-full cursor-pointer items-center justify-between gap-1.5 rounded-full border-2 border-dex-ink bg-white py-0.5 pl-4 pr-3 text-left text-[15px] font-bold leading-tight text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:bg-dex-cream focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:pl-3 max-[939.98px]:pr-2 max-[939.98px]:text-[13px];
+    }
+
+    .design-select-arrow {
+      @apply h-4 w-4 flex-none fill-none stroke-current stroke-[3] transition-transform motion-reduce:transition-none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .design-select-menu {
+      @apply absolute left-0 top-[calc(100%+6px)] z-30 flex w-[max(100%,280px)] max-w-[calc(100vw-1rem)] flex-col gap-0.5 rounded-[18px] border-2 border-dex-ink bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus:outline-none;
+    }
+
+    .design-select-option {
+      @apply flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-1 text-left text-sm font-bold text-dex-ink hover:bg-dex-cream aria-selected:bg-dex-ink aria-selected:text-white;
+    }
+
+    /* The option the keyboard is on */
+    .design-select-option--active {
+      @apply bg-dex-cream outline outline-2 -outline-offset-2 outline-dex-orange;
+    }
+
+    .design-select-status {
+      @apply whitespace-nowrap text-[13px] font-normal;
+    }
+
+    /* Leads to the shop to buy the design being previewed */
+    .card-buy {
+      @apply inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[3px] border-white bg-dex-red px-4 text-[15px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:px-3 max-[939.98px]:text-sm;
+    }
+
+    /* The design is already in the cart: pressing it again takes it out */
+    .card-buy--done {
+      @apply bg-dex-ink;
+    }
+
+    .card-buy svg {
+      @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-close {
+      @apply h-10 w-10 justify-self-end rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    }
+
+    /* Credit of the artist of the sprite, small on any card */
+    .card-credit {
+      @apply text-[10px] leading-tight opacity-80;
+    }
+
+    /* Card surface: settings, access, confirmations, the cart... (with .trainer-card) */
+    .card-surface {
+      @apply rounded-3xl border-8 border-black p-4 text-white shadow-2xl sm:p-5;
+    }
+
+    .card-title {
+      @apply text-xl font-bold uppercase text-[var(--card-accent)];
+    }
+
+    /* Block inside a card, a step lighter than it */
+    .card-section {
+      @apply flex flex-col gap-2 rounded-xl bg-white/10 p-3;
+    }
+
     /* Line of the trainer card: a label and its value */
     .card-row {
-      @apply flex items-center justify-between gap-3 rounded border-b-4 border-white bg-[var(--card-row)] px-3 py-1 text-[var(--card-ink)];
+      @apply flex items-center justify-between gap-3 rounded-[4px] border-b-4 border-white bg-[var(--card-row)] px-3 py-1 text-[var(--card-ink)];
     }
 
     .card-row dd {
       @apply font-bold tabular-nums;
+    }
+
+    /* Login and sign up, on a trainer card dealt onto the table */
+    .auth-card {
+      animation: auth-card-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    }
+
+    @keyframes auth-card-in {
+      from {
+        opacity: 0;
+        transform: translateY(1.5rem) rotate(-3deg) scale(0.96);
+      }
+    }
+
+    /* Label of a field on the card */
+    .auth-label {
+      @apply text-sm font-bold uppercase tracking-wide text-[var(--card-accent)];
+    }
+
+    /* Field of a form: white, under its label and over its error */
+    .p-inputtext {
+      @apply rounded-xl border-2 border-transparent bg-white text-gray-900;
+    }
+
+    .p-inputtext:enabled:focus {
+      @apply border-dex-orange;
+    }
+
+    .p-inputtext.p-invalid {
+      @apply border-red-600;
+    }
+
+    /* One digit of the emailed code; six, with their gaps, fit a 375 px wide screen */
+    .auth-code-box {
+      @apply h-12 w-10 text-center text-xl font-bold sm:w-11;
+    }
+
+    .auth-code .p-inputotp {
+      @apply gap-2 sm:gap-3;
+    }
+
+    /* Requirement of the password, ticked once it is met */
+    .auth-rule {
+      @apply flex items-center gap-2 text-sm text-white/80 transition-colors;
+    }
+
+    .auth-rule[data-met='true'] {
+      @apply text-green-300;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-card {
+        animation: none;
+      }
+
+      .auth-rule {
+        transition: none;
+      }
     }
 
     /* Entry of the menu at the left of the screen */
@@ -161,19 +434,14 @@
       );
     }
 
-    /* Round button of the title bar, like the one that goes back */
-    .header-button {
-      @apply flex h-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-2 text-white shadow hover:brightness-125;
-    }
-
-    /* Round icon of the bottom bar */
-    .footer-icon {
-      @apply flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow hover:brightness-125;
+    /* Round button with an icon, like the ones of the title bar and the bottom bar */
+    .icon-button {
+      @apply flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-1.5 text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     /* Entry of a small menu */
     .menu-option {
-      @apply rounded-xl px-3 py-1 text-left font-bold hover:bg-dex-cream;
+      @apply min-h-9 rounded-xl px-3 py-1 text-left font-bold hover:bg-dex-cream;
     }
 
     /* Title of a part of the trainer card */
@@ -182,22 +450,24 @@
     }
 
     /* Colours a trainer card can take */
-    .card-swatch {
-      @apply flex h-full flex-col items-center gap-1 rounded-xl border-4 border-transparent px-3 py-1 text-sm text-white enabled:hover:border-white/50 disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-white aria-pressed:bg-white/20 aria-pressed:enabled:hover:border-white;
-    }
 
-    /* Something a trainer can wear */
+    /* Something that can be chosen from a grid: what a trainer wears, a Poké Ball. On a box
+       that holds its own button, --chosen marks the chosen one. */
     .picker-option {
-      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-sm enabled:hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100;
+      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-sm shadow-lg hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-gray-200 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100 aria-pressed:hover:border-dex-ink;
     }
 
-    /* Card of a Poké Ball in its dialog */
-    .picker-card {
-      @apply relative flex flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-center text-xs hover:border-dex-orange;
-    }
-
-    .picker-card-chosen {
+    .picker-option--chosen {
       @apply border-dex-ink bg-dex-cream hover:border-dex-ink;
+    }
+
+    /* Article of the shop: a white box framed like the game screens */
+    .shop-item {
+      @apply flex h-full flex-col items-center justify-between gap-1 rounded-xl border-4 border-dex-frame bg-white p-2 text-center text-sm text-gray-900 shadow-lg;
+    }
+
+    .shop-item--in-cart {
+      @apply border-dex-ink bg-dex-cream;
     }
 
     /* Colour of each kind of effect of a throw, all readable with white on top */
@@ -332,12 +602,123 @@
 
     /* Buttons and links of the bottom bar of a game screen */
     .screen-action {
-      @apply rounded-full bg-dex-ink px-4 py-1 font-bold text-white hover:brightness-125;
+      @apply inline-flex min-h-9 items-center justify-center gap-1 rounded-full bg-dex-ink px-4 py-1 font-bold text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100;
     }
 
-    /* Main call to action inside a game screen */
+    /* Main call to action inside a game screen; one per screen or dialog */
     .game-button {
-      @apply rounded-full border-4 border-white bg-dex-red px-8 py-2 text-lg font-bold text-white shadow-md hover:brightness-110 disabled:cursor-wait disabled:opacity-60;
+      @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-full border-4 border-white bg-dex-red px-8 py-2 text-lg font-bold text-white shadow hover:brightness-110 disabled:cursor-wait disabled:opacity-60 disabled:hover:brightness-100;
+    }
+
+    /* The same, smaller, where there is little room */
+    .game-button--sm {
+      @apply px-4 py-1 text-base;
+    }
+
+    /* Main action inside a trainer card: full width on phones */
+    .card-button {
+      @apply inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-dex-red px-5 py-2 font-bold text-white shadow hover:brightness-110 disabled:cursor-wait disabled:opacity-60 disabled:hover:brightness-100 sm:w-auto;
+    }
+
+    /* Second action inside a trainer card */
+    .card-button--ghost {
+      @apply border-2 border-[var(--card-accent)] bg-transparent text-[var(--card-accent)] shadow-none hover:bg-white/10 hover:brightness-100;
+    }
+
+    /* Checkbox drawn as an on and off switch, on a trainer card */
+    .switch {
+      @apply h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-[var(--card-ink)] transition-[background] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+      background: radial-gradient(circle at 0.625rem 50%, #ffffff 0.45rem, transparent 0.5rem)
+        rgb(0 0 0 / 35%);
+    }
+
+    .switch:checked {
+      background: radial-gradient(
+          circle at calc(100% - 0.625rem) 50%,
+          #ffffff 0.45rem,
+          transparent 0.5rem
+        )
+        var(--card-ink);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .switch {
+        transition: none;
+      }
+    }
+
+    /* Notice at the top right: green when it went well, red when it failed */
+    .toast {
+      @apply block w-full overflow-hidden rounded-xl border-2 border-green-700 bg-green-50 p-0 text-left text-green-900 shadow-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    }
+
+    .toast--error {
+      @apply border-red-700 bg-red-50 text-red-900;
+    }
+
+    .toast-icon {
+      @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-700 font-bold text-white;
+    }
+
+    .toast--error .toast-icon {
+      @apply bg-red-700;
+    }
+
+    /* Time left before the notice closes on its own */
+    .toast-bar {
+      @apply block h-1.5 bg-green-700;
+      animation: toast-bar linear forwards;
+    }
+
+    .toast--error .toast-bar {
+      @apply bg-red-700;
+    }
+
+    @keyframes toast-bar {
+      from {
+        width: 100%;
+      }
+      to {
+        width: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast-bar {
+        animation: none;
+      }
+    }
+
+    /* Role of an account, in the admin panel */
+    .role-pill {
+      @apply rounded-full bg-white px-2.5 py-0.5 text-[13px] font-bold text-dex-ink;
+    }
+
+    .role-pill[data-role='ADMIN'] {
+      @apply bg-red-900 text-white;
+    }
+
+    .role-pill[data-role='TESTER'] {
+      @apply bg-blue-800 text-white;
+    }
+
+    /* Row of the user list of the admin panel; it scrolls sideways on narrow screens */
+    .admin-users-grid {
+      @apply grid min-w-[660px] items-center gap-3;
+      grid-template-columns: minmax(150px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
+    }
+
+    /* Messages: errors and confirmations look the same with every theme */
+    .notice-ok {
+      @apply rounded-xl bg-green-100 px-3 py-2 font-bold text-green-900;
+    }
+
+    .notice-error {
+      @apply text-red-600;
+    }
+
+    .trainer-card .notice-error {
+      @apply text-red-300;
     }
   }
 }

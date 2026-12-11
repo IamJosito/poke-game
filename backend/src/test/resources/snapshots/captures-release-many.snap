@@ -1,7 +1,0 @@
-release without token -> 401 {"error":"login required"}
-release no copies -> 400 {"error":"copyIds must be from 1 to 3000 positive integers"}
-release copy 0 -> 400 {"error":"copyIds must be from 1 to 3000 positive integers"}
-release a copy of misty with one of ash -> 404 {"error":"That copy does not exist"}
-release copies 1 and 3, one of them twice -> 200 {"copies":[{"id":2,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":4,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":3,"protected":false}],"boxSize":30}
-list -> 200 {"captures":[{"pokemonId":4,"quantity":1},{"pokemonId":7,"quantity":1}]}
-misty copies -> 200 {"copies":[{"id":5,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}

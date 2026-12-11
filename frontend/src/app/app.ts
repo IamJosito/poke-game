@@ -11,6 +11,9 @@ import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
+import { ThemeService } from './theme/theme.service';
+import { ToastsComponent } from './shared/Toast/toasts';
+import { NoticesComponent } from './shared/Notices/notices';
 
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
@@ -45,9 +48,22 @@ export function musicFor(url: string): Music {
         <app-patch-notes (closed)="patchNotes.close()" />
       }
     }
+    <!-- What an admin did to the account, as soon as it happens and never over a minigame -->
+    <!-- Out of the initial bundle; on the server it never loads, so no stream is opened there -->
+    @defer (on immediate) {
+      <app-notices />
+    }
+    <app-toasts />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, LoadingScreenComponent, PatchNotesComponent, AuthDialogComponent],
+  imports: [
+    RouterOutlet,
+    LoadingScreenComponent,
+    PatchNotesComponent,
+    AuthDialogComponent,
+    ToastsComponent,
+    NoticesComponent,
+  ],
 })
 export class App {
   protected readonly authDialog = inject(AuthDialogService);
@@ -55,6 +71,8 @@ export class App {
   protected readonly patchNotes = inject(PatchNotesService);
 
   constructor() {
+    // The theme of the trainer is on from the start, and follows every change
+    inject(ThemeService);
     const sound = inject(SoundService);
     inject(Router)
       .events.pipe(

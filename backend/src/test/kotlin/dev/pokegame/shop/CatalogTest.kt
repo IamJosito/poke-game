@@ -26,6 +26,17 @@ class CatalogTest {
     }
 
     @Test
+    fun `the themes and their prices are the ones of the frontend`() {
+        val themes = Json.parseToJsonElement(catalogs.resolve("themes.json").readText()).jsonObject.getValue("themes").jsonArray
+            .map { it.jsonObject }
+            .map { it.getValue("id").jsonPrimitive.content to it.getValue("price").jsonPrimitive.int.toLong() }
+
+        // In the same order, which is the one of the shelf
+        assertEquals(CosmeticCatalog.THEMES.toList(), themes)
+        assertEquals(pricesOf("themes.json", "themes"), CosmeticCatalog.THEME_PRICES)
+    }
+
+    @Test
     fun `trainer sprite prices are the ones of the frontend`() {
         assertEquals(pricesOf("trainer-sprites.json", "sprites"), CosmeticCatalog.TRAINER_SPRITE_PRICES)
     }
@@ -41,6 +52,18 @@ class CatalogTest {
         assertEquals(ShopConfig.BALLS_FOR_A_GIFT, shop.getValue("ballsForAGift").jsonPrimitive.int)
         assertEquals(ShopConfig.GIFT_BALL, shop.getValue("giftBall").jsonPrimitive.content)
         assertEquals(ShopConfig.MAX_QUANTITY, shop.getValue("maxQuantity").jsonPrimitive.int)
+    }
+
+    @Test
+    fun `the server knows the 38 balls of the frontend catalog, in its order`() {
+        val source = File("../frontend/src/app/Minigames/CircleCatch/balls/ball-catalog.ts").readText()
+        val balls = Regex("""\bball\(\s*\d+,\s*'([a-z0-9-]+)'""").findAll(source).map { it.groupValues[1] }.toList()
+
+        assertEquals(38, balls.size)
+        assertEquals(balls, BallCatalog.BALLS)
+        assertTrue(BallCatalog.isGameItem("master-ball"))
+        assertTrue(BallCatalog.isGameItem("oran-berry").not())
+        assertTrue(BallCatalog.isGameItem("pecha-berry"))
     }
 
     @Test

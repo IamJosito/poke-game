@@ -6,7 +6,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.jetbrains.exposed.v1.core.LikePattern
+import org.jetbrains.exposed.v1.core.Expression
 import org.jetbrains.exposed.v1.core.Op
+import org.jetbrains.exposed.v1.core.QueryBuilder
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.like
@@ -40,7 +42,7 @@ class AdminRepository(private val database: Database) {
             .select(Users.id, Users.username, Users.role)
             .where { matches }
             // false sorts before true, so the own account comes first
-            .orderBy(Users.id neq selfId to SortOrder.ASC, Users.username.lowerCase() to SortOrder.ASC)
+            .orderBy(Users.id neq selfId to SortOrder.ASC, UsernameInCodeOrder to SortOrder.ASC)
             .limit(limit)
             .offset(offset)
             .map { AdminUser(it[Users.id], it[Users.username], Role.of(it[Users.role]).name) }
@@ -68,3 +70,13 @@ class AdminRepository(private val database: Database) {
 
 /** So `_` and `%` in a search are matched as themselves. */
 private fun escapeLike(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+/**
+ * Lowercase username with byte-order collation, so the list is sorted the same on every server
+ * (the default collation depends on the server's locale, e.g. whether `_` goes before `1`).
+ */
+private object UsernameInCodeOrder : Expression<String>() {
+    override fun toQueryBuilder(queryBuilder: QueryBuilder) {
+        queryBuilder.append("LOWER(users.username) COLLATE \"C\"")
+    }
+}

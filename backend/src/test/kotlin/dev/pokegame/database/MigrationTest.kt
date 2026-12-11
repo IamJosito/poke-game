@@ -85,6 +85,12 @@ class MigrationTest {
                 sessions.created_at timestamp with time zone not null
                 sessions.expires_at timestamp with time zone not null
                 sessions.admin_confirmed_until timestamp with time zone null
+                user_notices.id bigint not null
+                user_notices.user_id bigint not null
+                user_notices.kind character varying not null
+                user_notices.details text not null
+                user_notices.created_at timestamp with time zone not null
+                user_notices.read_at timestamp with time zone null
                 users.id bigint not null
                 users.username character varying not null
                 users.password_hash character varying not null

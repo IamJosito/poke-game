@@ -13,6 +13,7 @@ import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
 import { ThemeService } from './theme/theme.service';
 import { ToastsComponent } from './shared/Toast/toasts';
+import { NoticesComponent } from './shared/Notices/notices';
 
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
@@ -47,6 +48,11 @@ export function musicFor(url: string): Music {
         <app-patch-notes (closed)="patchNotes.close()" />
       }
     }
+    <!-- What an admin did to the account, as soon as it happens and never over a minigame -->
+    <!-- Out of the initial bundle; on the server it never loads, so no stream is opened there -->
+    @defer (on immediate) {
+      <app-notices />
+    }
     <app-toasts />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +62,7 @@ export function musicFor(url: string): Music {
     PatchNotesComponent,
     AuthDialogComponent,
     ToastsComponent,
+    NoticesComponent,
   ],
 })
 export class App {

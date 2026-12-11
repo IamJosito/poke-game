@@ -914,5 +914,18 @@
     "disabled": "turned off",
     "unlockedAll": "{admin} unlocked everything on their account",
     "resetAll": "{admin} reset the account of {target}"
+  },
+  "notices": {
+    "giftTitle": "You got a gift!",
+    "giftMessage": "An admin sent you:",
+    "giftOk": "Great!",
+    "shiny": "Shiny",
+    "resetTitle": "Your progress was reset",
+    "resetMessage": "An admin reset your account. You lost:",
+    "lostPokemon": "Your Pokémon",
+    "lostItems": "Your items",
+    "lostMoney": "Your money",
+    "lostCosmetics": "The cosmetics you bought",
+    "resetOk": "Got it"
   }
 }

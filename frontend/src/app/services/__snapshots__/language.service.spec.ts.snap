@@ -843,6 +843,17 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "adminHistory.disabled: ",
   "adminHistory.unlockedAll: {admin}",
   "adminHistory.resetAll: {admin},{target}",
+  "notices.giftTitle: ",
+  "notices.giftMessage: ",
+  "notices.giftOk: ",
+  "notices.shiny: ",
+  "notices.resetTitle: ",
+  "notices.resetMessage: ",
+  "notices.lostPokemon: ",
+  "notices.lostItems: ",
+  "notices.lostMoney: ",
+  "notices.lostCosmetics: ",
+  "notices.resetOk: ",
 ]
 `;
 

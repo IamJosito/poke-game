@@ -12,7 +12,11 @@
       <span aria-hidden="true">⚠ </span>{{ heading() }}
     </h2>
     <p id="confirm-dialog-message" class="text-white/90">{{ message() }}</p>
-    <div class="flex flex-wrap justify-end gap-2">
+    <div
+      class="flex flex-wrap gap-2"
+      [class.justify-end]="!centered()"
+      [class.justify-center]="centered()"
+    >
       <button type="button" class="card-button card-button--ghost" (click)="cancelled.emit()">
         {{ 'common.cancel' | translate }}
       </button>

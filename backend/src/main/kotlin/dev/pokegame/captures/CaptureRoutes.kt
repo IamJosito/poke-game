@@ -48,6 +48,7 @@ data class CopyResponse(
     val box: Int,
     val slot: Int,
     @SerialName("protected") val isProtected: Boolean,
+    val shiny: Boolean,
 )
 
 /** Whether a copy is protected from being released. */
@@ -75,10 +76,14 @@ data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int)
 
 /**
  * The Pokémon a visitor caught without an account, in the order of their Boxes, and the positions in
- * that list of the ones they protected.
+ * that list of the ones they protected and of the shiny ones.
  */
 @Serializable
-data class ImportRequest(val pokemonIds: List<Int>, val protectedIndexes: List<Int> = emptyList())
+data class ImportRequest(
+    val pokemonIds: List<Int>,
+    val protectedIndexes: List<Int> = emptyList(),
+    val shinyIndexes: List<Int> = emptyList(),
+)
 
 /** The most Pokémon one import takes, so a request cannot fill the database. */
 const val MAX_IMPORT = 3000
@@ -130,7 +135,12 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 return@post
             }
 
-            captures.importCopies(userId, request.pokemonIds, request.protectedIndexes.toSet())
+            if (request.shinyIndexes.any { it !in request.pokemonIds.indices }) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("shinyIndexes must be positions of pokemonIds"))
+                return@post
+            }
+
+            captures.importCopies(userId, request.pokemonIds, request.protectedIndexes.toSet(), request.shinyIndexes.toSet())
             call.respond(captures.copyList(userId))
         }
 
@@ -246,7 +256,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             val pokemonId = call.requirePokemonId() ?: return@put
             val shiny = call.request.queryParameters["shiny"] == "true"
 
-            val result = captures.save(userId, pokemonId)
+            val result = captures.save(userId, pokemonId, shiny)
             val (earned, balance) = if (result.added) {
                 wallets.payStoryCapture(userId, pokemonId, shiny)
             } else {
@@ -275,7 +285,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
 
 private suspend fun CaptureRepository.copyList(userId: Long) = CopyListResponse(
     findCopies(userId).map {
-        CopyResponse(it.id, it.pokemonId, it.capturedAt.toString(), it.boxNumber, it.boxSlot, it.isProtected)
+        CopyResponse(it.id, it.pokemonId, it.capturedAt.toString(), it.boxNumber, it.boxSlot, it.isProtected, it.shiny)
     },
     BOX_SIZE,
 )

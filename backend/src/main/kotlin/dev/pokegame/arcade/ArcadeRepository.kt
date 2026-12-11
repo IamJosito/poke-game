@@ -1,6 +1,7 @@
 package dev.pokegame.arcade
 
 import dev.pokegame.users.Users
+import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.Rewards
@@ -52,15 +53,22 @@ data class RankedTrainer(
 )
 
 class ArcadeRepository(private val database: Database) {
-    /** Counts one more capture, and one more in the streak, and pays it at once. */
+    /**
+     * Counts one more capture, and one more in the streak, and pays it at once. An admin with
+     * "always shiny" on is paid the same, but the capture counts for neither the captures nor the
+     * streak, so the ranking stays as it was.
+     */
     suspend fun registerCapture(userId: Long): ArcadeResult = query {
+        val counts = !catchesAlwaysShiny(userId)
         ArcadeScores.insertIgnore { it[ArcadeScores.userId] = userId }
         ArcadeScores.update({ ArcadeScores.userId eq userId }) {
-            it[captures] = captures + 1
-            it[streak] = streak + 1
+            if (counts) {
+                it[captures] = captures + 1
+                it[streak] = streak + 1
+                // In an UPDATE the columns on the right are the ones before the change
+                it[bestStreak] = CustomFunction<Int>("GREATEST", IntegerColumnType(), bestStreak, streak + 1)
+            }
             it[gameCaptures] = gameCaptures + 1
-            // In an UPDATE the columns on the right are the ones before the change
-            it[bestStreak] = CustomFunction<Int>("GREATEST", IntegerColumnType(), bestStreak, streak + 1)
         }
         val nth = ArcadeScores.select(ArcadeScores.gameCaptures)
             .where { ArcadeScores.userId eq userId }
@@ -106,7 +114,7 @@ class ArcadeRepository(private val database: Database) {
     /** Where the user stands, or null while they have no capture (or are not in [among]). */
     suspend fun standing(userId: Long, among: Collection<Long>? = null): RankedTrainer? = query {
         val mine = scoreOf(userId)
-        if (mine == null || (among != null && userId !in among)) {
+        if (mine == null || mine.captures == 0 || (among != null && userId !in among)) {
             return@query null
         }
         val sameCaptures = ArcadeScores.captures eq mine.captures
@@ -127,7 +135,8 @@ class ArcadeRepository(private val database: Database) {
     }
 
     private fun within(among: Collection<Long>?): Op<Boolean> =
-        among?.let { ArcadeScores.userId inList it } ?: Op.TRUE
+        // A row without captures, as an admin catching "always shiny" leaves, is not in the ranking
+        (ArcadeScores.captures greater 0) and (among?.let { ArcadeScores.userId inList it } ?: Op.TRUE)
 
     private fun ranked() = ArcadeScores
         .join(Users, JoinType.INNER, ArcadeScores.userId, Users.id)

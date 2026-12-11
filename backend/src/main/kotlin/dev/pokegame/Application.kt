@@ -97,6 +97,6 @@ fun Application.configureApi(
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)
         effectRoutes(SeenEffectRepository(database), sessions)
-        adminRoutes(users, sessions, AdminAccess(AdminRepository(database), LoginLimiter(clock), clock))
+        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock), LoginLimiter(clock), clock))
     }
 }

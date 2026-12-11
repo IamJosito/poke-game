@@ -57,7 +57,11 @@
             @if (preview(); as shown) {
               <!-- The sprite as it is, not mirrored like the walkers of the loading screen -->
               <img
-                [ngSrc]="menuIconUrl(shown.pokemon.id)"
+                [ngSrc]="
+                  shown.copy.shiny
+                    ? shinySpriteUrl(shown.pokemon.id)
+                    : menuIconUrl(shown.pokemon.id)
+                "
                 alt=""
                 width="32"
                 height="32"
@@ -216,6 +220,14 @@
                         draggable="false"
                         class="h-full w-full object-contain [image-rendering:pixelated]"
                       />
+                      @if (copy.shiny) {
+                        <span
+                          aria-hidden="true"
+                          class="pointer-events-none absolute left-0.5 top-0.5 text-[10px] sm:text-xs leading-none drop-shadow"
+                          data-testid="shiny-mark"
+                          >✨</span
+                        >
+                      }
                       @if (copy.protected) {
                         <!-- Pixel art padlock, drawn square by square like the sprites -->
                         <svg
@@ -452,6 +464,14 @@
           height="32"
           class="h-16 w-16 drop-shadow-lg [image-rendering:pixelated]"
         />
+        @if (dragged.copy.shiny) {
+          <span
+            aria-hidden="true"
+            class="pointer-events-none absolute -left-1 -top-1 text-sm leading-none drop-shadow"
+            data-testid="drag-shiny"
+            >✨</span
+          >
+        }
         @if (dragged.copies.length > 1) {
           <span
             class="absolute -right-1 -top-1 rounded-full bg-dex-red px-2 text-sm font-bold text-white"

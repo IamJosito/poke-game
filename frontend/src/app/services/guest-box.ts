@@ -19,7 +19,12 @@ function lastBox(copies: PokemonCopy[]): number {
  * The rules of the Boxes for a trainer without an account, which the API follows for the ones
  * with one: a copy takes the first free slot, moving to a taken slot swaps, sorting packs.
  */
-export function addCopy(copies: PokemonCopy[], pokemonId: number, now: Date): PokemonCopy[] {
+export function addCopy(
+  copies: PokemonCopy[],
+  pokemonId: number,
+  now: Date,
+  shiny = false,
+): PokemonCopy[] {
   if (UNIQUE_POKEMON.includes(pokemonId) && copies.some((copy) => copy.pokemonId === pokemonId)) {
     return copies;
   }
@@ -36,6 +41,7 @@ export function addCopy(copies: PokemonCopy[], pokemonId: number, now: Date): Po
     box: Math.floor(position / BOX_SIZE) + 1,
     slot: position % BOX_SIZE,
     protected: false,
+    shiny,
   };
   return inBoxOrder([...copies, copy]);
 }

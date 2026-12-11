@@ -1,0 +1,204 @@
+<app-card [heading]="'adminResources.heading' | translate" headingId="admin-resources-heading">
+  <div class="flex flex-col gap-1">
+    <span class="auth-label" id="admin-account-label">{{
+      'adminResources.account' | translate
+    }}</span>
+    <app-search-select
+      [options]="accountOptions()"
+      [label]="'adminResources.account' | translate"
+      [placeholder]="'adminUsers.searchPlaceholder' | translate"
+      [value]="target() ? '' + target()!.id : null"
+      (selected)="chooseAccount($event)"
+      data-account
+    />
+    @if (accountsFailed()) {
+      <p class="notice-error text-sm font-bold" role="alert" data-accounts-error>
+        {{ 'adminUsers.loadFailed' | translate }}
+        <button type="button" class="underline" (click)="retryAccounts()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </p>
+    }
+    <p class="text-[13px] text-white/80">{{ 'adminResources.accountNote' | translate }}</p>
+  </div>
+</app-card>
+
+<app-card [heading]="'adminResources.inventory' | translate" headingId="admin-inventory-heading">
+  <div
+    class="flex flex-wrap gap-2"
+    role="group"
+    [attr.aria-label]="'adminResources.type' | translate"
+  >
+    @for (option of kinds; track option) {
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="kind() === option"
+        (click)="chooseKind(option)"
+        [attr.data-kind]="option"
+      >
+        {{ kindKeys[option] | translate }}
+      </button>
+    }
+  </div>
+  <div class="flex items-center gap-3">
+    <app-preview-slot [src]="itemImage()" [alt]="''" />
+    @if (isItem()) {
+      <app-search-select
+        class="flex-1"
+        [options]="itemOptions()"
+        [label]="
+          (kind() === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
+            | translate
+        "
+        [placeholder]="
+          (kind() === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
+            | translate
+        "
+        [value]="itemId()"
+        (selected)="chooseItem($event)"
+        data-item-select
+      />
+    }
+  </div>
+  <!-- Quantity on the left and the buttons on the right, also on phones -->
+  <div class="flex items-end justify-between gap-2">
+    <label class="flex flex-col gap-1">
+      <span class="auth-label">{{ 'adminResources.quantity' | translate: { max: max() } }}</span>
+      <input
+        type="number"
+        inputmode="numeric"
+        min="1"
+        [max]="max()"
+        [value]="quantity()"
+        class="p-inputtext min-h-11 w-28 px-3 py-2"
+        (change)="typeQuantity($event)"
+        data-quantity
+      />
+    </label>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        class="card-button card-button--ghost"
+        [disabled]="!canChange()"
+        (click)="change('remove')"
+        data-remove
+      >
+        {{ 'adminResources.remove' | translate }}
+      </button>
+      <button
+        type="button"
+        class="card-button"
+        [disabled]="!canChange()"
+        (click)="change('give')"
+        data-give
+      >
+        {{ 'adminResources.give' | translate }}
+      </button>
+    </div>
+  </div>
+</app-card>
+
+<app-card [heading]="'adminResources.pokemon' | translate" headingId="admin-pokemon-heading">
+  <div class="flex items-center gap-3">
+    <app-preview-slot [src]="pokemonImage()" [alt]="''" />
+    <app-search-select
+      class="flex-1"
+      [options]="pokemonOptions()"
+      [label]="'adminResources.choosePokemon' | translate"
+      [placeholder]="'adminResources.choosePokemon' | translate"
+      [value]="pokemonId() === null ? null : '' + pokemonId()"
+      (selected)="choosePokemon($event)"
+      data-pokemon-select
+    />
+  </div>
+  <div class="flex items-center justify-between gap-2">
+    <label class="flex items-center gap-2 font-bold">
+      <input
+        type="checkbox"
+        class="h-[22px] w-[22px] accent-blue-800"
+        [checked]="shiny()"
+        (change)="toggleShiny($event)"
+        data-shiny
+      />
+      {{ 'adminResources.shiny' | translate }} ✨
+    </label>
+    <button
+      type="button"
+      class="card-button"
+      [disabled]="!target() || pokemonId() === null || sending()"
+      (click)="addPokemon()"
+      data-add-pokemon
+    >
+      {{ 'adminResources.addPokemon' | translate }}
+    </button>
+  </div>
+</app-card>
+
+@if (isOwn()) {
+  <app-card [heading]="'adminResources.ownHeading' | translate" headingId="admin-own-heading">
+    <label class="flex items-center gap-2 font-bold">
+      <input
+        type="checkbox"
+        class="h-[22px] w-[22px] accent-blue-800"
+        [checked]="alwaysShiny()"
+        [disabled]="sending()"
+        (change)="toggleAlwaysShiny($event)"
+        data-always-shiny
+      />
+      {{ 'adminResources.alwaysShiny' | translate }} ✨
+    </label>
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="card-button"
+        [disabled]="sending()"
+        (click)="unlockAll()"
+        data-unlock-all
+      >
+        {{ 'adminResources.unlockAll' | translate }}
+      </button>
+      <button
+        type="button"
+        class="card-button card-button--ghost"
+        [disabled]="sending()"
+        (click)="ask('lockAll')"
+        data-lock-all
+      >
+        {{ 'adminResources.lockAll' | translate }}
+      </button>
+    </div>
+  </app-card>
+} @else if (target()) {
+  <app-card [heading]="'adminResources.resetHeading' | translate" headingId="admin-reset-heading">
+    <p class="text-white/80">{{ 'adminResources.resetNote' | translate }}</p>
+    <button
+      type="button"
+      class="card-button card-button--ghost self-start"
+      [disabled]="sending()"
+      (click)="ask('reset')"
+      data-reset
+    >
+      {{ 'adminResources.reset' | translate: { name: targetName() } }}
+    </button>
+  </app-card>
+}
+
+@if (confirming(); as action) {
+  <app-confirm-dialog
+    [heading]="
+      (action === 'lockAll' ? 'adminResources.lockAllTitle' : 'adminResources.resetTitle')
+        | translate
+    "
+    [message]="
+      (action === 'lockAll' ? 'adminResources.lockAllMessage' : 'adminResources.resetMessage')
+        | translate: { name: targetName() }
+    "
+    [confirmLabel]="
+      (action === 'lockAll' ? 'adminResources.lockAll' : 'adminResources.resetConfirm') | translate
+    "
+    [centered]="true"
+    (confirmed)="confirmed()"
+    (cancelled)="cancelConfirm()"
+  />
+}

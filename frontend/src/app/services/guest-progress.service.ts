@@ -35,9 +35,9 @@ function isCopy(value: unknown): value is PokemonCopy {
   );
 }
 
-/** Copies kept before they could be protected have no mark, so they are not protected */
+/** Copies kept before they could be protected or be shiny have no mark, so they are neither */
 function withProtection(copy: PokemonCopy): PokemonCopy {
-  return { ...copy, protected: copy.protected === true };
+  return { ...copy, protected: copy.protected === true, shiny: copy.shiny === true };
 }
 
 /**

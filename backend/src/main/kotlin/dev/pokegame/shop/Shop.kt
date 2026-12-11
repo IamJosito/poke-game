@@ -2,6 +2,8 @@ package dev.pokegame.shop
 
 import dev.pokegame.wallet.Berry
 import dev.pokegame.wallet.BerryConfig
+import dev.pokegame.wallet.Limits
+import dev.pokegame.wallet.addCapped
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -36,6 +38,9 @@ sealed interface CheckoutResult {
     data class Invalid(val reason: String) : CheckoutResult
     data object AlreadyOwned : CheckoutResult
     data class NotEnoughMoney(val total: Long) : CheckoutResult
+
+    /** An item would go past [Limits.MAX_ITEMS] */
+    data object ItemLimit : CheckoutResult
 }
 
 /** The items of the inventory are Poké Balls and berries. */
@@ -115,17 +120,25 @@ object Shop {
             return CheckoutResult.AlreadyOwned
         }
 
+        // Bought items have to fit whole; the gift ball only adds what fits
+        if (cart.any { it.kind.stacks && (holdings.items[it.id] ?: 0) + it.quantity > Limits.MAX_ITEMS }) {
+            return CheckoutResult.ItemLimit
+        }
+
         val total = cart.sumOf { checkNotNull(price(it.kind, it.id)) * it.quantity }
         if (total > holdings.pokedollars) {
             return CheckoutResult.NotEnoughMoney(total)
         }
 
+        val items = holdings.items.toMutableMap()
+        cart.filter { it.kind.stacks }.forEach { items.merge(it.id, it.quantity, Int::plus) }
         // Only balls count for the gift ball
         val giftCount = cart.filter { it.kind == ItemKind.BALL }.sumOf { it.quantity } / ShopConfig.BALLS_FOR_A_GIFT
-        val gifts = if (giftCount > 0) mapOf(ShopConfig.GIFT_BALL to giftCount) else emptyMap()
-        val items = holdings.items.toMutableMap()
-        (cart.filter { it.kind.stacks }.map { it.id to it.quantity } + gifts.toList()).forEach { (id, quantity) ->
-            items.merge(id, quantity, Int::plus)
+        val giftsBefore = items[ShopConfig.GIFT_BALL] ?: 0
+        val giftsAfter = addCapped(giftsBefore, giftCount, Limits.MAX_ITEMS)
+        val gifts = if (giftsAfter > giftsBefore) mapOf(ShopConfig.GIFT_BALL to giftsAfter - giftsBefore) else emptyMap()
+        if (gifts.isNotEmpty()) {
+            items[ShopConfig.GIFT_BALL] = giftsAfter
         }
         return CheckoutResult.Bought(
             Holdings(holdings.pokedollars - total, items, holdings.cosmetics + cosmetics),

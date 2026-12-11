@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { ADMIN_URL, AdminService } from './admin.service';
 
 describe('AdminService', () => {
@@ -45,6 +45,61 @@ describe('AdminService', () => {
     expect(put.request.body).toEqual({ role: 'TESTER' });
     put.flush(null, { status: 204, statusText: 'No Content' });
     await change;
+    http.verify();
+  });
+
+  it('sends each change of the resources to its route', async () => {
+    const { service, http } = setup();
+    const result = { applied: 3, total: 999, max: 999 };
+    const calls = [
+      [
+        service.changeItem(3, { itemId: 'master-ball', quantity: 200, operation: 'give' }),
+        'POST',
+        `${ADMIN_URL}/users/3/items`,
+      ],
+      [
+        service.changeMoney(3, { currency: 'shinyTokens', quantity: 5, operation: 'remove' }),
+        'POST',
+        `${ADMIN_URL}/users/3/money`,
+      ],
+      [
+        service.addPokemon(3, { pokemonId: 25, shiny: true }),
+        'POST',
+        `${ADMIN_URL}/users/3/pokemon`,
+      ],
+      [service.reset(3), 'POST', `${ADMIN_URL}/users/3/reset`],
+      [service.setAlwaysShiny(true), 'PUT', `${ADMIN_URL}/me/always-shiny`],
+      [service.unlockAll(), 'POST', `${ADMIN_URL}/me/unlock-all`],
+      [service.lockAll(), 'POST', `${ADMIN_URL}/me/lock-all`],
+    ] as const;
+
+    const bodies: unknown[] = [];
+    for (const [call, method, url] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(url);
+      expect(request.request.method).toBe(method);
+      bodies.push(request.request.body);
+      request.flush(url.endsWith('items') || url.endsWith('money') ? result : null);
+      await answer;
+    }
+    expect(bodies).toMatchSnapshot();
+    http.verify();
+  });
+
+  it('pages the history from where the last page ended', async () => {
+    const { service, http } = setup();
+
+    const first = firstValueFrom(service.history({ admin: 'oak', target: '' }));
+    const firstRequest = http.expectOne((request) => request.url === `${ADMIN_URL}/history`);
+    expect(firstRequest.request.params.toString()).toBe('admin=oak&target=&limit=20');
+    firstRequest.flush({ entries: [], nextBefore: 41 });
+    expect(await first).toEqual({ entries: [], nextBefore: 41 });
+
+    const next = firstValueFrom(service.history({ admin: '', target: 'ash' }, 41));
+    const nextRequest = http.expectOne((request) => request.url === `${ADMIN_URL}/history`);
+    expect(nextRequest.request.params.toString()).toBe('admin=&target=ash&limit=20&before=41');
+    nextRequest.flush({ entries: [], nextBefore: null });
+    await next;
     http.verify();
   });
 });

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
-import { ItemKind, stacks } from '../models/inventory.model';
+import { ITEM_MAX, ItemKind, stacks } from '../models/inventory.model';
 import { CardLayout, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import {
@@ -39,6 +39,7 @@ import { QuantityStepperComponent } from './QuantityStepper/quantity-stepper';
 import {
   BALLS_FOR_A_GIFT,
   BALLS_ON_SALE,
+  GIFT_BALL,
   MAX_QUANTITY,
   priceOf,
   SPRITES_ON_SALE,
@@ -73,7 +74,10 @@ type BerryStatus = { outcome: UseBerryOutcome; name: string };
 /** What a purchase came to, said until the cart changes */
 type Status =
   | { kind: 'bought'; charged: number; gifts: number; cosmetics: boolean }
-  | { kind: 'notEnoughMoney' | 'alreadyOwned' | 'invalid' | 'failed' };
+  | { kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
+
+/** With fewer free units than this, the card of a ball or a berry says how many still fit */
+export const FEW_LEFT = 100;
 
 const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
@@ -129,7 +133,7 @@ export class ShopComponent {
   protected readonly berryStatus = signal<BerryStatus | null>(null);
   /** The berry being used, while the server answers */
   protected readonly usingBerry = signal<string | null>(null);
-  protected readonly maxQuantity = MAX_QUANTITY;
+  protected readonly itemMax = ITEM_MAX;
   /** The cart drawer of the screens without the cart beside the shelves */
   protected readonly cartOpen = signal(false);
   protected readonly cartLeaving = signal(false);
@@ -189,6 +193,15 @@ export class ShopComponent {
       quantity: this.inventory.berries().get(id)!,
     })),
   );
+
+  /** The gift balls of the cart that would not fit, and how many of them the trainer has */
+  protected readonly giftNoRoom = computed(() => {
+    const owned = this.unitsOf('ball', GIFT_BALL);
+    if (!this.cart.gifts() || owned + this.cart.gifts() <= ITEM_MAX) {
+      return null;
+    }
+    return { name: BALL_NAMES.get(GIFT_BALL)?.label[this.language()] ?? GIFT_BALL, owned };
+  });
 
   protected readonly balance = computed(() => this.wallet.wallet().pokedollars);
   protected readonly left = computed(() => this.balance() - this.cart.total());
@@ -286,14 +299,51 @@ export class ShopComponent {
     this.theme.stopTrying();
   }
 
+  /** Units of a ball or a berry the trainer has */
+  protected unitsOf(kind: ItemKind, id: string): number {
+    if (kind === 'ball') {
+      return this.inventory.balls().get(id) ?? 0;
+    }
+    return kind === 'berry' ? (this.inventory.berries().get(id) ?? 0) : 0;
+  }
+
+  /** Units of a ball or a berry that still fit under the most an account can have */
+  protected room(kind: ItemKind, id: string): number {
+    return Math.max(0, ITEM_MAX - this.unitsOf(kind, id));
+  }
+
+  /** The most units of an item the cart takes */
+  protected cap(kind: ItemKind, id: string): number {
+    return stacks(kind) ? Math.min(MAX_QUANTITY, this.room(kind, id)) : 1;
+  }
+
+  /** Says how many still fit when they are few, or when the cart reached them */
+  protected showsRoom(kind: ItemKind, id: string): boolean {
+    const room = this.room(kind, id);
+    return (
+      stacks(kind) &&
+      room > 0 &&
+      room < MAX_QUANTITY &&
+      (room < FEW_LEFT || this.cart.quantity(kind, id) >= room)
+    );
+  }
+
   protected setQuantity(kind: ItemKind, id: string, units: number): void {
     this.status.set(null);
-    this.cart.set(kind, id, units);
+    this.cart.set(kind, id, Math.min(units, this.cap(kind, id)));
   }
 
   protected add(kind: ItemKind, id: string, units = 1): void {
-    this.status.set(null);
-    this.cart.add(kind, id, units);
+    this.setQuantity(kind, id, this.cart.quantity(kind, id) + units);
+  }
+
+  /** Lines over what still fits come down to it, and those with no room leave the cart */
+  private fit(): void {
+    for (const { kind, id, quantity } of this.cart.lines()) {
+      if (quantity > this.cap(kind, id)) {
+        this.cart.set(kind, id, this.cap(kind, id));
+      }
+    }
   }
 
   /** "Buy more" in the inventory: the units typed next to it, 1 if nothing valid was typed */
@@ -336,6 +386,9 @@ export class ShopComponent {
       this.status.set({ kind: 'bought', charged: outcome.charged, gifts, cosmetics });
       effect.play(outcome.charged);
     } else {
+      if (outcome.status === 'itemLimit') {
+        this.fit();
+      }
       this.status.set({ kind: outcome.status });
     }
   }

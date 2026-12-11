@@ -9,7 +9,6 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.java.javaUUID
-import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
@@ -41,18 +40,61 @@ sealed interface ClaimResult {
 }
 
 /**
- * Adds [money] to the user's wallet, creating it at 0 first, and returns the new balance. It has
- * to run inside a transaction, so another repository can pay in the same one as its own change.
+ * Adds [money] to the user's wallet, creating it at 0 first, and returns the new balance. What is
+ * earned only adds up to [Limits]; what is spent (a negative amount) is always taken. It has to
+ * run inside a transaction, so another repository can pay in the same one as its own change.
  */
 fun addToWallet(userId: Long, money: Money): Money {
-    Wallets.insertIgnore { it[Wallets.userId] = userId }
-    if (money != Money()) {
-        Wallets.update({ Wallets.userId eq userId }) {
-            it[pokedollars] = pokedollars + money.pokedollars
-            it[shinyTokens] = shinyTokens + money.shinyTokens
-        }
+    if (money == Money()) {
+        Wallets.insertIgnore { it[Wallets.userId] = userId }
+        return balanceOf(userId)
     }
-    return balanceOf(userId)
+    val after = lockWallet(userId).plusCapped(money)
+    setWallet(userId, after)
+    return after
+}
+
+/** The currencies of a wallet, as the admin panel names them. */
+enum class Currency(val id: String, val max: Long) {
+    POKEDOLLARS("pokedollars", Limits.MAX_POKEDOLLARS),
+    SHINY_TOKENS("shinyTokens", Limits.MAX_SHINY_TOKENS.toLong()),
+    ;
+
+    companion object {
+        fun of(id: String): Currency? = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** How much of a change was really made, and how much there is after it. */
+data class Applied(val applied: Long, val total: Long)
+
+/**
+ * Gives [quantity] of [currency] up to its limit, or takes it when [give] is false, never below 0.
+ * Inside a transaction only.
+ */
+fun changeWallet(userId: Long, currency: Currency, quantity: Long, give: Boolean): Applied {
+    val before = lockWallet(userId)
+    val current = if (currency == Currency.POKEDOLLARS) before.pokedollars else before.shinyTokens.toLong()
+    val total = if (give) addCapped(current, quantity, currency.max) else (current - quantity).coerceAtLeast(0)
+    val after = when (currency) {
+        Currency.POKEDOLLARS -> before.copy(pokedollars = total)
+        Currency.SHINY_TOKENS -> before.copy(shinyTokens = total.toInt())
+    }
+    setWallet(userId, after)
+    return Applied(if (give) total - current else current - total, total)
+}
+
+/** Leaves the wallet of the user at 0 of everything. Inside a transaction only. */
+fun emptyWallet(userId: Long) {
+    lockWallet(userId)
+    setWallet(userId, Money())
+}
+
+private fun setWallet(userId: Long, money: Money) {
+    Wallets.update({ Wallets.userId eq userId }) {
+        it[pokedollars] = money.pokedollars
+        it[shinyTokens] = money.shinyTokens
+    }
 }
 
 /**
@@ -135,8 +177,11 @@ class WalletRepository(private val database: Database, private val clock: Clock 
 
         addHoldings(userId, wallet.items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
         val pokedollars = (wallet.money.pokedollars - repeated * RewardConfig.FIRST_CAPTURE_BONUS).coerceAtLeast(0)
-        val earned = Money(pokedollars, wallet.money.shinyTokens)
-        ClaimResult.Claimed(Earnings(earned), addToWallet(userId, earned))
+        val before = lockWallet(userId)
+        val after = addToWallet(userId, Money(pokedollars, wallet.money.shinyTokens))
+        // Only what fit below the limits was added
+        val earned = Money(after.pokedollars - before.pokedollars, after.shinyTokens - before.shinyTokens)
+        ClaimResult.Claimed(Earnings(earned), after)
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

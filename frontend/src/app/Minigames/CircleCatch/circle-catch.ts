@@ -15,7 +15,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
+import { roleOf } from '../../models/auth.model';
 import { LanguageService } from '../../services/language.service';
+import { SessionStorageService } from '../../services/session-storage.service';
 import { SoundService } from '../../sound/sound.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -113,6 +115,7 @@ export class CircleCatchComponent {
   private readonly inventoryStore = inject(InventoryStore);
   private readonly sound = inject(SoundService);
   private readonly shinyOdds = inject(SHINY_ODDS);
+  private readonly session = inject(SessionStorageService);
   private readonly vibrate = inject(VIBRATE);
 
   /** The whole card, with the landscape behind it */
@@ -221,6 +224,11 @@ export class CircleCatchComponent {
   protected readonly rarityColors = RARITY_COLORS;
   /** Rolled as each Pokémon shows up, and forgotten once it is gone */
   private readonly shinyRoll = signal(false);
+  /** An admin with «always shiny» on meets every Pokémon shiny */
+  private alwaysShiny(): boolean {
+    const user = this.session.user();
+    return roleOf(user) === 'ADMIN' && user?.alwaysShiny === true;
+  }
   private readonly shinyArtwork = computed(
     () =>
       this.wildDetail()?.sprites.find(({ game }) => game === 'games.officialArtwork')?.shiny ??
@@ -321,7 +329,9 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
-    this.shinyRoll.set(rollShiny(shinyChanceWith(this.shinyOdds, this.encounter.berry())));
+    this.shinyRoll.set(
+      this.alwaysShiny() || rollShiny(shinyChanceWith(this.shinyOdds, this.encounter.berry())),
+    );
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');

@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AdminService > sends each change of the resources to its route 1`] = `
+[
+  {
+    "itemId": "master-ball",
+    "operation": "give",
+    "quantity": 200,
+  },
+  {
+    "currency": "shinyTokens",
+    "operation": "remove",
+    "quantity": 5,
+  },
+  {
+    "pokemonId": 25,
+    "shiny": true,
+  },
+  {},
+  {
+    "enabled": true,
+  },
+  {},
+  {},
+]
+`;

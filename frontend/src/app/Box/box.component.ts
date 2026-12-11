@@ -24,7 +24,7 @@ import { SoundService } from '../sound/sound.service';
 import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
-import { menuIconUrl } from '../transformer/pokemon.transformer';
+import { menuIconUrl, shinySpriteUrl } from '../transformer/pokemon.transformer';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 
@@ -98,6 +98,7 @@ export class BoxComponent {
 
   protected readonly columns = COLUMNS;
   protected readonly menuIconUrl = menuIconUrl;
+  protected readonly shinySpriteUrl = shinySpriteUrl;
 
   /** The box on screen, starting at 1 */
   private readonly requestedBox = signal(1);

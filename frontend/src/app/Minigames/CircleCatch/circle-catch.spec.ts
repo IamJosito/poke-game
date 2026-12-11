@@ -16,7 +16,8 @@ import {
   CHAIN_URL,
   flushPokemonDetail,
 } from '../../testing/pokemon-detail';
-import { storeSession } from '../../testing/session';
+import { ASH_SESSION, storeSession } from '../../testing/session';
+import { SessionStorageService } from '../../services/session-storage.service';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { BALLS, DEFAULT_THROW } from './balls/ball-catalog';
@@ -384,6 +385,19 @@ describe('CircleCatchComponent', () => {
     ).toBe(true);
     expect(game.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
     expect(game.message()).toBe('A wild ??? appeared!');
+  });
+
+  it('meets every pokemon shiny for an admin with always shiny on', async () => {
+    const game = await setup([1]);
+    TestBed.inject(SessionStorageService).save({
+      token: ASH_SESSION.token,
+      user: { ...ASH_SESSION.user, role: 'ADMIN', alwaysShiny: true },
+    });
+    await meetWithShinyPicture(game);
+
+    expect(game.find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src')).toBe(
+      shinyArtwork,
+    );
   });
 
   it('is never shiny without a shiny picture', async () => {

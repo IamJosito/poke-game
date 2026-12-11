@@ -27,6 +27,14 @@ class MigrationTest {
                 active_berries.user_id bigint not null
                 active_berries.berry_id character varying not null
                 active_berries.ends_at timestamp with time zone not null
+                admin_audit_log.id bigint not null
+                admin_audit_log.admin_id bigint null
+                admin_audit_log.admin_name character varying not null
+                admin_audit_log.target_id bigint null
+                admin_audit_log.target_name character varying not null
+                admin_audit_log.action character varying not null
+                admin_audit_log.details text not null
+                admin_audit_log.created_at timestamp with time zone not null
                 arcade_scores.user_id bigint not null
                 arcade_scores.captures integer not null
                 arcade_scores.streak integer not null
@@ -64,6 +72,8 @@ class MigrationTest {
                 pokemon_copies.box_number integer not null
                 pokemon_copies.box_slot integer not null
                 pokemon_copies.protected boolean not null
+                pokemon_copies.shiny boolean not null
+                pokemon_copies.counts_for_ranking boolean not null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null

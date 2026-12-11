@@ -23,6 +23,11 @@ export function spriteUrl(id: number): string {
   return `${SPRITES_URL}/${id}.png`;
 }
 
+/** Front sprite in its shiny colours */
+export function shinySpriteUrl(id: number): string {
+  return `${SPRITES_URL}/shiny/${id}.png`;
+}
+
 /** Animated 32x32 menu icon (APNG), looking to the left */
 export function menuIconUrl(id: number): string {
   return `${SPRITES_URL}/versions/generation-v/icons/animated/${id}.png`;

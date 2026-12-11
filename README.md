@@ -161,6 +161,16 @@ Every reward is worked out by the server, with the amounts in `backend/src/main/
 
 Passwords need at least 8 characters with an uppercase and a lowercase letter, and are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Codes sent by email are kept only as hashes too. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
+Accounts:
+
+- **Sign up with a code**: the account is created only after typing the 6-digit code emailed to the address (10 minutes, 5 tries, a new one on demand). Until then the registration waits in `pending_registrations` and keeps its username reserved. An email already in use gets a notice instead of a code, so the answer never tells whether an address has an account.
+- **Emails**: codes and notices go out through Brevo (see above), spaced out and capped per address and hour in `email_sends`.
+- **Forgotten password**: a code sent to the email of the account allows a new password, which logs out every device. Asking for an unknown address gets the same answer.
+- **Change password or email** from the trainer card: the password needs the current one; the email needs the password and a code to the current address, then a code to the new one. Both log out the other devices.
+- **Login limit**: after 5 failed logins in 15 minutes for a username, the API answers 429 with `Retry-After`.
+
+The accounts made before the codes existed were deleted by the `V21` migration, with all their data. A browser that still keeps one of those sessions gets a 401, drops it and goes on as a visitor, keeping what it caught without an account.
+
 ### Frontend and backend together
 
 1. Start the API with one of the options above.

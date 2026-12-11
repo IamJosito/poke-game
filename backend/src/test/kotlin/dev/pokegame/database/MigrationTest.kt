@@ -145,7 +145,7 @@ class MigrationTest {
                 "INSERT INTO captured_pokemons (user_id, pokemon_id) SELECT id, 25 FROM users",
             )
 
-            migrate(database)
+            migrateBeforeAccountsWereDeleted(database)
 
             assertEquals(
                 listOf("ash 25"),
@@ -163,7 +163,7 @@ class MigrationTest {
             Flyway.configure().dataSource(database).target("16").load().migrate()
             database.insertUser("Ash", "hash")
 
-            migrate(database)
+            migrateBeforeAccountsWereDeleted(database)
 
             assertEquals(listOf("Ash null"), database.queryRows("SELECT username || ' ' || COALESCE(theme, 'null') FROM users"))
         }
@@ -182,6 +182,63 @@ class MigrationTest {
                 database.queryRows("SELECT (expires_at - created_at)::text FROM sessions"),
             )
         }
+    }
+
+    @Test
+    fun `accounts from before the email verification are deleted with all their data`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("20").load().migrate()
+            database.insertUser("Ash", "ash-hash")
+            database.insertUser("Misty", "misty-hash")
+            val ash = "(SELECT id FROM users WHERE username = 'Ash')"
+            val misty = "(SELECT id FROM users WHERE username = 'Misty')"
+            database.execute(
+                "INSERT INTO sessions (user_id, token_hash) SELECT id, 'token-' || id FROM users",
+                "INSERT INTO wallets (user_id, pokedollars) SELECT id, 500 FROM users",
+                "INSERT INTO first_capture_bonuses (user_id, pokemon_id) SELECT id, 25 FROM users",
+                "INSERT INTO guest_wallet_claims (wallet_id, user_id) VALUES (gen_random_uuid(), $ash)",
+                "INSERT INTO inventory_items (user_id, item_id, quantity) SELECT id, 'poke-ball', 3 FROM users",
+                "INSERT INTO owned_cosmetics (user_id, cosmetic_id) SELECT id, 'card-style' FROM users",
+                "INSERT INTO seen_effects (user_id, effect) SELECT id, 'confetti' FROM users",
+                "INSERT INTO active_berries (user_id, berry_id, ends_at) SELECT id, 'razz', now() FROM users",
+                "INSERT INTO arcade_scores (user_id) SELECT id FROM users",
+                "INSERT INTO pokemon_copies (user_id, pokemon_id, box_number, box_slot) SELECT id, 25, 1, 0 FROM users",
+                "INSERT INTO user_notices (user_id, kind) SELECT id, 'gift' FROM users",
+                "INSERT INTO admin_audit_log (admin_id, admin_name, target_id, target_name, action) " +
+                    "VALUES ($ash, 'Ash', $misty, 'Misty', 'gift')",
+                "INSERT INTO account_codes (token_hash, user_id, operation, step, email_hash, language, expires_at) " +
+                    "VALUES ('code-1', $ash, 'reset_password', 'code', 'ash-hash', 'en', now()), " +
+                    "('code-2', NULL, 'reset_password', 'code', 'nobody-hash', 'en', now())",
+                "INSERT INTO pending_registrations (token_hash, username, email_hash, password_hash, language, expires_at) " +
+                    "VALUES ('registration', 'Brock', 'brock-hash', 'hash', 'es', now())",
+                "INSERT INTO email_sends (email_hash, purpose, sent_at) VALUES ('brock-hash', 'register', now())",
+                "INSERT INTO rescue_balls (subject, day, given) " +
+                    "SELECT 'user:' || id, current_date, 1 FROM users " +
+                    "UNION ALL SELECT 'guest:00000000-0000-0000-0000-000000000001', current_date, 1",
+            )
+
+            migrate(database)
+
+            val userTables = listOf(
+                "users", "sessions", "wallets", "first_capture_bonuses", "guest_wallet_claims",
+                "inventory_items", "owned_cosmetics", "seen_effects", "active_berries", "arcade_scores",
+                "pokemon_copies", "user_notices", "admin_audit_log", "account_codes",
+                "pending_registrations", "email_sends",
+            )
+            userTables.forEach { table ->
+                assertEquals(listOf("0"), database.queryRows("SELECT count(*) FROM $table"), table)
+            }
+            assertEquals(
+                listOf("guest:00000000-0000-0000-0000-000000000001"),
+                database.queryRows("SELECT subject FROM rescue_balls"),
+            )
+        }
+    }
+
+    /** Those tests look at users, which the migration that deletes every account would remove. */
+    private fun migrateBeforeAccountsWereDeleted(database: DataSource) {
+        Flyway.configure().dataSource(database).target("20").load().migrate()
     }
 
     private fun DataSource.execute(vararg statements: String) {

@@ -858,7 +858,6 @@
     "account": "Account being managed",
     "accountNote": "Yours and those with the USER or TESTER role. Other admins are not listed.",
     "inventory": "Inventory and wallet",
-    "type": "Kind of resource",
     "balls": "Poké Balls",
     "berries": "Berries",
     "pokedollars": "Pokédollars",

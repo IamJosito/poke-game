@@ -83,8 +83,9 @@ describe('AdminResourcesComponent', () => {
         .click();
       await settle();
     };
-    const typeQuantity = async (value: string) => {
-      const field = find<HTMLInputElement>('[data-quantity]');
+    /** Types a quantity in the section of a kind */
+    const typeQuantity = async (kind: string, value: string) => {
+      const field = find<HTMLInputElement>(`[data-kind="${kind}"] [data-quantity]`);
       field.value = value;
       field.dispatchEvent(new Event('change'));
       await settle();
@@ -121,10 +122,10 @@ describe('AdminResourcesComponent', () => {
 
   it('gives a ball and says how many were really added', async () => {
     const { http, click, pick, typeQuantity, lastToast, background } = await setup();
-    await pick('[data-item-select]', 'Master Ball');
-    expect(await typeQuantity('200')).toBe('200');
+    await pick('[data-kind="ball"] [data-item-select]', 'Master Ball');
+    expect(await typeQuantity('ball', '200')).toBe('200');
 
-    await click('[data-give]');
+    await click('[data-kind="ball"] [data-give]');
     const give = http.expectOne(`${USERS_URL}/7/items`);
     expect(give.request.body).toEqual({ itemId: 'master-ball', quantity: 200, operation: 'give' });
     give.flush({ applied: 3, total: 999, max: 999 });
@@ -137,7 +138,7 @@ describe('AdminResourcesComponent', () => {
     expect(http.match(`${AUTH_URL}/me`)).toHaveLength(1);
     background();
 
-    await click('[data-give]');
+    await click('[data-kind="ball"] [data-give]');
     http.expectOne(`${USERS_URL}/7/items`).flush({ applied: 0, total: 999, max: 999 });
     await vi.waitFor(() =>
       expect(lastToast()).toMatchObject({
@@ -148,24 +149,33 @@ describe('AdminResourcesComponent', () => {
   });
 
   it('gives and takes berries and money within their limits', async () => {
-    const { http, find, click, pick, typeQuantity, lastToast } = await setup({ user: '3' });
+    const { element, http, find, click, pick, typeQuantity, lastToast } = await setup({
+      user: '3',
+    });
 
-    await click('[data-kind="berry"]');
-    expect(find<HTMLButtonElement>('[data-give]').disabled).toBe(true);
-    await pick('[data-item-select]', 'Cheri Berry');
-    expect(find('app-preview-slot img').getAttribute('src')).toContain('cheri-berry.png');
-    expect(await typeQuantity('5000')).toBe('999');
-    expect(await typeQuantity('abc')).toBe('1');
-    await click('[data-remove]');
+    // Every section is on the same screen, the wallet first
+    expect(
+      [...element.querySelectorAll('[data-kind]')].map((section) =>
+        section.getAttribute('data-kind'),
+      ),
+    ).toEqual(['pokedollars', 'shinyTokens', 'ball', 'berry']);
+    expect(find<HTMLButtonElement>('[data-kind="berry"] [data-give]').disabled).toBe(true);
+    expect(find('[data-kind="pokedollars"] app-preview-slot')).toBeNull();
+    await pick('[data-kind="berry"] [data-item-select]', 'Cheri Berry');
+    expect(find('[data-kind="berry"] app-preview-slot img').getAttribute('src')).toContain(
+      'cheri-berry.png',
+    );
+    expect(find('[data-kind="ball"] app-preview-slot img')).toBeNull();
+    expect(await typeQuantity('berry', '5000')).toBe('999');
+    expect(await typeQuantity('berry', 'abc')).toBe('1');
+    await click('[data-kind="berry"] [data-remove]');
     http.expectOne(`${USERS_URL}/3/items`).flush({ applied: 1, total: 4, max: 999 });
     await vi.waitFor(() =>
       expect(lastToast()?.message).toBe('1 Cheri Berry taken from brock: they now have 4'),
     );
 
-    await click('[data-kind="pokedollars"]');
-    expect(find('app-preview-slot img')).toBeNull();
-    expect(await typeQuantity('2000000')).toBe('999999');
-    await click('[data-give]');
+    expect(await typeQuantity('pokedollars', '2000000')).toBe('999999');
+    await click('[data-kind="pokedollars"] [data-give]');
     const money = http.expectOne(`${USERS_URL}/3/money`);
     expect(money.request.body).toEqual({
       currency: 'pokedollars',
@@ -177,9 +187,8 @@ describe('AdminResourcesComponent', () => {
       expect(lastToast()?.message).toBe('999999 Pokédollars added to brock: they now have 999999'),
     );
 
-    await click('[data-kind="shinyTokens"]');
-    expect(find<HTMLInputElement>('[data-quantity]').value).toBe('999');
-    await click('[data-remove]');
+    expect(await typeQuantity('shinyTokens', '5000')).toBe('999');
+    await click('[data-kind="shinyTokens"] [data-remove]');
     http.expectOne(`${USERS_URL}/3/money`).flush({ applied: 0, total: 0, max: 999 });
     await vi.waitFor(() =>
       expect(lastToast()).toMatchObject({
@@ -222,9 +231,9 @@ describe('AdminResourcesComponent', () => {
 
   it('says when the account turned out to be an admin', async () => {
     const { http, click, pick, lastToast } = await setup({ user: '2' });
-    await pick('[data-item-select]', 'Poké Ball');
+    await pick('[data-kind="ball"] [data-item-select]', 'Poké Ball');
 
-    await click('[data-give]');
+    await click('[data-kind="ball"] [data-give]');
     http
       .expectOne(`${USERS_URL}/2/items`)
       .flush({ code: 'TARGET_IS_ADMIN' }, { status: 409, statusText: 'Conflict' });
@@ -235,7 +244,7 @@ describe('AdminResourcesComponent', () => {
       }),
     );
 
-    await click('[data-give]');
+    await click('[data-kind="ball"] [data-give]');
     http.expectOne(`${USERS_URL}/2/items`).flush(null, { status: 500, statusText: 'Server Error' });
     await vi.waitFor(() =>
       expect(lastToast()?.message).toBe('Could not change the account of misty'),

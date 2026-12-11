@@ -30,6 +30,9 @@ import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer
 /** What can be given or taken: a ball or a berry, chosen next, or one of the currencies */
 export type ResourceKind = 'ball' | 'berry' | 'pokedollars' | 'shinyTokens';
 
+/** The kinds that need an item chosen */
+type ItemKind = 'ball' | 'berry';
+
 /** The most of each that can be given or taken at once, which is also the most an account has */
 export const RESOURCE_MAX: Record<ResourceKind, number> = {
   ball: ITEM_MAX,
@@ -58,6 +61,8 @@ const KIND_KEYS: Record<ResourceKind, TranslationKey> = {
 @Component({
   selector: 'app-admin-resources',
   templateUrl: './admin-resources.html',
+  // Half a rem between the cards
+  host: { class: 'flex flex-col gap-2' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardComponent,
@@ -80,12 +85,14 @@ export class AdminResourcesComponent {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly language = this.languageService.language;
 
+  /** Every section of the inventory, one below the other: the wallet first */
   protected readonly kinds: readonly ResourceKind[] = [
-    'ball',
-    'berry',
     'pokedollars',
     'shinyTokens',
+    'ball',
+    'berry',
   ];
+  protected readonly resourceMax = RESOURCE_MAX;
   protected readonly kindKeys = KIND_KEYS;
 
   private readonly own = computed((): AdminUser | null => {
@@ -116,34 +123,44 @@ export class AdminResourcesComponent {
     ];
   });
 
-  protected readonly kind = signal<ResourceKind>('ball');
-  protected readonly itemId = signal<string | null>(null);
-  protected readonly quantity = signal(1);
-  protected readonly max = computed(() => RESOURCE_MAX[this.kind()]);
-  protected readonly isItem = computed(() => this.kind() === 'ball' || this.kind() === 'berry');
-  protected readonly itemOptions = computed((): SelectOption[] => {
-    this.language();
-    return this.kind() === 'ball'
-      ? BALLS.map((ball) => ({ id: ball.name, label: ball.label[this.language()] }))
-      : BERRIES.map(({ id }) => ({ id, label: this.translate(berryNameKey(id)) }));
+  /** The item chosen in each section that needs one */
+  protected readonly itemIds = signal<Record<ItemKind, string | null>>({ ball: null, berry: null });
+  /** The quantity typed in each section */
+  protected readonly quantities = signal<Record<ResourceKind, number>>({
+    ball: 1,
+    berry: 1,
+    pokedollars: 1,
+    shinyTokens: 1,
   });
-  protected readonly itemImage = computed(() => {
-    const id = this.itemId();
-    if (!id || !this.isItem()) {
-      return null;
-    }
+  protected readonly itemOptions = computed((): Record<ItemKind, SelectOption[]> => {
+    const language = this.language();
+    return {
+      ball: BALLS.map((ball) => ({ id: ball.name, label: ball.label[language] })),
+      berry: BERRIES.map(({ id }) => ({ id, label: this.translate(berryNameKey(id)) })),
+    };
+  });
+
+  protected isItem(kind: ResourceKind): kind is ItemKind {
+    return kind === 'ball' || kind === 'berry';
+  }
+
+  protected itemImage(kind: ItemKind): string | null {
+    const id = this.itemIds()[kind];
     const ball = BALLS.find(({ name }) => name === id);
-    return ball ? ballSpriteUrl(ball) : berrySpriteUrl(id);
-  });
-  protected readonly canChange = computed(
-    () =>
+    return !id ? null : ball ? ballSpriteUrl(ball) : berrySpriteUrl(id);
+  }
+
+  protected canChange(kind: ResourceKind): boolean {
+    const quantity = this.quantities()[kind];
+    return (
       this.target() !== null &&
       !this.sending() &&
-      (!this.isItem() || this.itemId() !== null) &&
-      Number.isInteger(this.quantity()) &&
-      this.quantity() >= 1 &&
-      this.quantity() <= this.max(),
-  );
+      (!this.isItem(kind) || this.itemIds()[kind] !== null) &&
+      Number.isInteger(quantity) &&
+      quantity >= 1 &&
+      quantity <= RESOURCE_MAX[kind]
+    );
+  }
 
   protected readonly pokemonOptions = computed((): SelectOption[] =>
     this.pokemonStore.pokemons().map((pokemon) => ({
@@ -174,23 +191,17 @@ export class AdminResourcesComponent {
     this.targetId.set(Number(option.id));
   }
 
-  protected chooseKind(kind: ResourceKind): void {
-    this.kind.set(kind);
-    this.itemId.set(null);
-    this.quantity.update((units) => Math.min(units, RESOURCE_MAX[kind]));
-  }
-
-  protected chooseItem(option: SelectOption): void {
-    this.itemId.set(option.id);
+  protected chooseItem(kind: ItemKind, option: SelectOption): void {
+    this.itemIds.update((ids) => ({ ...ids, [kind]: option.id }));
   }
 
   /** A typed quantity stays between 1 and the most of its kind */
-  protected typeQuantity(event: Event): void {
+  protected typeQuantity(kind: ResourceKind, event: Event): void {
     const field = event.target as HTMLInputElement;
     const typed = Number.parseInt(field.value, 10);
-    const units = Number.isNaN(typed) ? 1 : Math.min(this.max(), Math.max(1, typed));
+    const units = Number.isNaN(typed) ? 1 : Math.min(RESOURCE_MAX[kind], Math.max(1, typed));
     field.value = String(units);
-    this.quantity.set(units);
+    this.quantities.update((quantities) => ({ ...quantities, [kind]: units }));
   }
 
   protected choosePokemon(option: SelectOption): void {
@@ -201,18 +212,17 @@ export class AdminResourcesComponent {
     this.shiny.set((event.target as HTMLInputElement).checked);
   }
 
-  protected async change(operation: AdminOperation): Promise<void> {
+  protected async change(kind: ResourceKind, operation: AdminOperation): Promise<void> {
     const target = this.target();
-    const kind = this.kind();
-    const itemId = this.itemId();
-    if (!target || !this.canChange()) {
+    const itemId = this.isItem(kind) ? this.itemIds()[kind] : null;
+    if (!target || !this.canChange(kind)) {
       return;
     }
-    const quantity = this.quantity();
+    const quantity = this.quantities()[kind];
     const name = this.resourceName(kind, itemId);
     const result = await this.send(
       () =>
-        kind === 'ball' || kind === 'berry'
+        this.isItem(kind)
           ? this.service.changeItem(target.id, { itemId: itemId!, quantity, operation })
           : this.service.changeMoney(target.id, { currency: kind, quantity, operation }),
       target,

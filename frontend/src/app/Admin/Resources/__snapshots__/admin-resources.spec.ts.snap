@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Admin sections still to come > shows the history section as coming soon 1`] = `"<app-card headingid="admin-history-heading"><article class="trainer-card card-surface auth-card flex flex-col gap-3" aria-labelledby="admin-history-heading"><h2 class="card-title" id="admin-history-heading"> Change history </h2><p class="text-white/80">This section arrives in a coming update.</p><div data-card-actions="" class="flex flex-wrap items-center justify-end gap-2 empty:hidden"></div></article></app-card>"`;
+
+exports[`Admin sections still to come > shows the resources section as coming soon 1`] = `"<app-card headingid="admin-resources-heading"><article class="trainer-card card-surface auth-card flex flex-col gap-3" aria-labelledby="admin-resources-heading"><h2 class="card-title" id="admin-resources-heading"> Manage resources </h2><p class="text-white/80">This section arrives in a coming update.</p><div data-card-actions="" class="flex flex-wrap items-center justify-end gap-2 empty:hidden"></div></article></app-card>"`;

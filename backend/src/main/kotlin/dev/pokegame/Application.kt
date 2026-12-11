@@ -1,5 +1,8 @@
 package dev.pokegame
 
+import dev.pokegame.admin.AdminAccess
+import dev.pokegame.admin.AdminRepository
+import dev.pokegame.admin.adminRoutes
 import dev.pokegame.arcade.ArcadeRepository
 import dev.pokegame.arcade.arcadeRoutes
 import dev.pokegame.auth.AccountCodeRepository
@@ -94,5 +97,6 @@ fun Application.configureApi(
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)
         effectRoutes(SeenEffectRepository(database), sessions)
+        adminRoutes(users, sessions, AdminAccess(AdminRepository(database), LoginLimiter(clock), clock))
     }
 }

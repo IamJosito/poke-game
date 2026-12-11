@@ -61,6 +61,14 @@ tasks.register<JavaExec>("runLocal") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.pokegame.LocalServerKt"
     workingDir = projectDir
+    // Only LOCAL_ADMINS is read from the root .env, so Brevo and the email key stay local
+    val envFile = rootDir.resolve("../.env")
+    if (envFile.exists()) {
+        envFile.readLines()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("LOCAL_ADMINS=") }
+            ?.let { environment("LOCAL_ADMINS", it.substringAfter("=")) }
+    }
 }
 
 kover {

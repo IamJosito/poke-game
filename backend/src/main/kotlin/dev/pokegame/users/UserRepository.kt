@@ -27,6 +27,9 @@ data class User(
     val language: String? = null,
     /** Null until the user chooses one, and then the app wears Kanto */
     val theme: String? = null,
+    val role: Role = Role.USER,
+    /** Only applied while the account is ADMIN */
+    val alwaysShiny: Boolean = false,
 )
 
 class UserRepository(private val database: Database) {
@@ -99,6 +102,8 @@ class UserRepository(private val database: Database) {
         cardStyle = this[Users.cardStyle],
         language = this[Users.language],
         theme = this[Users.theme],
+        role = Role.of(this[Users.role]),
+        alwaysShiny = this[Users.alwaysShiny],
     )
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

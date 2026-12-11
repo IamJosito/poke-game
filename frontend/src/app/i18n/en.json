@@ -805,5 +805,46 @@
     "newEmail": "New email",
     "emailChanged": "Your email has changed. Your other devices have been logged out.",
     "changeAgain": "Change it again"
+  },
+  "admin": {
+    "heading": "Admin panel",
+    "soon": "This section arrives in a coming update.",
+    "resources": "Manage resources",
+    "history": "Change history"
+  },
+  "adminConfirm": {
+    "heading": "Confirm it's you",
+    "message": "Type your password to enter the admin panel.",
+    "note": "The confirmation lasts 15 minutes and only for this session.",
+    "enter": "Enter",
+    "wrongPassword": "Wrong password. After several failures you will have to wait."
+  },
+  "adminUsers": {
+    "heading": "Manage users",
+    "search": "Search by trainer name",
+    "searchPlaceholder": "Trainer name",
+    "role": "Role",
+    "tester": "Tester",
+    "testerOf": "Tester: {name}",
+    "actions": "Actions",
+    "you": "{name} (you)",
+    "manage": "Manage user",
+    "none": "No trainer has that name.",
+    "loadFailed": "The users could not be loaded.",
+    "more": "See more",
+    "note": "The ADMIN role is only changed in the database. Testers will get access to future features.",
+    "roleChanged": "{name} is now {role}",
+    "targetIsAdmin": "{name} is an admin: their role cannot be changed",
+    "notFound": "{name} no longer exists",
+    "roleFailed": "The role of {name} could not be changed"
+  },
+  "toast": {
+    "done": "Done",
+    "failed": "Could not be done"
+  },
+  "select": {
+    "toggle": "Open the list",
+    "showing": "Showing {shown} of {total}",
+    "noMatches": "Nothing matches"
   }
 }

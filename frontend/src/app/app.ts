@@ -12,6 +12,7 @@ import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
 import { ThemeService } from './theme/theme.service';
+import { ToastsComponent } from './shared/Toast/toasts';
 
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
@@ -46,9 +47,16 @@ export function musicFor(url: string): Music {
         <app-patch-notes (closed)="patchNotes.close()" />
       }
     }
+    <app-toasts />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, LoadingScreenComponent, PatchNotesComponent, AuthDialogComponent],
+  imports: [
+    RouterOutlet,
+    LoadingScreenComponent,
+    PatchNotesComponent,
+    AuthDialogComponent,
+    ToastsComponent,
+  ],
 })
 export class App {
   protected readonly authDialog = inject(AuthDialogService);

@@ -2,4 +2,4 @@ register daily quota used up -> 503 {"error":"daily email limit reached, try aga
 register provider unreachable -> 503 {"error":"email could not be sent, try again later"}
 register no provider configured -> 503 {"error":"email is not available, try again later"}
 register sent at last -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-verify -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+verify -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}

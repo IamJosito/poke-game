@@ -9,11 +9,18 @@ import dev.pokegame.sessions.ADMIN_CONFIRMATION
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireAdmin
 import dev.pokegame.users.Role
+import dev.pokegame.shop.BallCatalog
 import dev.pokegame.users.UserRepository
+import dev.pokegame.wallet.Currency
+import dev.pokegame.wallet.Limits
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.RoutingCall
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
@@ -105,7 +112,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
         }
 
         put("/users/{id}/role") {
-            call.requireAdmin(sessions, clock) ?: return@put
+            val admin = call.requireAdmin(sessions, clock) ?: return@put
             val targetId = call.parameters["id"]?.toLongOrNull()
             val requested = call.receive<RoleRequest>().role
             val role = Role.entries.firstOrNull { it.name == requested }
@@ -113,7 +120,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("role must be USER or TESTER"))
                 return@put
             }
-            when (targetId?.let { admins.changeRole(it, role) } ?: RoleChange.NOT_FOUND) {
+            when (targetId?.let { admins.changeRole(admin.userId, it, role) } ?: RoleChange.NOT_FOUND) {
                 RoleChange.CHANGED -> call.respond(HttpStatusCode.NoContent)
                 RoleChange.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
                 RoleChange.TARGET_IS_ADMIN -> call.respond(
@@ -122,7 +129,161 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 )
             }
         }
+
+        // Gives or takes a ball of the game or a berry of the shop, as much as fits or as there is
+        post("/users/{id}/items") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<ItemRequest>()
+            val give = call.requireOperation(request.operation) ?: return@post
+            if (!BallCatalog.isGameItem(request.itemId) || request.quantity !in 1..Limits.MAX_ITEMS) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("itemId must be a ball or a berry and quantity between 1 and ${Limits.MAX_ITEMS}"),
+                )
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.changeItem(admin.userId, it, request.itemId, request.quantity, give) }
+            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, Limits.MAX_ITEMS.toLong())) }
+        }
+
+        // Gives or takes pokédollars or shiny tokens, as much as fits or as there is
+        post("/users/{id}/money") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<MoneyRequest>()
+            val give = call.requireOperation(request.operation) ?: return@post
+            val currency = Currency.of(request.currency)
+            if (currency == null || request.quantity !in 1..currency.max) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse(
+                        "currency must be pokedollars (1 to ${Limits.MAX_POKEDOLLARS}) " +
+                            "or shinyTokens (1 to ${Limits.MAX_SHINY_TOKENS})",
+                    ),
+                )
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.changeMoney(admin.userId, it, currency, request.quantity, give) }
+            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, currency.max)) }
+        }
+
+        // Adds a first generation Pokémon in the first free slot, without paying anything
+        post("/users/{id}/pokemon") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<PokemonRequest>()
+            if (request.pokemonId !in 1..MAX_ADMIN_POKEMON_ID) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_ADMIN_POKEMON_ID"))
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.addPokemon(admin.userId, it, request.pokemonId, request.shiny) }
+            call.respondOutcome(outcome) { call.respond(HttpStatusCode.Created) }
+        }
+
+        post("/users/{id}/reset") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val outcome = call.targetId()?.let { admins.reset(admin.userId, it) }
+            call.respondOutcome(outcome) { call.respond(HttpStatusCode.NoContent) }
+        }
+
+        // The admin's own account
+        put("/me/always-shiny") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@put
+            admins.setAlwaysShiny(admin.userId, call.receive<AlwaysShinyRequest>().enabled)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        post("/me/unlock-all") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            admins.unlockAll(admin.userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        // The same as resetting the own account
+        post("/me/lock-all") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            admins.reset(admin.userId, admin.userId)
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        get("/history") {
+            call.requireAdmin(sessions, clock) ?: return@get
+            val parameters = call.request.queryParameters
+            val adminName = parameters["admin"].orEmpty().trim()
+            val targetName = parameters["target"].orEmpty().trim()
+            val before = parameters["before"]?.let { it.toLongOrNull() ?: -1 }
+            val limit = parameters["limit"]?.toIntOrNull() ?: DEFAULT_HISTORY_PAGE
+            if (
+                (before != null && before < 1) || limit !in 1..MAX_HISTORY_PAGE ||
+                adminName.length > USERNAME_MAX_LENGTH || targetName.length > USERNAME_MAX_LENGTH
+            ) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("admin, target, before or limit is not valid"))
+                return@get
+            }
+            val page = admins.history(adminName, targetName, before, limit)
+            call.respond(HistoryResponse(page.entries.map { it.toJson() }, page.nextBefore))
+        }
     }
 }
 
+@Serializable
+data class ItemRequest(val itemId: String, val quantity: Int, val operation: String)
+
+@Serializable
+data class MoneyRequest(val currency: String, val quantity: Long, val operation: String)
+
+@Serializable
+data class PokemonRequest(val pokemonId: Int, val shiny: Boolean = false)
+
+@Serializable
+data class AlwaysShinyRequest(val enabled: Boolean)
+
+/** How much really changed hands, how much there is now and the most there can be. */
+@Serializable
+data class AppliedResponse(val applied: Long, val total: Long, val max: Long)
+
+/** Each entry has id, createdAt, adminName, targetName and action, plus the details of the action. */
+@Serializable
+data class HistoryResponse(val entries: List<JsonObject>, val nextBefore: Long?)
+
+/** Entries a page of the history may hold. */
+const val MAX_HISTORY_PAGE = 50
+
+private const val DEFAULT_HISTORY_PAGE = 20
+
+/** The admin panel adds first generation Pokémon only. */
+private const val MAX_ADMIN_POKEMON_ID = 151
+
 private const val USERNAME_MAX_LENGTH = 30
+
+private fun HistoryEntry.toJson() = buildJsonObject {
+    put("id", id)
+    put("createdAt", createdAt)
+    put("adminName", adminName)
+    put("targetName", targetName)
+    put("action", action)
+    details.forEach { (key, value) -> put(key, value) }
+}
+
+/** The id of the account in the path, or null when it is not a number (and so no account). */
+private fun RoutingCall.targetId(): Long? = parameters["id"]?.toLongOrNull()
+
+/** True to give, false to take, or null after answering 400. */
+private suspend fun RoutingCall.requireOperation(operation: String): Boolean? = when (operation) {
+    "give" -> true
+    "remove" -> false
+    else -> {
+        respond(HttpStatusCode.BadRequest, ErrorResponse("operation must be give or remove"))
+        null
+    }
+}
+
+/** Answers what went wrong, or runs [done] with the result; a missing [outcome] is a missing account. */
+private suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, done: suspend (T) -> Unit) {
+    when (outcome) {
+        is AdminOutcome.Done -> done(outcome.value)
+        null, AdminOutcome.NotFound -> respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
+        AdminOutcome.TargetIsAdmin ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("another admin cannot be changed", "TARGET_IS_ADMIN"))
+        AdminOutcome.AlreadyOwned ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("that Pokémon is unique and already owned", "ALREADY_OWNED"))
+    }
+}

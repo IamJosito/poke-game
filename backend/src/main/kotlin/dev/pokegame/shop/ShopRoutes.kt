@@ -1,11 +1,14 @@
 package dev.pokegame.shop
 
+import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.GuestWallet
 import dev.pokegame.wallet.GuestWalletSigner
+import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
+import dev.pokegame.wallet.addCapped
 import dev.pokegame.wallet.WalletResponse
 import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
@@ -265,7 +268,7 @@ private const val NO_BALL = "There is none of that ball left"
 private const val STILL_BALLS = "There are balls left"
 
 private fun GuestWallet.withItems(added: Map<String, Int>, starterGiven: Boolean = this.starterGiven) = copy(
-    items = (items.keys + added.keys).associateWith { (items[it] ?: 0) + (added[it] ?: 0) },
+    items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
     starterGiven = starterGiven,
 )
 
@@ -302,5 +305,9 @@ private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (
     CheckoutResult.AlreadyOwned -> respond(HttpStatusCode.Conflict, ErrorResponse("A cosmetic in the cart is already yours"))
     is CheckoutResult.NotEnoughMoney ->
         respond(HttpStatusCode.PaymentRequired, ErrorResponse("The cart costs ${result.total} pokédollars, more than there is"))
+    CheckoutResult.ItemLimit -> respond(
+        HttpStatusCode.Conflict,
+        CodedErrorResponse("An item of the cart would go past ${Limits.MAX_ITEMS}", "ITEM_LIMIT"),
+    )
     is CheckoutResult.Bought -> error("A purchase is not a rejection")
 }

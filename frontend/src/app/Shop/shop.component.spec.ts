@@ -431,6 +431,66 @@ describe('ShopComponent', () => {
     expect(text('[data-status]')).toBe('');
   });
 
+  describe('the most units of an item', () => {
+    it('says the trainer is at the maximum, and sells only what still fits', async () => {
+      const { element, find, text, click, type, lines } = await setup({
+        pokeballs: [
+          { id: 'poke-ball', quantity: 999 },
+          { id: 'great-ball', quantity: 996 },
+          { id: 'premier-ball', quantity: 999 },
+        ],
+        berries: [{ id: 'cheri-berry', quantity: 999 }],
+      });
+
+      expect(text('[data-item="poke-ball"] [data-have-max]')).toBe('You have 999');
+      expect(find<HTMLButtonElement>('[data-item="poke-ball"] [data-at-max]')!.disabled).toBe(true);
+      expect(find('[data-item="poke-ball"] [data-add]')).toBeNull();
+      expect(text('[data-item="great-ball"] [data-fits]')).toBe(
+        'Maximum: you have 996 and only 3 more fit',
+      );
+      expect(text('[data-owned-ball="poke-ball"] [data-maxed]')).toBe('Maximum');
+      expect(find('[data-owned-ball="poke-ball"] [data-add-more]')).toBeNull();
+      expect(text('[data-owned-berry="cheri-berry"] [data-maxed]')).toBe('Maximum');
+      expect(snapshotHtml(find('[data-item="poke-ball"]')!)).toMatchSnapshot();
+
+      await click('[data-item="great-ball"] [data-add]');
+      await type(find<HTMLInputElement>('[data-line="great-ball"] [data-quantity]')!, '50');
+      expect(TestBed.inject(CartStore).quantity('ball', 'great-ball')).toBe(3);
+      expect(text('[data-line-fits]')).toBe('Maximum: you have 996 and only 3 more fit');
+      expect(lines()).toEqual([expect.stringContaining('Great Ball')]);
+
+      // Ten balls bring a Premier Ball, which does not fit either
+      await click('[data-item="net-ball"] [data-add]');
+      await type(find<HTMLInputElement>('[data-line="net-ball"] [data-quantity]')!, '7');
+      expect(text('[data-gift-no-room]')).toBe(
+        'The gift Premier Ball does not fit: you already have 999',
+      );
+      expect(element.querySelector('[data-gift-no-room]')).not.toBeNull();
+    });
+
+    it('buys nothing when the inventory filled up meanwhile, and fits the cart to it', async () => {
+      const { fixture, http, click, text, type, find } = await setup({
+        pokeballs: [{ id: 'great-ball', quantity: 990 }],
+      });
+      await click('[data-item="great-ball"] [data-add]');
+      await type(find<HTMLInputElement>('[data-line="great-ball"] [data-quantity]')!, '9');
+      await click('[data-item="poke-ball"] [data-add]');
+
+      await click('[data-buy]');
+      http
+        .expectOne(CHECKOUT_URL)
+        .flush({ code: 'ITEM_LIMIT' }, { status: 409, statusText: 'Conflict' });
+      await flushInventory(http, { pokeballs: [{ id: 'great-ball', quantity: 995 }] });
+      await settle();
+      await fixture.whenStable();
+
+      expect(text('[data-status]')).toBe('Nothing was bought: check the quantities');
+      const cart = TestBed.inject(CartStore);
+      expect(cart.quantity('ball', 'great-ball')).toBe(4);
+      expect(cart.quantity('ball', 'poke-ball')).toBe(1);
+    });
+  });
+
   describe('card designs', () => {
     afterEach(() => document.body.replaceChildren());
 

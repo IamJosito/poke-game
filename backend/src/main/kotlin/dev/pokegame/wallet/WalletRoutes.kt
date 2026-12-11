@@ -111,7 +111,7 @@ fun Route.walletRoutes(
             val first = request.pokemonId !in wallet.bonusSpecies
             val berry = Berries.working(wallet.activeBerry, clock.instant())
             val earned = Rewards.storyCapture(request.pokemonId, request.shiny, first, berry)
-            val next = wallet.copy(money = wallet.money + earned.total, bonusSpecies = wallet.bonusSpecies + request.pokemonId)
+            val next = wallet.copy(money = wallet.money.plusCapped(earned.total), bonusSpecies = wallet.bonusSpecies + request.pokemonId)
             call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
         }
 
@@ -130,7 +130,7 @@ fun Route.walletRoutes(
             )
 
             val earned = Rewards.arcadeCapture(request.captures)
-            val next = wallet.copy(money = wallet.money + earned.total)
+            val next = wallet.copy(money = wallet.money.plusCapped(earned.total))
             call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
         }
     }

@@ -194,7 +194,7 @@ export const CaptureStore = signalStore(
           return false;
         }
         if (!token) {
-          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date()));
+          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date(), shiny));
           void store._wallet.guestCapture(pokemonId, shiny);
           return true;
         }

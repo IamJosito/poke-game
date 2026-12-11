@@ -10,6 +10,7 @@ const COPY: PokemonCopy = {
   box: 1,
   slot: 0,
   protected: false,
+  shiny: false,
 };
 
 describe('GuestProgressService', () => {
@@ -71,18 +72,24 @@ describe('GuestProgressService', () => {
     expect(setup().wallet()).toBeNull();
   });
 
-  it('reads copies kept before they could be protected as not protected', () => {
-    const { protected: _, ...older } = COPY;
+  it('reads copies kept before they could be protected or be shiny as neither', () => {
+    const { protected: _, shiny: __, ...older } = COPY;
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
-      JSON.stringify({ copies: [older, { ...COPY, id: 2, protected: true }], trainer: {} }),
+      JSON.stringify({
+        copies: [older, { ...COPY, id: 2, protected: true, shiny: true }],
+        trainer: {},
+      }),
     );
 
     expect(
       setup()
         .copies()
-        .map((copy) => copy.protected),
-    ).toEqual([false, true]);
+        .map((copy) => [copy.protected, copy.shiny]),
+    ).toEqual([
+      [false, false],
+      [true, true],
+    ]);
   });
 
   it('forgets everything once nothing is left', () => {

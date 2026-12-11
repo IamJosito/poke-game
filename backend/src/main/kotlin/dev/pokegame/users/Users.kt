@@ -2,6 +2,8 @@ package dev.pokegame.users
 
 import org.jetbrains.exposed.v1.core.ColumnType
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.select
 import java.sql.Timestamp
 import java.time.Instant
 
@@ -26,3 +28,14 @@ object Users : Table("users") {
     val role = varchar("role", 8).default(Role.USER.name)
     val alwaysShiny = bool("always_shiny").default(false)
 }
+
+/**
+ * Whether the user catches every Pokémon shiny: only an ADMIN with "always shiny" on does.
+ * Inside a transaction only.
+ */
+fun catchesAlwaysShiny(userId: Long): Boolean = Users
+    .select(Users.role, Users.alwaysShiny)
+    .where { Users.id eq userId }
+    .singleOrNull()
+    ?.let { Role.of(it[Users.role]) == Role.ADMIN && it[Users.alwaysShiny] }
+    ?: false

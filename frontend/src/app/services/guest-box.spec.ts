@@ -39,7 +39,9 @@ describe('guest Box', () => {
       box: 1,
       slot: 0,
       protected: false,
+      shiny: false,
     });
+    expect(addCopy([], 25, NOW, true)[0].shiny).toBe(true);
     expect(copies.at(-1)).toMatchObject({ id: BOX_SIZE + 1, box: 2, slot: 0 });
 
     const released = removeCopy(copies, 3);

@@ -1,0 +1,58 @@
+<app-card [heading]="'admin.history' | translate" headingId="admin-history-heading">
+  <div class="grid gap-3 sm:grid-cols-2">
+    <label class="flex flex-col gap-1">
+      <span class="auth-label">{{ 'adminHistory.byAdmin' | translate }}</span>
+      <input
+        type="search"
+        autocomplete="off"
+        class="p-inputtext min-h-11 w-full px-3 py-2"
+        [placeholder]="'adminUsers.searchPlaceholder' | translate"
+        (input)="search('admin', $event)"
+        data-filter-admin
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="auth-label">{{ 'adminHistory.byTarget' | translate }}</span>
+      <input
+        type="search"
+        autocomplete="off"
+        class="p-inputtext min-h-11 w-full px-3 py-2"
+        [placeholder]="'adminUsers.searchPlaceholder' | translate"
+        (input)="search('target', $event)"
+        data-filter-target
+      />
+    </label>
+  </div>
+
+  <ul class="flex flex-col gap-2" aria-labelledby="admin-history-heading">
+    @for (entry of entries(); track entry.id) {
+      <li class="card-row flex-wrap" [attr.data-entry]="entry.action">
+        <span class="font-bold [overflow-wrap:anywhere]">{{ describe(entry) }}</span>
+        <time class="text-[13px] tabular-nums" [attr.datetime]="entry.createdAt">{{
+          when(entry.createdAt)
+        }}</time>
+      </li>
+    } @empty {
+      @if (!loading() && !failed()) {
+        <li class="px-3 text-white/80" data-no-entries>{{ 'adminHistory.none' | translate }}</li>
+      }
+    }
+  </ul>
+
+  @if (failed()) {
+    <p class="notice-error font-bold" role="alert" data-history-error>
+      {{ 'adminHistory.loadFailed' | translate }}
+    </p>
+  }
+  @if (nextBefore() !== null || failed()) {
+    <button
+      type="button"
+      class="card-button card-button--ghost self-center"
+      [disabled]="loading()"
+      (click)="failed() ? retry() : loadMore()"
+      data-load-more
+    >
+      {{ (failed() ? 'common.retry' : 'adminUsers.more') | translate }}
+    </button>
+  }
+</app-card>

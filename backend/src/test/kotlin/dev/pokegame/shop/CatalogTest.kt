@@ -55,6 +55,18 @@ class CatalogTest {
     }
 
     @Test
+    fun `the server knows the 38 balls of the frontend catalog, in its order`() {
+        val source = File("../frontend/src/app/Minigames/CircleCatch/balls/ball-catalog.ts").readText()
+        val balls = Regex("""\bball\(\s*\d+,\s*'([a-z0-9-]+)'""").findAll(source).map { it.groupValues[1] }.toList()
+
+        assertEquals(38, balls.size)
+        assertEquals(balls, BallCatalog.BALLS)
+        assertTrue(BallCatalog.isGameItem("master-ball"))
+        assertTrue(BallCatalog.isGameItem("oran-berry").not())
+        assertTrue(BallCatalog.isGameItem("pecha-berry"))
+    }
+
+    @Test
     fun `every ball on sale and the gift one exist in the game`() {
         val balls = File("../frontend/src/app/Minigames/CircleCatch/balls/ball-catalog.ts").readText()
 

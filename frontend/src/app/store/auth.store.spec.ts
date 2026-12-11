@@ -291,7 +291,10 @@ describe('AuthStore', () => {
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
       JSON.stringify({
-        copies: [guestCopy(1, 25), { ...guestCopy(2, 4), protected: true }],
+        copies: [
+          { ...guestCopy(1, 25), shiny: true },
+          { ...guestCopy(2, 4), protected: true },
+        ],
         trainer,
       }),
     );
@@ -307,7 +310,11 @@ describe('AuthStore', () => {
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
-    expect(request.request.body).toEqual({ pokemonIds: [25, 4], protectedIndexes: [1] });
+    expect(request.request.body).toEqual({
+      pokemonIds: [25, 4],
+      protectedIndexes: [1],
+      shinyIndexes: [0],
+    });
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
     expect(session.token()).toBeNull();
 

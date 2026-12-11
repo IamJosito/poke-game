@@ -38,6 +38,19 @@ describe('ConfirmDialogComponent', () => {
     expect(cancelled).toHaveBeenCalledTimes(1);
   });
 
+  it('puts the buttons in the middle when asked to', () => {
+    const { fixture, element, button } = setup();
+    const row = () => button('Sort all').parentElement!;
+    expect(row().classList.contains('justify-end')).toBe(true);
+
+    fixture.componentRef.setInput('centered', true);
+    TestBed.tick();
+
+    expect(row().classList.contains('justify-center')).toBe(true);
+    expect(row().classList.contains('justify-end')).toBe(false);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
   it('cancels with Escape', () => {
     const { element, cancelled } = setup();
     const escape = new Event('cancel', { cancelable: true });

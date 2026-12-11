@@ -20,6 +20,8 @@ export class ConfirmDialogComponent {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
   readonly confirmLabel = input.required<string>();
+  /** The buttons in the middle instead of on the right */
+  readonly centered = input(false);
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 

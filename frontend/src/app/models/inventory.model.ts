@@ -60,3 +60,6 @@ export type GuestCheckout = Checkout & { token: string };
 export function cosmeticKey(kind: CosmeticKind, id: string): string {
   return `${kind}:${id}`;
 }
+
+/** The most units of one ball or berry an account can have, in the whole game */
+export const ITEM_MAX = 999;

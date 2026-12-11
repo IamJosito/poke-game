@@ -186,6 +186,20 @@ describe('InventoryStore', () => {
     http.expectNone(CHECKOUT_URL);
   });
 
+  it('buys nothing when a line no longer fits, and brings back the real counts', async () => {
+    const { store, http } = await shown();
+    await flushInventory(http);
+
+    const refused = store.checkout(CART);
+    http
+      .expectOne(CHECKOUT_URL)
+      .flush({ code: 'ITEM_LIMIT' }, { status: 409, statusText: 'Conflict' });
+    await flushInventory(http, { pokeballs: [{ id: 'poke-ball', quantity: 999 }] });
+
+    expect(await refused).toEqual({ status: 'itemLimit' });
+    expect(store.balls().get('poke-ball')).toBe(999);
+  });
+
   it('keeps the inventory of a visitor in their signed wallet, one request after the other', async () => {
     const { store, http, guest } = await shown({ session: false });
     await flushGuestInventory(http, { pokeballs: [{ id: 'poke-ball', quantity: 10 }] }, 'first');

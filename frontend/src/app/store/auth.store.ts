@@ -105,6 +105,7 @@ export const AuthStore = signalStore(
             token,
             copies.map(({ pokemonId }) => pokemonId),
             copies.flatMap((copy, index) => (copy.protected ? [index] : [])),
+            copies.flatMap((copy, index) => (copy.shiny ? [index] : [])),
           ),
         );
         store._guest.clearCopies();

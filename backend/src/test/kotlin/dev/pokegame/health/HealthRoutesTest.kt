@@ -3,7 +3,6 @@ package dev.pokegame.health
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.jdbcUrl
 import dev.pokegame.support.startOwnPostgres
 import dev.pokegame.support.TestMailbox
@@ -30,7 +29,9 @@ class HealthRoutesTest {
                 val response = client.get("/health")
 
                 assertEquals(HttpStatusCode.OK, response.status)
-                assertMatchesSnapshot("health-live", response.bodyAsText())
+                assertEquals("""
+                    {"status":"ok"}
+                """.trimIndent(), response.bodyAsText())
             }
         }
     }
@@ -48,7 +49,9 @@ class HealthRoutesTest {
                 val response = client.get("/health/db")
 
                 assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
-                assertMatchesSnapshot("health-down", response.bodyAsText())
+                assertEquals("""
+                    {"status":"degraded","database":"down"}
+                """.trimIndent(), response.bodyAsText())
             }
         }
     }

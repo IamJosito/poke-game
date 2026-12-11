@@ -1,8 +1,0 @@
-new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
-choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
-choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"role":"USER","alwaysShiny":false}
-both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"role":"USER","alwaysShiny":false}
-choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"role":"USER","alwaysShiny":false}
-choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
-stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
-other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}

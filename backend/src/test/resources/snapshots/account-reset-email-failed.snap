@@ -1,3 +1,0 @@
-email cannot be sent -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-no account -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-again at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}

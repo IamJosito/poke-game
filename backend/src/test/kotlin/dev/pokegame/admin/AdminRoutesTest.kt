@@ -3,7 +3,6 @@ package dev.pokegame.admin
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -42,7 +41,32 @@ class AdminRoutesTest {
         clock.advance(Duration.ofMinutes(15))
         lines += everyRoute(ash, brockId).map { "ADMIN 15 minutes later: $it" }
 
-        assertMatchesSnapshot("admin-access", lines.joinToString("\n"))
+        assertEquals("""
+            no session: GET /users 401 {"error":"login required"}
+            no session: PUT /users/{id}/role 401 {"error":"login required"}
+            no session: GET /confirm 401 {"error":"login required"}
+            no session: POST /confirm 401 {"error":"login required"}
+            USER: GET /users 403 {"error":"admin role required"}
+            USER: PUT /users/{id}/role 403 {"error":"admin role required"}
+            USER: GET /confirm 403 {"error":"admin role required"}
+            USER: POST /confirm 403 {"error":"admin role required"}
+            TESTER: GET /users 403 {"error":"admin role required"}
+            TESTER: PUT /users/{id}/role 403 {"error":"admin role required"}
+            TESTER: GET /confirm 403 {"error":"admin role required"}
+            TESTER: POST /confirm 403 {"error":"admin role required"}
+            ADMIN unconfirmed: GET /users 428 {"error":"confirm your password first"}
+            ADMIN unconfirmed: PUT /users/{id}/role 428 {"error":"confirm your password first"}
+            ADMIN unconfirmed: GET /confirm 200 {"expiresAt":null}
+            ADMIN unconfirmed: POST /confirm 200 {"expiresAt":"2026-12-07T10:15:00Z"}
+            ADMIN confirmed: GET /users 200 {"users":[{"id":1,"username":"ash","role":"ADMIN"}],"total":3}
+            ADMIN confirmed: PUT /users/{id}/role 204
+            ADMIN confirmed: GET /confirm 200 {"expiresAt":"2026-12-07T10:15:00Z"}
+            ADMIN confirmed: POST /confirm 200 {"expiresAt":"2026-12-07T10:15:00Z"}
+            ADMIN 15 minutes later: GET /users 428 {"error":"confirm your password first"}
+            ADMIN 15 minutes later: PUT /users/{id}/role 428 {"error":"confirm your password first"}
+            ADMIN 15 minutes later: GET /confirm 200 {"expiresAt":null}
+            ADMIN 15 minutes later: POST /confirm 200 {"expiresAt":"2026-12-07T10:30:00Z"}
+        """.trimIndent(), lines.joinToString("\n"))
     }
 
     @Test
@@ -70,7 +94,19 @@ class AdminRoutesTest {
         exchanges += "15 minutes later" to status(ash)
         exchanges += "15 minutes later users list" to users(ash, "")
 
-        assertMatchesSnapshot("admin-confirm", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            not confirmed -> 200 {"expiresAt":null}
+            wrong password -> 400 {"error":"wrong password"}
+            right password -> 200 {"expiresAt":"2026-12-07T10:15:00Z"}
+            confirmed -> 200 {"expiresAt":"2026-12-07T10:15:00Z"}
+            users list -> 200 {"users":[{"id":1,"username":"ash","role":"ADMIN"}],"total":1}
+            other device -> 200 {"expiresAt":null}
+            other device users list -> 428 {"error":"confirm your password first"}
+            still logged in -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"ADMIN","alwaysShiny":false}
+            14 minutes later -> 200 {"users":[{"id":1,"username":"ash","role":"ADMIN"}],"total":1}
+            15 minutes later -> 200 {"expiresAt":null}
+            15 minutes later users list -> 428 {"error":"confirm your password first"}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     @Test
@@ -86,7 +122,15 @@ class AdminRoutesTest {
         val exchanges = wrong.mapIndexed { index, result -> "wrong ${index + 1} -> $result" } +
             "right while blocked -> $blocked" +
             "right 15 minutes later -> $freed"
-        assertMatchesSnapshot("admin-confirm-limit", exchanges.joinToString("\n"))
+        assertEquals("""
+            wrong 1 -> 400 {"error":"wrong password"}
+            wrong 2 -> 400 {"error":"wrong password"}
+            wrong 3 -> 400 {"error":"wrong password"}
+            wrong 4 -> 400 {"error":"wrong password"}
+            wrong 5 -> 400 {"error":"wrong password"}
+            right while blocked -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
+            right 15 minutes later -> 200 {"expiresAt":"2026-12-07T10:30:00Z"}
+        """.trimIndent(), exchanges.joinToString("\n"))
     }
 
     @Test
@@ -112,7 +156,20 @@ class AdminRoutesTest {
             "query too long" to users(ash, "?query=${"a".repeat(31)}"),
         )
 
-        assertMatchesSnapshot("admin-users", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            everyone -> 200 {"users":[{"id":4,"username":"Ash","role":"ADMIN"},{"id":3,"username":"brock","role":"USER"},{"id":2,"username":"misty","role":"TESTER"},{"id":5,"username":"pikachu1","role":"USER"},{"id":1,"username":"pikachu_fan","role":"USER"},{"id":6,"username":"zubat","role":"USER"}],"total":6}
+            first page -> 200 {"users":[{"id":4,"username":"Ash","role":"ADMIN"},{"id":3,"username":"brock","role":"USER"}],"total":6}
+            second page -> 200 {"users":[{"id":2,"username":"misty","role":"TESTER"},{"id":5,"username":"pikachu1","role":"USER"}],"total":6}
+            past the end -> 200 {"users":[],"total":6}
+            search regardless of case -> 200 {"users":[{"id":5,"username":"pikachu1","role":"USER"},{"id":1,"username":"pikachu_fan","role":"USER"}],"total":2}
+            underscore is not a wildcard -> 200 {"users":[{"id":1,"username":"pikachu_fan","role":"USER"}],"total":1}
+            search that leaves out the admin -> 200 {"users":[{"id":6,"username":"zubat","role":"USER"}],"total":1}
+            no match -> 200 {"users":[],"total":0}
+            negative offset -> 400 {"error":"offset, limit or query is not valid"}
+            limit too big -> 400 {"error":"offset, limit or query is not valid"}
+            limit zero -> 400 {"error":"offset, limit or query is not valid"}
+            query too long -> 400 {"error":"offset, limit or query is not valid"}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     @Test
@@ -141,7 +198,18 @@ class AdminRoutesTest {
             }.describe(),
         )
 
-        assertMatchesSnapshot("admin-role", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            to TESTER -> 204
+            seen by brock -> 200 {"id":2,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"TESTER","alwaysShiny":false}
+            back to USER -> 204
+            listed -> 200 {"users":[{"id":2,"username":"brock","role":"USER"}],"total":1}
+            to ADMIN -> 400 {"error":"role must be USER or TESTER"}
+            unknown role -> 400 {"error":"role must be USER or TESTER"}
+            another admin -> 409 {"error":"the role of an admin cannot be changed","code":"TARGET_IS_ADMIN"}
+            own account -> 409 {"error":"the role of an admin cannot be changed","code":"TARGET_IS_ADMIN"}
+            missing user -> 404 {"error":"user not found"}
+            id that is not a number -> 404 {"error":"user not found"}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     @Test

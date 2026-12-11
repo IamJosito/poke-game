@@ -1,6 +1,5 @@
 package dev.pokegame.database
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
 import javax.sql.DataSource
@@ -14,7 +13,84 @@ class MigrationTest {
         startPostgres().use { postgres ->
             migrate(postgres.postgresDatabase)
 
-            assertMatchesSnapshot("schema", postgres.postgresDatabase.describeSchema())
+            assertEquals("""
+                account_codes.id bigint not null
+                account_codes.token_hash character varying not null
+                account_codes.user_id bigint null
+                account_codes.operation character varying not null
+                account_codes.step character varying not null
+                account_codes.email_hash character varying not null
+                account_codes.language character varying not null
+                account_codes.code_hash character varying null
+                account_codes.expires_at timestamp with time zone not null
+                account_codes.attempts integer not null
+                active_berries.user_id bigint not null
+                active_berries.berry_id character varying not null
+                active_berries.ends_at timestamp with time zone not null
+                arcade_scores.user_id bigint not null
+                arcade_scores.captures integer not null
+                arcade_scores.streak integer not null
+                arcade_scores.best_streak integer not null
+                arcade_scores.game_captures integer not null
+                email_sends.id bigint not null
+                email_sends.email_hash character varying not null
+                email_sends.purpose character varying not null
+                email_sends.sent_at timestamp with time zone not null
+                first_capture_bonuses.user_id bigint not null
+                first_capture_bonuses.pokemon_id integer not null
+                first_capture_bonuses.paid_at timestamp with time zone not null
+                guest_wallet_claims.wallet_id uuid not null
+                guest_wallet_claims.user_id bigint not null
+                guest_wallet_claims.claimed_at timestamp with time zone not null
+                inventory_items.user_id bigint not null
+                inventory_items.item_id character varying not null
+                inventory_items.quantity integer not null
+                owned_cosmetics.user_id bigint not null
+                owned_cosmetics.cosmetic_id character varying not null
+                owned_cosmetics.bought_at timestamp with time zone not null
+                pending_registrations.id bigint not null
+                pending_registrations.token_hash character varying not null
+                pending_registrations.username character varying not null
+                pending_registrations.email_hash character varying not null
+                pending_registrations.password_hash character varying not null
+                pending_registrations.language character varying not null
+                pending_registrations.code_hash character varying null
+                pending_registrations.expires_at timestamp with time zone not null
+                pending_registrations.attempts integer not null
+                pokemon_copies.id bigint not null
+                pokemon_copies.user_id bigint not null
+                pokemon_copies.pokemon_id integer not null
+                pokemon_copies.captured_at timestamp with time zone not null
+                pokemon_copies.box_number integer not null
+                pokemon_copies.box_slot integer not null
+                pokemon_copies.protected boolean not null
+                rescue_balls.subject character varying not null
+                rescue_balls.day date not null
+                rescue_balls.given integer not null
+                seen_effects.user_id bigint not null
+                seen_effects.effect character varying not null
+                sessions.id bigint not null
+                sessions.user_id bigint not null
+                sessions.token_hash character varying not null
+                sessions.created_at timestamp with time zone not null
+                sessions.expires_at timestamp with time zone not null
+                sessions.admin_confirmed_until timestamp with time zone null
+                users.id bigint not null
+                users.username character varying not null
+                users.password_hash character varying not null
+                users.created_at timestamp with time zone not null
+                users.email_hash character varying not null
+                users.trainer_sprite character varying null
+                users.card_style character varying null
+                users.language character varying null
+                users.starter_pack_given boolean not null
+                users.theme character varying null
+                users.role character varying not null
+                users.always_shiny boolean not null
+                wallets.user_id bigint not null
+                wallets.pokedollars bigint not null
+                wallets.shiny_tokens integer not null
+            """.trimIndent(), postgres.postgresDatabase.describeSchema())
         }
     }
 

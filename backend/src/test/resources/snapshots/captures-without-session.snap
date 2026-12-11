@@ -1,4 +1,0 @@
-list without token -> 401 {"error":"login required"}
-capture without token -> 401 {"error":"login required"}
-list with unknown token -> 401 {"error":"login required"}
-capture with unknown token -> 401 {"error":"login required"}

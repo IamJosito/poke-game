@@ -1,7 +1,0 @@
-first capture of pikachu -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
-release that copy -> 200 {"pokemonId":25,"quantity":0}
-wallet after releasing, which pays nothing -> 200 {"pokedollars":800,"shinyTokens":0}
-capture pikachu again -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":0}}
-release by species -> 200 {"pokemonId":25,"quantity":0}
-capture pikachu a third time -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1400,"shinyTokens":0}}
-wallet -> 200 {"pokedollars":1400,"shinyTokens":0}

@@ -1,6 +1,5 @@
 package dev.pokegame.shop
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -36,7 +35,13 @@ class ShopRoutesTest {
             "throw something that is not a ball" to throwBall(ash, "oran-berry"),
         )
 
-        assertMatchesSnapshot("shop-starter-and-throws", describe(exchanges))
+        assertEquals("""
+            inventory the first time -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"activeBerry":null}
+            inventory again -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+            throw a poke ball -> 200 {"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+            throw a ball not owned -> 409 {"error":"There is none of that ball left"}
+            throw something that is not a ball -> 400 {"error":"ball is not valid"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -53,7 +58,15 @@ class ShopRoutesTest {
             add("rescue 6, which sends to the arcade" to rescue(ash))
         }
 
-        assertMatchesSnapshot("shop-rescue-limit", describe(exchanges))
+        assertEquals("""
+            rescue while there are balls -> 409 {"error":"There are balls left"}
+            rescue 1 -> 200 {"granted":true,"rescuesLeft":4,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 2 -> 200 {"granted":true,"rescuesLeft":3,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 3 -> 200 {"granted":true,"rescuesLeft":2,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 4 -> 200 {"granted":true,"rescuesLeft":1,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 5 -> 200 {"granted":true,"rescuesLeft":0,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 6, which sends to the arcade -> 200 {"granted":false,"rescuesLeft":0,"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -82,7 +95,12 @@ class ShopRoutesTest {
             "inventory" to inventory(ash),
         )
 
-        assertMatchesSnapshot("shop-checkout-money", describe(exchanges))
+        assertEquals("""
+            ten poke balls and a great ball, with a premier ball as a gift -> 200 {"charged":2600,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            one more poke ball, without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
+            wallet -> 200 {"pokedollars":0,"shinyTokens":0}
+            inventory -> 200 {"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -105,7 +123,19 @@ class ShopRoutesTest {
         val exchanges = carts.map { (name, cart) -> name to checkout(ash, cart) } +
             ("wallet after all of them" to client.get("/api/wallet") { bearerAuth(ash) })
 
-        assertMatchesSnapshot("shop-checkout-invalid", describe(exchanges))
+        assertEquals("""
+            empty -> 400 {"error":"items must have from 1 to 50 lines"}
+            no units -> 400 {"error":"quantity must be between 1 and 999"}
+            negative units -> 400 {"error":"quantity must be between 1 and 999"}
+            too many units -> 400 {"error":"quantity must be between 1 and 999"}
+            a ball not sold -> 400 {"error":"master-ball is not sold"}
+            the gift ball -> 400 {"error":"premier-ball is not sold"}
+            the same ball twice -> 400 {"error":"each item can only be once in the cart"}
+            a free style -> 400 {"error":"classic is not sold"}
+            two of a style -> 400 {"error":"a cosmetic is bought once"}
+            an unknown sprite -> 400 {"error":"nobody is not sold"}
+            wallet after all of them -> 200 {"pokedollars":100000,"shinyTokens":0}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -124,7 +154,14 @@ class ShopRoutesTest {
             "wear a sprite not bought" to wear(ash, """{"trainerSprite":"misty"}"""),
         )
 
-        assertMatchesSnapshot("shop-cosmetics", describe(exchanges))
+        assertEquals("""
+            wear a style not bought -> 403 {"error":"Buy it in the shop first"}
+            buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","trainer-sprite:brock"],"starterPack":0,"activeBerry":null}}
+            buy the style again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            wear a sprite not bought -> 403 {"error":"Buy it in the shop first"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -151,7 +188,19 @@ class ShopRoutesTest {
             "stored" to client.get("/api/auth/me") { bearerAuth(ash) },
         )
 
-        assertMatchesSnapshot("shop-themes", describe(exchanges))
+        assertEquals("""
+            wear a theme not bought -> 403 {"error":"Buy it in the shop first"}
+            wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
+            wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","role":"USER","alwaysShiny":false}
+            buy the free kanto -> 400 {"error":"kanto is not sold"}
+            buy a theme that does not exist -> 400 {"error":"johto is not sold"}
+            buy league and a design, without enough money -> 402 {"error":"The cart costs 14000 pokédollars, more than there is"}
+            buy league and a design -> 200 {"charged":12000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","theme:league"],"starterPack":0,"activeBerry":null}}
+            buy league again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
+            wear a design not bought -> 403 {"error":"Buy it in the shop first"}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -177,7 +226,13 @@ class ShopRoutesTest {
             "ash wears forest" to wear(ash, """{"theme":"forest"}"""),
         )
 
-        assertMatchesSnapshot("shop-guest-theme", describe(exchanges))
+        assertEquals("""
+            buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
+            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
+            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","role":"USER","alwaysShiny":false}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -213,7 +268,19 @@ class ShopRoutesTest {
             "throw with a made up token" to postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"x.y"}"""),
         )
 
-        assertMatchesSnapshot("shop-guest", describe(exchanges))
+        assertEquals("""
+            start -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"activeBerry":null},"token":"<wallet>"}
+            start again, without a second pack -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            throw -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            buy without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
+            catch mewtwo -> 200 {"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0},"token":"<wallet>"}
+            buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            rescue while there are balls -> 409 {"error":"There are balls left"}
+            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
+            inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"activeBerry":null}
+            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -223,7 +290,10 @@ class ShopRoutesTest {
         val none = postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"$token"}""")
         val rescued = postJson("/api/guest-wallet/rescue", """{"token":"$token"}""")
 
-        assertMatchesSnapshot("shop-guest-rescue", describe(listOf("throw without balls" to none, "rescue" to rescued)))
+        assertEquals("""
+            throw without balls -> 409 {"error":"There is none of that ball left"}
+            rescue -> 200 {"granted":true,"rescuesLeft":4,"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+        """.trimIndent(), describe(listOf("throw without balls" to none, "rescue" to rescued)))
     }
 
     @Test
@@ -235,7 +305,12 @@ class ShopRoutesTest {
             "checkout" to postJson("/api/shop/checkout", """{"items":[]}"""),
         )
 
-        assertMatchesSnapshot("shop-without-session", describe(exchanges))
+        assertEquals("""
+            inventory -> 401 {"error":"login required"}
+            throw -> 401 {"error":"login required"}
+            rescue -> 401 {"error":"login required"}
+            checkout -> 401 {"error":"login required"}
+        """.trimIndent(), describe(exchanges))
     }
 
     /** Ash is the first user of each test database */

@@ -8,7 +8,6 @@ import dev.pokegame.sessions.SessionToken
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.TestMailbox
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -44,7 +43,14 @@ class AuthRoutesTest {
         record("login", postJson("/api/auth/login", login()).describe())
         register("same username", username = "ASH", email = "other@example.com")
 
-        assertMatchesSnapshot("auth-register-and-verify", transcript())
+        assertEquals("""
+            register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            wrong code -> 400 {"error":"code is not valid"}
+            right code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+            same code again -> 410 {"error":"code has expired"}
+            login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+            register same username -> 409 {"error":"username already in use"}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -56,7 +62,12 @@ class AuthRoutesTest {
         resend("resend after ten minutes", token)
         register("same username, another email", email = "other@example.com")
 
-        assertMatchesSnapshot("auth-code-expired", transcript())
+        assertEquals("""
+            register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            verify after ten minutes -> 410 {"error":"code has expired"}
+            resend after ten minutes -> 410 {"error":"code has expired"}
+            register same username, another email -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -68,7 +79,17 @@ class AuthRoutesTest {
         resend("resend", token)
         verify("new code", token, code("ash"))
 
-        assertMatchesSnapshot("auth-code-attempts", transcript())
+        assertEquals("""
+            register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            wrong code 1 -> 400 {"error":"code is not valid"}
+            wrong code 2 -> 400 {"error":"code is not valid"}
+            wrong code 3 -> 400 {"error":"code is not valid"}
+            wrong code 4 -> 400 {"error":"code is not valid"}
+            wrong code 5 -> 400 {"error":"code is not valid"}
+            right code after five wrong ones -> 429 {"error":"too many attempts, ask for a new code"}
+            resend -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            new code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -91,7 +112,19 @@ class AuthRoutesTest {
         verify("last code", token, code("ash"))
 
         assertEquals(5, mailbox.sent.size)
-        assertMatchesSnapshot("auth-code-resend", transcript())
+        assertEquals("""
+            register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+            resend after 59 seconds -> 429 {"error":"wait before asking for another code","retryAfterSeconds":1}
+            resend after a minute -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend with another email -> 400 {"error":"email does not match the registration"}
+            first code -> 400 {"error":"code is not valid"}
+            resend 3 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend 4 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend 5 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
+            last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -107,7 +140,17 @@ class AuthRoutesTest {
         repeat(MAX_CODE_ATTEMPTS) { verify("another code", token, "65432$it") }
         verify("after five codes", token, "000000")
 
-        assertMatchesSnapshot("auth-email-registered", transcript())
+        assertEquals("""
+            register misty -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            any code -> 400 {"error":"code is not valid"}
+            resend -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            another code -> 400 {"error":"code is not valid"}
+            another code -> 400 {"error":"code is not valid"}
+            another code -> 400 {"error":"code is not valid"}
+            another code -> 400 {"error":"code is not valid"}
+            another code -> 400 {"error":"code is not valid"}
+            after five codes -> 429 {"error":"too many attempts, ask for a new code"}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -119,7 +162,13 @@ class AuthRoutesTest {
         verify("first registration", first, code("brock"))
         verify("second registration", second, code("brock"))
 
-        assertMatchesSnapshot("auth-username-reserved", transcript())
+        assertEquals("""
+            register brock -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            register same username, another email -> 409 {"error":"username already in use"}
+            register same username and email again -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            first registration -> 410 {"error":"code has expired"}
+            second registration -> 201 {"token":"<token>","user":{"id":1,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -131,7 +180,58 @@ class AuthRoutesTest {
         clock.advance(Duration.ofMinutes(1))
         register("registered email in Spanish", username = "gary", email = "misty@example.com", language = "es")
 
-        assertMatchesSnapshot("auth-emails", mailbox.sent.joinToString("\n\n---\n\n") { it.describe() })
+        assertEquals("""
+            to: ash@example.com
+            subject: Tu código de PokeGame: <code>
+
+            Este es tu código para crear tu cuenta de PokeGame:
+
+            <code>
+
+            Caduca en 10 minutos.
+            Si no lo has pedido, puedes ignorar este correo.
+
+            <!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Este es tu código para crear tu cuenta de PokeGame:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>Caduca en 10 minutos.</p><p style="color:#555">Si no lo has pedido, puedes ignorar este correo.</p></body></html>
+
+            ---
+
+            to: ash@example.com
+            subject: Your PokeGame code: <code>
+
+            This is your code to create your PokeGame account:
+
+            <code>
+
+            It expires in 10 minutes.
+            If you did not ask for it, you can ignore this email.
+
+            <!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>This is your code to create your PokeGame account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>It expires in 10 minutes.</p><p style="color:#555">If you did not ask for it, you can ignore this email.</p></body></html>
+
+            ---
+
+            to: misty@example.com
+            subject: Your PokeGame code: <code>
+
+            This is your code to create your PokeGame account:
+
+            <code>
+
+            It expires in 10 minutes.
+            If you did not ask for it, you can ignore this email.
+
+            <!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>This is your code to create your PokeGame account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>It expires in 10 minutes.</p><p style="color:#555">If you did not ask for it, you can ignore this email.</p></body></html>
+
+            ---
+
+            to: misty@example.com
+            subject: Alguien ha intentado registrarse en PokeGame con tu correo
+
+            Alguien ha intentado crear una cuenta de PokeGame con este correo, pero ya tiene una. Si has sido tú, inicia sesión con tu nombre de usuario.
+
+            Si no has sido tú, puedes ignorar este correo: tu cuenta no ha cambiado.
+
+            <!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Alguien ha intentado crear una cuenta de PokeGame con este correo, pero ya tiene una. Si has sido tú, inicia sesión con tu nombre de usuario.</p><p style="color:#555">Si no has sido tú, puedes ignorar este correo: tu cuenta no ha cambiado.</p></body></html>
+        """.trimIndent(), mailbox.sent.joinToString("\n\n---\n\n") { it.describe() })
     }
 
     @Test
@@ -146,7 +246,13 @@ class AuthRoutesTest {
         val token = register("sent at last")
         verify("verify", token, code("ash"))
 
-        assertMatchesSnapshot("auth-email-failures", transcript())
+        assertEquals("""
+            register daily quota used up -> 503 {"error":"daily email limit reached, try again tomorrow"}
+            register provider unreachable -> 503 {"error":"email could not be sent, try again later"}
+            register no provider configured -> 503 {"error":"email is not available, try again later"}
+            register sent at last -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            verify -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -164,7 +270,19 @@ class AuthRoutesTest {
         resend("resend unknown registration", "not-a-token")
 
         assertTrue(mailbox.sent.isEmpty())
-        assertMatchesSnapshot("auth-invalid-registration", transcript())
+        assertEquals("""
+            register short username -> 400 {"error":"username must have 3 to 30 letters, digits or underscores"}
+            register username with symbols -> 400 {"error":"username must have 3 to 30 letters, digits or underscores"}
+            register invalid email -> 400 {"error":"email is not valid"}
+            register too long email -> 400 {"error":"email is not valid"}
+            register short password -> 400 {"error":"password must have at least 8 characters"}
+            register password without uppercase -> 400 {"error":"password must have an uppercase and a lowercase letter"}
+            register password without lowercase -> 400 {"error":"password must have an uppercase and a lowercase letter"}
+            register too long password -> 400 {"error":"password must not exceed 72 bytes"}
+            missing fields -> 400 Failed to convert request body to class dev.pokegame.auth.RegisterRequest
+            unknown registration -> 410 {"error":"code has expired"}
+            resend unknown registration -> 410 {"error":"code has expired"}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -183,7 +301,20 @@ class AuthRoutesTest {
         clock.advance(LOGIN_WINDOW)
         record("fifteen minutes later", postJson("/api/auth/login", login()).describe())
 
-        assertMatchesSnapshot("auth-login-limit", transcript())
+        assertEquals("""
+            wrong password -> 401 {"error":"invalid username or password"}
+            right password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+            wrong password 1 -> 401 {"error":"invalid username or password"}
+            wrong password 2 -> 401 {"error":"invalid username or password"}
+            wrong password 3 -> 401 {"error":"invalid username or password"}
+            wrong password 4 -> 401 {"error":"invalid username or password"}
+            wrong password 5 -> 401 {"error":"invalid username or password"}
+            right password after five wrong -> 429 {"error":"too many login attempts, try again later","retryAfterSeconds":900}
+            Retry-After -> 900
+            another user -> 401 {"error":"invalid username or password"}
+            too long password -> 401 {"error":"invalid username or password"}
+            fifteen minutes later -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -205,8 +336,18 @@ class AuthRoutesTest {
             "me on another device" to client.get("/api/auth/me") { bearerAuth(otherDevice) }.describe(),
         )
 
-        assertMatchesSnapshot(
-            "auth-sessions",
+        assertEquals(
+            """
+                me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+                me without token -> 401 {"error":"login required"}
+                me with unknown token -> 401 {"error":"login required"}
+                me with another scheme -> 401 {"error":"login required"}
+                logout -> 204
+                me after logout -> 401 {"error":"login required"}
+                logout again -> 204
+                logout without token -> 204
+                me on another device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            """.trimIndent(),
             exchanges.joinToString("\n") { (name, result) -> "$name -> $result" },
         )
     }
@@ -326,7 +467,7 @@ class AuthRoutesTest {
 
     private fun transcript() = log.joinToString("\n")
 
-    /** Codes change on every run, so the snapshot shows where they go. */
+    /** Codes change on every run, so the expected text shows where they go. */
     private fun Email.describe() =
         "to: $to\nsubject: $subject\n\n$text\n\n$html".replace(Regex("""\b\d{6}\b"""), "<code>")
 

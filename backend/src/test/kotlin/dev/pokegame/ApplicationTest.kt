@@ -2,7 +2,6 @@ package dev.pokegame
 
 import dev.pokegame.support.TEST_EMAIL_HASH_KEY
 import dev.pokegame.support.TEST_PASSWORD
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.startPostgres
@@ -21,7 +20,9 @@ class ApplicationTest {
             val response = client.get("/health/db")
 
             assertEquals(HttpStatusCode.OK, response.status)
-            assertMatchesSnapshot("health-up", response.bodyAsText())
+            assertEquals("""
+                {"status":"ok","database":"up"}
+            """.trimIndent(), response.bodyAsText())
         }
     }
 

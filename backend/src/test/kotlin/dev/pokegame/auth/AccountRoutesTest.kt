@@ -6,7 +6,6 @@ import dev.pokegame.sessions.SessionToken
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.TestMailbox
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -49,7 +48,21 @@ class AccountRoutesTest {
         record("old password", postJson("/api/auth/login", login()).describe())
         record("new password", postJson("/api/auth/login", login(password = NEW_PASSWORD)).describe())
 
-        assertMatchesSnapshot("account-reset-password", transcript())
+        assertEquals("""
+            login while limited -> 429 {"error":"too many login attempts, try again later","retryAfterSeconds":900}
+            forgot -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            new password before the code -> 409 {"error":"complete the previous step first"}
+            wrong code -> 400 {"error":"code is not valid"}
+            right code -> 204
+            same code again -> 409 {"error":"complete the previous step first"}
+            resend once verified -> 409 {"error":"complete the previous step first"}
+            weak password -> 400 {"error":"password must have at least 8 characters"}
+            new password -> 204
+            new password again -> 410 {"error":"code has expired"}
+            old session -> 401 {"error":"login required"}
+            old password -> 401 {"error":"invalid username or password"}
+            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -80,7 +93,20 @@ class AccountRoutesTest {
 
         assertEquals(answers[0], answers[1])
         assertEquals(listOf("ash@example.com"), mailbox.sent.map { it.to }.distinct())
-        assertMatchesSnapshot("account-reset-unknown-email", "${answers[1]}\n${transcript()}")
+        assertEquals("""
+            forgot -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+            wrong code 1 -> 400 {"error":"code is not valid"}
+            wrong code 2 -> 400 {"error":"code is not valid"}
+            wrong code 3 -> 400 {"error":"code is not valid"}
+            wrong code 4 -> 400 {"error":"code is not valid"}
+            wrong code 5 -> 400 {"error":"code is not valid"}
+            after five codes -> 429 {"error":"too many attempts, ask for a new code"}
+            resend after a minute -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
+            new password without the code -> 409 {"error":"complete the previous step first"}
+            invalid email -> 400 {"error":"email is not valid"}
+        """.trimIndent(), "${answers[1]}\n${transcript()}")
     }
 
     @Test
@@ -92,7 +118,11 @@ class AccountRoutesTest {
         forgot("no account", "nobody@example.com")
         forgot("again at once", "ash@example.com")
 
-        assertMatchesSnapshot("account-reset-email-failed", transcript())
+        assertEquals("""
+            email cannot be sent -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            no account -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            again at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -117,7 +147,24 @@ class AccountRoutesTest {
         clock.advance(Duration.ofMinutes(10))
         reset("new password ten minutes after the code", token)
 
-        assertMatchesSnapshot("account-reset-codes", transcript())
+        assertEquals("""
+            forgot -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            after ten minutes -> 410 {"error":"code has expired"}
+            resend after ten minutes -> 410 {"error":"code has expired"}
+            forgot again -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            first token after asking again -> 410 {"error":"code has expired"}
+            wrong code 1 -> 400 {"error":"code is not valid"}
+            wrong code 2 -> 400 {"error":"code is not valid"}
+            wrong code 3 -> 400 {"error":"code is not valid"}
+            wrong code 4 -> 400 {"error":"code is not valid"}
+            wrong code 5 -> 400 {"error":"code is not valid"}
+            right code after five wrong ones -> 429 {"error":"too many attempts, ask for a new code"}
+            resend with another email -> 400 {"error":"email does not match"}
+            resend -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            previous code -> 400 {"error":"code is not valid"}
+            new code -> 204
+            new password ten minutes after the code -> 410 {"error":"code has expired"}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -134,7 +181,16 @@ class AccountRoutesTest {
         record("old password", postJson("/api/auth/login", login()).describe())
         record("new password", postJson("/api/auth/login", login(password = NEW_PASSWORD)).describe())
 
-        assertMatchesSnapshot("account-change-password", transcript())
+        assertEquals("""
+            without session -> 401 {"error":"login required"}
+            wrong current password -> 403 {"error":"current password is not valid"}
+            weak new password -> 400 {"error":"password must have at least 8 characters"}
+            right current password -> 204
+            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            other device -> 401 {"error":"login required"}
+            old password -> 401 {"error":"invalid username or password"}
+            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -147,7 +203,17 @@ class AccountRoutesTest {
         clock.advance(LOGIN_WINDOW)
         changePassword("fifteen minutes later", session)
 
-        assertMatchesSnapshot("account-password-limit", transcript())
+        assertEquals("""
+            wrong current password 1 -> 403 {"error":"current password is not valid"}
+            wrong current password 2 -> 403 {"error":"current password is not valid"}
+            wrong current password 3 -> 403 {"error":"current password is not valid"}
+            wrong current password 4 -> 403 {"error":"current password is not valid"}
+            wrong current password 5 -> 403 {"error":"current password is not valid"}
+            right current password -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
+            change the email -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
+            login is not limited -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
+            fifteen minutes later -> 204
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -185,7 +251,32 @@ class AccountRoutesTest {
         forgot("forgot with the new email", "ash.new@example.com")
         record("emails", mailbox.sent.joinToString { it.to })
 
-        assertMatchesSnapshot("account-change-email", transcript())
+        assertEquals("""
+            without session -> 401 {"error":"login required"}
+            wrong password -> 403 {"error":"current password is not valid"}
+            another account's email -> 403 {"error":"email does not match the account"}
+            invalid email -> 400 {"error":"email is not valid"}
+            right password and email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            new email before the code -> 409 {"error":"complete the previous step first"}
+            new email code before the current one -> 409 {"error":"complete the previous step first"}
+            wrong code -> 400 {"error":"code is not valid"}
+            right code -> 204
+            same code again -> 409 {"error":"complete the previous step first"}
+            resend while choosing -> 409 {"error":"complete the previous step first"}
+            same email -> 400 {"error":"new email is the current one"}
+            misty's email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            any code for misty's email -> 400 {"error":"code is not valid"}
+            another new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            current email's code -> 400 {"error":"code is not valid"}
+            me before the new code -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            right code -> 204
+            same code again -> 410 {"error":"code has expired"}
+            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            other device -> 401 {"error":"login required"}
+            forgot with the old email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            forgot with the new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            emails -> ash.new@example.com
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -199,7 +290,13 @@ class AccountRoutesTest {
         emailStep("verify-new", "new code once gary has it", session, token, newCode)
         record("me", me(session))
 
-        assertMatchesSnapshot("account-change-email-taken", transcript())
+        assertEquals("""
+            change -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            current code -> 204
+            new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            new code once gary has it -> 409 {"error":"email already in use"}
+            me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -230,7 +327,27 @@ class AccountRoutesTest {
         emailStep("verify-new", "first new code", session, token, firstNewCode)
         emailStep("verify-new", "last new code", session, token, code("ash.new"))
 
-        assertMatchesSnapshot("account-change-email-codes", transcript())
+        assertEquals("""
+            change -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            after ten minutes -> 410 {"error":"code has expired"}
+            change again -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            misty with ash's token -> 410 {"error":"code has expired"}
+            reset endpoint with this token -> 410 {"error":"code has expired"}
+            wrong code 1 -> 400 {"error":"code is not valid"}
+            wrong code 2 -> 400 {"error":"code is not valid"}
+            wrong code 3 -> 400 {"error":"code is not valid"}
+            wrong code 4 -> 400 {"error":"code is not valid"}
+            wrong code 5 -> 400 {"error":"code is not valid"}
+            right code after five wrong ones -> 429 {"error":"too many attempts, ask for a new code"}
+            resend at once -> 429 {"error":"wait before asking for another code","retryAfterSeconds":60}
+            resend with another email -> 400 {"error":"email does not match"}
+            resend -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            new code -> 204
+            new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            resend to the new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
+            first new code -> 400 {"error":"code is not valid"}
+            last new code -> 204
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -245,7 +362,10 @@ class AccountRoutesTest {
         verify("registration token", registration, code("ash"))
         reset("reset with the registration token", registration)
 
-        assertMatchesSnapshot("account-other-tokens", transcript())
+        assertEquals("""
+            registration token -> 410 {"error":"code has expired"}
+            reset with the registration token -> 410 {"error":"code has expired"}
+        """.trimIndent(), transcript())
     }
 
     @Test
@@ -261,7 +381,72 @@ class AccountRoutesTest {
         newEmail("new email", session, token, "ash.new@example.com")
         newEmail("email in use", session, token, "misty@example.com", language = "en")
 
-        assertMatchesSnapshot("account-emails", mailbox.sent.joinToString("\n\n---\n\n") { it.describe() })
+        assertEquals("""
+            to: ash@example.com
+            subject: Tu código para recuperar la contraseña de PokeGame: <code>
+
+            Este es tu código para elegir una contraseña nueva para tu cuenta de PokeGame:
+
+            <code>
+
+            Caduca en 10 minutos.
+            Si no lo has pedido, puedes ignorar este correo: tu contraseña no ha cambiado.
+
+            <!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Este es tu código para elegir una contraseña nueva para tu cuenta de PokeGame:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>Caduca en 10 minutos.</p><p style="color:#555">Si no lo has pedido, puedes ignorar este correo: tu contraseña no ha cambiado.</p></body></html>
+
+            ---
+
+            to: misty@example.com
+            subject: Your PokeGame password reset code: <code>
+
+            This is your code to choose a new password for your PokeGame account:
+
+            <code>
+
+            It expires in 10 minutes.
+            If you did not ask for it, you can ignore this email: your password has not changed.
+
+            <!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>This is your code to choose a new password for your PokeGame account:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>It expires in 10 minutes.</p><p style="color:#555">If you did not ask for it, you can ignore this email: your password has not changed.</p></body></html>
+
+            ---
+
+            to: ash@example.com
+            subject: Tu código para cambiar el correo de PokeGame: <code>
+
+            Este es tu código para confirmar que quieres cambiar el correo de tu cuenta de PokeGame:
+
+            <code>
+
+            Caduca en 10 minutos.
+            Si no lo has pedido, alguien conoce tu contraseña: cámbiala cuanto antes.
+
+            <!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Este es tu código para confirmar que quieres cambiar el correo de tu cuenta de PokeGame:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>Caduca en 10 minutos.</p><p style="color:#555">Si no lo has pedido, alguien conoce tu contraseña: cámbiala cuanto antes.</p></body></html>
+
+            ---
+
+            to: ash.new@example.com
+            subject: Confirma tu correo nuevo de PokeGame: <code>
+
+            Este es tu código para usar este correo en tu cuenta de PokeGame:
+
+            <code>
+
+            Caduca en 10 minutos.
+            Si no lo has pedido, puedes ignorar este correo.
+
+            <!DOCTYPE html><html lang="es"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Este es tu código para usar este correo en tu cuenta de PokeGame:</p><p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0"><code></p><p>Caduca en 10 minutos.</p><p style="color:#555">Si no lo has pedido, puedes ignorar este correo.</p></body></html>
+
+            ---
+
+            to: misty@example.com
+            subject: Someone tried to use your email in PokeGame
+
+            Someone tried to move another PokeGame account to this email, but it already has one.
+
+            You do not need to do anything: your account has not changed.
+
+            <!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;color:#222"><h1 style="color:#dc0a2d;font-size:22px">PokeGame</h1><p>Someone tried to move another PokeGame account to this email, but it already has one.</p><p style="color:#555">You do not need to do anything: your account has not changed.</p></body></html>
+        """.trimIndent(), mailbox.sent.joinToString("\n\n---\n\n") { it.describe() })
     }
 
     @Test
@@ -374,7 +559,7 @@ class AccountRoutesTest {
 
     private fun transcript() = log.joinToString("\n")
 
-    /** Codes change on every run, so the snapshot shows where they go. */
+    /** Codes change on every run, so the expected text shows where they go. */
     private fun Email.describe() =
         "to: $to\nsubject: $subject\n\n$text\n\n$html".replace(Regex("""\b\d{6}\b"""), "<code>")
 

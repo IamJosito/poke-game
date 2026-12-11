@@ -1,6 +1,5 @@
 package dev.pokegame.captures
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -15,6 +14,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class CaptureRoutesTest {
@@ -29,7 +29,13 @@ class CaptureRoutesTest {
             "list" to list(ash),
         )
 
-        assertMatchesSnapshot("captures-save-and-list", describe(exchanges))
+        assertEquals("""
+            list -> 200 {"captures":[]}
+            capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            capture 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+            capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":0}}
+            list -> 200 {"captures":[{"pokemonId":1,"quantity":1},{"pokemonId":25,"quantity":2}]}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -48,7 +54,18 @@ class CaptureRoutesTest {
             "list" to list(ash),
         )
 
-        assertMatchesSnapshot("captures-several-copies", describe(exchanges))
+        assertEquals("""
+            capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":0}}
+            capture 25 a third time -> 201 {"pokemonId":25,"quantity":3,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1400,"shinyTokens":0}}
+            list -> 200 {"captures":[{"pokemonId":25,"quantity":3}]}
+            release 25 -> 200 {"pokemonId":25,"quantity":2}
+            list -> 200 {"captures":[{"pokemonId":25,"quantity":2}]}
+            release 25 -> 200 {"pokemonId":25,"quantity":1}
+            release 25 last copy -> 200 {"pokemonId":25,"quantity":0}
+            release 25 with none left -> 200 {"pokemonId":25,"quantity":0}
+            list -> 200 {"captures":[]}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -64,7 +81,15 @@ class CaptureRoutesTest {
             "capture mewtwo after releasing it" to capture(ash, "150"),
         )
 
-        assertMatchesSnapshot("captures-legendaries-unique", describe(exchanges))
+        assertEquals("""
+            capture mewtwo -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0}}
+            capture mewtwo again -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0}}
+            capture mew -> 201 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":7000,"shinyTokens":0}}
+            capture mew again -> 200 {"pokemonId":151,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":7000,"shinyTokens":0}}
+            list -> 200 {"captures":[{"pokemonId":150,"quantity":1},{"pokemonId":151,"quantity":1}]}
+            release mewtwo -> 200 {"pokemonId":150,"quantity":0}
+            capture mewtwo after releasing it -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":10000,"shinyTokens":0}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -79,7 +104,13 @@ class CaptureRoutesTest {
             "misty list" to list(misty),
         )
 
-        assertMatchesSnapshot("captures-per-user", describe(exchanges))
+        assertEquals("""
+            ash captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            misty captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            misty captures 120 -> 201 {"pokemonId":120,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1600,"shinyTokens":0}}
+            ash list -> 200 {"captures":[{"pokemonId":25,"quantity":1}]}
+            misty list -> 200 {"captures":[{"pokemonId":25,"quantity":1},{"pokemonId":120,"quantity":1}]}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -97,7 +128,16 @@ class CaptureRoutesTest {
             "ash captures 25 again" to capture(ash, "25"),
         )
 
-        assertMatchesSnapshot("captures-release", describe(exchanges))
+        assertEquals("""
+            ash captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            ash captures 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+            misty captures 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            ash releases 25 -> 200 {"pokemonId":25,"quantity":0}
+            ash releases 25 again -> 200 {"pokemonId":25,"quantity":0}
+            ash list -> 200 {"captures":[{"pokemonId":1,"quantity":1}]}
+            misty list -> 200 {"captures":[{"pokemonId":25,"quantity":1}]}
+            ash captures 25 again -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":0}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -111,7 +151,13 @@ class CaptureRoutesTest {
             "release pikachu" to release(ash, "pikachu"),
         )
 
-        assertMatchesSnapshot("captures-release-rejected", describe(exchanges))
+        assertEquals("""
+            release without token -> 401 {"error":"login required"}
+            release with unknown token -> 401 {"error":"login required"}
+            release without id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            release 0 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            release pikachu -> 400 {"error":"pokemonId is required and must be a positive integer"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -124,7 +170,11 @@ class CaptureRoutesTest {
             "copies" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-boxes-fill-up", describe(exchanges))
+        assertEquals("""
+            capture 30th -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":11500,"shinyTokens":0}}
+            capture 31st -> 201 {"pokemonId":4,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":13800,"shinyTokens":0}}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":31,"pokemonId":4,"capturedAt":"<date>","box":2,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -147,7 +197,21 @@ class CaptureRoutesTest {
             "misty copies" to copies(misty),
         )
 
-        assertMatchesSnapshot("captures-release-copy", describe(exchanges))
+        assertEquals("""
+            capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            capture 1 -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3100,"shinyTokens":0}}
+            capture 25 again -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":0}}
+            misty captures 4 -> 201 {"pokemonId":4,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":2300,"shinyTokens":0}}
+            release the copy 2 -> 200 {"pokemonId":1,"quantity":0}
+            release it again -> 404 {"error":"That copy does not exist"}
+            release a copy of misty -> 404 {"error":"That copy does not exist"}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
+            capture 7 takes the free slot -> 201 {"pokemonId":7,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":5700,"shinyTokens":0}}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
+            release a species releases its last copy -> 200 {"pokemonId":25,"quantity":1}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false}],"boxSize":30}
+            misty copies -> 200 {"copies":[{"id":4,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -164,7 +228,16 @@ class CaptureRoutesTest {
             "list" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-copies-rejected", describe(exchanges))
+        assertEquals("""
+            list without token -> 401 {"error":"login required"}
+            release without token -> 401 {"error":"login required"}
+            list with unknown token -> 401 {"error":"login required"}
+            release with unknown token -> 401 {"error":"login required"}
+            release 0 -> 400 {"error":"copyId must be a positive integer"}
+            release pikachu -> 400 {"error":"copyId must be a positive integer"}
+            release one that does not exist -> 404 {"error":"That copy does not exist"}
+            list -> 200 {"copies":[],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -184,7 +257,17 @@ class CaptureRoutesTest {
             "misty copies" to copies(misty),
         )
 
-        assertMatchesSnapshot("captures-move-copy", describe(exchanges))
+        assertEquals("""
+            capture 7 in the second Box -> 201 {"pokemonId":7,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":11800,"shinyTokens":0}}
+            capture 1 in the second Box -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":14100,"shinyTokens":0}}
+            move copy 31 to a free slot -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            move copy 1 onto copy 2, which swap -> 200 {"copies":[{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            move copy 2 to the second Box onto copy 32 -> 200 {"copies":[{"id":32,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            move copy 3 where it already is -> 200 {"copies":[{"id":32,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            move copy 31 to the first Box onto copy 5 -> 200 {"copies":[{"id":32,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":32,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":10,"protected":false}],"boxSize":30}
+            misty copies -> 200 {"copies":[],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -207,7 +290,19 @@ class CaptureRoutesTest {
             "copies" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-move-copy-rejected", describe(exchanges))
+        assertEquals("""
+            move without token -> 401 {"error":"login required"}
+            move with unknown token -> 401 {"error":"login required"}
+            move copy 0 -> 400 {"error":"copyId must be a positive integer"}
+            move copy pikachu -> 400 {"error":"copyId must be a positive integer"}
+            move a copy that does not exist -> 404 {"error":"That copy does not exist"}
+            move a copy of misty -> 404 {"error":"That copy does not exist"}
+            move to Box 0 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+            move to slot -1 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+            move to slot 30 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+            move to a Box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -229,7 +324,16 @@ class CaptureRoutesTest {
             "misty copies" to copies(misty),
         )
 
-        assertMatchesSnapshot("captures-sort-copies", describe(exchanges))
+        assertEquals("""
+            release copy 2 to leave a gap -> 200 {"pokemonId":7,"quantity":0}
+            sort the second box -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":4,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":5,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":4,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":5,"protected":false}],"boxSize":30}
+            sort the first box -> 200 {"copies":[{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":4,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":5,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":4,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":5,"protected":false}],"boxSize":30}
+            sort everything -> 200 {"copies":[{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":4,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":4,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":36,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":5,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":31,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":33,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":34,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":37,"pokemonId":52,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":35,"pokemonId":133,"capturedAt":"<date>","box":2,"slot":4,"protected":false}],"boxSize":30}
+            misty copies -> 200 {"copies":[{"id":6,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -246,7 +350,14 @@ class CaptureRoutesTest {
             "copies" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-sort-copies-rejected", describe(exchanges))
+        assertEquals("""
+            sort without token -> 401 {"error":"login required"}
+            sort with unknown token -> 401 {"error":"login required"}
+            sort box 0 -> 400 {"error":"box must be at least 1"}
+            sort a box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
+            sort the empty first box of nobody -> 200 {"copies":[],"boxSize":30}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":1,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -258,7 +369,12 @@ class CaptureRoutesTest {
             "capture with unknown token" to capture("not-a-token", "25"),
         )
 
-        assertMatchesSnapshot("captures-without-session", describe(exchanges))
+        assertEquals("""
+            list without token -> 401 {"error":"login required"}
+            capture without token -> 401 {"error":"login required"}
+            list with unknown token -> 401 {"error":"login required"}
+            capture with unknown token -> 401 {"error":"login required"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -273,7 +389,14 @@ class CaptureRoutesTest {
             "list" to list(ash),
         )
 
-        assertMatchesSnapshot("captures-invalid-id", describe(exchanges))
+        assertEquals("""
+            capture without id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            capture with empty id -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            capture 0 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            capture -3 -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            capture pikachu -> 400 {"error":"pokemonId is required and must be a positive integer"}
+            list -> 200 {"captures":[]}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -289,7 +412,14 @@ class CaptureRoutesTest {
             "copies" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-import", describe(exchanges))
+        assertEquals("""
+            capture 25 -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            capture mewtwo -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":4300,"shinyTokens":0}}
+            import -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":151,"capturedAt":"<date>","box":1,"slot":4,"protected":false}],"boxSize":30}
+            list -> 200 {"captures":[{"pokemonId":4,"quantity":1},{"pokemonId":25,"quantity":2},{"pokemonId":150,"quantity":1},{"pokemonId":151,"quantity":1}]}
+            import keeping the protection of the second and the last -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":151,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":6,"protected":true},{"id":8,"pokemonId":52,"capturedAt":"<date>","box":1,"slot":7,"protected":true}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":2,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":151,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":6,"protected":true},{"id":8,"pokemonId":52,"capturedAt":"<date>","box":1,"slot":7,"protected":true}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -307,7 +437,16 @@ class CaptureRoutesTest {
             "list" to list(ash),
         )
 
-        assertMatchesSnapshot("captures-import-invalid", describe(exchanges))
+        assertEquals("""
+            without a session -> 401 {"error":"login required"}
+            id 0 -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+            id too high -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+            too many -> 400 {"error":"pokemonIds must be at most 3000 numbers between 1 and 1025"}
+            nothing to import -> 200 {"copies":[],"boxSize":30}
+            protected index outside the list -> 400 {"error":"protectedIndexes must be positions of pokemonIds"}
+            negative protected index -> 400 {"error":"protectedIndexes must be positions of pokemonIds"}
+            list -> 200 {"captures":[]}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -332,7 +471,21 @@ class CaptureRoutesTest {
             "misty copies" to copies(misty),
         )
 
-        assertMatchesSnapshot("captures-protect-copy", describe(exchanges))
+        assertEquals("""
+            protect copy 2 -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":true},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":false}],"boxSize":30}
+            protect copy 3 -> 200 {"copies":[{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":true},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+            release the protected copy 2 -> 409 {"error":"A protected copy cannot be released"}
+            release 25 releases the unprotected copy 1 -> 200 {"pokemonId":25,"quantity":1}
+            release 25 with only a protected copy left -> 409 {"error":"A protected copy cannot be released"}
+            release copies 2 and 3 together -> 409 {"error":"A protected copy cannot be released"}
+            unprotect copy 2 -> 200 {"copies":[{"id":2,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+            release the unprotected copy 2 -> 200 {"pokemonId":25,"quantity":0}
+            protect a copy of misty -> 404 {"error":"That copy does not exist"}
+            protect without token -> 401 {"error":"login required"}
+            protect copy 0 -> 400 {"error":"copyId must be a positive integer"}
+            copies -> 200 {"copies":[{"id":3,"pokemonId":1,"capturedAt":"<date>","box":1,"slot":2,"protected":true}],"boxSize":30}
+            misty copies -> 200 {"copies":[{"id":4,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -351,7 +504,15 @@ class CaptureRoutesTest {
             "misty copies" to copies(misty),
         )
 
-        assertMatchesSnapshot("captures-release-many", describe(exchanges))
+        assertEquals("""
+            release without token -> 401 {"error":"login required"}
+            release no copies -> 400 {"error":"copyIds must be from 1 to 3000 positive integers"}
+            release copy 0 -> 400 {"error":"copyIds must be from 1 to 3000 positive integers"}
+            release a copy of misty with one of ash -> 404 {"error":"That copy does not exist"}
+            release copies 1 and 3, one of them twice -> 200 {"copies":[{"id":2,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":4,"pokemonId":4,"capturedAt":"<date>","box":1,"slot":3,"protected":false}],"boxSize":30}
+            list -> 200 {"captures":[{"pokemonId":4,"quantity":1},{"pokemonId":7,"quantity":1}]}
+            misty copies -> 200 {"copies":[{"id":5,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":0,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -378,7 +539,19 @@ class CaptureRoutesTest {
             "copies" to copies(ash),
         )
 
-        assertMatchesSnapshot("captures-move-many", describe(exchanges))
+        assertEquals("""
+            move without token -> 401 {"error":"login required"}
+            move no copies -> 400 {"error":"copyIds must be from 1 to 3000 positive integers"}
+            move to Box 0 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+            move to slot 30 -> 400 {"error":"box must be at least 1 and slot between 0 and 29"}
+            move a copy of misty -> 404 {"error":"That copy does not exist"}
+            move to a Box that does not exist yet -> 400 {"error":"That Box does not exist yet"}
+            move two copies of the second Box to the full first one -> 409 {"error":"Those copies do not fit in that Box"}
+            move copies 1, 2 and 3 from slot 28 of the second Box -> 200 {"copies":[{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":4,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":28,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":29,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":31,"pokemonId":7,"capturedAt":"<date>","box":2,"slot":0,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":4,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":28,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":29,"protected":false}],"boxSize":30}
+            move copies 31 and 1 to the first Box from slot 0 -> 200 {"copies":[{"id":31,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":4,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":29,"protected":false}],"boxSize":30}
+            copies -> 200 {"copies":[{"id":31,"pokemonId":7,"capturedAt":"<date>","box":1,"slot":0,"protected":false},{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":1,"protected":false},{"id":4,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":3,"protected":false},{"id":5,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":4,"protected":false},{"id":6,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":5,"protected":false},{"id":7,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":6,"protected":false},{"id":8,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":7,"protected":false},{"id":9,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":8,"protected":false},{"id":10,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":9,"protected":false},{"id":11,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":10,"protected":false},{"id":12,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":11,"protected":false},{"id":13,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":12,"protected":false},{"id":14,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":13,"protected":false},{"id":15,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":14,"protected":false},{"id":16,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":15,"protected":false},{"id":17,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":16,"protected":false},{"id":18,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":17,"protected":false},{"id":19,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":18,"protected":false},{"id":20,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":19,"protected":false},{"id":21,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":20,"protected":false},{"id":22,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":21,"protected":false},{"id":23,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":22,"protected":false},{"id":24,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":23,"protected":false},{"id":25,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":24,"protected":false},{"id":26,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":25,"protected":false},{"id":27,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":26,"protected":false},{"id":28,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":27,"protected":false},{"id":29,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":28,"protected":false},{"id":30,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":29,"protected":false},{"id":32,"pokemonId":1,"capturedAt":"<date>","box":2,"slot":1,"protected":false},{"id":33,"pokemonId":4,"capturedAt":"<date>","box":2,"slot":2,"protected":false},{"id":3,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":3,"protected":false},{"id":2,"pokemonId":25,"capturedAt":"<date>","box":2,"slot":29,"protected":false}],"boxSize":30}
+        """.trimIndent(), describe(exchanges))
     }
 
     private suspend fun ApplicationTestBuilder.protect(token: String, id: String, protect: Boolean) =

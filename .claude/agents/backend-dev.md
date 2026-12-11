@@ -14,7 +14,7 @@ Reglas:
 - Implementa el contrato de la API (rutas, JSON, errores) tal como venga en el encargo; si ves un problema en él, avisa en vez de cambiarlo por tu cuenta.
 - Antes de crear algo, busca con Grep una ruta o repositorio parecido y sigue su estilo.
 - Esquema nuevo: migración nueva `V<n>__description.sql` con el siguiente número libre.
-- Tests en `src/test/kotlin` con `assertMatchesSnapshot` y los helpers de `support/`.
+- Tests en `src/test/kotlin` con aserciones explícitas (`assertEquals`…) y los helpers de `support/`. Sin snapshots.
 - Al terminar ejecuta en `backend/` los tests del dominio tocado (`./gradlew test --tests "dev.pokegame.<paquete>.*"`), redirigiendo la salida a un archivo y mirando solo los errores.
 - No hagas commit, push ni cambios de rama. Nunca escribas secretos reales.
 

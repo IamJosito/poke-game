@@ -10,6 +10,41 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0',
+    dateKey: 'release130.date',
+    summaryKey: 'release130.summary',
+    sections: [
+      {
+        titleKey: 'release130.signupTitle',
+        itemKeys: ['release130.signupCode', 'release130.signupForms', 'release130.signupPassword'],
+      },
+      {
+        titleKey: 'release130.accountTitle',
+        itemKeys: [
+          'release130.accountForgot',
+          'release130.accountChange',
+          'release130.accountSecurity',
+        ],
+      },
+      {
+        titleKey: 'release130.lookTitle',
+        itemKeys: ['release130.lookThemes', 'release130.lookCards', 'release130.lookShop'],
+      },
+      {
+        titleKey: 'release130.adminTitle',
+        itemKeys: ['release130.adminAccess', 'release130.adminResources'],
+      },
+      {
+        titleKey: 'release130.noticesTitle',
+        itemKeys: ['release130.noticesGift', 'release130.noticesReset'],
+      },
+      {
+        titleKey: 'release130.generalTitle',
+        itemKeys: ['release130.generalAdmin'],
+      },
+    ],
+  },
+  {
     version: '1.2.0',
     dateKey: 'release120.date',
     summaryKey: 'release120.summary',

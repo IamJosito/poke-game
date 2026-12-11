@@ -789,7 +789,6 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "adminResources.account: ",
   "adminResources.accountNote: ",
   "adminResources.inventory: ",
-  "adminResources.type: ",
   "adminResources.balls: ",
   "adminResources.berries: ",
   "adminResources.pokedollars: ",

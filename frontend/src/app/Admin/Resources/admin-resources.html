@@ -1,4 +1,8 @@
-<app-card [heading]="'adminResources.heading' | translate" headingId="admin-resources-heading">
+<app-card
+  class="relative block has-[[role=listbox]]:z-30"
+  [heading]="'adminResources.heading' | translate"
+  headingId="admin-resources-heading"
+>
   <div class="flex flex-col gap-1">
     <span class="auth-label" id="admin-account-label">{{
       'adminResources.account' | translate
@@ -23,83 +27,88 @@
   </div>
 </app-card>
 
-<app-card [heading]="'adminResources.inventory' | translate" headingId="admin-inventory-heading">
-  <div
-    class="flex flex-wrap gap-2"
-    role="group"
-    [attr.aria-label]="'adminResources.type' | translate"
-  >
-    @for (option of kinds; track option) {
-      <button
-        type="button"
-        class="chip"
-        [attr.aria-pressed]="kind() === option"
-        (click)="chooseKind(option)"
-        [attr.data-kind]="option"
-      >
-        {{ kindKeys[option] | translate }}
-      </button>
-    }
-  </div>
-  <div class="flex items-center gap-3">
-    <app-preview-slot [src]="itemImage()" [alt]="''" />
-    @if (isItem()) {
-      <app-search-select
-        class="flex-1"
-        [options]="itemOptions()"
-        [label]="
-          (kind() === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
-            | translate
-        "
-        [placeholder]="
-          (kind() === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
-            | translate
-        "
-        [value]="itemId()"
-        (selected)="chooseItem($event)"
-        data-item-select
-      />
-    }
-  </div>
-  <!-- Quantity on the left and the buttons on the right, also on phones -->
-  <div class="flex items-end justify-between gap-2">
-    <label class="flex flex-col gap-1">
-      <span class="auth-label">{{ 'adminResources.quantity' | translate: { max: max() } }}</span>
-      <input
-        type="number"
-        inputmode="numeric"
-        min="1"
-        [max]="max()"
-        [value]="quantity()"
-        class="p-inputtext min-h-11 w-28 px-3 py-2"
-        (change)="typeQuantity($event)"
-        data-quantity
-      />
-    </label>
-    <div class="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        class="card-button card-button--ghost"
-        [disabled]="!canChange()"
-        (click)="change('remove')"
-        data-remove
-      >
-        {{ 'adminResources.remove' | translate }}
-      </button>
-      <button
-        type="button"
-        class="card-button"
-        [disabled]="!canChange()"
-        (click)="change('give')"
-        data-give
-      >
-        {{ 'adminResources.give' | translate }}
-      </button>
-    </div>
-  </div>
+<app-card
+  class="relative block has-[[role=listbox]]:z-30"
+  [heading]="'adminResources.inventory' | translate"
+  headingId="admin-inventory-heading"
+>
+  <!-- Every section at once: the wallet, then the balls and the berries -->
+  @for (kind of kinds; track kind) {
+    <section
+      class="card-section"
+      [attr.aria-labelledby]="'admin-kind-' + kind"
+      [attr.data-kind]="kind"
+    >
+      <h3 class="font-bold text-[var(--card-accent)]" [id]="'admin-kind-' + kind">
+        {{ kindKeys[kind] | translate }}
+      </h3>
+      @if (isItem(kind)) {
+        <div class="flex items-center gap-3">
+          <app-preview-slot [src]="itemImage(kind)" [alt]="''" />
+          <app-search-select
+            class="flex-1"
+            [options]="itemOptions()[kind]"
+            [label]="
+              (kind === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
+                | translate
+            "
+            [placeholder]="
+              (kind === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
+                | translate
+            "
+            [value]="itemIds()[kind]"
+            (selected)="chooseItem(kind, $event)"
+            data-item-select
+          />
+        </div>
+      }
+      <!-- Quantity on the left and the buttons on the right, also on phones -->
+      <div class="flex items-end justify-between gap-2">
+        <label class="flex flex-col gap-1">
+          <span class="auth-label">{{
+            'adminResources.quantity' | translate: { max: resourceMax[kind] }
+          }}</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="resourceMax[kind]"
+            [value]="quantities()[kind]"
+            class="p-inputtext min-h-11 w-28 px-3 py-2"
+            (change)="typeQuantity(kind, $event)"
+            data-quantity
+          />
+        </label>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            class="card-button card-button--ghost"
+            [disabled]="!canChange(kind)"
+            (click)="change(kind, 'remove')"
+            data-remove
+          >
+            {{ 'adminResources.remove' | translate }}
+          </button>
+          <button
+            type="button"
+            class="card-button"
+            [disabled]="!canChange(kind)"
+            (click)="change(kind, 'give')"
+            data-give
+          >
+            {{ 'adminResources.give' | translate }}
+          </button>
+        </div>
+      </div>
+    </section>
+  }
 </app-card>
 
-<app-card [heading]="'adminResources.pokemon' | translate" headingId="admin-pokemon-heading">
+<app-card
+  class="relative block has-[[role=listbox]]:z-30"
+  [heading]="'adminResources.pokemon' | translate"
+  headingId="admin-pokemon-heading"
+>
   <div class="flex items-center gap-3">
     <app-preview-slot [src]="pokemonImage()" [alt]="''" />
     <app-search-select
@@ -136,7 +145,11 @@
 </app-card>
 
 @if (isOwn()) {
-  <app-card [heading]="'adminResources.ownHeading' | translate" headingId="admin-own-heading">
+  <app-card
+    class="relative block has-[[role=listbox]]:z-30"
+    [heading]="'adminResources.ownHeading' | translate"
+    headingId="admin-own-heading"
+  >
     <label class="flex items-center gap-2 font-bold">
       <input
         type="checkbox"
@@ -170,7 +183,11 @@
     </div>
   </app-card>
 } @else if (target()) {
-  <app-card [heading]="'adminResources.resetHeading' | translate" headingId="admin-reset-heading">
+  <app-card
+    class="relative block has-[[role=listbox]]:z-30"
+    [heading]="'adminResources.resetHeading' | translate"
+    headingId="admin-reset-heading"
+  >
     <p class="text-white/80">{{ 'adminResources.resetNote' | translate }}</p>
     <button
       type="button"

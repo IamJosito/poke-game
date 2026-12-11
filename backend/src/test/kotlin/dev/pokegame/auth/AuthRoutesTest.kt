@@ -46,9 +46,9 @@ class AuthRoutesTest {
         assertEquals("""
             register ash -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             wrong code -> 400 {"error":"code is not valid"}
-            right code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            right code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
             same code again -> 410 {"error":"code has expired"}
-            login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            login -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
             register same username -> 409 {"error":"username already in use"}
         """.trimIndent(), transcript())
     }
@@ -88,7 +88,7 @@ class AuthRoutesTest {
             wrong code 5 -> 400 {"error":"code is not valid"}
             right code after five wrong ones -> 429 {"error":"too many attempts, ask for a new code"}
             resend -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-            new code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            new code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -123,7 +123,7 @@ class AuthRoutesTest {
             resend 4 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             resend 5 -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             sixth email in an hour -> 429 {"error":"too many codes asked for, try again later","retryAfterSeconds":3300}
-            last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            last code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -167,7 +167,7 @@ class AuthRoutesTest {
             register same username, another email -> 409 {"error":"username already in use"}
             register same username and email again -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             first registration -> 410 {"error":"code has expired"}
-            second registration -> 201 {"token":"<token>","user":{"id":1,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            second registration -> 201 {"token":"<token>","user":{"id":1,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -251,7 +251,7 @@ class AuthRoutesTest {
             register provider unreachable -> 503 {"error":"email could not be sent, try again later"}
             register no provider configured -> 503 {"error":"email is not available, try again later"}
             register sent at last -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-            verify -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            verify -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -303,7 +303,7 @@ class AuthRoutesTest {
 
         assertEquals("""
             wrong password -> 401 {"error":"invalid username or password"}
-            right password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            right password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
             wrong password 1 -> 401 {"error":"invalid username or password"}
             wrong password 2 -> 401 {"error":"invalid username or password"}
             wrong password 3 -> 401 {"error":"invalid username or password"}
@@ -313,7 +313,7 @@ class AuthRoutesTest {
             Retry-After -> 900
             another user -> 401 {"error":"invalid username or password"}
             too long password -> 401 {"error":"invalid username or password"}
-            fifteen minutes later -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            fifteen minutes later -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -338,7 +338,7 @@ class AuthRoutesTest {
 
         assertEquals(
             """
-                me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+                me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
                 me without token -> 401 {"error":"login required"}
                 me with unknown token -> 401 {"error":"login required"}
                 me with another scheme -> 401 {"error":"login required"}
@@ -346,7 +346,7 @@ class AuthRoutesTest {
                 me after logout -> 401 {"error":"login required"}
                 logout again -> 204
                 logout without token -> 204
-                me on another device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+                me on another device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             """.trimIndent(),
             exchanges.joinToString("\n") { (name, result) -> "$name -> $result" },
         )

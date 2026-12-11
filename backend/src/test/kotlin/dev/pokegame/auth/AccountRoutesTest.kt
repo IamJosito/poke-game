@@ -61,7 +61,7 @@ class AccountRoutesTest {
             new password again -> 410 {"error":"code has expired"}
             old session -> 401 {"error":"login required"}
             old password -> 401 {"error":"invalid username or password"}
-            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -186,10 +186,10 @@ class AccountRoutesTest {
             wrong current password -> 403 {"error":"current password is not valid"}
             weak new password -> 400 {"error":"password must have at least 8 characters"}
             right current password -> 204
-            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             other device -> 401 {"error":"login required"}
             old password -> 401 {"error":"invalid username or password"}
-            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            new password -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
         """.trimIndent(), transcript())
     }
 
@@ -211,7 +211,7 @@ class AccountRoutesTest {
             wrong current password 5 -> 403 {"error":"current password is not valid"}
             right current password -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
             change the email -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
-            login is not limited -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+            login is not limited -> 200 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}
             fifteen minutes later -> 204
         """.trimIndent(), transcript())
     }
@@ -268,10 +268,10 @@ class AccountRoutesTest {
             any code for misty's email -> 400 {"error":"code is not valid"}
             another new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             current email's code -> 400 {"error":"code is not valid"}
-            me before the new code -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            me before the new code -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             right code -> 204
             same code again -> 410 {"error":"code has expired"}
-            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            this device -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             other device -> 401 {"error":"login required"}
             forgot with the old email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             forgot with the new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
@@ -295,7 +295,7 @@ class AccountRoutesTest {
             current code -> 204
             new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
             new code once gary has it -> 409 {"error":"email already in use"}
-            me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), transcript())
     }
 

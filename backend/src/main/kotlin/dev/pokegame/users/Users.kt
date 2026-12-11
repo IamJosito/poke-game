@@ -23,4 +23,6 @@ object Users : Table("users") {
     val language = varchar("language", 8).nullable()
     val theme = varchar("theme", 32).nullable()
     val starterPackGiven = bool("starter_pack_given").default(false)
+    val role = varchar("role", 8).default(Role.USER.name)
+    val alwaysShiny = bool("always_shiny").default(false)
 }

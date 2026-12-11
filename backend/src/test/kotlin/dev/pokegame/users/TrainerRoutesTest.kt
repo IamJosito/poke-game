@@ -31,14 +31,14 @@ class TrainerRoutesTest {
         )
 
         assertEquals("""
-            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
-            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null}
-            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null}
-            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null}
-            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null}
-            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto"}
-            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto"}
-            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"role":"USER","alwaysShiny":false}
+            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
+            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
@@ -67,7 +67,7 @@ class TrainerRoutesTest {
             unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
             theme not bought -> 403 {"error":"Buy it in the shop first"}
             without session -> 401 {"error":"login required"}
-            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 

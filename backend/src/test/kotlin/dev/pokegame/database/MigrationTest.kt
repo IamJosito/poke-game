@@ -74,6 +74,7 @@ class MigrationTest {
                 sessions.token_hash character varying not null
                 sessions.created_at timestamp with time zone not null
                 sessions.expires_at timestamp with time zone not null
+                sessions.admin_confirmed_until timestamp with time zone null
                 users.id bigint not null
                 users.username character varying not null
                 users.password_hash character varying not null
@@ -84,6 +85,8 @@ class MigrationTest {
                 users.language character varying null
                 users.starter_pack_given boolean not null
                 users.theme character varying null
+                users.role character varying not null
+                users.always_shiny boolean not null
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null

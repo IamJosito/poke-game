@@ -158,8 +158,8 @@ class ShopRoutesTest {
             wear a style not bought -> 403 {"error":"Buy it in the shop first"}
             buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","trainer-sprite:brock"],"starterPack":0,"activeBerry":null}}
             buy the style again -> 409 {"error":"A cosmetic in the cart is already yours"}
-            wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null}
-            wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null}
+            wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
             wear a sprite not bought -> 403 {"error":"Buy it in the shop first"}
         """.trimIndent(), describe(exchanges))
     }
@@ -191,15 +191,15 @@ class ShopRoutesTest {
         assertEquals("""
             wear a theme not bought -> 403 {"error":"Buy it in the shop first"}
             wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
-            wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto"}
+            wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","role":"USER","alwaysShiny":false}
             buy the free kanto -> 400 {"error":"kanto is not sold"}
             buy a theme that does not exist -> 400 {"error":"johto is not sold"}
             buy league and a design, without enough money -> 402 {"error":"The cart costs 14000 pokédollars, more than there is"}
             buy league and a design -> 200 {"charged":12000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","theme:league"],"starterPack":0,"activeBerry":null}}
             buy league again -> 409 {"error":"A cosmetic in the cart is already yours"}
-            wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league"}
+            wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
             wear a design not bought -> 403 {"error":"Buy it in the shop first"}
-            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league"}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -231,7 +231,7 @@ class ShopRoutesTest {
             buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
             ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
             import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
-            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest"}
+            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -278,7 +278,7 @@ class ShopRoutesTest {
             rescue while there are balls -> 409 {"error":"There are balls left"}
             import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
             inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"activeBerry":null}
-            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null}
+            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
         """.trimIndent(), describe(exchanges))
     }

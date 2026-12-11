@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from './Admin/admin.guard';
 import { withTheme } from './theme/with-theme';
 
 export const routes: Routes = [
@@ -37,6 +38,12 @@ export const routes: Routes = [
     path: 'settings',
     title: 'titles.settings',
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),
+  },
+  {
+    // Only for ADMIN, and rendered in the browser: the server never has a session
+    path: 'admin',
+    canMatch: [adminGuard],
+    loadChildren: () => import('./Admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   { path: '**', redirectTo: '' },
 ];

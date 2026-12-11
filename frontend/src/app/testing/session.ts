@@ -11,3 +11,9 @@ export function storeSession(session: Session | null = ASH_SESSION): void {
     localStorage.removeItem(SESSION_STORAGE_KEY);
   }
 }
+
+/** An admin, who sees the admin panel */
+export const OAK_ADMIN_SESSION: Session = {
+  token: 'oak-token',
+  user: { id: 7, username: 'oak', role: 'ADMIN', alwaysShiny: false },
+};

@@ -1,0 +1,87 @@
+<app-card [heading]="'adminUsers.heading' | translate" headingId="admin-users-heading">
+  <label for="admin-users-search" class="auth-label">{{ 'adminUsers.search' | translate }}</label>
+  <input
+    id="admin-users-search"
+    type="search"
+    autocomplete="off"
+    class="p-inputtext min-h-11 w-full px-3 py-2"
+    [placeholder]="'adminUsers.searchPlaceholder' | translate"
+    (input)="search($event)"
+  />
+
+  <div
+    class="flex flex-col gap-2 overflow-x-auto"
+    role="table"
+    aria-labelledby="admin-users-heading"
+  >
+    <div
+      class="admin-users-grid px-3 text-[13px] font-bold uppercase text-[var(--card-accent)]"
+      role="row"
+    >
+      <span role="columnheader">{{ 'auth.username' | translate }}</span>
+      <span role="columnheader">{{ 'adminUsers.role' | translate }}</span>
+      <span aria-hidden="true"></span>
+      <span role="columnheader" class="text-center">{{ 'adminUsers.tester' | translate }}</span>
+      <span role="columnheader"
+        ><span class="sr-only">{{ 'adminUsers.actions' | translate }}</span></span
+      >
+    </div>
+    @for (user of users(); track user.id) {
+      <div class="admin-users-grid card-row font-bold" role="row" [attr.data-user]="user.username">
+        <span role="cell" class="[overflow-wrap:anywhere]">
+          {{
+            isOwn(user) ? ('adminUsers.you' | translate: { name: user.username }) : user.username
+          }}
+        </span>
+        <span role="cell"
+          ><span class="role-pill" [attr.data-role]="user.role">{{ user.role }}</span></span
+        >
+        <span aria-hidden="true"></span>
+        <span role="cell" class="flex justify-center">
+          <input
+            type="checkbox"
+            class="h-[22px] w-[22px] accent-blue-800"
+            [attr.aria-label]="'adminUsers.testerOf' | translate: { name: user.username }"
+            [checked]="user.role === 'TESTER'"
+            [disabled]="user.role === 'ADMIN' || changing().has(user.id)"
+            (change)="changeTester(user, $event)"
+          />
+        </span>
+        <span role="cell">
+          <!-- Another admin cannot be managed -->
+          @if (user.role !== 'ADMIN' || isOwn(user)) {
+            <a
+              class="card-button"
+              routerLink="/admin/resources"
+              [queryParams]="{ user: user.id }"
+              data-manage-user
+              >{{ 'adminUsers.manage' | translate }}</a
+            >
+          }
+        </span>
+      </div>
+    } @empty {
+      @if (!loading() && !failed()) {
+        <p class="px-3 text-white/80" data-no-users>{{ 'adminUsers.none' | translate }}</p>
+      }
+    }
+  </div>
+
+  @if (failed()) {
+    <p class="notice-error font-bold" role="alert" data-users-error>
+      {{ 'adminUsers.loadFailed' | translate }}
+    </p>
+  }
+  @if (hasMore() || failed()) {
+    <button
+      type="button"
+      class="card-button card-button--ghost self-center"
+      [disabled]="loading()"
+      (click)="failed() ? retry() : loadMore()"
+      data-load-more
+    >
+      {{ (failed() ? 'common.retry' : 'adminUsers.more') | translate }}
+    </button>
+  }
+  <p class="text-[13px] text-white/80">{{ 'adminUsers.note' | translate }}</p>
+</app-card>

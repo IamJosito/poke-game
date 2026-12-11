@@ -10,7 +10,19 @@ export type User = {
   language?: string | null;
   /** `null` until the trainer chooses one, which is Kanto; an id of `THEME_IDS` */
   theme?: string | null;
+  /** Missing in sessions stored before roles existed, which means USER */
+  role?: Role;
+  /** Every capture comes out shiny; only an ADMIN can turn it on */
+  alwaysShiny?: boolean;
 };
+
+/** What an account may do. Only an ADMIN sees the admin panel */
+export type Role = 'USER' | 'TESTER' | 'ADMIN';
+
+/** The role of `user`: USER when the session was stored before roles existed */
+export function roleOf(user: User | null | undefined): Role {
+  return user?.role ?? 'USER';
+}
 
 /** Body of `POST /api/auth/login` */
 export type LoginRequest = {

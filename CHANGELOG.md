@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.3.0 - 2026-12-11
+
+- Sign up with a 6-digit code sent to your email, redesigned login and sign up forms, stronger passwords and a login limit after 5 failed tries
+- Recover a forgotten password, and change the password or the email from the trainer card, with codes sent to the email
+- Six colour themes and six trainer card designs, sold in the shop and with a preview before buying a theme
+- Admin panel, opened by typing the password again: manage users and roles, give or take away Pokémon, shiny copies, items and money with limits, and a history of changes
+- Notices when an admin sends you a gift or resets your account
+
 ## 1.2.0 - 2026-12-07
 
 - A wallet with Pokédollars and shiny tokens earned by catching in the story and the arcade, counted by the server, with money animations

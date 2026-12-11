@@ -1,4 +1,4 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -10,7 +10,8 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
 import { LanguageService } from '../services/language.service';
-import { SessionStorageService } from '../services/session-storage.service';
+import { SESSION_STORAGE_KEY, SessionStorageService } from '../services/session-storage.service';
+import { authInterceptor } from '../interceptors/auth.interceptor';
 import { WALLET_URL } from '../services/wallet.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
@@ -298,6 +299,31 @@ describe('AuthStore', () => {
         trainer,
       }),
     );
+
+  it('treats a session of a deleted account as a guest, keeping what was caught without one', async () => {
+    storeSession();
+    storeGuest({ trainerSprite: 'lyra' });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    const store = TestBed.inject(AuthStore);
+    const http = TestBed.inject(HttpTestingController);
+    const guest = TestBed.inject(GuestProgressService);
+
+    http.expectOne(`${AUTH_URL}/me`).flush('', { status: 401, statusText: 'Unauthorized' });
+
+    await vi.waitFor(() => expect(store.isLoggedIn()).toBe(false));
+    expect(store.user()).toBeNull();
+    expect(store.error()).toBeNull();
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+    expect(guest.copies()).toHaveLength(2);
+    expect(guest.trainer()).toEqual({ trainerSprite: 'lyra' });
+    expect(store.showGuestNotice()).toBe(true);
+  });
 
   it('moves what was caught without an account to the account before the session starts', async () => {
     storeGuest();

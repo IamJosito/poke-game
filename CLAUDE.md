@@ -13,7 +13,7 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
   3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla. Si `gh` no está disponible, ábrela desde el navegador.
   4. Los cambios posteriores del mismo chat van a la misma rama y PR. Nunca hagas el merge.
 - Fuera de ese flujo, no hagas commit ni push sin que lo pida. No añadas dependencias sin que lo pida.
-- Tests con snapshot y cobertura mínima del 80%.
+- Tests con cobertura mínima del 80%. Snapshots solo en el frontend; en el backend, aserciones explícitas y nunca snapshots.
 
 ## Ahorro de tokens (importante: plan Pro)
 

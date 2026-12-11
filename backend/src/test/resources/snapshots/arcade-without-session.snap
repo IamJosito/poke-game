@@ -1,5 +1,0 @@
-capture without token -> 401 {"error":"login required"}
-escape without token -> 401 {"error":"login required"}
-ranking without token -> 401 {"error":"login required"}
-capture with unknown token -> 401 {"error":"login required"}
-ranking with unknown token -> 401 {"error":"login required"}

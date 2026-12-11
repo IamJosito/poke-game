@@ -2,7 +2,6 @@ package dev.pokegame.arcade
 
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.startMigratedPostgres
 import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
@@ -19,8 +18,13 @@ class ArcadeRepositoryTest {
         val top = arcade.top(3)
         val last = arcade.standing(ids.first())
 
-        assertMatchesSnapshot(
-            "arcade-repository-top",
+        assertEquals(
+            """
+                1 user-5 5
+                2 user-4 4
+                3 user-3 3
+                5 user-1 1
+            """.trimIndent(),
             (top + listOfNotNull(last)).joinToString("\n") { "${it.rank} ${it.username} ${it.captures}" },
         )
     }

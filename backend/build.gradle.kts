@@ -39,8 +39,6 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // ./gradlew test -PupdateSnapshots rewrites the stored snapshots
-    systemProperty("updateSnapshots", providers.gradleProperty("updateSnapshots").isPresent)
 }
 
 // Gives `./gradlew run` the same variables Docker Compose reads from the root .env file

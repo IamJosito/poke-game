@@ -1,6 +1,5 @@
 package dev.pokegame.users
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
@@ -11,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class TrainerRoutesTest {
@@ -30,7 +30,16 @@ class TrainerRoutesTest {
             "other user" to me(misty),
         )
 
-        assertMatchesSnapshot("trainer-appearance", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null}
+            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null}
+            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null}
+            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null}
+            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto"}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto"}
+            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     @Test
@@ -49,7 +58,17 @@ class TrainerRoutesTest {
             "unchanged" to me(ash),
         )
 
-        assertMatchesSnapshot("trainer-rejected", exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+        assertEquals("""
+            nothing -> 400 {"error":"trainerSprite, cardStyle, language or theme is required"}
+            sprite with a path -> 400 {"error":"trainerSprite is not valid"}
+            empty style -> 400 {"error":"cardStyle is not valid"}
+            too long style -> 400 {"error":"cardStyle is not valid"}
+            unknown language -> 400 {"error":"language must be one of en, es"}
+            unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
+            theme not bought -> 403 {"error":"Buy it in the shop first"}
+            without session -> 401 {"error":"login required"}
+            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+        """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
     private suspend fun ApplicationTestBuilder.me(token: String) =

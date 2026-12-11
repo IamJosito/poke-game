@@ -166,7 +166,7 @@ The session is kept in the browser's `localStorage`, so it survives reloads. Log
 
 This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 
-`./gradlew check` runs the tests and requires 80% coverage. Tests share one embedded PostgreSQL started once for the whole run, so they do not need Docker. Use `./gradlew test -PupdateSnapshots` to accept intentional snapshot changes.
+`./gradlew check` runs the tests and requires 80% coverage. Tests share one embedded PostgreSQL started once for the whole run, so they do not need Docker.
 
 ### Deployment
 

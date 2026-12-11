@@ -22,5 +22,5 @@ Respuesta (en español, máximo ~20 líneas):
 
 1. Una línea por comprobación: OK o FALLA.
 2. Por cada fallo: archivo:línea, test o regla, y el mensaje de error esencial (1-3 líneas).
-3. Si un snapshot cambió, dilo y no lo actualices.
+3. Si un snapshot del frontend cambió, dilo y no lo actualices.
 4. Si algo no se pudo ejecutar (falta `npm ci`, Java, red), dilo tal cual.

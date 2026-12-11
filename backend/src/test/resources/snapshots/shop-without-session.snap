@@ -1,4 +1,0 @@
-inventory -> 401 {"error":"login required"}
-throw -> 401 {"error":"login required"}
-rescue -> 401 {"error":"login required"}
-checkout -> 401 {"error":"login required"}

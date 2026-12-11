@@ -44,7 +44,7 @@ private val tokenPattern = Regex(""""(token|registrationToken|operationToken)":"
 
 private val createdAtPattern = Regex(""""(createdAt|capturedAt)":"\d{4}-\d{2}-\d{2}T[0-9:.]+Z"""")
 
-/** Tokens are random and dates change, so snapshots show placeholders instead. */
+/** Tokens are random and dates change, so tests compare placeholders instead. */
 fun maskTokens(text: String) = text
     .replace(tokenPattern) { "\"${it.groupValues[1]}\":\"<token>\"" }
     .replace(createdAtPattern) { "\"${it.groupValues[1]}\":\"<date>\"" }

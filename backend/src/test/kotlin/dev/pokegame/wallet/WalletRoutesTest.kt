@@ -1,6 +1,5 @@
 package dev.pokegame.wallet
 
-import dev.pokegame.support.assertMatchesSnapshot
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -15,6 +14,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
 import java.util.UUID
+import kotlin.test.assertEquals
 import kotlin.test.Test
 
 class WalletRoutesTest {
@@ -32,7 +32,16 @@ class WalletRoutesTest {
             "wallet" to wallet(ash),
         )
 
-        assertMatchesSnapshot("wallet-story-captures", describe(exchanges))
+        assertEquals("""
+            wallet before playing -> 200 {"pokedollars":0,"shinyTokens":0}
+            capture pikachu, common -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            capture metapod, uncommon -> 201 {"pokemonId":11,"quantity":1,"earned":{"pokedollars":1400,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"uncommon","arcade":false,"berryBonus":0},"wallet":{"pokedollars":2200,"shinyTokens":0}}
+            capture bulbasaur, rare -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":4500,"shinyTokens":0}}
+            capture mewtwo, legendary -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":8000,"shinyTokens":0}}
+            capture mewtwo again, which is not kept -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":8000,"shinyTokens":0}}
+            capture a shiny pikachu -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":1,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":8300,"shinyTokens":1}}
+            wallet -> 200 {"pokedollars":8300,"shinyTokens":1}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -52,7 +61,15 @@ class WalletRoutesTest {
         )
 
         val described = exchanges.map { (name, response) -> "$name -> ${response?.describe() ?: first}" }
-        assertMatchesSnapshot("wallet-first-capture-bonus", described.joinToString("\n"))
+        assertEquals("""
+            first capture of pikachu -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
+            release that copy -> 200 {"pokemonId":25,"quantity":0}
+            wallet after releasing, which pays nothing -> 200 {"pokedollars":800,"shinyTokens":0}
+            capture pikachu again -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":0}}
+            release by species -> 200 {"pokemonId":25,"quantity":0}
+            capture pikachu a third time -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1400,"shinyTokens":0}}
+            wallet -> 200 {"pokedollars":1400,"shinyTokens":0}
+        """.trimIndent(), described.joinToString("\n"))
     }
 
     @Test
@@ -71,7 +88,17 @@ class WalletRoutesTest {
             add("wallet" to wallet(ash))
         }
 
-        assertMatchesSnapshot("wallet-arcade-games", describe(exchanges))
+        assertEquals("""
+            finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
+            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
+            escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
+            first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0}}
+            tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
+            eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
+            finish -> 200 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
+            first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":12,"bestStreak":12},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":600,"shinyTokens":0}}
+            wallet -> 200 {"pokedollars":600,"shinyTokens":0}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -100,7 +127,18 @@ class WalletRoutesTest {
             "ash captures bulbasaur, whose bonus came with the wallet" to capture(ash, 1),
         )
 
-        assertMatchesSnapshot("wallet-guest-import", describe(exchanges))
+        assertEquals("""
+            guest captures a shiny pikachu -> 200 {"earned":{"pokedollars":800,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":1},"token":"<wallet>"}
+            guest captures pikachu again -> 200 {"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":1},"token":"<wallet>"}
+            guest captures bulbasaur -> 200 {"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":1},"token":"<wallet>"}
+            guest catches the third Pokémon of an arcade game -> 200 {"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":3450,"shinyTokens":1},"token":"<wallet>"}
+            wallet of ash before -> 200 {"pokedollars":800,"shinyTokens":0}
+            import a changed wallet -> 400 {"error":"token is not a wallet signed by this server"}
+            import -> 200 {"earned":{"pokedollars":2950,"shinyTokens":1,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":3750,"shinyTokens":1}}
+            import the same wallet again -> 409 {"error":"That wallet was already added to an account"}
+            wallet of ash after -> 200 {"pokedollars":3750,"shinyTokens":1}
+            ash captures bulbasaur, whose bonus came with the wallet -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":1800,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":5550,"shinyTokens":1}}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -115,7 +153,13 @@ class WalletRoutesTest {
             "arcade with no captures" to postJson("/api/guest-wallet/arcade", """{"captures":0}"""),
         )
 
-        assertMatchesSnapshot("wallet-guest-rejected", describe(exchanges))
+        assertEquals("""
+            capture with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+            capture with an unknown species -> 400 {"error":"pokemonId must be between 1 and 1025"}
+            arcade with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
+            arcade with too many captures -> 400 {"error":"captures must be between 1 and 1000"}
+            arcade with no captures -> 400 {"error":"captures must be between 1 and 1000"}
+        """.trimIndent(), describe(exchanges))
     }
 
     @Test
@@ -127,7 +171,12 @@ class WalletRoutesTest {
             "wallet with unknown token" to wallet("not-a-token"),
         )
 
-        assertMatchesSnapshot("wallet-without-session", describe(exchanges))
+        assertEquals("""
+            wallet without token -> 401 {"error":"login required"}
+            import without token -> 401 {"error":"login required"}
+            finish an arcade game without token -> 401 {"error":"login required"}
+            wallet with unknown token -> 401 {"error":"login required"}
+        """.trimIndent(), describe(exchanges))
     }
 
     private suspend fun ApplicationTestBuilder.wallet(token: String) =
@@ -166,5 +215,5 @@ class WalletRoutesTest {
 
 private val guestTokenPattern = Regex(""""token":"([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)"""")
 
-/** Guest wallets carry a random id, so snapshots show a placeholder instead. */
+/** Guest wallets carry a random id, so tests compare a placeholder instead. */
 private fun String.maskGuestToken() = replace(guestTokenPattern, "\"token\":\"<wallet>\"")

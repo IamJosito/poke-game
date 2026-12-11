@@ -1,2 +1,0 @@
-registration token -> 410 {"error":"code has expired"}
-reset with the registration token -> 410 {"error":"code has expired"}

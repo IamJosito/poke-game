@@ -1,0 +1,134 @@
+package dev.pokegame.notices
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.measureTime
+
+class NoticeHubTest {
+    @Test
+    fun `a notice reaches every stream of its user and no one else`() {
+        val hub = NoticeHub()
+        val phone = hub.register(1, "phone")
+        val laptop = hub.register(1, "laptop")
+        val other = hub.register(2, "other")
+
+        hub.notify(1)
+
+        assertTrue(phone.signals.tryReceive().isSuccess)
+        assertTrue(laptop.signals.tryReceive().isSuccess)
+        assertTrue(other.signals.tryReceive().isFailure)
+        assertEquals(2, hub.openStreams(1))
+    }
+
+    @Test
+    fun `several notices before the stream reads are one signal`() {
+        val hub = NoticeHub()
+        val connection = hub.register(1, "phone")
+
+        hub.notify(1)
+        hub.notify(1)
+
+        assertTrue(connection.signals.tryReceive().isSuccess)
+        assertTrue(connection.signals.tryReceive().isFailure)
+    }
+
+    @Test
+    fun `nothing reaches a stream once unregistered`() {
+        val hub = NoticeHub()
+        val connection = hub.register(1, "phone")
+
+        hub.unregister(connection)
+        hub.notify(1)
+
+        assertEquals(0, hub.openStreams(1))
+        assertTrue(connection.signals.tryReceive().isClosed)
+        // Unregistering twice is harmless
+        hub.unregister(connection)
+        assertEquals(0, hub.openStreams(1))
+    }
+
+    @Test
+    fun `logging out closes the streams of that session only`() {
+        val hub = NoticeHub()
+        val phone = hub.register(1, "phone")
+        val laptop = hub.register(1, "laptop")
+
+        hub.sessionEnded("phone")
+
+        assertTrue(phone.signals.tryReceive().isClosed)
+        assertTrue(!laptop.signals.tryReceive().isClosed)
+    }
+
+    @Test
+    fun `logging out the other devices keeps the streams of the current one`() {
+        val hub = NoticeHub()
+        val phone = hub.register(1, "phone")
+        val laptop = hub.register(1, "laptop")
+        val other = hub.register(2, "other")
+
+        hub.userSessionsEnded(1, "laptop")
+
+        assertTrue(phone.signals.tryReceive().isClosed)
+        assertTrue(!laptop.signals.tryReceive().isClosed)
+        assertTrue(!other.signals.tryReceive().isClosed)
+
+        hub.userSessionsEnded(1, null)
+        assertTrue(laptop.signals.tryReceive().isClosed)
+    }
+
+    @Test
+    fun `the stream pings, writes an event per notice and ends when the session logs out`() = runBlocking {
+        val hub = NoticeHub()
+        val connection = hub.register(1, "phone")
+        val written = Channel<String>(Channel.UNLIMITED)
+
+        val stream = async { streamNotices(connection, 1.minutes, ping = 50.milliseconds) { written.send(it) } }
+
+        withTimeout(5.seconds) {
+            assertEquals(PING_LINE, written.receive())
+            hub.notify(1)
+            // Pings may come in between; the event must come
+            var line = written.receive()
+            while (line == PING_LINE) line = written.receive()
+            assertEquals("event: notice\ndata: {}\n\n", line)
+            assertEquals(": ping\n\n", written.receive())
+
+            hub.sessionEnded("phone")
+            stream.await()
+        }
+    }
+
+    @Test
+    fun `the stream ends when the session expires`() = runBlocking {
+        val connection = NoticeHub().register(1, "phone")
+        val written = mutableListOf<String>()
+
+        val took = measureTime {
+            withTimeout(5.seconds) {
+                streamNotices(connection, 600.milliseconds, ping = 50.milliseconds) { written.add(it) }
+            }
+        }
+
+        assertTrue(took >= 600.milliseconds, "took $took")
+        assertTrue(written.all { it == PING_LINE })
+        assertTrue(written.size >= 2, "pings: ${written.size}")
+    }
+
+    @Test
+    fun `an expired session gets a ping and nothing else`() = runBlocking {
+        val connection = NoticeHub().register(1, "phone")
+        val written = mutableListOf<String>()
+
+        streamNotices(connection, (-1).seconds) { written.add(it) }
+
+        assertEquals(listOf(PING_LINE), written)
+    }
+}

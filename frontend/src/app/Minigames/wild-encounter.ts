@@ -1,4 +1,12 @@
-import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  InjectionToken,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, Subscription } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
@@ -10,6 +18,7 @@ import { CaptureStore } from '../store/capture.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { LEGENDARIES } from './CircleCatch/temper';
+import { GameActivity } from './game-activity';
 import { pickWeighted, wildWeight } from './wild-weights';
 
 /** The minigames that can be played so far */
@@ -53,6 +62,8 @@ export class WildEncounter {
   private readonly won = signal(false);
   private readonly pending = signal(false);
   private readonly failure = signal<number | null>(null);
+  /** The Pokémon in front was caught or fled: the round is over until the next one shows up */
+  private readonly ended = signal(false);
   private readonly arrivals = new Subject<void>();
   private lookup: Subscription | null = null;
 
@@ -106,6 +117,10 @@ export class WildEncounter {
     }
     // Leaving the arcade ends the game being played, which pays it
     this.destroyRef.onDestroy(() => this.endArcadeGame());
+    // Nothing pops up over a round being played
+    const activity = inject(GameActivity);
+    effect(() => activity.set(this.game() !== null && !this.ended()));
+    this.destroyRef.onDestroy(() => activity.set(false));
   }
 
   /** Arcade only: goes back to choosing a minigame, which ends the game being played */
@@ -117,6 +132,7 @@ export class WildEncounter {
     this.chosen.set(null);
     this.met.set(null);
     this.won.set(false);
+    this.ended.set(false);
   };
 
   /**
@@ -124,6 +140,7 @@ export class WildEncounter {
    * the arcade it only counts for the ranking and the pay of the game
    */
   readonly capture = async (pokemonId: number, shiny = false): Promise<void> => {
+    this.ended.set(true);
     if (this.mode === 'arcade') {
       void this.arcade.registerCapture();
     }
@@ -135,6 +152,7 @@ export class WildEncounter {
 
   /** Arcade only: the Pokémon got away, which ends the streak of the ranking */
   readonly escape = (): void => {
+    this.ended.set(true);
     if (this.mode === 'arcade') {
       void this.arcade.registerEscape();
     }
@@ -173,6 +191,7 @@ export class WildEncounter {
           this.arrivals.next();
           this.chosen.update((game) => game ?? STORY_MINIGAME);
           this.won.set(false);
+          this.ended.set(false);
           this.met.set({ id, detail });
           this.pending.set(false);
           this.sound.play('appear');

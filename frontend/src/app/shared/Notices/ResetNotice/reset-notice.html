@@ -1,0 +1,27 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  role="alertdialog"
+  aria-labelledby="reset-notice-title"
+  aria-describedby="reset-notice-message"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto border-red-600 backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-reset-notice
+>
+  <div class="flex flex-col gap-3">
+    <h2 id="reset-notice-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
+      <span aria-hidden="true">⚠ </span>{{ 'notices.resetTitle' | translate }}
+    </h2>
+    <p id="reset-notice-message" class="text-white/90">{{ 'notices.resetMessage' | translate }}</p>
+    <ul class="card-section list-inside list-disc gap-1">
+      @for (key of lost; track key) {
+        <li>{{ key | translate }}</li>
+      }
+    </ul>
+    <div class="flex justify-center">
+      <button type="button" class="card-button" (click)="close()" data-close>
+        {{ 'notices.resetOk' | translate }}
+      </button>
+    </div>
+  </div>
+</dialog>

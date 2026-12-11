@@ -206,6 +206,11 @@ fun clearHoldings(userId: Long) {
     InventoryItems.deleteWhere { InventoryItems.userId eq userId }
     ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
     val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme).where { Users.id eq userId }.single()
+    val wearsPaid = worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES ||
+        worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES ||
+        worn[Users.theme] in CosmeticCatalog.THEME_PRICES
+    // An UPDATE without columns fails, so nothing is written when only free ones are worn
+    if (!wearsPaid) return
     Users.update({ Users.id eq userId }) {
         if (worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES) it[trainerSprite] = null
         if (worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES) it[cardStyle] = null

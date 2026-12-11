@@ -25,6 +25,8 @@ private object Sessions : Table("sessions") {
     val userId = long("user_id")
     val tokenHash = varchar("token_hash", 64)
     val adminConfirmedUntil = registerColumn("admin_confirmed_until", InstantColumnType()).nullable()
+    // Set by the database, 30 days after the login
+    val expiresAt = registerColumn("expires_at", InstantColumnType()).databaseGenerated()
 }
 
 /** The expiry date is set by the database (30 days after the login, see migration V3). */
@@ -34,7 +36,21 @@ private object IsActive : Op<Boolean>() {
     }
 }
 
-class SessionRepository(private val database: Database) {
+/**
+ * Hears when sessions end before they expire, to close what they keep open (the notice streams).
+ * [sessionKey] is the hash of the token, never the token.
+ */
+interface SessionEndListener {
+    fun sessionEnded(sessionKey: String)
+
+    /** Every session of [userId] ended, but the one of [keptSessionKey] if given. */
+    fun userSessionsEnded(userId: Long, keptSessionKey: String?)
+}
+
+class SessionRepository(
+    private val database: Database,
+    private val listener: SessionEndListener? = null,
+) {
     /** Opens a session and returns its token, which is not stored anywhere. */
     suspend fun create(userId: Long): String = query {
         // Housekeeping: the user's expired sessions are no longer needed
@@ -70,6 +86,15 @@ class SessionRepository(private val database: Database) {
             ?.let { ActiveSession(it[Sessions.userId], Role.of(it[Users.role]), it[Sessions.adminConfirmedUntil]) }
     }
 
+    /** The user of an open, unexpired session and when it expires, or null. */
+    suspend fun findExpiry(token: String): SessionExpiry? = query {
+        Sessions
+            .select(Sessions.userId, Sessions.expiresAt)
+            .where { (Sessions.tokenHash eq SessionToken.hash(token)) and IsActive }
+            .singleOrNull()
+            ?.let { SessionExpiry(it[Sessions.userId], it[Sessions.expiresAt]) }
+    }
+
     /** Lets the session of [token], and no other, use the admin panel until [until]. */
     suspend fun confirmAdmin(token: String, until: Instant) {
         query { Sessions.update({ Sessions.tokenHash eq SessionToken.hash(token) }) { it[adminConfirmedUntil] = until } }
@@ -77,11 +102,13 @@ class SessionRepository(private val database: Database) {
 
     suspend fun delete(token: String) {
         query { Sessions.deleteWhere { tokenHash eq SessionToken.hash(token) } }
+        listener?.sessionEnded(SessionToken.hash(token))
     }
 
     /** Logs [userId] out everywhere. */
     suspend fun deleteAll(userId: Long) {
         query { Sessions.deleteWhere { Sessions.userId eq userId } }
+        listener?.userSessionsEnded(userId, null)
     }
 
     /** Logs [userId] out of every device but the one of [keptToken]. */
@@ -89,6 +116,7 @@ class SessionRepository(private val database: Database) {
         query {
             Sessions.deleteWhere { (Sessions.userId eq userId) and (tokenHash neq SessionToken.hash(keptToken)) }
         }
+        listener?.userSessionsEnded(userId, SessionToken.hash(keptToken))
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
@@ -97,3 +125,5 @@ class SessionRepository(private val database: Database) {
 }
 
 data class ActiveSession(val userId: Long, val role: Role, val adminConfirmedUntil: Instant?)
+
+data class SessionExpiry(val userId: Long, val expiresAt: Instant)

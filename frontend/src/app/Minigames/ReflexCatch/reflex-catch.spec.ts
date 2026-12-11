@@ -10,6 +10,7 @@ import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
 import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { GameActivity } from '../game-activity';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
 import { REFLEX_LEVELS, waitMs } from './reflex-rules';
@@ -170,7 +171,12 @@ describe('ReflexCatchComponent', () => {
 
   it('lets the Pokémon get away twice before it flees', async () => {
     const game = await setup();
+    const activity = TestBed.inject(GameActivity);
+    expect(activity.playing()).toBe(false);
     await game.meet();
+    TestBed.tick();
+    // Nothing pops up over the round, until it ends
+    expect(activity.playing()).toBe(true);
     game.start();
 
     game.wait(WAIT);
@@ -190,6 +196,8 @@ describe('ReflexCatchComponent', () => {
     }
 
     expect(game.message()).toBe('The wild Pokémon fled.');
+    TestBed.tick();
+    expect(activity.playing()).toBe(false);
     expect(game.find('app-pokemon-artwork')).toBeNull();
     expect(game.find('[data-start]')).toBeNull();
     expect(game.sounds().at(-1)).toBe('fled');
@@ -200,6 +208,14 @@ describe('ReflexCatchComponent', () => {
     vi.useRealTimers();
     await game.meet('[data-another]', 2);
     expect(game.attempts()).toBe('Attempts: 3');
+    TestBed.tick();
+    expect(activity.playing()).toBe(true);
+    void game.encounter.capture(2);
+    TestBed.tick();
+    expect(activity.playing()).toBe(false);
+    game.encounter.stop();
+    TestBed.tick();
+    expect(activity.playing()).toBe(false);
   });
 
   it('counts a tap once, from the main button or from a screen reader', async () => {

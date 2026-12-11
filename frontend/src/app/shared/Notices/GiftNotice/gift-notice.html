@@ -1,0 +1,41 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="gift-notice-title"
+  aria-describedby="gift-notice-message"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-gift-notice
+>
+  <div class="flex flex-col gap-3">
+    <h2 id="gift-notice-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
+      <span aria-hidden="true">🎁 </span>{{ 'notices.giftTitle' | translate }}
+    </h2>
+    <p id="gift-notice-message" class="text-white/90">{{ 'notices.giftMessage' | translate }}</p>
+    <ul class="card-section gap-1">
+      @for (line of lines(); track line.key) {
+        <li class="flex items-center gap-3" [attr.data-gift]="line.key">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
+            @if (line.sprite) {
+              <img [src]="line.sprite" alt="" class="h-10 w-10 [image-rendering:pixelated]" />
+            } @else {
+              <span class="text-xl font-bold text-[var(--card-accent)]">{{ line.symbol }}</span>
+            }
+          </span>
+          <span class="flex-1 font-bold">
+            {{ line.name }}
+            @if (line.shiny) {
+              <span [attr.aria-label]="'notices.shiny' | translate" data-shiny>✨</span>
+            }
+          </span>
+          <span class="tabular-nums">×{{ line.quantity | number }}</span>
+        </li>
+      }
+    </ul>
+    <div class="flex justify-center">
+      <button type="button" class="card-button" (click)="close()" data-close>
+        {{ 'notices.giftOk' | translate }}
+      </button>
+    </div>
+  </div>
+</dialog>

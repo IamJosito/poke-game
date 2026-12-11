@@ -25,6 +25,9 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.notices.NoticeHub
+import dev.pokegame.notices.NoticeRepository
+import dev.pokegame.notices.noticeRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -76,7 +79,9 @@ fun Application.configureApi(
     install(ContentNegotiation) {
         json()
     }
-    val sessions = SessionRepository(database)
+    // The open notice streams, which close when their session logs out
+    val noticeHub = NoticeHub()
+    val sessions = SessionRepository(database, noticeHub)
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
@@ -97,6 +102,7 @@ fun Application.configureApi(
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)
         effectRoutes(SeenEffectRepository(database), sessions)
-        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock), LoginLimiter(clock), clock))
+        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock, noticeHub), LoginLimiter(clock), clock))
+        noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
     }
 }

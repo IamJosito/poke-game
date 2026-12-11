@@ -914,5 +914,18 @@
     "disabled": "desactivó",
     "unlockedAll": "{admin} lo desbloqueó todo en su cuenta",
     "resetAll": "{admin} reinició la cuenta de {target}"
+  },
+  "notices": {
+    "giftTitle": "¡Has recibido un regalo!",
+    "giftMessage": "Un administrador te ha enviado:",
+    "giftOk": "¡Genial!",
+    "shiny": "Shiny",
+    "resetTitle": "Tu progreso se ha reiniciado",
+    "resetMessage": "Un administrador ha reiniciado tu cuenta. Has perdido:",
+    "lostPokemon": "Tus Pokémon",
+    "lostItems": "Tus objetos",
+    "lostMoney": "Tu dinero",
+    "lostCosmetics": "Los cosméticos que compraste",
+    "resetOk": "Entendido"
   }
 }

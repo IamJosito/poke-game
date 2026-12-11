@@ -3,6 +3,9 @@ package dev.pokegame.admin
 import dev.pokegame.captures.addCopy
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.notices.NoticeHub
+import dev.pokegame.notices.addGiftNotice
+import dev.pokegame.notices.addResetNotice
 import dev.pokegame.shop.changeItem as changeInventoryItem
 import dev.pokegame.shop.clearHoldings
 import dev.pokegame.shop.unlockAllCosmetics
@@ -99,14 +102,42 @@ private object AdminAuditLog : Table("admin_audit_log") {
     override val primaryKey = PrimaryKey(id)
 }
 
+/**
+ * The notices the target of an admin change gets, written in its transaction. Nothing an admin
+ * does to their own account makes a notice.
+ */
+private class TargetNotices(private val adminId: Long, private val targetId: Long, private val clock: Clock) {
+    /** Whether a notice was written, to send it after the commit. */
+    var added = false
+        private set
+
+    /** What was really given, as `{"itemId", "quantity"}`, `{"currency", "quantity"}` or `{"pokemonId", "shiny"}`. */
+    fun gift(details: JsonObject) {
+        if (adminId == targetId) return
+        addGiftNotice(targetId, details, clock.instant())
+        added = true
+    }
+
+    fun resetNotice() {
+        if (adminId == targetId) return
+        addResetNotice(targetId, clock.instant())
+        added = true
+    }
+}
+
 /** An account an admin acts as or on. */
 private class Party(val id: Long, val name: String, val role: Role)
 
 /**
  * The admin panel's reads and changes. Each change and its line of the history are written in the
- * same transaction. [clock] dates the history.
+ * same transaction, and so is the notice the target gets for a gift or a reset, which [notices]
+ * sends only after the commit. [clock] dates the history and the notices.
  */
-class AdminRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
+class AdminRepository(
+    private val database: Database,
+    private val clock: Clock = Clock.systemUTC(),
+    private val notices: NoticeHub = NoticeHub(),
+) {
     /**
      * The accounts whose username contains [search], regardless of case, sorted by username with
      * the account of [selfId] first, so admins always find their own.
@@ -154,6 +185,10 @@ class AdminRepository(private val database: Database, private val clock: Clock =
                     put("itemId", itemId)
                     put("quantity", applied.applied)
                 })
+                if (give) gift(buildJsonObject {
+                    put("itemId", itemId)
+                    put("quantity", applied.applied)
+                })
             }
             AdminOutcome.Done(applied)
         }
@@ -168,6 +203,10 @@ class AdminRepository(private val database: Database, private val clock: Clock =
                     put("currency", currency.id)
                     put("quantity", applied.applied)
                 })
+                if (give) gift(buildJsonObject {
+                    put("currency", currency.id)
+                    put("quantity", applied.applied)
+                })
             }
             AdminOutcome.Done(applied)
         }
@@ -179,6 +218,10 @@ class AdminRepository(private val database: Database, private val clock: Clock =
                 return@onTarget AdminOutcome.AlreadyOwned
             }
             log(admin, target, AdminAction.POKEMON_ADDED, buildJsonObject {
+                put("pokemonId", pokemonId)
+                put("shiny", shiny)
+            })
+            gift(buildJsonObject {
                 put("pokemonId", pokemonId)
                 put("shiny", shiny)
             })
@@ -197,6 +240,7 @@ class AdminRepository(private val database: Database, private val clock: Clock =
         emptyWallet(target.id)
         Users.update({ Users.id eq target.id }) { it[alwaysShiny] = false }
         log(admin, target, AdminAction.RESET_ALL, JsonObject(emptyMap()))
+        resetNotice()
         AdminOutcome.Done(Unit)
     }
 
@@ -258,21 +302,27 @@ class AdminRepository(private val database: Database, private val clock: Clock =
 
     /**
      * Runs [block] on the target, both accounts locked, unless the target does not exist or is
-     * another admin. An admin can always act on their own account.
+     * another admin. An admin can always act on their own account. The notices [block] adds are
+     * sent once the transaction is committed.
      */
     private suspend fun <T> onTarget(
         adminId: Long,
         targetId: Long,
-        block: (admin: Party, target: Party) -> AdminOutcome<T>,
-    ): AdminOutcome<T> = query {
-        val parties = lockParties(adminId, targetId)
-        val admin = parties.getValue(adminId)
-        val target = parties[targetId]
-        when {
-            target == null -> AdminOutcome.NotFound
-            target.id != admin.id && target.role == Role.ADMIN -> AdminOutcome.TargetIsAdmin
-            else -> block(admin, target)
+        block: TargetNotices.(admin: Party, target: Party) -> AdminOutcome<T>,
+    ): AdminOutcome<T> {
+        val notices = TargetNotices(adminId, targetId, clock)
+        val outcome = query {
+            val parties = lockParties(adminId, targetId)
+            val admin = parties.getValue(adminId)
+            val target = parties[targetId]
+            when {
+                target == null -> AdminOutcome.NotFound
+                target.id != admin.id && target.role == Role.ADMIN -> AdminOutcome.TargetIsAdmin
+                else -> notices.block(admin, target)
+            }
         }
+        if (notices.added) this.notices.notify(targetId)
+        return outcome
     }
 
     /** Locks both accounts, always in the same order so two admins never wait for each other. */

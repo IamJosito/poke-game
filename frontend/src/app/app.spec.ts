@@ -1,12 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App, musicFor } from './app';
 import { PATCH_NOTES_SEEN_KEY, PatchNotesService } from './PatchNotes/patch-notes.service';
 import { SoundService } from './sound/sound.service';
 import { FIRST_GENERATION_URL } from './services/pokemon.service';
+import { NOTICE_FETCH, NOTICES_READ_URL, NOTICES_URL } from './services/notice.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { LOADING_TIMINGS, LoadingStore } from './store/loading.store';
 import { fakeImages } from './testing/image';
@@ -77,13 +78,40 @@ describe('App', () => {
           provideHttpClient(),
           provideHttpClientTesting(),
           { provide: LoadingStore, useValue: { active, progress: signal(0) } },
+          // The stream of notices stays open without saying anything
+          { provide: NOTICE_FETCH, useValue: () => new Promise(() => undefined) },
         ],
       });
       await TestBed.compileComponents();
-      TestBed.createComponent(App);
+      fixture = TestBed.createComponent(App);
       TestBed.tick();
       return active;
     }
+
+    let fixture: ComponentFixture<App>;
+
+    it('shows the notices of the account over any page, and marks them read once closed', async () => {
+      storeSession();
+      const active = await start();
+      active.set(false);
+      const http = TestBed.inject(HttpTestingController);
+      http
+        .expectOne(NOTICES_URL)
+        .flush({ notices: [{ id: 4, createdAt: '2026-12-01T10:00:00Z', kind: 'RESET' }] });
+      const element = fixture.nativeElement as HTMLElement;
+      const button = await vi.waitFor(() => {
+        TestBed.tick();
+        const found = element.querySelector<HTMLButtonElement>('app-reset-notice [data-close]');
+        expect(found).not.toBeNull();
+        return found!;
+      });
+      expect(button.textContent!.trim()).toBe('Got it');
+
+      button.click();
+      TestBed.tick();
+      expect(http.expectOne(NOTICES_READ_URL).request.body).toEqual({ ids: [4] });
+      expect(element.querySelector('app-reset-notice')).toBeNull();
+    });
 
     it('announces the notes of a new version once the app is ready, and only once', async () => {
       storeSession();

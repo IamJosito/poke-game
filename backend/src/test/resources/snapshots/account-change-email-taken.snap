@@ -2,4 +2,4 @@ change -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeco
 current code -> 204
 new email -> 202 {"operationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
 new code once gary has it -> 409 {"error":"email already in use"}
-me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}
+me -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}

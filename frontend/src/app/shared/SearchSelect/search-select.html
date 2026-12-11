@@ -1,0 +1,60 @@
+<div class="flex items-center rounded-xl border-2 border-dex-ink bg-white">
+  <input
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    class="min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-3 py-1 font-bold text-gray-900 focus:outline-none"
+    [attr.aria-label]="label()"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="listId"
+    [attr.aria-activedescendant]="open() && visible().length ? listId + '-' + active() : null"
+    [placeholder]="placeholder()"
+    [value]="text()"
+    (focus)="show()"
+    (click)="show()"
+    (input)="type($event)"
+    (keydown)="onKeydown($event)"
+  />
+  <button
+    type="button"
+    tabindex="-1"
+    class="h-10 w-10 shrink-0 font-bold text-dex-ink"
+    [attr.aria-label]="'select.toggle' | translate"
+    (click)="toggle()"
+  >
+    ▾
+  </button>
+</div>
+@if (open()) {
+  <div
+    role="listbox"
+    class="absolute inset-x-0 top-[calc(100%+0.25rem)] flex max-h-56 flex-col overflow-y-auto rounded-xl border-2 border-dex-ink bg-white p-1 shadow-xl"
+    [id]="listId"
+    [attr.aria-label]="label()"
+    (scroll)="onScroll($event)"
+  >
+    @for (option of visible(); track option.id; let index = $index) {
+      <button
+        type="button"
+        role="option"
+        tabindex="-1"
+        class="min-h-11 shrink-0 rounded-lg px-3 py-1 text-left text-sm font-bold text-dex-ink hover:bg-dex-cream"
+        [class.bg-dex-cream]="index === active()"
+        [id]="listId + '-' + index"
+        [attr.aria-selected]="option.id === value()"
+        (mousedown)="$event.preventDefault()"
+        (click)="pick(option)"
+      >
+        {{ option.label }}
+      </button>
+    }
+    <p class="px-3 py-1.5 text-xs text-gray-600" data-select-status>
+      @if (matches().length) {
+        {{ 'select.showing' | translate: { shown: visible().length, total: matches().length } }}
+      } @else {
+        {{ 'select.noMatches' | translate }}
+      }
+    </p>
+  </div>
+}

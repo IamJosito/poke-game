@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
 import { AuthStore } from '../../store/auth.store';
 import { snapshotHtml } from '../../testing/html';
-import { ASH_SESSION, storeSession } from '../../testing/session';
+import { ASH_SESSION, OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
 import { SidebarComponent } from './sidebar';
 
 describe('SidebarComponent', () => {
@@ -152,5 +152,68 @@ describe('SidebarComponent', () => {
 
     expect(navigated).toHaveBeenCalledTimes(1);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
+  });
+});
+
+describe('SidebarComponent for an admin', () => {
+  afterEach(() => localStorage.clear());
+
+  async function setup(url = '/') {
+    storeSession(OAK_ADMIN_SESSION);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    await TestBed.inject(Router).navigateByUrl(url);
+    const fixture = TestBed.createComponent(SidebarComponent);
+    const navigated = vi.fn();
+    fixture.componentInstance.navigated.subscribe(navigated);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const panel = element.querySelector<HTMLButtonElement>('[data-testid="admin-panel"]')!;
+    const sections = () =>
+      [...element.querySelectorAll<HTMLAnchorElement>('#sidebar-admin-sections a')].map((link) => [
+        link.textContent?.trim(),
+        link.getAttribute('href'),
+      ]);
+    return { fixture, element, panel, sections, navigated };
+  }
+
+  it('shows the admin panel above the settings, closed until it is pressed', async () => {
+    const { fixture, element, panel, sections, navigated } = await setup();
+    const labels = [...element.querySelectorAll('a, button')].map((option) =>
+      option.textContent?.trim(),
+    );
+    expect(labels.indexOf('Admin panel')).toBe(labels.indexOf('Settings') - 1);
+    expect(panel.getAttribute('aria-expanded')).toBe('false');
+    expect(sections()).toEqual([]);
+
+    panel.click();
+    await fixture.whenStable();
+
+    expect(panel.getAttribute('aria-expanded')).toBe('true');
+    expect(sections()).toEqual([
+      ['Manage users', '/admin/users'],
+      ['Manage resources', '/admin/resources'],
+      ['Change history', '/admin/history'],
+    ]);
+    expect(snapshotHtml(element.querySelector('#sidebar-admin-sections')!)).toMatchSnapshot();
+
+    element.querySelector<HTMLAnchorElement>('#sidebar-admin-sections a')!.click();
+    expect(navigated).toHaveBeenCalled();
+
+    panel.click();
+    await fixture.whenStable();
+    expect(sections()).toEqual([]);
+  });
+
+  it('starts open while a section of the panel is on screen', async () => {
+    const { panel, sections } = await setup('/admin/users');
+
+    expect(panel.getAttribute('aria-expanded')).toBe('true');
+    expect(sections()).toHaveLength(3);
   });
 });

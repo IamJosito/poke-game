@@ -1,0 +1,7 @@
+wrong 1 -> 400 {"error":"wrong password"}
+wrong 2 -> 400 {"error":"wrong password"}
+wrong 3 -> 400 {"error":"wrong password"}
+wrong 4 -> 400 {"error":"wrong password"}
+wrong 5 -> 400 {"error":"wrong password"}
+right while blocked -> 429 {"error":"too many wrong passwords, try again later","retryAfterSeconds":900}
+right 15 minutes later -> 200 {"expiresAt":"2026-12-07T10:30:00Z"}

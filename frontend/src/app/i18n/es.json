@@ -805,5 +805,46 @@
     "newEmail": "Correo nuevo",
     "emailChanged": "Tu correo ha cambiado. Se ha cerrado la sesión en tus otros dispositivos.",
     "changeAgain": "Cambiarlo otra vez"
+  },
+  "admin": {
+    "heading": "Panel de administrador",
+    "soon": "Esta sección llegará en una próxima actualización.",
+    "resources": "Administrar recursos",
+    "history": "Historial de cambios"
+  },
+  "adminConfirm": {
+    "heading": "Confirma que eres tú",
+    "message": "Escribe tu contraseña para entrar al panel de administrador.",
+    "note": "La confirmación dura 15 minutos y solo vale para esta sesión.",
+    "enter": "Entrar",
+    "wrongPassword": "Contraseña incorrecta. Tras varios fallos habrá que esperar."
+  },
+  "adminUsers": {
+    "heading": "Administrar usuarios",
+    "search": "Buscar por nombre de entrenador",
+    "searchPlaceholder": "Nombre de entrenador",
+    "role": "Rol",
+    "tester": "Tester",
+    "testerOf": "Tester: {name}",
+    "actions": "Acciones",
+    "you": "{name} (tú)",
+    "manage": "Gestionar usuario",
+    "none": "Ningún entrenador tiene ese nombre.",
+    "loadFailed": "No se han podido cargar los usuarios.",
+    "more": "Ver más",
+    "note": "El rol ADMIN solo se cambia en la base de datos. Los testers tendrán acceso a funciones futuras.",
+    "roleChanged": "{name} ahora es {role}",
+    "targetIsAdmin": "{name} es administrador: su rol no se puede cambiar",
+    "notFound": "{name} ya no existe",
+    "roleFailed": "No se ha podido cambiar el rol de {name}"
+  },
+  "toast": {
+    "done": "Hecho",
+    "failed": "No se ha podido hacer"
+  },
+  "select": {
+    "toggle": "Abrir lista",
+    "showing": "Mostrando {shown} de {total}",
+    "noMatches": "No hay coincidencias"
   }
 }

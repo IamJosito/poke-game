@@ -1,0 +1,10 @@
+to TESTER -> 204
+seen by brock -> 200 {"id":2,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"TESTER","alwaysShiny":false}
+back to USER -> 204
+listed -> 200 {"users":[{"id":2,"username":"brock","role":"USER"}],"total":1}
+to ADMIN -> 400 {"error":"role must be USER or TESTER"}
+unknown role -> 400 {"error":"role must be USER or TESTER"}
+another admin -> 409 {"error":"the role of an admin cannot be changed","code":"TARGET_IS_ADMIN"}
+own account -> 409 {"error":"the role of an admin cannot be changed","code":"TARGET_IS_ADMIN"}
+missing user -> 404 {"error":"user not found"}
+id that is not a number -> 404 {"error":"user not found"}

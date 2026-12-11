@@ -6,4 +6,4 @@ wrong code 4 -> 400 {"error":"code is not valid"}
 wrong code 5 -> 400 {"error":"code is not valid"}
 right code after five wrong ones -> 429 {"error":"too many attempts, ask for a new code"}
 resend -> 202 {"registrationToken":"<token>","resendAfterSeconds":60,"expiresInSeconds":600}
-new code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null}}
+new code -> 201 {"token":"<token>","user":{"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}}

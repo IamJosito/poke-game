@@ -647,6 +647,67 @@
       }
     }
 
+    /* Notice at the top right: green when it went well, red when it failed */
+    .toast {
+      @apply block w-full overflow-hidden rounded-xl border-2 border-green-700 bg-green-50 p-0 text-left text-green-900 shadow-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    }
+
+    .toast--error {
+      @apply border-red-700 bg-red-50 text-red-900;
+    }
+
+    .toast-icon {
+      @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-700 font-bold text-white;
+    }
+
+    .toast--error .toast-icon {
+      @apply bg-red-700;
+    }
+
+    /* Time left before the notice closes on its own */
+    .toast-bar {
+      @apply block h-1.5 bg-green-700;
+      animation: toast-bar linear forwards;
+    }
+
+    .toast--error .toast-bar {
+      @apply bg-red-700;
+    }
+
+    @keyframes toast-bar {
+      from {
+        width: 100%;
+      }
+      to {
+        width: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast-bar {
+        animation: none;
+      }
+    }
+
+    /* Role of an account, in the admin panel */
+    .role-pill {
+      @apply rounded-full bg-white px-2.5 py-0.5 text-[13px] font-bold text-dex-ink;
+    }
+
+    .role-pill[data-role='ADMIN'] {
+      @apply bg-red-900 text-white;
+    }
+
+    .role-pill[data-role='TESTER'] {
+      @apply bg-blue-800 text-white;
+    }
+
+    /* Row of the user list of the admin panel; it scrolls sideways on narrow screens */
+    .admin-users-grid {
+      @apply grid min-w-[660px] items-center gap-3;
+      grid-template-columns: minmax(150px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
+    }
+
     /* Messages: errors and confirmations look the same with every theme */
     .notice-ok {
       @apply rounded-xl bg-green-100 px-3 py-2 font-bold text-green-900;

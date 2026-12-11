@@ -11,7 +11,13 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
-import { LoginRequest, PendingRegistration, RegisterRequest, Session } from '../models/auth.model';
+import {
+  LoginRequest,
+  PendingRegistration,
+  RegisterRequest,
+  roleOf,
+  Session,
+} from '../models/auth.model';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { AuthDialogService } from '../services/auth-dialog.service';
 import { AuthService } from '../services/auth.service';
@@ -74,6 +80,8 @@ export const AuthStore = signalStore(
   }),
   withComputed(({ _session }) => ({
     isLoggedIn: computed(() => _session.token() !== null),
+    /** Only an ADMIN sees the admin panel; the API checks it again on every request */
+    isAdmin: computed(() => roleOf(_session.user()) === 'ADMIN'),
   })),
   withComputed(({ _session, _guest, noticeDismissed }) => ({
     /** Only worth saying once there is something to lose */

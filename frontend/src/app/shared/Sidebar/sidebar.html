@@ -67,6 +67,47 @@
     </svg>
     {{ 'menu.trainerCard' | translate }}
   </button>
+  @if (authStore.isAdmin()) {
+    <button
+      type="button"
+      class="sidebar-item"
+      aria-controls="sidebar-admin-sections"
+      [attr.aria-expanded]="adminOpen()"
+      data-testid="admin-panel"
+      (click)="adminOpen.set(!adminOpen())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
+        <path [attr.d]="icons.admin" />
+      </svg>
+      <span>{{ 'admin.heading' | translate }}</span>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="sidebar-icon ml-auto h-[18px] w-[18px] stroke-[3] transition-transform motion-reduce:transition-none"
+        [class.rotate-180]="adminOpen()"
+      >
+        <path [attr.d]="icons.chevron" />
+      </svg>
+    </button>
+    @if (adminOpen()) {
+      <!-- The line at the left ties the sections to the panel -->
+      <div
+        id="sidebar-admin-sections"
+        class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
+      >
+        @for (section of adminSections; track section.path) {
+          <a
+            [routerLink]="section.path"
+            routerLinkActive="bg-dex-orange !text-dex-orange-ink"
+            class="sidebar-item text-sm"
+            (click)="navigated.emit()"
+          >
+            {{ section.label | translate }}
+          </a>
+        }
+      </div>
+    }
+  }
   <a
     routerLink="/settings"
     routerLinkActive="bg-dex-orange !text-dex-orange-ink"

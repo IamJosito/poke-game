@@ -1,0 +1,12 @@
+everyone -> 200 {"users":[{"id":4,"username":"Ash","role":"ADMIN"},{"id":3,"username":"brock","role":"USER"},{"id":2,"username":"misty","role":"TESTER"},{"id":1,"username":"pikachu_fan","role":"USER"},{"id":5,"username":"pikachu1","role":"USER"},{"id":6,"username":"zubat","role":"USER"}],"total":6}
+first page -> 200 {"users":[{"id":4,"username":"Ash","role":"ADMIN"},{"id":3,"username":"brock","role":"USER"}],"total":6}
+second page -> 200 {"users":[{"id":2,"username":"misty","role":"TESTER"},{"id":1,"username":"pikachu_fan","role":"USER"}],"total":6}
+past the end -> 200 {"users":[],"total":6}
+search regardless of case -> 200 {"users":[{"id":1,"username":"pikachu_fan","role":"USER"},{"id":5,"username":"pikachu1","role":"USER"}],"total":2}
+underscore is not a wildcard -> 200 {"users":[{"id":1,"username":"pikachu_fan","role":"USER"}],"total":1}
+search that leaves out the admin -> 200 {"users":[{"id":6,"username":"zubat","role":"USER"}],"total":1}
+no match -> 200 {"users":[],"total":0}
+negative offset -> 400 {"error":"offset, limit or query is not valid"}
+limit too big -> 400 {"error":"offset, limit or query is not valid"}
+limit zero -> 400 {"error":"offset, limit or query is not valid"}
+query too long -> 400 {"error":"offset, limit or query is not valid"}

@@ -15,6 +15,8 @@ import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.emptyWallet
+import dev.pokegame.workshop.lockAllRecipes
+import dev.pokegame.workshop.unlockAllRecipes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -175,7 +177,7 @@ class AdminRepository(
         }
     }
 
-    /** Gives or takes a ball or a berry: [Applied] says how many really changed hands. */
+    /** Gives or takes a ball, a berry or a Workshop item: [Applied] says how many really changed hands. */
     suspend fun changeItem(adminId: Long, targetId: Long, itemId: String, quantity: Int, give: Boolean) =
         onTarget(adminId, targetId) { admin, target ->
             val applied = changeInventoryItem(target.id, itemId, quantity, give)
@@ -230,13 +232,15 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn and the money, and turns "always shiny" off. The Arcade
+     * the cosmetics bought and worn, the unlocked recipes and the money, and turns "always shiny"
+     * off. The Arcade
      * ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
     suspend fun reset(adminId: Long, targetId: Long): AdminOutcome<Unit> = onTarget(adminId, targetId) { admin, target ->
         releaseAllCopies(target.id)
         clearHoldings(target.id)
+        lockAllRecipes(target.id)
         emptyWallet(target.id)
         Users.update({ Users.id eq target.id }) { it[alwaysShiny] = false }
         log(admin, target, AdminAction.RESET_ALL, JsonObject(emptyMap()))
@@ -251,10 +255,14 @@ class AdminRepository(
         log(admin, admin, AdminAction.ALWAYS_SHINY_CHANGED, buildJsonObject { put("enabled", enabled) })
     }
 
-    /** Gives the admin's own account every paid design, theme and character. */
+    /**
+     * Gives the admin's own account every paid design, theme and character, and unlocks every
+     * recipe without giving its item.
+     */
     suspend fun unlockAll(adminId: Long): Unit = query {
         val admin = lockParties(adminId, adminId).getValue(adminId)
         unlockAllCosmetics(adminId)
+        unlockAllRecipes(adminId)
         log(admin, admin, AdminAction.UNLOCKED_ALL, JsonObject(emptyMap()))
     }
 

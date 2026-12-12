@@ -218,7 +218,7 @@ fun clearHoldings(userId: Long) {
     }
 }
 
-private fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
+internal fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
     .select(InventoryItems.itemId, InventoryItems.quantity)
     .where { InventoryItems.userId eq userId }
     .forUpdate()
@@ -231,7 +231,7 @@ private fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
     .map { it[OwnedCosmetics.cosmeticId] }
     .toSortedSet()
 
-private fun setItem(userId: Long, id: String, quantity: Int) {
+internal fun setItem(userId: Long, id: String, quantity: Int) {
     InventoryItems.upsert {
         it[InventoryItems.userId] = userId
         it[itemId] = id

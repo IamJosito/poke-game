@@ -1,5 +1,6 @@
 package dev.pokegame.database
 
+import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
 import javax.sql.DataSource
@@ -85,6 +86,8 @@ class MigrationTest {
                 sessions.created_at timestamp with time zone not null
                 sessions.expires_at timestamp with time zone not null
                 sessions.admin_confirmed_until timestamp with time zone null
+                unlocked_recipes.user_id bigint not null
+                unlocked_recipes.ball_id character varying not null
                 user_notices.id bigint not null
                 user_notices.user_id bigint not null
                 user_notices.kind character varying not null
@@ -107,6 +110,21 @@ class MigrationTest {
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null
             """.trimIndent(), postgres.postgresDatabase.describeSchema())
+        }
+    }
+
+    @Test
+    fun `a recipe is unlocked once per user and goes with their account`() {
+        startMigratedPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            database.insertUser("Ash", "hash")
+            val unlock = "INSERT INTO unlocked_recipes (user_id, ball_id) SELECT id, 'great-ball' FROM users"
+            database.execute(unlock)
+
+            assertFailsWith<java.sql.SQLException> { database.execute(unlock) }
+
+            database.execute("DELETE FROM users")
+            assertEquals(listOf("0"), database.queryRows("SELECT count(*) FROM unlocked_recipes"))
         }
     }
 

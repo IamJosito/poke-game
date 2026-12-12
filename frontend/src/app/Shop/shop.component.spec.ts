@@ -20,6 +20,7 @@ import { ShopComponent } from './shop.component';
 
 describe('ShopComponent', () => {
   afterEach(() => {
+    vi.useRealTimers();
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -181,7 +182,6 @@ describe('ShopComponent', () => {
     vi.advanceTimersByTime(200);
     await fixture.whenStable();
     expect(drawer()).toBeNull();
-    vi.useRealTimers();
   });
 
   it('fills the cart with buttons and typed quantities, with the total always in sight', async () => {

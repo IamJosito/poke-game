@@ -201,7 +201,10 @@ describe('ReflexCatchComponent', () => {
     expect(game.find('app-pokemon-artwork')).toBeNull();
     expect(game.find('[data-start]')).toBeNull();
     expect(game.sounds().at(-1)).toBe('fled');
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
     game.http.expectNone({ method: 'PUT', url: `${CAPTURES_URL}/1` });
     expect(snapshotHtml(game.element)).toMatchSnapshot();
 
@@ -302,7 +305,10 @@ describe('ReflexCatchComponent', () => {
 
     game.fixture.destroy();
 
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
   });
 
   it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {

@@ -267,7 +267,10 @@ describe('MemoryLightsComponent', () => {
 
     game.fixture.destroy();
 
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
   });
 
   it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {

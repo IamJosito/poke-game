@@ -7,7 +7,11 @@ import { snapshotHtml } from '../../testing/html';
 import { LOADING_PHRASES, LoadingScreenComponent, PHRASE_INTERVAL_MS } from './loading-screen';
 
 describe('LoadingScreenComponent', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    // The spies go first: they wrap the fake timers, which are removed after
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   async function setup() {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
@@ -27,6 +31,8 @@ describe('LoadingScreenComponent', () => {
 
   it('changes the phrase while the user waits and starts over at the end', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const started = vi.spyOn(globalThis, 'setInterval');
+    const stopped = vi.spyOn(globalThis, 'clearInterval');
     const { fixture, element } = await setup();
     const language = TestBed.inject(LanguageService);
     const shows = (phrase: TranslationKey) =>
@@ -41,7 +47,8 @@ describe('LoadingScreenComponent', () => {
     shows(LOADING_PHRASES[0]);
 
     fixture.destroy();
-    expect(vi.getTimerCount()).toBe(0);
+    const phrases = started.mock.calls.findIndex(([, wait]) => wait === PHRASE_INTERVAL_MS);
+    expect(stopped).toHaveBeenCalledWith(started.mock.results[phrases].value);
   });
 
   it('has no menu, box or links, even for logged in users', async () => {

@@ -26,7 +26,17 @@
       </p>
     } @else if (board(); as board) {
       <section class="game-panel flex flex-col items-center gap-3 rounded-2xl p-3 text-gray-900">
-        <app-dig-board [board]="board" [disabled]="over()" (hit)="hit($event)" />
+        <p class="flex items-center gap-2 font-bold text-dex-ink" data-using>
+          <app-pickaxe-icon class="h-6 w-6" [pickaxe]="mine.equipped()" />
+          {{ equippedName() | translate }}
+        </p>
+        <app-dig-board
+          [board]="board"
+          [disabled]="over()"
+          [pickaxe]="mine.equipped()"
+          [collapsing]="collapsing()"
+          (hit)="hit($event)"
+        />
         <p class="max-w-xl text-center text-sm text-gray-700">{{ 'mine.rules' | translate }}</p>
         <button
           type="button"
@@ -104,7 +114,18 @@
                 <app-pickaxe-icon class="h-8 w-8" [pickaxe]="pickaxe.id" />
                 <span>{{ shortName(pickaxe) | translate }}</span>
                 @if (!pickaxe.owned) {
-                  <span aria-hidden="true" data-lock>🔒</span>
+                  <svg
+                    viewBox="0 0 8 10"
+                    shape-rendering="crispEdges"
+                    aria-hidden="true"
+                    class="h-4 w-[13px]"
+                    data-lock
+                  >
+                    <path d="M2 0h4v1h1v3h-2v-2h-2v2h-2v-3h1z" fill="#a8a5dc" />
+                    <path d="M0 4h8v6h-8z" fill="#33384a" />
+                    <path d="M1 5h6v4h-6z" fill="#f2c230" />
+                    <path d="M3 6h2v2h-2z" fill="#33384a" />
+                  </svg>
                 }
               </button>
             </li>
@@ -148,6 +169,8 @@
     />
   }
   @if (mine.finished(); as finished) {
-    <app-mine-result-dialog [result]="finished.result" (closed)="mine.closeResult()" />
+    @if (!collapsing()) {
+      <app-mine-result-dialog [result]="finished.result" (closed)="mine.closeResult()" />
+    }
   }
 </app-screen>

@@ -220,10 +220,10 @@ export class FarmComponent {
       .querySelector(`[data-tree="${slot}"] app-bonguri-tree`)
       ?.getBoundingClientRect();
     const bag = this.bag()?.nativeElement.getBoundingClientRect();
-    // Where the tree draws its apricorn: a third of its width
-    const size = (tree?.width ?? 0) / 3;
-    const x = (tree?.left ?? 0) + size;
-    const y = (tree?.top ?? 0) + (tree?.height ?? 0) * 0.1875;
+    // Where the picture of the tree has its apricorn
+    const size = (tree?.width ?? 0) * 0.31;
+    const x = (tree?.left ?? 0) + (tree?.width ?? 0) * 0.35;
+    const y = (tree?.top ?? 0) + (tree?.height ?? 0) * 0.125;
     return {
       id: this.nextFlight++,
       slot,

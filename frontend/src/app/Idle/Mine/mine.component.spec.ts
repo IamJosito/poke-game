@@ -5,19 +5,28 @@ import { provideRouter } from '@angular/router';
 import { Mine } from '../../models/mine.model';
 import { MINE_URL } from '../../services/mine.service';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
+import { REDUCED_MOTION } from '../../shared/reduced-motion';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
 import { boardOf, flushFrame, flushMine, mineOf } from '../../testing/mine';
 import { ASH_SESSION, storeSession } from '../../testing/session';
-import { MineComponent } from './mine.component';
+import { COLLAPSE_MS, MineComponent } from './mine.component';
 
 const EXPEDITION = `${MINE_URL}/expedition`;
 
 describe('MineComponent', () => {
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    vi.useRealTimers();
+  });
 
-  async function setup({ mine = {} as Partial<Mine>, loggedIn = true, phone = false } = {}) {
+  async function setup({
+    mine = {} as Partial<Mine>,
+    loggedIn = true,
+    phone = false,
+    reducedMotion = true,
+  } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
       providers: [
@@ -25,6 +34,7 @@ describe('MineComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(MineComponent);
@@ -124,6 +134,32 @@ describe('MineComponent', () => {
     expect(snapshotHtml(find('app-mine-result-dialog')!)).toMatchSnapshot();
     await click('[data-back]');
     expect(find('[data-start]')).not.toBeNull();
+  });
+
+  it('swings the pickaxe and brings the mine down before the result', async () => {
+    const { click, answer, find } = await setup({
+      mine: { expedition: boardOf() },
+      reducedMotion: false,
+    });
+
+    await click('[data-cell="1"]');
+    expect(find('[data-strike]')).not.toBeNull();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const collapse = {
+      mine: mineOf(),
+      result: { reason: 'collapsed', collected: [] },
+    };
+    const answered = answer(`${EXPEDITION}/hits`, collapse);
+    await vi.advanceTimersByTimeAsync(10);
+    await answered;
+    expect(find('[data-rubble]')).not.toBeNull();
+    expect(find('app-mine-result-dialog')).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(COLLAPSE_MS);
+    vi.useRealTimers();
+    await click('[data-cell="0"]');
+    expect(find('[data-rubble]')).toBeNull();
+    expect(find('app-mine-result-dialog')).not.toBeNull();
   });
 
   it('warns before leaving, and leaves', async () => {

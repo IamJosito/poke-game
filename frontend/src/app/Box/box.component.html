@@ -414,19 +414,6 @@
           </div>
         </section>
       </div>
-
-      @if (!captureStore.copies().length) {
-        <app-empty-state
-          [heading]="'box.emptyTitle' | translate"
-          [message]="'box.emptyBox' | translate"
-          [row]="true"
-        >
-          <app-poke-ball emptyIcon class="h-12 w-12" [filled]="false" />
-          <a emptyAction routerLink="/minigames" class="card-button">
-            {{ 'box.catchOne' | translate }}
-          </a>
-        </app-empty-state>
-      }
     }
 
     <!-- On phones the box has its close button beside the bin, so this row is only for the other states -->

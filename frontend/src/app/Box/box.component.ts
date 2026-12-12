@@ -12,7 +12,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { REDUCED_MOTION } from '../Minigames/CircleCatch/capture-animator';
 import { PokemonCopy } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
@@ -25,8 +24,6 @@ import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuIconUrl, shinySpriteUrl } from '../transformer/pokemon.transformer';
-import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
-import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -72,13 +69,10 @@ const MENU_PLACEMENT = {
   templateUrl: './box.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    EmptyStateComponent,
-    PokeBallComponent,
     TranslatePipe,
     DatePipe,
     DecimalPipe,
     NgOptimizedImage,
-    RouterLink,
     PokemonDetailComponent,
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,

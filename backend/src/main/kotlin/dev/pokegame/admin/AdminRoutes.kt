@@ -13,6 +13,7 @@ import dev.pokegame.shop.BallCatalog
 import dev.pokegame.users.UserRepository
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.Limits
+import dev.pokegame.workshop.WorkshopCatalog
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -130,15 +131,18 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             }
         }
 
-        // Gives or takes a ball of the game or a berry of the shop, as much as fits or as there is
+        // Gives or takes a ball, a berry or a Workshop item, as much as fits or as there is
         post("/users/{id}/items") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<ItemRequest>()
             val give = call.requireOperation(request.operation) ?: return@post
-            if (!BallCatalog.isGameItem(request.itemId) || request.quantity !in 1..Limits.MAX_ITEMS) {
+            val known = BallCatalog.isGameItem(request.itemId) || WorkshopCatalog.isWorkshopItem(request.itemId)
+            if (!known || request.quantity !in 1..Limits.MAX_ITEMS) {
                 call.respond(
                     HttpStatusCode.BadRequest,
-                    ErrorResponse("itemId must be a ball or a berry and quantity between 1 and ${Limits.MAX_ITEMS}"),
+                    ErrorResponse(
+                        "itemId must be a ball, a berry or a Workshop item and quantity between 1 and ${Limits.MAX_ITEMS}",
+                    ),
                 )
                 return@post
             }

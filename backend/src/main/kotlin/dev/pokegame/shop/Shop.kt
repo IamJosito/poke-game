@@ -43,8 +43,8 @@ sealed interface CheckoutResult {
     data object ItemLimit : CheckoutResult
 }
 
-/** The items of the inventory are Poké Balls and berries. */
-fun isBall(itemId: String) = itemId.endsWith("-ball")
+/** A Workshop recipe item ends like its ball, such as `recipe-great-ball`, but is not one. */
+fun isBall(itemId: String) = itemId.endsWith("-ball") && !itemId.startsWith("recipe-")
 
 fun isBerry(itemId: String) = BerryConfig.berry(itemId) != null
 

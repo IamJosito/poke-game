@@ -1,0 +1,547 @@
+{
+  "materials": [
+    "red-apricorn",
+    "blue-apricorn",
+    "yellow-apricorn",
+    "green-apricorn",
+    "pink-apricorn",
+    "white-apricorn",
+    "black-apricorn",
+    "copper",
+    "iron",
+    "gold",
+    "diamond",
+    "legendary-essence",
+    "resonant-fragment",
+    "tumblestone",
+    "black-tumblestone",
+    "sky-tumblestone"
+  ],
+  "recipes": [
+    {
+      "ball": "master-ball",
+      "yield": 1,
+      "grid": [
+        "gold",
+        "diamond",
+        "gold",
+        "iron",
+        "legendary-essence",
+        "iron",
+        "copper",
+        "copper",
+        "copper"
+      ]
+    },
+    {
+      "ball": "ultra-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "yellow-apricorn",
+        "gold",
+        "yellow-apricorn",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "great-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "blue-apricorn",
+        null,
+        "red-apricorn",
+        "iron",
+        "red-apricorn",
+        null,
+        "blue-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "poke-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "red-apricorn",
+        "copper",
+        "red-apricorn",
+        null,
+        "red-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "safari-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "yellow-apricorn",
+        null,
+        "green-apricorn",
+        "copper",
+        "green-apricorn",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "net-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "blue-apricorn",
+        "iron",
+        "blue-apricorn",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "dive-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "white-apricorn",
+        null,
+        "blue-apricorn",
+        "iron",
+        "blue-apricorn",
+        null,
+        "blue-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "nest-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "green-apricorn",
+        null,
+        "yellow-apricorn",
+        "iron",
+        "yellow-apricorn",
+        null,
+        "green-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "repeat-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "red-apricorn",
+        "gold",
+        "red-apricorn",
+        null,
+        "yellow-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "timer-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "white-apricorn",
+        "gold",
+        "white-apricorn",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "luxury-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "white-apricorn",
+        "gold",
+        "red-apricorn",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "premier-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "white-apricorn",
+        null,
+        "white-apricorn",
+        "copper",
+        "white-apricorn",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "dusk-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "green-apricorn",
+        null,
+        "black-apricorn",
+        "gold",
+        "black-apricorn",
+        null,
+        "green-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "heal-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "pink-apricorn",
+        null,
+        "white-apricorn",
+        "copper",
+        "white-apricorn",
+        null,
+        "pink-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "quick-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "blue-apricorn",
+        null,
+        "yellow-apricorn",
+        "gold",
+        "yellow-apricorn",
+        null,
+        "blue-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lure-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "blue-apricorn",
+        "iron",
+        "blue-apricorn",
+        null,
+        "green-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "level-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "pink-apricorn",
+        "iron",
+        "pink-apricorn",
+        null,
+        "red-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "moon-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "yellow-apricorn",
+        null,
+        "blue-apricorn",
+        "iron",
+        "black-apricorn",
+        null,
+        "yellow-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "heavy-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "blue-apricorn",
+        "iron",
+        "blue-apricorn",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "fast-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "yellow-apricorn",
+        "iron",
+        "yellow-apricorn",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "friend-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "yellow-apricorn",
+        null,
+        "green-apricorn",
+        "iron",
+        "green-apricorn",
+        null,
+        "red-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "love-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "white-apricorn",
+        null,
+        "pink-apricorn",
+        "gold",
+        "pink-apricorn",
+        null,
+        "pink-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "park-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "green-apricorn",
+        "iron",
+        "green-apricorn",
+        null,
+        "green-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "sport-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "white-apricorn",
+        null,
+        "red-apricorn",
+        "iron",
+        "red-apricorn",
+        null,
+        "red-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "dream-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "pink-apricorn",
+        "diamond",
+        "pink-apricorn",
+        null,
+        "blue-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "beast-ball",
+      "yield": 8,
+      "grid": [
+        "gold",
+        "resonant-fragment",
+        "gold",
+        "resonant-fragment",
+        "diamond",
+        "resonant-fragment",
+        "gold",
+        "resonant-fragment",
+        "gold"
+      ]
+    },
+    {
+      "ball": "lapoke-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "tumblestone",
+        "copper",
+        "tumblestone",
+        null,
+        "red-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lagreat-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "red-apricorn",
+        null,
+        "tumblestone",
+        "iron",
+        "tumblestone",
+        null,
+        "blue-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "laultra-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "yellow-apricorn",
+        null,
+        "tumblestone",
+        "gold",
+        "tumblestone",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "laheavy-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "black-tumblestone",
+        "iron",
+        "black-tumblestone",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "laleaden-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "black-tumblestone",
+        "gold",
+        "black-tumblestone",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lagigaton-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "black-apricorn",
+        null,
+        "black-tumblestone",
+        "diamond",
+        "black-tumblestone",
+        null,
+        "black-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lafeather-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "blue-apricorn",
+        null,
+        "sky-tumblestone",
+        "copper",
+        "sky-tumblestone",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lawing-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "blue-apricorn",
+        null,
+        "sky-tumblestone",
+        "iron",
+        "sky-tumblestone",
+        null,
+        "white-apricorn",
+        null
+      ]
+    },
+    {
+      "ball": "lajet-ball",
+      "yield": 4,
+      "grid": [
+        null,
+        "blue-apricorn",
+        null,
+        "sky-tumblestone",
+        "gold",
+        "sky-tumblestone",
+        null,
+        "white-apricorn",
+        null
+      ]
+    }
+  ]
+}

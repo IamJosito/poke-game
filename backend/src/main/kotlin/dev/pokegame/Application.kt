@@ -37,6 +37,8 @@ import dev.pokegame.users.trainerRoutes
 import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.walletRoutes
+import dev.pokegame.workshop.WorkshopRepository
+import dev.pokegame.workshop.workshopRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
@@ -101,6 +103,7 @@ fun Application.configureApi(
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets, clock)
         shopRoutes(inventories, sessions, guestWallets, clock)
+        workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
         adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock, noticeHub), LoginLimiter(clock), clock))
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)

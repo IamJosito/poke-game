@@ -1,10 +1,6 @@
 <button
   type="button"
-  [class]="
-    item()
-      ? 'sidebar-item'
-      : 'flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white shadow-lg hover:brightness-125'
-  "
+  [class]="item() ? 'sidebar-item' : 'icon-button h-11 w-11 shadow-lg'"
   [attr.aria-label]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"
   [attr.aria-pressed]="muted()"
   [title]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"

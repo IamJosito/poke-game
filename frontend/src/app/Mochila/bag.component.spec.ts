@@ -15,7 +15,7 @@ import { itemResponse } from '../testing/item';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { BagComponent } from './bag.component';
 
-const CONFIRM = 'app-confirm-dialog .card-button:not(.card-button--ghost)';
+const CONFIRM = 'app-confirm-dialog [data-confirm]';
 
 describe('BagComponent', () => {
   afterEach(() => {

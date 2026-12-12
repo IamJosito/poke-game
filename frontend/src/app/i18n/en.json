@@ -188,9 +188,6 @@
     "heading": "Arcade mode",
     "pick": "Pick a minigame",
     "intro": "Here you play for fun: each minigame you beat pays, but the Pokémon does not stay with you or join your Pokédex.",
-    "circleDescription": "Throw the ball at a Pokémon that moves around.",
-    "memoryDescription": "Repeat the pattern of lights the Pokémon shows.",
-    "reflexDescription": "Tap it each time it pops up before it hides.",
     "change": "Change minigame",
     "cleared": "Well done! You beat {name}'s minigame.",
     "rankingTitle": "Arcade ranking",
@@ -201,7 +198,7 @@
     "rankingRank": "Place",
     "rankingTrainer": "Trainer",
     "rankingCaptures": "Beaten",
-    "rankingStreak": "Best streak",
+    "rankingOpen": "Ranking",
     "rankingYou": "You",
     "rankingLogin": "Log in to take part in the ranking."
   },

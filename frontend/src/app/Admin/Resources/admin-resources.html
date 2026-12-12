@@ -18,7 +18,7 @@
     @if (accountsFailed()) {
       <p class="notice-error text-sm font-bold" role="alert" data-accounts-error>
         {{ 'adminUsers.loadFailed' | translate }}
-        <button type="button" class="underline" (click)="retryAccounts()">
+        <button type="button" class="text-link" (click)="retryAccounts()">
           {{ 'common.retry' | translate }}
         </button>
       </p>
@@ -215,6 +215,7 @@
       (action === 'lockAll' ? 'adminResources.lockAll' : 'adminResources.resetConfirm') | translate
     "
     [centered]="true"
+    [danger]="action !== 'lockAll'"
     (confirmed)="confirmed()"
     (cancelled)="cancelConfirm()"
   />

@@ -10,6 +10,15 @@
     data-starter-pack
   >
     <div class="flex flex-col items-center gap-3 text-center">
+      <button
+        type="button"
+        class="close-button absolute right-3 top-3"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close($event)"
+        data-close-x
+      >
+        ✕
+      </button>
       <img
         src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png"
         alt=""

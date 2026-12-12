@@ -15,8 +15,22 @@
       <h2 id="character-picker-title" class="text-xl font-bold text-[var(--card-accent)]">
         {{ 'trainer.chooseCharacter' | translate }}
       </h2>
-      <button type="button" class="chip" data-testid="back-to-card" (click)="close()">
+      <button
+        type="button"
+        class="screen-action ml-auto border-2 border-white text-sm"
+        data-testid="back-to-card"
+        (click)="close()"
+      >
         ◀ {{ 'trainer.backToCard' | translate }}
+      </button>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
       </button>
       @if (trainerStore.saveError(); as error) {
         <p class="notice-error w-full text-center font-bold" role="alert">

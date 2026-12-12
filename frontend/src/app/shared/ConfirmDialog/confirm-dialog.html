@@ -8,9 +8,20 @@
   (cancel)="cancel($event)"
 >
   <div class="flex flex-col gap-3">
-    <h2 id="confirm-dialog-title" class="card-title">
-      <span aria-hidden="true">⚠ </span>{{ heading() }}
-    </h2>
+    <div class="flex items-start gap-3">
+      <h2 id="confirm-dialog-title" class="card-title min-w-0 flex-1">
+        <span aria-hidden="true">⚠ </span>{{ heading() }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="cancelled.emit()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
     <p id="confirm-dialog-message" class="text-white/90">{{ message() }}</p>
     <!-- What else has to be chosen before going on -->
     <ng-content />
@@ -22,7 +33,12 @@
       <button type="button" class="card-button card-button--ghost" (click)="cancelled.emit()">
         {{ 'common.cancel' | translate }}
       </button>
-      <button type="button" class="card-button" (click)="confirmed.emit()">
+      <button
+        type="button"
+        [class]="danger() ? 'danger-button' : 'card-button'"
+        (click)="confirmed.emit()"
+        data-confirm
+      >
         {{ confirmLabel() }}
       </button>
     </div>

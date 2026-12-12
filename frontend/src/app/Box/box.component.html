@@ -11,6 +11,18 @@
   <article
     class="flex max-h-full w-full max-w-4xl flex-col gap-2 overflow-y-auto rounded-3xl border-8 border-[#5b7f9a] bg-[#8fd5c6] bg-[repeating-linear-gradient(135deg,transparent_0_14px,rgba(255,255,255,0.22)_14px_28px)] p-2 shadow-2xl sm:gap-3 sm:p-4"
   >
+    <div class="flex shrink-0 justify-end">
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
+
     @if (captureStore.copiesError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
         <p class="notice-error" role="alert">{{ error | translate }}</p>
@@ -404,7 +416,7 @@
               </button>
               <button
                 type="button"
-                class="rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-4 py-1 font-pokefont text-lg text-white hover:brightness-110 md:hidden"
+                class="screen-action border-2 border-white md:hidden"
                 (click)="close()"
                 data-testid="close-beside-trash"
               >
@@ -427,7 +439,7 @@
       </p>
       <button
         type="button"
-        class="ml-auto rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-8 py-1 font-pokefont text-lg text-white hover:brightness-110"
+        class="screen-action ml-auto border-2 border-white px-8"
         (click)="close()"
       >
         {{ 'common.close' | translate }}
@@ -494,6 +506,7 @@
       (trashKept() ? ' ' + ('box.releaseKeepsProtected' | translate: { count: trashKept() }) : '')
     "
     [confirmLabel]="'box.releaseConfirm' | translate"
+    [danger]="true"
     (confirmed)="confirmTrash()"
     (cancelled)="cancelTrash()"
   />

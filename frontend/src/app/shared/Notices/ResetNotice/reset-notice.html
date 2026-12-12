@@ -9,9 +9,25 @@
   data-reset-notice
 >
   <div class="flex flex-col gap-3">
-    <h2 id="reset-notice-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
-      <span aria-hidden="true">⚠ </span>{{ 'notices.resetTitle' | translate }}
-    </h2>
+    <div class="flex items-start gap-3">
+      <h2
+        id="reset-notice-title"
+        class="card-title min-w-0 flex-1 focus:outline-none"
+        tabindex="-1"
+        autofocus
+      >
+        <span aria-hidden="true">⚠ </span>{{ 'notices.resetTitle' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
     <p id="reset-notice-message" class="text-white/90">{{ 'notices.resetMessage' | translate }}</p>
     <ul class="card-section list-inside list-disc gap-1">
       @for (key of lost; track key) {

@@ -22,6 +22,8 @@ export class ConfirmDialogComponent {
   readonly confirmLabel = input.required<string>();
   /** The buttons in the middle instead of on the right */
   readonly centered = input(false);
+  /** For what cannot be undone: the button to go on is the danger one */
+  readonly danger = input(false);
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 

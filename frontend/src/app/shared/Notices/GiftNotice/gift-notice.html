@@ -8,9 +8,25 @@
   data-gift-notice
 >
   <div class="flex flex-col gap-3">
-    <h2 id="gift-notice-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
-      <span aria-hidden="true">🎁 </span>{{ 'notices.giftTitle' | translate }}
-    </h2>
+    <div class="flex items-start gap-3">
+      <h2
+        id="gift-notice-title"
+        class="card-title min-w-0 flex-1 focus:outline-none"
+        tabindex="-1"
+        autofocus
+      >
+        <span aria-hidden="true">🎁 </span>{{ 'notices.giftTitle' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
     <p id="gift-notice-message" class="text-white/90">{{ 'notices.giftMessage' | translate }}</p>
     <ul class="card-section gap-1">
       @for (line of lines(); track line.key) {

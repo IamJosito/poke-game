@@ -92,7 +92,7 @@
                 </button>
                 <button
                   type="button"
-                  class="inline-flex min-h-9 items-center rounded-full border-2 border-dex-red bg-white px-4 text-sm font-bold text-dex-red shadow hover:bg-dex-red hover:text-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60"
+                  class="danger-button text-sm"
                   [disabled]="releasing"
                   (click)="askToRelease(pokemon)"
                 >
@@ -100,7 +100,7 @@
                 </button>
               </div>
             } @else {
-              <a routerLink="/minigames" class="font-bold text-dex-red underline">
+              <a routerLink="/minigames" class="text-link">
                 {{ 'pokedex.catchIt' | translate }}
               </a>
             }

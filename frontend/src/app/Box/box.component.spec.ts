@@ -563,7 +563,8 @@ describe('BoxComponent', () => {
 
       await click('Sort all');
       const buttons = element.querySelectorAll<HTMLButtonElement>('app-confirm-dialog button');
-      buttons[1].click();
+      expect(buttons).toHaveLength(3);
+      buttons[2].click();
       await fixture.whenStable();
       const request = await sortRequest(http);
       expect(request.request.body).toEqual({});

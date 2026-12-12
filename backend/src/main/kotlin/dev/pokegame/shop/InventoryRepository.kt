@@ -267,6 +267,14 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         }
     }
 
+    /** Throws away [quantity] of [itemId]: the inventory after it, or null when the user has fewer. */
+    suspend fun discard(userId: Long, itemId: String, quantity: Int): Inventory? = query {
+        Shop.discard(itemsOf(userId), itemId, quantity)?.let {
+            setItem(userId, itemId, it.getValue(itemId))
+            inventoryOf(userId)
+        }
+    }
+
     /**
      * Spends one [berry] the user has and makes it their active berry from now on, in place of the
      * one before. Nothing changes when it is not a berry or they have none of it.

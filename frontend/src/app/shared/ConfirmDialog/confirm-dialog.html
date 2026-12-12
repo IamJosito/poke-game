@@ -12,6 +12,8 @@
       <span aria-hidden="true">⚠ </span>{{ heading() }}
     </h2>
     <p id="confirm-dialog-message" class="text-white/90">{{ message() }}</p>
+    <!-- What else has to be chosen before going on -->
+    <ng-content />
     <div
       class="flex flex-wrap gap-2"
       [class.justify-end]="!centered()"

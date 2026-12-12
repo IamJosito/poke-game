@@ -57,7 +57,9 @@
   >
     <!-- On phones it is in the menu instead -->
     @if (navigation()) {
-      <app-upcoming-menu class="hidden md:block" />
+      @defer (on immediate) {
+        <app-upcoming-menu class="hidden md:block" />
+      }
     }
     <app-language-selector />
     <ng-content select="[screenEnd]" />
@@ -101,11 +103,16 @@
 
 <div class="flex min-h-0 flex-1">
   @if (navigation()) {
-    <app-sidebar
-      class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
-      (cardRequested)="cardOpen.set(true)"
-      (boxRequested)="boxOpen.set(true)"
-    />
+    <!-- The menu is not on the loading screen, so it comes after; its place is kept meanwhile -->
+    @defer (on immediate) {
+      <app-sidebar
+        class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
+        (cardRequested)="cardOpen.set(true)"
+        (boxRequested)="boxOpen.set(true)"
+      />
+    } @placeholder {
+      <div class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar md:flex"></div>
+    }
   }
   <div class="relative flex min-h-0 min-w-0 flex-1">
     <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -144,14 +151,17 @@
   }
 }
 
+<!-- On phones there is no bottom bar: what it holds is at the end of the menu -->
 <footer
-  class="flex min-h-12 flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:px-4 sm:py-2"
+  class="hidden min-h-12 md:flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:px-4 sm:py-2"
 >
   <div class="mr-auto flex items-center gap-2">
     <app-fullscreen-button />
   </div>
   <ng-content select="[screenActions]" />
   @if (navigation()) {
-    <app-footer-info />
+    @defer (on immediate) {
+      <app-footer-info />
+    }
   }
 </footer>

@@ -37,6 +37,11 @@ export class InventoryService {
     return this.http.post<Inventory>(`${INVENTORY_URL}/berries`, { berry });
   }
 
+  /** Throws away [quantity] units of a ball or an item, which cannot be taken back */
+  discard(itemId: string, quantity: number): Observable<Inventory> {
+    return this.http.post<Inventory>(`${INVENTORY_URL}/discard`, { itemId, quantity });
+  }
+
   /** Asks for a ball when there is none left */
   rescue(): Observable<Rescue> {
     return this.http.post<Rescue>(`${INVENTORY_URL}/rescue`, {});
@@ -61,6 +66,17 @@ export class InventoryService {
     return this.http.post<GuestInventory>(
       `${GUEST_WALLET_URL}/berries`,
       withToken({ berry }, wallet),
+    );
+  }
+
+  guestDiscard(
+    itemId: string,
+    quantity: number,
+    wallet: string | null,
+  ): Observable<GuestInventory> {
+    return this.http.post<GuestInventory>(
+      `${GUEST_WALLET_URL}/discard`,
+      withToken({ itemId, quantity }, wallet),
     );
   }
 

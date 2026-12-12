@@ -9,6 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FooterInfoComponent } from '../FooterInfo/footer-info';
+import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
 import { SidebarComponent } from '../Sidebar/sidebar';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
@@ -21,7 +23,13 @@ export const DRAWER_SLIDE_MS = 200;
   selector: 'app-nav-drawer',
   templateUrl: './nav-drawer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, SidebarComponent, UpcomingMenuComponent],
+  imports: [
+    TranslatePipe,
+    SidebarComponent,
+    UpcomingMenuComponent,
+    FooterInfoComponent,
+    FullscreenButtonComponent,
+  ],
 })
 export class NavDrawerComponent {
   /** The drawer has slid out, so the parent can remove it */

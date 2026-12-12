@@ -35,6 +35,11 @@ export const routes: Routes = [
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),
   },
   {
+    path: 'bag',
+    title: 'titles.bag',
+    loadComponent: () => import('./Mochila/bag.component').then((m) => m.BagComponent),
+  },
+  {
     path: 'settings',
     title: 'titles.settings',
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),

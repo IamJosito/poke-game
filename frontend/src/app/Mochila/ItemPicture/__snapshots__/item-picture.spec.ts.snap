@@ -1,0 +1,5 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ItemPictureComponent > draws what has no sprite 1`] = `"<!--container--><!--container--><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" class="h-full w-full fill-none stroke-dex-ink stroke-2"><path d="M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM9 9a2 2 0 100 4 2 2 0 000-4zM6 17c.5-2.5 5.5-2.5 6 0M14 10h4M14 14h3"></path></svg><!--container--><!--container-->"`;
+
+exports[`ItemPictureComponent > shows the sprite when there is one 1`] = `"<img alt="" width="40" height="40" class="h-full w-full object-contain [image-rendering:pixelated]" loading="lazy" fetchpriority="auto" decoding="auto" ng-img="true" src="https://example.test/cheri-berry.png"><!--container--><!--container--><!--container--><!--container-->"`;

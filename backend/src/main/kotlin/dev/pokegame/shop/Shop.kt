@@ -172,5 +172,12 @@ object Shop {
         return if (left > 0) items + (ball to left - 1) else null
     }
 
+    /** Throws away [quantity] units of one item; null when there are fewer of it */
+    fun discard(items: Map<String, Int>, itemId: String, quantity: Int): Map<String, Int>? {
+        require(quantity > 0) { "quantity must be positive" }
+        val left = items[itemId] ?: 0
+        return if (left >= quantity) items + (itemId to left - quantity) else null
+    }
+
     fun hasBalls(items: Map<String, Int>) = items.any { (id, quantity) -> isBall(id) && quantity > 0 }
 }

@@ -6,6 +6,7 @@
     "arcade": "Arcade mode | PokeGame",
     "settings": "Settings | PokeGame",
     "shop": "Shop | PokeGame",
+    "bag": "Bag | PokeGame",
     "adminUsers": "Manage users | PokeGame",
     "adminResources": "Manage resources | PokeGame",
     "adminHistory": "Change history | PokeGame"

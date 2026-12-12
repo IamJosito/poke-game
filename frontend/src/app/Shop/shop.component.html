@@ -256,7 +256,7 @@
                 </span>
               } @else if (stacks(item.kind) && fits === 0) {
                 <span class="text-sm font-bold" data-have-max>{{
-                  'shop.haveMax' | translate: { count: unitsOf(item.kind, item.id) }
+                  'shop.haveMax' | translate
                 }}</span>
                 <button type="button" class="screen-action px-3 text-sm" disabled data-at-max>
                   {{ 'shop.atMax' | translate }}
@@ -292,7 +292,7 @@
               }
               @if (!owned && showsRoom(item.kind, item.id)) {
                 <span class="text-xs font-bold leading-tight" data-fits>{{
-                  'shop.fits' | translate: { owned: unitsOf(item.kind, item.id), room: fits }
+                  'shop.fits' | translate: { room: fits }
                 }}</span>
               }
             </li>
@@ -301,7 +301,7 @@
       }
     </section>
 
-    <!-- Below lg the cart and the inventory are in the drawer the title bar opens -->
+    <!-- Below lg the cart is in the drawer the title bar opens -->
     <aside class="hidden flex-col gap-3 lg:sticky lg:top-3 lg:flex lg:w-80" data-side>
       <ng-container [ngTemplateOutlet]="panels" />
     </aside>
@@ -325,7 +325,7 @@
     }
   </ng-template>
 
-  <!-- The cart, the designs and the inventory, beside the shelves from lg and in the drawer below -->
+  <!-- The cart, beside the shelves from lg and in the drawer below -->
   <ng-template #panels>
     <section
       class="trainer-card card-surface flex flex-col gap-3"
@@ -369,12 +369,7 @@
                 }
                 @if (showsRoom(line.kind, line.id) && line.quantity >= room(line.kind, line.id)) {
                   <span class="basis-full text-xs font-bold" data-line-fits>{{
-                    'shop.fits'
-                      | translate
-                        : {
-                            owned: unitsOf(line.kind, line.id),
-                            room: room(line.kind, line.id),
-                          }
+                    'shop.fits' | translate: { room: room(line.kind, line.id) }
                   }}</span>
                 }
                 <span class="ml-auto text-right tabular-nums"
@@ -392,7 +387,7 @@
       }
       @if (giftNoRoom(); as noRoom) {
         <p class="notice-error text-sm font-bold" data-gift-no-room>
-          {{ 'shop.giftNoRoom' | translate: { name: noRoom.name, owned: noRoom.owned } }}
+          {{ 'shop.giftNoRoom' | translate: { name: noRoom } }}
         </p>
       }
       <p class="flex justify-between border-t-2 border-white/40 pt-2 text-lg font-bold" data-total>
@@ -431,185 +426,6 @@
             }
           } @else {
             <span class="notice-error">{{ statusKey(done.kind) | translate }}</span>
-          }
-        }
-      </p>
-    </section>
-
-    <section class="trainer-card card-surface flex flex-col gap-2" data-your-designs>
-      <h2 class="card-title">{{ 'shop.yourDesigns' | translate }}</h2>
-      <ul class="flex flex-col gap-2">
-        <li class="flex min-h-9 items-center justify-between gap-2" data-owned-design="classic">
-          <span class="min-w-0 text-sm text-white/80">{{
-            'shop.classicIncluded' | translate
-          }}</span>
-          @if (classicInUse()) {
-            <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
-          } @else {
-            <button
-              type="button"
-              class="screen-action px-3 text-sm"
-              [attr.aria-label]="
-                'shop.useNamed' | translate: { name: ('shop.classicIncluded' | translate) }
-              "
-              (click)="wear('card-style', 'classic')"
-              data-use-design
-            >
-              {{ 'shop.use' | translate }}
-            </button>
-          }
-        </li>
-        @for (design of ownedDesigns(); track design.id) {
-          <li
-            class="flex min-h-9 items-center justify-between gap-2"
-            [attr.data-owned-design]="design.id"
-          >
-            <span class="min-w-0 truncate font-bold">{{ design.name }}</span>
-            @if (design.inUse) {
-              <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
-            } @else {
-              <button
-                type="button"
-                class="screen-action px-3 text-sm"
-                [attr.aria-label]="'shop.useNamed' | translate: { name: design.name }"
-                (click)="wear('card-style', design.id)"
-                data-use-design
-              >
-                {{ 'shop.use' | translate }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="game-panel flex flex-col gap-2 rounded-xl p-3" data-inventory>
-      <h2 class="detail-heading">{{ 'shop.inventory' | translate }}</h2>
-      <h3 class="font-bold">{{ 'shop.inventoryBalls' | translate }}</h3>
-      @if (!ownedBalls().length) {
-        <p class="text-sm text-gray-700">{{ 'shop.noBalls' | translate }}</p>
-      }
-      <ul class="flex flex-col gap-2">
-        @for (owned of ownedBalls(); track owned.id) {
-          <li class="flex items-center gap-2" [attr.data-owned-ball]="owned.id">
-            @if (owned.image) {
-              <img
-                [ngSrc]="owned.image"
-                alt=""
-                width="32"
-                height="32"
-                class="h-8 w-8 [image-rendering:pixelated]"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate">
-              <span class="font-bold">{{ owned.name }}</span>
-              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
-            </span>
-            @if (owned.onSale && owned.quantity >= itemMax) {
-              <span class="rounded-full bg-dex-ink px-3 text-sm font-bold text-white" data-maxed>{{
-                'shop.maxed' | translate
-              }}</span>
-            } @else if (owned.onSale) {
-              <input
-                #units
-                type="number"
-                inputmode="numeric"
-                min="1"
-                [max]="cap('ball', owned.id)"
-                value="1"
-                class="h-7 w-14 rounded-xl border-2 border-dex-ink text-center font-bold"
-                [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                (keydown.enter)="addMore('ball', owned.id, units)"
-                data-more-units
-              />
-              <button
-                type="button"
-                class="screen-action px-3 text-sm"
-                (click)="addMore('ball', owned.id, units)"
-                data-add-more
-              >
-                {{ 'shop.addMore' | translate }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-
-      <h3 class="mt-1 border-t-2 border-dex-ink/20 pt-2 font-bold">
-        {{ 'berry.inventoryTitle' | translate }}
-      </h3>
-      <app-active-berry />
-      @if (inventory.activeBerry() && ownedBerries().length) {
-        <p class="text-xs text-gray-700" data-berry-replaces>{{ 'berry.replaces' | translate }}</p>
-      }
-      @if (!ownedBerries().length) {
-        <p class="text-sm text-gray-700" data-no-berries>{{ 'berry.none' | translate }}</p>
-      }
-      <ul class="flex flex-col gap-2">
-        @for (owned of ownedBerries(); track owned.id) {
-          <li class="flex flex-wrap items-center gap-2" [attr.data-owned-berry]="owned.id">
-            @if (owned.image) {
-              <img
-                [ngSrc]="owned.image"
-                alt=""
-                width="32"
-                height="32"
-                class="h-8 w-8 [image-rendering:pixelated]"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate">
-              <span class="font-bold">{{ owned.name }}</span>
-              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
-            </span>
-            <button
-              type="button"
-              class="game-button game-button--sm px-3 text-sm"
-              [disabled]="usingBerry() !== null"
-              [attr.aria-label]="'berry.useNamed' | translate: { name: owned.name }"
-              (click)="useBerry(owned.id, owned.name)"
-              data-use-berry
-            >
-              {{ 'berry.use' | translate }}
-            </button>
-            <span class="flex basis-full items-center justify-end gap-2">
-              @if (owned.quantity >= itemMax) {
-                <span
-                  class="rounded-full bg-dex-ink px-3 text-sm font-bold text-white"
-                  data-maxed
-                  >{{ 'shop.maxed' | translate }}</span
-                >
-              } @else {
-                <input
-                  #berryUnits
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  [max]="cap('berry', owned.id)"
-                  value="1"
-                  class="h-7 w-14 rounded-xl border-2 border-dex-ink text-center font-bold"
-                  [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                  (keydown.enter)="addMore('berry', owned.id, berryUnits)"
-                  data-more-units
-                />
-                <button
-                  type="button"
-                  class="screen-action px-3 text-sm"
-                  (click)="addMore('berry', owned.id, berryUnits)"
-                  data-add-more
-                >
-                  {{ 'shop.addMore' | translate }}
-                </button>
-              }
-            </span>
-          </li>
-        }
-      </ul>
-      <p class="text-sm font-bold" role="status" data-berry-status>
-        @if (berryStatus(); as done) {
-          @if (done.outcome === 'used') {
-            {{ 'berry.used' | translate: { name: done.name, minutes: berryMinutes } }}
-          } @else {
-            <span class="notice-error">{{ berryStatusKey(done.outcome) | translate }}</span>
           }
         }
       </p>

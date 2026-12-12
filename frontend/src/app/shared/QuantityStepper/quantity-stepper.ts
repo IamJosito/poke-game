@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from '@angular/core';
-import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** How long − or + has to be held before it repeats, and how fast it goes, in milliseconds */
 export const HOLD_DELAY = 400;

@@ -44,6 +44,9 @@ const initialState: InventoryState = {
 /** `none`: there was no unit of that berry left */
 export type UseBerryOutcome = 'used' | 'none' | 'failed';
 
+/** `notEnough`: there were fewer units than asked for */
+export type DiscardOutcome = 'discarded' | 'notEnough' | 'failed';
+
 /** `spent`: there was no rescue ball left for today, so it is time for the arcade */
 export type RescueOutcome = { status: 'granted' | 'spent' | 'failed'; rescuesLeft: number };
 
@@ -226,6 +229,32 @@ export const InventoryStore = signalStore(
           // The server knows best: its count comes back
           void load();
           return error instanceof HttpErrorResponse && error.status === 409 ? 'none' : 'failed';
+        }
+      },
+      /** Throws away [quantity] units of a ball or an item; the server checks there are enough */
+      async discard(itemId: string, quantity: number): Promise<DiscardOutcome> {
+        if (!store._browser) {
+          return 'failed';
+        }
+        const session = store._session.token();
+        try {
+          await store._queue.run(async () => {
+            if (session) {
+              keep(await firstValueFrom(store._service.discard(itemId, quantity)), session);
+            } else {
+              const guest = await firstValueFrom(
+                store._service.guestDiscard(itemId, quantity, guestToken()),
+              );
+              keep(guest.inventory, session, guest);
+            }
+          });
+          return 'discarded';
+        } catch (error) {
+          // The server knows best: its count comes back
+          void load();
+          return error instanceof HttpErrorResponse && error.status === 409
+            ? 'notEnough'
+            : 'failed';
         }
       },
       /** Asks for a basic ball when none is left */

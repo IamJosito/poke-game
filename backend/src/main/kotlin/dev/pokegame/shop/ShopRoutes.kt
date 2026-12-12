@@ -56,6 +56,9 @@ data class ThrowRequest(val ball: String, val token: String? = null)
 data class UseBerryRequest(val berry: String, val token: String? = null)
 
 @Serializable
+data class DiscardRequest(val itemId: String, val quantity: Int, val token: String? = null)
+
+@Serializable
 data class CheckoutRequest(val items: List<CartLine>, val token: String? = null)
 
 @Serializable
@@ -95,7 +98,8 @@ data class GuestCheckoutResponse(
     val token: String,
 )
 
-private val ballPattern = Regex("[a-z0-9-]{1,32}")
+/** Ids of balls and berries; the keys of cosmetics, such as `theme:league`, do not match */
+private val itemIdPattern = Regex("[a-z0-9-]{1,32}")
 
 private const val INVALID_TOKEN = "token is not a wallet signed by this server"
 
@@ -147,6 +151,15 @@ fun Route.shopRoutes(
             val ball = call.requireBall() ?: return@post
             val inventory = inventories.throwBall(userId, ball)
                 ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_BALL))
+            call.respond(inventory.toResponse(clock.instant()))
+        }
+
+        // Throws away units of a ball or a berry; 409 when there are fewer than that
+        post("/discard") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val request = call.requireDiscard() ?: return@post
+            val inventory = inventories.discard(userId, request.itemId, request.quantity)
+                ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NOT_ENOUGH_ITEMS))
             call.respond(inventory.toResponse(clock.instant()))
         }
 
@@ -225,6 +238,16 @@ fun Route.shopRoutes(
             call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
         }
 
+        post("/discard") {
+            val request = call.receive<DiscardRequest>()
+            val wallet = call.readGuest(request.token, signer) ?: return@post
+            call.requireDiscard(request) ?: return@post
+            val items = Shop.discard(wallet.items, request.itemId, request.quantity)
+                ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NOT_ENOUGH_ITEMS))
+            val next = wallet.copy(items = items)
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
+        }
+
         post("/rescue") {
             val wallet = call.readGuest(call.receive<GuestRequest>().token, signer) ?: return@post
             if (Shop.hasBalls(wallet.items)) {
@@ -266,6 +289,7 @@ fun Route.shopRoutes(
 
 private const val NO_BALL = "There is none of that ball left"
 private const val STILL_BALLS = "There are balls left"
+private const val NOT_ENOUGH_ITEMS = "There are not that many of that item"
 
 private fun GuestWallet.withItems(added: Map<String, Int>, starterGiven: Boolean = this.starterGiven) = copy(
     items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
@@ -293,11 +317,23 @@ private suspend fun RoutingCall.readGuest(token: String?, signer: GuestWalletSig
 /** The ball of the body, or null after answering 400. */
 private suspend fun RoutingCall.requireBall(request: ThrowRequest? = null): String? {
     val ball = (request ?: receive<ThrowRequest>()).ball
-    if (!ballPattern.matches(ball) || !isBall(ball)) {
+    if (!itemIdPattern.matches(ball) || !isBall(ball)) {
         respond(HttpStatusCode.BadRequest, ErrorResponse("ball is not valid"))
         return null
     }
     return ball
+}
+
+/** The discard of the body, or null after answering 400. */
+private suspend fun RoutingCall.requireDiscard(body: DiscardRequest? = null): DiscardRequest? {
+    val request = body ?: receive<DiscardRequest>()
+    val problem = when {
+        !itemIdPattern.matches(request.itemId) -> "itemId is not valid"
+        request.quantity < 1 -> "quantity must be at least 1"
+        else -> return request
+    }
+    respond(HttpStatusCode.BadRequest, ErrorResponse(problem))
+    return null
 }
 
 private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (result) {

@@ -9,7 +9,7 @@ Foto a 2026-12-09 (Task-51). Si algo no coincide, manda el repo: comprueba con G
 
 ## Frontend (`frontend/src/app/`)
 
-Rutas (`app.routes.ts`, todas diferidas): `''` Home · `pokedex` · `minigames` (modo historia) · `arcade` · `shop` · `settings`. Login/registro son un diálogo (`Auth/AuthDialog`), no rutas.
+Rutas (`app.routes.ts`, todas diferidas): `''` Home · `pokedex` · `minigames` (modo historia) · `arcade` · `shop` · `bag` (Mochila) · `settings`. Login/registro son un diálogo (`Auth/AuthDialog`), no rutas.
 
 | Carpeta | Qué hay |
 | --- | --- |
@@ -19,6 +19,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `pokedex` · `minigames` 
 | `Arcade/` | Modo arcade y ranking |
 | `Box/` | Caja Pokémon y `TrashBin` |
 | `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`) |
+| `Mochila/` | Inventario del jugador: pestañas, descripción, usar y tirar |
 | `Trainer/` | `TrainerCard` (+ `DesignSelect`, `designs`), `CharacterPicker`, `catalog/` (`card-styles.json`, `themes.json`, `trainer-sprites.json`) |
 | `Settings/` | Ajustes, `Account`, `Theme` |
 | `Auth/` | `AuthDialog`, `Login`, `Register`, `CodeStep`, `ForgotPassword`, `PasswordRules`, validadores |
@@ -42,7 +43,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `pokedex` · `minigames` 
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
 | `captures/` | `/api/captures` (+ `copies`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/move`, `copies/release`) |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
-| `shop/` | `/api/inventory/{throws, berries, rescue}`, `/api/shop/checkout`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout}`; `CosmeticCatalog.kt` |
+| `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt` |
 | `arcade/` | `/api/arcade/{captures, escapes, finish, ranking}` |
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
 | `effects/` | `/api/effects` (efectos ya vistos) |

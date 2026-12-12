@@ -10,7 +10,9 @@
     "adminUsers": "Administrar usuarios | PokeGame",
     "adminResources": "Administrar recursos | PokeGame",
     "adminHistory": "Historial de cambios | PokeGame",
-    "workshop": "Taller | PokeGame"
+    "workshop": "Taller | PokeGame",
+    "idle": "Modo recolección | PokeGame",
+    "farm": "Granja de bonguris | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

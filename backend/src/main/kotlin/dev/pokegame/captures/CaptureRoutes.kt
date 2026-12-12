@@ -49,6 +49,7 @@ data class CopyResponse(
     val slot: Int,
     @SerialName("protected") val isProtected: Boolean,
     val shiny: Boolean,
+    val working: Boolean,
 )
 
 /** Whether a copy is protected from being released. */
@@ -177,6 +178,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 MoveResult.MOVED -> call.respond(captures.copyList(userId))
                 MoveResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 MoveResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("That Box does not exist yet"))
+                MoveResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_MOVE))
             }
         }
 
@@ -199,11 +201,12 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 MoveManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 MoveManyResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("That Box does not exist yet"))
                 MoveManyResult.NO_ROOM -> call.respond(HttpStatusCode.Conflict, ErrorResponse("Those copies do not fit in that Box"))
+                MoveManyResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_MOVE))
             }
         }
 
         // Releases several copies at once and answers with every copy left like the list does; none is
-        // released when one of them is not the user's (404) or is protected (409)
+        // released when one of them is not the user's (404), is protected or works (409)
         post("/copies/release") {
             val userId = call.requireUserId(sessions) ?: return@post
             val request = call.receive<ReleaseManyRequest>()
@@ -216,6 +219,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 }
                 ReleaseManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
+                ReleaseManyResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
             }
         }
 
@@ -233,7 +237,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
         }
 
         // Releases that copy and answers with the ones of its species left; 404 when it is not the user's
-        // and 409 when it is protected
+        // and 409 when it is protected or works on the farm
         delete("/copies/{copyId}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val copyId = call.requireCopyId() ?: return@delete
@@ -245,6 +249,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
                 }
                 ReleaseCopyResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
+                ReleaseCopyResult.Working -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
             }
         }
 
@@ -266,18 +271,19 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             call.respond(status, CaptureRewardResponse(pokemonId, result.quantity, earned.toResponse(), balance.toResponse()))
         }
 
-        // Releases the unprotected copy of the species captured last and answers with the ones left, also
-        // 200 with 0 when there were none; 409 when every copy left is protected
+        // Releases the copy of the species captured last among the ones neither protected nor working and
+        // answers with the ones left, also 200 with 0 when there were none; 409 when no copy left can be released
         delete("/{pokemonId?}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val pokemonId = call.requirePokemonId() ?: return@delete
 
-            val left = captures.release(userId, pokemonId)
-            if (left == null) {
-                call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
-            } else {
-                payRelease(userId)
-                call.respond(CaptureResponse(pokemonId, left))
+            when (val result = captures.release(userId, pokemonId)) {
+                is ReleaseSpeciesResult.Released -> {
+                    payRelease(userId)
+                    call.respond(CaptureResponse(pokemonId, result.left))
+                }
+                ReleaseSpeciesResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
+                ReleaseSpeciesResult.Working -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
             }
         }
     }
@@ -285,12 +291,14 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
 
 private suspend fun CaptureRepository.copyList(userId: Long) = CopyListResponse(
     findCopies(userId).map {
-        CopyResponse(it.id, it.pokemonId, it.capturedAt.toString(), it.boxNumber, it.boxSlot, it.isProtected, it.shiny)
+        CopyResponse(it.id, it.pokemonId, it.capturedAt.toString(), it.boxNumber, it.boxSlot, it.isProtected, it.shiny, it.working)
     },
     BOX_SIZE,
 )
 
 private const val PROTECTED_COPY = "A protected copy cannot be released"
+private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
+private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
 
 /** The copy id in the path, or null after answering 400. */
 private suspend fun RoutingCall.requireCopyId(): Long? {

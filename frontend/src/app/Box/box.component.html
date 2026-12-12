@@ -104,6 +104,11 @@
                 {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}
               </p>
               <p class="max-md:truncate">{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+              @if (shown.copy.working) {
+                <p class="font-bold max-md:truncate" data-testid="preview-working">
+                  {{ 'box.working' | translate }}
+                </p>
+              }
               @if (shown.copy.protected) {
                 <p class="flex items-center gap-1 font-bold" data-testid="preview-protected">
                   <!-- Pixel art padlock, drawn square by square like the sprites -->
@@ -207,7 +212,12 @@
                       [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
                       [disabled]="isReleasing(copy)"
                       [attr.aria-label]="
-                        (copy.protected ? 'box.copyLabelProtected' : 'box.copyLabel')
+                        (copy.working
+                          ? 'box.copyLabelWorking'
+                          : copy.protected
+                            ? 'box.copyLabelProtected'
+                            : 'box.copyLabel'
+                        )
                           | translate
                             : {
                                 name: pokemon.displayName,
@@ -239,6 +249,12 @@
                           data-testid="shiny-mark"
                           >✨</span
                         >
+                      }
+                      @if (copy.working) {
+                        <app-work-badge
+                          class="absolute bottom-0.5 left-0.5 h-4 w-4 sm:h-5 sm:w-5"
+                          data-testid="working"
+                        />
                       }
                       @if (copy.protected) {
                         <!-- Pixel art padlock, drawn square by square like the sprites -->
@@ -305,9 +321,13 @@
                               type="button"
                               role="menuitem"
                               class="menu-option w-full text-dex-red disabled:cursor-not-allowed disabled:opacity-40"
-                              [disabled]="copy.protected"
+                              [disabled]="copy.protected || copy.working"
                               [attr.title]="
-                                copy.protected ? ('box.releaseLocked' | translate) : null
+                                copy.working
+                                  ? ('box.releaseWorking' | translate)
+                                  : copy.protected
+                                    ? ('box.releaseLocked' | translate)
+                                    : null
                               "
                               (click)="askToRelease(copy)"
                             >

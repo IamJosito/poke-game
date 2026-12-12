@@ -1,0 +1,99 @@
+<app-screen [heading]="'idle.heading' | translate" backLink="/">
+  <div class="mx-auto flex max-w-4xl flex-col items-center gap-4 p-3 sm:p-6">
+    <p class="rounded-full bg-dex-ink px-6 py-1 text-center text-white">
+      {{ 'idle.choose' | translate }}
+    </p>
+    <ul class="grid w-full gap-3 sm:grid-cols-3 sm:gap-4">
+      <li>
+        <a
+          routerLink="/idle/farm"
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange motion-reduce:transition-none sm:flex-col sm:p-4"
+          data-zone="farm"
+        >
+          <img
+            [ngSrc]="farmImage"
+            alt=""
+            width="112"
+            height="112"
+            class="h-24 w-24 shrink-0 object-contain sm:h-28 sm:w-28"
+            priority
+          />
+          <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
+            <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">
+              {{ 'idle.farm' | translate }}
+            </span>
+            <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
+              {{ 'idle.farmDescription' | translate }}
+              @if (authStore.isLoggedIn() && farm.loaded()) {
+                <span data-ready>{{
+                  'idle.farmReady'
+                    | translate: { count: farm.readyCount(), total: farm.trees().length }
+                }}</span>
+              }
+            </span>
+          </span>
+        </a>
+      </li>
+      <li>
+        <div
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center opacity-70 grayscale sm:flex-col sm:p-4"
+          data-zone="mine"
+        >
+          <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+            <svg
+              viewBox="0 0 16 16"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+              class="h-20 w-20"
+            >
+              <path d="M3 1h8v1h3v2h1v6h-2v-4h-2v-2h-8z" fill="#33384a" />
+              <path
+                d="M9 5h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z"
+                fill="#9a6b3f"
+              />
+            </svg>
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
+            <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">
+              {{ 'idle.mine' | translate }}
+            </span>
+            <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
+              {{ 'idle.mineDescription' | translate }}
+            </span>
+            <span
+              class="rounded-full border-2 border-gray-500 bg-white px-3 text-xs font-bold text-gray-700"
+            >
+              {{ 'idle.soon' | translate }}
+            </span>
+          </span>
+        </div>
+      </li>
+      <li>
+        <div
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center opacity-70 grayscale sm:flex-col sm:p-4"
+          data-zone="hunt"
+        >
+          <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+            <app-poke-ball class="h-20 w-20" />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
+            <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">
+              {{ 'idle.hunt' | translate }}
+            </span>
+            <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
+              {{ 'idle.huntDescription' | translate }}
+            </span>
+            <span
+              class="rounded-full border-2 border-gray-500 bg-white px-3 text-xs font-bold text-gray-700"
+            >
+              {{ 'idle.soon' | translate }}
+            </span>
+          </span>
+        </div>
+      </li>
+    </ul>
+    <p class="text-center text-sm font-bold text-white [text-shadow:0_1px_2px_rgb(var(--dex-ink))]">
+      {{ 'idle.offline' | translate }}
+    </p>
+  </div>
+</app-screen>

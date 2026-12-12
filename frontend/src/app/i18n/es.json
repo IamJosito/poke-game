@@ -18,7 +18,9 @@
     "storyTitle": "Modo historia",
     "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
-    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas."
+    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
+    "idleTitle": "Modo recolección",
+    "idleDescription": "Consigue materiales para el Taller, incluso sin estar jugando."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -91,7 +93,9 @@
     "tooManyPasswords": "Demasiadas contraseñas incorrectas. Inténtalo dentro de unos minutos",
     "emailMismatch": "Ese no es el correo de tu cuenta",
     "sameEmail": "Ese ya es tu correo",
-    "emailTaken": "Ese correo ya está en uso"
+    "emailTaken": "Ese correo ya está en uso",
+    "releaseBlocked": "Los Pokémon protegidos o que trabajan en la granja no se pueden liberar",
+    "moveWorking": "Los Pokémon que trabajan en la granja no se pueden mover"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -153,7 +157,10 @@
     "releaseWarning": "Se irán para siempre y no podrás recuperarlos.",
     "releaseKeepsProtected": "Los {count} protegidos se quedarán en la Caja.",
     "releaseConfirm": "Liberar",
-    "trashProtected": "Los Pokémon protegidos no se pueden tirar a la papelera."
+    "trashProtected": "Los Pokémon protegidos no se pueden tirar a la papelera.",
+    "working": "Trabajando en la granja",
+    "copyLabelWorking": "{name}, número {number}, hueco {slot}, trabajando en la granja",
+    "releaseWorking": "Sácalo de la granja para liberarlo"
   },
   "captcha": {
     "title": "¿Liberar a {name}?",
@@ -1076,5 +1083,65 @@
     "pickNamed": "Añadir {name}, quedan {count}",
     "unusedRecipes": "Recetas sin usar",
     "noUnusedRecipes": "No tienes recetas sin usar."
+  },
+  "idle": {
+    "heading": "Modo recolección",
+    "choose": "Elige dónde recolectar",
+    "farm": "Granja de bonguris",
+    "farmDescription": "Árboles que dan bonguris con el tiempo.",
+    "farmReady": "{count} de {total} listos.",
+    "mine": "Mina",
+    "mineDescription": "Excava minerales con tu pico.",
+    "hunt": "Caza de legendarios",
+    "huntDescription": "Incursiones con tus Pokémon.",
+    "soon": "Próximamente",
+    "offline": "Se sigue produciendo aunque cierres la app."
+  },
+  "farm": {
+    "heading": "Granja de bonguris",
+    "guest": "Inicia sesión para cultivar tu granja",
+    "loading": "Cargando tu granja…",
+    "loadFailed": "No se ha podido cargar tu granja",
+    "field": "Granja",
+    "trees": "Tus {count} árboles de bonguri",
+    "treesHint": "Cada árbol da de 2 a 5 bonguris al recogerlo y vuelve a empezar vacío.",
+    "collectAll": "Recoger todos ({count})",
+    "collect": "Recoger",
+    "collectNamed": "Recoger el árbol {name}",
+    "ready": "¡Listo!",
+    "growing": "Creciendo…",
+    "collectedOne": "{color}: +{count} bonguris",
+    "collectFailed": "No se ha podido recoger: el árbol no está listo o ya tienes 999 de ese bonguri",
+    "workers": "Pokémon trabajando ({count} / {max})",
+    "timePerApricorn": "Cada bonguri tarda",
+    "minutes": "{count} min",
+    "saved": "−{count} min",
+    "add": "Añadir",
+    "fromBox": "desde tu Caja",
+    "remove": "Quitar a {name} de la granja",
+    "lockedNote": "Los Pokémon que trabajan quedan bloqueados: no se pueden liberar ni mover hasta que los saques.",
+    "addTitle": "Añadir Pokémon a la granja",
+    "addHint": "Toca los Pokémon de tu Caja para elegirlos. Los que ya trabajan están bloqueados.",
+    "addConfirm": "Añadir ({count})",
+    "selected": "{count} de {max} elegidos",
+    "perApricorn": "−{count} min por bonguri",
+    "copyOption": "{name}, rareza {rarity}",
+    "copyWorking": "{name}, rareza {rarity}, ya está trabajando",
+    "addFailed": "No se han podido añadir los Pokémon",
+    "removeFailed": "No se ha podido sacar al Pokémon",
+    "collectedTitle": "Bonguris recogidos",
+    "collectedText": "Árboles recogidos: {count}. Ya están en tu Mochila.",
+    "total": "Total",
+    "toBag": "Ir a la Mochila",
+    "keepCollecting": "Seguir recolectando"
+  },
+  "farmColors": {
+    "red-apricorn": "Rojo",
+    "blue-apricorn": "Azul",
+    "yellow-apricorn": "Amarillo",
+    "green-apricorn": "Verde",
+    "pink-apricorn": "Rosa",
+    "white-apricorn": "Blanco",
+    "black-apricorn": "Negro"
   }
 }

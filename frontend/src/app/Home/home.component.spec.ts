@@ -32,7 +32,7 @@ describe('HomeComponent', () => {
     const { element, links } = await setup();
     const authStore = TestBed.inject(AuthStore);
 
-    expect(links()).toEqual(['/minigames', '/arcade']);
+    expect(links()).toEqual(['/minigames', '/arcade', '/idle']);
     expect(snapshot(element)).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('main .game-button')!.click();
@@ -46,14 +46,14 @@ describe('HomeComponent', () => {
     const { fixture, element, links, http } = await setup();
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
 
-    expect(links()).toEqual(['/minigames', '/arcade']);
+    expect(links()).toEqual(['/minigames', '/arcade', '/idle']);
     expect(snapshot(element)).toMatchSnapshot();
 
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     logOutFromSidebar(element);
     http.expectOne(`${AUTH_URL}/logout`).flush(null, { status: 204, statusText: 'No Content' });
     await vi.waitFor(() => expect(element.querySelector('main .game-button')).not.toBeNull());
-    expect(links()).toEqual(['/minigames', '/arcade']);
+    expect(links()).toEqual(['/minigames', '/arcade', '/idle']);
     await fixture.whenStable();
   });
 

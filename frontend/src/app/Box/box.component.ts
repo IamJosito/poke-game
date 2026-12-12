@@ -19,6 +19,7 @@ import { PokemonDetailComponent } from '../Pokedex/PokemonDetail/pokemon-detail'
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
 import { SoundService } from '../sound/sound.service';
 import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
@@ -77,6 +78,7 @@ const MENU_PLACEMENT = {
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
     TrashBinComponent,
+    WorkBadgeComponent,
   ],
 })
 export class BoxComponent {
@@ -124,7 +126,7 @@ export class BoxComponent {
   /** Copies dropped in the bin, waiting for the warning to be accepted */
   protected readonly trashCandidates = signal<PokemonCopy[] | null>(null);
   protected readonly trashReleasable = computed(() =>
-    (this.trashCandidates() ?? []).filter((copy) => !copy.protected),
+    (this.trashCandidates() ?? []).filter((copy) => !copy.protected && !copy.working),
   );
   protected readonly trashKept = computed(
     () => (this.trashCandidates()?.length ?? 0) - this.trashReleasable().length,
@@ -280,7 +282,7 @@ export class BoxComponent {
     this.sound.play('select');
     this.menu.set(null);
     this.selecting.set(true);
-    this.selectedIds.set(new Set([copy.id]));
+    this.selectedIds.set(new Set(copy.working ? [] : [copy.id]));
   }
 
   protected stopSelecting(): void {
@@ -347,9 +349,11 @@ export class BoxComponent {
     this.selectedId.set(copy.id);
     this.trashRefused.set(false);
     if (this.selecting()) {
-      this.sound.play('cursor');
+      // One that works cannot be picked, but one picked before it started can be let go
       const ids = new Set(this.selectedIds());
-      if (!ids.delete(copy.id)) {
+      const blocked = copy.working && !ids.has(copy.id);
+      this.sound.play(blocked ? 'wrong' : 'cursor');
+      if (!ids.delete(copy.id) && !blocked) {
         ids.add(copy.id);
       }
       this.selectedIds.set(ids);
@@ -468,12 +472,13 @@ export class BoxComponent {
 
   protected onPointerDown(event: PointerEvent, slot: Slot): void {
     this.afterDrag = false;
-    if (!slot.copy || !slot.pokemon || event.button > 0 || this.isReleasing(slot.copy)) {
+    const { copy } = slot;
+    if (!copy || !slot.pokemon || event.button > 0 || copy.working || this.isReleasing(copy)) {
       return;
     }
-    const group = this.isSelected(slot.copy) ? this.selectedCopies() : [slot.copy];
+    const group = this.isSelected(copy) ? this.selectedCopies() : [copy];
     this.drag.set({
-      copy: slot.copy,
+      copy,
       copies: group,
       pokemon: slot.pokemon,
       startX: event.clientX,

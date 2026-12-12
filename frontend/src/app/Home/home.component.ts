@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { AuthStore } from '../store/auth.store';
-import { MENU_ARCADE_IMAGE, MENU_STORY_IMAGE } from './menu-artwork';
+import { MENU_ARCADE_IMAGE, MENU_IDLE_IMAGE, MENU_STORY_IMAGE } from './menu-artwork';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 type Section = {
@@ -34,6 +34,12 @@ export class HomeComponent {
       titleKey: 'home.arcadeTitle',
       descriptionKey: 'home.arcadeDescription',
       imageUrl: MENU_ARCADE_IMAGE,
+    },
+    {
+      link: '/idle',
+      titleKey: 'home.idleTitle',
+      descriptionKey: 'home.idleDescription',
+      imageUrl: MENU_IDLE_IMAGE,
     },
   ];
   /**

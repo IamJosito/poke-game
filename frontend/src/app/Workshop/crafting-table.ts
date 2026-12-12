@@ -23,6 +23,30 @@ export function clearSlot(table: Table, index: number): Table {
   return table.map((old, position) => (position === index ? null : old));
 }
 
+/**
+ * The table of a recipe with one more unit on each of its slots, as far as there is of each
+ * material. What already matched stays and the rest goes; `null` when not a single unit fits
+ */
+export function fillRecipe(
+  table: Table,
+  grid: readonly (string | null)[],
+  owned: ReadonlyMap<string, number>,
+): Table | null {
+  let filled: Table = grid.map((itemId, index) => {
+    const slot = table[index];
+    return itemId && slot?.itemId === itemId ? slot : null;
+  });
+  let added = false;
+  grid.forEach((itemId, index) => {
+    const full = (filled[index]?.quantity ?? 0) >= ITEM_MAX;
+    if (itemId && !full && placedUnits(filled, itemId) < (owned.get(itemId) ?? 0)) {
+      filled = placeUnit(filled, index, itemId);
+      added = true;
+    }
+  });
+  return added ? filled : null;
+}
+
 /** The table with no more of each material than there is, emptying the slots left without any */
 export function fitTable(table: Table, owned: ReadonlyMap<string, number>): Table {
   const left = new Map(owned);

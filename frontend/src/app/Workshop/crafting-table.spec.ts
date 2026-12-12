@@ -3,6 +3,7 @@ import {
   clearSlot,
   craftsOf,
   EMPTY_TABLE,
+  fillRecipe,
   fitTable,
   placedUnits,
   placeUnit,
@@ -18,6 +19,37 @@ const pokeBall = (quantity: number): Table =>
   );
 
 describe('crafting table', () => {
+  it('lays a recipe one unit at a time, clearing what is not part of it', () => {
+    const grid = pokeBall(1).map((slot) => slot?.itemId ?? null);
+    const owned = new Map([
+      ['red-apricorn', 6],
+      ['copper', 5],
+    ]);
+
+    const once = fillRecipe(placeUnit(EMPTY_TABLE, 0, 'iron'), grid, owned)!;
+    expect(once).toEqual(pokeBall(1));
+
+    // Four more red apricorns are needed and only two are left
+    const twice = fillRecipe(once, grid, owned)!;
+    expect(twice.map((slot) => slot?.quantity ?? 0)).toEqual([0, 2, 0, 2, 2, 1, 0, 1, 0]);
+  });
+
+  it('lays nothing when not a single unit fits', () => {
+    const grid = pokeBall(1).map((slot) => slot?.itemId ?? null);
+
+    expect(fillRecipe(EMPTY_TABLE, grid, new Map())).toBeNull();
+    expect(
+      fillRecipe(
+        pokeBall(ITEM_MAX),
+        grid,
+        new Map([
+          ['red-apricorn', ITEM_MAX * 4],
+          ['copper', ITEM_MAX],
+        ]),
+      ),
+    ).toBeNull();
+  });
+
   it('adds up the same material and replaces another one', () => {
     let table = placeUnit(EMPTY_TABLE, 4, 'copper');
     table = placeUnit(table, 4, 'copper');

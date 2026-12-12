@@ -104,14 +104,17 @@ export class SoundService {
     this.syncMusic();
   }
 
-  /** `semitones` raises the effect, for a sound that climbs with each success */
-  play(effect: SoundEffect, semitones = 0): void {
+  /**
+   * `semitones` raises the effect, for a sound that climbs with each success, and `delay` holds
+   * it back that many seconds, to play after another one
+   */
+  play(effect: SoundEffect, semitones = 0, delay = 0): void {
     const { muted, effects } = this.state();
     if (!this.context || !this.effectsBus || muted || !effects) {
       return;
     }
     const tones = transpose(SOUND_EFFECTS[effect], semitones);
-    const start = this.context.currentTime + 0.01;
+    const start = this.context.currentTime + 0.01 + delay;
     tones.forEach((tone) => this.schedule(tone, start, this.effectsBus!));
     if (effect === 'caught') {
       this.duck(duration(tones));

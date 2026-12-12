@@ -1054,6 +1054,27 @@
     "empty": "You have no materials or recipes",
     "loading": "Loading the Workshop...",
     "loadFailed": "The Workshop could not be loaded.",
-    "guest": "Log in to use the Workshop."
+    "guest": "Log in to use the Workshop.",
+    "tapHint": "Tap a slot to choose a material.",
+    "book": "Recipe book",
+    "openBook": "Open the recipe book",
+    "sections": "Sections of the book",
+    "sectionBalls": "Poké Balls",
+    "sectionItems": "Other items",
+    "sectionAll": "All",
+    "noOtherRecipes": "There are no recipes for other items yet. They will come later.",
+    "yield": "Gives ×{count} per craft",
+    "fill": "Place materials",
+    "fillNamed": "Place the materials of {name}",
+    "fillHint": "Each press of «Place materials» adds one unit per slot.",
+    "gridLabel": "Layout of {name}: {rows}",
+    "picker": "Choose a material",
+    "clearSlot": "Empty slot",
+    "recent": "Recently used",
+    "noRecent": "You have not used any material yet. The last 3 will show up here.",
+    "pickHint": "What you put on the table is not spent until you craft. Each tap adds one unit.",
+    "pickNamed": "Add {name}, {count} left",
+    "unusedRecipes": "Unused recipes",
+    "noUnusedRecipes": "You have no unused recipes."
   }
 }

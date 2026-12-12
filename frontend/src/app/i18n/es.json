@@ -1054,6 +1054,27 @@
     "empty": "No tienes materiales ni recetas",
     "loading": "Cargando el Taller...",
     "loadFailed": "No se ha podido cargar el Taller.",
-    "guest": "Inicia sesión para usar el Taller."
+    "guest": "Inicia sesión para usar el Taller.",
+    "tapHint": "Toca una casilla para elegir un material.",
+    "book": "Libro de recetas",
+    "openBook": "Abrir el libro de recetas",
+    "sections": "Secciones del libro",
+    "sectionBalls": "Pokéballs",
+    "sectionItems": "Otros ítems",
+    "sectionAll": "Todo",
+    "noOtherRecipes": "Aún no hay recetas de otros objetos. Llegarán más adelante.",
+    "yield": "Da ×{count} por crafteo",
+    "fill": "Colocar materiales",
+    "fillNamed": "Colocar los materiales de {name}",
+    "fillHint": "Cada pulsación de «Colocar materiales» añade una unidad por casilla.",
+    "gridLabel": "Disposición de {name}: {rows}",
+    "picker": "Elegir material",
+    "clearSlot": "Vaciar casilla",
+    "recent": "Usados recientemente",
+    "noRecent": "Aún no has usado ningún material. Los últimos 3 aparecerán aquí.",
+    "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
+    "pickNamed": "Añadir {name}, quedan {count}",
+    "unusedRecipes": "Recetas sin usar",
+    "noUnusedRecipes": "No tienes recetas sin usar."
   }
 }

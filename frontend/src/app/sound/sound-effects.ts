@@ -30,7 +30,14 @@ export type SoundEffect =
   | 'light5'
   | 'wrong'
   | 'coins'
-  | 'purchase';
+  | 'purchase'
+  | 'place'
+  | 'replace'
+  | 'withdraw'
+  | 'fill'
+  | 'result'
+  | 'craft'
+  | 'craftDone';
 
 export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   /** A button or a link */
@@ -121,4 +128,23 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     note('B5', 0.05, 0.08, 'square', 0.14),
     ...arpeggio(['E6', 'G#6', 'B6'], 0.16, 0.05, 'triangle', 0.2),
   ],
+  /** A material lands on a slot of the crafting table */
+  place: [note('A5', 0, 0.05, 'triangle', 0.35)],
+  /** A material takes the place of another one */
+  replace: [note('A5', 0, 0.04, 'triangle', 0.3), note('D5', 0.05, 0.07, 'triangle', 0.35)],
+  /** Materials go back from the table to the inventory */
+  withdraw: [slide(520, 260, 0, 0.14, 'sine', 0.22)],
+  /** A whole recipe is laid at once: a run of quick taps */
+  fill: [0, 0.06, 0.12, 0.18, 0.24].map((at) => note('A5', at, 0.035, 'triangle', 0.3)),
+  /** The table makes something: a short sparkle */
+  result: arpeggio(['E6', 'A6', 'C#7'], 0, 0.05, 'sine', 0.2),
+  /** A blow of the hammer and its spark; a batch plays it once for each craft */
+  craft: [
+    noise(0, 0.04, 0.3),
+    slide(260, 150, 0, 0.07, 'square', 0.25),
+    noise(0.09, 0.03, 0.15),
+    note('E6', 0.1, 0.09, 'triangle', 0.25),
+  ],
+  /** Closes a batch */
+  craftDone: arpeggio(['G5', 'C6', 'E6', 'G6'], 0, 0.06, 'square', 0.18),
 };

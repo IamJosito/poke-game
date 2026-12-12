@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SessionStorageService } from '../services/session-storage.service';
 import { WORKSHOP_URL } from '../services/workshop.service';
 import { settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -34,6 +35,26 @@ describe('WorkshopStore', () => {
   }
 
   const fail = (status: number) => [null, { status, statusText: 'Error' }] as const;
+
+  it('remembers the last three materials used, the latest first, until the session ends', async () => {
+    storeSession(ASH_SESSION);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const store = TestBed.inject(WorkshopStore);
+    TestBed.tick();
+
+    store.use(['copper']);
+    store.use(['iron']);
+    store.use(['copper']);
+    expect(store.recent()).toEqual(['copper', 'iron']);
+    store.use(['gold', 'diamond']);
+    expect(store.recent()).toEqual(['gold', 'diamond', 'copper']);
+
+    TestBed.inject(SessionStorageService).clear();
+    TestBed.tick();
+    expect(store.recent()).toEqual([]);
+  });
 
   it('keeps what the server says there is', async () => {
     const { store } = await shown();

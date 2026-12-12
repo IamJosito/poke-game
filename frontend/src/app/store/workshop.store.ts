@@ -23,9 +23,18 @@ type WorkshopState = {
   requested: boolean;
   /** The last request for it failed and there is nothing to show */
   failed: boolean;
+  /** Materials last put on the table, the latest first; forgotten on reload */
+  recent: readonly string[];
 };
 
-const initialState: WorkshopState = { workshop: null, requested: false, failed: false };
+const RECENT_MAX = 3;
+
+const initialState: WorkshopState = {
+  workshop: null,
+  requested: false,
+  failed: false,
+  recent: [],
+};
 
 /** `noRecipe`: nothing is made like that. `itemLimit`: the balls would not fit */
 export type CraftOutcome =
@@ -84,6 +93,11 @@ export const WorkshopStore = signalStore(
       show(): void {
         patchState(store, { requested: true });
       },
+      /** Materials were put on the table, the first of them being the latest */
+      use(itemIds: readonly string[]): void {
+        const recent = [...new Set([...itemIds, ...store.recent()])].slice(0, RECENT_MAX);
+        patchState(store, { recent });
+      },
       /** Crafts what the table makes. The caller reloads once it has updated its table */
       async craft(grid: readonly (GridSlot | null)[]): Promise<CraftOutcome> {
         try {
@@ -117,7 +131,7 @@ export const WorkshopStore = signalStore(
         store._session.token();
         store.requested();
         untracked(() => {
-          patchState(store, { workshop: null, failed: false });
+          patchState(store, { workshop: null, failed: false, recent: [] });
           void store.load();
         });
       });

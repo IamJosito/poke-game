@@ -1,0 +1,64 @@
+<div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'workshop.sections' | translate">
+  @for (option of sections; track option.id) {
+    <button
+      type="button"
+      class="chip"
+      [attr.aria-pressed]="section() === option.id"
+      (click)="section.set(option.id)"
+      [attr.data-section]="option.id"
+    >
+      {{ option.label | translate }}
+    </button>
+  }
+</div>
+
+@if (section() === 'items') {
+  <p class="text-sm" data-no-recipes>{{ 'workshop.noOtherRecipes' | translate }}</p>
+} @else {
+  <ul class="flex flex-col gap-2">
+    @for (recipe of recipes(); track recipe.ball) {
+      <li
+        class="flex items-center gap-2.5 rounded-xl border-4 border-gray-200 bg-white p-2 text-dex-ink"
+        [attr.data-book-recipe]="recipe.ball"
+      >
+        <span
+          class="grid shrink-0 grid-cols-3 gap-0.5"
+          role="img"
+          [attr.aria-label]="
+            'workshop.gridLabel' | translate: { name: recipe.name, rows: recipe.rows }
+          "
+        >
+          @for (cell of recipe.cells; track $index) {
+            <span class="h-5 w-5 rounded border border-dex-ink bg-dex-cream">
+              @if (cell) {
+                <app-item-picture kind="material" [id]="cell" />
+              }
+            </span>
+          }
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+          <span class="flex items-center gap-1.5 font-bold leading-tight">
+            <span class="h-6 w-6 shrink-0">
+              <app-item-picture kind="ball" [id]="recipe.ball" [image]="recipe.image" />
+            </span>
+            {{ recipe.name }}
+          </span>
+          <span class="text-sm text-gray-700">{{
+            'workshop.yield' | translate: { count: recipe.yield }
+          }}</span>
+          <button
+            type="button"
+            class="chip min-h-9"
+            [attr.aria-label]="'workshop.fillNamed' | translate: { name: recipe.name }"
+            (click)="fill.emit(recipe.ball)"
+            data-fill
+            data-silent
+          >
+            {{ 'workshop.fill' | translate }}
+          </button>
+        </span>
+      </li>
+    }
+  </ul>
+  <p class="text-sm">{{ 'workshop.fillHint' | translate }}</p>
+}

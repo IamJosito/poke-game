@@ -8,6 +8,8 @@ import { AuthDialogService } from '../services/auth-dialog.service';
 import { INVENTORY_URL } from '../services/inventory.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { WORKSHOP_URL } from '../services/workshop.service';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { SoundService } from '../sound/sound.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
@@ -32,11 +34,20 @@ describe('WorkshopComponent', () => {
     workshop: Partial<Workshop> | null = { materials: POKE_BALL_MATERIALS },
     inventory: Partial<Inventory> = {},
     loggedIn = true,
+    phone = false,
   ) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PHONE_SCREEN, useValue: () => phone },
+      ],
     });
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    /** The effects heard since the last time it was asked */
+    const heard = () => play.mock.calls.splice(0).map(([effect]) => effect);
     const fixture = TestBed.createComponent(WorkshopComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -96,6 +107,7 @@ describe('WorkshopComponent', () => {
       answer,
       toasts,
       main,
+      heard,
     };
   }
 
@@ -297,6 +309,146 @@ describe('WorkshopComponent', () => {
     await answer();
 
     expect(find('[data-empty]')).not.toBeNull();
+  });
+
+  it('sounds at each step on the table', async () => {
+    const { choose, press, click, heard, layPokeBall } = await setup();
+
+    await choose('copper');
+    await press(0);
+    await press(0);
+    await choose('red-apricorn');
+    heard();
+    await press(0);
+    expect(heard()).toEqual(['replace']);
+
+    await click('[data-remove="0"]');
+    expect(heard()).toEqual(['withdraw']);
+    await press(1);
+    heard();
+    await click('[data-clear]');
+    expect(heard()).toEqual(['withdraw']);
+
+    await choose('red-apricorn');
+    await layPokeBall();
+    expect(heard().filter((effect) => effect !== 'select')).toEqual([
+      'place',
+      'place',
+      'place',
+      'place',
+      'place',
+      'result',
+    ]);
+  });
+
+  it('sounds wrong for what makes nothing, keeping the button reachable', async () => {
+    const { http, choose, press, click, craftButton, heard } = await setup();
+    await choose('copper');
+    await press(0);
+    heard();
+
+    expect(craftButton().disabled).toBe(false);
+    expect(craftButton().getAttribute('aria-disabled')).toBe('true');
+    await click('[data-craft]');
+
+    expect(heard()).toEqual(['wrong']);
+    http.expectNone(CRAFT_URL);
+  });
+
+  it.each([
+    [1, ['craft']],
+    [2, ['craft', 'craft', 'craftDone']],
+    [50, ['craft', 'craft', 'craft', 'craft', 'craft', 'craft', 'craftDone']],
+  ])('is heard crafting %i times', async (crafts, effects) => {
+    const { http, layPokeBall, click, heard, answer } = await setup();
+    await layPokeBall();
+    await click('[data-craft]');
+    await answer();
+    heard();
+
+    http.expectOne(CRAFT_URL).flush({ ballId: 'poke-ball', crafts, units: 4, total: 4 });
+    await answer();
+
+    expect(heard()).toEqual(effects);
+  });
+
+  it('fills the table from the recipe book, one unit more each time', async () => {
+    const { click, count, heard, find } = await setup();
+    const fill = 'aside [data-book-recipe="poke-ball"] [data-fill]';
+
+    await click(fill);
+    expect(heard()).toEqual(['fill', 'result']);
+    await click(fill);
+    await click(fill);
+    expect(count(4)).toBe('3');
+    expect(count(1)).toBe('3');
+    heard();
+
+    // Twelve red apricorns are on the table and three coppers: nothing else fits
+    await click(fill);
+    expect(heard()).toEqual(['wrong']);
+    expect(find('app-workshop-sheet')).toBeNull();
+  });
+
+  it('opens the recipe book as a sheet, which fills the table and closes', async () => {
+    const { click, count, find, heard } = await setup(undefined, {}, true, true);
+
+    await click('[data-open-book]');
+    expect(find('[data-open-book]')!.getAttribute('aria-expanded')).toBe('true');
+    await click('app-workshop-sheet [data-fill]');
+    expect(count(4)).toBe('1');
+    expect(find('app-workshop-sheet')).not.toBeNull();
+    await click('app-workshop-sheet [data-close-x]');
+
+    expect(find('app-workshop-sheet')).toBeNull();
+    expect(heard()).toEqual(['open', 'fill', 'result', 'close']);
+  });
+
+  it('picks materials for a slot on phones, staying open until it is closed', async () => {
+    const { click, press, count, text, find } = await setup(undefined, {}, true, true);
+
+    await press(4);
+    expect(text('[data-picker-slot]')).toBe('Row 2, column 2: empty');
+    expect(find('[data-no-recent]')).not.toBeNull();
+
+    await click('[data-all] [data-pick="copper"]');
+    await click('[data-all] [data-pick="copper"]');
+    expect(count(4)).toBe('2');
+    expect(text('[data-picker-slot]')).toBe('Row 2, column 2: Copper, 2');
+    await click('[data-all] [data-pick="red-apricorn"]');
+    expect(count(4)).toBe('1');
+    expect(
+      [...document.querySelectorAll<HTMLElement>('[data-recent] [data-pick]')].map(
+        (tile) => tile.dataset['pick'],
+      ),
+    ).toEqual(['red-apricorn', 'copper']);
+
+    await click('[data-empty-slot]');
+    expect(count(4)).toBeUndefined();
+    await click('app-workshop-sheet [data-close-x]');
+    expect(find('app-workshop-sheet')).toBeNull();
+  });
+
+  it('uses an unused recipe from the picker', async () => {
+    const { http, click, press, find, answer } = await setup(
+      { recipeItems: [{ itemId: 'recipe-great-ball', quantity: 1 }] },
+      {},
+      true,
+      true,
+    );
+    await press(0);
+    expect(find('[data-no-materials]')).not.toBeNull();
+
+    await click('[data-use-recipe="recipe-great-ball"]');
+    await answer();
+    http
+      .expectOne(`${WORKSHOP_URL}/recipes/great-ball/unlock`)
+      .flush({ unlockedRecipes: ['poke-ball', 'great-ball'] });
+    await answer();
+    await flushWorkshop(http, { unlockedRecipes: ['poke-ball', 'great-ball'] });
+    await answer();
+
+    expect(find('[data-no-unused]')).not.toBeNull();
   });
 
   it('asks visitors to log in', async () => {

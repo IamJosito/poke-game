@@ -456,14 +456,14 @@ describe('BoxComponent', () => {
     expect(element.querySelector('[data-testid="slots"] button')).not.toBeNull();
   });
 
-  it('invites the trainer to catch a pokemon when the box is empty', async () => {
+  it('shows an empty box without any notice', async () => {
     const { element, load, boxName, filled } = setup();
 
     await load([]);
 
     expect(boxName()).toBe('Box 1');
     expect(filled()).toEqual([]);
-    expect(element.querySelector('a[href="/minigames"]')).not.toBeNull();
+    expect(element.querySelector('app-empty-state')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

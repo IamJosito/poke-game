@@ -1,5 +1,7 @@
 <app-screen [heading]="'workshop.heading' | translate" backLink="/">
-  <div class="mx-auto flex max-w-6xl flex-col gap-2 p-2 md:p-3 lg:h-full lg:min-h-[30rem]">
+  <div
+    class="mx-auto flex max-w-6xl flex-col gap-2 p-2 max-md:min-h-full md:p-3 lg:h-full lg:min-h-[30rem]"
+  >
     @if (!authStore.isLoggedIn()) {
       <section
         class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center text-gray-900"
@@ -26,203 +28,270 @@
       </p>
     } @else {
       <div class="flex min-h-0 flex-1 flex-col gap-2 lg:flex-row">
-        <section
-          class="game-panel flex flex-col gap-3 rounded-2xl p-3 text-gray-900 lg:flex-1 lg:overflow-y-auto"
-          aria-labelledby="workshop-table"
-        >
-          <h2 id="workshop-table" class="detail-heading mb-0">
-            {{ 'workshop.table' | translate }}
-          </h2>
-          <p class="text-center text-sm text-gray-700">{{ 'workshop.hint' | translate }}</p>
+        <!-- The table and the inventory; on phones only the table, in the middle -->
+        <div class="flex min-w-0 flex-col gap-2 max-md:my-auto lg:flex-1 lg:overflow-y-auto">
+          <section
+            class="game-panel flex flex-col gap-3 rounded-2xl p-3 text-gray-900"
+            aria-labelledby="workshop-table"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="workshop-table" class="detail-heading mb-0">
+                {{ 'workshop.table' | translate }}
+              </h2>
+              <button
+                type="button"
+                class="icon-button md:hidden"
+                [attr.aria-label]="'workshop.openBook' | translate"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="bookOpen()"
+                (click)="bookOpen.set(true)"
+                data-open-book
+                data-silent
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7M8 11h5" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-center text-sm text-gray-700 max-md:hidden">
+              {{ 'workshop.hint' | translate }}
+            </p>
+            <p class="text-center text-sm text-gray-700 md:hidden">
+              {{ 'workshop.tapHint' | translate }}
+            </p>
 
-          <!-- The table and, at its right, what it makes -->
-          <div class="flex items-center justify-center gap-2 md:gap-5">
-            <div class="grid grid-cols-3 gap-1.5 md:gap-2">
-              @for (slot of slots(); track slot.index) {
-                <div class="relative">
-                  <button
-                    type="button"
-                    class="flex h-14 w-14 items-center justify-center rounded-xl border-[3px] border-dex-ink bg-white p-1.5 hover:bg-dex-cream focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange sm:h-16 sm:w-16 md:h-20 md:w-20"
-                    [attr.aria-label]="
-                      slot.item
-                        ? ('workshop.slotFilled'
-                          | translate
-                            : {
-                                row: slot.row,
-                                column: slot.column,
-                                name: slot.item.name,
-                                count: slot.item.count,
-                              })
-                        : ('workshop.slotEmpty' | translate: { row: slot.row, column: slot.column })
-                    "
-                    (click)="press(slot.index)"
-                    (dragover)="dragOver($event)"
-                    (drop)="dropOn($event, slot.index)"
-                    [attr.data-slot]="slot.index"
-                  >
-                    @if (slot.item; as item) {
-                      <app-item-picture kind="material" [id]="item.id" />
-                      <span
-                        class="absolute bottom-0.5 right-1 rounded-md bg-dex-ink px-1 text-xs font-bold tabular-nums text-white"
-                        aria-hidden="true"
-                        data-count
-                        >{{ item.count }}</span
-                      >
-                    }
-                  </button>
-                  @if (slot.item; as item) {
+            <!-- The table and, at its right, what it makes -->
+            <div class="flex items-center justify-center gap-2 md:gap-5">
+              <div class="grid grid-cols-3 gap-1.5 md:gap-2">
+                @for (slot of slots(); track slot.index) {
+                  <div class="relative">
                     <button
                       type="button"
-                      class="close-button !absolute -right-2 -top-2 !h-6 !w-6 !text-xs"
+                      class="flex h-14 w-14 items-center justify-center rounded-xl border-[3px] border-dex-ink bg-white p-1.5 hover:bg-dex-cream focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange sm:h-16 sm:w-16 md:h-20 md:w-20"
                       [attr.aria-label]="
-                        'workshop.removeSlot'
-                          | translate: { row: slot.row, column: slot.column, name: item.name }
+                        slot.item
+                          ? ('workshop.slotFilled'
+                            | translate
+                              : {
+                                  row: slot.row,
+                                  column: slot.column,
+                                  name: slot.item.name,
+                                  count: slot.item.count,
+                                })
+                          : ('workshop.slotEmpty'
+                            | translate: { row: slot.row, column: slot.column })
                       "
-                      (click)="remove(slot.index)"
-                      [attr.data-remove]="slot.index"
+                      (click)="press(slot.index)"
+                      (dragover)="dragOver($event)"
+                      (drop)="dropOn($event, slot.index)"
+                      [attr.data-slot]="slot.index"
+                      data-silent
                     >
-                      ✕
+                      @if (slot.item; as item) {
+                        <app-item-picture kind="material" [id]="item.id" />
+                        <span
+                          class="absolute bottom-0.5 right-1 rounded-md bg-dex-ink px-1 text-xs font-bold tabular-nums text-white"
+                          aria-hidden="true"
+                          data-count
+                          >{{ item.count }}</span
+                        >
+                      }
                     </button>
-                  }
-                </div>
-              }
-            </div>
-
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              class="h-6 w-6 shrink-0 fill-none stroke-dex-ink stroke-[3] md:h-8 md:w-8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M4 12h15M13 6l6 6-6 6" />
-            </svg>
-
-            <div
-              class="flex w-[4.5rem] shrink-0 flex-col sm:w-20 items-center gap-1 text-center md:w-28"
-            >
-              <div
-                class="relative flex h-[4.5rem] w-[4.5rem] items-center sm:h-20 sm:w-20 justify-center rounded-2xl border-[3px] border-dex-ink bg-dex-cream p-2 md:h-24 md:w-24"
-                data-result
-              >
-                @if (result(); as result) {
-                  <app-item-picture kind="ball" [id]="result.ball" [image]="result.image" />
-                  <span
-                    class="absolute bottom-0.5 right-1 rounded-md bg-dex-ink px-1 text-xs font-bold tabular-nums text-white"
-                    aria-hidden="true"
-                    data-result-units
-                    >{{ result.units }}</span
-                  >
+                    @if (slot.item; as item) {
+                      <button
+                        type="button"
+                        class="close-button !absolute -right-2 -top-2 !h-6 !w-6 !text-xs"
+                        [attr.aria-label]="
+                          'workshop.removeSlot'
+                            | translate: { row: slot.row, column: slot.column, name: item.name }
+                        "
+                        (click)="remove(slot.index)"
+                        [attr.data-remove]="slot.index"
+                        data-silent
+                      >
+                        ✕
+                      </button>
+                    }
+                  </div>
                 }
               </div>
-              <span class="text-sm font-bold leading-tight text-dex-ink" aria-live="polite">
-                @if (result(); as result) {
-                  <span class="sr-only">{{
-                    'workshop.result' | translate: { name: result.name, count: result.units }
-                  }}</span>
-                  <span aria-hidden="true" data-result-name>{{ result.name }}</span>
-                } @else {
-                  <span class="sr-only">{{ 'workshop.noResult' | translate }}</span>
-                }
-              </span>
+
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                class="h-6 w-6 shrink-0 fill-none stroke-dex-ink stroke-[3] md:h-8 md:w-8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 12h15M13 6l6 6-6 6" />
+              </svg>
+
+              <div
+                class="flex w-[4.5rem] shrink-0 flex-col sm:w-20 items-center gap-1 text-center md:w-28"
+              >
+                <div
+                  class="relative flex h-[4.5rem] w-[4.5rem] items-center sm:h-20 sm:w-20 justify-center rounded-2xl border-[3px] border-dex-ink bg-dex-cream p-2 md:h-24 md:w-24"
+                  data-result
+                >
+                  @if (result(); as result) {
+                    <app-item-picture kind="ball" [id]="result.ball" [image]="result.image" />
+                    <span
+                      class="absolute bottom-0.5 right-1 rounded-md bg-dex-ink px-1 text-xs font-bold tabular-nums text-white"
+                      aria-hidden="true"
+                      data-result-units
+                      >{{ result.units }}</span
+                    >
+                  }
+                </div>
+                <span class="text-sm font-bold leading-tight text-dex-ink" aria-live="polite">
+                  @if (result(); as result) {
+                    <span class="sr-only">{{
+                      'workshop.result' | translate: { name: result.name, count: result.units }
+                    }}</span>
+                    <span aria-hidden="true" data-result-name>{{ result.name }}</span>
+                  } @else {
+                    <span class="sr-only">{{ 'workshop.noResult' | translate }}</span>
+                  }
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div class="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
-              class="chip min-h-11 !px-5"
-              [disabled]="empty() || busy()"
-              (click)="clear()"
-              data-clear
-            >
-              {{ 'workshop.clear' | translate }}
-            </button>
-            <!-- Over the maximum it stays focusable, so its tooltip can say why -->
-            <button
-              type="button"
-              class="game-button game-button--sm min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-              [disabled]="!result() || busy()"
-              [attr.aria-disabled]="result()?.tooMany ? 'true' : null"
-              [appTooltip]="limitText()"
-              (click)="craft()"
-              data-craft
-            >
-              {{ 'workshop.craft' | translate }}
-            </button>
-          </div>
-        </section>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                class="chip min-h-11 !px-5"
+                [disabled]="empty() || busy()"
+                (click)="clear()"
+                data-clear
+                data-silent
+              >
+                {{ 'workshop.clear' | translate }}
+              </button>
+              <!-- With something on the table it stays focusable: pressing it sounds wrong, and over the
+                 maximum its tooltip says why -->
+              <button
+                type="button"
+                class="game-button game-button--sm min-h-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                [disabled]="empty() || busy()"
+                [attr.aria-disabled]="!result() || result()?.tooMany ? 'true' : null"
+                [appTooltip]="limitText()"
+                (click)="craft()"
+                data-craft
+                data-silent
+              >
+                {{ 'workshop.craft' | translate }}
+              </button>
+            </div>
+          </section>
 
-        <section
-          class="game-panel flex min-h-0 flex-col gap-2 rounded-2xl p-3 text-gray-900 lg:w-[300px] xl:w-[340px]"
-          aria-labelledby="workshop-inventory"
+          <section
+            class="game-panel flex flex-col gap-2 rounded-2xl p-3 text-gray-900 max-md:hidden"
+            aria-labelledby="workshop-inventory"
+          >
+            <h2 id="workshop-inventory" class="detail-heading mb-0">
+              {{ 'workshop.inventory' | translate }}
+            </h2>
+            <div>
+              @if (!materials().length && !recipeItems().length) {
+                <p class="p-2 text-center text-sm text-gray-700" data-empty>
+                  {{ 'workshop.empty' | translate }}
+                </p>
+              }
+              @if (materials().length) {
+                <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
+                  {{ 'workshop.materials' | translate }}
+                </h3>
+                <ul class="mb-2 flex flex-col gap-1.5">
+                  @for (material of materials(); track material.id) {
+                    <li
+                      class="cursor-grab"
+                      draggable="true"
+                      (dragstart)="startDrag($event, material.id)"
+                      (dragend)="endDrag()"
+                      [attr.data-material]="material.id"
+                    >
+                      <app-item-row
+                        [name]="material.name"
+                        [quantity]="material.left"
+                        [selected]="chosen() === material.id"
+                        (picked)="choose(material.id)"
+                      >
+                        <app-item-picture kind="material" [id]="material.id" />
+                      </app-item-row>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (recipeItems().length) {
+                <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
+                  {{ 'workshop.recipes' | translate }}
+                </h3>
+                <ul class="flex flex-col gap-1.5">
+                  @for (recipe of recipeItems(); track recipe.id) {
+                    <li
+                      class="flex min-h-[52px] items-center gap-2.5 rounded-xl border-4 border-gray-200 bg-white px-2.5 py-1 text-dex-ink"
+                      [attr.data-recipe]="recipe.ball"
+                    >
+                      <span class="flex h-10 w-10 shrink-0 items-center justify-center">
+                        <app-item-picture kind="recipe" [id]="recipe.id" />
+                      </span>
+                      <span class="min-w-0 flex-1 font-bold leading-tight">{{ recipe.name }}</span>
+                      <span class="font-bold tabular-nums text-gray-700"
+                        >×{{ recipe.quantity }}</span
+                      >
+                      <button
+                        type="button"
+                        class="game-button game-button--sm min-h-9"
+                        [disabled]="recipe.unlocked || busy()"
+                        [attr.aria-label]="'workshop.useNamed' | translate: { name: recipe.name }"
+                        (click)="useRecipe(recipe.id)"
+                        data-use
+                      >
+                        {{ 'workshop.use' | translate }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        </div>
+
+        <aside
+          class="game-panel flex flex-col gap-2 rounded-2xl p-3 text-gray-900 max-md:hidden lg:w-[300px] lg:overflow-y-auto xl:w-[340px]"
+          aria-labelledby="workshop-book"
         >
-          <h2 id="workshop-inventory" class="detail-heading mb-0">
-            {{ 'workshop.inventory' | translate }}
-          </h2>
-          <div class="min-h-0 flex-1 lg:overflow-y-auto">
-            @if (!materials().length && !recipeItems().length) {
-              <p class="p-2 text-center text-sm text-gray-700" data-empty>
-                {{ 'workshop.empty' | translate }}
-              </p>
-            }
-            @if (materials().length) {
-              <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
-                {{ 'workshop.materials' | translate }}
-              </h3>
-              <ul class="mb-2 flex flex-col gap-1.5">
-                @for (material of materials(); track material.id) {
-                  <li
-                    class="cursor-grab"
-                    draggable="true"
-                    (dragstart)="startDrag($event, material.id)"
-                    (dragend)="endDrag()"
-                    [attr.data-material]="material.id"
-                  >
-                    <app-item-row
-                      [name]="material.name"
-                      [quantity]="material.left"
-                      [selected]="chosen() === material.id"
-                      (picked)="choose(material.id)"
-                    >
-                      <app-item-picture kind="material" [id]="material.id" />
-                    </app-item-row>
-                  </li>
-                }
-              </ul>
-            }
-            @if (recipeItems().length) {
-              <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
-                {{ 'workshop.recipes' | translate }}
-              </h3>
-              <ul class="flex flex-col gap-1.5">
-                @for (recipe of recipeItems(); track recipe.id) {
-                  <li
-                    class="flex min-h-[52px] items-center gap-2.5 rounded-xl border-4 border-gray-200 bg-white px-2.5 py-1 text-dex-ink"
-                    [attr.data-recipe]="recipe.ball"
-                  >
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center">
-                      <app-item-picture kind="recipe" [id]="recipe.id" />
-                    </span>
-                    <span class="min-w-0 flex-1 font-bold leading-tight">{{ recipe.name }}</span>
-                    <span class="font-bold tabular-nums text-gray-700">×{{ recipe.quantity }}</span>
-                    <button
-                      type="button"
-                      class="game-button game-button--sm min-h-9"
-                      [disabled]="recipe.unlocked || busy()"
-                      [attr.aria-label]="'workshop.useNamed' | translate: { name: recipe.name }"
-                      (click)="useRecipe(recipe.id)"
-                      data-use
-                    >
-                      {{ 'workshop.use' | translate }}
-                    </button>
-                  </li>
-                }
-              </ul>
-            }
-          </div>
-        </section>
+          <h2 id="workshop-book" class="detail-heading mb-0">{{ 'workshop.book' | translate }}</h2>
+          <app-recipe-book (fill)="fill($event)" />
+        </aside>
       </div>
     }
   </div>
 </app-screen>
+
+@if (bookOpen()) {
+  <app-workshop-sheet [heading]="'workshop.book' | translate" (closed)="bookOpen.set(false)">
+    <app-recipe-book (fill)="fill($event)" />
+  </app-workshop-sheet>
+}
+
+@if (picked(); as slot) {
+  <app-workshop-sheet [heading]="'workshop.picker' | translate" tall (closed)="closePicker()">
+    <app-material-picker
+      [slot]="slot"
+      [recent]="recent()"
+      [materials]="materials()"
+      [recipes]="unusedRecipes()"
+      [busy]="busy()"
+      (pick)="place(slot.index, $event)"
+      (emptied)="remove(slot.index)"
+      (use)="useRecipe($event)"
+    />
+  </app-workshop-sheet>
+}

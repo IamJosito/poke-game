@@ -116,6 +116,18 @@ describe('SoundService', () => {
     return context.sources.length - before;
   }
 
+  it('holds an effect back as long as it is asked to', () => {
+    const { sound, context } = setup();
+    tap();
+    const before = context.sources.length;
+
+    sound.play('place', 0, 0.5);
+
+    expect(context.sources).toHaveLength(before + SOUND_EFFECTS.place.length);
+    const gain = context.gains.at(-1)!.gain;
+    expect(gain.calls[0][2]).toBeCloseTo(context.currentTime + 0.51);
+  });
+
   it('stays silent until the first tap, then plays the tune it was asked for', () => {
     const { sound, context, create } = setup();
     sound.play('select');

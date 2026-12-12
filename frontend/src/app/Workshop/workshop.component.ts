@@ -2,11 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ITEM_MAX } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ItemRowComponent } from '../shared/ItemRow/item-row';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TooltipDirective } from '../shared/Tooltip/tooltip';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { SoundEffect } from '../sound/sound-effects';
+import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
 import { InventoryStore } from '../store/inventory.store';
 import { WorkshopStore } from '../store/workshop.store';
@@ -15,6 +18,7 @@ import {
   clearSlot,
   craftsOf,
   EMPTY_TABLE,
+  fillRecipe,
   fitTable,
   placedUnits,
   placeUnit,
@@ -22,7 +26,10 @@ import {
   spendTable,
   Table,
 } from './crafting-table';
+import { MaterialPickerComponent } from './MaterialPicker/material-picker';
+import { RecipeBookComponent } from './RecipeBook/recipe-book';
 import { reportUnlock } from './unlock-recipe';
+import { WorkshopSheetComponent } from './WorkshopSheet/workshop-sheet';
 import {
   ballName,
   ballOfRecipe,
@@ -32,11 +39,18 @@ import {
   workshopItemName,
 } from './workshop-items';
 
+/** A new result sounds right after what led to it */
+const RESULT_DELAY = 0.08;
+/** A batch is heard craft by craft, up to this many */
+const MAX_BLOWS = 6;
+const BLOW_SECONDS = 0.2;
+
 /**
  * The Workshop: a 3x3 crafting table with its result, and the materials and recipe items of the
  * account. A material is dragged onto a slot, or chosen and then placed by pressing slots, one unit
- * each time. What is on the table is only taken off the list shown, so leaving the screen gives it
- * back.
+ * each time. On phones there is no list: pressing a slot opens a picker, and the recipe book is a
+ * sheet of its own. What is on the table is only taken off the list shown, so leaving the screen
+ * gives it back.
  */
 @Component({
   selector: 'app-workshop',
@@ -48,6 +62,9 @@ import {
     ItemRowComponent,
     ItemPictureComponent,
     TooltipDirective,
+    MaterialPickerComponent,
+    RecipeBookComponent,
+    WorkshopSheetComponent,
   ],
 })
 export class WorkshopComponent {
@@ -56,6 +73,8 @@ export class WorkshopComponent {
   private readonly inventory = inject(InventoryStore);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
+  private readonly sound = inject(SoundService);
+  private readonly isPhone = inject(PHONE_SCREEN);
 
   protected readonly max = ITEM_MAX;
   /** What was put on the table, which may be more than there is after a change elsewhere */
@@ -67,6 +86,10 @@ export class WorkshopComponent {
   private dragged: string | null = null;
   /** While the server crafts or unlocks */
   protected readonly busy = signal(false);
+  /** The recipe book of phones is open */
+  protected readonly bookOpen = signal(false);
+  /** Slot the material picker of phones is open for */
+  private readonly picking = signal<number | null>(null);
 
   protected readonly slots = computed(() =>
     this.table().map((slot, index) => ({
@@ -102,6 +125,22 @@ export class WorkshopComponent {
       };
     });
   });
+
+  /** The slot the picker is open for */
+  protected readonly picked = computed(() => {
+    const index = this.picking();
+    return index === null ? null : this.slots()[index];
+  });
+
+  /** The materials last used that there still are */
+  protected readonly recent = computed(() => {
+    const materials = this.materials();
+    return this.workshop.recent().flatMap((id) => materials.filter((item) => item.id === id));
+  });
+
+  protected readonly unusedRecipes = computed(() =>
+    this.recipeItems().filter((recipe) => !recipe.unlocked),
+  );
 
   /** What the table makes, `null` when it makes nothing or its recipe is locked */
   protected readonly result = computed(() => {
@@ -139,7 +178,15 @@ export class WorkshopComponent {
     this.chosen.update((chosen) => (chosen === id ? null : id));
   }
 
+  protected closePicker(): void {
+    this.picking.set(null);
+  }
+
   protected press(index: number): void {
+    if (this.isPhone()) {
+      this.picking.set(index);
+      return;
+    }
     const chosen = this.chosen();
     if (chosen) {
       this.place(index, chosen);
@@ -171,18 +218,37 @@ export class WorkshopComponent {
   }
 
   protected remove(index: number): void {
-    if (!this.busy()) {
-      this.placed.set(clearSlot(this.table(), index));
+    if (!this.busy() && this.table()[index]) {
+      this.setTable(clearSlot(this.table(), index), 'withdraw');
     }
   }
 
   protected clear(): void {
-    this.placed.set(EMPTY_TABLE);
+    this.setTable(EMPTY_TABLE, 'withdraw');
+  }
+
+  /** «Place materials» of the recipe book: one more unit of the recipe each time */
+  protected fill(ball: string): void {
+    const recipe = RECIPES.find((known) => known.ball === ball);
+    if (!recipe || this.busy()) {
+      return;
+    }
+    const table = fillRecipe(this.table(), recipe.grid, this.workshop.materials());
+    if (!table) {
+      this.sound.play('wrong');
+      return;
+    }
+    this.setTable(table, 'fill');
+    this.workshop.use(recipe.grid.filter((id) => id !== null));
   }
 
   protected async craft(): Promise<void> {
     const result = this.result();
-    if (!result || result.tooMany || this.busy()) {
+    if (this.busy()) {
+      return;
+    }
+    if (!result || result.tooMany) {
+      this.sound.play('wrong');
       return;
     }
     this.busy.set(true);
@@ -190,6 +256,7 @@ export class WorkshopComponent {
     const outcome = await this.workshop.craft(table);
     if (outcome.status === 'crafted') {
       this.placed.set(spendTable(table, outcome.crafted.crafts));
+      this.playCraft(outcome.crafted.crafts);
       this.toasts.success(
         this.languageService.translate('workshop.crafted', {
           count: outcome.crafted.units,
@@ -197,10 +264,12 @@ export class WorkshopComponent {
         }),
       );
     } else if (outcome.status === 'itemLimit') {
+      this.sound.play('wrong');
       this.toasts.error(
         this.languageService.translate('workshop.tooMany', { max: ITEM_MAX, count: result.owned }),
       );
     } else {
+      this.sound.play('wrong');
       this.toasts.error(
         this.languageService.translate(
           outcome.status === 'noRecipe' ? 'workshop.noRecipe' : 'workshop.craftFailed',
@@ -226,10 +295,34 @@ export class WorkshopComponent {
     void this.workshop.load();
   }
 
-  private place(index: number, id: string): void {
+  protected place(index: number, id: string): void {
     const left = (this.workshop.materials().get(id) ?? 0) - placedUnits(this.table(), id);
     if (!this.busy() && left > 0) {
-      this.placed.set(placeUnit(this.table(), index, id));
+      const slot = this.table()[index];
+      const effect = slot && slot.itemId !== id ? 'replace' : 'place';
+      this.setTable(placeUnit(this.table(), index, id), effect);
+      this.workshop.use([id]);
+    }
+  }
+
+  /** Changes the table with its sound, and another one when it starts to make something */
+  private setTable(table: Table, effect: SoundEffect): void {
+    const before = this.result()?.ball;
+    this.placed.set(table);
+    this.sound.play(effect);
+    const after = this.result()?.ball;
+    if (after && after !== before) {
+      this.sound.play('result', 0, RESULT_DELAY);
+    }
+  }
+
+  private playCraft(crafts: number): void {
+    const blows = Math.min(crafts, MAX_BLOWS);
+    for (let blow = 0; blow < blows; blow++) {
+      this.sound.play('craft', 0, blow * BLOW_SECONDS);
+    }
+    if (crafts > 1) {
+      this.sound.play('craftDone', 0, blows * BLOW_SECONDS);
     }
   }
 

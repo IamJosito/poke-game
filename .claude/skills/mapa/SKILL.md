@@ -19,7 +19,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `pokedex` · `minigames` 
 | `Arcade/` | Modo arcade y ranking |
 | `Box/` | Caja Pokémon y `TrashBin` |
 | `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`) |
-| `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); imágenes en `public/assets/items/` |
+| `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); imágenes en `public/assets/items/` |
 | `Mochila/` | Inventario del jugador: pestañas, descripción, usar y tirar |
 | `Trainer/` | `TrainerCard` (+ `DesignSelect`, `designs`), `CharacterPicker`, `catalog/` (`card-styles.json`, `themes.json`, `trainer-sprites.json`) |
 | `Settings/` | Ajustes, `Account`, `Theme` |

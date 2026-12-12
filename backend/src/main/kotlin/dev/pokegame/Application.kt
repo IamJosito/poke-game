@@ -28,6 +28,8 @@ import dev.pokegame.health.healthRoutes
 import dev.pokegame.idle.Farm
 import dev.pokegame.idle.FarmRepository
 import dev.pokegame.idle.farmRoutes
+import dev.pokegame.idle.MineRepository
+import dev.pokegame.idle.mineRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
@@ -103,6 +105,7 @@ fun Application.configureApi(
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
+        mineRoutes(MineRepository(database, clock), sessions)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))

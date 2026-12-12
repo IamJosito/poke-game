@@ -29,11 +29,12 @@ describe('IdleComponent', () => {
     return { element, http, main: element.querySelector('main')! };
   }
 
-  it('offers the farm, with the other zones to come', async () => {
+  it('offers the farm and the mine, with the hunt to come', async () => {
     const { main, http } = await setup(false);
 
     expect([...main.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
       '/idle/farm',
+      '/idle/mine',
     ]);
     http.expectNone(FARM_URL);
     expect(snapshotHtml(main)).toMatchSnapshot();

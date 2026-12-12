@@ -14,6 +14,8 @@ import { WALLET_URL } from '../services/wallet.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
+import { flushMine, mineOf } from '../testing/mine';
+import { MINE_URL } from '../services/mine.service';
 import { itemResponse } from '../testing/item';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { BagComponent } from './bag.component';
@@ -378,5 +380,20 @@ describe('BagComponent', () => {
 
     expect(rows()).toEqual(['iron']);
     expect(toasts()).toEqual([[true, expect.stringContaining('Copper')]]);
+  });
+
+  it('lists the pickaxes owned with the keys and equips another one', async () => {
+    const { http, click, pick, rows, answer, toasts, find } = await setup();
+
+    await click('[data-section="keys"]');
+    await flushMine(http);
+    await answer();
+    expect(rows().slice(0, 2)).toEqual(['wood', 'copper']);
+    await pick('wood');
+    await click('[data-use]');
+    http.expectOne(`${MINE_URL}/pickaxe`).flush(mineOf({ equipped: 'wood' }));
+    await answer();
+    expect(toasts()).toEqual([[true, 'You equipped the Wooden pickaxe.']]);
+    expect(find('[data-description]')!.textContent).toBe('What you dig with in the Mine.');
   });
 });

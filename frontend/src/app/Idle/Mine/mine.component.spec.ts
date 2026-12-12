@@ -1,0 +1,195 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Mine } from '../../models/mine.model';
+import { MINE_URL } from '../../services/mine.service';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
+import { ToastService } from '../../shared/Toast/toast.service';
+import { snapshotHtml } from '../../testing/html';
+import { settle } from '../../testing/inventory';
+import { boardOf, flushFrame, flushMine, mineOf } from '../../testing/mine';
+import { ASH_SESSION, storeSession } from '../../testing/session';
+import { MineComponent } from './mine.component';
+
+const EXPEDITION = `${MINE_URL}/expedition`;
+
+describe('MineComponent', () => {
+  afterEach(() => localStorage.clear());
+
+  async function setup({ mine = {} as Partial<Mine>, loggedIn = true, phone = false } = {}) {
+    storeSession(loggedIn ? ASH_SESSION : null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PHONE_SCREEN, useValue: () => phone },
+      ],
+    });
+    const fixture = TestBed.createComponent(MineComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    if (loggedIn) {
+      await flushMine(http, mine);
+      await flushFrame(http);
+    }
+    await fixture.whenStable();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+      element.querySelector<T>(selector);
+    const text = (selector: string) => find(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+    const render = async () => {
+      await settle();
+      await settle();
+      await fixture.whenStable();
+    };
+    const click = async (selector: string) => {
+      find(selector)!.click();
+      await render();
+    };
+    const answer = async (
+      url: string,
+      body: unknown,
+      options?: { status: number; statusText: string },
+    ) => {
+      await settle();
+      http.expectOne(url).flush(body as object, options);
+      await render();
+    };
+    const toasts = () =>
+      TestBed.inject(ToastService)
+        .toasts()
+        .map(({ message }) => message);
+    const main = () => find('main')!;
+    return { element, http, find, text, click, answer, render, toasts, main };
+  }
+
+  it('asks visitors to log in', async () => {
+    const { main, http } = await setup({ loggedIn: false });
+
+    http.expectNone(MINE_URL);
+    expect(snapshotHtml(main())).toMatchSnapshot();
+  });
+
+  it('shows the energy, the pickaxes and only the materials already found', async () => {
+    const { main, text, find } = await setup({ mine: { energy: 75, secondsToNext: 372 } });
+
+    expect(text('[data-energy]')).toBe('75 / 100');
+    expect(text('[data-refill]')).toBe('Next energy (+25) in 06:12');
+    expect(text('[data-odd="copper"]')).toBe('Copper 44 %');
+    expect(text('[data-odd="gold"]')).toBe('? ??? 1 %');
+    expect(find<HTMLButtonElement>('[data-pickaxe="iron"]')!.disabled).toBe(true);
+    expect(snapshotHtml(main())).toMatchSnapshot();
+  });
+
+  it('cannot start without 5 of energy', async () => {
+    const { find, text } = await setup({ mine: { energy: 4, secondsToNext: 30 } });
+
+    expect(find<HTMLButtonElement>('[data-start]')!.disabled).toBe(true);
+    expect(text('[data-cost]')).toBe('You do not have enough energy.');
+  });
+
+  it('starts with the narrow rock on a phone and says why it could not', async () => {
+    const { click, answer, http, toasts, find } = await setup({ phone: true });
+
+    await click('[data-start]');
+    const request = http.expectOne(EXPEDITION);
+    expect(request.request.body).toEqual({ layout: 'narrow' });
+    request.flush({ code: 'NO_ENERGY' }, { status: 409, statusText: 'Conflict' });
+    await answer(MINE_URL, mineOf());
+
+    expect(toasts()).toEqual(['You do not have enough energy.']);
+    await click('[data-start]');
+    await answer(EXPEDITION, mineOf({ expedition: boardOf() }));
+    expect(find('[data-cell="0"]')).not.toBeNull();
+  });
+
+  it('digs, grows the crack and shows what a collapse leaves', async () => {
+    const { click, answer, find, text, main } = await setup({ mine: { expedition: boardOf() } });
+
+    expect(snapshotHtml(main())).toMatchSnapshot();
+    await click('[data-cell="1"]');
+    expect(find('[data-cell="1"]')!.getAttribute('data-hits')).toBe('1');
+    expect(find('[data-crack]')!.getAttribute('aria-valuenow')).toBe('33');
+    expect(find('[data-mineral]')!.getAttribute('data-mineral')).toBe('unearthed');
+    await answer(`${EXPEDITION}/hits`, {
+      mine: mineOf(),
+      result: { reason: 'collapsed', collected: [{ itemId: 'gold', quantity: 7 }] },
+    });
+
+    expect(text('[data-collected="gold"]')).toBe('Gold+7');
+    expect(find<HTMLButtonElement>('[data-cell="0"]')!.disabled).toBe(true);
+    expect(snapshotHtml(find('app-mine-result-dialog')!)).toMatchSnapshot();
+    await click('[data-back]');
+    expect(find('[data-start]')).not.toBeNull();
+  });
+
+  it('warns before leaving, and leaves', async () => {
+    const { click, answer, find, text } = await setup({ mine: { expedition: boardOf() } });
+
+    await click('[data-leave]');
+    expect(text('app-confirm-dialog .card-button--ghost')).toBe('Keep digging');
+    await click('app-confirm-dialog .card-button--ghost');
+    expect(find('app-confirm-dialog')).toBeNull();
+
+    await click('[data-leave]');
+    await click('app-confirm-dialog [data-confirm]');
+    await answer(EXPEDITION, { mine: mineOf(), result: { reason: 'left', collected: [] } });
+    expect(text('[data-nothing]')).toBe('You did not dig up any whole mineral.');
+  });
+
+  it('says when a hit or leaving fails', async () => {
+    const { click, answer, toasts } = await setup({ mine: { expedition: boardOf() } });
+
+    await click('[data-cell="6"]');
+    await answer(`${EXPEDITION}/hits`, {}, { status: 500, statusText: 'Error' });
+    await answer(MINE_URL, mineOf({ expedition: boardOf() }));
+    await click('[data-leave]');
+    await click('app-confirm-dialog [data-confirm]');
+    await answer(EXPEDITION, {}, { status: 500, statusText: 'Error' });
+    await answer(MINE_URL, mineOf({ expedition: boardOf() }));
+
+    expect(toasts()).toEqual(['Could not hit the rock.', 'Could not leave the mine.']);
+  });
+
+  it('changes the pickaxe and reloads when the tab comes back', async () => {
+    const { click, answer, find, toasts } = await setup();
+
+    await click('[data-pickaxe="wood"]');
+    await answer(`${MINE_URL}/pickaxe`, {}, { status: 409, statusText: 'Conflict' });
+    await answer(MINE_URL, mineOf());
+    expect(toasts()).toEqual(['Could not change the pickaxe.']);
+
+    await click('[data-pickaxe="wood"]');
+    await answer(`${MINE_URL}/pickaxe`, mineOf({ equipped: 'wood' }));
+    expect(find('[data-pickaxe="wood"]')!.getAttribute('aria-pressed')).toBe('true');
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await answer(MINE_URL, mineOf({ energy: 50 }));
+  });
+
+  it('offers to try again when the mine does not load', async () => {
+    storeSession(ASH_SESSION);
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(MineComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    await settle();
+    http.expectOne(MINE_URL).flush({}, { status: 500, statusText: 'Error' });
+    await flushFrame(http);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[data-failed] button')!.click();
+    await settle();
+    http.expectOne(MINE_URL).flush(mineOf());
+    await settle();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-start]')).not.toBeNull();
+  });
+});

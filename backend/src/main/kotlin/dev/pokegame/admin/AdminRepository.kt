@@ -3,6 +3,7 @@ package dev.pokegame.admin
 import dev.pokegame.captures.addCopy
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.idle.dismissWorkers
+import dev.pokegame.idle.resetMine
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.addGiftNotice
@@ -233,13 +234,14 @@ class AdminRepository(
 
     /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn, the unlocked recipes and the money, and turns "always shiny"
+     * the cosmetics bought and worn, the unlocked recipes, the mine and the money, and turns "always shiny"
      * off. The Arcade
      * ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
     suspend fun reset(adminId: Long, targetId: Long): AdminOutcome<Unit> = onTarget(adminId, targetId) { admin, target ->
         dismissWorkers(target.id, clock.instant())
+        resetMine(target.id)
         releaseAllCopies(target.id)
         clearHoldings(target.id)
         lockAllRecipes(target.id)

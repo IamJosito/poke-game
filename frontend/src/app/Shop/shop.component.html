@@ -34,7 +34,7 @@
     class="mx-auto flex h-full min-h-[36rem] max-w-6xl flex-col gap-2 p-2 md:min-h-[26rem] md:p-3"
   >
     <div
-      class="grid shrink-0 grid-cols-5 gap-1 md:flex md:gap-2"
+      class="grid shrink-0 grid-cols-6 gap-1 md:flex md:gap-2"
       role="group"
       [attr.aria-label]="'shop.sections' | translate"
     >
@@ -155,7 +155,9 @@
           </p>
         }
 
-        @if (!shelf().length) {
+        @if (section() === 'pickaxes') {
+          <app-pickaxe-shelf />
+        } @else if (!shelf().length) {
           <app-empty-state
             [heading]="'shop.allOwnedTitle' | translate"
             [message]="'shop.allOwned' | translate"

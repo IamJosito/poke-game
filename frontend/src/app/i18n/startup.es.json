@@ -12,7 +12,8 @@
     "adminHistory": "Historial de cambios | PokeGame",
     "workshop": "Taller | PokeGame",
     "idle": "Modo recolección | PokeGame",
-    "farm": "Granja de bonguris | PokeGame"
+    "farm": "Granja de bonguris | PokeGame",
+    "mine": "Mina | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

@@ -1,0 +1,103 @@
+<!-- The crack grows in jumps, one with each hit -->
+<div
+  class="h-12 w-full overflow-hidden rounded-xl border-4 border-dex-ink bg-[#6b5240]"
+  [style.max-width.px]="board().columns * 48 + 8"
+  role="progressbar"
+  [attr.aria-label]="'mine.crack' | translate"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="crack()"
+  data-crack
+>
+  <svg viewBox="0 0 372 40" preserveAspectRatio="none" aria-hidden="true" class="h-full w-full">
+    <path
+      d="M0 20l22 4 24 7 36-2 26-9 34-9 30 3 28 14 30 5 28-12 34 9 34-11 20 12 26-6"
+      pathLength="100"
+      stroke-dasharray="100"
+      [attr.stroke-dashoffset]="100 - crack()"
+      fill="none"
+      stroke="#150c06"
+      stroke-width="5"
+      stroke-linejoin="miter"
+    />
+  </svg>
+</div>
+
+<div
+  class="relative w-full overflow-hidden rounded-xl border-4 border-dex-ink bg-[#efe4c8]"
+  [style.max-width.px]="board().columns * 48 + 8"
+  role="group"
+  [attr.aria-label]="'mine.rock' | translate"
+>
+  <div class="relative" [style.aspect-ratio]="board().columns + ' / ' + board().rows">
+    @for (mineral of minerals(); track mineral.id) {
+      <img
+        [src]="mineral.image"
+        alt=""
+        class="absolute object-fill p-0.5 [image-rendering:pixelated]"
+        [style.left.%]="mineral.left"
+        [style.top.%]="mineral.top"
+        [style.width.%]="mineral.width"
+        [style.height.%]="mineral.height"
+      />
+    }
+    <div
+      class="absolute inset-0 grid"
+      [style.grid-template-columns]="'repeat(' + board().columns + ', minmax(0, 1fr))'"
+      [style.grid-template-rows]="'repeat(' + board().rows + ', minmax(0, 1fr))'"
+    >
+      @for (cell of cells(); track cell.index) {
+        <button
+          type="button"
+          class="border border-black/20 focus-visible:z-10"
+          [class]="rock[cell.hits]"
+          [disabled]="disabled()"
+          [attr.aria-label]="
+            (cell.hits ? 'mine.cellHits' : 'mine.cellOpen')
+              | translate: { row: cell.row, column: cell.column, hits: cell.hits }
+          "
+          [attr.data-cell]="cell.index"
+          [attr.data-hits]="cell.hits"
+          (click)="hit.emit(cell.index)"
+          data-silent
+        ></button>
+      }
+    </div>
+  </div>
+</div>
+
+<ul class="flex flex-wrap justify-center gap-3 text-sm text-gray-700">
+  @for (hits of legend; track hits) {
+    <li class="flex items-center gap-1">
+      <span class="h-4 w-4 rounded border-2 border-dex-ink" [class]="rock[hits]"></span>
+      {{ 'mine.hits' | translate: { count: hits } }}
+    </li>
+  }
+  <li class="flex items-center gap-1">
+    <span class="h-4 w-4 rounded border-2 border-dex-ink bg-[#efe4c8]"></span>
+    {{ 'mine.open' | translate }}
+  </li>
+</ul>
+
+<div class="flex flex-col items-center gap-1.5">
+  <h2 class="text-center font-bold text-dex-ink">
+    {{ 'mine.minerals' | translate: { count: minerals().length } }}
+  </h2>
+  <ul class="flex flex-wrap justify-center gap-1.5">
+    @for (mineral of minerals(); track mineral.id) {
+      <li
+        class="flex items-center gap-1.5 rounded-full border-2 bg-white px-2.5 py-0.5 text-sm font-bold"
+        [class]="
+          mineral.unearthed ? 'border-green-700 text-green-800' : 'border-gray-300 text-gray-700'
+        "
+        [attr.data-mineral]="mineral.unearthed ? 'unearthed' : 'buried'"
+      >
+        <img [src]="mineral.image" alt="" class="h-5 w-5 [image-rendering:pixelated]" />
+        {{
+          (mineral.unearthed ? 'mine.unearthed' : 'mine.buried')
+            | translate: { name: (mineral.name | translate) }
+        }}
+      </li>
+    }
+  </ul>
+</div>

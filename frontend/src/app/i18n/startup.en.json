@@ -12,7 +12,8 @@
     "adminHistory": "Change history | PokeGame",
     "workshop": "Workshop | PokeGame",
     "idle": "Gathering mode | PokeGame",
-    "farm": "Apricorn farm | PokeGame"
+    "farm": "Apricorn farm | PokeGame",
+    "mine": "Mine | PokeGame"
   },
   "loading": {
     "heading": "Loading",

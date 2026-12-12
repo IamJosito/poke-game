@@ -1,0 +1,85 @@
+<p class="text-center text-sm font-bold text-dex-ink">{{ 'shop.pickaxeRule' | translate }}</p>
+
+@if (!authStore.isLoggedIn()) {
+  <div class="flex flex-col items-center gap-2 text-center" data-guest>
+    <p class="font-bold text-dex-ink">{{ 'shop.pickaxeGuest' | translate }}</p>
+    <button type="button" class="game-button game-button--sm" (click)="authStore.openLogin()">
+      {{ 'common.logIn' | translate }}
+    </button>
+  </div>
+} @else if (mine.failed()) {
+  <div class="flex flex-col items-center gap-2 text-center" data-failed>
+    <p class="font-bold text-dex-ink" role="alert">{{ 'mine.loadFailed' | translate }}</p>
+    <button type="button" class="game-button game-button--sm" (click)="retry()">
+      {{ 'common.retry' | translate }}
+    </button>
+  </div>
+} @else if (!mine.loaded()) {
+  <p class="text-center text-gray-700" role="status" data-loading>
+    {{ 'mine.loading' | translate }}
+  </p>
+} @else {
+  <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    @for (pickaxe of pickaxes(); track pickaxe.id) {
+      <li class="shop-item min-w-0 justify-start" [attr.data-item]="pickaxe.id">
+        <app-pickaxe-icon class="h-12 w-12" [pickaxe]="pickaxe.id" />
+        <span class="font-bold">{{ pickaxe.name | translate }}</span>
+        @if (!pickaxe.owned) {
+          <span class="tabular-nums" data-price>₽{{ pickaxe.price | number }}</span>
+          @for (need of pickaxe.needs; track need.itemId) {
+            <span
+              class="text-xs leading-tight"
+              [class.text-red-700]="need.owned < need.quantity"
+              [attr.data-need]="need.itemId"
+            >
+              {{
+                'shop.pickaxeNeed'
+                  | translate
+                    : { quantity: need.quantity, name: (need.name | translate), owned: need.owned }
+              }}
+            </span>
+          }
+        }
+        <span class="mt-auto flex justify-center pt-1">
+          @if (pickaxe.owned) {
+            <button
+              type="button"
+              class="screen-action px-3 text-sm"
+              [disabled]="pickaxe.equipped || busy()"
+              [attr.aria-pressed]="pickaxe.equipped"
+              (click)="equip(pickaxe.id)"
+              data-use
+            >
+              {{ (pickaxe.equipped ? 'shop.inUse' : 'shop.use') | translate }}
+            </button>
+          } @else if (pickaxe.after) {
+            <span class="text-xs font-bold" data-locked>
+              🔒 {{ 'shop.pickaxeAfter' | translate: { name: (pickaxe.after | translate) } }}
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="screen-action px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+              [disabled]="!pickaxe.affordable || busy()"
+              (click)="confirming.set(pickaxe.id)"
+              data-buy-pickaxe
+            >
+              {{ 'shop.buy' | translate }}
+            </button>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}
+
+@if (asked(); as pickaxe) {
+  <app-confirm-dialog
+    [heading]="'shop.pickaxeConfirmTitle' | translate: { name: (pickaxe.name | translate) }"
+    [message]="'shop.pickaxeConfirm' | translate: { price: (pickaxe.price | number) ?? '' }"
+    [confirmLabel]="'shop.buy' | translate"
+    [centered]="true"
+    (confirmed)="buy(pickaxe.id)"
+    (cancelled)="confirming.set(null)"
+  />
+}

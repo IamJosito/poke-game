@@ -4,15 +4,23 @@ import { apricornColors } from './bonguri-art';
 import { BonguriTreeComponent } from './bonguri-tree';
 
 describe('BonguriTreeComponent', () => {
-  it('draws its apricorn once it has grown', async () => {
+  it('shows the picture of its colour once its apricorn has grown', async () => {
     const fixture = TestBed.createComponent(BonguriTreeComponent);
     fixture.componentRef.setInput('itemId', 'blue-apricorn');
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('app-bonguri-sprite')).toBeNull();
+    expect(element.querySelector('img')).toBeNull();
+    expect(element.querySelector('[data-bare]')).not.toBeNull();
 
     fixture.componentRef.setInput('ripe', true);
     await fixture.whenStable();
+    expect(element.querySelector('img')!.getAttribute('src')).toBe(
+      'assets/apricorn/blue-apricorn-no-bg.gif',
+    );
+    expect(element.querySelector('source')!.getAttribute('srcset')).toBe(
+      'assets/apricorn/blue-apricorn.png',
+    );
+    expect(element.querySelector('[data-bare]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

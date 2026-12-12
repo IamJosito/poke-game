@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DOCUMENT,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -13,14 +14,18 @@ import { LanguageService } from '../../services/language.service';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
+import { REDUCED_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../../store/auth.store';
-import { MineStore } from '../../store/mine.store';
+import { Finished, MineStore } from '../../store/mine.store';
 import { isOver } from './board';
 import { DigBoardComponent } from './DigBoard/dig-board';
 import { MineResultDialogComponent } from './ResultDialog/result-dialog';
+
+/** How long the mine takes to come down before saying what was won */
+export const COLLAPSE_MS = 1100;
 
 /**
  * The mine: the energy and the pickaxe before going in, the rock while digging, and what was won
@@ -48,6 +53,9 @@ export class MineComponent {
   private readonly language = inject(LanguageService);
   private readonly phone = inject(PHONE_SCREEN);
   private readonly document = inject(DOCUMENT);
+  private readonly reducedMotion = inject(REDUCED_MOTION);
+  /** The expedition that has already finished falling */
+  private readonly fallen = signal<Finished | null>(null);
 
   /** While the server answers */
   protected readonly busy = signal(false);
@@ -59,6 +67,15 @@ export class MineComponent {
     const board = this.mine.board();
     return !board || isOver(board);
   });
+  protected readonly collapsing = computed(() => {
+    const finished = this.mine.finished();
+    return (
+      finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.reducedMotion()
+    );
+  });
+  protected readonly equippedName = computed<TranslationKey>(
+    () => `pickaxes.${this.mine.equipped()}`,
+  );
   protected readonly cost = computed(() => this.mine.mine()?.energyCost ?? 0);
   protected readonly regen = computed(() => this.mine.mine()?.energyRegen ?? 0);
   protected readonly maxEnergy = computed(() => this.mine.mine()?.maxEnergy ?? 0);
@@ -73,6 +90,13 @@ export class MineComponent {
 
   constructor() {
     this.mine.show();
+    effect((onCleanup) => {
+      if (this.collapsing()) {
+        const finished = this.mine.finished();
+        const timer = setTimeout(() => this.fallen.set(finished), COLLAPSE_MS);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
   }
 
   /** The energy came back while the tab was away, and another device may have dug */

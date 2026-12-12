@@ -40,6 +40,11 @@ export const routes: Routes = [
     loadComponent: () => import('./Idle/Farm/farm.component').then((m) => m.FarmComponent),
   },
   {
+    path: 'idle/mine',
+    title: 'titles.mine',
+    loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
+  },
+  {
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),

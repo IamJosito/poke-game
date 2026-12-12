@@ -31,7 +31,7 @@
       [class.justify-center]="centered()"
     >
       <button type="button" class="card-button card-button--ghost" (click)="cancelled.emit()">
-        {{ 'common.cancel' | translate }}
+        {{ cancelLabel() ?? ('common.cancel' | translate) }}
       </button>
       <button
         type="button"

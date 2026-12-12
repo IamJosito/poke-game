@@ -60,6 +60,15 @@ class MigrationTest {
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null
+                mine_discoveries.user_id bigint not null
+                mine_discoveries.item_id character varying not null
+                mine_expeditions.user_id bigint not null
+                mine_expeditions.board text not null
+                mines.user_id bigint not null
+                mines.energy integer not null
+                mines.energy_at timestamp with time zone not null
+                mines.pickaxe_level integer not null
+                mines.equipped integer not null
                 owned_cosmetics.user_id bigint not null
                 owned_cosmetics.cosmetic_id character varying not null
                 owned_cosmetics.bought_at timestamp with time zone not null

@@ -1,10 +1,12 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { workshopItemImage } from '../../Workshop/workshop-items';
 
 /** What an item is */
-export type PictureKind = 'ball' | 'berry' | 'card-style' | 'theme' | 'material' | 'recipe';
+export type PictureKind =
+  'ball' | 'berry' | 'card-style' | 'theme' | 'material' | 'recipe' | 'pickaxe';
 
 /**
  * Decorative picture of an item, as big as the box it is in: the sprite of PokeAPI for a ball or
@@ -23,6 +25,8 @@ export type PictureKind = 'ball' | 'berry' | 'card-style' | 'theme' | 'material'
         class="h-full w-full object-contain [image-rendering:pixelated]"
         (error)="failed.set(true)"
       />
+    } @else if (kind() === 'pickaxe') {
+      <app-pickaxe-icon class="h-full w-full" [pickaxe]="$any(id())" />
     } @else if (kind() === 'theme') {
       <span
         class="block h-4/5 w-4/5 rounded-full border-2 border-gray-900 bg-dex-sky"
@@ -57,7 +61,7 @@ export type PictureKind = 'ball' | 'berry' | 'card-style' | 'theme' | 'material'
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, PokeBallComponent],
+  imports: [NgOptimizedImage, PokeBallComponent, PickaxeIconComponent],
   host: { class: 'flex h-full w-full items-center justify-center', 'aria-hidden': 'true' },
 })
 export class ItemPictureComponent {

@@ -120,7 +120,11 @@ class AdminResourcesTest {
 
             exec(dataSource, "INSERT INTO unlocked_recipes (user_id, ball_id) VALUES (2, 'great-ball')")
             items(ash, 2, "copper", 3, "give")
+            exec(dataSource, "INSERT INTO mines VALUES (2, 50, now(), 2, 1)")
+            exec(dataSource, "INSERT INTO mine_discoveries VALUES (2, 'copper')")
             assertEquals("204", post(ash, "/api/admin/users/2/reset"))
+            assertEquals(0, count(dataSource, "SELECT count(*) FROM mines"))
+            assertEquals(0, count(dataSource, "SELECT count(*) FROM mine_discoveries"))
             assertEquals(
                 """200 {"materials":[],"recipeItems":[],"unlockedRecipes":["poke-ball"]}""",
                 client.get("/api/workshop") { bearerAuth(brock) }.describe(),

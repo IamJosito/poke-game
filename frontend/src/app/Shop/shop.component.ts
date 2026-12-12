@@ -32,6 +32,7 @@ import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
 import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
+import { PickaxeShelfComponent } from './PickaxeShelf/pickaxe-shelf';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
 import {
   BALLS_FOR_A_GIFT,
@@ -44,12 +45,13 @@ import {
 } from './shop-catalog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
-export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'themes' | 'characters';
+export type ShopSection = 'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters';
 
 /** Line drawings of the chips that change section, on a 24 px grid */
 const SECTION_ICONS: Record<ShopSection, string> = {
   pokeballs: SECTION_LINE_PATHS.balls,
   berries: SECTION_LINE_PATHS.berries,
+  pickaxes: 'M4 10c3-5 9-7 16-4-1 1-1 2-1 3-4-3-9-3-15 1zM13 8l-8 12',
   card: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6.5 16c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 13h3',
   themes:
     'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.500-1-2.500 1-1.500 2-1.500h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8zM7.5 11h.01M10.5 7.500h.01M15 7.500h.01',
@@ -107,6 +109,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     PurchaseEffectDirective,
     CardThumbnailComponent,
     TrainerCardComponent,
+    PickaxeShelfComponent,
   ],
 })
 export class ShopComponent {
@@ -125,6 +128,7 @@ export class ShopComponent {
   protected readonly sections: readonly ShopSection[] = [
     'pokeballs',
     'berries',
+    'pickaxes',
     'card',
     'themes',
     'characters',

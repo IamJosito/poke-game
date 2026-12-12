@@ -6,6 +6,7 @@ import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalo
 import { ThemeId } from '../models/trainer.model';
 import { AuthStore } from '../store/auth.store';
 import { TranslationKey } from '../i18n/translations';
+import { PickaxeId } from '../models/mine.model';
 import { ItemDescriptionService, ItemTexts } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
@@ -22,6 +23,7 @@ import {
 } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
 import { InventoryStore } from '../store/inventory.store';
+import { MineStore } from '../store/mine.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WorkshopStore } from '../store/workshop.store';
 import { CARD_STYLES, findCardStyle, THEMES } from '../Trainer/catalog/catalog';
@@ -52,7 +54,7 @@ export type BagItem = {
 };
 
 /** A part of the list, with a heading in the section of cards and themes */
-type Group = { heading: 'bag.cards' | 'bag.themes' | null; items: BagItem[] };
+type Group = { heading: 'bag.pickaxes' | 'bag.cards' | 'bag.themes' | null; items: BagItem[] };
 
 const EMPTY_KEYS = {
   materials: 'bag.emptyMaterials',
@@ -87,6 +89,7 @@ export class BagComponent {
   protected readonly inventory = inject(InventoryStore);
   private readonly trainer = inject(TrainerStore);
   private readonly workshop = inject(WorkshopStore);
+  private readonly mine = inject(MineStore);
   private readonly authStore = inject(AuthStore);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
@@ -111,6 +114,7 @@ export class BagComponent {
         return this.group(null, this.berryItems());
       case 'keys':
         return [
+          ...this.group('bag.pickaxes', this.pickaxeItems()),
           ...this.group('bag.cards', this.cardItems()),
           ...this.group('bag.themes', this.themeItems()),
         ];
@@ -172,6 +176,9 @@ export class BagComponent {
         item.kind === 'theme' ? 'bag.themeDescription' : 'bag.cardDescription',
       );
     }
+    if (item.kind === 'pickaxe') {
+      return this.languageService.translate('bag.pickaxeDescription');
+    }
     if (item.kind === 'recipe') {
       return this.languageService.translate('workshop.recipeDescription', {
         ball: ballName(ballOfRecipe(item.id)!, this.languageService),
@@ -199,6 +206,8 @@ export class BagComponent {
           ? [effect, this.languageService.translate('berry.replaces')]
           : [effect];
       }
+      case 'pickaxe':
+        return [this.languageService.translate('bag.pickaxeNote')];
       case 'card-style':
       case 'theme':
         return [this.languageService.translate('bag.keyNote')];
@@ -240,6 +249,10 @@ export class BagComponent {
     this.section.set(section);
     this.selectedKey.set(null);
     this.drop.set(null);
+    // Only this section shows the pickaxes, so they are asked for when it opens
+    if (section === 'keys') {
+      this.mine.show();
+    }
   }
 
   protected select(item: BagItem): void {
@@ -261,6 +274,8 @@ export class BagComponent {
       await this.useBerry(item);
     } else if (item.kind === 'recipe') {
       await this.useRecipe(item);
+    } else if (item.kind === 'pickaxe') {
+      await this.usePickaxe(item);
     } else {
       await this.wear(item);
     }
@@ -311,6 +326,14 @@ export class BagComponent {
       this.toasts.error(
         this.languageService.translate(outcome === 'none' ? 'berry.noneLeft' : 'berry.failed'),
       );
+    }
+  }
+
+  private async usePickaxe({ id, name }: BagItem): Promise<void> {
+    if (await this.mine.equip(id as PickaxeId)) {
+      this.toasts.success(this.languageService.translate('bag.pickaxeEquipped', { name }));
+    } else {
+      this.toasts.error(this.languageService.translate('mine.equipFailed'));
     }
   }
 
@@ -383,6 +406,21 @@ export class BagComponent {
       quantity: owned.get(id)!,
       inUse: false,
     }));
+  }
+
+  private pickaxeItems(): BagItem[] {
+    const equipped = this.mine.equipped();
+    return this.mine
+      .pickaxes()
+      .filter(({ owned }) => owned)
+      .map(({ id }) => ({
+        kind: 'pickaxe',
+        id,
+        name: this.languageService.translate(`pickaxes.${id}`),
+        image: null,
+        quantity: null,
+        inUse: equipped === id,
+      }));
   }
 
   /** The free designs and themes are everybody's, so there is a way back to them */

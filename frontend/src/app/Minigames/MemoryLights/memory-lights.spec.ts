@@ -6,6 +6,7 @@ import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service'
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { SoundService } from '../../sound/sound.service';
 import { snapshotHtml } from '../../testing/html';
+import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
@@ -72,10 +73,17 @@ describe('MemoryLightsComponent', () => {
       vi.advanceTimersByTime(milliseconds);
       TestBed.tick();
     };
-    /** Back to real time, once nothing is left waiting for the fake one */
-    const resume = () => {
-      vi.runOnlyPendingTimers();
+    /**
+     * Back to real time, once nothing is left waiting for the fake one: Angular may have a repaint
+     * scheduled on it, which would never happen and leave the fixture unstable for good
+     */
+    const resume = async () => {
+      vi.runAllTimers();
       vi.useRealTimers();
+      // What was waiting for an answer goes on, and is painted
+      await settle();
+      TestBed.tick();
+      await fixture.whenStable();
     };
     /** Shows a pattern with the given lights, up to the turn of the player */
     const watch = (lights = [0, 2, 4]) => {
@@ -151,11 +159,10 @@ describe('MemoryLightsComponent', () => {
 
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
-    game.resume();
     game.http
       .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
       .flush({ pokemonId: 1, quantity: 1 });
-    await game.fixture.whenStable();
+    await game.resume();
 
     expect(game.message()).toBe('Gotcha! Bulbasaur was caught!');
     expect(game.sounds()).toEqual([
@@ -233,8 +240,7 @@ describe('MemoryLightsComponent', () => {
     game.http
       .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
       .flush('boom', { status: 500, statusText: 'Error' });
-    game.resume();
-    await game.fixture.whenStable();
+    await game.resume();
 
     expect(game.message()).toBe('Got it! The capture still has to be saved.');
     game.click('.game-button');

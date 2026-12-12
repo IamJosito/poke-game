@@ -17,6 +17,7 @@ import { CardLayout, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
+import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
@@ -47,9 +48,8 @@ export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'themes' | 'charact
 
 /** Line drawings of the chips that change section, on a 24 px grid */
 const SECTION_ICONS: Record<ShopSection, string> = {
-  pokeballs:
-    'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h5.5M15.5 12H21M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
-  berries: 'M5 14a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 7c0-2 1.5-3.5 4-3.5-.5 2.5-1.5 3.5-4 3.5z',
+  pokeballs: SECTION_LINE_PATHS.balls,
+  berries: SECTION_LINE_PATHS.berries,
   card: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6.5 16c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 13h3',
   themes:
     'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.500-1-2.500 1-1.500 2-1.500h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8zM7.5 11h.01M10.5 7.500h.01M15 7.500h.01',

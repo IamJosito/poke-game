@@ -702,10 +702,10 @@
       @apply bg-blue-800 text-white;
     }
 
-    /* Row of the user list of the admin panel; it scrolls sideways on narrow screens */
+    /* Row of the user list of the admin panel: stacked on narrow screens, columns on wide ones */
     .admin-users-grid {
-      @apply grid min-w-[660px] items-center gap-3;
-      grid-template-columns: minmax(150px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
+      @apply flex flex-wrap items-center justify-start gap-x-2 gap-y-[3px] py-2 lg:grid lg:gap-3 lg:py-1;
+      grid-template-columns: minmax(190px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
     }
 
     /* Messages: errors and confirmations look the same with every theme */

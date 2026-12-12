@@ -35,7 +35,12 @@ describe('QuantityStepperComponent', () => {
       pointer(target, 'pointerup');
       target.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
     };
-    return { fixture, element, more, less, changes, pointer, tap };
+    /**
+     * Whether a hold is still counting. Only the timer of the component is looked at:
+     * `vi.getTimerCount()` also counts those of Angular and of whatever else is running.
+     */
+    const isCounting = () => fixture.componentInstance['timer'] !== null;
+    return { fixture, element, more, less, changes, pointer, tap, isCounting };
   }
 
   it('changes exactly one unit with a single click, from the pointer or the keyboard', async () => {
@@ -93,40 +98,40 @@ describe('QuantityStepperComponent', () => {
   });
 
   it('stops at the least and the most', async () => {
-    const { more, less, changes, pointer } = await setup(3, 5, 1);
+    const { more, less, changes, pointer, isCounting } = await setup(3, 5, 1);
 
     pointer(less, 'pointerdown');
     await vi.advanceTimersByTimeAsync(5000);
     expect(changes).toEqual([2, 1]);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(isCounting()).toBe(false);
     pointer(less, 'pointerup');
 
     pointer(more, 'pointerdown');
     await vi.advanceTimersByTimeAsync(5000);
     expect(changes).toEqual([2, 1, 2, 3, 4, 5]);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(isCounting()).toBe(false);
   });
 
   it('ignores other buttons of the mouse, and does not count past the end on a press', async () => {
-    const { more, changes, pointer } = await setup(5, 5);
+    const { more, changes, pointer, isCounting } = await setup(5, 5);
 
     pointer(more, 'pointerdown', 2);
     pointer(more, 'pointerdown');
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(changes).toEqual([]);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(isCounting()).toBe(false);
   });
 
   it('forgets the timers when it goes away', async () => {
-    const { fixture, more, changes, pointer } = await setup();
+    const { fixture, more, changes, pointer, isCounting } = await setup();
 
     pointer(more, 'pointerdown');
     fixture.destroy();
     await vi.advanceTimersByTimeAsync(5000);
 
     expect(changes).toEqual([6]);
-    expect(vi.getTimerCount()).toBe(0);
+    expect(isCounting()).toBe(false);
   });
 
   it('takes a typed number within the limits', async () => {

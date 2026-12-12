@@ -57,7 +57,9 @@
   >
     <!-- On phones it is in the menu instead -->
     @if (navigation()) {
-      <app-upcoming-menu class="hidden md:block" />
+      @defer (on immediate) {
+        <app-upcoming-menu class="hidden md:block" />
+      }
     }
     <app-language-selector />
     <ng-content select="[screenEnd]" />
@@ -101,11 +103,16 @@
 
 <div class="flex min-h-0 flex-1">
   @if (navigation()) {
-    <app-sidebar
-      class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
-      (cardRequested)="cardOpen.set(true)"
-      (boxRequested)="boxOpen.set(true)"
-    />
+    <!-- The menu is not on the loading screen, so it comes after; its place is kept meanwhile -->
+    @defer (on immediate) {
+      <app-sidebar
+        class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
+        (cardRequested)="cardOpen.set(true)"
+        (boxRequested)="boxOpen.set(true)"
+      />
+    } @placeholder {
+      <div class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar md:flex"></div>
+    }
   }
   <div class="relative flex min-h-0 min-w-0 flex-1">
     <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -152,6 +159,8 @@
   </div>
   <ng-content select="[screenActions]" />
   @if (navigation()) {
-    <app-footer-info />
+    @defer (on immediate) {
+      <app-footer-info />
+    }
   }
 </footer>

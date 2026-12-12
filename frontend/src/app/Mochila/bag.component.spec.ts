@@ -67,9 +67,11 @@ describe('BagComponent', () => {
 
     expect(find('[data-section="materials"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(rows()).toEqual([]);
-    expect(text('[data-empty] .card-title')).toBe('You have no materials');
+    expect(text('[data-empty] h3')).toBe('You have no materials');
     expect(find('[data-empty] a')!.getAttribute('href')).toBe('/shop');
-    expect(text('[data-choose]')).toBe('Choose an item of the list to see its description.');
+    expect(text('[data-choose]')).toBe(
+      'When you have something here, its description will show in this panel.',
+    );
     expect(text('[data-choose-small]')).toBe('Select an item to see its description.');
     expect(snapshotHtml(main())).toMatchSnapshot();
   });

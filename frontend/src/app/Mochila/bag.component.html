@@ -48,17 +48,30 @@
             {{ 'bag.loading' | translate }}
           </p>
         } @else if (!groups().length) {
-          <div class="min-h-0 flex-1 overflow-y-auto">
-            <app-empty-state
-              [heading]="emptyKey() | translate"
-              [message]="'bag.emptyMessage' | translate"
-              data-empty
-            >
-              <app-poke-ball emptyIcon class="h-12 w-12" [filled]="false" />
-              <a emptyAction routerLink="/shop" class="card-button">
+          <div
+            class="flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto rounded-xl border-2 border-dashed border-dex-ink/40 p-4 text-center"
+            data-empty
+          >
+            <!-- Auto margins keep it centred and still reachable when it does not fit -->
+            <div class="my-auto flex flex-col items-center gap-2">
+              <svg viewBox="0 0 32 32" aria-hidden="true" class="h-12 w-12">
+                <circle cx="16" cy="18" r="9" fill="#cbd5e1" stroke="#33384a" stroke-width="2" />
+                <path
+                  d="M16 9c0-3 2-5 5-5-1 3-2 5-5 5z"
+                  fill="#94a3b8"
+                  stroke="#33384a"
+                  stroke-width="1.5"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <h3 class="text-lg font-bold text-dex-ink">{{ emptyKey() | translate }}</h3>
+              <p class="max-w-[260px] text-sm text-gray-700">
+                {{ 'bag.emptyMessage' | translate }}
+              </p>
+              <a routerLink="/shop" class="game-button !px-6 !py-1.5 !text-base">
                 {{ 'bag.goToShop' | translate }}
               </a>
-            </app-empty-state>
+            </div>
           </div>
         } @else {
           <div class="min-h-0 flex-1 overflow-y-auto rounded-xl border-2 border-dex-ink/30 p-2">
@@ -156,7 +169,9 @@
           </div>
         } @else {
           <p class="hidden text-sm text-gray-700 md:block" data-choose>
-            {{ 'bag.chooseItem' | translate }}
+            {{
+              (loading() || groups().length ? 'bag.chooseItem' : 'bag.chooseItemEmpty') | translate
+            }}
           </p>
           <div
             class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-gray-600 md:hidden"
@@ -188,9 +203,7 @@
       (cancelled)="cancelDrop()"
     >
       <div class="flex flex-wrap items-center justify-center gap-3">
-        <!-- Its field is white, so it needs its own colour of text -->
         <app-quantity-stepper
-          class="text-gray-900"
           [value]="dropping.units"
           [min]="1"
           [max]="dropping.owned"

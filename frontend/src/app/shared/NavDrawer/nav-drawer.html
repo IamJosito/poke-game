@@ -8,7 +8,10 @@
   (click)="onClick($event)"
   (cancel)="cancel($event)"
 >
-  <div class="flex items-center justify-end border-b-4 border-dex-ink px-2 py-1.5">
+  <div
+    class="relative flex items-center justify-between gap-2 border-b-4 border-dex-ink px-2 py-1.5"
+  >
+    <app-upcoming-menu [inline]="true" />
     <button
       type="button"
       class="h-9 w-9 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
@@ -19,10 +22,17 @@
       ✕
     </button>
   </div>
-  <app-upcoming-menu [inline]="true" class="border-b-4 border-dex-ink px-2 py-2" />
   <app-sidebar
     (navigated)="close()"
     (cardRequested)="leave(() => cardRequested.emit())"
     (boxRequested)="leave(() => boxRequested.emit())"
   />
+  <!-- Phones have no bottom bar, so what it holds is here -->
+  <div
+    class="flex shrink-0 flex-wrap items-center justify-center gap-2 border-t-4 border-white/60 px-2 py-2 text-sm"
+    data-drawer-info
+  >
+    <app-fullscreen-button />
+    <app-footer-info />
+  </div>
 </dialog>

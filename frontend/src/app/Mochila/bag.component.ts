@@ -7,7 +7,6 @@ import { ThemeId } from '../models/trainer.model';
 import { ItemDescriptionService, ItemTexts } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
-import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 import { ItemRowComponent } from '../shared/ItemRow/item-row';
 import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
@@ -68,7 +67,6 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
     ItemPictureComponent,
     PokeBallComponent,
     ActiveBerryComponent,
-    EmptyStateComponent,
     ConfirmDialogComponent,
     QuantityStepperComponent,
   ],

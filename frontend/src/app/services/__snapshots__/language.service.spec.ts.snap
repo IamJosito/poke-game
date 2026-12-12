@@ -881,6 +881,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "bag.loading: ",
   "bag.description: ",
   "bag.chooseItem: ",
+  "bag.chooseItemEmpty: ",
   "bag.chooseItemSmall: ",
   "bag.owned: {count}",
   "bag.inUse: ",

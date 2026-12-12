@@ -957,6 +957,7 @@
     "loading": "Cargando tu mochila...",
     "description": "Descripción del objeto",
     "chooseItem": "Elige un objeto de la lista para ver su descripción.",
+    "chooseItemEmpty": "Cuando tengas algo en esta sección, verás aquí su descripción.",
     "chooseItemSmall": "Selecciona un item para ver su descripción.",
     "owned": "En la mochila: ×{count}",
     "inUse": "En uso",

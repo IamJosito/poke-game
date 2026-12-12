@@ -1,6 +1,6 @@
 import { Music, musicTones, voiceBeats } from './music';
 
-const MUSIC: Music[] = ['menu', 'pokedex', 'wild'];
+const MUSIC: Music[] = ['menu', 'pokedex', 'wild', 'farm', 'mine'];
 
 describe('music', () => {
   it.each(MUSIC)('gives every voice of %s the same whole bars, so it loops in time', (music) => {

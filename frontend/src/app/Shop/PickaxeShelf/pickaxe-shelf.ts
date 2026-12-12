@@ -7,6 +7,7 @@ import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialo
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { MineStore } from '../../store/mine.store';
 import { WalletStore } from '../../store/wallet.store';
@@ -37,6 +38,7 @@ export class PickaxeShelfComponent {
   private readonly workshop = inject(WorkshopStore);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
+  private readonly sound = inject(SoundService);
 
   protected readonly busy = signal(false);
   /** The pickaxe whose purchase has to be confirmed */
@@ -86,6 +88,7 @@ export class PickaxeShelfComponent {
     this.busy.set(true);
     const outcome = await this.mine.buy(id);
     if (outcome === 'bought') {
+      this.sound.play('purchase');
       const name = this.language.translate(`pickaxes.${id}`);
       this.toasts.success(this.language.translate('shop.pickaxeBought', { name }));
     } else {

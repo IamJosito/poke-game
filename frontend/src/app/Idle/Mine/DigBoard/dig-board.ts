@@ -12,11 +12,20 @@ import { Board, PickaxeId } from '../../../models/mine.model';
 import { PickaxeIconComponent } from '../../../shared/PickaxeIcon/pickaxe-icon';
 import { REDUCED_MOTION } from '../../../shared/reduced-motion';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../../sound/sound.service';
 import { workshopItemImage } from '../../../Workshop/workshop-items';
-import { isUnearthed } from '../board';
+import { dig as digBoard, isUnearthed } from '../board';
 
 /** The colour of the rock over a cell by the hits it still takes */
 const ROCK = ['', 'bg-[#b08968]', 'bg-[#8b6b4a]', 'bg-[#5c4632]'];
+
+/** Seconds the swing of the pickaxe takes to reach the rock */
+const SWING = 0.15;
+/** Semitones the blow of the pickaxe moves up or down */
+const BLOW_RANGE = 2;
+
+const unearthedCount = (board: Board) =>
+  board.minerals.filter((mineral) => isUnearthed(board, mineral)).length;
 
 /** The pieces that fall with the mine: where across the rock, how big and how late */
 const RUBBLE = [
@@ -54,6 +63,7 @@ export class DigBoardComponent {
   protected readonly legend = [1, 2, 3];
   protected readonly rubble = RUBBLE;
   private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly sound = inject(SoundService);
   /** The last blow of the pickaxe, over its cell */
   protected readonly strike = signal<{ id: number; left: number; top: number } | null>(null);
   private strikes = 0;
@@ -97,6 +107,19 @@ export class DigBoardComponent {
         top: ((Math.floor(cell / columns) + 0.5) / rows) * 100,
       });
     }
+    this.playBlow(cell);
     this.hit.emit(cell);
+  }
+
+  /** The blow, the crack that grows with it and the mineral it may free */
+  private playBlow(cell: number): void {
+    const at = this.reducedMotion() ? 0 : SWING;
+    const pitch = Math.floor(Math.random() * (BLOW_RANGE * 2 + 1)) - BLOW_RANGE;
+    this.sound.play('pickHit', pitch, at);
+    this.sound.play('crackGrow', 0, at + 0.07);
+    const board = this.board();
+    if (unearthedCount(digBoard(board, cell)) > unearthedCount(board)) {
+      this.sound.play('mineralFound', 0, at + 0.2);
+    }
   }
 }

@@ -7,6 +7,7 @@ import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
 import { flushMine, mineOf } from '../../testing/mine';
+import { SoundService } from '../../sound/sound.service';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { flushWorkshop } from '../../testing/workshop';
 import { PickaxeShelfComponent } from './pickaxe-shelf';
@@ -68,11 +69,13 @@ describe('PickaxeShelfComponent', () => {
     const { element, find, click, answer, toasts } = await setup();
 
     expect(snapshotHtml(element)).toMatchSnapshot();
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     await click('[data-item="iron"] [data-buy-pickaxe]');
     await click('app-confirm-dialog [data-confirm]');
     await answer(`${MINE_URL}/pickaxes/iron/buy`, mineOf({ equipped: 'iron' }));
 
     expect(toasts()).toEqual(['Bought! Iron pickaxe equipped.']);
+    expect(play).toHaveBeenCalledWith('purchase');
     expect(find('app-confirm-dialog')).toBeNull();
   });
 

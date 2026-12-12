@@ -107,5 +107,75 @@ exports[`music > keeps each tune as it was composed 1`] = `
       },
     ],
   },
+  {
+    "length": 19.2,
+    "music": "farm",
+    "notes": 42,
+    "start": [
+      {
+        "at": 0,
+        "frequency": 587.33,
+        "length": 0.51,
+        "volume": 0.28,
+        "wave": "triangle",
+      },
+      {
+        "at": 0.6,
+        "frequency": 783.99,
+        "length": 0.51,
+        "volume": 0.28,
+        "wave": "triangle",
+      },
+      {
+        "at": 1.2,
+        "frequency": 987.77,
+        "length": 0.7649999999999999,
+        "volume": 0.28,
+        "wave": "triangle",
+      },
+      {
+        "at": 2.0999999999999996,
+        "frequency": 880,
+        "length": 0.255,
+        "volume": 0.28,
+        "wave": "triangle",
+      },
+    ],
+  },
+  {
+    "length": 25.263,
+    "music": "mine",
+    "notes": 39,
+    "start": [
+      {
+        "at": 0,
+        "frequency": 329.63,
+        "length": 1.006578947368421,
+        "volume": 0.24,
+        "wave": "triangle",
+      },
+      {
+        "at": 1.1842105263157894,
+        "frequency": 440,
+        "length": 0.3355263157894737,
+        "volume": 0.24,
+        "wave": "triangle",
+      },
+      {
+        "at": 1.5789473684210527,
+        "frequency": 523.25,
+        "length": 1.3421052631578947,
+        "volume": 0.24,
+        "wave": "triangle",
+      },
+      {
+        "at": 3.1578947368421053,
+        "frequency": 493.88,
+        "length": 0.6710526315789473,
+        "volume": 0.24,
+        "wave": "triangle",
+      },
+    ],
+  },
 ]
 `;

@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
@@ -13,6 +14,7 @@ import { TranslationKey } from '../../../i18n/translations';
 import { ItemPictureComponent } from '../../../Mochila/ItemPicture/item-picture';
 import { ExpeditionResult } from '../../../models/mine.model';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../../sound/sound.service';
 
 const MESSAGES = {
   left: 'mine.overLeft',
@@ -43,6 +45,7 @@ export class MineResultDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    inject(SoundService).play('digOver');
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
   }

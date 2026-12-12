@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
@@ -12,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../../i18n/translations';
 import { CollectedItem } from '../../../models/farm.model';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../../sound/sound.service';
 import { BonguriSpriteComponent } from '../BonguriTree/bonguri-sprite';
 
 /** What collecting every tree gave */
@@ -39,6 +41,7 @@ export class CollectedDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    inject(SoundService).play('reward');
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
   }

@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
 import { ItemPictureComponent } from '../../Mochila/ItemPicture/item-picture';
@@ -18,6 +19,7 @@ import { REDUCED_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { Finished, MineStore } from '../../store/mine.store';
 import { isOver } from './board';
@@ -54,6 +56,7 @@ export class MineComponent {
   private readonly phone = inject(PHONE_SCREEN);
   private readonly document = inject(DOCUMENT);
   private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly sound = inject(SoundService);
   /** The expedition that has already finished falling */
   private readonly fallen = signal<Finished | null>(null);
 
@@ -90,6 +93,20 @@ export class MineComponent {
 
   constructor() {
     this.mine.show();
+    effect(() => {
+      if (this.mine.finished()?.result.reason === 'collapsed') {
+        untracked(() => this.sound.play('mineCollapse'));
+      }
+    });
+    // Energy that came back while on the page, not the one found on arriving
+    let energy: number | null = null;
+    effect(() => {
+      const current = this.mine.loaded() ? this.mine.energy() : null;
+      if (current !== null && energy !== null && current > energy) {
+        untracked(() => this.sound.play('energyBack'));
+      }
+      energy = current;
+    });
     effect((onCleanup) => {
       if (this.collapsing()) {
         const finished = this.mine.finished();

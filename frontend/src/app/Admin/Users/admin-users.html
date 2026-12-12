@@ -9,13 +9,9 @@
     (input)="search($event)"
   />
 
-  <div
-    class="flex flex-col gap-2 overflow-x-auto"
-    role="table"
-    aria-labelledby="admin-users-heading"
-  >
+  <div class="flex flex-col gap-2" role="table" aria-labelledby="admin-users-heading">
     <div
-      class="admin-users-grid px-3 text-[13px] font-bold uppercase text-[var(--card-accent)]"
+      class="admin-users-grid hidden px-3 text-[13px] font-bold uppercase text-[var(--card-accent)]"
       role="row"
     >
       <span role="columnheader">{{ 'auth.username' | translate }}</span>
@@ -36,22 +32,26 @@
         <span role="cell"
           ><span class="role-pill" [attr.data-role]="user.role">{{ user.role }}</span></span
         >
-        <span aria-hidden="true"></span>
-        <span role="cell" class="flex justify-center">
-          <input
-            type="checkbox"
-            class="h-[22px] w-[22px] accent-blue-800"
-            [attr.aria-label]="'adminUsers.testerOf' | translate: { name: user.username }"
-            [checked]="user.role === 'TESTER'"
-            [disabled]="user.role === 'ADMIN' || changing().has(user.id)"
-            (change)="changeTester(user, $event)"
-          />
+        <!-- On narrow screens, it breaks the line -->
+        <span class="basis-full lg:basis-auto" aria-hidden="true"></span>
+        <span role="cell" class="flex lg:justify-center">
+          <label class="flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              class="h-[22px] w-[22px] accent-blue-800"
+              [attr.aria-label]="'adminUsers.testerOf' | translate: { name: user.username }"
+              [checked]="user.role === 'TESTER'"
+              [disabled]="user.role === 'ADMIN' || changing().has(user.id)"
+              (change)="changeTester(user, $event)"
+            />
+            <span class="lg:hidden">{{ 'adminUsers.tester' | translate }}</span>
+          </label>
         </span>
-        <span role="cell">
+        <span role="cell" class="ml-auto lg:ml-0">
           <!-- Another admin cannot be managed -->
           @if (user.role !== 'ADMIN' || isOwn(user)) {
             <a
-              class="card-button"
+              class="card-button min-h-11 w-auto whitespace-nowrap lg:w-full lg:px-3"
               routerLink="/admin/resources"
               [queryParams]="{ user: user.id }"
               data-manage-user

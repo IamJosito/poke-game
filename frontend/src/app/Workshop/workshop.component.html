@@ -207,7 +207,7 @@
                 <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
                   {{ 'workshop.materials' | translate }}
                 </h3>
-                <ul class="mb-2 flex flex-col gap-1.5">
+                <ul class="item-grid mb-2">
                   @for (material of materials(); track material.id) {
                     <li
                       class="cursor-grab"
@@ -217,6 +217,8 @@
                       [attr.data-material]="material.id"
                     >
                       <app-item-row
+                        class="h-full"
+                        layout="card"
                         [name]="material.name"
                         [quantity]="material.left"
                         [selected]="chosen() === material.id"
@@ -232,16 +234,18 @@
                 <h3 class="mb-1.5 text-sm font-bold uppercase tracking-wide text-dex-ink">
                   {{ 'workshop.recipes' | translate }}
                 </h3>
-                <ul class="flex flex-col gap-1.5">
+                <ul class="item-grid">
                   @for (recipe of recipeItems(); track recipe.id) {
                     <li
-                      class="flex min-h-[52px] items-center gap-2.5 rounded-xl border-4 border-gray-200 bg-white px-2.5 py-1 text-dex-ink"
+                      class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-center text-dex-ink"
                       [attr.data-recipe]="recipe.ball"
                     >
-                      <span class="flex h-10 w-10 shrink-0 items-center justify-center">
+                      <span class="flex h-14 w-14 shrink-0 items-center justify-center">
                         <app-item-picture kind="recipe" [id]="recipe.id" />
                       </span>
-                      <span class="min-w-0 flex-1 font-bold leading-tight">{{ recipe.name }}</span>
+                      <span class="w-full break-words text-sm font-bold leading-tight">{{
+                        recipe.name
+                      }}</span>
                       <span class="font-bold tabular-nums text-gray-700"
                         >×{{ recipe.quantity }}</span
                       >

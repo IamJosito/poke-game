@@ -315,6 +315,9 @@ describe('BagComponent', () => {
     const { http, rows, pick, text, find, fixture, main } = await setup({}, true, WORKSHOP);
 
     expect(rows()).toEqual(['red-apricorn', 'copper', 'recipe-great-ball', 'recipe-poke-ball']);
+    // As cards in a grid
+    expect(find('ul')!.classList).toContain('item-grid');
+    expect(find('[data-item="copper"] button')!.classList).toContain('flex-col');
     expect(find('[data-item="copper"] img')!.getAttribute('src')).toBe('/assets/items/copper.png');
     expect(find('[data-item="recipe-great-ball"] img')!.getAttribute('src')).toBe(
       '/assets/items/recipe.png',

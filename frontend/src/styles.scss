@@ -140,7 +140,49 @@
       @apply relative rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
     }
 
+    /* Chip that changes the section of a screen: the icon over the text on phones, beside it on
+       wider screens. The small chip on its own is only for options and filters */
+    .section-chip {
+      @apply flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 text-center text-xs leading-tight md:min-h-11 md:flex-row md:gap-2 md:rounded-full md:px-4 md:text-[15px];
+    }
+
+    .section-chip-icon {
+      @apply h-5 w-5 shrink-0 md:h-[22px] md:w-[22px];
+    }
+
+    /* Closes a dialog, a sheet, a menu or a notice, at its top right */
+    .close-button {
+      @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white shadow hover:brightness-125;
+    }
+
+    /* For what cannot be undone: releasing, throwing away, deleting */
+    .danger-button {
+      @apply inline-flex min-h-9 items-center justify-center gap-1 rounded-full border-2 border-white px-4 py-1 font-bold text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100;
+      background-color: color-mix(in srgb, rgb(var(--dex-red)) 62%, #000);
+    }
+
+    /* Next to the buttons of a card, as wide as them on phones */
+    .card-surface .danger-button {
+      @apply w-full py-2 sm:w-auto;
+    }
+
+    /* Minor action inside a text or a card: never a filled button */
+    .text-link {
+      @apply cursor-pointer font-bold text-dex-ink underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60;
+    }
+
+    .trainer-card .text-link {
+      color: var(--card-accent);
+    }
+
+    .trainer-card .card-row .text-link {
+      color: inherit;
+    }
+
     /* Every button: a visible focus in the colour of the selection */
+    .close-button,
+    .danger-button,
+    .text-link,
     .chip,
     .icon-button,
     .screen-action,
@@ -156,6 +198,19 @@
     .chip::after {
       content: '';
       @apply absolute inset-x-0 top-1/2 min-h-9 -translate-y-1/2;
+    }
+
+    /* On phones and touch screens the area is 44 px, and the look stays */
+    @media (max-width: 767.98px), (pointer: coarse) {
+      .chip::after {
+        @apply min-h-11;
+      }
+
+      .close-button::after,
+      .icon-button::after {
+        content: '';
+        @apply absolute left-1/2 top-1/2 h-full min-h-11 w-full min-w-11 -translate-x-1/2 -translate-y-1/2;
+      }
     }
 
     /* Fine horizontal lines over the colour of the chosen trainer card */
@@ -233,10 +288,6 @@
       @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-
-    .card-close {
-      @apply h-10 w-10 justify-self-end rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
     }
 
     /* Credit of the artist of the sprite, small on any card */
@@ -394,6 +445,21 @@
       }
     }
 
+    /* The ranking of the arcade on phones: a sheet that comes up from the bottom */
+    .bottom-sheet {
+      animation: sheet-in 0.25s ease-out;
+    }
+
+    .bottom-sheet::backdrop {
+      animation: drawer-fade 0.2s ease-out;
+    }
+
+    @keyframes sheet-in {
+      from {
+        transform: translateY(100%);
+      }
+    }
+
     @keyframes drawer-fade {
       from {
         opacity: 0;
@@ -408,7 +474,9 @@
       .cart-drawer,
       .cart-drawer::backdrop,
       .cart-drawer-leaving,
-      .cart-drawer-leaving::backdrop {
+      .cart-drawer-leaving::backdrop,
+      .bottom-sheet,
+      .bottom-sheet::backdrop {
         animation: none;
       }
     }
@@ -436,7 +504,7 @@
 
     /* Round button with an icon, like the ones of the title bar and the bottom bar */
     .icon-button {
-      @apply flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-1.5 text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60;
+      @apply relative flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-1.5 text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     /* Entry of a small menu */

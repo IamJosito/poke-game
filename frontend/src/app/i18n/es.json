@@ -188,9 +188,6 @@
     "heading": "Modo arcade",
     "pick": "Elige un minijuego",
     "intro": "Aquí juegas por diversión: cada minijuego que superas paga, pero el Pokémon no se queda contigo ni entra en tu Pokédex.",
-    "circleDescription": "Lanza la ball a un Pokémon que se mueve.",
-    "memoryDescription": "Repite el patrón de luces que enseña el Pokémon.",
-    "reflexDescription": "Púlsalo cada vez que aparezca antes de que se esconda.",
     "change": "Cambiar de minijuego",
     "cleared": "¡Bien hecho! Has superado el minijuego de {name}.",
     "rankingTitle": "Clasificación del arcade",
@@ -201,7 +198,7 @@
     "rankingRank": "Puesto",
     "rankingTrainer": "Entrenador",
     "rankingCaptures": "Superados",
-    "rankingStreak": "Mejor racha",
+    "rankingOpen": "Ranking",
     "rankingYou": "Tú",
     "rankingLogin": "Inicia sesión para participar en el ranking."
   },

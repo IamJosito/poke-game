@@ -11,18 +11,18 @@
       @for (option of sections; track option) {
         <button
           type="button"
-          class="chip flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-center text-xs leading-tight md:min-h-11 md:flex-row md:gap-2 md:rounded-full md:px-4 md:text-base"
+          class="chip section-chip"
           [attr.aria-pressed]="section() === option"
           (click)="open(option)"
           [attr.data-section]="option"
         >
           @if (option === 'balls') {
-            <app-poke-ball class="h-5 w-5" />
+            <app-poke-ball class="section-chip-icon" />
           } @else {
             <svg
               [attr.viewBox]="icons[option].viewBox"
               aria-hidden="true"
-              class="h-5 w-5 shrink-0 fill-current"
+              class="section-chip-icon fill-current"
             >
               <path [attr.d]="icons[option].path" />
             </svg>
@@ -151,7 +151,7 @@
             @if (item.quantity !== null) {
               <button
                 type="button"
-                class="screen-action min-h-11 gap-1.5 border-2 border-white text-sm"
+                class="danger-button min-h-11 gap-1.5 text-sm"
                 [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
                 (click)="askDrop(item)"
                 data-drop
@@ -199,6 +199,7 @@
       [message]="'bag.dropMessage' | translate"
       [confirmLabel]="'bag.dropConfirm' | translate: { count: dropping.units }"
       [centered]="true"
+      [danger]="true"
       (confirmed)="confirmDrop()"
       (cancelled)="cancelDrop()"
     >

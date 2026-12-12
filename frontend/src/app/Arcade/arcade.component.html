@@ -1,8 +1,8 @@
 <app-screen [heading]="'arcade.heading' | translate" backLink="/">
-  <div
-    class="mx-auto flex h-full max-w-3xl flex-col gap-4 p-2 sm:p-4 md:h-auto md:min-h-full md:justify-center"
-  >
-    @if (encounter.game(); as game) {
+  @if (encounter.game(); as game) {
+    <div
+      class="mx-auto flex h-full max-w-3xl flex-col gap-4 p-2 sm:p-4 md:h-auto md:min-h-full md:justify-center"
+    >
       <!-- Needs the whole width to fit a wide scene, as the reflex game does in the story -->
       @switch (game) {
         @case ('circle') {
@@ -26,8 +26,14 @@
           {{ 'arcade.change' | translate }}
         </button>
       </div>
-    } @else {
-      <section class="flex flex-col items-center gap-3 text-center" aria-labelledby="arcade-title">
+    </div>
+  } @else {
+    <!-- On wide screens the ranking stays in sight while the minigames scroll -->
+    <div class="mx-auto flex min-h-full max-w-6xl gap-3 p-2 sm:p-3 lg:h-full lg:min-h-[30rem]">
+      <section
+        class="flex min-w-0 flex-1 flex-col items-center gap-3 text-center lg:overflow-y-auto"
+        aria-labelledby="arcade-title"
+      >
         <h2
           id="arcade-title"
           class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
@@ -73,156 +79,69 @@
               {{ 'detail.loading' | translate }}
             </p>
           }
-          <ul class="grid w-full gap-3 sm:grid-cols-3">
+          <ul class="grid w-full grid-cols-2 gap-2 p-1 md:grid-cols-3 md:gap-3">
             @for (game of games; track game.id) {
-              <li>
+              <li class="flex">
                 <button
                   type="button"
-                  class="flex h-full w-full flex-col items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-3 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0"
+                  class="flex w-full flex-col gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-1.5 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 motion-reduce:transition-none md:p-2"
                   [disabled]="encounter.searching()"
                   (click)="encounter.play(game.id)"
                   [attr.data-game]="game.id"
                 >
                   <span
-                    class="game-title rounded-full bg-dex-red px-4 py-1 text-base font-bold text-white sm:text-lg"
+                    class="block h-24 w-full overflow-hidden rounded-xl border-4 border-dex-ink bg-white md:h-32 xl:h-40"
+                  >
+                    <app-game-art [game]="game.id" />
+                  </span>
+                  <span
+                    class="game-title my-auto self-stretch rounded-full bg-dex-red px-2 py-1 text-sm font-bold leading-tight text-white md:text-base"
+                    data-game-title
                   >
                     {{ game.nameKey | translate }}
-                  </span>
-                  <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
-                    {{ game.descriptionKey | translate }}
                   </span>
                 </button>
               </li>
             }
           </ul>
         }
+
+        <!-- Floats over the minigames where there is no room for the ranking beside them -->
+        <div class="sticky bottom-3 mt-auto self-end lg:hidden">
+          <button
+            type="button"
+            class="game-button game-button--sm min-h-12"
+            aria-haspopup="dialog"
+            (click)="rankingOpen.set(true)"
+            data-open-ranking
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 14v4M8 20h8"
+              />
+            </svg>
+            {{ 'arcade.rankingOpen' | translate }}
+          </button>
+        </div>
       </section>
 
-      @if (authStore.isLoggedIn()) {
-        <section
-          class="flex flex-col items-center gap-2 text-center"
-          aria-labelledby="ranking-title"
-          data-ranking
-        >
-          <h2
-            id="ranking-title"
-            class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
-          >
-            {{ 'arcade.rankingTitle' | translate }}
-          </h2>
-          @if (arcadeStore.error(); as error) {
-            <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-              <p class="notice-error" role="alert">{{ error | translate }}</p>
-              <button
-                type="button"
-                class="screen-action text-sm"
-                (click)="arcadeStore.load()"
-                data-ranking-retry
-              >
-                {{ 'common.retry' | translate }}
-              </button>
-            </div>
-          } @else if (arcadeStore.ranking(); as ranking) {
-            @if (ranking.top.length) {
-              <table
-                class="game-panel w-full max-w-xl rounded-xl text-sm sm:text-base"
-                data-ranking-table
-              >
-                <caption class="sr-only">
-                  {{
-                    'arcade.rankingCaption' | translate
-                  }}
-                </caption>
-                <thead>
-                  <tr class="text-xs uppercase text-gray-600">
-                    <th scope="col" class="px-2 py-1 text-right">
-                      {{ 'arcade.rankingRank' | translate }}
-                    </th>
-                    <th scope="col" class="px-2 py-1 text-left">
-                      {{ 'arcade.rankingTrainer' | translate }}
-                    </th>
-                    <th scope="col" class="px-2 py-1 text-right">
-                      {{ 'arcade.rankingCaptures' | translate }}
-                    </th>
-                    <th scope="col" class="px-2 py-1 text-right">
-                      {{ 'arcade.rankingStreak' | translate }}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (entry of ranking.top; track entry.rank) {
-                    <ng-container
-                      [ngTemplateOutlet]="place"
-                      [ngTemplateOutletContext]="{
-                        $implicit: entry,
-                        mine: entry.rank === ranking.me?.rank,
-                      }"
-                    />
-                  }
-                  @if (ranking.me; as me) {
-                    @if (me.rank > ranking.top.length) {
-                      <tr aria-hidden="true">
-                        <td colspan="4" class="text-gray-500">…</td>
-                      </tr>
-                      <ng-container
-                        [ngTemplateOutlet]="place"
-                        [ngTemplateOutletContext]="{ $implicit: me, mine: true }"
-                      />
-                    }
-                  }
-                </tbody>
-              </table>
-            } @else {
-              <p class="game-panel rounded-xl px-4 py-2" data-ranking-empty>
-                {{ 'arcade.rankingEmpty' | translate }}
-              </p>
-            }
-            @if (!ranking.me && ranking.top.length) {
-              <p class="game-panel rounded-xl px-4 py-1 text-sm" data-ranking-join>
-                {{ 'arcade.rankingJoin' | translate }}
-              </p>
-            }
-          } @else if (arcadeStore.loading()) {
-            <p class="game-panel rounded-xl px-4 py-2" role="status">
-              {{ 'arcade.rankingLoading' | translate }}
-            </p>
-          }
-        </section>
-      } @else {
-        <p class="game-panel rounded-xl px-4 py-2 text-center" data-ranking-login>
-          {{ 'arcade.rankingLogin' | translate }}
-          <button type="button" class="screen-action ml-2 text-sm" (click)="authStore.openLogin()">
-            {{ 'common.logIn' | translate }}
-          </button>
-        </p>
-      }
-    }
-  </div>
-</app-screen>
+      <aside
+        class="game-panel hidden w-[340px] shrink-0 flex-col rounded-xl p-3 text-gray-900 lg:flex [&:has([data-ranking-login])]:self-start"
+        aria-labelledby="ranking-title"
+        data-ranking
+      >
+        <app-arcade-ranking headingId="ranking-title" />
+      </aside>
+    </div>
 
-<!-- One place of the ranking; the one of the user is marked with text, not only with color -->
-<ng-template #place let-entry let-mine="mine">
-  <tr [class]="mine ? 'bg-yellow-100 font-bold' : ''" [attr.data-rank]="entry.rank">
-    <td class="px-2 py-1 text-right tabular-nums">{{ entry.rank }}</td>
-    <td class="px-2 py-1 text-left">
-      <span class="flex items-center gap-2">
-        <img
-          [src]="spriteUrl(entry.trainerSprite)"
-          alt=""
-          width="32"
-          height="32"
-          class="h-8 w-8 object-contain"
-          loading="lazy"
-        />
-        <span class="truncate">{{ entry.username }}</span>
-        @if (mine) {
-          <span class="rounded-full bg-dex-red px-2 text-xs text-white" data-you>
-            {{ 'arcade.rankingYou' | translate }}
-          </span>
-        }
-      </span>
-    </td>
-    <td class="px-2 py-1 text-right tabular-nums">{{ entry.captures }}</td>
-    <td class="px-2 py-1 text-right tabular-nums">{{ entry.bestStreak }}</td>
-  </tr>
-</ng-template>
+    @if (rankingOpen()) {
+      <app-ranking-sheet (closed)="rankingOpen.set(false)" />
+    }
+  }
+</app-screen>

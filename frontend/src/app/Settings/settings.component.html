@@ -51,12 +51,7 @@
     <app-card [heading]="'credits.heading' | translate" headingId="credits-heading">
       <p>
         {{ 'credits.trainerSprites' | translate }}
-        <a
-          [href]="source.url"
-          target="_blank"
-          rel="noopener"
-          class="font-bold text-[var(--card-accent)] underline"
-          >Pokémon Showdown</a
+        <a [href]="source.url" target="_blank" rel="noopener" class="text-link">Pokémon Showdown</a
         >.
       </p>
       <blockquote
@@ -71,7 +66,7 @@
           href="https://github.com/PokeAPI/sprites"
           target="_blank"
           rel="noopener"
-          class="font-bold text-[var(--card-accent)] underline"
+          class="text-link"
           >PokeAPI</a
         >.
       </p>

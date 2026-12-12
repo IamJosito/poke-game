@@ -13,9 +13,20 @@
       <h2 id="ball-dialog-title" class="text-lg font-bold text-dex-ink">
         {{ 'capture.chooseBall' | translate }}
       </h2>
-      <button type="button" class="screen-action" (click)="close()" data-close>
-        {{ 'common.close' | translate }}
-      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" class="screen-action" (click)="close()" data-close>
+          {{ 'common.close' | translate }}
+        </button>
+        <button
+          type="button"
+          class="close-button"
+          [attr.aria-label]="'common.close' | translate"
+          (click)="close()"
+          data-close-x
+        >
+          ✕
+        </button>
+      </div>
     </div>
 
     <div class="flex justify-center gap-2">

@@ -1,0 +1,24 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Escape already closes it from the keyboard, so the click needs no key handler -->
+<dialog
+  #dialog
+  aria-labelledby="ranking-sheet-title"
+  class="bottom-sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto flex h-[76dvh] max-h-none w-full max-w-xl flex-col gap-2 rounded-t-3xl border-x-8 border-t-8 border-dex-ink bg-dex-stripes p-2 backdrop:bg-black/60"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
+>
+  <div class="flex shrink-0 justify-end">
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+  <div class="game-panel flex min-h-0 flex-1 flex-col rounded-xl p-3 text-gray-900">
+    <app-arcade-ranking headingId="ranking-sheet-title" (loginRequested)="close()" />
+  </div>
+</dialog>

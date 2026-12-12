@@ -59,17 +59,12 @@
   </button>
 
   <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-    <button
-      type="button"
-      class="font-bold text-[var(--card-accent)] underline"
-      data-testid="code-back"
-      (click)="back.emit()"
-    >
+    <button type="button" class="text-link" data-testid="code-back" (click)="back.emit()">
       {{ backLabel() | translate }}
     </button>
     <button
       type="button"
-      class="font-bold text-[var(--card-accent)] underline disabled:cursor-not-allowed disabled:text-white/60 disabled:no-underline"
+      class="text-link"
       data-testid="resend-code"
       [disabled]="secondsToResend() > 0 || pending()"
       (click)="resend.emit()"

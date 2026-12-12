@@ -1,0 +1,76 @@
+/* A tree squashes and springs back as it spits its apricorn */
+.tree-shake {
+  transform-origin: 50% 100%;
+  animation: tree-shake 0.55s ease-in-out;
+}
+
+/* The apricorn moves across only in the last stretch, and up and down on its own: an arc */
+.flight {
+  animation: flight-x 1.75s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+.flight-rise {
+  animation: flight-y 1.75s both;
+}
+
+.bag-bounce {
+  animation: bag-bounce 0.35s ease-out;
+}
+
+@keyframes tree-shake {
+  35% {
+    transform: scale(1.1, 0.84);
+  }
+
+  70% {
+    transform: scale(0.92, 1.12);
+  }
+}
+
+@keyframes flight-x {
+  0%,
+  69% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(var(--dx));
+  }
+}
+
+@keyframes flight-y {
+  0% {
+    transform: translateY(0);
+  }
+
+  12% {
+    transform: translateY(16px);
+  }
+
+  22% {
+    transform: translateY(-12px);
+    animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1);
+  }
+
+  54%,
+  69% {
+    opacity: 1;
+    transform: translateY(-110px) scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(var(--dy)) scale(0.45);
+  }
+}
+
+@keyframes bag-bounce {
+  50% {
+    transform: scale(1.18);
+  }
+}

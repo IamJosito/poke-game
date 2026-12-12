@@ -18,7 +18,9 @@
     "storyTitle": "Story mode",
     "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
-    "arcadeDescription": "Pick any minigame and play for fun, with no catching."
+    "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
+    "idleTitle": "Gathering mode",
+    "idleDescription": "Get materials for the Workshop, even while you are not playing."
   },
   "auth": {
     "username": "Username",
@@ -91,7 +93,9 @@
     "tooManyPasswords": "Too many wrong passwords. Try again in a few minutes",
     "emailMismatch": "That is not the email of your account",
     "sameEmail": "That is already your email",
-    "emailTaken": "That email is already in use"
+    "emailTaken": "That email is already in use",
+    "releaseBlocked": "Protected Pokémon and those working in the farm cannot be released",
+    "moveWorking": "Pokémon working in the farm cannot be moved"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -153,7 +157,10 @@
     "releaseWarning": "They will be gone for good and cannot be brought back.",
     "releaseKeepsProtected": "The {count} protected ones will stay in the Box.",
     "releaseConfirm": "Release",
-    "trashProtected": "Protected Pokémon cannot go in the trash bin."
+    "trashProtected": "Protected Pokémon cannot go in the trash bin.",
+    "working": "Working in the farm",
+    "copyLabelWorking": "{name}, number {number}, slot {slot}, working in the farm",
+    "releaseWorking": "Take it out of the farm to release it"
   },
   "captcha": {
     "title": "Release {name}?",
@@ -1076,5 +1083,65 @@
     "pickNamed": "Add {name}, {count} left",
     "unusedRecipes": "Unused recipes",
     "noUnusedRecipes": "You have no unused recipes."
+  },
+  "idle": {
+    "heading": "Gathering mode",
+    "choose": "Choose where to gather",
+    "farm": "Apricorn farm",
+    "farmDescription": "Trees that give apricorns over time.",
+    "farmReady": "{count} of {total} ready.",
+    "mine": "Mine",
+    "mineDescription": "Dig minerals with your pickaxe.",
+    "hunt": "Legendary hunt",
+    "huntDescription": "Raids with your Pokémon.",
+    "soon": "Coming soon",
+    "offline": "It keeps producing even if you close the app."
+  },
+  "farm": {
+    "heading": "Apricorn farm",
+    "guest": "Log in to grow your farm",
+    "loading": "Loading your farm…",
+    "loadFailed": "Your farm could not be loaded",
+    "field": "Farm",
+    "trees": "Your {count} apricorn trees",
+    "treesHint": "Each tree gives 2 to 5 apricorns when collected and starts over empty.",
+    "collectAll": "Collect all ({count})",
+    "collect": "Collect",
+    "collectNamed": "Collect the {name} tree",
+    "ready": "Ready!",
+    "growing": "Growing…",
+    "collectedOne": "{color}: +{count} apricorns",
+    "collectFailed": "Could not collect: the tree is not ready or you already have 999 of that apricorn",
+    "workers": "Pokémon at work ({count} / {max})",
+    "timePerApricorn": "Each apricorn takes",
+    "minutes": "{count} min",
+    "saved": "−{count} min",
+    "add": "Add",
+    "fromBox": "from your Box",
+    "remove": "Take {name} out of the farm",
+    "lockedNote": "Pokémon at work are locked: they cannot be released or moved until you take them out.",
+    "addTitle": "Add Pokémon to the farm",
+    "addHint": "Tap the Pokémon of your Box to choose them. Those already working are locked.",
+    "addConfirm": "Add ({count})",
+    "selected": "{count} of {max} chosen",
+    "perApricorn": "−{count} min per apricorn",
+    "copyOption": "{name}, {rarity} rarity",
+    "copyWorking": "{name}, {rarity} rarity, already working",
+    "addFailed": "The Pokémon could not be added",
+    "removeFailed": "The Pokémon could not be taken out",
+    "collectedTitle": "Apricorns collected",
+    "collectedText": "Trees collected: {count}. They are in your Bag now.",
+    "total": "Total",
+    "toBag": "Go to the Bag",
+    "keepCollecting": "Keep gathering"
+  },
+  "farmColors": {
+    "red-apricorn": "Red",
+    "blue-apricorn": "Blue",
+    "yellow-apricorn": "Yellow",
+    "green-apricorn": "Green",
+    "pink-apricorn": "Pink",
+    "white-apricorn": "White",
+    "black-apricorn": "Black"
   }
 }

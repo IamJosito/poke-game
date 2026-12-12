@@ -45,6 +45,12 @@ class MigrationTest {
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
                 email_sends.sent_at timestamp with time zone not null
+                farm_trees.user_id bigint not null
+                farm_trees.slot integer not null
+                farm_trees.ready_at timestamp with time zone not null
+                farm_workers.copy_id bigint not null
+                farm_workers.user_id bigint not null
+                farm_workers.id bigint not null
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null

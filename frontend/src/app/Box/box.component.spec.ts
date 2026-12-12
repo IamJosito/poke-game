@@ -129,6 +129,33 @@ describe('BoxComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('keeps a Pokémon that works in the farm from being released or selected', async () => {
+    const { fixture, element, load, choose, click, slot } = setup();
+    await load([{ ...copy(1, 1, 1, 0), working: true }, copy(2, 2, 1, 1)]);
+
+    expect(slot(0).querySelector('[data-testid="working"]')).not.toBeNull();
+    expect(slot(0).querySelector('button')!.getAttribute('aria-label')).toBe(
+      'Bulbasaur, number 001, slot 1, working in the farm',
+    );
+    await choose(0);
+    expect(element.querySelector('[data-testid="preview-working"]')).not.toBeNull();
+    const release = element.querySelector<HTMLButtonElement>('[data-menu] .text-dex-red')!;
+    expect(release.disabled).toBe(true);
+    expect(release.title).toBe('Take it out of the farm to release it');
+
+    await click('Select several');
+    const count = () =>
+      element.querySelector('[data-testid="selected-count"]')?.textContent?.trim();
+    const before = count();
+    await choose(0);
+    expect(count()).toBe(before);
+    slot(0)
+      .querySelector('button')!
+      .dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+    await fixture.whenStable();
+    expect(element.querySelector('[data-testid="drag-ghost"]')).toBeNull();
+  });
+
   it('shows the pokemon under the pointer in the left panel', async () => {
     const { fixture, element, load, slot, choose } = setup();
     await load();

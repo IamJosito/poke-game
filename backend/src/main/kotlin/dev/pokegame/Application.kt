@@ -25,6 +25,9 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.idle.Farm
+import dev.pokegame.idle.FarmRepository
+import dev.pokegame.idle.farmRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
@@ -67,7 +70,8 @@ fun Application.module() {
 
 /**
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
- * expire. [emailSender] delivers the codes that [codes] generates.
+ * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
+ * a farm tree gives.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -76,6 +80,7 @@ fun Application.configureApi(
     emailSender: EmailSender,
     codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
+    harvest: () -> Int = { Farm.HARVEST.random() },
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -97,6 +102,7 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
+        farmRoutes(FarmRepository(database, clock, harvest), sessions)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))

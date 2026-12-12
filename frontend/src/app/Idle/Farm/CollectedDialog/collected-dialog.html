@@ -1,0 +1,53 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="collected-title"
+  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border-4 border-dex-ink bg-white p-4 text-gray-900 shadow-2xl backdrop:bg-black/60"
+  (cancel)="cancel($event)"
+>
+  <div class="flex flex-col gap-3">
+    <div class="flex items-start gap-3">
+      <h2 id="collected-title" class="detail-heading mb-0 min-w-0 flex-1">
+        {{ 'farm.collectedTitle' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="closed.emit()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
+    <p class="text-sm text-gray-700">
+      {{ 'farm.collectedText' | translate: { count: rows().length } }}
+    </p>
+    <ul class="flex flex-col gap-2">
+      @for (row of rows(); track row.itemId) {
+        <li
+          class="flex min-h-14 items-center gap-3 rounded-xl border-2 border-dex-ink px-3 py-1 font-bold text-dex-ink"
+          [attr.data-collected]="row.itemId"
+        >
+          <span
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-dex-cream"
+          >
+            <app-bonguri-sprite class="h-8 w-8" [itemId]="row.itemId" />
+          </span>
+          <span class="min-w-0 flex-1">{{ row.name | translate }}</span>
+          <span class="text-lg tabular-nums">+{{ row.quantity }}</span>
+        </li>
+      }
+    </ul>
+    <p class="flex justify-between px-3 text-lg font-bold text-dex-ink" data-total>
+      <span>{{ 'farm.total' | translate }}</span>
+      <span class="tabular-nums">+{{ total() }}</span>
+    </p>
+    <div class="flex flex-wrap justify-end gap-2">
+      <a routerLink="/bag" class="screen-action" data-to-bag>{{ 'farm.toBag' | translate }}</a>
+      <button type="button" class="game-button game-button--sm" (click)="closed.emit()" data-keep>
+        {{ 'farm.keepCollecting' | translate }}
+      </button>
+    </div>
+  </div>
+</dialog>

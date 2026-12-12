@@ -205,8 +205,8 @@ class AdminResourcesTest {
             pokemon(ash, 2, 150, true),
         )
         assertEquals(
-            """{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false,"shiny":true},""" +
-                """{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false,"shiny":false}""",
+            """{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false,"shiny":true,"working":false},""" +
+                """{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false,"shiny":false,"working":false}""",
             Regex("""\[(.*)]""").find(client.get("/api/captures/copies") { bearerAuth(brock) }.describe())!!.groupValues[1],
         )
         // Nothing paid, and they count for the rankings

@@ -30,6 +30,16 @@ export const routes: Routes = [
       withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
   },
   {
+    path: 'idle',
+    title: 'titles.idle',
+    loadComponent: () => import('./Idle/idle.component').then((m) => m.IdleComponent),
+  },
+  {
+    path: 'idle/farm',
+    title: 'titles.farm',
+    loadComponent: () => import('./Idle/Farm/farm.component').then((m) => m.FarmComponent),
+  },
+  {
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),

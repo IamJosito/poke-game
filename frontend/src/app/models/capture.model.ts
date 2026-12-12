@@ -30,6 +30,8 @@ export type PokemonCopy = {
   protected: boolean;
   /** Missing in copies caught before shiny ones were kept, which are not shiny */
   shiny?: boolean;
+  /** Working in the farm, so it cannot be released or moved; only accounts have it */
+  working?: boolean;
 };
 
 /** Response of `GET /api/captures/copies`, in the order of the Boxes */

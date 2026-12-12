@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`WorkBadgeComponent > says the Pokémon is working 1`] = `"<span role="img" class="flex h-full w-full items-center justify-center rounded-full border border-white bg-dex-ink text-white shadow" aria-label="Working in the farm"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" class="h-3/4 w-3/4 fill-none stroke-current stroke-[2.5]"><path d="M14 6l4 4M4 20l9-9M12 4c3-1 6 0 8 2-2 0-3 1-3 3l-2-2-3 1z"></path></svg></span>"`;

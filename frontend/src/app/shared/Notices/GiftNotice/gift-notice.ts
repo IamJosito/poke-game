@@ -18,8 +18,9 @@ import { shinySpriteUrl, spriteUrl } from '../../../transformer/pokemon.transfor
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { berryNameKey } from '../../Wallet/ActiveBerry/active-berry';
 import { BERRIES, berrySpriteUrl } from '../../Wallet/berries';
+import { workshopItemImage, workshopItemName } from '../../../Workshop/workshop-items';
 
-/** One line of the gift: a ball or berry, a currency or a Pokémon, with how many came */
+/** One line of the gift: an item, a currency or a Pokémon, with how many came */
 export type GiftLine = {
   key: string;
   name: string;
@@ -76,14 +77,21 @@ export class GiftNoticeComponent {
     if (itemId) {
       const ball = BALLS.find(({ name }) => name === itemId);
       const berry = BERRIES.some(({ id }) => id === itemId);
+      const item = workshopItemName(itemId, this.languageService);
       return {
         key: `item:${itemId}`,
         name: ball
           ? ball.label[this.languageService.language()]
           : berry
             ? this.languageService.translate(berryNameKey(itemId))
-            : itemId,
-        sprite: ball ? ballSpriteUrl(ball) : berry ? berrySpriteUrl(itemId) : null,
+            : (item ?? itemId),
+        sprite: ball
+          ? ballSpriteUrl(ball)
+          : berry
+            ? berrySpriteUrl(itemId)
+            : item
+              ? workshopItemImage(itemId)
+              : null,
         symbol: null,
         quantity: amount,
         shiny: false,

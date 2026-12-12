@@ -9,7 +9,8 @@
     "bag": "Mochila | PokeGame",
     "adminUsers": "Administrar usuarios | PokeGame",
     "adminResources": "Administrar recursos | PokeGame",
-    "adminHistory": "Historial de cambios | PokeGame"
+    "adminHistory": "Historial de cambios | PokeGame",
+    "workshop": "Taller | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

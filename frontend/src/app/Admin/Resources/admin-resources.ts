@@ -25,18 +25,35 @@ import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { WalletStore } from '../../store/wallet.store';
+import { WorkshopStore } from '../../store/workshop.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
+import {
+  MATERIALS,
+  RECIPES,
+  recipeItemId,
+  workshopItemImage,
+  workshopItemName,
+} from '../../Workshop/workshop-items';
 
-/** What can be given or taken: a ball or a berry, chosen next, or one of the currencies */
-export type ResourceKind = 'ball' | 'berry' | 'pokedollars' | 'shinyTokens';
+/** What can be given or taken: an item of a kind, chosen next, or one of the currencies */
+export type ResourceKind = 'ball' | 'berry' | 'material' | 'recipe' | 'pokedollars' | 'shinyTokens';
 
 /** The kinds that need an item chosen */
-type ItemKind = 'ball' | 'berry';
+type ItemKind = 'ball' | 'berry' | 'material' | 'recipe';
+
+const CHOOSE_KEYS: Record<ItemKind, TranslationKey> = {
+  ball: 'adminResources.chooseBall',
+  berry: 'adminResources.chooseBerry',
+  material: 'adminResources.chooseMaterial',
+  recipe: 'adminResources.chooseRecipe',
+};
 
 /** The most of each that can be given or taken at once, which is also the most an account has */
 export const RESOURCE_MAX: Record<ResourceKind, number> = {
   ball: ITEM_MAX,
   berry: ITEM_MAX,
+  material: ITEM_MAX,
+  recipe: ITEM_MAX,
   pokedollars: POKEDOLLARS_MAX,
   shinyTokens: SHINY_TOKENS_MAX,
 };
@@ -50,12 +67,14 @@ type Confirming = 'lockAll' | 'reset';
 const KIND_KEYS: Record<ResourceKind, TranslationKey> = {
   ball: 'adminResources.balls',
   berry: 'adminResources.berries',
+  material: 'adminResources.materials',
+  recipe: 'adminResources.recipes',
   pokedollars: 'adminResources.pokedollars',
   shinyTokens: 'adminResources.shinyTokens',
 };
 
 /**
- * Gives and takes balls, berries and money, adds Pokémon to a Box, and on the admin's own account
+ * Gives and takes balls, berries, Workshop materials and recipes, and money, adds Pokémon to a Box, and on the admin's own account
  * turns «always shiny» on and unlocks or locks everything. Another ADMIN cannot be chosen.
  */
 @Component({
@@ -82,6 +101,7 @@ export class AdminResourcesComponent {
   private readonly walletStore = inject(WalletStore);
   private readonly inventoryStore = inject(InventoryStore);
   private readonly captureStore = inject(CaptureStore);
+  private readonly workshopStore = inject(WorkshopStore);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly language = this.languageService.language;
 
@@ -91,7 +111,10 @@ export class AdminResourcesComponent {
     'shinyTokens',
     'ball',
     'berry',
+    'material',
+    'recipe',
   ];
+  protected readonly chooseKeys = CHOOSE_KEYS;
   protected readonly resourceMax = RESOURCE_MAX;
   protected readonly kindKeys = KIND_KEYS;
 
@@ -124,11 +147,18 @@ export class AdminResourcesComponent {
   });
 
   /** The item chosen in each section that needs one */
-  protected readonly itemIds = signal<Record<ItemKind, string | null>>({ ball: null, berry: null });
+  protected readonly itemIds = signal<Record<ItemKind, string | null>>({
+    ball: null,
+    berry: null,
+    material: null,
+    recipe: null,
+  });
   /** The quantity typed in each section */
   protected readonly quantities = signal<Record<ResourceKind, number>>({
     ball: 1,
     berry: 1,
+    material: 1,
+    recipe: 1,
     pokedollars: 1,
     shinyTokens: 1,
   });
@@ -137,17 +167,28 @@ export class AdminResourcesComponent {
     return {
       ball: BALLS.map((ball) => ({ id: ball.name, label: ball.label[language] })),
       berry: BERRIES.map(({ id }) => ({ id, label: this.translate(berryNameKey(id)) })),
+      material: MATERIALS.map((id) => ({ id, label: this.itemName(id) })),
+      recipe: RECIPES.map(({ ball }) => {
+        const id = recipeItemId(ball);
+        return { id, label: this.itemName(id) };
+      }),
     };
   });
 
   protected isItem(kind: ResourceKind): kind is ItemKind {
-    return kind === 'ball' || kind === 'berry';
+    return kind in CHOOSE_KEYS;
   }
 
   protected itemImage(kind: ItemKind): string | null {
     const id = this.itemIds()[kind];
+    if (!id) {
+      return null;
+    }
+    if (kind === 'material' || kind === 'recipe') {
+      return workshopItemImage(id);
+    }
     const ball = BALLS.find(({ name }) => name === id);
-    return !id ? null : ball ? ballSpriteUrl(ball) : berrySpriteUrl(id);
+    return ball ? ballSpriteUrl(ball) : berrySpriteUrl(id);
   }
 
   protected canChange(kind: ResourceKind): boolean {
@@ -347,6 +388,7 @@ export class AdminResourcesComponent {
     void this.inventoryStore.load();
     void this.authStore.refresh();
     this.captureStore.reload();
+    void this.workshopStore.load();
   }
 
   private report(
@@ -386,7 +428,14 @@ export class AdminResourcesComponent {
     if (kind === 'berry') {
       return itemId ? this.translate(berryNameKey(itemId)) : '';
     }
+    if (kind === 'material' || kind === 'recipe') {
+      return itemId ? this.itemName(itemId) : '';
+    }
     return this.translate(KIND_KEYS[kind]);
+  }
+
+  private itemName(id: string): string {
+    return workshopItemName(id, this.languageService) ?? id;
   }
 
   /** Every account but the other admins, page after page */

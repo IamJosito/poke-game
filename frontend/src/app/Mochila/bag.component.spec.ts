@@ -3,6 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
+import { Workshop } from '../models/workshop.model';
+import { WORKSHOP_URL } from '../services/workshop.service';
+import { flushWorkshop, workshopOf } from '../testing/workshop';
 import { INVENTORY_URL } from '../services/inventory.service';
 import { ITEM_URL } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
@@ -24,7 +27,11 @@ describe('BagComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(inventory: Partial<Inventory> = {}, loaded = true) {
+  async function setup(
+    inventory: Partial<Inventory> = {},
+    loaded = true,
+    workshop: Partial<Workshop> = {},
+  ) {
     storeSession(ASH_SESSION);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -34,6 +41,7 @@ describe('BagComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     if (loaded) {
       await flushInventory(http, inventory);
+      await flushWorkshop(http, workshop);
     }
     await fixture.whenStable();
     http.match(WALLET_URL).forEach((request) => request.flush({ pokedollars: 0, shinyTokens: 0 }));
@@ -62,7 +70,7 @@ describe('BagComponent', () => {
     return { fixture, http, element, find, text, click, pick, rows, answer, toasts, main };
   }
 
-  it('starts on the materials, which the game does not have yet', async () => {
+  it('starts on the materials, empty without any', async () => {
     const { find, text, rows, main } = await setup();
 
     expect(find('[data-section="materials"]')!.getAttribute('aria-pressed')).toBe('true');
@@ -291,5 +299,81 @@ describe('BagComponent', () => {
     await answer();
 
     expect(toasts()).toEqual([[false, message]]);
+  });
+  const WORKSHOP: Partial<Workshop> = {
+    materials: [
+      { itemId: 'copper', quantity: 5 },
+      { itemId: 'red-apricorn', quantity: 2 },
+    ],
+    recipeItems: [
+      { itemId: 'recipe-great-ball', quantity: 1 },
+      { itemId: 'recipe-poke-ball', quantity: 1 },
+    ],
+  };
+
+  it('lists the materials and the recipes with their pictures and descriptions', async () => {
+    const { http, rows, pick, text, find, fixture, main } = await setup({}, true, WORKSHOP);
+
+    expect(rows()).toEqual(['red-apricorn', 'copper', 'recipe-great-ball', 'recipe-poke-ball']);
+    expect(find('[data-item="copper"] img')!.getAttribute('src')).toBe('/assets/items/copper.png');
+    expect(find('[data-item="recipe-great-ball"] img')!.getAttribute('src')).toBe(
+      '/assets/items/recipe.png',
+    );
+    expect(snapshotHtml(main())).toMatchSnapshot();
+
+    await pick('copper');
+    expect(text('[data-description]')).toContain('A common material from the mine');
+    expect(find('[data-use]')).toBeNull();
+    expect(find('[data-drop]')).not.toBeNull();
+
+    await pick('red-apricorn');
+    http.expectOne(`${ITEM_URL}/red-apricorn`).flush(itemResponse(['en', 25, 'A red apricorn.']));
+    await fixture.whenStable();
+    expect(text('[data-description]')).toBe('A red apricorn.');
+
+    await pick('recipe-great-ball');
+    expect(text('[data-description]')).toBe('A recipe that unlocks the Great Ball.');
+    expect(find<HTMLButtonElement>('[data-use]')!.disabled).toBe(false);
+
+    await pick('recipe-poke-ball');
+    expect(text('[data-note]')).toBe('You have already unlocked this recipe.');
+    expect(find<HTMLButtonElement>('[data-use]')!.disabled).toBe(true);
+  });
+
+  it('uses a recipe from the bag, which unlocks it', async () => {
+    const { http, pick, click, rows, answer, toasts } = await setup({}, true, WORKSHOP);
+
+    await pick('recipe-great-ball');
+    await click('[data-use]');
+    await answer();
+    http
+      .expectOne(`${WORKSHOP_URL}/recipes/great-ball/unlock`)
+      .flush({ unlockedRecipes: ['poke-ball', 'great-ball'] });
+    await answer();
+    http.expectOne(WORKSHOP_URL).flush(workshopOf());
+    await answer();
+
+    expect(toasts()).toEqual([[true, 'Recipe unlocked: Great Ball.']]);
+    expect(rows()).toEqual([]);
+  });
+
+  it('throws materials away and asks what is left of them', async () => {
+    const { http, pick, click, rows, answer, toasts } = await setup({}, true, WORKSHOP);
+
+    await pick('copper');
+    await click('[data-drop]');
+    await click(CONFIRM);
+    await answer();
+    const discard = http.expectOne(`${INVENTORY_URL}/discard`);
+    expect(discard.request.body).toEqual({ itemId: 'copper', quantity: 1 });
+    discard.flush(inventoryOf());
+    await answer();
+    http
+      .expectOne(WORKSHOP_URL)
+      .flush(workshopOf({ materials: [{ itemId: 'iron', quantity: 1 }] }));
+    await answer();
+
+    expect(rows()).toEqual(['iron']);
+    expect(toasts()).toEqual([[true, expect.stringContaining('Copper')]]);
   });
 });

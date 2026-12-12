@@ -31,4 +31,29 @@ describe('ItemPictureComponent', () => {
     expect(ball.querySelector('app-poke-ball')).not.toBeNull();
     expect(snapshotHtml(card)).toMatchSnapshot();
   });
+  it('finds the picture of a material or a recipe by its id', async () => {
+    const copper = await setup('material', 'copper');
+    expect(copper.querySelector('img')?.getAttribute('src')).toBe('/assets/items/copper.png');
+
+    const recipe = await setup('recipe', 'recipe-master-ball');
+    expect(recipe.querySelector('img')?.getAttribute('src')).toBe('/assets/items/recipe.png');
+  });
+
+  it('draws a generic picture when one does not load, until the item changes', async () => {
+    const fixture = TestBed.createComponent(ItemPictureComponent);
+    fixture.componentRef.setInput('kind', 'material');
+    fixture.componentRef.setInput('id', 'copper');
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector('img')!.dispatchEvent(new Event('error'));
+    await fixture.whenStable();
+    expect(element.querySelector('img')).toBeNull();
+    expect(element.querySelector('[data-generic]')).not.toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('id', 'iron');
+    await fixture.whenStable();
+    expect(element.querySelector('img')?.getAttribute('src')).toBe('/assets/items/iron.png');
+  });
 });

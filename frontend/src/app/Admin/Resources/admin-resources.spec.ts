@@ -158,7 +158,7 @@ describe('AdminResourcesComponent', () => {
       [...element.querySelectorAll('[data-kind]')].map((section) =>
         section.getAttribute('data-kind'),
       ),
-    ).toEqual(['pokedollars', 'shinyTokens', 'ball', 'berry']);
+    ).toEqual(['pokedollars', 'shinyTokens', 'ball', 'berry', 'material', 'recipe']);
     expect(find<HTMLButtonElement>('[data-kind="berry"] [data-give]').disabled).toBe(true);
     expect(find('[data-kind="pokedollars"] app-preview-slot')).toBeNull();
     await pick('[data-kind="berry"] [data-item-select]', 'Cheri Berry');
@@ -331,5 +331,25 @@ describe('AdminResourcesComponent', () => {
       await fixture.whenStable();
       expect(fixture.nativeElement.querySelector('[data-accounts-error]')).toBeNull();
     });
+  });
+  it('gives materials and takes recipes of the Workshop', async () => {
+    const { find, pick, click, http, lastToast, background } = await setup();
+
+    await pick('[data-kind="material"] [data-item-select]', 'Copper');
+    expect(find('[data-kind="material"] img').getAttribute('src')).toBe('/assets/items/copper.png');
+    await click('[data-kind="material"] [data-give]');
+    const material = http.expectOne(`${USERS_URL}/7/items`);
+    expect(material.request.body).toEqual({ itemId: 'copper', quantity: 1, operation: 'give' });
+    material.flush({ applied: 1, total: 1, max: 999 });
+    await vi.waitFor(() => expect(lastToast()?.message).toContain('Copper'));
+    background();
+
+    await pick('[data-kind="recipe"] [data-item-select]', 'Great Ball Recipe');
+    await click('[data-kind="recipe"] [data-remove]');
+    const recipe = http.expectOne(`${USERS_URL}/7/items`);
+    expect(recipe.request.body.itemId).toBe('recipe-great-ball');
+    recipe.flush({ applied: 1, total: 0, max: 999 });
+    await vi.waitFor(() => expect(lastToast()?.message).toContain('Great Ball Recipe'));
+    background();
   });
 });

@@ -43,17 +43,47 @@
     </svg>
     {{ 'common.pokedex' | translate }}
   </a>
-  <a
-    routerLink="/shop"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
+  <button
+    type="button"
     class="sidebar-item"
-    (click)="navigated.emit()"
+    aria-controls="sidebar-supplies-sections"
+    [attr.aria-expanded]="suppliesOpen()"
+    data-testid="supplies"
+    (click)="suppliesOpen.set(!suppliesOpen())"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.shop" />
+      <path [attr.d]="icons.supplies" />
     </svg>
-    {{ 'nav.shop' | translate }}
-  </a>
+    <span>{{ 'nav.supplies' | translate }}</span>
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      class="sidebar-icon ml-auto h-[18px] w-[18px] stroke-[3] transition-transform motion-reduce:transition-none"
+      [class.rotate-180]="suppliesOpen()"
+    >
+      <path [attr.d]="icons.chevron" />
+    </svg>
+  </button>
+  @if (suppliesOpen()) {
+    <div
+      id="sidebar-supplies-sections"
+      class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
+    >
+      @for (section of supplySections; track section.path) {
+        <a
+          [routerLink]="section.path"
+          routerLinkActive="bg-dex-orange !text-dex-orange-ink"
+          class="sidebar-item text-sm"
+          (click)="navigated.emit()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon h-5 w-5">
+            <path [attr.d]="section.icon" />
+          </svg>
+          {{ section.label | translate }}
+        </a>
+      }
+    </div>
+  }
   <a
     routerLink="/bag"
     routerLinkActive="bg-dex-orange !text-dex-orange-ink"

@@ -8,7 +8,7 @@ import { ItemDescriptionService, ItemTexts } from '../services/item-description.
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { ItemRowComponent } from '../shared/ItemRow/item-row';
-import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
+import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -65,7 +65,6 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
     ScreenComponent,
     ItemRowComponent,
     ItemPictureComponent,
-    PokeBallComponent,
     ActiveBerryComponent,
     ConfirmDialogComponent,
     QuantityStepperComponent,
@@ -80,6 +79,7 @@ export class BagComponent {
   private readonly language = this.languageService.language;
 
   protected readonly icons = BAG_ICONS;
+  protected readonly linePaths = SECTION_LINE_PATHS;
   protected readonly sections: readonly BagSection[] = ['materials', 'balls', 'berries', 'keys'];
   protected readonly section = signal<BagSection>('materials');
   private readonly selectedKey = signal<string | null>(null);

@@ -203,7 +203,7 @@
     "rankingLogin": "Inicia sesión para participar en el ranking."
   },
   "capture": {
-    "title": "Círculo menguante",
+    "title": "Lanzamiento de Pokeball",
     "intro": "Adéntrate en la hierba alta y mira qué aparece.",
     "search": "Buscar en la hierba alta",
     "another": "Buscar otro",
@@ -637,7 +637,7 @@
     "summary": "Primera versión: esto es todo lo que puedes hacer ahora mismo.",
     "storyTitle": "Modo historia",
     "storyGrass": "En la hierba alta aparece un Pokémon salvaje con uno de los tres minijuegos al azar.",
-    "storyCircle": "Círculo menguante: lanza la ball a un Pokémon que se mueve según lo salvaje que sea.",
+    "storyCircle": "Lanzamiento de Pokeball: lanza la ball a un Pokémon que se mueve según lo salvaje que sea.",
     "storyBalls": "38 Poké Balls, cada una con su fuerza de captura y su animación.",
     "storyMemory": "Secuencia de memoria: repite patrones de 3 a 10 luces según su rareza.",
     "storyReflex": "Captura por reflejos: púlsalo de 3 a 7 veces antes de que se esconda.",

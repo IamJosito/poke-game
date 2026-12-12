@@ -27,6 +27,14 @@ describe('ItemRowComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('can be shown as a card', async () => {
+    const { element, button } = await setup({ quantity: 3, layout: 'card' });
+
+    expect(button.classList).toContain('flex-col');
+    expect(element.querySelector('[data-item-quantity]')?.textContent).toBe('×3');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
   it('marks what is in use, without a quantity', async () => {
     const { element } = await setup({ inUse: true });
 

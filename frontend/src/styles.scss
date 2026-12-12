@@ -150,6 +150,11 @@
       @apply h-5 w-5 shrink-0 md:h-[22px] md:w-[22px];
     }
 
+    /* The items of the bag and the Workshop as cards, as many per line as fit */
+    .item-grid {
+      @apply grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5;
+    }
+
     /* Closes a dialog, a sheet, a menu or a notice, at its top right */
     .close-button {
       @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white shadow hover:brightness-125;

@@ -89,10 +89,12 @@
                   {{ group.heading | translate }}
                 </h3>
               }
-              <ul class="mb-1.5 flex flex-col gap-1.5">
+              <ul class="mb-1.5" [class]="asCards() ? 'item-grid' : 'flex flex-col gap-1.5'">
                 @for (item of group.items; track item.id) {
                   <li [attr.data-item]="item.id">
                     <app-item-row
+                      class="h-full"
+                      [layout]="asCards() ? 'card' : 'row'"
                       [name]="item.name"
                       [quantity]="item.quantity"
                       [inUse]="item.inUse"

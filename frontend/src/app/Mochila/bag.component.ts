@@ -119,6 +119,9 @@ export class BagComponent {
     }
   });
 
+  /** What is counted is shown as cards; card designs and themes, as rows */
+  protected readonly asCards = computed(() => this.section() !== 'keys');
+
   /** Balls, berries and materials are only known once the server answers; visitors have none */
   protected readonly loading = computed(() => {
     if (this.section() === 'materials') {

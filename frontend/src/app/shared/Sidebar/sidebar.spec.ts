@@ -55,7 +55,7 @@ describe('SidebarComponent', () => {
     expect(options()).toEqual([
       'Home',
       'Pokédex',
-      'Shop',
+      'Supplies',
       'Bag',
       'Pokémon Box',
       'Trainer card',
@@ -63,11 +63,10 @@ describe('SidebarComponent', () => {
       'Mute sound',
       'Log out',
     ]);
-    expect(element.querySelectorAll('svg path')).toHaveLength(9);
+    expect(element.querySelectorAll('svg path')).toHaveLength(10);
     expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pokedex',
-      '/shop',
       '/bag',
       '/settings',
     ]);
@@ -83,7 +82,7 @@ describe('SidebarComponent', () => {
     expect(options()).toEqual([
       'Home',
       'Pokédex',
-      'Shop',
+      'Supplies',
       'Bag',
       'Pokémon Box',
       'Trainer card',
@@ -218,5 +217,26 @@ describe('SidebarComponent for an admin', () => {
 
     expect(panel.getAttribute('aria-expanded')).toBe('true');
     expect(sections()).toHaveLength(3);
+  });
+  it('opens the shop and the workshop under Supplies', async () => {
+    const { fixture, element, navigated } = await setup();
+    const supplies = element.querySelector<HTMLButtonElement>('[data-testid="supplies"]')!;
+    expect(element.querySelector('a[href="/shop"]')).toBeNull();
+
+    supplies.click();
+    await fixture.whenStable();
+
+    expect(supplies.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      [...element.querySelectorAll('#sidebar-supplies-sections a')].map((link) => [
+        link.getAttribute('href'),
+        link.textContent?.trim(),
+      ]),
+    ).toEqual([
+      ['/shop', 'Shop'],
+      ['/workshop', 'Workshop'],
+    ]);
+    element.querySelector<HTMLAnchorElement>('a[href="/workshop"]')!.click();
+    expect(navigated).toHaveBeenCalled();
   });
 });

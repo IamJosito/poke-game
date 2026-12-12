@@ -23,6 +23,10 @@ export const SIDEBAR_ICONS = {
   box: 'M3 8h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8zM2 4h20v4H2zM12 12v5',
   // A shop with its awning
   shop: 'M3 9l2-5h14l2 5M3 9h18M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M5 12v8h14v-8M10 20v-5h4v5',
+  // A hammer
+  workshop: 'M14 4l6 6-3 3-6-6zM12.5 9.5L4 18l2 2 8.5-8.5',
+  // A parcel, for the shop and the workshop
+  supplies: 'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4',
   // A backpack
   bag: 'M8 7V5a4 4 0 0 1 8 0v2M5 7h14l1 13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 12h6',
   card: 'M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM9 9a2 2 0 100 4 2 2 0 000-4zM6 17c.5-2.5 5.5-2.5 6 0M14 10h4M14 14h3',
@@ -52,8 +56,15 @@ export class SidebarComponent {
 
   protected readonly icons = SIDEBAR_ICONS;
   protected readonly spriteUrl = computed(() => trainerSpriteUrl(this.trainerStore.spriteId()));
+  private readonly url = inject(Router).url;
+  /** Where things are got; open while one of its pages is on screen */
+  protected readonly suppliesOpen = signal(/^\/(shop|workshop)/.test(this.url));
+  protected readonly supplySections = [
+    { path: '/shop', label: 'nav.shop', icon: SIDEBAR_ICONS.shop },
+    { path: '/workshop', label: 'nav.workshop', icon: SIDEBAR_ICONS.workshop },
+  ] as const;
   /** The sections of the admin panel; open while one of them is on screen */
-  protected readonly adminOpen = signal(inject(Router).url.startsWith('/admin'));
+  protected readonly adminOpen = signal(this.url.startsWith('/admin'));
   protected readonly adminSections = [
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },

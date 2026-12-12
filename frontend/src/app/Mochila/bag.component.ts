@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ThemeId } from '../models/trainer.model';
+import { AuthStore } from '../store/auth.store';
+import { TranslationKey } from '../i18n/translations';
 import { ItemDescriptionService, ItemTexts } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
@@ -21,7 +23,18 @@ import {
 import { BERRIES, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
 import { InventoryStore } from '../store/inventory.store';
 import { TrainerStore } from '../store/trainer.store';
+import { WorkshopStore } from '../store/workshop.store';
 import { CARD_STYLES, findCardStyle, THEMES } from '../Trainer/catalog/catalog';
+import { reportUnlock } from '../Workshop/unlock-recipe';
+import {
+  ballName,
+  ballOfRecipe,
+  isApricorn,
+  MATERIALS,
+  RECIPES,
+  recipeItemId,
+  workshopItemName,
+} from '../Workshop/workshop-items';
 import { BAG_ICONS } from './bag-icons';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
@@ -53,7 +66,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
 /**
  * The bag: everything the trainer owns, by sections. The chosen item is described beside the
  * list, under it on phones, and from there berries are used, card designs and themes worn, and
- * balls and berries thrown away. There are no crafting materials in the game yet.
+ * balls, berries, materials and recipes thrown away. Recipes are used here or in the Workshop.
  */
 @Component({
   selector: 'app-bag',
@@ -73,6 +86,8 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
 export class BagComponent {
   protected readonly inventory = inject(InventoryStore);
   private readonly trainer = inject(TrainerStore);
+  private readonly workshop = inject(WorkshopStore);
+  private readonly authStore = inject(AuthStore);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
   private readonly descriptions = inject(ItemDescriptionService);
@@ -100,14 +115,17 @@ export class BagComponent {
           ...this.group('bag.themes', this.themeItems()),
         ];
       default:
-        return [];
+        return this.group(null, this.materialItems());
     }
   });
 
-  /** Balls and berries are only known once the server answers */
-  protected readonly loading = computed(
-    () => !this.inventory.loaded() && ['balls', 'berries'].includes(this.section()),
-  );
+  /** Balls, berries and materials are only known once the server answers; visitors have none */
+  protected readonly loading = computed(() => {
+    if (this.section() === 'materials') {
+      return this.authStore.isLoggedIn() && !this.workshop.loaded() && !this.workshop.failed();
+    }
+    return !this.inventory.loaded() && ['balls', 'berries'].includes(this.section());
+  });
 
   protected readonly emptyKey = computed(() => EMPTY_KEYS[this.section()]);
 
@@ -123,7 +141,8 @@ export class BagComponent {
   /** The chosen item when its description comes from PokeAPI */
   private readonly apiItem = computed(() => {
     const item = this.selected();
-    return item && (item.kind === 'ball' || item.kind === 'berry') ? item.id : null;
+    const fromApi = item && (item.kind === 'ball' || item.kind === 'berry' || isApricorn(item.id));
+    return fromApi ? item.id : null;
   });
 
   private readonly texts = toSignal(
@@ -150,6 +169,14 @@ export class BagComponent {
         item.kind === 'theme' ? 'bag.themeDescription' : 'bag.cardDescription',
       );
     }
+    if (item.kind === 'recipe') {
+      return this.languageService.translate('workshop.recipeDescription', {
+        ball: ballName(ballOfRecipe(item.id)!, this.languageService),
+      });
+    }
+    if (item.kind === 'material' && !isApricorn(item.id)) {
+      return this.languageService.translate(`materialDescriptions.${item.id}` as TranslationKey);
+    }
     const found = this.texts();
     if (found?.id !== item.id) {
       return this.languageService.translate('bag.loadingDescription');
@@ -172,6 +199,10 @@ export class BagComponent {
       case 'card-style':
       case 'theme':
         return [this.languageService.translate('bag.keyNote')];
+      case 'recipe':
+        return this.isUnlocked(item)
+          ? [this.languageService.translate('workshop.recipeUnlockedNote')]
+          : [];
       default:
         return [];
     }
@@ -190,6 +221,12 @@ export class BagComponent {
 
   constructor() {
     this.inventory.show();
+    this.workshop.show();
+  }
+
+  /** A recipe already unlocked cannot be used again */
+  protected isUnlocked({ kind, id }: BagItem): boolean {
+    return kind === 'recipe' && this.workshop.unlocked().has(ballOfRecipe(id)!);
   }
 
   protected sectionKey(section: BagSection) {
@@ -211,7 +248,7 @@ export class BagComponent {
     return this.selectedKey() === keyOf(item);
   }
 
-  /** Uses a berry, or wears a card design or a theme, and says how it went */
+  /** Uses a berry or a recipe, or wears a card design or a theme, and says how it went */
   protected async use(item: BagItem): Promise<void> {
     if (this.using() || item.inUse) {
       return;
@@ -219,6 +256,8 @@ export class BagComponent {
     this.using.set(true);
     if (item.kind === 'berry') {
       await this.useBerry(item);
+    } else if (item.kind === 'recipe') {
+      await this.useRecipe(item);
     } else {
       await this.wear(item);
     }
@@ -245,6 +284,9 @@ export class BagComponent {
     const { item, units } = dropping;
     this.drop.set(null);
     const outcome = await this.inventory.discard(item.id, units);
+    if (item.kind === 'material' || item.kind === 'recipe') {
+      await this.workshop.load();
+    }
     if (outcome === 'discarded') {
       this.toasts.success(
         this.languageService.translate('bag.dropped', { count: units, name: item.name }),
@@ -269,6 +311,11 @@ export class BagComponent {
     }
   }
 
+  private async useRecipe({ id }: BagItem): Promise<void> {
+    const ball = ballOfRecipe(id)!;
+    reportUnlock(await this.workshop.unlock(ball), ball, this.toasts, this.languageService);
+  }
+
   private async wear({ kind, id, name }: BagItem): Promise<void> {
     // Another change is on its way, such as one from the trainer card
     if (this.trainer.saving()) {
@@ -287,6 +334,28 @@ export class BagComponent {
 
   private group(heading: Group['heading'], items: BagItem[]): Group[] {
     return items.length ? [{ heading, items }] : [];
+  }
+
+  /** The materials of the Workshop and, after them, the recipe items */
+  private materialItems(): BagItem[] {
+    const materials = this.workshop.materials();
+    const recipes = this.workshop.recipeItems();
+    const item = (kind: PictureKind, id: string, quantity: number): BagItem => ({
+      kind,
+      id,
+      name: workshopItemName(id, this.languageService)!,
+      image: null,
+      quantity,
+      inUse: false,
+    });
+    return [
+      ...MATERIALS.filter((id) => materials.has(id)).map((id) =>
+        item('material', id, materials.get(id)!),
+      ),
+      ...RECIPES.map(({ ball }) => recipeItemId(ball))
+        .filter((id) => recipes.has(id))
+        .map((id) => item('recipe', id, recipes.get(id)!)),
+    ];
   }
 
   private ballItems(): BagItem[] {

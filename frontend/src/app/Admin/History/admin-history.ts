@@ -9,6 +9,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { berryNameKey } from '../../shared/Wallet/ActiveBerry/active-berry';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { PokemonStore } from '../../store/pokemon.store';
+import { workshopItemName } from '../../Workshop/workshop-items';
 import { SEARCH_DELAY_MS } from '../Users/admin-users';
 
 /** What each change of the history says */
@@ -101,6 +102,10 @@ export class AdminHistoryComponent {
     const ball = BALLS.find(({ name }) => name === id);
     if (ball) {
       return ball.label[this.language()];
+    }
+    const item = workshopItemName(id, this.languageService);
+    if (item) {
+      return item;
     }
     const key = berryNameKey(id);
     const name = this.languageService.translate(key);

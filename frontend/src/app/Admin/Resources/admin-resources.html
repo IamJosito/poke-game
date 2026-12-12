@@ -32,7 +32,7 @@
   [heading]="'adminResources.inventory' | translate"
   headingId="admin-inventory-heading"
 >
-  <!-- Every section at once: the wallet, then the balls and the berries -->
+  <!-- Every section at once: the wallet, then the items of each kind -->
   @for (kind of kinds; track kind) {
     <section
       class="card-section"
@@ -48,14 +48,8 @@
           <app-search-select
             class="flex-1"
             [options]="itemOptions()[kind]"
-            [label]="
-              (kind === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
-                | translate
-            "
-            [placeholder]="
-              (kind === 'ball' ? 'adminResources.chooseBall' : 'adminResources.chooseBerry')
-                | translate
-            "
+            [label]="chooseKeys[kind] | translate"
+            [placeholder]="chooseKeys[kind] | translate"
             [value]="itemIds()[kind]"
             (selected)="chooseItem(kind, $event)"
             data-item-select

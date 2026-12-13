@@ -1,3 +1,9 @@
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
+import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
+import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
+import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { IconComponent } from '../shared/Icon/icon';
 import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -48,14 +54,16 @@ import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 export type ShopSection = 'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters';
 
 /** Line drawings of the chips that change section, on a 24 px grid */
-const SECTION_ICONS: Record<ShopSection, string> = {
+/** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
+const LINE_ICONS: Partial<Record<ShopSection, string>> = {
   pokeballs: SECTION_LINE_PATHS.balls,
   berries: SECTION_LINE_PATHS.berries,
   pickaxes: 'M4 10c3-5 9-7 16-4-1 1-1 2-1 3-4-3-9-3-15 1zM13 8l-8 12',
-  card: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 11a2 2 0 1 0 4 0 2 2 0 1 0-4 0M6.5 16c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2M14 10h4M14 13h3',
-  themes:
-    'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.500-1-2.500 1-1.500 2-1.500h2a4 4 0 0 0 4-4c0-4.500-4-8-9-8zM7.5 11h.01M10.5 7.500h.01M15 7.500h.01',
-  characters: 'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21c0-4 3.5-7 8-7s8 3 8 7',
+};
+const SECTION_ICONS: Partial<Record<ShopSection, IconDefinition>> = {
+  card: faIdCard,
+  themes: faPalette,
+  characters: faUser,
 };
 
 /** What the button of a design or a theme does: in the cart or not, worn or not */
@@ -101,6 +109,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
   templateUrl: './shop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     EmptyStateComponent,
     TranslatePipe,
     ScreenComponent,
@@ -115,6 +124,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
   ],
 })
 export class ShopComponent {
+  protected readonly icons = { cart: faCartShopping };
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
@@ -126,6 +136,7 @@ export class ShopComponent {
   private readonly language = this.languageService.language;
   protected readonly stacks = stacks;
   protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
+  protected readonly lineIcons = LINE_ICONS;
 
   protected readonly sectionIcons = SECTION_ICONS;
   protected readonly sections: readonly ShopSection[] = [

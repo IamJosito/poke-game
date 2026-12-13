@@ -12,14 +12,7 @@
     (keydown)="onTriggerKey($event)"
   >
     <span class="truncate">{{ current().style.name[language()] }}</span>
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      class="design-select-arrow"
-      [class.rotate-180]="open()"
-    >
-      <path d="M6 9l6 6 6-6"></path>
-    </svg>
+    <app-icon [icon]="icons.open" class="design-select-arrow" [class.rotate-180]="open()" />
   </button>
 
   @if (open()) {

@@ -30,7 +30,7 @@
 
   @if (expiry(); as date) {
     <div class="card-section shrink-0 flex-row items-center gap-3" data-expiry>
-      <app-hourglass-icon class="h-6 w-6 text-[var(--card-accent)]" />
+      <app-icon flush [icon]="hourglass" class="h-6 w-6 text-[var(--card-accent)]" />
       <p class="text-[13px] font-bold">
         <span class="block">{{ 'testerSets.limitedUntil' | translate: { date } }}</span>
         <span class="block">{{ 'testerSets.dailyMeanwhile' | translate }}</span>

@@ -1,3 +1,6 @@
+import { faRightLeft } from '@fortawesome/free-solid-svg-icons/faRightLeft';
+import { faArrowDownWideShort } from '@fortawesome/free-solid-svg-icons/faArrowDownWideShort';
+import { IconComponent } from '../shared/Icon/icon';
 import { DatePipe, DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
@@ -70,6 +73,7 @@ const MENU_PLACEMENT = {
   templateUrl: './box.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     DatePipe,
     DecimalPipe,
@@ -82,6 +86,7 @@ const MENU_PLACEMENT = {
   ],
 })
 export class BoxComponent {
+  protected readonly icons = { sortBox: faRightLeft, sortAll: faArrowDownWideShort };
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);

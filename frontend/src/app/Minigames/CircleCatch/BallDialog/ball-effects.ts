@@ -1,49 +1,47 @@
-import {
-  IconDefinition,
-  faAnglesRight,
-  faArrowDown,
-  faArrowTrendUp,
-  faArrowTurnUp,
-  faAsterisk,
-  faBed,
-  faBolt,
-  faBullseye,
-  faCaretUp,
-  faCertificate,
-  faChampagneGlasses,
-  faCircle,
-  faCloud,
-  faCloudMoon,
-  faDiamond,
-  faDownLeftAndUpRightToCenter,
-  faDroplet,
-  faExplosion,
-  faFeather,
-  faHeart,
-  faHouseCrack,
-  faLeaf,
-  faLightbulb,
-  faMeteor,
-  faMoon,
-  faMusic,
-  faPlane,
-  faPlus,
-  faQuestion,
-  faRainbow,
-  faRotateRight,
-  faSeedling,
-  faShare,
-  faSpa,
-  faSquare,
-  faStar,
-  faStarOfLife,
-  faStopwatch,
-  faTornado,
-  faTrophy,
-  faWandMagicSparkles,
-  faWater,
-  faWind,
-} from '@fortawesome/free-solid-svg-icons';
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { faAnglesRight } from '@fortawesome/free-solid-svg-icons/faAnglesRight';
+import { faArrowDown } from '@fortawesome/free-solid-svg-icons/faArrowDown';
+import { faArrowTrendUp } from '@fortawesome/free-solid-svg-icons/faArrowTrendUp';
+import { faArrowTurnUp } from '@fortawesome/free-solid-svg-icons/faArrowTurnUp';
+import { faAsterisk } from '@fortawesome/free-solid-svg-icons/faAsterisk';
+import { faBed } from '@fortawesome/free-solid-svg-icons/faBed';
+import { faBolt } from '@fortawesome/free-solid-svg-icons/faBolt';
+import { faBullseye } from '@fortawesome/free-solid-svg-icons/faBullseye';
+import { faCaretUp } from '@fortawesome/free-solid-svg-icons/faCaretUp';
+import { faCertificate } from '@fortawesome/free-solid-svg-icons/faCertificate';
+import { faChampagneGlasses } from '@fortawesome/free-solid-svg-icons/faChampagneGlasses';
+import { faCircle } from '@fortawesome/free-solid-svg-icons/faCircle';
+import { faCloud } from '@fortawesome/free-solid-svg-icons/faCloud';
+import { faCloudMoon } from '@fortawesome/free-solid-svg-icons/faCloudMoon';
+import { faDiamond } from '@fortawesome/free-solid-svg-icons/faDiamond';
+import { faDownLeftAndUpRightToCenter } from '@fortawesome/free-solid-svg-icons/faDownLeftAndUpRightToCenter';
+import { faDroplet } from '@fortawesome/free-solid-svg-icons/faDroplet';
+import { faExplosion } from '@fortawesome/free-solid-svg-icons/faExplosion';
+import { faFeather } from '@fortawesome/free-solid-svg-icons/faFeather';
+import { faHeart } from '@fortawesome/free-solid-svg-icons/faHeart';
+import { faHouseCrack } from '@fortawesome/free-solid-svg-icons/faHouseCrack';
+import { faLeaf } from '@fortawesome/free-solid-svg-icons/faLeaf';
+import { faLightbulb } from '@fortawesome/free-solid-svg-icons/faLightbulb';
+import { faMeteor } from '@fortawesome/free-solid-svg-icons/faMeteor';
+import { faMoon } from '@fortawesome/free-solid-svg-icons/faMoon';
+import { faMusic } from '@fortawesome/free-solid-svg-icons/faMusic';
+import { faPlane } from '@fortawesome/free-solid-svg-icons/faPlane';
+import { faPlus } from '@fortawesome/free-solid-svg-icons/faPlus';
+import { faQuestion } from '@fortawesome/free-solid-svg-icons/faQuestion';
+import { faRainbow } from '@fortawesome/free-solid-svg-icons/faRainbow';
+import { faRotateRight } from '@fortawesome/free-solid-svg-icons/faRotateRight';
+import { faSeedling } from '@fortawesome/free-solid-svg-icons/faSeedling';
+import { faShare } from '@fortawesome/free-solid-svg-icons/faShare';
+import { faSpa } from '@fortawesome/free-solid-svg-icons/faSpa';
+import { faSquare } from '@fortawesome/free-solid-svg-icons/faSquare';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
+import { faStarOfLife } from '@fortawesome/free-solid-svg-icons/faStarOfLife';
+import { faStopwatch } from '@fortawesome/free-solid-svg-icons/faStopwatch';
+import { faTornado } from '@fortawesome/free-solid-svg-icons/faTornado';
+import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
+import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons/faWandMagicSparkles';
+import { faWater } from '@fortawesome/free-solid-svg-icons/faWater';
+import { faWind } from '@fortawesome/free-solid-svg-icons/faWind';
 import { TranslationKey } from '../../../i18n/translations';
 import { BALLS, DEFAULT_THROW } from '../balls/ball-catalog';
 import { BallAnimation, BurstStyle, FlightStyle, ImpactStyle } from '../balls/ball.model';

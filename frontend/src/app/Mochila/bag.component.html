@@ -27,13 +27,7 @@
               <path [attr.d]="linePaths[option]" />
             </svg>
           } @else {
-            <svg
-              [attr.viewBox]="icons[option].viewBox"
-              aria-hidden="true"
-              class="section-chip-icon fill-current"
-            >
-              <path [attr.d]="icons[option].path" />
-            </svg>
+            <app-icon flush [icon]="icons[option]" class="section-chip-icon" />
           }
           <span>{{ sectionKey(option) | translate }}</span>
         </button>
@@ -166,13 +160,7 @@
                 (click)="askDrop(item)"
                 data-drop
               >
-                <svg
-                  [attr.viewBox]="icons.trash.viewBox"
-                  aria-hidden="true"
-                  class="h-4 w-4 fill-current"
-                >
-                  <path [attr.d]="icons.trash.path" />
-                </svg>
+                <app-icon flush [icon]="icons.trash" class="h-4 w-4" />
                 {{ 'bag.drop' | translate }}
               </button>
             }
@@ -187,15 +175,7 @@
             class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-gray-600 md:hidden"
             data-choose-small
           >
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              class="h-12 w-12 fill-none stroke-current stroke-2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M8 7V5a4 4 0 0 1 8 0v2M5 7h14l1 13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 12h6" />
-            </svg>
+            <app-icon [icon]="chooseIcon" class="h-12 w-12" />
             <p class="text-sm">{{ 'bag.chooseItemSmall' | translate }}</p>
           </div>
         }

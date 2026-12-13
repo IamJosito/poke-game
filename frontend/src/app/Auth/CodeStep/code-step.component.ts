@@ -1,3 +1,5 @@
+import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
+import { IconComponent } from '../../shared/Icon/icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -26,9 +28,10 @@ export const CODE_LENGTH = 6;
   selector: 'app-code-step',
   templateUrl: './code-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, InputOtp],
+  imports: [IconComponent, TranslatePipe, ReactiveFormsModule, InputOtp],
 })
 export class CodeStepComponent {
+  protected readonly icons = { mail: faEnvelope };
   readonly email = input.required<string>();
   /** When another code can be asked for, in milliseconds since the epoch. A new value empties the boxes */
   readonly resendAt = input.required<number>();

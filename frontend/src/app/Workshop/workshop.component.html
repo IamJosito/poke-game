@@ -48,15 +48,7 @@
                 data-open-book
                 data-silent
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  class="h-5 w-5 fill-none stroke-current stroke-[2.5]"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7M8 11h5" />
-                </svg>
+                <app-icon [icon]="icons.book" class="h-5 w-5" />
               </button>
             </div>
             <p class="text-center text-sm text-gray-700 max-md:hidden">
@@ -122,15 +114,7 @@
                 }
               </div>
 
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                class="h-6 w-6 shrink-0 fill-none stroke-dex-ink stroke-[3] md:h-8 md:w-8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M4 12h15M13 6l6 6-6 6" />
-              </svg>
+              <app-icon [icon]="icons.makes" class="h-6 w-6 text-dex-ink md:h-8 md:w-8" />
 
               <div
                 class="flex w-[4.5rem] shrink-0 flex-col sm:w-20 items-center gap-1 text-center md:w-28"

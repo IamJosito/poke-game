@@ -1,3 +1,4 @@
+import { IconComponent } from '../shared/Icon/icon';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -75,6 +76,7 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
   templateUrl: './bag.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     RouterLink,
     TranslatePipe,
     ScreenComponent,
@@ -97,6 +99,7 @@ export class BagComponent {
   private readonly language = this.languageService.language;
 
   protected readonly icons = BAG_ICONS;
+  protected readonly chooseIcon = BAG_ICONS.materials;
   protected readonly linePaths = SECTION_LINE_PATHS;
   protected readonly sections: readonly BagSection[] = ['materials', 'balls', 'berries', 'keys'];
   protected readonly section = signal<BagSection>('materials');

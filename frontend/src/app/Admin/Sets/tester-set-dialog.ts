@@ -1,3 +1,5 @@
+import { faHourglassHalf } from '@fortawesome/free-solid-svg-icons/faHourglassHalf';
+import { IconComponent } from '../../shared/Icon/icon';
 import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
@@ -14,7 +16,6 @@ import {
 } from '@angular/core';
 import { TesterSet } from '../../models/admin.model';
 import { LanguageService } from '../../services/language.service';
-import { HourglassIconComponent } from '../../shared/HourglassIcon/hourglass-icon';
 import { formatDay, isPeriodReset, periodText } from '../../shared/LimitEditor/limit-text';
 import { resourceView } from '../../shared/resources/resource-view';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -34,9 +35,10 @@ const TICK_MS = 1000;
   selector: 'app-tester-set-dialog',
   templateUrl: './tester-set-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, UsesRingComponent, HourglassIconComponent],
+  imports: [IconComponent, TranslatePipe, DecimalPipe, UsesRingComponent],
 })
 export class TesterSetDialogComponent {
+  protected readonly hourglass = faHourglassHalf;
   private readonly languageService = inject(LanguageService);
   private readonly pokemonStore = inject(PokemonStore);
 

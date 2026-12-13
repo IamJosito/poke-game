@@ -1,3 +1,5 @@
+import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
+import { IconComponent } from '../../shared/Icon/icon';
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { ArcadeStore } from '../../store/arcade.store';
@@ -13,10 +15,11 @@ import { findSprite } from '../../Trainer/catalog/catalog';
   selector: 'app-arcade-ranking',
   templateUrl: './arcade-ranking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
 })
 export class ArcadeRankingComponent {
+  protected readonly icons = { ranking: faTrophy };
   protected readonly arcadeStore = inject(ArcadeStore);
   protected readonly authStore = inject(AuthStore);
 

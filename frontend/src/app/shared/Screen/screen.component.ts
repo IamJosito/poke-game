@@ -1,3 +1,6 @@
+import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
+import { faArrowLeft } from '@fortawesome/free-solid-svg-icons/faArrowLeft';
+import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
@@ -25,6 +28,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   templateUrl: './screen.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     RouterLink,
     UpcomingMenuComponent,
@@ -43,6 +47,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   host: { class: 'flex h-dvh flex-col bg-dex-sky' },
 })
 export class ScreenComponent {
+  protected readonly icons = { menu: faBars, back: faArrowLeft };
   protected readonly authStore = inject(AuthStore);
 
   readonly heading = input.required<string>();

@@ -1,3 +1,6 @@
+import { faBook } from '@fortawesome/free-solid-svg-icons/faBook';
+import { faArrowRight } from '@fortawesome/free-solid-svg-icons/faArrowRight';
+import { IconComponent } from '../shared/Icon/icon';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ITEM_MAX } from '../models/inventory.model';
@@ -57,6 +60,7 @@ const BLOW_SECONDS = 0.2;
   templateUrl: './workshop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     ScreenComponent,
     ItemRowComponent,
@@ -68,6 +72,7 @@ const BLOW_SECONDS = 0.2;
   ],
 })
 export class WorkshopComponent {
+  protected readonly icons = { book: faBook, makes: faArrowRight };
   protected readonly workshop = inject(WorkshopStore);
   protected readonly authStore = inject(AuthStore);
   private readonly inventory = inject(InventoryStore);

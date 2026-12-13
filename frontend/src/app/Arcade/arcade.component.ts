@@ -1,3 +1,5 @@
+import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
+import { IconComponent } from '../shared/Icon/icon';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,6 +35,7 @@ type ArcadeGame = {
   templateUrl: './arcade.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     GameArtComponent,
     ArcadeRankingComponent,
@@ -45,6 +48,7 @@ type ArcadeGame = {
   providers: [WildEncounter, { provide: ENCOUNTER_MODE, useValue: 'arcade' }],
 })
 export class ArcadeComponent {
+  protected readonly icons = { ranking: faTrophy };
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcadeStore = inject(ArcadeStore);

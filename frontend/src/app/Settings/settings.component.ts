@@ -1,3 +1,8 @@
+import { faEye } from '@fortawesome/free-solid-svg-icons/faEye';
+import { faStar } from '@fortawesome/free-solid-svg-icons/faStar';
+import { faVolumeHigh } from '@fortawesome/free-solid-svg-icons/faVolumeHigh';
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { IconComponent } from '../shared/Icon/icon';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { LanguageService } from '../services/language.service';
@@ -28,10 +33,10 @@ const SECTION_NAMES = {
 } as const;
 
 /** Eye, speaker and star, drawn with lines */
-const SECTION_ICONS: Record<Section, string> = {
-  visual: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z',
-  sound: 'M4 9v6h4l5 4V5L8 9H4zM16 8a5 5 0 010 8M19 5a9 9 0 010 14',
-  credits: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+const SECTION_ICONS: Record<Section, IconDefinition> = {
+  visual: faEye,
+  sound: faVolumeHigh,
+  credits: faStar,
 };
 
 /** Options of the app, by section, and the credits of what it shows */
@@ -40,6 +45,7 @@ const SECTION_ICONS: Record<Section, string> = {
   templateUrl: './settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     ScreenComponent,
     CardComponent,

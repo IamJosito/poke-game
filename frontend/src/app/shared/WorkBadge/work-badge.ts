@@ -1,3 +1,5 @@
+import { faHammer } from '@fortawesome/free-solid-svg-icons/faHammer';
+import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -10,19 +12,13 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
       class="flex h-full w-full items-center justify-center rounded-full border border-white bg-dex-ink text-white shadow"
       [attr.aria-label]="'box.working' | translate"
     >
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        class="h-3/4 w-3/4 fill-none stroke-current stroke-[2.5]"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path d="M14 6l4 4M4 20l9-9M12 4c3-1 6 0 8 2-2 0-3 1-3 3l-2-2-3 1z" />
-      </svg>
+      <app-icon [icon]="icons.work" class="h-3/4 w-3/4" />
     </span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   host: { class: 'pointer-events-none block' },
 })
-export class WorkBadgeComponent {}
+export class WorkBadgeComponent {
+  protected readonly icons = { work: faHammer };
+}

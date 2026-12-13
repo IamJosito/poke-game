@@ -7,15 +7,7 @@
   (click)="toggle()"
   data-silent
 >
-  <svg
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-    [class]="item() ? 'sidebar-icon' : 'h-5 w-5 fill-none stroke-current stroke-[2.5]'"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  >
-    <path [attr.d]="muted() ? icons.off : icons.on" />
-  </svg>
+  <app-icon [icon]="muted() ? icons.off : icons.on" [class]="item() ? 'sidebar-icon' : 'h-5 w-5'" />
   @if (item()) {
     {{ (muted() ? 'sound.unmute' : 'sound.mute') | translate }}
   }

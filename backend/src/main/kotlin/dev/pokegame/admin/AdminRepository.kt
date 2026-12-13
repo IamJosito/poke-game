@@ -1,7 +1,10 @@
 package dev.pokegame.admin
 
+import dev.pokegame.captures.NewCopies
+import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.addCopy
 import dev.pokegame.captures.releaseAllCopies
+import dev.pokegame.captures.removeCopies
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
 import dev.pokegame.database.InstantColumnType
@@ -23,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -66,7 +70,47 @@ enum class AdminAction {
     ALWAYS_SHINY_CHANGED,
     UNLOCKED_ALL,
     RESET_ALL,
+    BATCH_GIVEN,
+    BATCH_REMOVED,
 }
+
+/** One line of a batch: what, and how many are asked for. */
+sealed interface BatchResource {
+    val quantity: Long
+
+    /** A ball, a berry or a Workshop item */
+    data class Item(val itemId: String, override val quantity: Long) : BatchResource
+
+    data class Money(val currency: Currency, override val quantity: Long) : BatchResource
+
+    data class Pokemon(val pokemonId: Int, val shiny: Boolean, override val quantity: Long) : BatchResource
+
+    /** The line as the API, the notice and the history write it, with [amount] as its quantity. */
+    fun toJson(amount: Long): JsonObject = buildJsonObject {
+        when (this@BatchResource) {
+            is Item -> put("itemId", itemId)
+            is Money -> put("currency", currency.id)
+            is Pokemon -> {
+                put("pokemonId", pokemonId)
+                put("shiny", shiny)
+            }
+        }
+        put("quantity", amount)
+    }
+}
+
+/** How many of a line really changed hands. */
+data class BatchLine(val resource: BatchResource, val applied: Long)
+
+/** The last batch sent to an account. [targetId] is null once the account is deleted. */
+@Serializable
+data class SentBatch(
+    val targetId: Long?,
+    val targetName: String,
+    val operation: String,
+    val resourceCount: Int,
+    val createdAt: String,
+)
 
 /** What happened when an admin acted on an account. Nothing changed unless it is [Done]. */
 sealed interface AdminOutcome<out T> {
@@ -233,6 +277,71 @@ class AdminRepository(
         }
 
     /**
+     * Gives or takes every line of a batch at once, as much of each as fits or as there is. The
+     * history gets one line and the target one gift, both with what really changed hands.
+     */
+    suspend fun changeBatch(adminId: Long, targetId: Long, resources: List<BatchResource>, give: Boolean) =
+        onTarget(adminId, targetId) { admin, target ->
+            val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
+            val pokemonApplied: List<Int> = if (give) {
+                addCopies(target.id, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+            } else {
+                pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
+            }
+            val copies = pokemon.zip(pokemonApplied).toMap()
+            val lines = resources.map { resource ->
+                val applied = when (resource) {
+                    is BatchResource.Item ->
+                        changeInventoryItem(target.id, resource.itemId, resource.quantity.toInt(), give).applied
+                    is BatchResource.Money ->
+                        changeWallet(target.id, resource.currency, resource.quantity, give).applied
+                    is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+                }
+                BatchLine(resource, applied)
+            }
+
+            val changed = lines.filter { it.applied > 0 }
+            if (changed.isNotEmpty()) {
+                val details = buildJsonObject {
+                    put("resources", JsonArray(changed.map { it.resource.toJson(it.applied) }))
+                }
+                log(admin, target, if (give) AdminAction.BATCH_GIVEN else AdminAction.BATCH_REMOVED, details)
+                if (give) gift(details)
+            }
+            AdminOutcome.Done(lines)
+        }
+
+    /** The last batch of each account, the newest first, at most [limit] accounts. */
+    suspend fun sentBatches(limit: Int): List<SentBatch> = query {
+        val batches = listOf(AdminAction.BATCH_GIVEN.name, AdminAction.BATCH_REMOVED.name)
+        AdminAuditLog
+            .select(
+                AdminAuditLog.targetId,
+                AdminAuditLog.targetName,
+                AdminAuditLog.action,
+                AdminAuditLog.details,
+                AdminAuditLog.createdAt,
+            )
+            .where { AdminAuditLog.action inList batches }
+            .orderBy(AdminAuditLog.createdAt to SortOrder.DESC, AdminAuditLog.id to SortOrder.DESC)
+            // Enough to find that many different accounts without reading the whole history
+            .limit(limit * BATCHES_READ_PER_ACCOUNT)
+            .toList()
+            .distinctBy { it[AdminAuditLog.targetId] ?: it[AdminAuditLog.targetName] }
+            .take(limit)
+            .map {
+                val resources = Json.parseToJsonElement(it[AdminAuditLog.details]).jsonObject.getValue("resources")
+                SentBatch(
+                    it[AdminAuditLog.targetId],
+                    it[AdminAuditLog.targetName],
+                    if (it[AdminAuditLog.action] == AdminAction.BATCH_GIVEN.name) "give" else "remove",
+                    (resources as JsonArray).size,
+                    it[AdminAuditLog.createdAt].toString(),
+                )
+            }
+    }
+
+    /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
      * the cosmetics bought and worn, the unlocked recipes, the mine and the money, and turns "always shiny"
      * off. The Arcade
@@ -361,6 +470,8 @@ class AdminRepository(
         transaction(database) { block() }
     }
 }
+
+private const val BATCHES_READ_PER_ACCOUNT = 10
 
 /** Part of a name, regardless of case; `_` and `%` in it are matched as themselves. */
 private fun contains(search: String) = LikePattern("%${escapeLike(search.lowercase())}%", '\\')

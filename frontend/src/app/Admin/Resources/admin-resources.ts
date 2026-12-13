@@ -1,24 +1,28 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Observable } from 'rxjs';
 import { TranslationKey } from '../../i18n/translations';
-import { BALLS, ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
-import { AdminChangeResult, AdminOperation, AdminUser } from '../../models/admin.model';
+import {
+  AdminBatchResult,
+  AdminOperation,
+  AdminResource,
+  AdminSentBatch,
+  AdminUser,
+} from '../../models/admin.model';
 import { roleOf } from '../../models/auth.model';
-import { ITEM_MAX } from '../../models/inventory.model';
-import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
-import { PreviewSlotComponent } from '../../shared/PreviewSlot/preview-slot';
+import { ResourcePickerComponent } from '../../shared/ResourcePicker/resource-picker';
+import { resourceKey, resourceMax, resourceView } from '../../shared/resources/resource-view';
 import { SearchSelectComponent, SelectOption } from '../../shared/SearchSelect/search-select';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { berryNameKey } from '../../shared/Wallet/ActiveBerry/active-berry';
-import { BERRIES, berrySpriteUrl } from '../../shared/Wallet/berries';
+import { SoundService } from '../../sound/sound.service';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { AuthStore } from '../../store/auth.store';
 import { CaptureStore } from '../../store/capture.store';
@@ -26,36 +30,13 @@ import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { WalletStore } from '../../store/wallet.store';
 import { WorkshopStore } from '../../store/workshop.store';
-import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
-import {
-  MATERIALS,
-  RECIPES,
-  recipeItemId,
-  workshopItemImage,
-  workshopItemName,
-} from '../../Workshop/workshop-items';
 
-/** What can be given or taken: an item of a kind, chosen next, or one of the currencies */
-export type ResourceKind = 'ball' | 'berry' | 'material' | 'recipe' | 'pokedollars' | 'shinyTokens';
+/** The most Pokémon copies the API takes in one batch */
+export const MAX_BATCH_POKEMON = 2000;
 
-/** The kinds that need an item chosen */
-type ItemKind = 'ball' | 'berry' | 'material' | 'recipe';
-
-const CHOOSE_KEYS: Record<ItemKind, TranslationKey> = {
-  ball: 'adminResources.chooseBall',
-  berry: 'adminResources.chooseBerry',
-  material: 'adminResources.chooseMaterial',
-  recipe: 'adminResources.chooseRecipe',
-};
-
-/** The most of each that can be given or taken at once, which is also the most an account has */
-export const RESOURCE_MAX: Record<ResourceKind, number> = {
-  ball: ITEM_MAX,
-  berry: ITEM_MAX,
-  material: ITEM_MAX,
-  recipe: ITEM_MAX,
-  pokedollars: POKEDOLLARS_MAX,
-  shinyTokens: SHINY_TOKENS_MAX,
+const MODE_KEYS: Record<AdminOperation, TranslationKey> = {
+  give: 'adminResources.give',
+  remove: 'adminResources.remove',
 };
 
 /** Accounts asked for in each request of the selector */
@@ -64,18 +45,10 @@ const ACCOUNTS_PAGE = 50;
 /** What waits for the confirmation modal */
 type Confirming = 'lockAll' | 'reset';
 
-const KIND_KEYS: Record<ResourceKind, TranslationKey> = {
-  ball: 'adminResources.balls',
-  berry: 'adminResources.berries',
-  material: 'adminResources.materials',
-  recipe: 'adminResources.recipes',
-  pokedollars: 'adminResources.pokedollars',
-  shinyTokens: 'adminResources.shinyTokens',
-};
-
 /**
- * Gives and takes balls, berries, Workshop materials and recipes, and money, adds Pokémon to a Box, and on the admin's own account
- * turns «always shiny» on and unlocks or locks everything. Another ADMIN cannot be chosen.
+ * Gives or takes a batch of resources at once: balls, berries, Workshop materials and recipes,
+ * money and Pokémon. On the admin's own account it also turns «always shiny» on and unlocks or
+ * locks everything. Another ADMIN cannot be chosen.
  */
 @Component({
   selector: 'app-admin-resources',
@@ -86,8 +59,9 @@ const KIND_KEYS: Record<ResourceKind, TranslationKey> = {
   imports: [
     CardComponent,
     TranslatePipe,
+    DecimalPipe,
     SearchSelectComponent,
-    PreviewSlotComponent,
+    ResourcePickerComponent,
     ConfirmDialogComponent,
   ],
 })
@@ -103,20 +77,13 @@ export class AdminResourcesComponent {
   private readonly captureStore = inject(CaptureStore);
   private readonly workshopStore = inject(WorkshopStore);
   private readonly pokemonStore = inject(PokemonStore);
-  private readonly language = this.languageService.language;
+  private readonly sound = inject(SoundService);
 
-  /** Every section of the inventory, one below the other: the wallet first */
-  protected readonly kinds: readonly ResourceKind[] = [
-    'pokedollars',
-    'shinyTokens',
-    'ball',
-    'berry',
-    'material',
-    'recipe',
-  ];
-  protected readonly chooseKeys = CHOOSE_KEYS;
-  protected readonly resourceMax = RESOURCE_MAX;
-  protected readonly kindKeys = KIND_KEYS;
+  protected readonly modes: readonly AdminOperation[] = ['give', 'remove'];
+  protected readonly modeKeys = MODE_KEYS;
+  protected readonly downSteps = [-100, -10];
+  protected readonly upSteps = [10, 100];
+  protected readonly maxPokemon = MAX_BATCH_POKEMON;
 
   private readonly own = computed((): AdminUser | null => {
     const user = this.authStore.user();
@@ -146,75 +113,25 @@ export class AdminResourcesComponent {
     ];
   });
 
-  /** The item chosen in each section that needs one */
-  protected readonly itemIds = signal<Record<ItemKind, string | null>>({
-    ball: null,
-    berry: null,
-    material: null,
-    recipe: null,
-  });
-  /** The quantity typed in each section */
-  protected readonly quantities = signal<Record<ResourceKind, number>>({
-    ball: 1,
-    berry: 1,
-    material: 1,
-    recipe: 1,
-    pokedollars: 1,
-    shinyTokens: 1,
-  });
-  protected readonly itemOptions = computed((): Record<ItemKind, SelectOption[]> => {
-    const language = this.language();
-    return {
-      ball: BALLS.map((ball) => ({ id: ball.name, label: ball.label[language] })),
-      berry: BERRIES.map(({ id }) => ({ id, label: this.translate(berryNameKey(id)) })),
-      material: MATERIALS.map((id) => ({ id, label: this.itemName(id) })),
-      recipe: RECIPES.map(({ ball }) => {
-        const id = recipeItemId(ball);
-        return { id, label: this.itemName(id) };
-      }),
-    };
-  });
-
-  protected isItem(kind: ResourceKind): kind is ItemKind {
-    return kind in CHOOSE_KEYS;
-  }
-
-  protected itemImage(kind: ItemKind): string | null {
-    const id = this.itemIds()[kind];
-    if (!id) {
-      return null;
-    }
-    if (kind === 'material' || kind === 'recipe') {
-      return workshopItemImage(id);
-    }
-    const ball = BALLS.find(({ name }) => name === id);
-    return ball ? ballSpriteUrl(ball) : berrySpriteUrl(id);
-  }
-
-  protected canChange(kind: ResourceKind): boolean {
-    const quantity = this.quantities()[kind];
-    return (
-      this.target() !== null &&
-      !this.sending() &&
-      (!this.isItem(kind) || this.itemIds()[kind] !== null) &&
-      Number.isInteger(quantity) &&
-      quantity >= 1 &&
-      quantity <= RESOURCE_MAX[kind]
-    );
-  }
-
-  protected readonly pokemonOptions = computed((): SelectOption[] =>
-    this.pokemonStore.pokemons().map((pokemon) => ({
-      id: String(pokemon.id),
-      label: `#${String(pokemon.id).padStart(3, '0')} ${pokemon.displayName}`,
+  /** What the whole batch does when it is sent */
+  protected readonly operation = signal<AdminOperation>('give');
+  private readonly batch = signal<readonly AdminResource[]>([]);
+  /** The batch with the name and picture of each line */
+  protected readonly lines = computed(() =>
+    this.batch().map((resource) => ({
+      ...resourceView(resource, this.languageService, this.pokemonStore.pokemons())!,
+      quantity: resource.quantity,
+      max: resourceMax(resource),
     })),
   );
-  protected readonly pokemonId = signal<number | null>(null);
-  protected readonly shiny = signal(false);
-  protected readonly pokemonImage = computed(() => {
-    const id = this.pokemonId();
-    return id === null ? null : this.shiny() ? shinySpriteUrl(id) : spriteUrl(id);
-  });
+  protected readonly tooManyPokemon = computed(
+    () =>
+      this.batch().reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0) >
+      MAX_BATCH_POKEMON,
+  );
+  protected readonly picking = signal(false);
+  protected readonly reviewing = signal(false);
+  protected readonly sent = signal<readonly AdminSentBatch[]>([]);
 
   protected readonly alwaysShiny = computed(() => this.session.user()?.alwaysShiny === true);
   protected readonly sending = signal(false);
@@ -225,76 +142,87 @@ export class AdminResourcesComponent {
     if (Number.isInteger(wanted) && wanted > 0) {
       this.targetId.set(wanted);
     }
-    void this.loadAccounts();
+    void this.loadPage();
   }
 
   protected chooseAccount(option: SelectOption): void {
     this.targetId.set(Number(option.id));
   }
 
-  protected chooseItem(kind: ItemKind, option: SelectOption): void {
-    this.itemIds.update((ids) => ({ ...ids, [kind]: option.id }));
+  protected openPicker(): void {
+    this.picking.set(true);
   }
 
-  /** A typed quantity stays between 1 and the most of its kind */
-  protected typeQuantity(kind: ResourceKind, event: Event): void {
+  protected closePicker(): void {
+    this.picking.set(false);
+  }
+
+  /** What is already in the batch keeps its quantity */
+  protected addResources(resources: readonly AdminResource[]): void {
+    const keys = new Set(this.batch().map(resourceKey));
+    const added = resources.filter((resource) => !keys.has(resourceKey(resource)));
+    this.batch.update((batch) => [...batch, ...added]);
+    this.closePicker();
+  }
+
+  protected add(key: string, step: number): void {
+    this.setQuantity(key, (quantity) => quantity + step);
+  }
+
+  protected typeQuantity(key: string, event: Event): void {
     const field = event.target as HTMLInputElement;
     const typed = Number.parseInt(field.value, 10);
-    const units = Number.isNaN(typed) ? 1 : Math.min(RESOURCE_MAX[kind], Math.max(1, typed));
-    field.value = String(units);
-    this.quantities.update((quantities) => ({ ...quantities, [kind]: units }));
+    const quantity = this.setQuantity(key, () => (Number.isNaN(typed) ? 1 : typed));
+    field.value = String(quantity);
   }
 
-  protected choosePokemon(option: SelectOption): void {
-    this.pokemonId.set(Number(option.id));
+  protected takeOut(key: string): void {
+    this.batch.update((batch) => batch.filter((resource) => resourceKey(resource) !== key));
   }
 
-  protected toggleShiny(event: Event): void {
-    this.shiny.set((event.target as HTMLInputElement).checked);
+  protected clear(): void {
+    this.batch.set([]);
   }
 
-  protected async change(kind: ResourceKind, operation: AdminOperation): Promise<void> {
+  /** The modal said yes: one request with the whole batch */
+  protected async sendBatch(): Promise<void> {
     const target = this.target();
-    const itemId = this.isItem(kind) ? this.itemIds()[kind] : null;
-    if (!target || !this.canChange(kind)) {
+    const operation = this.operation();
+    const resources = [...this.batch()];
+    this.reviewing.set(false);
+    if (!target || !resources.length || this.sending()) {
       return;
     }
-    const quantity = this.quantities()[kind];
-    const name = this.resourceName(kind, itemId);
     const result = await this.send(
-      () =>
-        this.isItem(kind)
-          ? this.service.changeItem(target.id, { itemId: itemId!, quantity, operation })
-          : this.service.changeMoney(target.id, { currency: kind, quantity, operation }),
+      () => this.service.sendBatch(target.id, { operation, resources }),
       target,
     );
     if (result) {
-      this.report(operation, quantity, name, target, result);
+      this.report(operation, target, result.value);
     }
   }
 
-  protected async addPokemon(): Promise<void> {
-    const target = this.target();
-    const pokemonId = this.pokemonId();
-    if (!target || pokemonId === null || this.sending()) {
-      return;
-    }
-    const shiny = this.shiny();
-    const label = this.pokemonOptions().find(({ id }) => id === String(pokemonId))?.label;
-    const pokemon = `${label ?? `#${pokemonId}`}${shiny ? ' ✨' : ''}`;
-    const done = await this.send(
-      () => this.service.addPokemon(target.id, { pokemonId, shiny }),
-      target,
-      (error) =>
-        error instanceof HttpErrorResponse && error.status === 409 && !isTargetAdmin(error)
-          ? this.translate('adminResources.legendaryOwned', { name: target.username, pokemon })
-          : null,
+  /** Date and time of a batch, as the language writes them */
+  protected when(createdAt: string): string {
+    return new Intl.DateTimeFormat(this.languageService.language(), {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(createdAt));
+  }
+
+  /** A quantity stays between 1 and the most of its resource */
+  private setQuantity(key: string, change: (quantity: number) => number): number {
+    let result = 1;
+    this.batch.update((batch) =>
+      batch.map((resource) => {
+        if (resourceKey(resource) !== key) {
+          return resource;
+        }
+        result = Math.min(resourceMax(resource), Math.max(1, change(resource.quantity)));
+        return { ...resource, quantity: result };
+      }),
     );
-    if (done) {
-      this.toasts.success(
-        this.translate('adminResources.pokemonAdded', { name: target.username, pokemon }),
-      );
-    }
+    return result;
   }
 
   protected async toggleAlwaysShiny(event: Event): Promise<void> {
@@ -356,12 +284,11 @@ export class AdminResourcesComponent {
 
   /**
    * Sends a change and, on the admin's own account, asks again for what it changed. A refusal is
-   * told in a red notice; `explain` may word it.
+   * told in a red notice.
    */
   private async send<T>(
     request: () => Observable<T>,
     target: AdminUser,
-    explain: (error: unknown) => string | null = () => null,
   ): Promise<{ value: T } | null> {
     this.sending.set(true);
     try {
@@ -372,9 +299,7 @@ export class AdminResourcesComponent {
       return { value };
     } catch (error) {
       if (!(error instanceof ConfirmationCancelledError)) {
-        this.toasts.error(
-          explain(error) ?? this.translate(changeErrorKey(error), { name: target.username }),
-        );
+        this.toasts.error(this.translate(changeErrorKey(error), { name: target.username }));
       }
       return null;
     } finally {
@@ -391,55 +316,54 @@ export class AdminResourcesComponent {
     void this.workshopStore.load();
   }
 
-  private report(
-    operation: AdminOperation,
-    quantity: number,
-    item: string,
-    target: AdminUser,
-    { value }: { value: AdminChangeResult },
-  ): void {
-    const params = {
-      name: target.username,
-      item,
-      applied: value.applied,
-      quantity,
-      total: value.total,
-      max: value.max,
-    };
-    if (operation === 'remove') {
-      if (value.applied === 0) {
-        this.toasts.error(this.translate('adminResources.noneToRemove', params));
-      } else {
-        this.toasts.success(this.translate('adminResources.removed', params));
-      }
-    } else if (value.applied === 0) {
-      this.toasts.error(this.translate('adminResources.atMax', params));
-    } else if (value.applied < quantity) {
-      this.toasts.success(this.translate('adminResources.givenCapped', params));
-    } else {
-      this.toasts.success(this.translate('adminResources.given', params));
+  /** A batch that changed nothing stays, to be fixed; the others are done with */
+  private report(operation: AdminOperation, target: AdminUser, result: AdminBatchResult): void {
+    const name = target.username;
+    if (!result.resources.some(({ applied }) => applied > 0)) {
+      this.toasts.error(this.translate('adminResources.batchNothing', { name }));
+      return;
+    }
+    const short = result.resources
+      .filter(({ applied, quantity }) => applied < quantity)
+      .map((line) => {
+        const view = resourceView(line, this.languageService, this.pokemonStore.pokemons());
+        const shiny = view?.shiny ? ' ✨' : '';
+        return `${view?.name}${shiny} ${line.applied}/${line.quantity}`;
+      })
+      .join(', ');
+    const key = operation === 'give' ? 'adminResources.batchGiven' : 'adminResources.batchRemoved';
+    const message = this.translate(key, { name });
+    this.toasts.success(
+      short
+        ? `${message}. ${this.translate('adminResources.batchShort', { list: short })}`
+        : message,
+    );
+    this.sound.play('purchase');
+    this.clear();
+    void this.loadSent();
+  }
+
+  /** The last batches are only shown: without them the panel works all the same */
+  private async loadSent(): Promise<void> {
+    try {
+      const { batches } = await this.adminStore.run(() => this.service.sentBatches());
+      this.sent.set(batches);
+    } catch {
+      // Asked again after the next batch
     }
   }
 
-  private resourceName(kind: ResourceKind, itemId: string | null): string {
-    if (kind === 'ball') {
-      return BALLS.find(({ name }) => name === itemId)?.label[this.language()] ?? itemId ?? '';
+  /** One after the other, so that the password is asked for once, or not again when refused */
+  private async loadPage(): Promise<void> {
+    if (await this.loadAccounts()) {
+      await this.loadSent();
     }
-    if (kind === 'berry') {
-      return itemId ? this.translate(berryNameKey(itemId)) : '';
-    }
-    if (kind === 'material' || kind === 'recipe') {
-      return itemId ? this.itemName(itemId) : '';
-    }
-    return this.translate(KIND_KEYS[kind]);
   }
 
-  private itemName(id: string): string {
-    return workshopItemName(id, this.languageService) ?? id;
-  }
-
-  /** Every account but the other admins, page after page */
-  private async loadAccounts(): Promise<void> {
+  /**
+   * Every account but the other admins, page after page. False when the password was not typed.
+   */
+  private async loadAccounts(): Promise<boolean> {
     this.accountsFailed.set(false);
     const found: AdminUser[] = [];
     try {
@@ -453,11 +377,13 @@ export class AdminResourcesComponent {
         }
       }
     } catch (error) {
-      if (!(error instanceof ConfirmationCancelledError)) {
-        this.accountsFailed.set(true);
+      if (error instanceof ConfirmationCancelledError) {
+        return false;
       }
+      this.accountsFailed.set(true);
     }
     this.accounts.set(found.filter((user) => user.role !== 'ADMIN'));
+    return true;
   }
 
   protected retryAccounts(): void {

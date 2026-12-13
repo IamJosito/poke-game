@@ -28,35 +28,47 @@ export type AdminOperation = 'give' | 'remove';
 /** The two currencies of a wallet, as the panel names them */
 export type AdminCurrency = 'pokedollars' | 'shinyTokens';
 
-/** Body of `POST /api/admin/users/{id}/items`; `itemId` is the PokeAPI name of a ball or berry */
-export type AdminItemChange = {
-  itemId: string;
+/**
+ * One line of a batch: an item (a ball, a berry or a Workshop item), a currency or a Pokémon.
+ * Exactly one of `itemId`, `currency` and `pokemonId` is there.
+ */
+export type AdminResource = {
+  itemId?: string | null;
+  currency?: AdminCurrency | null;
+  /** National Pokédex number, 1 to 151 */
+  pokemonId?: number | null;
+  /** Only with a Pokémon */
+  shiny?: boolean | null;
   quantity: number;
-  operation: AdminOperation;
 };
 
-/** Body of `POST /api/admin/users/{id}/money` */
-export type AdminMoneyChange = {
-  currency: AdminCurrency;
-  quantity: number;
+/** Body of `POST /api/admin/users/{id}/batch` */
+export type AdminBatch = {
   operation: AdminOperation;
+  resources: AdminResource[];
 };
 
 /**
- * What a change really did: nothing goes over the maximum nor under zero, so `applied` may be less
- * than asked for. `total` is what the account has after it.
+ * What a batch really did: nothing goes over the maximum nor under zero, so `applied` may be less
+ * than asked for.
  */
-export type AdminChangeResult = {
-  applied: number;
-  total: number;
-  max: number;
+export type AdminBatchResult = {
+  resources: (AdminResource & { applied: number })[];
 };
 
-/** Body of `POST /api/admin/users/{id}/pokemon` */
-export type AdminPokemonGift = {
-  /** National Pokédex number, 1 to 151 */
-  pokemonId: number;
-  shiny: boolean;
+/** The last batch sent to an account; `targetId` is `null` once it is deleted */
+export type AdminSentBatch = {
+  targetId: number | null;
+  targetName: string;
+  operation: AdminOperation;
+  resourceCount: number;
+  /** ISO 8601 instant */
+  createdAt: string;
+};
+
+/** Response of `GET /api/admin/batches`: the newest first */
+export type AdminSentBatches = {
+  batches: AdminSentBatch[];
 };
 
 export type AdminAction =
@@ -68,7 +80,9 @@ export type AdminAction =
   | 'POKEMON_ADDED'
   | 'ALWAYS_SHINY_CHANGED'
   | 'UNLOCKED_ALL'
-  | 'RESET_ALL';
+  | 'RESET_ALL'
+  | 'BATCH_GIVEN'
+  | 'BATCH_REMOVED';
 
 /** One change of the history; only the fields of its action are there */
 export type AdminHistoryEntry = {
@@ -85,6 +99,7 @@ export type AdminHistoryEntry = {
   shiny?: boolean | null;
   enabled?: boolean | null;
   role?: Role | null;
+  resources?: AdminResource[] | null;
 };
 
 /** Response of `GET /api/admin/history`: the newest first, and where the next page starts */

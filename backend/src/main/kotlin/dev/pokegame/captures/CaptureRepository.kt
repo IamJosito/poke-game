@@ -13,6 +13,7 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.max
+import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
@@ -405,6 +406,64 @@ fun addCopy(userId: Long, pokemonId: Int, shiny: Boolean, countsForRanking: Bool
         it[PokemonCopies.countsForRanking] = countsForRanking
     }
     return SaveResult(owned + 1, true)
+}
+
+/** Copies of one species to add at once, all shiny or none. */
+data class NewCopies(val pokemonId: Int, val shiny: Boolean, val quantity: Int)
+
+/**
+ * Adds many copies in the free slots, first to last, and answers how many of each entry went in: a
+ * unique Pokémon goes in once, and not at all when the user already has it. Inside a transaction only.
+ */
+fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
+    lock(userId)
+    val rows = PokemonCopies
+        .select(PokemonCopies.pokemonId, PokemonCopies.boxNumber, PokemonCopies.boxSlot)
+        .where { PokemonCopies.userId eq userId }
+        .toList()
+    val taken = rows.map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }.toHashSet()
+    val uniqueOwned = rows.map { it[PokemonCopies.pokemonId] }.filter { it in UNIQUE_POKEMON }.toHashSet()
+
+    val added = copies.map { (pokemonId, _, quantity) ->
+        when {
+            pokemonId !in UNIQUE_POKEMON -> quantity
+            uniqueOwned.add(pokemonId) -> 1
+            else -> 0
+        }
+    }
+    val free = generateSequence(0) { it + 1 }.filter { it !in taken }.iterator()
+    val slots = copies.zip(added).flatMap { (entry, count) -> List(count) { entry to free.next() } }
+    PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position) ->
+        this[PokemonCopies.userId] = userId
+        this[PokemonCopies.pokemonId] = entry.pokemonId
+        this[PokemonCopies.boxNumber] = position / BOX_SIZE + 1
+        this[PokemonCopies.boxSlot] = position % BOX_SIZE
+        this[PokemonCopies.shiny] = entry.shiny
+    }
+    return added
+}
+
+/**
+ * Takes up to [quantity] copies of a species, only the shiny ones or only the others, the newest
+ * first. Protected copies and those working on the farm stay. Answers how many went. Inside a
+ * transaction only.
+ */
+fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): Int {
+    lock(userId)
+    val working = workingCopiesOf(userId)
+    val ids = PokemonCopies
+        .select(PokemonCopies.id)
+        .where {
+            owned(userId, pokemonId) and (PokemonCopies.isProtected eq false) and (PokemonCopies.shiny eq shiny)
+        }
+        .map { it[PokemonCopies.id] }
+        .filter { it !in working }
+        .sortedDescending()
+        .take(quantity)
+    if (ids.isNotEmpty()) {
+        PokemonCopies.deleteWhere { PokemonCopies.id inList ids }
+    }
+    return ids.size
 }
 
 /** The copies of the user, or only the ones of [ids], in the order of the Boxes. Inside a transaction only. */

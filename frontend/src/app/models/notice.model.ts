@@ -1,11 +1,11 @@
-import { AdminCurrency } from './admin.model';
+import { AdminCurrency, AdminResource } from './admin.model';
 
 /** What an admin did to the account: gave something, or reset all its progress */
 export type NoticeKind = 'GIFT' | 'RESET';
 
 /**
  * A notice not read yet. A GIFT brings `itemId` (a ball or a berry), `currency`, or `pokemonId`
- * and `shiny`, with `quantity` when it applies.
+ * and `shiny`, with `quantity` when it applies; or a whole batch in `resources`.
  */
 export type Notice = {
   id: number;
@@ -16,6 +16,7 @@ export type Notice = {
   quantity?: number | null;
   pokemonId?: number | null;
   shiny?: boolean | null;
+  resources?: AdminResource[] | null;
 };
 
 /** Answer of `GET /api/notices`: the unread ones, the oldest first */

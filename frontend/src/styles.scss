@@ -301,6 +301,23 @@
     }
 
     /* Card surface: settings, access, confirmations, the cart... (with .trainer-card) */
+    /* A resource just chosen or added to a batch */
+    .resource-pop {
+      animation: resource-pop 0.25s ease-out;
+    }
+
+    @keyframes resource-pop {
+      40% {
+        transform: scale(1.04);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .resource-pop {
+        animation: none;
+      }
+    }
+
     .card-surface {
       @apply rounded-3xl border-8 border-black p-4 text-white shadow-2xl sm:p-5;
     }

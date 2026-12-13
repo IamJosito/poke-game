@@ -881,31 +881,16 @@
     "noMatches": "No hay coincidencias"
   },
   "adminResources": {
-    "heading": "Cuenta",
     "account": "Cuenta que se gestiona",
     "accountNote": "Tu cuenta y las de rol USER o TESTER. Las de otros administradores no aparecen.",
-    "inventory": "Inventario y monedero",
     "balls": "Poké Balls",
     "berries": "Bayas",
     "pokedollars": "Pokédólares",
     "shinyTokens": "Tokens Shiny",
-    "chooseBall": "Elige una Poké Ball",
-    "chooseBerry": "Elige una baya",
-    "quantity": "Cantidad (1 a {max})",
     "give": "Dar",
     "remove": "Quitar",
-    "given": "Se han añadido {applied} {item} a {name}: ahora tiene {total}",
-    "givenCapped": "Se han añadido {applied} de {quantity} {item}: ha llegado al máximo de {max}",
-    "atMax": "{name} ya tiene el máximo de {max} {item}: no se ha añadido nada",
-    "removed": "Se han quitado {applied} {item} a {name}: ahora tiene {total}",
-    "noneToRemove": "{name} no tiene {item}: no se ha quitado nada",
     "failed": "No se ha podido cambiar la cuenta de {name}",
-    "pokemon": "Añadir Pokémon",
-    "choosePokemon": "Elige un Pokémon",
     "shiny": "Shiny",
-    "addPokemon": "Añadir a la Caja",
-    "pokemonAdded": "Se ha añadido {pokemon} a la Caja de {name}",
-    "legendaryOwned": "{name} ya tiene a {pokemon}: solo se puede tener uno",
     "ownHeading": "Solo en tu cuenta",
     "alwaysShiny": "Siempre shiny",
     "alwaysShinyOn": "Ahora todos los Pokémon que encuentres serán shiny",
@@ -925,8 +910,31 @@
     "resetDone": "Se ha reiniciado la cuenta de {name}",
     "materials": "Materiales",
     "recipes": "Recetas",
-    "chooseMaterial": "Elige un material",
-    "chooseRecipe": "Elige una receta"
+    "title": "Administrar recursos",
+    "mode": "Qué hace el lote",
+    "batch": "Lote ({count})",
+    "addResources": "Añadir recursos",
+    "empty": "El lote está vacío",
+    "emptyNote": "Elige objetos, monedas o Pokémon para darlos o quitarlos de una vez.",
+    "quantityOf": "Cantidad de {name}",
+    "subtract": "Restar {count}",
+    "addUnits": "Sumar {count}",
+    "takeOut": "Sacar {name} del lote",
+    "deleteBatch": "Eliminar lote",
+    "review": "Revisar y enviar",
+    "reviewTitle": "Revisar el lote",
+    "reviewNote": "Se envía como un solo regalo y el jugador lo ve al momento.",
+    "to": "Para",
+    "action": "Acción",
+    "send": "Enviar lote",
+    "backToBatch": "Volver al lote",
+    "batchGiven": "Lote enviado a {name}",
+    "batchRemoved": "Lote quitado a {name}",
+    "batchShort": "No entero: {list}",
+    "batchNothing": "No ha cambiado nada en la cuenta de {name}",
+    "tooManyPokemon": "Un lote admite como mucho {max} Pokémon",
+    "lastSent": "Último enviado",
+    "resourceCount": "Recursos: {count}"
   },
   "adminHistory": {
     "byAdmin": "Administrador",
@@ -943,7 +951,9 @@
     "enabled": "activó",
     "disabled": "desactivó",
     "unlockedAll": "{admin} lo desbloqueó todo en su cuenta",
-    "resetAll": "{admin} reinició la cuenta de {target}"
+    "resetAll": "{admin} reinició la cuenta de {target}",
+    "batchGiven": "{admin} dio a {target}: {resources}",
+    "batchRemoved": "{admin} quitó a {target}: {resources}"
   },
   "notices": {
     "giftTitle": "¡Has recibido un regalo!",
@@ -1218,5 +1228,20 @@
     "gold": "Oro",
     "diamond": "Diamante",
     "fragment": "Fragmento"
+  },
+  "resourcePicker": {
+    "title": "Añadir recursos",
+    "search": "Busca un objeto, una moneda o un Pokémon",
+    "filters": "Tipo de recurso",
+    "coins": "Monedas",
+    "pokemon": "Pokémon",
+    "shinyNote": "Todos los Pokémon que añadas llegan shiny.",
+    "none": "No hay ningún recurso con ese nombre.",
+    "selected": "Seleccionados: {count}",
+    "add": "Añadir al lote ({count})"
+  },
+  "filters": {
+    "more": "Más filtros ({count})",
+    "less": "Menos filtros"
   }
 }

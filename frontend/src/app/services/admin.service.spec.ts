@@ -50,23 +50,16 @@ describe('AdminService', () => {
 
   it('sends each change of the resources to its route', async () => {
     const { service, http } = setup();
-    const result = { applied: 3, total: 999, max: 999 };
     const calls = [
       [
-        service.changeItem(3, { itemId: 'master-ball', quantity: 200, operation: 'give' }),
+        service.sendBatch(3, {
+          operation: 'give',
+          resources: [{ itemId: 'master-ball', quantity: 200 }],
+        }),
         'POST',
-        `${ADMIN_URL}/users/3/items`,
+        `${ADMIN_URL}/users/3/batch`,
       ],
-      [
-        service.changeMoney(3, { currency: 'shinyTokens', quantity: 5, operation: 'remove' }),
-        'POST',
-        `${ADMIN_URL}/users/3/money`,
-      ],
-      [
-        service.addPokemon(3, { pokemonId: 25, shiny: true }),
-        'POST',
-        `${ADMIN_URL}/users/3/pokemon`,
-      ],
+      [service.sentBatches(), 'GET', `${ADMIN_URL}/batches`],
       [service.reset(3), 'POST', `${ADMIN_URL}/users/3/reset`],
       [service.setAlwaysShiny(true), 'PUT', `${ADMIN_URL}/me/always-shiny`],
       [service.unlockAll(), 'POST', `${ADMIN_URL}/me/unlock-all`],
@@ -79,7 +72,7 @@ describe('AdminService', () => {
       const request = http.expectOne(url);
       expect(request.request.method).toBe(method);
       bodies.push(request.request.body);
-      request.flush(url.endsWith('items') || url.endsWith('money') ? result : null);
+      request.flush(null);
       await answer;
     }
     expect(bodies).toMatchSnapshot();

@@ -59,6 +59,25 @@ describe('GiftNoticeComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('lists everything a batch brought in its one notice', async () => {
+    const { element, line } = await setup([
+      {
+        id: 1,
+        createdAt: at,
+        kind: 'GIFT',
+        resources: [
+          { itemId: 'great-ball', quantity: 10 },
+          { currency: 'pokedollars', quantity: 100 },
+          { pokemonId: 2, shiny: true, quantity: 3 },
+        ],
+      },
+    ]);
+    expect(line('item:great-ball')).toBe('Great Ball ×10');
+    expect(line('currency:pokedollars')).toBe('₽ Pokédollars ×100');
+    expect(line('pokemon:2:true')).toBe('Ivysaur ✨×3');
+    expect(element.querySelectorAll('[data-gift]')).toHaveLength(3);
+  });
+
   it('closes with its button or with Escape', async () => {
     const { element, closed } = await setup(NOTICES.slice(0, 1));
     element.querySelector<HTMLButtonElement>('[data-close]')!.click();

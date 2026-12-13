@@ -21,6 +21,21 @@ const ENTRIES: AdminHistoryEntry[] = [
   { id: 7, ...base, action: 'ITEM_REMOVED', itemId: 'oran-berry', quantity: 2 },
   { id: 6, ...base, action: 'MONEY_GIVEN', currency: 'pokedollars', quantity: 500 },
   { id: 5, ...base, action: 'MONEY_REMOVED', currency: 'shinyTokens', quantity: 1 },
+  {
+    id: 12,
+    ...base,
+    action: 'BATCH_GIVEN',
+    resources: [
+      { itemId: 'great-ball', quantity: 10 },
+      { pokemonId: 2, shiny: true, quantity: 3 },
+    ],
+  },
+  {
+    id: 11,
+    ...base,
+    action: 'BATCH_REMOVED',
+    resources: [{ currency: 'pokedollars', quantity: 5 }],
+  },
   { id: 4, ...base, action: 'POKEMON_ADDED', pokemonId: 2, shiny: true },
   { id: 3, ...base, action: 'POKEMON_ADDED', pokemonId: 150, shiny: false },
   { id: 2, ...base, targetName: 'oak', action: 'ALWAYS_SHINY_CHANGED', enabled: true },

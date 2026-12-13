@@ -10,7 +10,7 @@
   <div class="flex flex-col gap-3">
     <div class="flex items-start gap-3">
       <h2 id="confirm-dialog-title" class="card-title min-w-0 flex-1">
-        <span aria-hidden="true">⚠ </span>{{ heading() }}
+        <span aria-hidden="true">{{ warning() ? '⚠ ' : '' }}</span>{{ heading() }}
       </h2>
       <button
         type="button"

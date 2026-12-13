@@ -2,13 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AdminChangeResult,
+  AdminBatch,
+  AdminBatchResult,
   AdminConfirmation,
   AdminHistoryFilter,
   AdminHistoryPage,
-  AdminItemChange,
-  AdminMoneyChange,
-  AdminPokemonGift,
+  AdminSentBatches,
   AdminUsersPage,
   AssignableRole,
 } from '../models/admin.model';
@@ -48,17 +47,14 @@ export class AdminService {
     return this.http.put<void>(`${ADMIN_URL}/users/${userId}/role`, { role });
   }
 
-  changeItem(userId: number, change: AdminItemChange): Observable<AdminChangeResult> {
-    return this.http.post<AdminChangeResult>(`${ADMIN_URL}/users/${userId}/items`, change);
+  /** Gives or takes everything at once: one line of the history and one gift for the account */
+  sendBatch(userId: number, batch: AdminBatch): Observable<AdminBatchResult> {
+    return this.http.post<AdminBatchResult>(`${ADMIN_URL}/users/${userId}/batch`, batch);
   }
 
-  changeMoney(userId: number, change: AdminMoneyChange): Observable<AdminChangeResult> {
-    return this.http.post<AdminChangeResult>(`${ADMIN_URL}/users/${userId}/money`, change);
-  }
-
-  /** A legendary the account already has is a 409 */
-  addPokemon(userId: number, gift: AdminPokemonGift): Observable<void> {
-    return this.http.post<void>(`${ADMIN_URL}/users/${userId}/pokemon`, gift);
+  /** The last batch of each account */
+  sentBatches(): Observable<AdminSentBatches> {
+    return this.http.get<AdminSentBatches>(`${ADMIN_URL}/batches`);
   }
 
   /** Locks everything again and empties the inventory, the wallet and the Box of another account */

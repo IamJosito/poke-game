@@ -50,7 +50,7 @@
             <span class="design-select-status">{{ 'trainer.inUse' | translate }}</span>
           } @else if (option.locked) {
             <span class="design-select-status"
-              >🔒 ₽{{ option.style.price.toLocaleString(language()) }}</span
+              >🔒 ₽{{ option.price.toLocaleString(language()) }}</span
             >
           }
         </li>

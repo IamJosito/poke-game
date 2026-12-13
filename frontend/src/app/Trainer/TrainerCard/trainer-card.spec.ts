@@ -1,3 +1,5 @@
+import { PRICES_URL } from '../../services/price.service';
+import { PriceStore } from '../../store/price.store';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -206,6 +208,24 @@ describe('TrainerCardComponent', () => {
       expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not save'),
     );
     expect(layout()).toBe('classic');
+  });
+
+  it('shows the price an admin set, on the list and on the way to the shop', async () => {
+    const { choose, find, press, http, fixture } = await setup();
+
+    void TestBed.inject(PriceStore).load();
+    http.expectOne(PRICES_URL).flush({
+      prices: [{ kind: 'card-style', id: 'collector', price: 1234 }],
+    });
+    await settle();
+    await fixture.whenStable();
+    await choose('collector');
+
+    expect(find('[data-testid="buy-design"] .buy-short')!.textContent!.trim()).toBe('₽1,234');
+    await press('[data-testid="design-select"]');
+    expect(find('[data-design="collector"] .design-select-status')!.textContent!.trim()).toBe(
+      '🔒 ₽1,234',
+    );
   });
 
   it('previews a design not bought without saving it, with the way to the shop', async () => {

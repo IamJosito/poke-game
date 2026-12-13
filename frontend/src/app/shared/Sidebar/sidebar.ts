@@ -69,6 +69,7 @@ export class SidebarComponent {
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },
     { path: '/admin/sets', label: 'admin.sets' },
+    { path: '/admin/prices', label: 'admin.prices' },
     { path: '/admin/history', label: 'admin.history' },
   ] as const;
   /** A TESTER only has the saved batches */

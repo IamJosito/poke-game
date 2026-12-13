@@ -329,12 +329,18 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         RescueResult(true, left, inventoryOf(userId))
     }
 
-    /** Buys the whole cart with the user's money, or nothing. */
-    suspend fun checkout(userId: Long, cart: List<CartLine>): AccountCheckout = query {
+    /** Buys the whole cart with the user's money, or nothing, as [Shop.checkout] says. */
+    suspend fun checkout(
+        userId: Long,
+        cart: List<CartLine>,
+        prices: (ItemKind, String) -> Long? = Shop::price,
+        expectedTotal: Long? = null,
+    ): AccountCheckout = query {
         val balance = lockWallet(userId)
         val items = itemsOf(userId)
         val cosmetics = cosmeticsOf(userId)
-        when (val result = Shop.checkout(Holdings(balance.pokedollars, items, cosmetics), cart)) {
+        val holdings = Holdings(balance.pokedollars, items, cosmetics)
+        when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }

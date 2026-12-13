@@ -5,13 +5,13 @@ import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { resourceView } from '../../shared/resources/resource-view';
+import { priceItemView, resourceView } from '../../shared/resources/resource-view';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { SEARCH_DELAY_MS } from '../Users/admin-users';
 
 /** What each change of the history says */
-const ACTION_KEYS: Record<AdminHistoryEntry['action'], TranslationKey> = {
+const ACTION_KEYS: Record<Exclude<AdminHistoryEntry['action'], 'PRICE_CHANGED'>, TranslationKey> = {
   ROLE_CHANGED: 'adminHistory.roleChanged',
   ITEM_GIVEN: 'adminHistory.itemGiven',
   ITEM_REMOVED: 'adminHistory.itemRemoved',
@@ -70,9 +70,12 @@ export class AdminHistoryComponent {
 
   /** The sentence of a change, already translated */
   protected describe(entry: AdminHistoryEntry): string {
+    if (entry.action === 'PRICE_CHANGED') {
+      return this.describePrice(entry);
+    }
     return this.languageService.translate(ACTION_KEYS[entry.action], {
       admin: entry.adminName,
-      target: entry.targetName,
+      target: entry.targetName ?? '',
       quantity: entry.quantity ?? 0,
       item: this.itemName(entry.itemId ?? ''),
       currency: entry.currency
@@ -88,6 +91,21 @@ export class AdminHistoryComponent {
       state: this.languageService.translate(
         entry.enabled ? 'adminHistory.enabled' : 'adminHistory.disabled',
       ),
+    });
+  }
+
+  /** A price change is done to no account, and may have had no price before */
+  private describePrice({ adminName, details }: AdminHistoryEntry): string {
+    const { kind, itemId, priceType, from, to } = details!;
+    const key = from === null ? 'adminHistory.priceSet' : 'adminHistory.priceChanged';
+    return this.languageService.translate(key, {
+      admin: adminName,
+      type: this.languageService.translate(
+        priceType === 'buy' ? 'adminHistory.buyPrice' : 'adminHistory.sellPrice',
+      ),
+      item: priceItemView(kind, itemId, this.languageService).name,
+      from: from ?? 0,
+      to,
     });
   }
 

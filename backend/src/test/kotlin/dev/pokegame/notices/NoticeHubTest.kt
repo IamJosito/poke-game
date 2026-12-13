@@ -107,6 +107,27 @@ class NoticeHubTest {
     }
 
     @Test
+    fun `a change of prices reaches every user, along with a notice still to tell`() = runBlocking {
+        val hub = NoticeHub()
+        val connection = hub.register(1, "phone")
+        val other = hub.register(2, "other")
+        val written = Channel<String>(Channel.UNLIMITED)
+
+        hub.notify(1)
+        hub.pricesChanged()
+
+        assertTrue(other.signals.tryReceive().isSuccess)
+        val stream = async { streamNotices(connection, 1.minutes) { written.send(it) } }
+        withTimeout(5.seconds) {
+            assertEquals(PING_LINE, written.receive())
+            assertEquals("event: notice\ndata: {}\n\n", written.receive())
+            assertEquals("event: prices\ndata: {}\n\n", written.receive())
+            hub.sessionEnded("phone")
+            stream.await()
+        }
+    }
+
+    @Test
     fun `the stream ends when the session expires`() = runBlocking {
         val connection = NoticeHub().register(1, "phone")
         val written = mutableListOf<String>()

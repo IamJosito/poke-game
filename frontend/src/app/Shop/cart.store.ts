@@ -1,7 +1,15 @@
-import { computed } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
 import { CartLine, ItemKind, stacks } from '../models/inventory.model';
-import { giftsFor, MAX_QUANTITY, priceOf } from './shop-catalog';
+import { PriceStore } from '../store/price.store';
+import { giftsFor, MAX_QUANTITY } from './shop-catalog';
 
 type CartState = { lines: CartLine[] };
 
@@ -15,16 +23,17 @@ const same = (kind: ItemKind, id: string) => (line: CartLine) =>
   line.kind === kind && line.id === id;
 
 /**
- * The cart of the shop, kept while moving around the app. The total here is only shown: the
- * server works out the real one when buying.
+ * The cart of the shop, kept while moving around the app. The server works out the real total when
+ * buying, and buys nothing if it is not the one shown here.
  */
 export const CartStore = signalStore(
   { providedIn: 'root' },
   withState<CartState>({ lines: [] }),
-  withComputed(({ lines }) => ({
+  withProps(() => ({ _prices: inject(PriceStore) })),
+  withComputed(({ lines, _prices }) => ({
     total: computed(() =>
       lines().reduce(
-        (total, { kind, id, quantity }) => total + (priceOf(kind, id) ?? 0) * quantity,
+        (total, { kind, id, quantity }) => total + (_prices.priceOf(kind, id) ?? 0) * quantity,
         0,
       ),
     ),

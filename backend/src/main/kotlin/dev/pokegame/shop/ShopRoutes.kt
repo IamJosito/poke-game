@@ -5,6 +5,7 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.captures.UNIQUE_POKEMON
+import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.GuestWallet
@@ -65,8 +66,9 @@ data class UseBerryRequest(val berry: String, val token: String? = null)
 @Serializable
 data class DiscardRequest(val itemId: String, val quantity: Int, val token: String? = null)
 
+/** [total] is what the app showed the cart costs, to not charge a price it did not show. */
 @Serializable
-data class CheckoutRequest(val items: List<CartLine>, val token: String? = null)
+data class CheckoutRequest(val items: List<CartLine>, val token: String? = null, val total: Long? = null)
 
 @Serializable
 data class GuestRequest(val token: String? = null)
@@ -146,6 +148,7 @@ fun Route.shopRoutes(
     inventories: InventoryRepository,
     sessions: SessionRepository,
     signer: GuestWalletSigner,
+    prices: PriceRepository,
     clock: Clock = Clock.systemUTC(),
 ) {
     route("/api/inventory") {
@@ -198,11 +201,12 @@ fun Route.shopRoutes(
     }
 
     // Buys the whole cart or nothing: 400 for a cart that makes no sense, 409 for a cosmetic
-    // already bought, 402 when the money is not enough
+    // already bought or a total that is no longer the price, 402 when the money is not enough
     post("/api/shop/checkout") {
         val userId = call.requireUserId(sessions) ?: return@post
         val request = call.receive<CheckoutRequest>()
-        val (result, balance, inventory) = inventories.checkout(userId, request.items)
+        val (result, balance, inventory) =
+            inventories.checkout(userId, request.items, prices.current()::shop, request.total)
         if (result is CheckoutResult.Bought) {
             call.respond(
                 CheckoutResponse(
@@ -277,7 +281,7 @@ fun Route.shopRoutes(
             val request = call.receive<CheckoutRequest>()
             val wallet = call.readGuest(request.token, signer) ?: return@post
             val holdings = Holdings(wallet.money.pokedollars, wallet.items, wallet.cosmetics)
-            when (val result = Shop.checkout(holdings, request.items)) {
+            when (val result = Shop.checkout(holdings, request.items, prices.current()::shop, request.total)) {
                 is CheckoutResult.Bought -> {
                     val next = wallet.copy(
                         money = Money(result.holdings.pokedollars, wallet.money.shinyTokens),
@@ -388,6 +392,10 @@ private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (
     CheckoutResult.ItemLimit -> respond(
         HttpStatusCode.Conflict,
         CodedErrorResponse("An item of the cart would go past ${Limits.MAX_ITEMS}", "ITEM_LIMIT"),
+    )
+    CheckoutResult.PriceChanged -> respond(
+        HttpStatusCode.Conflict,
+        CodedErrorResponse("The prices of the cart have changed", "PRICE_CHANGED"),
     )
     is CheckoutResult.Bought -> error("A purchase is not a rejection")
 }

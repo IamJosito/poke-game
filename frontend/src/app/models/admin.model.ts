@@ -1,3 +1,4 @@
+import { PriceKind, PriceType } from './price.model';
 import { Role } from './auth.model';
 
 /** Response of `GET` and `POST /api/admin/confirm` */
@@ -82,7 +83,8 @@ export type AdminAction =
   | 'UNLOCKED_ALL'
   | 'RESET_ALL'
   | 'BATCH_GIVEN'
-  | 'BATCH_REMOVED';
+  | 'BATCH_REMOVED'
+  | 'PRICE_CHANGED';
 
 /** One change of the history; only the fields of its action are there */
 export type AdminHistoryEntry = {
@@ -90,7 +92,8 @@ export type AdminHistoryEntry = {
   /** ISO 8601 instant */
   createdAt: string;
   adminName: string;
-  targetName: string;
+  /** `null` for what is done to no account, like a price change */
+  targetName: string | null;
   action: AdminAction;
   itemId?: string | null;
   currency?: AdminCurrency | null;
@@ -100,6 +103,16 @@ export type AdminHistoryEntry = {
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;
+  details?: PriceChangeDetails | null;
+};
+
+export type PriceChangeDetails = {
+  kind: PriceKind;
+  itemId: string;
+  priceType: PriceType;
+  /** `null` when it had none before */
+  from: number | null;
+  to: number;
 };
 
 /** Response of `GET /api/admin/history`: the newest first, and where the next page starts */

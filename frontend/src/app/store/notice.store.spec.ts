@@ -14,12 +14,14 @@ import {
   NoticeService,
   NoticeStreamEvents,
 } from '../services/notice.service';
+import { PRICES_URL } from '../services/price.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { InventoryStore } from './inventory.store';
 import { nextView, NoticeStore } from './notice.store';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 
 const at = '2026-12-01T10:00:00Z';
@@ -119,6 +121,24 @@ describe('NoticeStore', () => {
     expect(reloads.inventory).toHaveBeenCalledTimes(1);
     expect(reloads.auth).toHaveBeenCalledTimes(1);
     expect(reloads.captures).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the prices on start, on each connection and when they change', async () => {
+    const { streams, http } = setup();
+    const answer = (price: number) =>
+      http
+        .match(PRICES_URL)
+        .map((request) => request.flush({ prices: [{ kind: 'ball', id: 'poke-ball', price }] }))
+        .length;
+    expect(answer(1)).toBe(1);
+
+    streams[0].events.opened();
+    expect(answer(2)).toBe(1);
+    streams[0].events.prices();
+    expect(answer(3)).toBe(1);
+    await settle();
+
+    expect(TestBed.inject(PriceStore).priceOf('ball', 'poke-ball')).toBe(3);
   });
 
   it('shows a reset before anything else, and the gifts sent after it once closed', async () => {

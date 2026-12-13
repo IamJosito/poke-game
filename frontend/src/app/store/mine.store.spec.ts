@@ -2,12 +2,14 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MINE_URL } from '../services/mine.service';
+import { PRICES_URL } from '../services/price.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { WORKSHOP_URL } from '../services/workshop.service';
 import { settle } from '../testing/inventory';
 import { boardOf, flushMine, mineOf } from '../testing/mine';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { MineStore } from './mine.store';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 import { WorkshopStore } from './workshop.store';
 
@@ -147,15 +149,33 @@ describe('MineStore', () => {
     [402, 'NOT_ENOUGH_MONEY', 'notEnoughMoney'],
     [409, 'MISSING_MATERIALS', 'missingMaterials'],
     [409, 'OUT_OF_ORDER', 'rejected'],
+    [409, 'PRICE_CHANGED', 'priceChanged'],
     [500, '', 'failed'],
   ])('says why a pickaxe was not bought (%i %s)', async (status, code, outcome) => {
     const { store, http } = await setup();
 
     const bought = store.buy('iron');
-    await answer(http, `${MINE_URL}/pickaxes/iron/buy`, { code }, { status, statusText: 'No' });
+    await answer(
+      http,
+      `${MINE_URL}/pickaxes/iron/buy?expectedPrice=2000`,
+      { code },
+      { status, statusText: 'No' },
+    );
     await answer(http, MINE_URL, mineOf());
 
     expect(await bought).toBe(outcome);
+  });
+
+  it('asks for the mine again when the prices change', async () => {
+    const { store, http } = await setup();
+
+    TestBed.inject(PriceStore).refresh();
+    TestBed.tick();
+    http.expectOne(PRICES_URL).flush({ prices: [] });
+    await answer(http, MINE_URL, mineOf({ energy: 7 }));
+
+    expect(store.energy()).toBe(7);
+    http.verify();
   });
 
   it('asks again for the money and the materials after buying', async () => {
@@ -169,7 +189,11 @@ describe('MineStore', () => {
     await settle();
 
     const bought = store.buy('iron');
-    await answer(http, `${MINE_URL}/pickaxes/iron/buy`, mineOf({ equipped: 'iron' }));
+    await answer(
+      http,
+      `${MINE_URL}/pickaxes/iron/buy?expectedPrice=2000`,
+      mineOf({ equipped: 'iron' }),
+    );
 
     expect(await bought).toBe('bought');
     expect(store.equipped()).toBe('iron');

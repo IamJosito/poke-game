@@ -1,0 +1,115 @@
+<app-card [heading]="'admin.prices' | translate" headingId="admin-prices-heading">
+  <label class="flex flex-col gap-1">
+    <span class="auth-label">{{ 'adminPrices.search' | translate }}</span>
+    <input
+      type="search"
+      autocomplete="off"
+      class="p-inputtext min-h-11 w-full px-3 py-2"
+      (input)="search($event)"
+      data-search
+    />
+  </label>
+  <app-filter-chips
+    [options]="filters()"
+    [selected]="kind()"
+    [label]="'adminPrices.filters' | translate"
+    (chosen)="kind.set($event)"
+  />
+
+  @if (failed()) {
+    <p class="notice-error font-bold" role="alert" data-load-error>
+      {{ 'adminPrices.loadFailed' | translate }}
+    </p>
+    <button type="button" class="card-button card-button--ghost self-center" (click)="load()">
+      {{ 'common.retry' | translate }}
+    </button>
+  } @else if (loading()) {
+    <p class="text-white/80" role="status" data-loading>{{ 'adminPrices.loading' | translate }}</p>
+  } @else {
+    <ul
+      class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+      aria-labelledby="admin-prices-heading"
+    >
+      @for (item of shown(); track item.key) {
+        <li class="card-section min-w-0" [attr.data-item]="item.key">
+          <div class="flex items-center gap-2">
+            @if (item.view.sprite; as sprite) {
+              <img
+                [ngSrc]="sprite"
+                alt=""
+                width="48"
+                height="48"
+                class="h-12 w-12 shrink-0 object-contain [image-rendering:pixelated]"
+              />
+            } @else if (item.view.pickaxe; as pickaxe) {
+              <app-pickaxe-icon class="h-12 w-12 shrink-0" [pickaxe]="pickaxe" />
+            } @else if (item.view.theme; as theme) {
+              <span
+                class="flex h-12 w-12 shrink-0 overflow-hidden rounded-md border-2 border-gray-900"
+                [attr.data-theme]="theme"
+                aria-hidden="true"
+              >
+                <span class="flex-1 bg-dex-sky"></span>
+                <span class="flex-1 bg-dex-bar"></span>
+                <span class="flex-1 bg-dex-red"></span>
+              </span>
+            } @else if (item.view.layout; as layout) {
+              <app-card-thumbnail
+                class="w-20 shrink-0 rounded-lg"
+                [layout]="layout"
+                [data]="cardData()"
+              />
+            }
+            <span class="min-w-0 font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
+          </div>
+
+          @for (type of types; track type) {
+            @if (item[type] !== null) {
+              @let field = item.key + ':' + type;
+              <form class="flex items-end gap-2" novalidate (submit)="save($event, item, type)">
+                <label class="flex min-w-0 flex-1 flex-col gap-1">
+                  <span class="auth-label">{{ typeKey(type) | translate }}</span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    step="1"
+                    [min]="min[type]"
+                    [max]="max"
+                    class="p-inputtext min-h-11 w-full px-3 py-2"
+                    [value]="value(item, type)"
+                    [attr.aria-invalid]="errors()[field] ? true : null"
+                    (input)="edit(item, type, $event)"
+                    [attr.data-price-input]="type"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  class="chip min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-60"
+                  [disabled]="unchanged(item, type) || saving().has(field)"
+                  [attr.aria-label]="
+                    'adminPrices.saveNamed'
+                      | translate: { type: (typeKey(type) | translate), name: item.view.name }
+                  "
+                  [attr.data-save]="type"
+                >
+                  {{ 'adminPrices.save' | translate }}
+                </button>
+              </form>
+              @if (errors()[field]; as error) {
+                <p class="notice-error text-sm font-bold" role="alert" [attr.data-error]="type">
+                  {{ error | translate: { min: min[type], max: max } }}
+                </p>
+              }
+            } @else {
+              <p class="text-[13px] text-white/80" [attr.data-not-sold]="type">
+                {{ (type === 'buy' ? 'adminPrices.notBought' : 'adminPrices.notSold') | translate }}
+              </p>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="px-3 text-white/80" data-none>{{ 'adminPrices.none' | translate }}</li>
+      }
+    </ul>
+  }
+</app-card>

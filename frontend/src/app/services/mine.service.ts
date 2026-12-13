@@ -26,8 +26,13 @@ export class MineService {
     return this.http.delete<ExpeditionAnswer>(`${MINE_URL}/expedition`);
   }
 
-  buy(pickaxe: PickaxeId): Observable<Mine> {
-    return this.http.post<Mine>(`${MINE_URL}/pickaxes/${pickaxe}/buy`, {});
+  /** `expectedPrice` is the one shown: with another one nothing is bought */
+  buy(pickaxe: PickaxeId, expectedPrice: number): Observable<Mine> {
+    return this.http.post<Mine>(
+      `${MINE_URL}/pickaxes/${pickaxe}/buy`,
+      {},
+      { params: { expectedPrice } },
+    );
   }
 
   equip(pickaxe: PickaxeId): Observable<Mine> {

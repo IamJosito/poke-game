@@ -5,6 +5,7 @@ import { DesignOption, DesignSelectComponent } from './design-select';
 
 const OPTIONS: DesignOption[] = CARD_STYLES.map((style) => ({
   style,
+  price: style.price,
   inUse: style.id === 'journal',
   locked: !['classic', 'journal'].includes(style.id),
 }));

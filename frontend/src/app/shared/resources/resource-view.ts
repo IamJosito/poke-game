@@ -1,10 +1,15 @@
 import { BALLS, ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { AdminResource } from '../../models/admin.model';
 import { ITEM_MAX } from '../../models/inventory.model';
+import { PickaxeId } from '../../models/mine.model';
 import { Pokemon } from '../../models/pokemon.model';
+import { PriceKind } from '../../models/price.model';
+import { CardLayout, ThemeId } from '../../models/trainer.model';
 import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
+import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
+import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { workshopItemImage, workshopItemName } from '../../Workshop/workshop-items';
 import { berryNameKey } from '../Wallet/ActiveBerry/active-berry';
 import { BERRIES, berrySpriteUrl } from '../Wallet/berries';
@@ -101,4 +106,44 @@ export function resourceView(
     };
   }
   return null;
+}
+
+/** How something with a price shows: its name and what draws it */
+export type PriceItemView = {
+  name: string;
+  sprite: string | null;
+  /** Card styles, themes and pickaxes are drawn by the app instead of having a sprite */
+  layout: CardLayout | null;
+  theme: ThemeId | null;
+  pickaxe: PickaxeId | null;
+};
+
+export function priceItemView(
+  kind: PriceKind,
+  id: string,
+  language: LanguageService,
+): PriceItemView {
+  const view = { name: id, sprite: null, layout: null, theme: null, pickaxe: null };
+  switch (kind) {
+    case 'card-style': {
+      const style = findCardStyle(id);
+      return { ...view, name: style.name[language.language()], layout: style.layout };
+    }
+    case 'theme': {
+      const theme = findTheme(id);
+      return { ...view, name: theme.name[language.language()], theme: theme.id };
+    }
+    case 'trainer-sprite':
+      return { ...view, name: trainerSpriteName(id), sprite: trainerSpriteUrl(id) };
+    case 'pickaxe':
+      return {
+        ...view,
+        name: language.translate(`pickaxes.${id as PickaxeId}`),
+        pickaxe: id as PickaxeId,
+      };
+    default: {
+      const item = resourceView({ itemId: id }, language, [])!;
+      return { ...view, name: item.name, sprite: item.sprite };
+    }
+  }
 }

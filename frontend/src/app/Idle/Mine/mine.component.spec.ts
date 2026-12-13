@@ -10,6 +10,7 @@ import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
 import { boardOf, flushFrame, flushMine, mineOf } from '../../testing/mine';
+import { SoundService } from '../../sound/sound.service';
 import { ASH_SESSION, storeSession } from '../../testing/session';
 import { COLLAPSE_MS, MineComponent } from './mine.component';
 
@@ -120,7 +121,10 @@ describe('MineComponent', () => {
     const { click, answer, find, text, main } = await setup({ mine: { expedition: boardOf() } });
 
     expect(snapshotHtml(main())).toMatchSnapshot();
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const played = () => play.mock.calls.map(([effect]) => effect);
     await click('[data-cell="1"]');
+    expect(played()).toEqual(['pickHit', 'crackGrow', 'mineralFound']);
     expect(find('[data-cell="1"]')!.getAttribute('data-hits')).toBe('1');
     expect(find('[data-crack]')!.getAttribute('aria-valuenow')).toBe('33');
     expect(find('[data-mineral]')!.getAttribute('data-mineral')).toBe('unearthed');
@@ -130,6 +134,7 @@ describe('MineComponent', () => {
     });
 
     expect(text('[data-collected="gold"]')).toBe('Gold+7');
+    expect(played().slice(3).sort()).toEqual(['digOver', 'mineCollapse']);
     expect(find<HTMLButtonElement>('[data-cell="0"]')!.disabled).toBe(true);
     expect(snapshotHtml(find('app-mine-result-dialog')!)).toMatchSnapshot();
     await click('[data-back]');
@@ -162,16 +167,34 @@ describe('MineComponent', () => {
     expect(find('app-mine-result-dialog')).not.toBeNull();
   });
 
+  it('tinkles when energy comes back on the page', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const { render } = await setup({ mine: { energy: 75, secondsToNext: 2 } });
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+    await vi.advanceTimersByTimeAsync(2000);
+    await render();
+
+    expect(play.mock.calls).toEqual([['energyBack']]);
+  });
+
   it('warns before leaving, and leaves', async () => {
     const { click, answer, find, text } = await setup({ mine: { expedition: boardOf() } });
 
     await click('[data-leave]');
-    expect(text('app-confirm-dialog .card-button--ghost')).toBe('Keep digging');
-    await click('app-confirm-dialog .card-button--ghost');
-    expect(find('app-confirm-dialog')).toBeNull();
+    expect(text('app-leave-mine-dialog [data-keep]')).toBe('Keep digging');
+    await click('app-leave-mine-dialog [data-keep]');
+    expect(find('app-leave-mine-dialog')).toBeNull();
 
     await click('[data-leave]');
-    await click('app-confirm-dialog [data-confirm]');
+
+    await click('app-leave-mine-dialog [data-close-x]');
+
+    expect(find('app-leave-mine-dialog')).toBeNull();
+
+    await click('[data-leave]');
+
+    await click('app-leave-mine-dialog [data-confirm]');
     await answer(EXPEDITION, { mine: mineOf(), result: { reason: 'left', collected: [] } });
     expect(text('[data-nothing]')).toBe('You did not dig up any whole mineral.');
   });
@@ -183,7 +206,7 @@ describe('MineComponent', () => {
     await answer(`${EXPEDITION}/hits`, {}, { status: 500, statusText: 'Error' });
     await answer(MINE_URL, mineOf({ expedition: boardOf() }));
     await click('[data-leave]');
-    await click('app-confirm-dialog [data-confirm]');
+    await click('app-leave-mine-dialog [data-confirm]');
     await answer(EXPEDITION, {}, { status: 500, statusText: 'Error' });
     await answer(MINE_URL, mineOf({ expedition: boardOf() }));
 

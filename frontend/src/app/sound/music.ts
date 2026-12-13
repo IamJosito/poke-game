@@ -1,7 +1,7 @@
 import { frequency, Tone, Wave } from './tone';
 
 /** Background tunes, composed for the app. Each one loops for as long as its screen is open */
-export type Music = 'menu' | 'pokedex' | 'wild';
+export type Music = 'menu' | 'pokedex' | 'wild' | 'farm' | 'mine';
 
 /**
  * One instrument of a tune. The score lists `note:beats` separated by spaces, with `-` for
@@ -25,6 +25,46 @@ const repeat = (bar: string, times: number) => Array(times).fill(bar).join(' | '
 const bass = (chords: string[]) => chords.map((chord) => repeat(chord, 4)).join(' | ');
 
 const TRACKS: Record<Music, Track> = {
+  // Sunny and unhurried, while the apricorns grow
+  farm: {
+    bpm: 100,
+    voices: [
+      {
+        wave: 'triangle',
+        volume: 0.28,
+        score:
+          'D5:1 G5:1 B5:1.5 A5:0.5 | G5:1 E5:1 G5:2 | C5:1 E5:1 A5:1 G5:1 | F#5:1.5 E5:0.5 D5:2 | ' +
+          'D5:1 G5:1 B5:1 D6:1 | C6:1.5 B5:0.5 G5:2 | A5:1 C6:1 B5:1 F#5:1 | G5:3 -:1',
+      },
+      {
+        wave: 'sine',
+        volume: 0.35,
+        score:
+          'G2:2 D3:2 | E2:2 B2:2 | A2:2 E3:2 | D3:2 A2:2 | ' +
+          'G2:2 D3:2 | C3:2 G2:2 | D3:2 A2:2 | G2:2 D3:2',
+      },
+    ],
+  },
+  // Quiet and roomy, like the inside of a cave
+  mine: {
+    bpm: 76,
+    voices: [
+      {
+        wave: 'triangle',
+        volume: 0.24,
+        score:
+          'E4:1.5 A4:0.5 C5:2 | B4:1 G4:1 E4:2 | F4:1.5 A4:0.5 D5:2 | C5:1 B4:1 G#4:2 | ' +
+          'A4:1 C5:1 E5:2 | D5:1.5 C5:0.5 A4:2 | B4:1 D5:1 C5:1 B4:1 | A4:3 -:1',
+      },
+      {
+        wave: 'sine',
+        volume: 0.35,
+        score: 'A2:4 | E2:4 | D2:4 | E2:4 | A2:4 | F2:4 | E2:4 | A2:4',
+      },
+      // Drops of water, now and then
+      { wave: 'sine', volume: 0.06, score: repeat('-:2.5 E6:0.5 -:4 B5:0.5 -:0.5', 4) },
+    ],
+  },
   // Cheerful and bouncy, for the menus
   menu: {
     bpm: 132,

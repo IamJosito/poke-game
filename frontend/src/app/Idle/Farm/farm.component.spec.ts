@@ -15,8 +15,16 @@ import { farmOf, flushFarm } from '../../testing/farm';
 import { snapshotHtml } from '../../testing/html';
 import { inventoryOf, settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
+import { SoundService } from '../../sound/sound.service';
 import { ASH_SESSION, storeSession } from '../../testing/session';
-import { BAG_LINGER_MS, FarmComponent, FLIGHT_MS, STAGGER_MS } from './farm.component';
+import {
+  BAG_LINGER_MS,
+  FarmComponent,
+  FLIGHT_MS,
+  SPIT_MS,
+  STAGGER_MS,
+  WHISTLE_MS,
+} from './farm.component';
 
 describe('FarmComponent', () => {
   afterEach(() => {
@@ -147,15 +155,23 @@ describe('FarmComponent', () => {
     vi.useFakeTimers();
     const { element, find, click, render, toasts, http } = await setup({ reducedMotion: false });
 
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const played = () => play.mock.calls.map(([effect]) => effect);
+
     await click('[data-tree="0"] [data-collect]');
     http.expectOne(`${FARM_URL}/trees/0/collect`).flush(collection(['red-apricorn']));
     await render();
+    play.mockClear();
+    await vi.advanceTimersByTimeAsync(SPIT_MS);
+    expect(played()).toEqual(['apricornPop']);
     expect(element.querySelectorAll('[data-flight]')).toHaveLength(1);
     expect(find('[data-tree="0"] .tree-shake')).not.toBeNull();
     expect(find('[data-bag]')!.classList).not.toContain('opacity-0');
     expect(toasts()).toEqual([]);
 
-    await vi.advanceTimersByTimeAsync(FLIGHT_MS);
+    await vi.advanceTimersByTimeAsync(FLIGHT_MS - WHISTLE_MS - SPIT_MS);
+    expect(played()).toEqual(['apricornPop', 'bagDrop']);
+    await vi.advanceTimersByTimeAsync(WHISTLE_MS);
     await render();
     expect(toasts()).toEqual([[true, 'Red: +3 apricorns']]);
     expect(find('[data-bag] .bag-bounce')).not.toBeNull();
@@ -170,6 +186,9 @@ describe('FarmComponent', () => {
     vi.useFakeTimers();
     const { element, find, text, click, render, http } = await setup({ reducedMotion: false });
 
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const played = () => play.mock.calls.map(([effect]) => effect);
+
     await click('[data-collect-all]');
     http.expectOne(`${FARM_URL}/collect`).flush(collection(['red-apricorn', 'blue-apricorn']));
     await render();
@@ -182,6 +201,13 @@ describe('FarmComponent', () => {
     await vi.advanceTimersByTimeAsync(STAGGER_MS);
     await render();
     expect(text('[data-total]')).toBe('Total+6');
+    expect(played().filter((effect) => effect !== 'select')).toEqual([
+      'apricornPop',
+      'apricornPop',
+      'bagDrop',
+      'bagDrop',
+      'reward',
+    ]);
     expect(snapshotHtml(find('app-collected-dialog')!)).toMatchSnapshot();
 
     await click('app-collected-dialog [data-keep]');

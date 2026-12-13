@@ -117,7 +117,7 @@
         </div>
 
         <ul
-          class="grid grid-cols-6 gap-0.5 rounded-xl border-4 border-[#5b7f9a] bg-[#78c258] p-1 sm:gap-1 sm:p-2"
+          class="grid grid-cols-6 gap-0.5 rounded-xl border-4 border-[#5b7f9a] bg-[#78c258] bg-[repeating-linear-gradient(90deg,transparent_0_20px,rgba(255,255,255,0.08)_20px_40px)] p-1 sm:gap-1 sm:p-2"
           [attr.aria-label]="'box.grid' | translate"
         >
           @for (slot of slots(); track slot.index) {
@@ -175,14 +175,19 @@
   }
 
   <div class="flex flex-wrap items-center justify-end gap-2">
-    <p
-      class="mr-auto rounded-full bg-[#f8d030] px-3 py-0.5 text-sm font-bold"
-      role="status"
-      data-count
-    >
+    <p class="rounded-full bg-[#f8d030] px-3 py-0.5 text-sm font-bold" role="status" data-count>
       {{ 'farm.selected' | translate: { count: selected().length, max: free() } }}
     </p>
-    <button type="button" class="screen-action" (click)="close()" data-cancel data-silent>
+    <span class="mr-auto text-[13px]">
+      {{ 'farm.freeSlots' | translate: { count: free() } }}
+    </span>
+    <button
+      type="button"
+      class="min-h-11 rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-6 font-pokefont text-lg text-white"
+      (click)="close()"
+      data-cancel
+      data-silent
+    >
       {{ 'common.cancel' | translate }}
     </button>
     <button

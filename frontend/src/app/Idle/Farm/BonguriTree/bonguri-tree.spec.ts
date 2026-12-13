@@ -9,8 +9,10 @@ describe('BonguriTreeComponent', () => {
     fixture.componentRef.setInput('itemId', 'blue-apricorn');
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('img')).toBeNull();
-    expect(element.querySelector('[data-bare]')).not.toBeNull();
+    expect(element.querySelector('img')!.getAttribute('src')).toBe('assets/apricorn/bare-tree.gif');
+    expect(element.querySelector('source')!.getAttribute('srcset')).toBe(
+      'assets/apricorn/bare-tree.png',
+    );
 
     fixture.componentRef.setInput('ripe', true);
     await fixture.whenStable();
@@ -20,7 +22,6 @@ describe('BonguriTreeComponent', () => {
     expect(element.querySelector('source')!.getAttribute('srcset')).toBe(
       'assets/apricorn/blue-apricorn.png',
     );
-    expect(element.querySelector('[data-bare]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

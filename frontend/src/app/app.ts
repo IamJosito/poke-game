@@ -19,12 +19,14 @@ import { NoticesComponent } from './shared/Notices/notices';
 const SECTION_MUSIC: Record<string, Music> = {
   pokedex: 'pokedex',
   minigames: 'wild',
+  'idle/farm': 'farm',
+  'idle/mine': 'mine',
 };
 
 /** Tune of a page, from its address */
 export function musicFor(url: string): Music {
-  const section = url.split(/[/?#]/)[1] ?? '';
-  return SECTION_MUSIC[section] ?? 'menu';
+  const [, section = '', page = ''] = url.split(/[/?#]/);
+  return SECTION_MUSIC[`${section}/${page}`] ?? SECTION_MUSIC[section] ?? 'menu';
 }
 
 @Component({

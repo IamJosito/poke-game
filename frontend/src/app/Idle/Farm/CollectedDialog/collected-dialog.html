@@ -2,24 +2,22 @@
 <dialog
   #dialog
   aria-labelledby="collected-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border-4 border-dex-ink bg-white p-4 text-gray-900 shadow-2xl backdrop:bg-black/60"
+  class="fixed inset-0 z-50 m-auto h-fit w-[min(28.75rem,calc(100vw-2rem))] overflow-visible rounded-2xl border-4 border-dex-ink bg-white p-5 text-gray-900 shadow-2xl backdrop:bg-dex-ink/60"
   (cancel)="cancel($event)"
 >
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-3">
-      <h2 id="collected-title" class="detail-heading mb-0 min-w-0 flex-1">
-        {{ 'farm.collectedTitle' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="closed.emit()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
+  <button
+    type="button"
+    class="close-button !absolute -right-3.5 -top-3.5 !border-[3px]"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="closed.emit()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <div class="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto">
+    <h2 id="collected-title" class="detail-heading mb-0">
+      {{ 'farm.collectedTitle' | translate }}
+    </h2>
     <p class="text-sm text-gray-700">
       {{ 'farm.collectedText' | translate: { count: rows().length } }}
     </p>
@@ -44,8 +42,15 @@
       <span class="tabular-nums">+{{ total() }}</span>
     </p>
     <div class="flex flex-wrap justify-end gap-2">
-      <a routerLink="/bag" class="screen-action" data-to-bag>{{ 'farm.toBag' | translate }}</a>
-      <button type="button" class="game-button game-button--sm" (click)="closed.emit()" data-keep>
+      <a routerLink="/bag" class="game-button game-button--sm min-h-11 !bg-dex-ink" data-to-bag>{{
+        'farm.toBag' | translate
+      }}</a>
+      <button
+        type="button"
+        class="game-button game-button--sm min-h-11"
+        (click)="closed.emit()"
+        data-keep
+      >
         {{ 'farm.keepCollecting' | translate }}
       </button>
     </div>

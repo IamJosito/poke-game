@@ -6,22 +6,24 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
-import { ItemPictureComponent } from '../../Mochila/ItemPicture/item-picture';
 import { Pickaxe } from '../../models/mine.model';
 import { LanguageService } from '../../services/language.service';
-import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { REDUCED_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { Finished, MineStore } from '../../store/mine.store';
 import { isOver } from './board';
 import { DigBoardComponent } from './DigBoard/dig-board';
+import { LeaveMineDialogComponent } from './LeaveDialog/leave-dialog';
+import { mineralArt } from './mineral-art';
 import { MineResultDialogComponent } from './ResultDialog/result-dialog';
 
 /** How long the mine takes to come down before saying what was won */
@@ -38,9 +40,8 @@ export const COLLAPSE_MS = 1100;
   imports: [
     TranslatePipe,
     ScreenComponent,
-    ItemPictureComponent,
     PickaxeIconComponent,
-    ConfirmDialogComponent,
+    LeaveMineDialogComponent,
     DigBoardComponent,
     MineResultDialogComponent,
   ],
@@ -54,6 +55,7 @@ export class MineComponent {
   private readonly phone = inject(PHONE_SCREEN);
   private readonly document = inject(DOCUMENT);
   private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly sound = inject(SoundService);
   /** The expedition that has already finished falling */
   private readonly fallen = signal<Finished | null>(null);
 
@@ -73,9 +75,6 @@ export class MineComponent {
       finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.reducedMotion()
     );
   });
-  protected readonly equippedName = computed<TranslationKey>(
-    () => `pickaxes.${this.mine.equipped()}`,
-  );
   protected readonly cost = computed(() => this.mine.mine()?.energyCost ?? 0);
   protected readonly regen = computed(() => this.mine.mine()?.energyRegen ?? 0);
   protected readonly maxEnergy = computed(() => this.mine.mine()?.maxEnergy ?? 0);
@@ -85,11 +84,29 @@ export class MineComponent {
     return `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
   });
   protected readonly odds = computed(() =>
-    this.mine.odds().map((odd) => ({ ...odd, name: `materials.${odd.itemId}` as TranslationKey })),
+    this.mine.odds().map((odd) => ({
+      ...odd,
+      name: `materials.${odd.itemId}` as TranslationKey,
+      image: mineralArt(odd.itemId),
+    })),
   );
 
   constructor() {
     this.mine.show();
+    effect(() => {
+      if (this.mine.finished()?.result.reason === 'collapsed') {
+        untracked(() => this.sound.play('mineCollapse'));
+      }
+    });
+    // Energy that came back while on the page, not the one found on arriving
+    let energy: number | null = null;
+    effect(() => {
+      const current = this.mine.loaded() ? this.mine.energy() : null;
+      if (current !== null && energy !== null && current > energy) {
+        untracked(() => this.sound.play('energyBack'));
+      }
+      energy = current;
+    });
     effect((onCleanup) => {
       if (this.collapsing()) {
         const finished = this.mine.finished();

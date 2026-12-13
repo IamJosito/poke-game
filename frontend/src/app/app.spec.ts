@@ -197,6 +197,11 @@ describe('App', () => {
   });
 
   it('plays the tune of each section', () => {
+    expect(['/idle', '/idle/farm', '/idle/mine?x=1'].map(musicFor)).toEqual([
+      'menu',
+      'farm',
+      'mine',
+    ]);
     expect(
       ['/', '/login', '/settings', '/pokedex', '/pokedex?x=1', '/minigames#top'].map(musicFor),
     ).toEqual(['menu', 'menu', 'menu', 'pokedex', 'pokedex', 'wild']);

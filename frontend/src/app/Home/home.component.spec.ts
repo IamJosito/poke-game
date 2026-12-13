@@ -33,6 +33,9 @@ describe('HomeComponent', () => {
     const authStore = TestBed.inject(AuthStore);
 
     expect(links()).toEqual(['/minigames', '/arcade', '/idle']);
+    expect(element.querySelector('a[href="/idle"] img')!.getAttribute('src')).toBe(
+      'assets/apricorn/red-apricorn-no-bg.gif',
+    );
     expect(snapshot(element)).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('main .game-button')!.click();

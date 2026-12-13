@@ -19,10 +19,11 @@ import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../../shared/WorkBadge/work-badge';
+import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { FarmStore } from '../../store/farm.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { menuIconUrl, shinySpriteUrl } from '../../transformer/pokemon.transformer';
+import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { AddWorkersComponent } from './AddWorkers/add-workers';
 import { BonguriSpriteComponent } from './BonguriTree/bonguri-sprite';
 import { BonguriTreeComponent } from './BonguriTree/bonguri-tree';
@@ -48,6 +49,11 @@ export const FLIGHT_MS = 1750;
 export const STAGGER_MS = 300;
 /** The bag stays a moment after the last one */
 export const BAG_LINGER_MS = 500;
+
+/** How long a tree squashes before its apricorn jumps out */
+export const SPIT_MS = 300;
+/** The whistle that leads the sound of the bag, before the apricorn lands */
+export const WHISTLE_MS = 150;
 
 /** The apricorn farm: seven trees to collect and the Pokémon that make them grow sooner */
 @Component({
@@ -75,6 +81,7 @@ export class FarmComponent {
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
   private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly sound = inject(SoundService);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly bag = viewChild<ElementRef<HTMLElement>>('bag');
@@ -103,7 +110,7 @@ export class FarmComponent {
     return this.farm.workers().map((worker) => ({
       ...worker,
       name: names.get(worker.pokemonId) ?? `#${worker.pokemonId}`,
-      image: worker.shiny ? shinySpriteUrl(worker.pokemonId) : menuIconUrl(worker.pokemonId),
+      image: worker.shiny ? shinySpriteUrl(worker.pokemonId) : spriteUrl(worker.pokemonId),
       minutes: MINUTES_SAVED[worker.rarity],
     }));
   });
@@ -198,12 +205,15 @@ export class FarmComponent {
   /** Sends each apricorn to the bag, one after another, and then [done]; at once without motion */
   private harvest(items: readonly CollectedItem[], done: () => void): void {
     if (this.reducedMotion()) {
+      this.sound.play('bagDrop');
       done();
       return;
     }
     const flights = items.map((item, index) => this.flightOf(item.itemId, index * STAGGER_MS));
     this.flights.update((current) => [...current, ...flights]);
     for (const flight of flights) {
+      this.after(flight.delay + SPIT_MS, () => this.sound.play('apricornPop'));
+      this.after(flight.delay + FLIGHT_MS - WHISTLE_MS, () => this.sound.play('bagDrop'));
       this.after(flight.delay + FLIGHT_MS, () => this.arrivals.update((count) => count + 1));
     }
     const last = flights[flights.length - 1].delay + FLIGHT_MS;

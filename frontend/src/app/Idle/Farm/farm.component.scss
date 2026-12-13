@@ -1,3 +1,15 @@
+/* The grass of the field, in squares */
+.farm-field {
+  background-color: #7fc45c;
+  background-image:
+    linear-gradient(45deg, rgb(0 0 0 / 0.055) 25%, transparent 25% 75%, rgb(0 0 0 / 0.055) 75%),
+    linear-gradient(45deg, rgb(0 0 0 / 0.055) 25%, transparent 25% 75%, rgb(0 0 0 / 0.055) 75%);
+  background-position:
+    0 0,
+    18px 18px;
+  background-size: 36px 36px;
+}
+
 /* A tree squashes and springs back as it spits its apricorn */
 .tree-shake {
   transform-origin: 50% 100%;
@@ -15,6 +27,20 @@
 
 .bag-bounce {
   animation: bag-bounce 0.35s ease-out;
+}
+
+.tree-fade {
+  animation: tree-fade 0.38s linear both;
+}
+
+@keyframes tree-fade {
+  65% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes tree-shake {
@@ -40,15 +66,23 @@
 
 @keyframes flight-y {
   0% {
+    clip-path: inset(0 0 40% 0);
     transform: translateY(0);
   }
 
-  12% {
-    transform: translateY(16px);
+  11% {
+    clip-path: inset(0 0 40% 0);
+    transform: translateY(17px);
+  }
+
+  21% {
+    clip-path: inset(0 0 40% 0);
+    transform: translateY(-11px);
   }
 
   22% {
-    transform: translateY(-12px);
+    clip-path: inset(0);
+    transform: translateY(-13px);
     animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1);
   }
 

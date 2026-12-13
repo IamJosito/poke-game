@@ -32,6 +32,8 @@ export const AUDIO_CONTEXT = new InjectionToken<() => AudioContext | null>('AUDI
 const MUSIC_LEVEL = 0.45;
 /** How much of the music is left while a fanfare plays */
 const DUCKED = 0.15;
+/** Effects with a tune of their own, which the music makes room for */
+const FANFARES: readonly SoundEffect[] = ['caught', 'mineralFound', 'digOver', 'reward'];
 /** Seconds of music scheduled ahead of time, so a busy page does not make it stutter */
 const LOOKAHEAD = 1;
 /** Quietest level a ramp can reach: exponential ramps never get to zero */
@@ -116,8 +118,8 @@ export class SoundService {
     const tones = transpose(SOUND_EFFECTS[effect], semitones);
     const start = this.context.currentTime + 0.01 + delay;
     tones.forEach((tone) => this.schedule(tone, start, this.effectsBus!));
-    if (effect === 'caught') {
-      this.duck(duration(tones));
+    if (FANFARES.includes(effect)) {
+      this.duck(delay + duration(tones));
     }
   }
 

@@ -2,24 +2,20 @@
 <dialog
   #dialog
   aria-labelledby="mine-result-title"
-  class="fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-2xl border-4 border-dex-ink bg-white p-4 text-gray-900 shadow-2xl backdrop:bg-black/60"
+  class="fixed inset-0 z-50 m-auto h-fit w-[min(28.75rem,calc(100vw-2rem))] overflow-visible rounded-2xl border-4 border-dex-ink bg-white p-5 text-gray-900 shadow-2xl backdrop:bg-dex-ink/60"
   (cancel)="cancel($event)"
 >
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-3">
-      <h2 id="mine-result-title" class="detail-heading mb-0 min-w-0 flex-1">
-        {{ 'mine.overTitle' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="closed.emit()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
+  <button
+    type="button"
+    class="close-button !absolute -right-3.5 -top-3.5 !border-[3px]"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="closed.emit()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <div class="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto">
+    <h2 id="mine-result-title" class="detail-heading mb-0">{{ 'mine.overTitle' | translate }}</h2>
     <p class="text-sm text-gray-700" data-reason>{{ message() | translate }}</p>
     @if (rows().length) {
       <ul class="flex flex-col gap-2">
@@ -31,7 +27,11 @@
             <span
               class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-dex-cream p-1"
             >
-              <app-item-picture kind="material" [id]="row.itemId" />
+              <img
+                [src]="row.image"
+                alt=""
+                class="h-full w-full object-contain [image-rendering:pixelated]"
+              />
             </span>
             <span class="min-w-0 flex-1">{{ row.name | translate }}</span>
             <span class="text-lg tabular-nums">+{{ row.quantity }}</span>
@@ -44,8 +44,15 @@
       </p>
     }
     <div class="flex flex-wrap justify-end gap-2">
-      <a routerLink="/bag" class="screen-action" data-to-bag>{{ 'mine.toBag' | translate }}</a>
-      <button type="button" class="game-button game-button--sm" (click)="closed.emit()" data-back>
+      <a routerLink="/bag" class="game-button game-button--sm min-h-11 !bg-dex-ink" data-to-bag>{{
+        'mine.toBag' | translate
+      }}</a>
+      <button
+        type="button"
+        class="game-button game-button--sm min-h-11"
+        (click)="closed.emit()"
+        data-back
+      >
         {{ 'mine.backToMine' | translate }}
       </button>
     </div>

@@ -1,12 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SOUND_SETTINGS_KEY, SoundService } from '../sound/sound.service';
+import { MotionStore } from '../store/motion.store';
 import { artistCredits } from '../Trainer/catalog/catalog';
 import { snapshotHtml } from '../testing/html';
 import { storeSession } from '../testing/session';
 import { SettingsComponent } from './settings.component';
+
+async function open(fixture: ComponentFixture<SettingsComponent>, section: string) {
+  (fixture.nativeElement as HTMLElement)
+    .querySelector<HTMLButtonElement>(`[data-section="${section}"]`)!
+    .click();
+  await fixture.whenStable();
+}
 
 describe('SettingsComponent', () => {
   afterEach(() => localStorage.clear());
@@ -18,6 +26,7 @@ describe('SettingsComponent', () => {
     const fixture = TestBed.createComponent(SettingsComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
+    await open(fixture, 'credits');
 
     expect([...element.querySelectorAll('summary strong')].map((s) => s.textContent)).toEqual(
       artistCredits().map(({ artist }) => artist),
@@ -29,6 +38,38 @@ describe('SettingsComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('shows one section at a time, the visual one first', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const headings = () => [...element.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+    expect(headings()).toEqual(['Visual', 'Theme']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    await open(fixture, 'sound');
+    expect(headings()).toEqual(['Sound']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('chooses how much the app moves', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[data-segment="reduced"]')!.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(MotionStore).level()).toBe('reduced');
+    expect(document.documentElement.getAttribute('data-motion')).toBe('reduced');
+    expect(element.textContent).toContain('Now: reduced.');
+  });
+
   it('turns the effects and the music on and off, and sets the volume', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -37,6 +78,7 @@ describe('SettingsComponent', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const sound = TestBed.inject(SoundService);
+    await open(fixture, 'sound');
     const input = (name: string) => element.querySelector<HTMLInputElement>(`[data-${name}]`)!;
     // Switches that a screen reader announces as on or off
     expect([input('effects').getAttribute('role'), input('music').getAttribute('role')]).toEqual([

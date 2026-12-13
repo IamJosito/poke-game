@@ -1,6 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
-import { REDUCED_MOTION } from '../reduced-motion';
+import { CALM_MOTION } from '../reduced-motion';
 import { SoundService } from '../../sound/sound.service';
 
 type Point = { x: number; y: number };
@@ -29,13 +29,13 @@ function centerOf(element: Element): Point {
 /**
  * The money effects of the app: coins that fly into the wallet of the title bar when something
  * pays, and out of it towards what is bought, which shines. The sounds follow the mute button, and
- * with `prefers-reduced-motion` nothing moves.
+ * with calm or no motion nothing flies.
  */
 @Injectable({ providedIn: 'root' })
 export class MoneyEffectsService {
   private readonly document = inject(DOCUMENT);
   private readonly sound = inject(SoundService);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   /** Where the coins go and come from: the wallet on screen */
   private wallet: Element | null = null;
@@ -86,7 +86,7 @@ export class MoneyEffectsService {
   }
 
   private canMove(): boolean {
-    return this.isBrowser && !this.reducedMotion();
+    return this.isBrowser && !this.calmMotion();
   }
 
   private middle(): Point {

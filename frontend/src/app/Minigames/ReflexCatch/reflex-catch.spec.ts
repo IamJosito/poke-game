@@ -9,7 +9,8 @@ import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
-import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../CircleCatch/capture-animator';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { GameActivity } from '../game-activity';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
@@ -40,7 +41,7 @@ describe('ReflexCatchComponent', () => {
         provideHttpClientTesting(),
         WildEncounter,
         { provide: CONFETTI, useValue: confetti },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(ReflexCatchComponent);

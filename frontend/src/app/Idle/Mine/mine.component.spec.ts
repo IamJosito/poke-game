@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Mine } from '../../models/mine.model';
 import { MINE_URL } from '../../services/mine.service';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
-import { REDUCED_MOTION } from '../../shared/reduced-motion';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
@@ -35,7 +35,7 @@ describe('MineComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PHONE_SCREEN, useValue: () => phone },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(MineComponent);

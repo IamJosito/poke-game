@@ -8,7 +8,7 @@ import { FARM_URL } from '../../services/farm.service';
 import { INVENTORY_URL } from '../../services/inventory.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { WALLET_URL } from '../../services/wallet.service';
-import { REDUCED_MOTION } from '../../shared/reduced-motion';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { AuthStore } from '../../store/auth.store';
 import { farmOf, flushFarm } from '../../testing/farm';
@@ -51,7 +51,7 @@ describe('FarmComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(FarmComponent);

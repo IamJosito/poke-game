@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { REDUCED_MOTION } from '../reduced-motion';
+import { NO_MOTION } from '../reduced-motion';
 import { LanguageService } from '../../services/language.service';
 import { WALLET_URL } from '../../services/wallet.service';
 import { WalletStore } from '../../store/wallet.store';
@@ -24,7 +24,7 @@ describe('WalletComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: REDUCED_MOTION, useValue: () => reduced },
+        { provide: NO_MOTION, useValue: () => reduced },
       ],
     });
     const effects = TestBed.inject(MoneyEffectsService);

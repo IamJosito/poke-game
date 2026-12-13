@@ -7,7 +7,10 @@ import { Rarity, RARITY_COLORS } from '../rarity';
 import { THROW_FEEDBACK, ThrowQuality } from './capture-rules';
 import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
-import { REDUCED_MOTION } from '../../shared/reduced-motion';
+import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
+
+/** A hit that neither shakes, flashes nor throws sparks */
+const CALM_FEEDBACK = { shake: 0, flash: 0, particles: 0 };
 
 export const CONFETTI = new InjectionToken('CONFETTI', {
   providedIn: 'root',
@@ -35,7 +38,6 @@ export const CONFETTI = new InjectionToken('CONFETTI', {
 });
 
 // In a file of its own so the title bar can use it without loading the animations
-export { REDUCED_MOTION };
 
 /**
  * Buzzes the phone with a pattern of milliseconds. It does nothing on the server, nor where
@@ -238,7 +240,8 @@ export const BURSTS: Record<BurstStyle, (origin: Point, sides?: Sides) => Option
 @Injectable({ providedIn: 'root' })
 export class CaptureAnimator {
   private readonly confetti = inject(CONFETTI);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly noMotion = inject(NO_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
   private readonly shapes = new Map<string, Shape>();
 
   /** The ring closes again and again until it is stopped. It is the game, so it always moves */
@@ -316,7 +319,7 @@ export class CaptureAnimator {
 
   /**
    * The moment the ball hits: a short freeze, and then the better the throw, the stronger the
-   * scene shakes and flashes and the more sparks fly. Without motion only the freeze is left.
+   * scene shakes and flashes and the more sparks fly. With calm motion only the freeze is left.
    */
   async impact(
     stage: Stage,
@@ -324,9 +327,10 @@ export class CaptureAnimator {
     quality: ThrowQuality['name'],
   ): Promise<void> {
     const { scene, overlay, ball, canvas } = stage;
-    const { shake, flash, particles } = THROW_FEEDBACK[quality];
+    const calm = this.calmMotion();
+    const { shake, flash, particles } = calm ? CALM_FEEDBACK : THROW_FEEDBACK[quality];
     const timeline = gsap.timeline().to({}, { duration: HIT_STOP });
-    if (particles && !this.reducedMotion()) {
+    if (particles) {
       timeline.call(() =>
         this.fire(
           {
@@ -471,7 +475,7 @@ export class CaptureAnimator {
   /** A shiny Pokémon glows and sparkles as it shows up */
   async sparkle(stage: Stage): Promise<void> {
     const { target, canvas } = stage;
-    if (!this.reducedMotion()) {
+    if (!this.calmMotion()) {
       for (const burst of BURSTS.stars(particleOrigin(target, canvas))) {
         this.fire({ ...burst, colors: SHINY_COLORS, shapes: ['star'], zIndex: 2000 }, canvas);
       }
@@ -538,7 +542,7 @@ export class CaptureAnimator {
       timeline.eventCallback('onComplete', () => resolve());
     });
     // Without motion the move jumps to its end: the outcome is still shown
-    if (this.reducedMotion() || !timeline.duration()) {
+    if (this.noMotion() || !timeline.duration()) {
       timeline.progress(1);
     } else {
       await finished;
@@ -547,7 +551,7 @@ export class CaptureAnimator {
 
   /** The particles of the ball, and confetti from the sides for a legendary Pokémon */
   private burst({ scene, ball, canvas }: Stage, animation: BallAnimation, rarity: Rarity): void {
-    if (this.reducedMotion()) {
+    if (this.calmMotion()) {
       return;
     }
     // A canvas is the whole game; over the page, the game is only where the scene is
@@ -567,7 +571,7 @@ export class CaptureAnimator {
 
   private trail({ ball, canvas }: Stage, animation: BallAnimation): void {
     // A canvas no longer on the page, as in a demo replaced halfway, gets nothing
-    if (this.reducedMotion() || (canvas && !canvas.isConnected)) {
+    if (this.calmMotion() || (canvas && !canvas.isConnected)) {
       return;
     }
     this.fire(

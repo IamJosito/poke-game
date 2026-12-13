@@ -11,6 +11,7 @@ import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
+import { MotionStore } from './store/motion.store';
 import { ThemeService } from './theme/theme.service';
 import { ToastsComponent } from './shared/Toast/toasts';
 import { NoticesComponent } from './shared/Notices/notices';
@@ -75,6 +76,8 @@ export class App {
   constructor() {
     // The theme of the trainer is on from the start, and follows every change
     inject(ThemeService);
+    // And so is the animation level, which the styles read from the page
+    inject(MotionStore);
     const sound = inject(SoundService);
     inject(Router)
       .events.pipe(

@@ -30,7 +30,7 @@ $hexagon: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:host-context([data-motion='reduced']) {
   .collector {
     animation: none;
   }

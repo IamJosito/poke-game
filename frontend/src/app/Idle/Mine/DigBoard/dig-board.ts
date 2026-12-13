@@ -10,7 +10,7 @@ import {
 import { TranslationKey } from '../../../i18n/translations';
 import { Board, PickaxeId } from '../../../models/mine.model';
 import { PickaxeIconComponent } from '../../../shared/PickaxeIcon/pickaxe-icon';
-import { REDUCED_MOTION } from '../../../shared/reduced-motion';
+import { NO_MOTION } from '../../../shared/reduced-motion';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../../sound/sound.service';
 import { dig as digBoard, isUnearthed } from '../board';
@@ -72,7 +72,7 @@ export class DigBoardComponent {
   private readonly untouched = new Map<number, number>();
   protected readonly legend = [1, 2, 3];
   protected readonly rubble = RUBBLE;
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly noMotion = inject(NO_MOTION);
   private readonly sound = inject(SoundService);
   /** The last blow of the pickaxe, over its cell */
   protected readonly strike = signal<{ id: number; left: number; top: number } | null>(null);
@@ -114,7 +114,7 @@ export class DigBoardComponent {
   });
 
   protected dig(cell: number): void {
-    if (!this.reducedMotion()) {
+    if (!this.noMotion()) {
       const { columns, rows } = this.board();
       this.strike.set({
         id: ++this.strikes,
@@ -128,7 +128,7 @@ export class DigBoardComponent {
 
   /** The blow, the crack that grows with it and the mineral it may free */
   private playBlow(cell: number): void {
-    const at = this.reducedMotion() ? 0 : SWING;
+    const at = this.noMotion() ? 0 : SWING;
     const pitch = Math.floor(Math.random() * (BLOW_RANGE * 2 + 1)) - BLOW_RANGE;
     this.sound.play('pickHit', pitch, at);
     this.sound.play('crackGrow', 0, at + 0.07);

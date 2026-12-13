@@ -14,7 +14,7 @@ import { TranslationKey } from '../../i18n/translations';
 import { CollectedItem } from '../../models/farm.model';
 import { LanguageService } from '../../services/language.service';
 import { RarityPillComponent } from '../../shared/RarityPill/rarity-pill';
-import { REDUCED_MOTION } from '../../shared/reduced-motion';
+import { CALM_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -80,7 +80,7 @@ export class FarmComponent {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
   private readonly sound = inject(SoundService);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -204,7 +204,7 @@ export class FarmComponent {
 
   /** Sends each apricorn to the bag, one after another, and then [done]; at once without motion */
   private harvest(items: readonly CollectedItem[], done: () => void): void {
-    if (this.reducedMotion()) {
+    if (this.calmMotion()) {
       this.sound.play('bagDrop');
       done();
       return;

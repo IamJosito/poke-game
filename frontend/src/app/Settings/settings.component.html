@@ -1,95 +1,160 @@
 <app-screen [heading]="'settings.heading' | translate" backLink="/">
   <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
-    <p class="text-center font-bold text-white">{{ 'settings.moreSoon' | translate }}</p>
+    <div
+      class="grid grid-cols-3 gap-1.5 md:flex md:justify-center md:gap-2"
+      role="group"
+      [attr.aria-label]="'settings.sections' | translate"
+    >
+      @for (option of sections; track option) {
+        <button
+          type="button"
+          class="chip section-chip"
+          [attr.aria-pressed]="section() === option"
+          (click)="section.set(option)"
+          [attr.data-section]="option"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="section-chip-icon fill-none stroke-current stroke-[2.5]"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path [attr.d]="sectionIcons[option]" />
+          </svg>
+          <span class="max-w-full break-words">{{ sectionNames[option] | translate }}</span>
+        </button>
+      }
+    </div>
 
-    <app-card [heading]="'sound.heading' | translate" headingId="sound-heading" data-sound-settings>
-      @let settings = sound.settings();
-      <label class="card-row cursor-pointer font-bold">
-        {{ 'sound.effects' | translate }}
-        <input
-          type="checkbox"
-          role="switch"
-          class="switch"
-          [checked]="settings.effects"
-          (change)="toggle('effects', $event)"
-          data-effects
-        />
-      </label>
-      <label class="card-row cursor-pointer font-bold">
-        {{ 'sound.music' | translate }}
-        <input
-          type="checkbox"
-          role="switch"
-          class="switch"
-          [checked]="settings.music"
-          (change)="toggle('music', $event)"
-          data-music
-        />
-      </label>
-      <label class="card-row flex-wrap font-bold">
-        {{ 'sound.volume' | translate }}
-        <input
-          type="range"
-          min="0"
-          max="100"
-          step="5"
-          class="min-w-40 flex-1 accent-[var(--card-accent)]"
-          [value]="settings.volume * 100"
-          (change)="setVolume($event)"
-          data-volume
-        />
-      </label>
-      <p class="text-sm text-white/80">{{ 'sound.unlock' | translate }}</p>
-    </app-card>
+    @switch (section()) {
+      @case ('visual') {
+        <app-card [heading]="'settings.visual' | translate" headingId="visual-heading">
+          <div class="flex flex-col gap-2">
+            <span id="motion-label" class="font-bold text-[var(--card-accent)]">{{
+              'settings.animations' | translate
+            }}</span>
+            <app-segmented-control
+              labelledBy="motion-label"
+              [options]="levels()"
+              [selected]="motion.level()"
+              (chosen)="chooseLevel($event)"
+              data-motion-level
+            />
+            <p class="text-sm text-white/80">
+              {{ 'settings.motionHint' | translate: { level: levelName() } }}
+            </p>
+          </div>
+        </app-card>
 
-    <app-theme-settings />
+        <app-theme-settings />
+      }
+      @case ('sound') {
+        <app-card
+          [heading]="'sound.heading' | translate"
+          headingId="sound-heading"
+          data-sound-settings
+        >
+          @let settings = sound.settings();
+          <label class="card-row cursor-pointer font-bold">
+            {{ 'sound.effects' | translate }}
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              [checked]="settings.effects"
+              (change)="toggle('effects', $event)"
+              data-effects
+            />
+          </label>
+          <label class="card-row cursor-pointer font-bold">
+            {{ 'sound.music' | translate }}
+            <input
+              type="checkbox"
+              role="switch"
+              class="switch"
+              [checked]="settings.music"
+              (change)="toggle('music', $event)"
+              data-music
+            />
+          </label>
+          <label class="card-row flex-wrap font-bold">
+            {{ 'sound.volume' | translate }}
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              class="min-w-40 flex-1 accent-[var(--card-accent)]"
+              [value]="settings.volume * 100"
+              (change)="setVolume($event)"
+              data-volume
+            />
+          </label>
+          <p class="text-sm text-white/80">{{ 'sound.unlock' | translate }}</p>
+        </app-card>
+      }
+      @case ('credits') {
+        <app-card [heading]="'credits.heading' | translate" headingId="credits-heading">
+          <p>
+            {{ 'credits.trainerSprites' | translate }}
+            <a [href]="source.url" target="_blank" rel="noopener" class="text-link"
+              >Pokémon Showdown</a
+            >.
+          </p>
+          <blockquote
+            lang="en"
+            class="border-l-4 border-[var(--card-accent)] pl-3 text-sm text-white/80"
+          >
+            {{ source.notice }}
+          </blockquote>
+          <p>
+            {{ 'credits.pokemonImages' | translate }}
+            <a
+              href="https://github.com/PokeAPI/sprites"
+              target="_blank"
+              rel="noopener"
+              class="text-link"
+              >PokeAPI</a
+            >.
+          </p>
+          <p>
+            {{ 'credits.icons' | translate }}
+            <a
+              href="https://fontawesome.com/license/free"
+              target="_blank"
+              rel="noopener"
+              class="text-link"
+              >Font Awesome</a
+            >
+            (CC BY 4.0).
+          </p>
+          <p class="text-sm text-white/80">{{ 'credits.trademarks' | translate }}</p>
+
+          <section class="flex flex-col gap-3" aria-labelledby="credits-artists-heading">
+            <h3 id="credits-artists-heading" class="card-row font-bold">
+              {{ 'credits.artists' | translate }}
+            </h3>
+            <ul class="flex flex-col gap-1">
+              @for (credit of credits; track credit.artist) {
+                <li>
+                  <details>
+                    <summary class="cursor-pointer">
+                      <strong class="text-[var(--card-accent)]">{{ credit.artist }}</strong>
+                      · {{ 'credits.spriteCount' | translate: { count: credit.count } }}
+                    </summary>
+                    <p class="pl-4 text-sm text-white/70">{{ credit.names }}</p>
+                  </details>
+                </li>
+              }
+            </ul>
+          </section>
+        </app-card>
+      }
+    }
 
     @if (session.token()) {
       <app-account-settings />
     }
-
-    <app-card [heading]="'credits.heading' | translate" headingId="credits-heading">
-      <p>
-        {{ 'credits.trainerSprites' | translate }}
-        <a [href]="source.url" target="_blank" rel="noopener" class="text-link">Pokémon Showdown</a
-        >.
-      </p>
-      <blockquote
-        lang="en"
-        class="border-l-4 border-[var(--card-accent)] pl-3 text-sm text-white/80"
-      >
-        {{ source.notice }}
-      </blockquote>
-      <p>
-        {{ 'credits.pokemonImages' | translate }}
-        <a
-          href="https://github.com/PokeAPI/sprites"
-          target="_blank"
-          rel="noopener"
-          class="text-link"
-          >PokeAPI</a
-        >.
-      </p>
-      <p class="text-sm text-white/80">{{ 'credits.trademarks' | translate }}</p>
-
-      <section class="flex flex-col gap-3" aria-labelledby="credits-artists-heading">
-        <h3 id="credits-artists-heading" class="card-row font-bold">
-          {{ 'credits.artists' | translate }}
-        </h3>
-        <ul class="flex flex-col gap-1">
-          @for (credit of credits; track credit.artist) {
-            <li>
-              <details>
-                <summary class="cursor-pointer">
-                  <strong class="text-[var(--card-accent)]">{{ credit.artist }}</strong>
-                  · {{ 'credits.spriteCount' | translate: { count: credit.count } }}
-                </summary>
-                <p class="pl-4 text-sm text-white/70">{{ credit.names }}</p>
-              </details>
-            </li>
-          }
-        </ul>
-      </section>
-    </app-card>
   </div>
 </app-screen>

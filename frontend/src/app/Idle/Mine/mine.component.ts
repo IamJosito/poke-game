@@ -13,7 +13,7 @@ import { Pickaxe } from '../../models/mine.model';
 import { LanguageService } from '../../services/language.service';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
-import { REDUCED_MOTION } from '../../shared/reduced-motion';
+import { CALM_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -54,7 +54,7 @@ export class MineComponent {
   private readonly language = inject(LanguageService);
   private readonly phone = inject(PHONE_SCREEN);
   private readonly document = inject(DOCUMENT);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
   private readonly sound = inject(SoundService);
   /** The expedition that has already finished falling */
   private readonly fallen = signal<Finished | null>(null);
@@ -72,7 +72,7 @@ export class MineComponent {
   protected readonly collapsing = computed(() => {
     const finished = this.mine.finished();
     return (
-      finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.reducedMotion()
+      finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.calmMotion()
     );
   });
   protected readonly cost = computed(() => this.mine.mine()?.energyCost ?? 0);

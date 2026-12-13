@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { REDUCED_MOTION } from '../Minigames/CircleCatch/capture-animator';
+import { NO_MOTION } from '../shared/reduced-motion';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
@@ -43,7 +43,7 @@ describe('BoxComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: REDUCED_MOTION, useValue: () => options.reducedMotion ?? false },
+        { provide: NO_MOTION, useValue: () => options.reducedMotion ?? false },
       ],
     });
     const fixture = TestBed.createComponent(BoxComponent);

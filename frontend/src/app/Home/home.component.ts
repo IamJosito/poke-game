@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { AuthStore } from '../store/auth.store';
+import { MotionStore } from '../store/motion.store';
 import {
   MENU_ARCADE_IMAGE,
   MENU_IDLE_IMAGE,
@@ -29,6 +30,7 @@ type Section = {
 })
 export class HomeComponent {
   protected readonly authStore = inject(AuthStore);
+  protected readonly motion = inject(MotionStore);
   protected readonly sections: Section[] = [
     {
       link: '/minigames',

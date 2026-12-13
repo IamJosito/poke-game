@@ -1,3 +1,6 @@
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
+import { faBolt } from '@fortawesome/free-solid-svg-icons/faBolt';
+import { IconComponent } from '../../shared/Icon/icon';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +41,7 @@ export const COLLAPSE_MS = 1100;
   templateUrl: './mine.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     ScreenComponent,
     PickaxeIconComponent,
@@ -48,6 +52,7 @@ export const COLLAPSE_MS = 1100;
   host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class MineComponent {
+  protected readonly icons = { time: faClock, energy: faBolt };
   protected readonly mine = inject(MineStore);
   protected readonly authStore = inject(AuthStore);
   private readonly toasts = inject(ToastService);

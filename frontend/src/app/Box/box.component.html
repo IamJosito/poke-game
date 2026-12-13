@@ -374,15 +374,7 @@
                 (click)="sortBox()"
                 data-silent
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
-                </svg>
+                <app-icon [icon]="icons.sortBox" class="h-4 w-4 rotate-90" />
                 {{ 'box.sortBox' | translate }}
               </button>
               <button
@@ -391,15 +383,7 @@
                 [disabled]="!captureStore.copies().length"
                 (click)="askToSortAll()"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M4 6h16M4 12h12M4 18h8M18 15v6M18 21l-3-3M18 21l3-3" />
-                </svg>
+                <app-icon [icon]="icons.sortAll" class="h-4 w-4" />
                 {{ 'box.sortAll' | translate }}
               </button>
             }

@@ -13,15 +13,7 @@
           (click)="section.set(option)"
           [attr.data-section]="option"
         >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            class="section-chip-icon fill-none stroke-current stroke-[2.5]"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path [attr.d]="sectionIcons[option]" />
-          </svg>
+          <app-icon [icon]="sectionIcons[option]" class="section-chip-icon" />
           <span class="max-w-full break-words">{{ sectionNames[option] | translate }}</span>
         </button>
       }

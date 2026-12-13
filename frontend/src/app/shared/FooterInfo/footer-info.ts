@@ -1,3 +1,8 @@
+import { faGithub } from '@fortawesome/free-brands-svg-icons/faGithub';
+import { faInstagram } from '@fortawesome/free-brands-svg-icons/faInstagram';
+import { faCode } from '@fortawesome/free-solid-svg-icons/faCode';
+import { faFileLines } from '@fortawesome/free-solid-svg-icons/faFileLines';
+import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { PatchNotesService } from '../../PatchNotes/patch-notes.service';
 import { APP_VERSION } from '../../version';
@@ -8,9 +13,11 @@ export const PROJECT_URL = 'https://github.com/IamJosito/poke-game';
 export const AUTHOR_GITHUB_URL = 'https://github.com/IamJosito';
 export const AUTHOR_INSTAGRAM_URL = 'https://www.instagram.com/i.am.josito/';
 
-export const FOOTER_ICONS = {
-  code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
-  patchNotes: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+const FOOTER_ICONS = {
+  code: faCode,
+  github: faGithub,
+  instagram: faInstagram,
+  patchNotes: faFileLines,
 };
 
 /** The links to the project and its author, the version, and the patch notes, for the bottom bar */
@@ -18,7 +25,7 @@ export const FOOTER_ICONS = {
   selector: 'app-footer-info',
   templateUrl: './footer-info.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   host: { class: 'flex items-center gap-2' },
 })
 export class FooterInfoComponent {

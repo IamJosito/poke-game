@@ -257,9 +257,7 @@
     }
 
     .design-select-arrow {
-      @apply h-4 w-4 flex-none fill-none stroke-current stroke-[3] transition-transform;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      @apply h-4 w-4 flex-none transition-transform;
     }
 
     .design-select-menu {
@@ -289,10 +287,8 @@
       @apply bg-dex-ink;
     }
 
-    .card-buy svg {
-      @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .card-buy app-icon {
+      @apply h-[18px] w-[18px];
     }
 
     /* Credit of the artist of the sprite, small on any card */
@@ -388,9 +384,7 @@
     }
 
     .sidebar-icon {
-      @apply h-6 w-6 shrink-0 fill-none stroke-current stroke-[2];
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      @apply h-6 w-6 shrink-0;
     }
 
     /* Menu of the phones: it slides in from the left and slides out the same way */

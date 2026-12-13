@@ -27,9 +27,7 @@
     class="sidebar-item"
     (click)="navigated.emit()"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.home" />
-    </svg>
+    <app-icon [icon]="icons.home" class="sidebar-icon" />
     {{ 'nav.home' | translate }}
   </a>
   <a
@@ -38,9 +36,7 @@
     class="sidebar-item"
     (click)="navigated.emit()"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.pokedex" />
-    </svg>
+    <app-icon [icon]="icons.pokedex" class="sidebar-icon" />
     {{ 'common.pokedex' | translate }}
   </a>
   <button
@@ -51,18 +47,13 @@
     data-testid="supplies"
     (click)="suppliesOpen.set(!suppliesOpen())"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.supplies" />
-    </svg>
+    <app-icon [icon]="icons.supplies" class="sidebar-icon" />
     <span>{{ 'nav.supplies' | translate }}</span>
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      class="sidebar-icon ml-auto h-[18px] w-[18px] stroke-[3] transition-transform"
+    <app-icon
+      [icon]="icons.chevron"
+      class="sidebar-icon ml-auto h-[18px] w-[18px] transition-transform"
       [class.rotate-180]="suppliesOpen()"
-    >
-      <path [attr.d]="icons.chevron" />
-    </svg>
+    />
   </button>
   @if (suppliesOpen()) {
     <div
@@ -76,9 +67,7 @@
           class="sidebar-item text-sm"
           (click)="navigated.emit()"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon h-5 w-5">
-            <path [attr.d]="section.icon" />
-          </svg>
+          <app-icon [icon]="section.icon" class="sidebar-icon h-5 w-5" />
           {{ section.label | translate }}
         </a>
       }
@@ -90,22 +79,15 @@
     class="sidebar-item"
     (click)="navigated.emit()"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.bag" />
-    </svg>
+    <app-icon [icon]="icons.bag" class="sidebar-icon" />
     {{ 'nav.bag' | translate }}
   </a>
   <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.box" />
-      <circle cx="12" cy="14.5" r="2.5" />
-    </svg>
+    <app-icon [icon]="icons.box" class="sidebar-icon" />
     {{ 'box.heading' | translate }}
   </button>
   <button type="button" class="sidebar-item" data-testid="open-card" (click)="cardRequested.emit()">
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.card" />
-    </svg>
+    <app-icon [icon]="icons.card" class="sidebar-icon" />
     {{ 'menu.trainerCard' | translate }}
   </button>
   @if (authStore.isAdmin() || authStore.isTester()) {
@@ -117,18 +99,13 @@
       data-testid="admin-panel"
       (click)="adminOpen.set(!adminOpen())"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-        <path [attr.d]="icons.admin" />
-      </svg>
+      <app-icon [icon]="icons.admin" class="sidebar-icon" />
       <span>{{ 'admin.heading' | translate }}</span>
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        class="sidebar-icon ml-auto h-[18px] w-[18px] stroke-[3] transition-transform"
+      <app-icon
+        [icon]="icons.chevron"
+        class="sidebar-icon ml-auto h-[18px] w-[18px] transition-transform"
         [class.rotate-180]="adminOpen()"
-      >
-        <path [attr.d]="icons.chevron" />
-      </svg>
+      />
     </button>
     @if (adminOpen()) {
       <!-- The line at the left ties the sections to the panel -->
@@ -155,9 +132,7 @@
     class="sidebar-item"
     (click)="navigated.emit()"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-      <path [attr.d]="icons.settings" />
-    </svg>
+    <app-icon [icon]="icons.settings" class="sidebar-icon" />
     {{ 'menu.settings' | translate }}
   </a>
 
@@ -170,9 +145,7 @@
       data-testid="log-out"
       (click)="logOut()"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-        <path [attr.d]="icons.logOut" />
-      </svg>
+      <app-icon [icon]="icons.logOut" class="sidebar-icon" />
       {{ 'common.logOut' | translate }}
     </button>
   } @else {
@@ -182,9 +155,7 @@
       data-testid="log-in"
       (click)="logIn()"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-        <path [attr.d]="icons.logIn" />
-      </svg>
+      <app-icon [icon]="icons.logIn" class="sidebar-icon" />
       {{ 'common.logIn' | translate }}
     </button>
   }

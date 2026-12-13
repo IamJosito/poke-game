@@ -145,16 +145,7 @@
           class="flex items-center gap-2 rounded-xl border-2 border-dex-ink bg-white px-3 py-2 text-sm text-dex-ink"
           data-time
         >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            class="h-4 w-4 shrink-0 fill-none stroke-current stroke-[2.5]"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
+          <app-icon [icon]="icons.time" class="h-4 w-4" />
           <span>
             {{ 'farm.timePerApricorn' | translate }}
             <strong class="tabular-nums">{{

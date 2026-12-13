@@ -51,14 +51,10 @@
           class="flex flex-col gap-1 rounded-xl border-2 border-dex-ink bg-white px-3 py-2 text-dex-ink"
         >
           <div class="flex items-center gap-2.5 font-bold">
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              class="h-[18px] w-[18px] fill-[#f7d94c] stroke-[#33384a] stroke-2"
-              stroke-linejoin="round"
-            >
-              <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
-            </svg>
+            <app-icon
+              [icon]="icons.energy"
+              class="h-[18px] w-[18px] [&_path]:fill-[#f7d94c] [&_path]:stroke-[#33384a] [&_path]:[stroke-width:48]"
+            />
             <h2 id="mine-energy">{{ 'mine.energy' | translate }}</h2>
             <div
               class="h-4 min-w-10 flex-1 overflow-hidden rounded-full border-2 border-dex-ink bg-[#dbe7fb]"
@@ -76,16 +72,7 @@
             <span class="tabular-nums" data-energy>{{ mine.energy() }} / {{ maxEnergy() }}</span>
           </div>
           <p class="flex items-center gap-1.5 text-sm text-gray-700" data-refill>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              class="h-4 w-4 shrink-0 fill-none stroke-current stroke-[2.5]"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" />
-            </svg>
+            <app-icon [icon]="icons.time" class="h-4 w-4" />
             @if (mine.secondsToNext()) {
               <span>
                 {{ 'mine.nextEnergy' | translate: { amount: regen() } }}

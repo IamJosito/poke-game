@@ -1,5 +1,6 @@
+import { faHourglassHalf } from '@fortawesome/free-solid-svg-icons/faHourglassHalf';
+import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { HourglassIconComponent } from '../HourglassIcon/hourglass-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** The most segments a ring is cut into; more uses are shared out among them */
@@ -15,10 +16,11 @@ const GAP = 12;
   selector: 'app-uses-ring',
   templateUrl: './uses-ring.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, HourglassIconComponent],
+  imports: [IconComponent, TranslatePipe],
   host: { class: 'relative flex h-20 w-20 shrink-0 items-center justify-center' },
 })
 export class UsesRingComponent {
+  protected readonly hourglass = faHourglassHalf;
   readonly icon = input.required<string>();
   readonly left = input.required<number>();
   readonly total = input.required<number>();

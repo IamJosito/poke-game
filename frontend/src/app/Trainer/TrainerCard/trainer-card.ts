@@ -1,3 +1,5 @@
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
+import { IconComponent } from '../../shared/Icon/icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -50,6 +52,7 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   styleUrl: './trainer-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     RouterLink,
     CharacterPickerComponent,
@@ -64,6 +67,7 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   ],
 })
 export class TrainerCardComponent {
+  protected readonly icons = { cart: faCartShopping };
   protected readonly trainerStore = inject(TrainerStore);
   private readonly inventory = inject(InventoryStore);
   private readonly cart = inject(CartStore);

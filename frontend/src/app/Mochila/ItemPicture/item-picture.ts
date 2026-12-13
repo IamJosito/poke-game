@@ -1,3 +1,6 @@
+import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
+import { faCube } from '@fortawesome/free-solid-svg-icons/faCube';
+import { IconComponent } from '../../shared/Icon/icon';
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
@@ -33,38 +36,20 @@ export type PictureKind =
         [attr.data-theme]="id()"
       ></span>
     } @else if (kind() === 'card-style') {
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        class="h-full w-full fill-none stroke-dex-ink stroke-2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <path
-          d="M5 5h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2zM9 9a2 2 0 100 4 2 2 0 000-4zM6 17c.5-2.5 5.5-2.5 6 0M14 10h4M14 14h3"
-        />
-      </svg>
+      <app-icon [icon]="icons.card" class="h-full w-full text-dex-ink" />
     } @else if (kind() === 'material' || kind() === 'recipe') {
       <!-- A crate, for a material or a recipe without its picture -->
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        class="h-4/5 w-4/5 fill-none stroke-dex-ink stroke-2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        data-generic
-      >
-        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9" />
-      </svg>
+      <app-icon [icon]="icons.crate" class="h-4/5 w-4/5 text-dex-ink" data-generic />
     } @else {
       <app-poke-ball class="h-4/5 w-4/5" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, PokeBallComponent, PickaxeIconComponent],
+  imports: [IconComponent, NgOptimizedImage, PokeBallComponent, PickaxeIconComponent],
   host: { class: 'flex h-full w-full items-center justify-center', 'aria-hidden': 'true' },
 })
 export class ItemPictureComponent {
+  protected readonly icons = { card: faIdCard, crate: faCube };
   readonly kind = input.required<PictureKind>();
   readonly id = input.required<string>();
   readonly image = input<string | null>(null);

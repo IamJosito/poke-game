@@ -1,3 +1,5 @@
+import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
+import { IconComponent } from '../../shared/Icon/icon';
 import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -62,6 +64,7 @@ export const WHISTLE_MS = 150;
   styleUrl: './farm.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     NgOptimizedImage,
     ScreenComponent,
@@ -75,6 +78,7 @@ export const WHISTLE_MS = 150;
   host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class FarmComponent {
+  protected readonly icons = { time: faClock };
   protected readonly farm = inject(FarmStore);
   protected readonly authStore = inject(AuthStore);
   private readonly pokemonStore = inject(PokemonStore);

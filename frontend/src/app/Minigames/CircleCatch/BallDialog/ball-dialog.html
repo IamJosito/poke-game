@@ -67,9 +67,7 @@
           class="h-12 w-12 opacity-50 grayscale [image-rendering:pixelated]"
         />
         <a emptyAction routerLink="/shop" class="card-button" data-dialog-to-shop>
-          <svg viewBox="0 0 24 24" aria-hidden="true" class="sidebar-icon">
-            <path [attr.d]="shopIcon" />
-          </svg>
+          <app-icon [icon]="shopIcon" class="sidebar-icon" />
           {{ 'capture.toShop' | translate }}
         </a>
       </app-empty-state>

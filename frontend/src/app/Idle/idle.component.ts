@@ -6,6 +6,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { FarmStore } from '../store/farm.store';
 import { MineStore } from '../store/mine.store';
+import { MotionStore } from '../store/motion.store';
 
 /** Where to gather materials: the farm, the mine, and the zones to come */
 @Component({
@@ -18,6 +19,7 @@ export class IdleComponent {
   protected readonly farm = inject(FarmStore);
   protected readonly mine = inject(MineStore);
   protected readonly authStore = inject(AuthStore);
+  protected readonly motion = inject(MotionStore);
 
   constructor() {
     this.farm.show();

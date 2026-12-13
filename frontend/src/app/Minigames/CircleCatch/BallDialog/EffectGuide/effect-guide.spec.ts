@@ -3,7 +3,8 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { snapshotHtml } from '../../../../testing/html';
 import { BALLS } from '../../balls/ball-catalog';
-import { CaptureAnimator, REDUCED_MOTION } from '../../capture-animator';
+import { CaptureAnimator } from '../../capture-animator';
+import { NO_MOTION } from '../../../../shared/reduced-motion';
 import { FLIGHT_PATHS } from '../../throw-physics';
 import { DEFAULT_EFFECTS, effectGuide, effectKey, ballEffects } from '../ball-effects';
 import { SEEN_EFFECTS_KEY, SeenEffectsService } from '../seen-effects.service';
@@ -30,7 +31,7 @@ describe('EffectGuideComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CaptureAnimator, useValue: animator },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     if (seenAll) {
@@ -158,9 +159,9 @@ describe('EffectGuideComponent', () => {
     expect(glyphs).toEqual(['🕸', '🫧']);
   });
 
-  it('says why nothing moves when the system asks for less motion', async () => {
+  it('says why the example is not complete with less motion', async () => {
     const { element } = await setup(true);
 
-    expect(element.querySelector('[data-still]')!.textContent).toContain('less motion');
+    expect(element.querySelector('[data-still]')!.textContent).toContain('Animations are reduced');
   });
 });

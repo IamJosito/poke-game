@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { REDUCED_MOTION } from '../Minigames/CircleCatch/capture-animator';
+import { NO_MOTION } from '../shared/reduced-motion';
 import { PokemonCopy } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { PokemonDetailComponent } from '../Pokedex/PokemonDetail/pokemon-detail';
@@ -85,7 +85,7 @@ export class BoxComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly noMotion = inject(NO_MOTION);
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly firstOption = viewChild<ElementRef<HTMLButtonElement>>('firstOption');
@@ -238,7 +238,7 @@ export class BoxComponent {
   constructor() {
     this.captureStore.loadCopies();
     afterNextRender(() => {
-      this.still.set(this.reducedMotion());
+      this.still.set(this.noMotion());
       // A modal dialog traps the focus. `showModal` is missing in the test DOM
       this.dialog().nativeElement.showModal?.();
     });

@@ -7,13 +7,13 @@
       <li>
         <a
           routerLink="/idle/farm"
-          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange motion-reduce:transition-none sm:flex-col sm:p-4"
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:p-4"
           data-zone="farm"
         >
           <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
             <picture>
               <source
-                media="(prefers-reduced-motion: reduce)"
+                [attr.media]="motion.stillMedia()"
                 srcset="assets/apricorn/red-apricorn.png"
               />
               <img
@@ -44,7 +44,7 @@
       <li>
         <a
           routerLink="/idle/mine"
-          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange motion-reduce:transition-none sm:flex-col sm:p-4"
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:p-4"
           data-zone="mine"
         >
           <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MotionStore } from '../../../store/motion.store';
 
 /**
  * An apricorn tree on its mound of earth, in pixel art: the animated picture of its colour once
@@ -24,7 +25,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     </svg>
     <picture class="relative block aspect-[23/32] w-full">
       <source
-        media="(prefers-reduced-motion: reduce)"
+        [attr.media]="motion.stillMedia()"
         [attr.srcset]="'assets/apricorn/' + picture() + '.png'"
       />
       <img
@@ -40,6 +41,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   host: { class: 'relative block' },
 })
 export class BonguriTreeComponent {
+  protected readonly motion = inject(MotionStore);
   readonly itemId = input.required<string>();
   readonly ripe = input(false);
 

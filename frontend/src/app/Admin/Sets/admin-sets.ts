@@ -9,6 +9,7 @@ import { LanguageService } from '../../services/language.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
+import { limitPhrase } from '../../shared/LimitEditor/limit-text';
 import { resourceView } from '../../shared/resources/resource-view';
 import { SetModalComponent } from '../../shared/SetModal/set-modal';
 import { ToastService } from '../../shared/Toast/toast.service';
@@ -119,8 +120,12 @@ export class AdminSetsComponent {
     void this.router.navigateByUrl('/admin/resources');
   }
 
-  protected edit({ id, name, icon, resources }: BatchSet): void {
-    this.open({ kind: 'set', id, draft: { name, icon, resources } });
+  protected edit({ id, name, icon, resources, limit }: BatchSet): void {
+    this.open({ kind: 'set', id, draft: { name, icon, resources, limit } });
+  }
+
+  protected limitOf({ limit }: BatchSet): string {
+    return limitPhrase(limit, this.languageService);
   }
 
   protected editStarting(kind: 'start' | 'saveStart'): void {

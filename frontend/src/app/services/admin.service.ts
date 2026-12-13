@@ -14,9 +14,14 @@ import {
   BatchSetDraft,
   BatchSets,
   StartingBatch,
+  TesterApplyResult,
+  TesterSets,
 } from '../models/admin.model';
 
 export const ADMIN_URL = '/api/admin';
+
+/** What a TESTER may do, which needs no password typed again */
+export const TESTER_URL = '/api/tester';
 
 /** Accounts a page of the user list holds */
 export const ADMIN_USERS_PAGE = 20;
@@ -80,6 +85,16 @@ export class AdminService {
   /** Gives the resources of a set to the admin's own account */
   applySet(id: number): Observable<AdminBatchResult> {
     return this.http.post<AdminBatchResult>(`${ADMIN_URL}/sets/${id}/apply`, {});
+  }
+
+  /** The sets a TESTER may apply now, with the uses left of each */
+  testerSets(): Observable<TesterSets> {
+    return this.http.get<TesterSets>(`${TESTER_URL}/sets`);
+  }
+
+  /** Spends one use of a set on the TESTER's own account */
+  applyTesterSet(id: number): Observable<TesterApplyResult> {
+    return this.http.post<TesterApplyResult>(`${TESTER_URL}/sets/${id}/apply`, {});
   }
 
   startingBatch(): Observable<StartingBatch> {

@@ -866,7 +866,7 @@
     "none": "No trainer has that name.",
     "loadFailed": "The users could not be loaded.",
     "more": "See more",
-    "note": "The ADMIN role is only changed in the database. Testers will get access to future features.",
+    "note": "The ADMIN role is only changed in the database. Testers can apply the saved batches to their account.",
     "roleChanged": "{name} is now {role}",
     "targetIsAdmin": "{name} is an admin: their role cannot be changed",
     "notFound": "{name} no longer exists",
@@ -1279,7 +1279,10 @@
     "invalidIcon": "That icon cannot be used.",
     "notFound": "That batch is gone.",
     "iconUnavailable": "Could not download the icon. Try again or choose another one.",
-    "failed": "It could not be done."
+    "failed": "It could not be done.",
+    "limitTab": "TESTER limit",
+    "expired": "Expired",
+    "invalidLimit": "The limit is not valid."
   },
   "iconPicker": {
     "section": "Icon section",
@@ -1316,5 +1319,55 @@
     "badges": "Badges",
     "ribbons": "Ribbons",
     "marks": "Marks"
+  },
+  "setLimit": {
+    "uses": "Uses",
+    "usesName": "Uses of the batch",
+    "reset": "When the uses come back",
+    "daily": "Daily (00:00 UTC)",
+    "hours": "By hours",
+    "days": "By days",
+    "weeks": "By weeks",
+    "dates": "Between dates",
+    "every": "Every N",
+    "oneUse": "1 use",
+    "manyUses": "{count} uses",
+    "hour": "hour",
+    "manyHours": "{count} hours",
+    "day": "day",
+    "manyDays": "{count} days",
+    "week": "week",
+    "manyWeeks": "{count} weeks",
+    "dailyPhrase": "{uses} a day, back at 00:00 UTC.",
+    "periodPhrase": "{uses} every {period}, counting from the first use.",
+    "datesPhrase": "{uses} a day from {from} to {to} (UTC). Then the batch expires.",
+    "chooseDates": "Choose the first and the last date."
+  },
+  "dateRange": {
+    "label": "Period of the batch",
+    "previous": "Previous month",
+    "next": "Next month",
+    "start": "From",
+    "end": "To",
+    "none": "Not chosen"
+  },
+  "usesRing": {
+    "one": "You have 1 use left",
+    "many": "You have {count} uses left"
+  },
+  "testerSets": {
+    "none": "There are no batches available.",
+    "limited": "Limited batch",
+    "limitedUntil": "Limited batch: it expires on {date}.",
+    "dailyMeanwhile": "While it lasts, your uses come back every day.",
+    "apply": "Apply to my account",
+    "noUsesButton": "No uses until the reset",
+    "noUses": "You have no uses left until the reset.",
+    "countdown": "Time until the reset",
+    "countdownDays": "{days} d {time}",
+    "notStarted": "The countdown starts with your first use.",
+    "elapsed": "Time gone by in the period",
+    "resetsDaily": "Uses come back at 00:00 UTC.",
+    "resetsEvery": "Uses come back every {period} from the first use."
   }
 }

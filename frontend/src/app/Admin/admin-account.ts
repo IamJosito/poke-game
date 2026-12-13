@@ -49,6 +49,8 @@ const SET_ERRORS: Record<string, TranslationKey> = {
   INVALID_ICON: 'adminSets.invalidIcon',
   SET_NOT_FOUND: 'adminSets.notFound',
   ICON_UNAVAILABLE: 'adminSets.iconUnavailable',
+  INVALID_LIMIT: 'adminSets.invalidLimit',
+  NO_USES: 'testerSets.noUses',
 };
 
 /** Why the API refused something about a set */

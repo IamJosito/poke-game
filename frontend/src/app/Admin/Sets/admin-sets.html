@@ -20,10 +20,18 @@
             class="h-12 w-12 shrink-0 object-contain [image-rendering:pixelated]"
           />
           <span class="flex min-w-32 flex-1 flex-col">
-            <span class="font-bold [overflow-wrap:anywhere]">{{ set.name }}</span>
+            <span class="font-bold [overflow-wrap:anywhere]">
+              {{ set.name }}
+              @if (set.expired) {
+                <span class="role-pill whitespace-nowrap" data-expired>{{
+                  'adminSets.expired' | translate
+                }}</span>
+              }
+            </span>
             <span class="text-[13px] tabular-nums">{{
               'adminSets.resources' | translate: { count: set.resources.length }
             }}</span>
+            <span class="text-[13px]" data-limit>{{ limitOf(set) }}</span>
           </span>
           <span class="flex flex-wrap gap-2">
             <button

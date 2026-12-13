@@ -73,7 +73,39 @@ describe('SetModalComponent', () => {
         { itemId: 'poke-ball', quantity: 3 },
         { itemId: 'great-ball', quantity: 10 },
       ],
+      limit: { uses: 5, reset: 'DAILY' },
     });
+  });
+
+  it('chooses the limit of the testers, which between dates needs both of them', async () => {
+    const { element, find, click, save, saved } = await setup({
+      name: 'Balls',
+      icon: DEFAULT_SET_ICON,
+      resources: [{ itemId: 'poke-ball', quantity: 3 }],
+      limit: { uses: 2, reset: 'DATES', from: '2026-03-10', to: null },
+    });
+    expect(save().disabled).toBe(true);
+    expect(element.querySelector('[data-incomplete-limit]')).not.toBeNull();
+
+    await click('[data-tab="limit"]');
+    expect(element.querySelector('[data-incomplete-limit]')).toBeNull();
+    expect(snapshotHtml(element.querySelector('app-limit-editor')!)).toMatchSnapshot();
+
+    await click('[data-day="2026-03-20"]');
+    expect(find('[data-limit-phrase]').textContent).toContain('Mar 20, 2026');
+    await click('[data-save]');
+    expect(saved).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        limit: { uses: 2, reset: 'DATES', from: '2026-03-10', to: '2026-03-20' },
+      }),
+    );
+
+    await click('[data-reset="HOURS"]');
+    find('[data-every] [data-more]').click();
+    await click('[data-save]');
+    expect(saved).toHaveBeenLastCalledWith(
+      expect.objectContaining({ limit: { uses: 2, reset: 'HOURS', every: 2 } }),
+    );
   });
 
   it('edits the starting batch without name or icon, which may be left empty', async () => {

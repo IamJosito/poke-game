@@ -282,34 +282,53 @@ class AdminRepository(
      */
     suspend fun changeBatch(adminId: Long, targetId: Long, resources: List<BatchResource>, give: Boolean) =
         onTarget(adminId, targetId) { admin, target ->
-            val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
-            val pokemonApplied: List<Int> = if (give) {
-                addCopies(target.id, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
-            } else {
-                pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
-            }
-            val copies = pokemon.zip(pokemonApplied).toMap()
-            val lines = resources.map { resource ->
-                val applied = when (resource) {
-                    is BatchResource.Item ->
-                        changeInventoryItem(target.id, resource.itemId, resource.quantity.toInt(), give).applied
-                    is BatchResource.Money ->
-                        changeWallet(target.id, resource.currency, resource.quantity, give).applied
-                    is BatchResource.Pokemon -> copies.getValue(resource).toLong()
-                }
-                BatchLine(resource, applied)
-            }
-
-            val changed = lines.filter { it.applied > 0 }
-            if (changed.isNotEmpty()) {
-                val details = buildJsonObject {
-                    put("resources", JsonArray(changed.map { it.resource.toJson(it.applied) }))
-                }
-                log(admin, target, if (give) AdminAction.BATCH_GIVEN else AdminAction.BATCH_REMOVED, details)
-                if (give) gift(details)
-            }
-            AdminOutcome.Done(lines)
+            AdminOutcome.Done(applyBatch(admin, target, resources, give))
         }
+
+    /**
+     * Gives [userId] the lines [claim] returns, like [changeBatch] on the own account. [claim] runs
+     * first, in the same transaction and with the account locked, so what it takes and what is given
+     * are saved together. Nothing is given when it returns null.
+     */
+    suspend fun claimBatch(userId: Long, claim: () -> List<BatchResource>?): List<BatchLine>? = query {
+        val user = lockParties(userId, userId).getValue(userId)
+        claim()?.let { TargetNotices(userId, userId, clock).applyBatch(user, user, it, give = true) }
+    }
+
+    private fun TargetNotices.applyBatch(
+        admin: Party,
+        target: Party,
+        resources: List<BatchResource>,
+        give: Boolean,
+    ): List<BatchLine> {
+        val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
+        val pokemonApplied: List<Int> = if (give) {
+            addCopies(target.id, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+        } else {
+            pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
+        }
+        val copies = pokemon.zip(pokemonApplied).toMap()
+        val lines = resources.map { resource ->
+            val applied = when (resource) {
+                is BatchResource.Item ->
+                    changeInventoryItem(target.id, resource.itemId, resource.quantity.toInt(), give).applied
+                is BatchResource.Money ->
+                    changeWallet(target.id, resource.currency, resource.quantity, give).applied
+                is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+            }
+            BatchLine(resource, applied)
+        }
+
+        val changed = lines.filter { it.applied > 0 }
+        if (changed.isNotEmpty()) {
+            val details = buildJsonObject {
+                put("resources", JsonArray(changed.map { it.resource.toJson(it.applied) }))
+            }
+            log(admin, target, if (give) AdminAction.BATCH_GIVEN else AdminAction.BATCH_REMOVED, details)
+            if (give) gift(details)
+        }
+        return lines
+    }
 
     /** The last batch of each account, the newest first, at most [limit] accounts. */
     suspend fun sentBatches(limit: Int): List<SentBatch> = query {

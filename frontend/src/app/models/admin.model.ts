@@ -109,6 +109,27 @@ export type AdminHistoryPage = {
   nextBefore: string | number | null;
 };
 
+/** What is edited of a saved batch: its name, its icon and what it gives */
+export type BatchSetDraft = {
+  name: string;
+  /** `game:<asset path>` or `sprites:<path in PokeAPI/sprites>` */
+  icon: string;
+  resources: AdminResource[];
+};
+
+/** A saved batch of `/api/admin/sets` */
+export type BatchSet = BatchSetDraft & {
+  id: number;
+  /** Where its icon is shown from */
+  iconUrl: string;
+};
+
+/** Response of `GET /api/admin/sets` */
+export type BatchSets = { sets: BatchSet[] };
+
+/** What a new trainer is given: `/api/admin/starting-batch` */
+export type StartingBatch = { resources: AdminResource[] };
+
 /** Filters of the history, by part of a name */
 export type AdminHistoryFilter = {
   admin: string;

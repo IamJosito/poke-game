@@ -10,6 +10,7 @@ import {
   AdminResource,
   AdminSentBatch,
   AdminUser,
+  BatchSetDraft,
 } from '../../models/admin.model';
 import { roleOf } from '../../models/auth.model';
 import { AdminService } from '../../services/admin.service';
@@ -18,18 +19,18 @@ import { SessionStorageService } from '../../services/session-storage.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { ResourcePickerComponent } from '../../shared/ResourcePicker/resource-picker';
-import { resourceKey, resourceMax, resourceView } from '../../shared/resources/resource-view';
+import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
+import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
+import { mergeResources, pokemonCount, resourceView } from '../../shared/resources/resource-view';
+import { SetModalComponent } from '../../shared/SetModal/set-modal';
 import { SearchSelectComponent, SelectOption } from '../../shared/SearchSelect/search-select';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { AuthStore } from '../../store/auth.store';
-import { CaptureStore } from '../../store/capture.store';
-import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { WalletStore } from '../../store/wallet.store';
-import { WorkshopStore } from '../../store/workshop.store';
+import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
 
 /** The most Pokémon copies the API takes in one batch */
 export const MAX_BATCH_POKEMON = 2000;
@@ -63,6 +64,8 @@ type Confirming = 'lockAll' | 'reset';
     SearchSelectComponent,
     ResourcePickerComponent,
     ConfirmDialogComponent,
+    BatchLinesComponent,
+    SetModalComponent,
   ],
 })
 export class AdminResourcesComponent {
@@ -72,17 +75,12 @@ export class AdminResourcesComponent {
   private readonly languageService = inject(LanguageService);
   private readonly session = inject(SessionStorageService);
   private readonly authStore = inject(AuthStore);
-  private readonly walletStore = inject(WalletStore);
-  private readonly inventoryStore = inject(InventoryStore);
-  private readonly captureStore = inject(CaptureStore);
-  private readonly workshopStore = inject(WorkshopStore);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly sound = inject(SoundService);
+  private readonly reloadOwn = injectReloadOwnAccount();
 
   protected readonly modes: readonly AdminOperation[] = ['give', 'remove'];
   protected readonly modeKeys = MODE_KEYS;
-  protected readonly downSteps = [-100, -10];
-  protected readonly upSteps = [10, 100];
   protected readonly maxPokemon = MAX_BATCH_POKEMON;
 
   private readonly own = computed((): AdminUser | null => {
@@ -115,20 +113,20 @@ export class AdminResourcesComponent {
 
   /** What the whole batch does when it is sent */
   protected readonly operation = signal<AdminOperation>('give');
-  private readonly batch = signal<readonly AdminResource[]>([]);
+  protected readonly batch = signal<readonly AdminResource[]>([]);
   /** The batch with the name and picture of each line */
   protected readonly lines = computed(() =>
     this.batch().map((resource) => ({
       ...resourceView(resource, this.languageService, this.pokemonStore.pokemons())!,
       quantity: resource.quantity,
-      max: resourceMax(resource),
     })),
   );
   protected readonly tooManyPokemon = computed(
-    () =>
-      this.batch().reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0) >
-      MAX_BATCH_POKEMON,
+    () => pokemonCount(this.batch()) > MAX_BATCH_POKEMON,
   );
+  /** The batch being saved as a set, apart from the batch itself */
+  protected readonly savingSet = signal<BatchSetDraft | null>(null);
+  protected readonly setError = signal<TranslationKey | null>(null);
   protected readonly picking = signal(false);
   protected readonly reviewing = signal(false);
   protected readonly sent = signal<readonly AdminSentBatch[]>([]);
@@ -142,6 +140,8 @@ export class AdminResourcesComponent {
     if (Number.isInteger(wanted) && wanted > 0) {
       this.targetId.set(wanted);
     }
+    // A set sent from the saved batches starts the batch
+    this.batch.set(this.adminStore.takeLoadedBatch() ?? []);
     void this.loadPage();
   }
 
@@ -159,25 +159,32 @@ export class AdminResourcesComponent {
 
   /** What is already in the batch keeps its quantity */
   protected addResources(resources: readonly AdminResource[]): void {
-    const keys = new Set(this.batch().map(resourceKey));
-    const added = resources.filter((resource) => !keys.has(resourceKey(resource)));
-    this.batch.update((batch) => [...batch, ...added]);
+    this.batch.update((batch) => mergeResources(batch, resources));
     this.closePicker();
   }
 
-  protected add(key: string, step: number): void {
-    this.setQuantity(key, (quantity) => quantity + step);
+  protected openSaveSet(): void {
+    this.setError.set(null);
+    this.savingSet.set({ name: '', icon: DEFAULT_SET_ICON, resources: [...this.batch()] });
   }
 
-  protected typeQuantity(key: string, event: Event): void {
-    const field = event.target as HTMLInputElement;
-    const typed = Number.parseInt(field.value, 10);
-    const quantity = this.setQuantity(key, () => (Number.isNaN(typed) ? 1 : typed));
-    field.value = String(quantity);
-  }
-
-  protected takeOut(key: string): void {
-    this.batch.update((batch) => batch.filter((resource) => resourceKey(resource) !== key));
+  protected async saveSet(draft: BatchSetDraft): Promise<void> {
+    if (this.sending()) {
+      return;
+    }
+    this.sending.set(true);
+    this.setError.set(null);
+    try {
+      await this.adminStore.run(() => this.service.createSet(draft));
+      this.savingSet.set(null);
+      this.toasts.success(this.translate('adminSets.saved', { name: draft.name }));
+    } catch (error) {
+      if (!(error instanceof ConfirmationCancelledError)) {
+        this.setError.set(setErrorKey(error));
+      }
+    } finally {
+      this.sending.set(false);
+    }
   }
 
   protected clear(): void {
@@ -208,21 +215,6 @@ export class AdminResourcesComponent {
       dateStyle: 'short',
       timeStyle: 'short',
     }).format(new Date(createdAt));
-  }
-
-  /** A quantity stays between 1 and the most of its resource */
-  private setQuantity(key: string, change: (quantity: number) => number): number {
-    let result = 1;
-    this.batch.update((batch) =>
-      batch.map((resource) => {
-        if (resourceKey(resource) !== key) {
-          return resource;
-        }
-        result = Math.min(resourceMax(resource), Math.max(1, change(resource.quantity)));
-        return { ...resource, quantity: result };
-      }),
-    );
-    return result;
   }
 
   protected async toggleAlwaysShiny(event: Event): Promise<void> {
@@ -307,15 +299,6 @@ export class AdminResourcesComponent {
     }
   }
 
-  /** What changed on the own account shows at once in the rest of the app */
-  private reloadOwn(): void {
-    void this.walletStore.load();
-    void this.inventoryStore.load();
-    void this.authStore.refresh();
-    this.captureStore.reload();
-    void this.workshopStore.load();
-  }
-
   /** A batch that changed nothing stays, to be fixed; the others are done with */
   private report(operation: AdminOperation, target: AdminUser, result: AdminBatchResult): void {
     const name = target.username;
@@ -323,14 +306,7 @@ export class AdminResourcesComponent {
       this.toasts.error(this.translate('adminResources.batchNothing', { name }));
       return;
     }
-    const short = result.resources
-      .filter(({ applied, quantity }) => applied < quantity)
-      .map((line) => {
-        const view = resourceView(line, this.languageService, this.pokemonStore.pokemons());
-        const shiny = view?.shiny ? ' ✨' : '';
-        return `${view?.name}${shiny} ${line.applied}/${line.quantity}`;
-      })
-      .join(', ');
+    const short = shortList(result, this.languageService, this.pokemonStore.pokemons());
     const key = operation === 'give' ? 'adminResources.batchGiven' : 'adminResources.batchRemoved';
     const message = this.translate(key, { name });
     this.toasts.success(

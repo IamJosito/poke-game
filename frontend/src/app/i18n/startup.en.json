@@ -13,7 +13,8 @@
     "workshop": "Workshop | PokeGame",
     "idle": "Gathering mode | PokeGame",
     "farm": "Apricorn farm | PokeGame",
-    "mine": "Mine | PokeGame"
+    "mine": "Mine | PokeGame",
+    "adminSets": "Saved batches | PokeGame"
   },
   "loading": {
     "heading": "Loading",

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { patchState, signalStore, withMethods, withProps, withState } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
+import { AdminResource } from '../models/admin.model';
 import { AdminService } from '../services/admin.service';
 import { authErrorKey } from './auth-errors';
 
@@ -24,6 +25,8 @@ type AdminState = {
   asking: boolean;
   pending: boolean;
   error: TranslationKey | null;
+  /** A saved batch on its way to the batch of the resources screen */
+  loadedBatch: AdminResource[] | null;
 };
 
 const initialState: AdminState = {
@@ -31,6 +34,7 @@ const initialState: AdminState = {
   asking: false,
   pending: false,
   error: null,
+  loadedBatch: null,
 };
 
 function statusOf(error: unknown): number | null {
@@ -72,6 +76,16 @@ export const AdminStore = signalStore(
     }
 
     return {
+      /** Leaves a saved batch for the resources screen to start with */
+      loadIntoBatch(resources: AdminResource[]): void {
+        patchState(store, { loadedBatch: resources });
+      },
+      /** What was left for the resources screen, only once */
+      takeLoadedBatch(): AdminResource[] | null {
+        const loaded = store.loadedBatch();
+        patchState(store, { loadedBatch: null });
+        return loaded;
+      },
       /** On entering the panel: asks for the password unless this session confirmed it */
       async start(): Promise<void> {
         try {

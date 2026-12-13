@@ -13,7 +13,8 @@
     "workshop": "Taller | PokeGame",
     "idle": "Modo recolección | PokeGame",
     "farm": "Granja de bonguris | PokeGame",
-    "mine": "Mina | PokeGame"
+    "mine": "Mina | PokeGame",
+    "adminSets": "Lotes guardados | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

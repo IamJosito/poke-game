@@ -1,0 +1,129 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     A fixed height, so the modal does not jump from one tab to the other -->
+<dialog
+  #dialog
+  aria-labelledby="set-modal-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(44rem,calc(100dvh-1rem))] max-h-none w-[min(40rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-set-modal
+>
+  <div class="flex shrink-0 items-center gap-3">
+    <h2 id="set-modal-title" class="card-title min-w-0 flex-1">{{ heading() }}</h2>
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+
+  @if (!startingBatch()) {
+    <div class="flex shrink-0 items-end gap-3">
+      <img
+        [src]="iconSrc(icon())"
+        alt=""
+        width="56"
+        height="56"
+        class="h-14 w-14 shrink-0 object-contain [image-rendering:pixelated]"
+        data-set-icon
+      />
+      <label class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="auth-label">{{ 'adminSets.name' | translate }}</span>
+        <input
+          type="text"
+          class="p-inputtext min-h-11 w-full px-3 py-2"
+          autocomplete="off"
+          [maxLength]="nameMax"
+          [value]="name()"
+          (input)="typeName($event)"
+          data-set-name
+        />
+      </label>
+    </div>
+    <div class="flex shrink-0 gap-2" role="tablist">
+      @for (option of tabs; track option.id) {
+        <button
+          type="button"
+          class="chip min-h-9 px-4"
+          role="tab"
+          [attr.aria-selected]="tab() === option.id"
+          [attr.aria-pressed]="tab() === option.id"
+          (click)="tab.set(option.id)"
+          [attr.data-tab]="option.id"
+        >
+          {{ option.key | translate }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="min-h-0 flex-1 overflow-y-auto p-1">
+    @if (tab() === 'materials') {
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-[var(--card-accent)]" id="set-modal-resources">
+            {{ 'adminSets.resources' | translate: { count: resources().length } }}
+          </h3>
+          <button type="button" class="chip min-h-9" (click)="picking.set(true)" data-set-add>
+            + {{ 'adminResources.addResources' | translate }}
+          </button>
+        </div>
+        @if (resources().length) {
+          <app-batch-lines
+            [resources]="resources()"
+            labelledBy="set-modal-resources"
+            (changed)="resources.set($event)"
+          />
+        } @else {
+          <p class="p-4 text-center text-[13px] text-white/80" data-set-empty>
+            {{ 'adminSets.noResources' | translate }}
+          </p>
+        }
+      </div>
+    } @else {
+      <app-icon-picker [selected]="icon()" (chosen)="icon.set($event)" />
+    }
+  </div>
+
+  @if (tooManyPokemon()) {
+    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-too-many>
+      {{ 'adminResources.tooManyPokemon' | translate: { max: pokemonMax() } }}
+    </p>
+  }
+  @if (tooManyLines()) {
+    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-too-many-lines>
+      {{ 'adminSets.tooManyLines' | translate: { max: linesMax } }}
+    </p>
+  }
+  @if (error(); as key) {
+    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-set-error>
+      {{ key | translate }}
+    </p>
+  }
+
+  <div class="flex shrink-0 flex-wrap justify-end gap-2">
+    <button type="button" class="card-button card-button--ghost" (click)="close()" data-cancel>
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="card-button disabled:cursor-not-allowed"
+      [disabled]="!canSave()"
+      (click)="save()"
+      data-save
+    >
+      {{ 'adminSets.save' | translate }}
+    </button>
+  </div>
+</dialog>
+
+@if (picking()) {
+  <app-resource-picker
+    addKey="adminSets.addToSet"
+    (added)="addResources($event)"
+    (closed)="picking.set(false)"
+  />
+}

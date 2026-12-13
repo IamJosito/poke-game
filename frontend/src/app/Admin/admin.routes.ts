@@ -20,6 +20,11 @@ export const ADMIN_ROUTES: Routes = [
           import('./Resources/admin-resources').then((m) => m.AdminResourcesComponent),
       },
       {
+        path: 'sets',
+        title: 'titles.adminSets',
+        loadComponent: () => import('./Sets/admin-sets').then((m) => m.AdminSetsComponent),
+      },
+      {
         path: 'history',
         title: 'titles.adminHistory',
         loadComponent: () => import('./History/admin-history').then((m) => m.AdminHistoryComponent),

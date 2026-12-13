@@ -1,0 +1,59 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { TranslationKey } from '../i18n/translations';
+import { AdminBatchResult } from '../models/admin.model';
+import { Pokemon } from '../models/pokemon.model';
+import { LanguageService } from '../services/language.service';
+import { resourceView } from '../shared/resources/resource-view';
+import { AuthStore } from '../store/auth.store';
+import { CaptureStore } from '../store/capture.store';
+import { InventoryStore } from '../store/inventory.store';
+import { WalletStore } from '../store/wallet.store';
+import { WorkshopStore } from '../store/workshop.store';
+
+/** What changed on the own account shows at once in the rest of the app */
+export function injectReloadOwnAccount(): () => void {
+  const wallet = inject(WalletStore);
+  const inventory = inject(InventoryStore);
+  const auth = inject(AuthStore);
+  const captures = inject(CaptureStore);
+  const workshop = inject(WorkshopStore);
+  return () => {
+    void wallet.load();
+    void inventory.load();
+    void auth.refresh();
+    captures.reload();
+    void workshop.load();
+  };
+}
+
+/** The lines of a batch that did not go through whole, as `name applied/asked` */
+export function shortList(
+  result: AdminBatchResult,
+  language: LanguageService,
+  pokemons: readonly Pokemon[],
+): string {
+  return result.resources
+    .filter(({ applied, quantity }) => applied < quantity)
+    .map((line) => {
+      const view = resourceView(line, language, pokemons);
+      const shiny = view?.shiny ? ' ✨' : '';
+      return `${view?.name}${shiny} ${line.applied}/${line.quantity}`;
+    })
+    .join(', ');
+}
+
+const SET_ERRORS: Record<string, TranslationKey> = {
+  EMPTY_NAME: 'adminSets.emptyName',
+  INVALID_RESOURCE: 'adminSets.invalidResource',
+  INVALID_ICON: 'adminSets.invalidIcon',
+  SET_NOT_FOUND: 'adminSets.notFound',
+  ICON_UNAVAILABLE: 'adminSets.iconUnavailable',
+};
+
+/** Why the API refused something about a set */
+export function setErrorKey(error: unknown): TranslationKey {
+  const code =
+    error instanceof HttpErrorResponse ? (error.error as { code?: string } | null)?.code : null;
+  return SET_ERRORS[code ?? ''] ?? 'adminSets.failed';
+}

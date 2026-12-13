@@ -2,6 +2,9 @@ package dev.pokegame.shop
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.admin.BatchLine
+import dev.pokegame.admin.BatchResource
+import dev.pokegame.captures.UNIQUE_POKEMON
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.GuestWallet
@@ -9,7 +12,9 @@ import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addCapped
+import dev.pokegame.wallet.plusCapped
 import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -20,6 +25,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -36,9 +42,9 @@ data class ItemResponse(val id: String, val quantity: Int)
 data class ActiveBerryResponse(val id: String, val endsAt: String, val secondsLeft: Long)
 
 /**
- * The inventory in its sections, and the cosmetics bought apart. [starterPack] is how many balls
- * were given just now as the starter pack, so the app can say so once. [activeBerry] is the berry
- * working, null when there is none or its time is up.
+ * The inventory in its sections, and the cosmetics bought apart. [starterBatch] is what was given
+ * just now as the starting batch, so the app can say so once, and [starterPack] how many Poké Balls
+ * are among it. [activeBerry] is the berry working, null when there is none or its time is up.
  */
 @Serializable
 data class InventoryResponse(
@@ -46,6 +52,7 @@ data class InventoryResponse(
     val berries: List<ItemResponse>,
     val cosmetics: List<String>,
     val starterPack: Int = 0,
+    val starterBatch: List<JsonObject> = emptyList(),
     val activeBerry: ActiveBerryResponse? = null,
 )
 
@@ -114,17 +121,20 @@ fun inventoryResponse(
     items: Map<String, Int>,
     cosmetics: Set<String>,
     now: Instant,
-    starterPack: Int = 0,
+    starterBatch: List<BatchLine> = emptyList(),
     activeBerry: ActiveBerry? = null,
 ) = InventoryResponse(
     section(items, ::isBall),
     section(items, ::isBerry),
     cosmetics.sorted(),
-    starterPack,
+    starterBatch.filter { (it.resource as? BatchResource.Item)?.itemId == ShopConfig.BASIC_BALL }
+        .sumOf { it.applied }
+        .toInt(),
+    starterBatch.map { it.resource.toJson(it.applied) },
     activeBerry?.takeIf { it.activeAt(now) }?.toResponse(now),
 )
 
-fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterGiven, activeBerry)
+fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterBatch, activeBerry)
 
 private fun Map<String, Int>.toItems() = map { (id, quantity) -> ItemResponse(id, quantity) }
 
@@ -211,9 +221,12 @@ fun Route.shopRoutes(
     route("/api/guest-wallet") {
         post("/inventory") {
             val wallet = call.readGuest(call.receive<GuestRequest>().token, signer) ?: return@post
-            val starter = if (wallet.starterGiven) 0 else ShopConfig.STARTER_BALLS
-            val next = if (starter > 0) wallet.withItems(mapOf(ShopConfig.BASIC_BALL to starter), starterGiven = true) else wallet
-            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, starter), signer.sign(next)))
+            val (next, given) = if (wallet.starterGiven) {
+                wallet to emptyList()
+            } else {
+                wallet.withStartingBatch(inventories.startingResources())
+            }
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, given), signer.sign(next)))
         }
 
         post("/berries") {
@@ -291,13 +304,44 @@ private const val NO_BALL = "There is none of that ball left"
 private const val STILL_BALLS = "There are balls left"
 private const val NOT_ENOUGH_ITEMS = "There are not that many of that item"
 
-private fun GuestWallet.withItems(added: Map<String, Int>, starterGiven: Boolean = this.starterGiven) = copy(
+private fun GuestWallet.withItems(added: Map<String, Int>) = copy(
     items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
-    starterGiven = starterGiven,
 )
 
-private fun GuestWallet.inventory(clock: Clock, starterPack: Int = 0) =
-    inventoryResponse(items, cosmetics, clock.instant(), starterPack, activeBerry)
+/**
+ * The wallet with the items and money of the starting batch, and what of it was given. The Pokémon
+ * are only told, for the browser to keep, and a unique one comes once, as to an account.
+ */
+private fun GuestWallet.withStartingBatch(batch: List<BatchResource>): Pair<GuestWallet, List<BatchLine>> {
+    var next = copy(starterGiven = true)
+    val given = batch.map { resource ->
+        val applied = when (resource) {
+            is BatchResource.Item -> {
+                val before = next.items[resource.itemId] ?: 0
+                next = next.withItems(mapOf(resource.itemId to resource.quantity.toInt()))
+                (next.items.getValue(resource.itemId) - before).toLong()
+            }
+            is BatchResource.Money -> {
+                val before = next.money
+                next = next.copy(
+                    money = before.plusCapped(
+                        when (resource.currency) {
+                            Currency.POKEDOLLARS -> Money(pokedollars = resource.quantity)
+                            Currency.SHINY_TOKENS -> Money(shinyTokens = resource.quantity.toInt())
+                        },
+                    ),
+                )
+                (next.money.pokedollars - before.pokedollars) + (next.money.shinyTokens - before.shinyTokens)
+            }
+            is BatchResource.Pokemon -> if (resource.pokemonId in UNIQUE_POKEMON) 1L else resource.quantity
+        }
+        BatchLine(resource, applied)
+    }
+    return next to given.filter { it.applied > 0 }
+}
+
+private fun GuestWallet.inventory(clock: Clock, starterBatch: List<BatchLine> = emptyList()) =
+    inventoryResponse(items, cosmetics, clock.instant(), starterBatch, activeBerry)
 
 private suspend fun RoutingCall.respondRefusedBerry(result: UseBerryResult) = when (result) {
     UseBerryResult.NotABerry -> respond(HttpStatusCode.BadRequest, ErrorResponse("berry is not a berry of the shop"))

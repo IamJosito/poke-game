@@ -10,6 +10,10 @@ import {
   AdminSentBatches,
   AdminUsersPage,
   AssignableRole,
+  BatchSet,
+  BatchSetDraft,
+  BatchSets,
+  StartingBatch,
 } from '../models/admin.model';
 
 export const ADMIN_URL = '/api/admin';
@@ -55,6 +59,35 @@ export class AdminService {
   /** The last batch of each account */
   sentBatches(): Observable<AdminSentBatches> {
     return this.http.get<AdminSentBatches>(`${ADMIN_URL}/batches`);
+  }
+
+  sets(): Observable<BatchSets> {
+    return this.http.get<BatchSets>(`${ADMIN_URL}/sets`);
+  }
+
+  createSet(draft: BatchSetDraft): Observable<BatchSet> {
+    return this.http.post<BatchSet>(`${ADMIN_URL}/sets`, draft);
+  }
+
+  updateSet(id: number, draft: BatchSetDraft): Observable<BatchSet> {
+    return this.http.put<BatchSet>(`${ADMIN_URL}/sets/${id}`, draft);
+  }
+
+  deleteSet(id: number): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_URL}/sets/${id}`);
+  }
+
+  /** Gives the resources of a set to the admin's own account */
+  applySet(id: number): Observable<AdminBatchResult> {
+    return this.http.post<AdminBatchResult>(`${ADMIN_URL}/sets/${id}/apply`, {});
+  }
+
+  startingBatch(): Observable<StartingBatch> {
+    return this.http.get<StartingBatch>(`${ADMIN_URL}/starting-batch`);
+  }
+
+  saveStartingBatch(batch: StartingBatch): Observable<StartingBatch> {
+    return this.http.put<StartingBatch>(`${ADMIN_URL}/starting-batch`, batch);
   }
 
   /** Locks everything again and empties the inventory, the wallet and the Box of another account */

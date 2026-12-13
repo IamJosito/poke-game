@@ -11,8 +11,10 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
+import { AdminResource } from '../models/admin.model';
 import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
 import { Wallet } from '../models/wallet.model';
+import { addCopy } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
 import { RequestQueue } from '../services/request-queue';
@@ -23,8 +25,8 @@ import { WalletStore } from './wallet.store';
 type InventoryState = {
   /** What the server says the trainer owns; `null` until it answers */
   inventory: Inventory | null;
-  /** Balls of the starter pack that have not been told about yet */
-  starterPack: number;
+  /** What the starting batch gave and has not been told about yet */
+  starterBatch: AdminResource[];
   /** The inventory is only asked for once something needs it */
   requested: boolean;
   /** When the berry working ends by the clock of this device, `null` when none is */
@@ -35,7 +37,7 @@ type InventoryState = {
 
 const initialState: InventoryState = {
   inventory: null,
-  starterPack: 0,
+  starterBatch: [],
   requested: false,
   berryEndsAt: null,
   now: 0,
@@ -69,6 +71,14 @@ function isItemLimit(error: unknown): boolean {
     error.status === 409 &&
     (error.error as { code?: string } | null)?.code === 'ITEM_LIMIT'
   );
+}
+
+/** What the starter gave in this answer; an older answer only says the Poké Balls */
+function starterOf({ starterBatch, starterPack }: Inventory): AdminResource[] {
+  if (starterBatch?.length) {
+    return starterBatch;
+  }
+  return starterPack ? [{ itemId: 'poke-ball', quantity: starterPack }] : [];
 }
 
 /** Without a session a visitor's answer carries their new signed wallet */
@@ -126,18 +136,35 @@ export const InventoryStore = signalStore(
       if (store._session.token() !== session) {
         return false;
       }
+      const given = starterOf(inventory);
       if (guest && !session) {
         store._guest.setWallet({ ...guest.wallet, token: guest.token });
+        keepGuestPokemon(given);
       }
       const berry = inventory.activeBerry;
       const now = Date.now();
-      patchState(store, ({ starterPack }) => ({
+      patchState(store, ({ starterBatch }) => ({
         inventory,
-        starterPack: starterPack + inventory.starterPack,
+        starterBatch: [...starterBatch, ...given],
         berryEndsAt: berry ? now + berry.secondsLeft * 1000 : null,
         now,
       }));
       return true;
+    }
+
+    /** The Pokémon a visitor is given stay in the Box of their browser */
+    function keepGuestPokemon(given: readonly AdminResource[]): void {
+      const pokemon = given.filter(({ pokemonId }) => pokemonId);
+      if (!pokemon.length) {
+        return;
+      }
+      let copies = store._guest.copies();
+      for (const { pokemonId, shiny, quantity } of pokemon) {
+        for (let copy = 0; copy < quantity; copy++) {
+          copies = addCopy(copies, pokemonId!, new Date(), !!shiny);
+        }
+      }
+      store._guest.setCopies(copies);
     }
 
     async function load(): Promise<void> {
@@ -167,7 +194,7 @@ export const InventoryStore = signalStore(
       },
       /** The starter pack has been told about */
       dismissStarterPack(): void {
-        patchState(store, { starterPack: 0 });
+        patchState(store, { starterBatch: [] });
       },
       owns(kind: CosmeticKind, id: string): boolean {
         return store.cosmetics().has(cosmeticKey(kind, id));

@@ -95,4 +95,27 @@ describe('AdminService', () => {
     await next;
     http.verify();
   });
+  it('keeps the saved batches and the starting batch', async () => {
+    const { service, http } = setup();
+    const draft = { name: 'Balls', icon: 'sprites:sprites/items/poke-ball.png', resources: [] };
+    const calls = [
+      [service.sets(), 'GET', 'sets', null],
+      [service.createSet(draft), 'POST', 'sets', draft],
+      [service.updateSet(4, draft), 'PUT', 'sets/4', draft],
+      [service.deleteSet(4), 'DELETE', 'sets/4', null],
+      [service.applySet(4), 'POST', 'sets/4/apply', {}],
+      [service.startingBatch(), 'GET', 'starting-batch', null],
+      [service.saveStartingBatch({ resources: [] }), 'PUT', 'starting-batch', { resources: [] }],
+    ] as const;
+
+    for (const [call, method, path, body] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(`${ADMIN_URL}/${path}`);
+      expect(request.request.method).toBe(method);
+      expect(request.request.body).toEqual(body);
+      request.flush({});
+      await answer;
+    }
+    http.verify();
+  });
 });

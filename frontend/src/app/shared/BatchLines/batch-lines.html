@@ -1,0 +1,75 @@
+<ul class="flex flex-col gap-2" [attr.aria-labelledby]="labelledBy()">
+  @for (line of lines(); track line.key) {
+    <li class="card-row resource-pop flex-wrap gap-2" [attr.data-line]="line.key">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
+        @if (line.sprite) {
+          <img
+            [src]="line.sprite"
+            alt=""
+            class="h-10 w-10 object-contain [image-rendering:pixelated]"
+          />
+        } @else {
+          <span class="text-xl font-bold">{{ line.symbol }}</span>
+        }
+      </span>
+      <span class="flex min-w-24 flex-1 flex-col items-start font-bold">
+        <span class="[overflow-wrap:anywhere]">{{ line.name }}</span>
+        @if (line.shiny) {
+          <span class="role-pill whitespace-nowrap" data-shiny-mark
+            >✦ {{ 'adminResources.shiny' | translate }}</span
+          >
+        }
+      </span>
+      <div
+        class="flex items-center gap-1.5 max-sm:order-last max-sm:w-full max-sm:justify-center"
+        role="group"
+        [attr.aria-label]="'adminResources.quantityOf' | translate: { name: line.name }"
+      >
+        @for (step of downSteps; track step) {
+          <button
+            type="button"
+            class="chip min-h-9 tabular-nums"
+            [attr.aria-label]="'adminResources.subtract' | translate: { count: -step }"
+            [disabled]="line.quantity <= 1"
+            (click)="add(line.key, step)"
+            [attr.data-step]="step"
+          >
+            −{{ -step }}
+          </button>
+        }
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="line.max"
+          [value]="line.quantity"
+          class="p-inputtext min-h-9 w-24 px-2 py-1 text-center font-bold"
+          [attr.aria-label]="'adminResources.quantityOf' | translate: { name: line.name }"
+          (change)="typeQuantity(line.key, $event)"
+          data-quantity
+        />
+        @for (step of upSteps; track step) {
+          <button
+            type="button"
+            class="chip min-h-9 tabular-nums"
+            [attr.aria-label]="'adminResources.addUnits' | translate: { count: step }"
+            [disabled]="line.quantity >= line.max"
+            (click)="add(line.key, step)"
+            [attr.data-step]="step"
+          >
+            +{{ step }}
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'adminResources.takeOut' | translate: { name: line.name }"
+        (click)="takeOut(line.key)"
+        data-take-out
+      >
+        ✕
+      </button>
+    </li>
+  }
+</ul>

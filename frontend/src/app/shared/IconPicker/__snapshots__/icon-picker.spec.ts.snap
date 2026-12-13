@@ -1,0 +1,87 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`IconPickerComponent > has a name in both languages and some icon in every folder 1`] = `
+[
+  [
+    "game",
+    [
+      "balls",
+      "berries",
+      "pokemon",
+      "trainers",
+    ],
+  ],
+  [
+    "pokemon",
+    [
+      "normal",
+      "shiny",
+      "back",
+      "female",
+    ],
+  ],
+  [
+    "artwork",
+    [
+      "official",
+      "home",
+      "dreamWorld",
+      "showdown",
+    ],
+  ],
+  [
+    "versions",
+    [
+      "I",
+      "II",
+      "III",
+      "IV",
+      "V",
+      "VI",
+      "VII",
+      "VIII",
+      "IX",
+    ],
+  ],
+  [
+    "items",
+    [
+      "general",
+      "berries",
+      "dreamWorld",
+      "gen3",
+      "gen5",
+      "gen8",
+      "gen9",
+      "underground",
+    ],
+  ],
+  [
+    "badges",
+    [
+      "badges",
+    ],
+  ],
+  [
+    "types",
+    [
+      "III",
+      "IV",
+      "V",
+      "VI",
+      "VII",
+      "VIII",
+      "IX",
+    ],
+  ],
+  [
+    "ribbons",
+    [
+      "ribbons",
+      "marks",
+    ],
+  ],
+]
+`;
+
+exports[`IconPickerComponent > shows the icons of the game first, with the selected one pressed 1`] = `"<app-filter-chips data-sections="" class="block"><div role="group" class="relative flex flex-wrap gap-2" aria-label="Icon section"><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="true" data-filter="game"> From the game </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="pokemon"> Pokémon </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="artwork"> Artwork </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="versions"> Versions </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="items"> Items </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="badges"> Badges </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="types"> Types </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="ribbons"> Ribbons and marks </button><!--container--><!--container--><div aria-hidden="true" class="invisible absolute inset-x-0 top-0 flex h-0 overflow-hidden"><span class="chip shrink-0 whitespace-nowrap">From the game</span><span class="chip shrink-0 whitespace-nowrap">Pokémon</span><span class="chip shrink-0 whitespace-nowrap">Artwork</span><span class="chip shrink-0 whitespace-nowrap">Versions</span><span class="chip shrink-0 whitespace-nowrap">Items</span><span class="chip shrink-0 whitespace-nowrap">Badges</span><span class="chip shrink-0 whitespace-nowrap">Types</span><span class="chip shrink-0 whitespace-nowrap">Ribbons and marks</span><!--container--><span class="chip shrink-0 whitespace-nowrap">More filters (8)</span></div></div></app-filter-chips><app-filter-chips data-folders="" class="block"><div role="group" class="relative flex flex-wrap gap-2" aria-label="Icon folder"><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="true" data-filter="balls"> Poké Balls </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="berries"> Berries </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="pokemon"> Pokémon </button><button type="button" class="chip min-h-9 whitespace-nowrap" aria-pressed="false" data-filter="trainers"> Trainers </button><!--container--><!--container--><div aria-hidden="true" class="invisible absolute inset-x-0 top-0 flex h-0 overflow-hidden"><span class="chip shrink-0 whitespace-nowrap">Poké Balls</span><span class="chip shrink-0 whitespace-nowrap">Berries</span><span class="chip shrink-0 whitespace-nowrap">Pokémon</span><span class="chip shrink-0 whitespace-nowrap">Trainers</span><!--container--><span class="chip shrink-0 whitespace-nowrap">More filters (4)</span></div></div></app-filter-chips><input type="search" autocomplete="off" data-icon-search="" class="p-inputtext min-h-11 w-full shrink-0 px-3 py-2" placeholder="Search by file name" aria-label="Search by file name"><ul class="grid grid-cols-4 gap-2 p-1 sm:grid-cols-8"><li class="flex"><button type="button" class="picker-option flex w-full items-center justify-center picker-option--chosen" title="poke-ball" aria-pressed="true" aria-label="poke-ball" data-icon="sprites:sprites/items/poke-ball.png"><img alt="" width="48" height="48" loading="lazy" class="h-12 w-12 object-contain [image-rendering:pixelated]" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png"></button></li><li class="flex"><button type="button" class="picker-option flex w-full items-center justify-center" title="lapoke-ball" aria-pressed="false" aria-label="lapoke-ball" data-icon="sprites:sprites/items/lapoke-ball.png"><img alt="" width="48" height="48" loading="lazy" class="h-12 w-12 object-contain [image-rendering:pixelated]" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lapoke-ball.png"></button></li><!--container--><!--container--></ul><!--container-->"`;

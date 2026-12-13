@@ -2,7 +2,11 @@ package dev.pokegame
 
 import dev.pokegame.admin.AdminAccess
 import dev.pokegame.admin.AdminRepository
+import dev.pokegame.admin.BatchSetRepository
+import dev.pokegame.admin.GithubIconDownloader
+import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.adminRoutes
+import dev.pokegame.admin.batchSetRoutes
 import dev.pokegame.arcade.ArcadeRepository
 import dev.pokegame.arcade.arcadeRoutes
 import dev.pokegame.auth.AccountCodeRepository
@@ -73,7 +77,7 @@ fun Application.module() {
 /**
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
- * a farm tree gives.
+ * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -83,6 +87,7 @@ fun Application.configureApi(
     codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
     harvest: () -> Int = { Farm.HARVEST.random() },
+    icons: IconDownloader = GithubIconDownloader(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -94,6 +99,7 @@ fun Application.configureApi(
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
+    val admins = AdminRepository(database, clock, noticeHub)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -114,7 +120,8 @@ fun Application.configureApi(
         shopRoutes(inventories, sessions, guestWallets, clock)
         workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
-        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock, noticeHub), LoginLimiter(clock), clock))
+        adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))
+        batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
     }
 }

@@ -200,6 +200,7 @@ describe('SidebarComponent for an admin', () => {
     expect(sections()).toEqual([
       ['Manage users', '/admin/users'],
       ['Manage resources', '/admin/resources'],
+      ['Saved batches', '/admin/sets'],
       ['Change history', '/admin/history'],
     ]);
     expect(snapshotHtml(element.querySelector('#sidebar-admin-sections')!)).toMatchSnapshot();
@@ -216,7 +217,7 @@ describe('SidebarComponent for an admin', () => {
     const { panel, sections } = await setup('/admin/users');
 
     expect(panel.getAttribute('aria-expanded')).toBe('true');
-    expect(sections()).toHaveLength(3);
+    expect(sections()).toHaveLength(4);
   });
   it('opens the shop and the workshop under Supplies', async () => {
     const { fixture, element, navigated } = await setup();

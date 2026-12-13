@@ -186,7 +186,7 @@ class WorkshopRoutesTest {
         give(dataSource, "recipe-great-ball", 1)
 
         assertEquals(
-            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             client.get("/api/inventory") { bearerAuth(ash) }.describe(),
         )
         assertEquals(

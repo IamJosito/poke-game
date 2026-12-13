@@ -684,7 +684,7 @@
   },
   "inventory": {
     "starterTitle": "Your starter pack",
-    "starterMessage": "Welcome! Here are {count} Poké Balls to start catching. When they run out, buy more in the shop.",
+    "starterMessage": "Welcome! This is what you get to start with:",
     "starterOk": "Thanks!"
   },
   "shop": {
@@ -843,7 +843,8 @@
     "heading": "Admin panel",
     "soon": "This section arrives in a coming update.",
     "resources": "Manage resources",
-    "history": "Change history"
+    "history": "Change history",
+    "sets": "Saved batches"
   },
   "adminConfirm": {
     "heading": "Confirm it's you",
@@ -1243,5 +1244,77 @@
   "filters": {
     "more": "More filters ({count})",
     "less": "Fewer filters"
+  },
+  "adminSets": {
+    "title": "Saved batches",
+    "loading": "Loading the batches…",
+    "loadFailed": "Could not load the batches.",
+    "none": "There are no batches yet. Save one from “Manage resources” or from the starting batch.",
+    "resources": "Resources ({count})",
+    "apply": "Apply to my account",
+    "load": "Load into the batch",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteTitle": "Delete the batch?",
+    "deleteMessage": "The batch “{name}” will be deleted. It cannot be undone.",
+    "deleted": "Batch “{name}” deleted",
+    "applied": "Batch “{name}” applied to your account",
+    "saved": "Batch “{name}” saved",
+    "starting": "Starting batch",
+    "startingNote": "Every new player gets it the first time they come in. Changes do not affect those who already had it.",
+    "startingEmpty": "A new player gets nothing.",
+    "startingSaved": "Starting batch saved",
+    "editStarting": "Edit the starting batch",
+    "editSet": "Edit set",
+    "saveAsSet": "Save as a set",
+    "name": "Set name",
+    "materialsTab": "Materials",
+    "iconTab": "Icon",
+    "noResources": "There are no resources.",
+    "addToSet": "Add to the set ({count})",
+    "save": "Save",
+    "tooManyLines": "A batch takes {max} resources at most",
+    "emptyName": "The name needs 1 to 40 characters.",
+    "invalidResource": "One of the resources is not valid.",
+    "invalidIcon": "That icon cannot be used.",
+    "notFound": "That batch is gone.",
+    "iconUnavailable": "Could not download the icon. Try again or choose another one.",
+    "failed": "It could not be done."
+  },
+  "iconPicker": {
+    "section": "Icon section",
+    "folder": "Icon folder",
+    "search": "Search by file name",
+    "none": "No icons with that name.",
+    "more": "Show more",
+    "game": "From the game",
+    "trainers": "Trainers",
+    "generation": "Generation {numeral}",
+    "gen": "Gen {number}"
+  },
+  "iconSections": {
+    "pokemon": "Pokémon",
+    "artwork": "Artwork",
+    "versions": "Versions",
+    "items": "Items",
+    "badges": "Badges",
+    "types": "Types",
+    "ribbons": "Ribbons and marks"
+  },
+  "iconFolders": {
+    "normal": "Normal",
+    "shiny": "Shiny",
+    "back": "From behind",
+    "female": "Female",
+    "official": "Official artwork",
+    "home": "Home",
+    "dreamWorld": "Dream World",
+    "showdown": "Showdown",
+    "general": "General",
+    "berries": "Berries",
+    "underground": "Underground",
+    "badges": "Badges",
+    "ribbons": "Ribbons",
+    "marks": "Marks"
   }
 }

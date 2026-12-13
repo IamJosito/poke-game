@@ -27,19 +27,19 @@ class DiscardRoutesTest {
         postJson("/api/shop/checkout", """{"items":[{"kind":"berry","id":"cheri-berry","quantity":1}]}""", ash)
 
         assertEquals(
-            """200 {"pokeballs":[{"id":"poke-ball","quantity":7}],"berries":[{"id":"cheri-berry","quantity":1}],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[{"id":"poke-ball","quantity":7}],"berries":[{"id":"cheri-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             discard(ash, "poke-ball", 3).describe(),
         )
         assertEquals(
-            """200 {"pokeballs":[{"id":"poke-ball","quantity":7}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[{"id":"poke-ball","quantity":7}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             discard(ash, "cheri-berry", 1).describe(),
         )
         assertEquals(
-            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             discard(ash, "poke-ball", 7).describe(),
         )
         assertEquals(
-            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             inventory(ash).describe(),
         )
     }
@@ -60,7 +60,7 @@ class DiscardRoutesTest {
             assertEquals(badId, discard(ash, id, 1).describe(), id)
         }
         assertEquals(
-            """200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             inventory(ash).describe(),
         )
     }
@@ -81,7 +81,7 @@ class DiscardRoutesTest {
         assertEquals(HttpStatusCode.OK, some.status)
         val token = valueOf("token", some.bodyAsText())
         assertEquals(
-            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":6}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":6}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             some.bodyAsText().substringBefore(""","token""""),
         )
 
@@ -101,7 +101,7 @@ class DiscardRoutesTest {
         val all = guestDiscard("poke-ball", 6, token)
         assertEquals(HttpStatusCode.OK, all.status)
         assertEquals(
-            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}""",
+            """{"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}""",
             all.bodyAsText().substringBefore(""","token""""),
         )
     }

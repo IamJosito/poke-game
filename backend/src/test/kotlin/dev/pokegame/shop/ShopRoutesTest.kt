@@ -36,9 +36,9 @@ class ShopRoutesTest {
         )
 
         assertEquals("""
-            inventory the first time -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"activeBerry":null}
-            inventory again -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
-            throw a poke ball -> 200 {"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+            inventory the first time -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"starterBatch":[{"itemId":"poke-ball","quantity":10}],"activeBerry":null}
+            inventory again -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}
+            throw a poke ball -> 200 {"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}
             throw a ball not owned -> 409 {"error":"There is none of that ball left"}
             throw something that is not a ball -> 400 {"error":"ball is not valid"}
         """.trimIndent(), describe(exchanges))
@@ -60,12 +60,12 @@ class ShopRoutesTest {
 
         assertEquals("""
             rescue while there are balls -> 409 {"error":"There are balls left"}
-            rescue 1 -> 200 {"granted":true,"rescuesLeft":4,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
-            rescue 2 -> 200 {"granted":true,"rescuesLeft":3,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
-            rescue 3 -> 200 {"granted":true,"rescuesLeft":2,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
-            rescue 4 -> 200 {"granted":true,"rescuesLeft":1,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
-            rescue 5 -> 200 {"granted":true,"rescuesLeft":0,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
-            rescue 6, which sends to the arcade -> 200 {"granted":false,"rescuesLeft":0,"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            rescue 1 -> 200 {"granted":true,"rescuesLeft":4,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            rescue 2 -> 200 {"granted":true,"rescuesLeft":3,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            rescue 3 -> 200 {"granted":true,"rescuesLeft":2,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            rescue 4 -> 200 {"granted":true,"rescuesLeft":1,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            rescue 5 -> 200 {"granted":true,"rescuesLeft":0,"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            rescue 6, which sends to the arcade -> 200 {"granted":false,"rescuesLeft":0,"inventory":{"pokeballs":[],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -96,10 +96,10 @@ class ShopRoutesTest {
         )
 
         assertEquals("""
-            ten poke balls and a great ball, with a premier ball as a gift -> 200 {"charged":2600,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}}
+            ten poke balls and a great ball, with a premier ball as a gift -> 200 {"charged":2600,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             one more poke ball, without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
             wallet -> 200 {"pokedollars":0,"shinyTokens":0}
-            inventory -> 200 {"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null}
+            inventory -> 200 {"pokeballs":[{"id":"great-ball","quantity":1},{"id":"poke-ball","quantity":20},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -156,7 +156,7 @@ class ShopRoutesTest {
 
         assertEquals("""
             wear a style not bought -> 403 {"error":"Buy it in the shop first"}
-            buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","trainer-sprite:brock"],"starterPack":0,"activeBerry":null}}
+            buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             buy the style again -> 409 {"error":"A cosmetic in the cart is already yours"}
             wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
             wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
@@ -195,7 +195,7 @@ class ShopRoutesTest {
             buy the free kanto -> 400 {"error":"kanto is not sold"}
             buy a theme that does not exist -> 400 {"error":"johto is not sold"}
             buy league and a design, without enough money -> 402 {"error":"The cart costs 14000 pokédollars, more than there is"}
-            buy league and a design -> 200 {"charged":12000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","theme:league"],"starterPack":0,"activeBerry":null}}
+            buy league and a design -> 200 {"charged":12000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","theme:league"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             buy league again -> 409 {"error":"A cosmetic in the cart is already yours"}
             wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
             wear a design not bought -> 403 {"error":"Buy it in the shop first"}
@@ -227,7 +227,7 @@ class ShopRoutesTest {
         )
 
         assertEquals("""
-            buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
             ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
             import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
@@ -269,15 +269,15 @@ class ShopRoutesTest {
         )
 
         assertEquals("""
-            start -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"activeBerry":null},"token":"<wallet>"}
-            start again, without a second pack -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
-            throw -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            start -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":10,"starterBatch":[{"itemId":"poke-ball","quantity":10}],"activeBerry":null},"token":"<wallet>"}
+            start again, without a second pack -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
+            throw -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             buy without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
             catch mewtwo -> 200 {"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0},"token":"<wallet>"}
-            buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             rescue while there are balls -> 409 {"error":"There are balls left"}
             import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
-            inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"activeBerry":null}
+            inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}
             ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
         """.trimIndent(), describe(exchanges))
@@ -292,7 +292,7 @@ class ShopRoutesTest {
 
         assertEquals("""
             throw without balls -> 409 {"error":"There is none of that ball left"}
-            rescue -> 200 {"granted":true,"rescuesLeft":4,"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"activeBerry":null},"token":"<wallet>"}
+            rescue -> 200 {"granted":true,"rescuesLeft":4,"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":1}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
         """.trimIndent(), describe(listOf("throw without balls" to none, "rescue" to rescued)))
     }
 

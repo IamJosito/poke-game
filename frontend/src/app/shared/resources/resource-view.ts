@@ -37,6 +37,20 @@ export function resourceMax({ currency }: ResourceRef): number {
   return currency ? SHINY_TOKENS_MAX : ITEM_MAX;
 }
 
+/** Adds resources to a batch: what is already there keeps its quantity */
+export function mergeResources(
+  current: readonly AdminResource[],
+  added: readonly AdminResource[],
+): AdminResource[] {
+  const keys = new Set(current.map(resourceKey));
+  return [...current, ...added.filter((resource) => !keys.has(resourceKey(resource)))];
+}
+
+/** How many Pokémon copies a batch gives */
+export function pokemonCount(resources: readonly AdminResource[]): number {
+  return resources.reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0);
+}
+
 /** Name and picture of a resource, or `null` when it names none */
 export function resourceView(
   resource: ResourceRef,

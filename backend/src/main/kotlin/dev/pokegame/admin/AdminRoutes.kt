@@ -195,13 +195,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 return@post
             }
             val outcome = call.targetId()?.let { admins.changeBatch(admin.userId, it, resources.filterNotNull(), give) }
-            call.respondOutcome(outcome) { lines ->
-                call.respond(
-                    BatchResponse(
-                        lines.map { JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied))) },
-                    ),
-                )
-            }
+            call.respondOutcome(outcome) { call.respond(it.toResponse()) }
         }
 
         // The last batch sent to each account
@@ -292,8 +286,12 @@ const val MAX_BATCH_POKEMON = 2000
 /** Accounts the list of last batches shows */
 private const val SENT_BATCHES = 5
 
+fun List<BatchLine>.toResponse() = BatchResponse(
+    map { JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied))) },
+)
+
 /** The line asked for, or null when it names nothing that exists or its quantity is not valid. */
-private fun BatchResourceRequest.toResource(): BatchResource? {
+internal fun BatchResourceRequest.toResource(): BatchResource? {
     if (listOfNotNull(itemId, currency, pokemonId).size != 1) return null
     return when {
         itemId != null -> BatchResource.Item(itemId, quantity).takeIf {
@@ -310,14 +308,20 @@ private fun BatchResourceRequest.toResource(): BatchResource? {
 }
 
 /** What is wrong with a batch, or null when it can be applied. */
-private fun batchError(resources: List<BatchResource?>): String? {
-    if (resources.size !in 1..MAX_BATCH_RESOURCES) return "a batch has 1 to $MAX_BATCH_RESOURCES resources"
+internal fun batchError(
+    resources: List<BatchResource?>,
+    minLines: Int = 1,
+    maxPokemon: Int = MAX_BATCH_POKEMON,
+): String? {
+    if (resources.size !in minLines..MAX_BATCH_RESOURCES) {
+        return "a batch has $minLines to $MAX_BATCH_RESOURCES resources"
+    }
     val valid = resources.filterNotNull()
     if (valid.size != resources.size) return "a resource or its quantity is not valid"
     val different = valid.map { it.toJson(0) }.toSet()
     if (different.size != valid.size) return "a resource comes twice"
     val pokemon = valid.filterIsInstance<BatchResource.Pokemon>().sumOf { it.quantity }
-    return if (pokemon > MAX_BATCH_POKEMON) "a batch has at most $MAX_BATCH_POKEMON Pokémon" else null
+    return if (pokemon > maxPokemon) "a batch has at most $maxPokemon Pokémon" else null
 }
 
 @Serializable
@@ -364,7 +368,7 @@ private suspend fun RoutingCall.requireOperation(operation: String): Boolean? = 
 }
 
 /** Answers what went wrong, or runs [done] with the result; a missing [outcome] is a missing account. */
-private suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, done: suspend (T) -> Unit) {
+internal suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, done: suspend (T) -> Unit) {
     when (outcome) {
         is AdminOutcome.Done -> done(outcome.value)
         null, AdminOutcome.NotFound -> respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))

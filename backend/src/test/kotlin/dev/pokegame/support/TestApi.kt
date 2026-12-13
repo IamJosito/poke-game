@@ -1,5 +1,7 @@
 package dev.pokegame.support
 
+import dev.pokegame.admin.IconDownloader
+import dev.pokegame.admin.IconUnavailableException
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
@@ -27,6 +29,7 @@ fun withApi(
     clock: Clock = Clock.systemUTC(),
     mailbox: TestMailbox = TestMailbox(),
     harvest: () -> Int = { Farm.HARVEST.random() },
+    icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -34,7 +37,7 @@ fun withApi(
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             testApplication {
                 application {
-                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock, harvest)
+                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock, harvest, icons)
                 }
                 block(dataSource)
             }

@@ -95,10 +95,7 @@
                 {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}
               </p>
               <p class="max-md:truncate">
-                {{
-                  'box.capturedOn'
-                    | translate: { date: (shown.copy.capturedAt | date: 'mediumDate') ?? '' }
-                }}
+                {{ 'box.capturedOn' | translate: { date: capturedOn(shown.copy.capturedAt) } }}
               </p>
               <p class="max-md:truncate">
                 {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}

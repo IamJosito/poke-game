@@ -587,6 +587,27 @@
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
+  "release140": {
+    "date": "13 de diciembre de 2026",
+    "summary": "Una mochila, un Taller para fabricar Poké Balls, un modo recolección con granja y mina, y una pantalla de ajustes.",
+    "gatherTitle": "Modo recolección",
+    "gatherFarm": "En la granja de bonguris tus árboles dan bonguris con el tiempo, más rápido con Pokémon de tu Caja trabajando.",
+    "gatherMine": "En la mina gastas energía para desenterrar minerales, con mejores picos a la venta en la tienda.",
+    "craftTitle": "Mochila y Taller",
+    "craftBag": "Una mochila con todo lo que tienes, para usarlo o tirarlo.",
+    "craftWorkshop": "En el Taller colocas materiales en una mesa de fabricación para crear Poké Balls.",
+    "craftBook": "Un libro de recetas enseña cada combinación y coloca los materiales por ti.",
+    "lookTitle": "Aspecto y sonido",
+    "lookMusic": "Cada pantalla tiene su propia música, que pasa de una melodía a otra con un fundido.",
+    "lookSettings": "Los ajustes están agrupados en secciones, y puedes elegir cuánta animación ves.",
+    "lookStyle": "Botones, ventanas e iconos a juego, y el arcade y la tienda rediseñados.",
+    "adminTitle": "Panel de administrador",
+    "adminBatch": "Los administradores pueden dar o quitar varios recursos a la vez y guardar esos lotes para reutilizarlos.",
+    "adminPrices": "Los administradores tienen una pestaña para gestionar los precios de la tienda.",
+    "adminTesters": "Los testers pueden usar los lotes guardados, dentro de sus límites.",
+    "generalTitle": "Y además",
+    "generalPhones": "En el móvil ya no hay barra inferior, y lo que tenía está en el menú."
+  },
   "release130": {
     "date": "11 de diciembre de 2026",
     "summary": "Registro con código por correo, recuperación de cuenta, nuevos aspectos y un panel de administrador.",

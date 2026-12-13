@@ -1,7 +1,7 @@
 import { faRightLeft } from '@fortawesome/free-solid-svg-icons/faRightLeft';
 import { faArrowDownWideShort } from '@fortawesome/free-solid-svg-icons/faArrowDownWideShort';
 import { IconComponent } from '../shared/Icon/icon';
-import { DatePipe, DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -75,7 +75,6 @@ const MENU_PLACEMENT = {
   imports: [
     IconComponent,
     TranslatePipe,
-    DatePipe,
     DecimalPipe,
     NgOptimizedImage,
     PokemonDetailComponent,
@@ -100,6 +99,8 @@ export class BoxComponent {
   protected readonly columns = COLUMNS;
   protected readonly menuIconUrl = menuIconUrl;
   protected readonly shinySpriteUrl = shinySpriteUrl;
+  // Not the date pipe: its formatter would weigh on the initial bundle
+  private readonly dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
   /** The box on screen, starting at 1 */
   private readonly requestedBox = signal(1);
@@ -261,6 +262,10 @@ export class BoxComponent {
       this.sound.play('cursor');
       this.requestedBox.set(target);
     }
+  }
+
+  protected capturedOn(capturedAt: string): string {
+    return this.dateFormat.format(new Date(capturedAt));
   }
 
   protected isReleasing(copy: PokemonCopy): boolean {

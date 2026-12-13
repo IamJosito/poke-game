@@ -2,7 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { PreloadAllModules, provideRouter, TitleStrategy, withPreloading } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideClientHydration } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { authInterceptor } from './interceptors/auth.interceptor';
 import { TranslatedTitleStrategy } from './services/translated-title.strategy';
@@ -13,6 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withPreloading(PreloadAllModules)),
     { provide: TitleStrategy, useClass: TranslatedTitleStrategy },
-    provideClientHydration(withEventReplay()),
+    // Without event replay: until the app starts there is only the loading screen to click
+    provideClientHydration(),
   ],
 };

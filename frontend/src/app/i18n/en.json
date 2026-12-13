@@ -587,6 +587,27 @@
     "heading": "Patch notes",
     "updated": "PokeGame was updated to version {version}! This is what changed."
   },
+  "release140": {
+    "date": "December 13, 2026",
+    "summary": "A bag, a Workshop to craft Poké Balls, a gathering mode with a farm and a mine, and a screen of settings.",
+    "gatherTitle": "Gathering mode",
+    "gatherFarm": "In the apricorn farm your trees give apricorns over time, faster with Pokémon from your Box at work.",
+    "gatherMine": "In the mine you spend energy to dig up minerals, with better pickaxes sold in the shop.",
+    "craftTitle": "Bag and Workshop",
+    "craftBag": "A bag with everything you own, to use it or throw it away.",
+    "craftWorkshop": "In the Workshop you place materials on a crafting table to make Poké Balls.",
+    "craftBook": "A recipe book shows each combination and places the materials for you.",
+    "lookTitle": "Looks and sound",
+    "lookMusic": "Each screen has its own music, which fades from one tune to the next.",
+    "lookSettings": "Settings are grouped into sections, and you can choose how much animation you see.",
+    "lookStyle": "Matching buttons, dialogs and icons, and a redesigned arcade and shop.",
+    "adminTitle": "Admin panel",
+    "adminBatch": "Admins can give or take several resources at once, and save those batches to use again.",
+    "adminPrices": "Admins have a tab to manage the prices of the shop.",
+    "adminTesters": "Testers can use the saved batches, within their limits.",
+    "generalTitle": "And also",
+    "generalPhones": "On phones the bottom bar is gone, and what it held is in the menu."
+  },
   "release130": {
     "date": "December 11, 2026",
     "summary": "Sign up with an email code, account recovery, new looks and an admin panel.",

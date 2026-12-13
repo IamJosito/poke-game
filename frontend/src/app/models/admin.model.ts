@@ -115,6 +115,22 @@ export type BatchSetDraft = {
   /** `game:<asset path>` or `sprites:<path in PokeAPI/sprites>` */
   icon: string;
   resources: AdminResource[];
+  /** How often a TESTER may apply it; the API keeps its own when it is missing */
+  limit?: SetLimit;
+};
+
+/** When the uses of a set come back */
+export type LimitReset = 'DAILY' | 'HOURS' | 'DAYS' | 'WEEKS' | 'DATES';
+
+export type SetLimit = {
+  /** 1 to 99 */
+  uses: number;
+  reset: LimitReset;
+  /** 1 to 99, only with HOURS, DAYS and WEEKS */
+  every?: number | null;
+  /** `YYYY-MM-DD` in UTC, both inclusive, only with DATES */
+  from?: string | null;
+  to?: string | null;
 };
 
 /** A saved batch of `/api/admin/sets` */
@@ -122,7 +138,26 @@ export type BatchSet = BatchSetDraft & {
   id: number;
   /** Where its icon is shown from */
   iconUrl: string;
+  limit: SetLimit;
+  /** A set between dates that are over, which no TESTER sees */
+  expired: boolean;
 };
+
+/** A saved batch as a TESTER sees it, with their own uses */
+export type TesterSet = Omit<BatchSet, 'expired'> & {
+  usesLeft: number;
+  /** ISO 8601 instants; `null` until the period starts */
+  periodStartedAt: string | null;
+  resetsAt: string | null;
+  /** Only for a set between dates */
+  expiresAt: string | null;
+};
+
+/** Response of `GET /api/tester/sets`; `now` is the clock of the server */
+export type TesterSets = { now: string; sets: TesterSet[] };
+
+/** Response of `POST /api/tester/sets/{id}/apply` */
+export type TesterApplyResult = AdminBatchResult & { now: string; set: TesterSet };
 
 /** Response of `GET /api/admin/sets` */
 export type BatchSets = { sets: BatchSet[] };

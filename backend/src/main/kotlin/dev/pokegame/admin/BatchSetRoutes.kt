@@ -4,6 +4,7 @@ import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireAdmin
+import dev.pokegame.sessions.requireTester
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -20,9 +21,16 @@ import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.time.Clock
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 @Serializable
-data class SetRequest(val name: String, val icon: String, val resources: List<BatchResourceRequest>)
+data class SetRequest(
+    val name: String,
+    val icon: String,
+    val resources: List<BatchResourceRequest>,
+    val limit: LimitBody? = null,
+)
 
 @Serializable
 data class StartingBatchRequest(val resources: List<BatchResourceRequest>)
@@ -35,10 +43,35 @@ data class SetResponse(
     val icon: String,
     val iconUrl: String,
     val resources: List<JsonObject>,
+    val limit: LimitBody,
+    val expired: Boolean,
 )
 
 @Serializable
 data class SetsResponse(val sets: List<SetResponse>)
+
+/** A set as a TESTER sees it. The instants are ISO 8601. */
+@Serializable
+data class TesterSetResponse(
+    val id: Long,
+    val name: String,
+    val icon: String,
+    val iconUrl: String,
+    val resources: List<JsonObject>,
+    val limit: LimitBody,
+    val usesLeft: Int,
+    val periodStartedAt: String?,
+    val resetsAt: String?,
+    val expiresAt: String?,
+)
+
+/** [now] is the server's time, which the countdowns start from. */
+@Serializable
+data class TesterSetsResponse(val now: String, val sets: List<TesterSetResponse>)
+
+/** Each line of [resources] has its `applied`, as in [BatchResponse]. */
+@Serializable
+data class TesterApplyResponse(val now: String, val set: TesterSetResponse, val resources: List<JsonObject>)
 
 @Serializable
 data class StartingBatchResponse(val resources: List<JsonObject>)
@@ -50,17 +83,31 @@ const val MAX_STARTING_POKEMON = 100
 
 private fun List<BatchResource>.toJsonLines() = map { it.toJson(it.quantity) }
 
-private fun BatchSet.toResponse() = SetResponse(
-    id,
-    name,
-    icon,
-    iconId?.let { "/api/set-icons/$it" } ?: assetPath(icon).orEmpty(),
-    resources.toJsonLines(),
+private val BatchSet.iconUrl get() = iconId?.let { "/api/set-icons/$it" } ?: assetPath(icon).orEmpty()
+
+private fun BatchSet.toResponse(now: Instant) =
+    SetResponse(id, name, icon, iconUrl, resources.toJsonLines(), limit.toBody(), limit.isExpired(now))
+
+private fun TesterSet.toResponse() = TesterSetResponse(
+    set.id,
+    set.name,
+    set.icon,
+    set.iconUrl,
+    set.resources.toJsonLines(),
+    set.limit.toBody(),
+    period.usesLeft,
+    period.startedAt?.toString(),
+    period.resetsAt?.toString(),
+    period.expiresAt?.toString(),
 )
 
+/** The time of this clock, to the millisecond, as the database keeps it unchanged. */
+private fun Clock.now(): Instant = instant().truncatedTo(ChronoUnit.MILLIS)
+
 /**
- * The saved batches and the starting batch, only for a confirmed ADMIN, and the copies of the
- * sprites used as icons, which anyone can see.
+ * The saved batches and the starting batch, only for a confirmed ADMIN, the sets a TESTER may
+ * apply to their account within their limit, and the copies of the sprites used as icons, which
+ * anyone can see.
  */
 fun Route.batchSetRoutes(
     sessions: SessionRepository,
@@ -72,14 +119,16 @@ fun Route.batchSetRoutes(
     route("/api/admin/sets") {
         get {
             call.requireAdmin(sessions, clock) ?: return@get
-            call.respond(SetsResponse(sets.sets().map { it.toResponse() }))
+            val now = clock.now()
+            call.respond(SetsResponse(sets.sets().map { it.toResponse(now) }))
         }
 
         post {
             call.requireAdmin(sessions, clock) ?: return@post
             val set = call.requireSet() ?: return@post
             if (!call.keepIcon(set.icon, sets, icons)) return@post
-            call.respond(HttpStatusCode.Created, sets.create(set.name, set.icon, set.resources).toResponse())
+            val created = sets.create(set.name, set.icon, set.resources, set.limit ?: SetLimit.DEFAULT)
+            call.respond(HttpStatusCode.Created, created.toResponse(clock.now()))
         }
 
         put("/{id}") {
@@ -87,9 +136,9 @@ fun Route.batchSetRoutes(
             val set = call.requireSet() ?: return@put
             val id = call.setId()?.takeIf { sets.find(it) != null } ?: return@put call.respondSetNotFound()
             if (!call.keepIcon(set.icon, sets, icons)) return@put
-            val updated = sets.update(id, set.name, set.icon, set.resources)
+            val updated = sets.update(id, set.name, set.icon, set.resources, set.limit)
                 ?: return@put call.respondSetNotFound()
-            call.respond(updated.toResponse())
+            call.respond(updated.toResponse(clock.now()))
         }
 
         delete("/{id}") {
@@ -104,6 +153,37 @@ fun Route.batchSetRoutes(
             val set = call.setId()?.let { sets.find(it) } ?: return@post call.respondSetNotFound()
             val outcome = admins.changeBatch(admin.userId, admin.userId, set.resources, give = true)
             call.respondOutcome(outcome) { call.respond(it.toResponse()) }
+        }
+    }
+
+    route("/api/tester/sets") {
+        get {
+            val userId = call.requireTester(sessions) ?: return@get
+            val now = clock.now()
+            call.respond(TesterSetsResponse(now.toString(), sets.testerSets(userId, now).map { it.toResponse() }))
+        }
+
+        post("/{id}/apply") {
+            val userId = call.requireTester(sessions) ?: return@post
+            val id = call.setId() ?: return@post call.respondSetNotFound()
+            val now = clock.now()
+            var claim: Claim = Claim.NotFound
+            val lines = admins.claimBatch(userId) {
+                claim = sets.takeUse(id, userId, now)
+                (claim as? Claim.Taken)?.set?.set?.resources
+            }
+            when (val result = claim) {
+                Claim.NotFound -> call.respondSetNotFound()
+                Claim.NoUses ->
+                    call.respond(HttpStatusCode.Conflict, CodedErrorResponse("no uses left", "NO_USES"))
+                is Claim.Taken -> call.respond(
+                    TesterApplyResponse(
+                        now.toString(),
+                        result.set.toResponse(),
+                        checkNotNull(lines).toResponse().resources,
+                    ),
+                )
+            }
         }
     }
 
@@ -135,7 +215,8 @@ fun Route.batchSetRoutes(
     }
 }
 
-private class NewSet(val name: String, val icon: String, val resources: List<BatchResource>)
+/** A set to save; a null [limit] was not sent. */
+private class NewSet(val name: String, val icon: String, val resources: List<BatchResource>, val limit: SetLimit?)
 
 private fun RoutingCall.setId(): Long? = parameters["id"]?.toLongOrNull()
 
@@ -161,7 +242,12 @@ private suspend fun RoutingCall.requireSet(): NewSet? {
         respondInvalidIcon("icon must be game: or sprites: followed by the path of a png, gif or svg")
         return null
     }
-    return NewSet(name, request.icon, resources)
+    val limit = request.limit?.toLimit()
+    if (request.limit != null && limit == null) {
+        respond(HttpStatusCode.BadRequest, CodedErrorResponse("limit is not valid", "INVALID_LIMIT"))
+        return null
+    }
+    return NewSet(name, request.icon, resources, limit)
 }
 
 /** The lines asked for, or null after answering 400. */

@@ -23,6 +23,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 private const val BALLS = """[{"itemId":"poke-ball","quantity":10}]"""
+private const val DEFAULT_LIMIT = """"limit":{"uses":5,"reset":"DAILY"},"expired":false"""
 
 class BatchSetRoutesTest {
     private val clock = TestClock()
@@ -69,18 +70,19 @@ class BatchSetRoutesTest {
         assertEquals("""200 {"sets":[]}""", get("/api/admin/sets", ash))
 
         val balls = """{"id":1,"name":"Balls","icon":"game:assets/items/ball.png",""" +
-            """"iconUrl":"assets/items/ball.png","resources":$BALLS}"""
+            """"iconUrl":"assets/items/ball.png","resources":$BALLS,$DEFAULT_LIMIT}"""
         assertEquals(
             "201 $balls",
             send("/api/admin/sets", set("  Balls ", "game:assets/items/ball.png"), ash),
         )
         val resources = """[{"currency":"shinyTokens","quantity":2},{"pokemonId":25,"shiny":true,"quantity":1}]"""
         val icon = "sprites:sprites/items/nugget.png"
-        val rich = """{"id":2,"name":"Rich","icon":"$icon","iconUrl":"/api/set-icons/1","resources":$resources}"""
+        val rich = """{"id":2,"name":"Rich","icon":"$icon","iconUrl":"/api/set-icons/1",""" +
+            """"resources":$resources,$DEFAULT_LIMIT}"""
         assertEquals("201 $rich", send("/api/admin/sets", set("Rich", icon, resources), ash))
         assertEquals("""200 {"sets":[$balls,$rich]}""", get("/api/admin/sets", ash))
 
-        val changed = """{"id":1,"name":"Gold","icon":"$icon","iconUrl":"/api/set-icons/1","resources":$BALLS}"""
+        val changed = """{"id":1,"name":"Gold","icon":"$icon","iconUrl":"/api/set-icons/1","resources":$BALLS,$DEFAULT_LIMIT}"""
         assertEquals("200 $changed", put("/api/admin/sets/1", set("Gold", icon), ash))
         // The sprite was already here
         assertEquals(listOf("sprites/items/nugget.png"), downloads)

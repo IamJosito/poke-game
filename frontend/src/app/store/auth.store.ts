@@ -82,6 +82,8 @@ export const AuthStore = signalStore(
     isLoggedIn: computed(() => _session.token() !== null),
     /** Only an ADMIN sees the admin panel; the API checks it again on every request */
     isAdmin: computed(() => roleOf(_session.user()) === 'ADMIN'),
+    /** A TESTER only gets the saved batches of the panel */
+    isTester: computed(() => roleOf(_session.user()) === 'TESTER'),
   })),
   withComputed(({ _session, _guest, noticeDismissed }) => ({
     /** Only worth saying once there is something to lose */

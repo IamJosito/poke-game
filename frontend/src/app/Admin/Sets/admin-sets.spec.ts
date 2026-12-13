@@ -22,6 +22,8 @@ const BALLS: BatchSet = {
   icon: 'sprites:sprites/items/poke-ball.png',
   iconUrl: '/api/set-icons/1',
   resources: [{ itemId: 'poke-ball', quantity: 30 }],
+  limit: { uses: 5, reset: 'DAILY' },
+  expired: false,
 };
 
 describe('AdminSetsComponent', () => {
@@ -84,6 +86,16 @@ describe('AdminSetsComponent', () => {
     const { element } = await setup();
 
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('shows the limit of each set and marks the expired ones', async () => {
+    const limit = { uses: 2, reset: 'DATES', from: '2026-01-01', to: '2026-01-31' } as const;
+    const { find } = await setup([{ ...BALLS, limit, expired: true }]);
+
+    expect(find('[data-limit]').textContent).toContain(
+      '2 uses a day from Jan 1, 2026 to Jan 31, 2026',
+    );
+    expect(find('[data-expired]').textContent).toContain('Expired');
   });
 
   it('says there are no sets yet', async () => {
@@ -149,6 +161,7 @@ describe('AdminSetsComponent', () => {
       name: 'Balls',
       icon: BALLS.icon,
       resources: BALLS.resources,
+      limit: BALLS.limit,
     });
     request.flush({ ...BALLS, name: 'More balls' });
     await settle();

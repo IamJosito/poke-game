@@ -1,0 +1,50 @@
+<div class="card-section flex-row items-center justify-between">
+  <span class="auth-label">{{ 'setLimit.uses' | translate }}</span>
+  <app-quantity-stepper
+    [value]="limit().uses"
+    [min]="1"
+    [max]="max"
+    [name]="'setLimit.usesName' | translate"
+    (changed)="change({ uses: $event })"
+    data-uses
+  />
+</div>
+
+<div class="card-section">
+  <span class="auth-label" id="limit-reset">{{ 'setLimit.reset' | translate }}</span>
+  <div class="flex flex-wrap gap-2" role="group" aria-labelledby="limit-reset">
+    @for (option of resets; track option.id) {
+      <button
+        type="button"
+        class="chip min-h-9 px-4"
+        [attr.aria-pressed]="limit().reset === option.id"
+        (click)="change({ reset: option.id })"
+        [attr.data-reset]="option.id"
+      >
+        {{ option.key | translate }}
+      </button>
+    }
+  </div>
+  @if (periodic()) {
+    <div class="flex items-center justify-between gap-2">
+      <span class="auth-label">{{ 'setLimit.every' | translate }}</span>
+      <app-quantity-stepper
+        [value]="limit().every ?? 1"
+        [min]="1"
+        [max]="max"
+        [name]="'setLimit.every' | translate"
+        (changed)="change({ every: $event })"
+        data-every
+      />
+    </div>
+  }
+  @if (limit().reset === 'DATES') {
+    <app-date-range-picker
+      [from]="limit().from ?? null"
+      [to]="limit().to ?? null"
+      (rangeChange)="chooseDates($event)"
+    />
+  }
+</div>
+
+<p class="text-center font-bold" aria-live="polite" data-limit-phrase>{{ phrase() }}</p>

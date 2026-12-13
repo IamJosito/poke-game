@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ADMIN_URL, AdminService } from './admin.service';
+import { ADMIN_URL, AdminService, TESTER_URL } from './admin.service';
 
 describe('AdminService', () => {
   function setup() {
@@ -95,6 +95,24 @@ describe('AdminService', () => {
     await next;
     http.verify();
   });
+  it('lists and applies the sets of a tester', async () => {
+    const { service, http } = setup();
+    const calls = [
+      [service.testerSets(), 'GET', 'sets', null],
+      [service.applyTesterSet(4), 'POST', 'sets/4/apply', {}],
+    ] as const;
+
+    for (const [call, method, path, body] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(`${TESTER_URL}/${path}`);
+      expect(request.request.method).toBe(method);
+      expect(request.request.body).toEqual(body);
+      request.flush({});
+      await answer;
+    }
+    http.verify();
+  });
+
   it('keeps the saved batches and the starting batch', async () => {
     const { service, http } = setup();
     const draft = { name: 'Balls', icon: 'sprites:sprites/items/poke-ball.png', resources: [] };

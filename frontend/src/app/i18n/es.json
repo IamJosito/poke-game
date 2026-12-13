@@ -866,7 +866,7 @@
     "none": "Ningún entrenador tiene ese nombre.",
     "loadFailed": "No se han podido cargar los usuarios.",
     "more": "Ver más",
-    "note": "El rol ADMIN solo se cambia en la base de datos. Los testers tendrán acceso a funciones futuras.",
+    "note": "El rol ADMIN solo se cambia en la base de datos. Los testers pueden aplicarse los lotes guardados.",
     "roleChanged": "{name} ahora es {role}",
     "targetIsAdmin": "{name} es administrador: su rol no se puede cambiar",
     "notFound": "{name} ya no existe",
@@ -1279,7 +1279,10 @@
     "invalidIcon": "Ese icono no se puede usar.",
     "notFound": "Ese lote ya no existe.",
     "iconUnavailable": "No se ha podido descargar el icono. Prueba otra vez o elige otro.",
-    "failed": "No se ha podido completar."
+    "failed": "No se ha podido completar.",
+    "limitTab": "Límite TESTER",
+    "expired": "Caducado",
+    "invalidLimit": "El límite no es válido."
   },
   "iconPicker": {
     "section": "Sección de iconos",
@@ -1316,5 +1319,55 @@
     "badges": "Medallas",
     "ribbons": "Cintas",
     "marks": "Marcas"
+  },
+  "setLimit": {
+    "uses": "Usos",
+    "usesName": "Usos del lote",
+    "reset": "Reinicio de los usos",
+    "daily": "Diario (00:00 UTC)",
+    "hours": "Por horas",
+    "days": "Por días",
+    "weeks": "Por semanas",
+    "dates": "Entre fechas",
+    "every": "Cada N",
+    "oneUse": "1 uso",
+    "manyUses": "{count} usos",
+    "hour": "hora",
+    "manyHours": "{count} horas",
+    "day": "día",
+    "manyDays": "{count} días",
+    "week": "semana",
+    "manyWeeks": "{count} semanas",
+    "dailyPhrase": "{uses} al día, con reinicio a las 00:00 UTC.",
+    "periodPhrase": "{uses} cada {period}, contando desde el primer uso.",
+    "datesPhrase": "{uses} al día del {from} al {to} (UTC). Después el lote caduca.",
+    "chooseDates": "Elige la primera y la última fecha."
+  },
+  "dateRange": {
+    "label": "Periodo del lote",
+    "previous": "Mes anterior",
+    "next": "Mes siguiente",
+    "start": "Desde",
+    "end": "Hasta",
+    "none": "Sin elegir"
+  },
+  "usesRing": {
+    "one": "Te queda 1 uso",
+    "many": "Te quedan {count} usos"
+  },
+  "testerSets": {
+    "none": "No hay lotes disponibles.",
+    "limited": "Lote limitado",
+    "limitedUntil": "Lote limitado: caduca el {date}.",
+    "dailyMeanwhile": "Mientras dure, tus usos se reinician cada día.",
+    "apply": "Aplicar a mi cuenta",
+    "noUsesButton": "Sin usos hasta el reinicio",
+    "noUses": "No te quedan usos hasta el reinicio.",
+    "countdown": "Tiempo hasta el reinicio",
+    "countdownDays": "{days} d {time}",
+    "notStarted": "La cuenta atrás empieza con tu primer uso.",
+    "elapsed": "Tiempo transcurrido del periodo",
+    "resetsDaily": "Los usos se recargan a las 00:00 UTC.",
+    "resetsEvery": "Los usos se recargan cada {period} desde el primer uso."
   }
 }

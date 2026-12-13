@@ -83,8 +83,10 @@
           </p>
         }
       </div>
-    } @else {
+    } @else if (tab() === 'icon') {
       <app-icon-picker [selected]="icon()" (chosen)="icon.set($event)" />
+    } @else {
+      <app-limit-editor [limit]="limit()" (changed)="limit.set($event)" />
     }
   </div>
 
@@ -96,6 +98,11 @@
   @if (tooManyLines()) {
     <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-too-many-lines>
       {{ 'adminSets.tooManyLines' | translate: { max: linesMax } }}
+    </p>
+  }
+  @if (incompleteLimit() && tab() !== 'limit') {
+    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-incomplete-limit>
+      {{ 'setLimit.chooseDates' | translate }}
     </p>
   }
   @if (error(); as key) {

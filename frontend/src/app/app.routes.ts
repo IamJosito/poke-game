@@ -65,7 +65,7 @@ export const routes: Routes = [
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),
   },
   {
-    // Only for ADMIN, and rendered in the browser: the server never has a session
+    // Only for ADMIN and TESTER, and rendered in the browser: the server never has a session
     path: 'admin',
     canMatch: [adminGuard],
     loadChildren: () => import('./Admin/admin.routes').then((m) => m.ADMIN_ROUTES),

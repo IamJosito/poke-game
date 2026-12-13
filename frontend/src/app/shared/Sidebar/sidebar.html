@@ -108,7 +108,7 @@
     </svg>
     {{ 'menu.trainerCard' | translate }}
   </button>
-  @if (authStore.isAdmin()) {
+  @if (authStore.isAdmin() || authStore.isTester()) {
     <button
       type="button"
       class="sidebar-item"
@@ -136,7 +136,7 @@
         id="sidebar-admin-sections"
         class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
       >
-        @for (section of adminSections; track section.path) {
+        @for (section of adminSections(); track section.path) {
           <a
             [routerLink]="section.path"
             routerLinkActive="bg-dex-orange !text-dex-orange-ink"

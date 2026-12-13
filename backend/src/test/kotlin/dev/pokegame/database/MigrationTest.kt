@@ -41,10 +41,19 @@ class MigrationTest {
                 arcade_scores.streak integer not null
                 arcade_scores.best_streak integer not null
                 arcade_scores.game_captures integer not null
+                batch_set_uses.set_id bigint not null
+                batch_set_uses.user_id bigint not null
+                batch_set_uses.used integer not null
+                batch_set_uses.window_start timestamp with time zone not null
                 batch_sets.id bigint not null
                 batch_sets.name character varying not null
                 batch_sets.icon character varying not null
                 batch_sets.resources text not null
+                batch_sets.limit_uses integer not null
+                batch_sets.limit_reset character varying not null
+                batch_sets.limit_every integer null
+                batch_sets.limit_from date null
+                batch_sets.limit_to date null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null

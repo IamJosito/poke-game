@@ -160,8 +160,8 @@ describe('SidebarComponent', () => {
 describe('SidebarComponent for an admin', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup(url = '/') {
-    storeSession(OAK_ADMIN_SESSION);
+  async function setup(url = '/', session = OAK_ADMIN_SESSION) {
+    storeSession(session);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
@@ -211,6 +211,16 @@ describe('SidebarComponent for an admin', () => {
     panel.click();
     await fixture.whenStable();
     expect(sections()).toEqual([]);
+  });
+
+  it('only offers a tester the saved batches', async () => {
+    const { panel, sections } = await setup('/admin/sets', {
+      ...OAK_ADMIN_SESSION,
+      user: { ...OAK_ADMIN_SESSION.user, role: 'TESTER' },
+    });
+
+    expect(panel).not.toBeNull();
+    expect(sections()).toEqual([['Saved batches', '/admin/sets']]);
   });
 
   it('starts open while a section of the panel is on screen', async () => {

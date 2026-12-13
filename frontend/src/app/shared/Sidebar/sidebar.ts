@@ -65,12 +65,18 @@ export class SidebarComponent {
   ] as const;
   /** The sections of the admin panel; open while one of them is on screen */
   protected readonly adminOpen = signal(this.url.startsWith('/admin'));
-  protected readonly adminSections = [
+  private readonly allSections = [
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },
     { path: '/admin/sets', label: 'admin.sets' },
     { path: '/admin/history', label: 'admin.history' },
   ] as const;
+  /** A TESTER only has the saved batches */
+  protected readonly adminSections = computed(() =>
+    this.authStore.isAdmin()
+      ? this.allSections
+      : this.allSections.filter(({ path }) => path === '/admin/sets'),
+  );
 
   /** Something was chosen, so a drawer around the menu can close */
   readonly navigated = output<void>();

@@ -1,5 +1,6 @@
 package dev.pokegame.sessions
 
+import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -34,6 +35,27 @@ suspend fun ApplicationCall.requireUserId(sessions: SessionRepository): Long? {
         respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
     }
     return userId
+}
+
+/**
+ * The id of the logged in TESTER, with no need to type the password again: 401 without a session,
+ * 403 when the account is not TESTER. When it answers an error it returns null, so the route only
+ * has to stop.
+ */
+suspend fun ApplicationCall.requireTester(sessions: SessionRepository): Long? {
+    val session = sessionToken()?.let { sessions.findSession(it) }
+    when {
+        session == null -> {
+            response.header(HttpHeaders.WWWAuthenticate, "Bearer")
+            respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
+        }
+
+        session.role != Role.TESTER ->
+            respond(HttpStatusCode.Forbidden, CodedErrorResponse("tester role required", "NOT_TESTER"))
+
+        else -> return session.userId
+    }
+    return null
 }
 
 /** An admin request: the user, and the token of the session it came from. */

@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.4.0 - 2026-12-13
+
+- Gathering mode: an apricorn farm where Pokémon from the Box speed up the trees, and a mine dug with energy and pickaxes
+- A bag with everything you own, and a Workshop with a crafting table and a recipe book to make Poké Balls
+- Each screen has its own music, with a fade between tunes
+- Settings grouped into sections, with a choice of how much animation to show
+- Matching buttons, dialogs and Font Awesome icons, a redesigned arcade and shop, and no bottom bar on phones
+- Admin panel: give or take resources in batches, saved batch sets, limits for testers and a tab of shop prices
+- Faster first load: less code is downloaded before the app starts
+
 ## 1.3.0 - 2026-12-11
 
 - Sign up with a 6-digit code sent to your email, redesigned login and sign up forms, stronger passwords and a login limit after 5 failed tries

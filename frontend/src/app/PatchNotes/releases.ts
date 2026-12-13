@@ -10,6 +10,33 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.4.0',
+    dateKey: 'release140.date',
+    summaryKey: 'release140.summary',
+    sections: [
+      {
+        titleKey: 'release140.gatherTitle',
+        itemKeys: ['release140.gatherFarm', 'release140.gatherMine'],
+      },
+      {
+        titleKey: 'release140.craftTitle',
+        itemKeys: ['release140.craftBag', 'release140.craftWorkshop', 'release140.craftBook'],
+      },
+      {
+        titleKey: 'release140.lookTitle',
+        itemKeys: ['release140.lookMusic', 'release140.lookSettings', 'release140.lookStyle'],
+      },
+      {
+        titleKey: 'release140.adminTitle',
+        itemKeys: ['release140.adminBatch', 'release140.adminPrices', 'release140.adminTesters'],
+      },
+      {
+        titleKey: 'release140.generalTitle',
+        itemKeys: ['release140.generalPhones'],
+      },
+    ],
+  },
+  {
     version: '1.3.0',
     dateKey: 'release130.date',
     summaryKey: 'release130.summary',

@@ -1,0 +1,544 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`music > keeps arcade as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 153,
+      "pitches": 31847,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 587.33,
+          "length": 0.6071428571428571,
+          "volume": 0.09,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 0.7142857142857142,
+          "frequency": 587.33,
+          "length": 0.20238095238095236,
+          "volume": 0.09,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 0.9523809523809523,
+          "frequency": 880,
+          "length": 0.8095238095238094,
+          "volume": 0.09,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 1.9047619047619047,
+          "frequency": 932.33,
+          "length": 0.6071428571428571,
+          "volume": 0.09,
+          "wave": "sawtooth",
+        },
+      ],
+    },
+  ],
+  "length": 15.238,
+}
+`;
+
+exports[`music > keeps farm as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 42,
+      "pitches": 23047,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 587.33,
+          "length": 0.51,
+          "volume": 0.28,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.6,
+          "frequency": 783.99,
+          "length": 0.51,
+          "volume": 0.28,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.2,
+          "frequency": 987.77,
+          "length": 0.7649999999999999,
+          "volume": 0.28,
+          "wave": "triangle",
+        },
+        {
+          "at": 2.0999999999999996,
+          "frequency": 880,
+          "length": 0.255,
+          "volume": 0.28,
+          "wave": "triangle",
+        },
+      ],
+    },
+  ],
+  "length": 19.2,
+}
+`;
+
+exports[`music > keeps idle as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 50,
+      "pitches": 21561,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 329.63,
+          "length": 0.6071428571428571,
+          "volume": 0.26,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.7142857142857143,
+          "frequency": 392,
+          "length": 0.6071428571428571,
+          "volume": 0.26,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.4285714285714286,
+          "frequency": 523.25,
+          "length": 0.6071428571428571,
+          "volume": 0.26,
+          "wave": "triangle",
+        },
+        {
+          "at": 2.142857142857143,
+          "frequency": 493.88,
+          "length": 0.30357142857142855,
+          "volume": 0.26,
+          "wave": "triangle",
+        },
+      ],
+    },
+  ],
+  "length": 22.857,
+}
+`;
+
+exports[`music > keeps lights as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 132,
+      "pitches": 47482,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 659.26,
+          "length": 0.255,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.3,
+          "frequency": 783.99,
+          "length": 0.255,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.6,
+          "frequency": 987.77,
+          "length": 0.51,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.2,
+          "frequency": 932.33,
+          "length": 0.255,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+      ],
+    },
+  ],
+  "length": 19.2,
+}
+`;
+
+exports[`music > keeps menu as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 130,
+      "pitches": 39047,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 659.26,
+          "length": 0.38636363636363635,
+          "volume": 0.14,
+          "wave": "square",
+        },
+        {
+          "at": 0.45454545454545453,
+          "frequency": 783.99,
+          "length": 0.19318181818181818,
+          "volume": 0.14,
+          "wave": "square",
+        },
+        {
+          "at": 0.6818181818181818,
+          "frequency": 1046.5,
+          "length": 0.19318181818181818,
+          "volume": 0.14,
+          "wave": "square",
+        },
+        {
+          "at": 0.9090909090909091,
+          "frequency": 987.77,
+          "length": 0.38636363636363635,
+          "volume": 0.14,
+          "wave": "square",
+        },
+      ],
+    },
+  ],
+  "length": 14.545,
+}
+`;
+
+exports[`music > keeps mine as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 39,
+      "pitches": 20992,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 329.63,
+          "length": 1.006578947368421,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.1842105263157894,
+          "frequency": 440,
+          "length": 0.3355263157894737,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.5789473684210527,
+          "frequency": 523.25,
+          "length": 1.3421052631578947,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+        {
+          "at": 3.1578947368421053,
+          "frequency": 493.88,
+          "length": 0.6710526315789473,
+          "volume": 0.24,
+          "wave": "triangle",
+        },
+      ],
+    },
+  ],
+  "length": 25.263,
+}
+`;
+
+exports[`music > keeps pokedex as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 57,
+      "pitches": 17020,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 329.63,
+          "length": 0.4903846153846153,
+          "volume": 0.3,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.5769230769230769,
+          "frequency": 392,
+          "length": 0.4903846153846153,
+          "volume": 0.3,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.1538461538461537,
+          "frequency": 523.25,
+          "length": 0.735576923076923,
+          "volume": 0.3,
+          "wave": "triangle",
+        },
+        {
+          "at": 2.019230769230769,
+          "frequency": 493.88,
+          "length": 0.24519230769230765,
+          "volume": 0.3,
+          "wave": "triangle",
+        },
+      ],
+    },
+  ],
+  "length": 18.462,
+}
+`;
+
+exports[`music > keeps shop as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 105,
+      "pitches": 44786,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 440,
+          "length": 0.2125,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.25,
+          "frequency": 523.25,
+          "length": 0.2125,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.5,
+          "frequency": 698.46,
+          "length": 0.425,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 1.25,
+          "frequency": 698.46,
+          "length": 0.2125,
+          "volume": 0.11,
+          "wave": "square",
+        },
+      ],
+    },
+  ],
+  "length": 16,
+}
+`;
+
+exports[`music > keeps throw as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 185,
+      "pitches": 48976,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 587.33,
+          "length": 0.159375,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.1875,
+          "frequency": 739.99,
+          "length": 0.159375,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.375,
+          "frequency": 880,
+          "length": 0.31875,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.75,
+          "frequency": 739.99,
+          "length": 0.159375,
+          "volume": 0.11,
+          "wave": "square",
+        },
+      ],
+    },
+    {
+      "from": 1,
+      "notes": 80,
+      "pitches": 14057,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 739.99,
+          "length": 0.6375,
+          "volume": 0.22,
+          "wave": "triangle",
+        },
+        {
+          "at": 0.75,
+          "frequency": 880,
+          "length": 0.6375,
+          "volume": 0.22,
+          "wave": "triangle",
+        },
+        {
+          "at": 1.5,
+          "frequency": 659.26,
+          "length": 0.6375,
+          "volume": 0.22,
+          "wave": "triangle",
+        },
+        {
+          "at": 2.25,
+          "frequency": 783.99,
+          "length": 0.6375,
+          "volume": 0.22,
+          "wave": "triangle",
+        },
+      ],
+    },
+    {
+      "from": 2,
+      "notes": 64,
+      "pitches": 27911,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 587.33,
+          "length": 0.159375,
+          "volume": 0.08,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 0.28125,
+          "frequency": 587.33,
+          "length": 0.0796875,
+          "volume": 0.08,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 0.375,
+          "frequency": 587.33,
+          "length": 0.31875,
+          "volume": 0.08,
+          "wave": "sawtooth",
+        },
+        {
+          "at": 0.75,
+          "frequency": 880,
+          "length": 0.6375,
+          "volume": 0.08,
+          "wave": "sawtooth",
+        },
+      ],
+    },
+  ],
+  "length": 12,
+}
+`;
+
+exports[`music > keeps whack as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 167,
+      "pitches": 59108,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 523.25,
+          "length": 0.14825581395348839,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.1744186046511628,
+          "frequency": 659.26,
+          "length": 0.14825581395348839,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.3488372093023256,
+          "frequency": 783.99,
+          "length": 0.14825581395348839,
+          "volume": 0.11,
+          "wave": "square",
+        },
+        {
+          "at": 0.5232558139534884,
+          "frequency": 1046.5,
+          "length": 0.14825581395348839,
+          "volume": 0.11,
+          "wave": "square",
+        },
+      ],
+    },
+  ],
+  "length": 11.163,
+}
+`;
+
+exports[`music > keeps workshop as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 166,
+      "pitches": 101055,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 440,
+          "length": 0.18478260869565216,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.21739130434782608,
+          "frequency": 493.88,
+          "length": 0.18478260869565216,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.43478260869565216,
+          "frequency": 523.25,
+          "length": 0.18478260869565216,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.6521739130434783,
+          "frequency": 659.26,
+          "length": 0.18478260869565216,
+          "volume": 0.09,
+          "wave": "square",
+        },
+      ],
+    },
+  ],
+  "length": 13.913,
+}
+`;

@@ -42,6 +42,7 @@ import {
   SHINY_CHANCE,
   streakAfter,
   streakBonus,
+  streakIntensity,
   ThrowQuality,
   THROW_FEEDBACK,
   throwPitch,
@@ -269,6 +270,16 @@ export class CircleCatchComponent {
 
   constructor() {
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
+    // The tune of the throws, more epic the longer the streak
+    const releaseMusic = this.sound.holdMusic('throw');
+    effect(() => {
+      const intensity = streakIntensity(this.streak());
+      untracked(() => this.sound.setIntensity(intensity));
+    });
+    this.destroyRef.onDestroy(() => {
+      this.sound.setIntensity(0);
+      releaseMusic();
+    });
     if (!this.free) {
       this.inventoryStore.show();
     }

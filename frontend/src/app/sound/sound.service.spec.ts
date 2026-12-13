@@ -1,11 +1,22 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { musicTones } from './music';
+import { TRACKS } from './music/library';
+import { Music } from './music/track';
 import { SOUND_EFFECTS } from './sound-effects';
-import { AUDIO_CONTEXT, SOUND_SETTINGS_KEY, SoundService } from './sound.service';
+import {
+  AUDIO_CONTEXT,
+  MUSIC_LIBRARY,
+  MusicLibrary,
+  SOUND_SETTINGS_KEY,
+  SoundService,
+} from './sound.service';
 
 class FakeParam {
+  value = 1;
   readonly calls: (string | number)[][] = [];
+  cancelScheduledValues(...args: number[]) {
+    this.calls.push(['cancel', ...args]);
+  }
   setValueAtTime(...args: number[]) {
     this.calls.push(['set', ...args]);
   }
@@ -84,19 +95,27 @@ class FakeContext {
   }
 }
 
+/** How many notes one pass of a tune has */
+const notes = (music: Music) => TRACKS[music].layers().flatMap(({ tones }) => tones).length;
+
 describe('SoundService', () => {
   afterEach(() => {
     localStorage.clear();
     vi.useRealTimers();
   });
 
-  function setup({ platform = 'browser', audio = true } = {}) {
+  function setup({
+    platform = 'browser',
+    audio = true,
+    library = (): MusicLibrary | Promise<MusicLibrary> => ({ TRACKS }),
+  } = {}) {
     const context = new FakeContext();
     const create = vi.fn(() => (audio ? (context as unknown as AudioContext) : null));
     TestBed.configureTestingModule({
       providers: [
         { provide: PLATFORM_ID, useValue: platform },
         { provide: AUDIO_CONTEXT, useValue: create },
+        { provide: MUSIC_LIBRARY, useValue: library },
       ],
     });
     const sound = TestBed.inject(SoundService);
@@ -142,7 +161,7 @@ describe('SoundService', () => {
     expect([master.gain.target(), effects.gain.target(), music.gain.target()]).toEqual([
       0.6, 1, 0.45,
     ]);
-    expect(context.sources).toHaveLength(musicTones('menu').tones.length);
+    expect(context.sources).toHaveLength(notes('menu'));
 
     // Later taps do not make another context
     tap();
@@ -193,7 +212,7 @@ describe('SoundService', () => {
     vi.useFakeTimers();
     const { sound, context } = setup();
     tap();
-    sound.playMusic('wild');
+    sound.playMusic('throw');
     const playing = context.gains.find((gain) => gain.outputs[0] === context.buses().music)!;
 
     sound.update({ effects: false });
@@ -224,21 +243,116 @@ describe('SoundService', () => {
     const { sound, context } = setup();
     tap();
     sound.playMusic('pokedex');
-    const pass = musicTones('pokedex');
-    expect(context.sources).toHaveLength(pass.tones.length);
+    const pass = TRACKS.pokedex;
+    expect(context.sources).toHaveLength(notes('pokedex'));
 
     // Asking again for the same tune does not start it over
     sound.playMusic('pokedex');
-    expect(context.sources).toHaveLength(pass.tones.length);
+    expect(context.sources).toHaveLength(notes('pokedex'));
 
     // The next pass is scheduled a second before this one ends
     context.currentTime += pass.length;
     vi.advanceTimersByTime(pass.length * 1000);
-    expect(context.sources).toHaveLength(pass.tones.length * 2);
+    expect(context.sources).toHaveLength(notes('pokedex') * 2);
 
     sound.playMusic(null);
     vi.advanceTimersByTime(pass.length * 3000);
-    expect(context.sources).toHaveLength(pass.tones.length * 2);
+    expect(context.sources).toHaveLength(notes('pokedex') * 2);
+  });
+
+  it('lets one tune end before the next one comes in', () => {
+    vi.useFakeTimers();
+    const { sound, context } = setup();
+    tap();
+    sound.playMusic('pokedex');
+    const first = context.gains.find((gain) => gain.outputs[0] === context.buses().music)!;
+
+    sound.playMusic('shop');
+
+    const second = context.gains
+      .filter((gain) => gain.outputs[0] === context.buses().music)
+      .at(-1)!;
+    expect(first.gain.calls).toEqual([
+      ['cancel', 10],
+      ['target', 0, 10, 0.1],
+    ]);
+    expect(second.gain.calls).toEqual([
+      ['set', 0, 10],
+      ['set', 0, 10.5],
+      ['linear', 1, 10.9],
+    ]);
+    expect(context.sources.at(-1)!.start.mock.calls[0][0]).toBeGreaterThanOrEqual(10.5);
+    vi.advanceTimersByTime(400);
+    expect(first.disconnect).toHaveBeenCalled();
+  });
+
+  it('plays the tune of a minigame over the one of the page until it lets go', () => {
+    vi.useFakeTimers();
+    const { sound, context } = setup();
+    tap();
+    sound.playMusic('arcade');
+    let count = context.sources.length;
+    const added = () => {
+      const notes = context.sources.length - count;
+      count = context.sources.length;
+      return notes;
+    };
+
+    const release = sound.holdMusic('lights');
+    expect(added()).toBe(notes('lights'));
+
+    // The page changes underneath without being heard
+    sound.playMusic('menu');
+    expect(added()).toBe(0);
+
+    release();
+    expect(added()).toBe(notes('menu'));
+  });
+
+  it('brings in more voices as the game heats up, without starting the tune over', () => {
+    const { sound, context } = setup();
+    tap();
+    sound.playMusic('throw');
+    const output = context.gains.find((gain) => gain.outputs[0] === context.buses().music)!;
+    // The envelopes of the notes go to the output too, but their volume is never read
+    const layers = context.gains.filter(
+      (gain) => gain.outputs[0] === output && !gain.gain.calls.length,
+    );
+    const count = context.sources.length;
+    expect(layers.map((layer) => layer.gain.value)).toEqual([0, 0]);
+    expect(count).toBe(notes('throw'));
+
+    const targets = () => layers.map((layer) => layer.gain.calls.at(-1)?.[1]);
+    sound.setIntensity(1);
+    expect(targets()).toEqual([1, 0]);
+    sound.setIntensity(2);
+    expect(targets()).toEqual([1, 1]);
+    sound.setIntensity(0);
+    expect(targets()).toEqual([0, 0]);
+    expect(context.sources).toHaveLength(count);
+  });
+
+  it('asks for the tunes once, when there is one to play, and again if that fails', async () => {
+    const library = vi
+      .fn<() => Promise<MusicLibrary>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ TRACKS });
+    const { sound, context } = setup({ library });
+    tap();
+    expect(library).not.toHaveBeenCalled();
+
+    sound.playMusic('menu');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(context.sources).toHaveLength(0);
+
+    sound.playMusic('idle');
+    sound.playMusic('menu');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(library).toHaveBeenCalledTimes(2);
+    expect(context.sources).toHaveLength(notes('menu'));
   });
 
   it('lowers the music while the capture fanfare plays', () => {

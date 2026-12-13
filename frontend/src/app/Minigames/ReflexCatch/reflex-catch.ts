@@ -87,6 +87,7 @@ export class ReflexCatchComponent {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.sound.holdMusic('whack'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }

@@ -6,7 +6,7 @@ import { AuthDialogComponent } from './Auth/AuthDialog/auth-dialog';
 import { PatchNotesComponent } from './PatchNotes/patch-notes.component';
 import { PatchNotesService } from './PatchNotes/patch-notes.service';
 import { LoadingScreenComponent } from './shared/LoadingScreen/loading-screen';
-import { Music } from './sound/music';
+import type { Music } from './sound/music/track';
 import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
@@ -19,7 +19,12 @@ import { NoticesComponent } from './shared/Notices/notices';
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
   pokedex: 'pokedex',
-  minigames: 'wild',
+  shop: 'shop',
+  workshop: 'workshop',
+  arcade: 'arcade',
+  // The story is the minigame of the throws, from the tall grass on
+  minigames: 'throw',
+  idle: 'idle',
   'idle/farm': 'farm',
   'idle/mine': 'mine',
 };

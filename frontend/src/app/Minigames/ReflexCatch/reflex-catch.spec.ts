@@ -122,6 +122,17 @@ describe('ReflexCatchComponent', () => {
     };
   }
 
+  it('plays its own tune while it is open', async () => {
+    const release = vi.fn();
+    const hold = vi.spyOn(SoundService.prototype, 'holdMusic').mockReturnValue(release);
+    await setup();
+    expect(hold).toHaveBeenCalledWith('whack');
+
+    TestBed.resetTestingModule();
+    expect(release).toHaveBeenCalled();
+    hold.mockRestore();
+  });
+
   it('shows the Pokémon and catches it once it is tapped enough times', async () => {
     const game = await setup();
     expect(snapshotHtml(game.element)).toMatchSnapshot();

@@ -18,6 +18,8 @@ import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 /** One design of the list and what the trainer can do with it */
 export type DesignOption = {
   style: CardStyle;
+  /** What it costs now */
+  price: number;
   /** The one the trainer wears */
   inUse: boolean;
   /** On sale and not bought yet */

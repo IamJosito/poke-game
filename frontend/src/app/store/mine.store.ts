@@ -23,6 +23,7 @@ import {
 import { MineService } from '../services/mine.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 import { WorkshopStore } from './workshop.store';
 
@@ -57,7 +58,8 @@ const initialState: MineState = {
 
 export type StartOutcome = 'started' | 'noEnergy' | 'failed';
 
-export type BuyOutcome = 'bought' | 'notEnoughMoney' | 'missingMaterials' | 'rejected' | 'failed';
+export type BuyOutcome =
+  'bought' | 'notEnoughMoney' | 'missingMaterials' | 'priceChanged' | 'rejected' | 'failed';
 
 /** The mine of the account; visitors have none */
 export const MineStore = signalStore(
@@ -69,6 +71,7 @@ export const MineStore = signalStore(
     _queue: inject(RequestQueue),
     _wallet: inject(WalletStore),
     _workshop: inject(WorkshopStore),
+    _prices: inject(PriceStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ mine, receivedAt, now }) => {
@@ -202,12 +205,13 @@ export const MineStore = signalStore(
       },
       async buy(pickaxe: PickaxeId): Promise<BuyOutcome> {
         const session = store._session.token();
-        if (!session) {
+        const price = store.pickaxes().find(({ id }) => id === pickaxe)?.price;
+        if (!session || price === undefined) {
           return 'failed';
         }
         try {
           await store._queue.run(async () => {
-            keep(await firstValueFrom(store._service.buy(pickaxe)), session);
+            keep(await firstValueFrom(store._service.buy(pickaxe, price)), session);
           });
         } catch (error) {
           await load();
@@ -218,9 +222,11 @@ export const MineStore = signalStore(
           if (status !== 409) {
             return 'failed';
           }
-          return (error as HttpErrorResponse).error?.code === 'MISSING_MATERIALS'
-            ? 'missingMaterials'
-            : 'rejected';
+          const code = (error as HttpErrorResponse).error?.code;
+          if (code === 'PRICE_CHANGED') {
+            return 'priceChanged';
+          }
+          return code === 'MISSING_MATERIALS' ? 'missingMaterials' : 'rejected';
         }
         // Money and materials were spent
         void store._wallet.load();
@@ -254,6 +260,13 @@ export const MineStore = signalStore(
           patchState(store, { mine: null, board: null, finished: null, failed: false });
           void store.load();
         });
+      });
+
+      // The prices of the pickaxes come with the mine
+      effect(() => {
+        if (store._prices.version()) {
+          untracked(() => void store.load());
+        }
       });
 
       // The countdown ticks each second while energy is missing

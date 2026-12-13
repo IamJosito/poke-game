@@ -750,7 +750,9 @@
     "pickaxeNoMoney": "You do not have enough pokédollars.",
     "pickaxeNoMaterials": "You are missing materials.",
     "pickaxeRejected": "That pickaxe cannot be bought now.",
-    "pickaxeFailed": "Could not buy it. Nothing was spent."
+    "pickaxeFailed": "Could not buy it. Nothing was spent.",
+    "priceChanged": "The prices have changed and nothing was charged. Check the total and buy again.",
+    "pickaxePriceChanged": "The price has changed and nothing was charged. Check it and buy again."
   },
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
@@ -844,7 +846,8 @@
     "soon": "This section arrives in a coming update.",
     "resources": "Manage resources",
     "history": "Change history",
-    "sets": "Saved batches"
+    "sets": "Saved batches",
+    "prices": "Prices"
   },
   "adminConfirm": {
     "heading": "Confirm it's you",
@@ -954,7 +957,11 @@
     "unlockedAll": "{admin} unlocked everything on their account",
     "resetAll": "{admin} reset the account of {target}",
     "batchGiven": "{admin} gave {target}: {resources}",
-    "batchRemoved": "{admin} took from {target}: {resources}"
+    "batchRemoved": "{admin} took from {target}: {resources}",
+    "priceChanged": "{admin} changed the {type} price of {item} from ₽{from} to ₽{to}",
+    "priceSet": "{admin} set the {type} price of {item} to ₽{to}",
+    "buyPrice": "buy",
+    "sellPrice": "sell"
   },
   "notices": {
     "giftTitle": "You got a gift!",
@@ -1369,5 +1376,32 @@
     "elapsed": "Time gone by in the period",
     "resetsDaily": "Uses come back at 00:00 UTC.",
     "resetsEvery": "Uses come back every {period} from the first use."
+  },
+  "adminPrices": {
+    "search": "Search by name",
+    "filters": "Filter by type",
+    "all": "All",
+    "ball": "Poké Balls",
+    "berry": "Berries",
+    "material": "Materials",
+    "recipe": "Recipes",
+    "card-style": "Card designs",
+    "trainer-sprite": "Characters",
+    "theme": "Themes",
+    "pickaxe": "Pickaxes",
+    "buy": "Buy (₽)",
+    "sell": "Sell (₽)",
+    "notBought": "Cannot be bought",
+    "notSold": "Cannot be sold",
+    "save": "Save",
+    "saveNamed": "Save {type} of {name}",
+    "saved": "Price of {name} saved.",
+    "invalid": "Write a whole number from {min} to {max}.",
+    "notForSale": "This item does not have that price.",
+    "notFound": "This item no longer exists.",
+    "failed": "The price could not be saved.",
+    "loading": "Loading the prices…",
+    "loadFailed": "The prices could not be loaded.",
+    "none": "Nothing with that name."
   }
 }

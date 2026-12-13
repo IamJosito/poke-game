@@ -750,7 +750,9 @@
     "pickaxeNoMoney": "No tienes pokédólares suficientes.",
     "pickaxeNoMaterials": "Te faltan materiales.",
     "pickaxeRejected": "Ahora no se puede comprar ese pico.",
-    "pickaxeFailed": "No se pudo comprar. No se ha gastado nada."
+    "pickaxeFailed": "No se pudo comprar. No se ha gastado nada.",
+    "priceChanged": "Los precios han cambiado y no se ha cobrado nada. Revisa el total y vuelve a comprar.",
+    "pickaxePriceChanged": "El precio ha cambiado y no se ha cobrado nada. Revísalo y vuelve a comprar."
   },
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
@@ -844,7 +846,8 @@
     "soon": "Esta sección llegará en una próxima actualización.",
     "resources": "Administrar recursos",
     "history": "Historial de cambios",
-    "sets": "Lotes guardados"
+    "sets": "Lotes guardados",
+    "prices": "Precios"
   },
   "adminConfirm": {
     "heading": "Confirma que eres tú",
@@ -954,7 +957,11 @@
     "unlockedAll": "{admin} lo desbloqueó todo en su cuenta",
     "resetAll": "{admin} reinició la cuenta de {target}",
     "batchGiven": "{admin} dio a {target}: {resources}",
-    "batchRemoved": "{admin} quitó a {target}: {resources}"
+    "batchRemoved": "{admin} quitó a {target}: {resources}",
+    "priceChanged": "{admin} cambió el precio de {type} de {item}: de ₽{from} a ₽{to}",
+    "priceSet": "{admin} puso el precio de {type} de {item} en ₽{to}",
+    "buyPrice": "compra",
+    "sellPrice": "venta"
   },
   "notices": {
     "giftTitle": "¡Has recibido un regalo!",
@@ -1369,5 +1376,32 @@
     "elapsed": "Tiempo transcurrido del periodo",
     "resetsDaily": "Los usos se recargan a las 00:00 UTC.",
     "resetsEvery": "Los usos se recargan cada {period} desde el primer uso."
+  },
+  "adminPrices": {
+    "search": "Buscar por nombre",
+    "filters": "Filtrar por tipo",
+    "all": "Todo",
+    "ball": "Poké Balls",
+    "berry": "Bayas",
+    "material": "Materiales",
+    "recipe": "Recetas",
+    "card-style": "Diseños de tarjeta",
+    "trainer-sprite": "Personajes",
+    "theme": "Temas",
+    "pickaxe": "Picos",
+    "buy": "Compra (₽)",
+    "sell": "Venta (₽)",
+    "notBought": "No se puede comprar",
+    "notSold": "No se puede vender",
+    "save": "Guardar",
+    "saveNamed": "Guardar {type} de {name}",
+    "saved": "Precio de {name} guardado.",
+    "invalid": "Escribe un número entero entre {min} y {max}.",
+    "notForSale": "Este objeto no tiene ese precio.",
+    "notFound": "Este objeto ya no existe.",
+    "failed": "No se ha podido guardar el precio.",
+    "loading": "Cargando los precios…",
+    "loadFailed": "No se han podido cargar los precios.",
+    "none": "No hay nada con ese nombre."
   }
 }

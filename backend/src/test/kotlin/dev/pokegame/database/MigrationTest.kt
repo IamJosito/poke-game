@@ -32,7 +32,7 @@ class MigrationTest {
                 admin_audit_log.admin_id bigint null
                 admin_audit_log.admin_name character varying not null
                 admin_audit_log.target_id bigint null
-                admin_audit_log.target_name character varying not null
+                admin_audit_log.target_name character varying null
                 admin_audit_log.action character varying not null
                 admin_audit_log.details text not null
                 admin_audit_log.created_at timestamp with time zone not null
@@ -73,6 +73,10 @@ class MigrationTest {
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null
+                item_prices.kind character varying not null
+                item_prices.id character varying not null
+                item_prices.buy bigint null
+                item_prices.sell bigint null
                 mine_discoveries.user_id bigint not null
                 mine_discoveries.item_id character varying not null
                 mine_expeditions.user_id bigint not null

@@ -54,7 +54,10 @@ export type RescueOutcome = { status: 'granted' | 'spent' | 'failed'; rescuesLef
 
 export type CheckoutOutcome =
   | { status: 'bought'; charged: number; gifts: Item[] }
-  | { status: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
+  | {
+      status:
+        'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
+    };
 
 type Rejected = Exclude<CheckoutOutcome['status'], 'bought'>;
 
@@ -64,13 +67,11 @@ const CHECKOUT_ERRORS: Record<number, Rejected> = {
   409: 'alreadyOwned',
 };
 
-/** A line of the cart would go over the most an account can have, so nothing was bought */
-function isItemLimit(error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    error.status === 409 &&
-    (error.error as { code?: string } | null)?.code === 'ITEM_LIMIT'
-  );
+/** The code of a refusal that shares its status with others, or `null` */
+function conflictCode(error: unknown): string | null {
+  return error instanceof HttpErrorResponse && error.status === 409
+    ? ((error.error as { code?: string } | null)?.code ?? null)
+    : null;
 }
 
 /** What the starter gave in this answer; an older answer only says the Poké Balls */
@@ -313,7 +314,7 @@ export const InventoryStore = signalStore(
         }
       },
       /** Buys the whole cart at once, or nothing */
-      async checkout(items: CartLine[]): Promise<CheckoutOutcome> {
+      async checkout(items: CartLine[], total: number): Promise<CheckoutOutcome> {
         if (!store._browser || !items.length) {
           return { status: 'invalid' };
         }
@@ -321,18 +322,24 @@ export const InventoryStore = signalStore(
         try {
           return await store._queue.run(async () => {
             if (session) {
-              const bought = await firstValueFrom(store._service.checkout(items));
+              const bought = await firstValueFrom(store._service.checkout(items, total));
               if (keep(bought.inventory, session)) {
                 store._wallet.receive({ wallet: bought.wallet });
               }
               return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
             }
-            const bought = await firstValueFrom(store._service.guestCheckout(items, guestToken()));
+            const bought = await firstValueFrom(
+              store._service.guestCheckout(items, total, guestToken()),
+            );
             keep(bought.inventory, session, bought);
             return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
           });
         } catch (error) {
-          if (isItemLimit(error)) {
+          const code = conflictCode(error);
+          if (code === 'PRICE_CHANGED') {
+            return { status: 'priceChanged' };
+          }
+          if (code === 'ITEM_LIMIT') {
             // Something filled up meanwhile: nothing was charged, and the real counts come back
             await load();
             return { status: 'itemLimit' };

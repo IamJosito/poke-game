@@ -2,6 +2,8 @@ package dev.pokegame.idle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.prices.PriceList
+import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import io.ktor.http.HttpStatusCode
@@ -60,7 +62,7 @@ data class ExpeditionResultResponse(val reason: String, val collected: List<Harv
 @Serializable
 data class ExpeditionResponse(val mine: MineResponse, val result: ExpeditionResultResponse?)
 
-private fun MineState.toResponse() = MineResponse(
+private fun MineState.toResponse(prices: PriceList) = MineResponse(
     energy,
     Mine.MAX_ENERGY,
     Mine.COST,
@@ -70,7 +72,7 @@ private fun MineState.toResponse() = MineResponse(
     Mine.PICKAXES.mapIndexed { index, pickaxe ->
         PickaxeResponse(
             pickaxe.id,
-            pickaxe.price,
+            prices.pickaxe(pickaxe),
             pickaxe.materials.map { MaterialCostResponse(it.key, it.value) },
             index <= level,
         )
@@ -97,11 +99,13 @@ private suspend fun RoutingCall.refuse(status: HttpStatusCode, error: String, co
     respond(status, CodedErrorResponse(error, code))
 
 /** The mine and its pickaxes, for users only. */
-fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository) {
+fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository, prices: PriceRepository) {
+    suspend fun MineState.response() = toResponse(prices.current())
+
     route("/api/idle/mine") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
-            call.respond(mines.mine(userId).toResponse())
+            call.respond(mines.mine(userId).response())
         }
 
         // 409 without enough energy or with an expedition already open
@@ -111,7 +115,7 @@ fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository) {
             val layout = BoardLayout.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("layout must be wide or narrow"))
             when (val result = mines.start(userId, layout)) {
-                is StartResult.Started -> call.respond(result.mine.toResponse())
+                is StartResult.Started -> call.respond(result.mine.response())
                 StartResult.NoEnergy -> call.refuse(HttpStatusCode.Conflict, "Not enough energy", "NO_ENERGY")
                 StartResult.AlreadyDigging ->
                     call.refuse(HttpStatusCode.Conflict, "There is already an expedition", "ALREADY_DIGGING")
@@ -122,7 +126,7 @@ fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository) {
             val userId = call.requireUserId(sessions) ?: return@post
             when (val result = mines.hit(userId, call.receive<HitRequest>().cell)) {
                 is HitResult.Hit ->
-                    call.respond(ExpeditionResponse(result.mine.toResponse(), result.result?.toResponse()))
+                    call.respond(ExpeditionResponse(result.mine.response(), result.result?.toResponse()))
                 HitResult.NoExpedition -> call.noExpedition()
                 HitResult.OffBoard ->
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("That cell is not on the board"))
@@ -133,15 +137,23 @@ fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository) {
         delete("/expedition") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val left = mines.leave(userId) ?: return@delete call.noExpedition()
-            call.respond(ExpeditionResponse(left.mine.toResponse(), left.result.toResponse()))
+            call.respond(ExpeditionResponse(left.mine.response(), left.result.toResponse()))
         }
 
-        // 402 without the money; 409 without the materials, out of order or already owned
+        // 402 without the money; 409 without the materials, out of order, already owned or when
+        // expectedPrice is no longer the price
         post("/pickaxes/{pickaxe}/buy") {
             val userId = call.requireUserId(sessions) ?: return@post
             val level = levelOf(call.parameters["pickaxe"].orEmpty()) ?: return@post call.noPickaxe()
-            when (val result = mines.buy(userId, level)) {
-                is BuyResult.Bought -> call.respond(result.mine.toResponse())
+            val expected = call.request.queryParameters["expectedPrice"]?.let {
+                it.toLongOrNull()
+                    ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("expectedPrice is not valid"))
+            }
+            val list = prices.current()
+            when (val result = mines.buy(userId, level, list, expected)) {
+                is BuyResult.Bought -> call.respond(result.mine.toResponse(list))
+                BuyResult.PriceChanged ->
+                    call.refuse(HttpStatusCode.Conflict, "The price has changed", "PRICE_CHANGED")
                 BuyResult.NotEnoughMoney ->
                     call.refuse(HttpStatusCode.PaymentRequired, "Not enough pokédollars", "NOT_ENOUGH_MONEY")
                 BuyResult.MissingMaterials ->
@@ -158,7 +170,7 @@ fun Route.mineRoutes(mines: MineRepository, sessions: SessionRepository) {
             val level = levelOf(call.receive<EquipRequest>().pickaxe) ?: return@put call.noPickaxe()
             val mine = mines.equip(userId, level)
                 ?: return@put call.respond(HttpStatusCode.Conflict, ErrorResponse("That pickaxe is not yours"))
-            call.respond(mine.toResponse())
+            call.respond(mine.response())
         }
     }
 }

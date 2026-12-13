@@ -17,6 +17,7 @@ const FAILURES = {
   notEnoughMoney: 'shop.pickaxeNoMoney',
   missingMaterials: 'shop.pickaxeNoMaterials',
   rejected: 'shop.pickaxeRejected',
+  priceChanged: 'shop.pickaxePriceChanged',
   failed: 'shop.pickaxeFailed',
 } as const;
 

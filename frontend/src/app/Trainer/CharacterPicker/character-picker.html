@@ -67,7 +67,9 @@
                 </span>
               }
               @if (locked) {
-                <span class="text-xs font-bold">🔒 ₽{{ character.price | number }}</span>
+                <span class="text-xs font-bold"
+                  >🔒 ₽{{ prices.priceOf('trainer-sprite', character.id) | number }}</span
+                >
               }
             </button>
           </li>

@@ -1,0 +1,68 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { PLATFORM_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { PRICES_URL } from '../services/price.service';
+import { CartStore } from '../Shop/cart.store';
+import { settle } from '../testing/inventory';
+import { PriceStore } from './price.store';
+
+describe('PriceStore', () => {
+  function setup(platform = 'browser') {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PLATFORM_ID, useValue: platform },
+      ],
+    });
+    return { store: TestBed.inject(PriceStore), http: TestBed.inject(HttpTestingController) };
+  }
+
+  const luxury = (price: number) => ({
+    prices: [{ kind: 'ball', id: 'luxury-ball', price }],
+  });
+
+  it('keeps the changed prices over those of the catalog, in the cart too', async () => {
+    const { store, http } = setup();
+    const cart = TestBed.inject(CartStore);
+    cart.add('ball', 'luxury-ball', 2);
+    http.expectNone(PRICES_URL);
+    expect(cart.total()).toBe(6000);
+
+    void store.load();
+    http.expectOne(PRICES_URL).flush(luxury(10));
+    await settle();
+
+    expect(store.priceOf('ball', 'luxury-ball')).toBe(10);
+    expect(store.priceOf('ball', 'poke-ball')).toBe(200);
+    expect(store.priceOf('ball', 'master-ball')).toBeNull();
+    expect(cart.total()).toBe(20);
+  });
+
+  it('keeps only the last answer, and what it had when a request fails', async () => {
+    const { store, http } = setup();
+    void store.load();
+    store.refresh();
+    const [older, newer] = http.match(PRICES_URL);
+    newer.flush(luxury(30));
+    older.flush(luxury(20));
+    await settle();
+    expect(store.priceOf('ball', 'luxury-ball')).toBe(30);
+    expect(store.version()).toBe(1);
+
+    void store.load();
+    http.expectOne(PRICES_URL).flush(null, { status: 500, statusText: 'Error' });
+    await settle();
+    expect(store.priceOf('ball', 'luxury-ball')).toBe(30);
+  });
+
+  it('asks nothing on the server', async () => {
+    const { store, http } = setup('server');
+
+    await store.load();
+
+    http.expectNone(PRICES_URL);
+    expect(store.changed()).toMatchSnapshot();
+  });
+});

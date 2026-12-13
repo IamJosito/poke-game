@@ -41,6 +41,9 @@ sealed interface CheckoutResult {
 
     /** An item would go past [Limits.MAX_ITEMS] */
     data object ItemLimit : CheckoutResult
+
+    /** The cart no longer costs what the buyer was shown */
+    data object PriceChanged : CheckoutResult
 }
 
 /** A Workshop recipe item ends like its ball, such as `recipe-great-ball`, but is not one. */
@@ -93,7 +96,7 @@ object Berries {
 
 /**
  * The rules of the shop, the same for trainers with and without an account. Prices come from
- * [ShopConfig] and [CosmeticCatalog], never from the cart.
+ * [ShopConfig] and [CosmeticCatalog], changed by the admins, never from the cart.
  */
 object Shop {
     /** The price of one unit, or null when it is not sold */
@@ -111,10 +114,16 @@ object Shop {
 
     /**
      * Buys the whole cart or nothing. A ball comes as a gift for each [ShopConfig.BALLS_FOR_A_GIFT]
-     * balls of any kind in it.
+     * balls of any kind in it. [prices] are the ones charged, and [expectedTotal], if given, what
+     * the buyer was shown: nothing is bought when the cart costs something else.
      */
-    fun checkout(holdings: Holdings, cart: List<CartLine>): CheckoutResult {
-        validate(cart)?.let { return CheckoutResult.Invalid(it) }
+    fun checkout(
+        holdings: Holdings,
+        cart: List<CartLine>,
+        prices: (ItemKind, String) -> Long? = ::price,
+        expectedTotal: Long? = null,
+    ): CheckoutResult {
+        validate(cart, prices)?.let { return CheckoutResult.Invalid(it) }
         val cosmetics = cart.filter { !it.kind.stacks }.map { cosmeticKey(it.kind, it.id) }
         if (cosmetics.any { it in holdings.cosmetics }) {
             return CheckoutResult.AlreadyOwned
@@ -125,7 +134,10 @@ object Shop {
             return CheckoutResult.ItemLimit
         }
 
-        val total = cart.sumOf { checkNotNull(price(it.kind, it.id)) * it.quantity }
+        val total = cart.sumOf { checkNotNull(prices(it.kind, it.id)) * it.quantity }
+        if (expectedTotal != null && expectedTotal != total) {
+            return CheckoutResult.PriceChanged
+        }
         if (total > holdings.pokedollars) {
             return CheckoutResult.NotEnoughMoney(total)
         }
@@ -147,7 +159,7 @@ object Shop {
         )
     }
 
-    private fun validate(cart: List<CartLine>): String? {
+    private fun validate(cart: List<CartLine>, prices: (ItemKind, String) -> Long?): String? {
         if (cart.isEmpty() || cart.size > ShopConfig.MAX_CART_LINES) {
             return "items must have from 1 to ${ShopConfig.MAX_CART_LINES} lines"
         }
@@ -155,7 +167,7 @@ object Shop {
             return "each item can only be once in the cart"
         }
         for (line in cart) {
-            val price = price(line.kind, line.id)
+            val price = prices(line.kind, line.id)
             when {
                 price == null || price <= 0 -> return "${line.id} is not sold"
                 line.kind.stacks && line.quantity !in 1..ShopConfig.MAX_QUANTITY ->

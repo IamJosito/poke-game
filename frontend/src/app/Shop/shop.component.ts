@@ -23,6 +23,7 @@ import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.direct
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../store/inventory.store';
+import { PriceStore } from '../store/price.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
 import { ThemeService } from '../theme/theme.service';
@@ -39,7 +40,6 @@ import {
   BALLS_ON_SALE,
   GIFT_BALL,
   MAX_QUANTITY,
-  priceOf,
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
@@ -80,7 +80,9 @@ type OpenCard = { shopMode: boolean; design: string | null };
 /** What a purchase came to, said until the cart changes */
 type Status =
   | { kind: 'bought'; charged: number; gifts: number; cosmetics: boolean }
-  | { kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
+  | {
+      kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
+    };
 
 /** With fewer free units than this, the card of a ball or a berry says how many still fit */
 export const FEW_LEFT = 100;
@@ -116,6 +118,7 @@ export class ShopComponent {
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
+  private readonly prices = inject(PriceStore);
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
   protected readonly cardData = inject(TrainerCardDataService).data;
@@ -192,6 +195,7 @@ export class ShopComponent {
       this.section.set(section);
     }
     this.inventory.show();
+    void this.prices.load();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     effect(() => {
       const dialog = this.cartDialog()?.nativeElement;
@@ -207,7 +211,9 @@ export class ShopComponent {
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
-    return !stacks(kind) && (priceOf(kind, id) === null || this.inventory.owns(kind, id));
+    return (
+      !stacks(kind) && (this.prices.priceOf(kind, id) === null || this.inventory.owns(kind, id))
+    );
   }
 
   /** What the button of a design or a theme does now */
@@ -330,7 +336,11 @@ export class ShopComponent {
     }
     this.buying.set(true);
     this.status.set(null);
-    const outcome = await this.inventory.checkout(this.cart.lines());
+    const outcome = await this.inventory.checkout(this.cart.lines(), this.cart.total());
+    if (outcome.status === 'priceChanged') {
+      // The new prices are on screen before the purchase can be confirmed again
+      await this.prices.load();
+    }
     this.buying.set(false);
     if (outcome.status === 'bought') {
       const gifts = outcome.gifts.reduce((total, { quantity }) => total + quantity, 0);
@@ -374,7 +384,7 @@ export class ShopComponent {
   }
 
   private entry(kind: ItemKind, id: string): Entry {
-    const price = priceOf(kind, id) ?? 0;
+    const price = this.prices.priceOf(kind, id) ?? 0;
     if (kind === 'ball') {
       const ball = BALL_NAMES.get(id);
       return {

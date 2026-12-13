@@ -37,6 +37,8 @@ import dev.pokegame.idle.mineRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
+import dev.pokegame.prices.PriceRepository
+import dev.pokegame.prices.priceRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -100,6 +102,7 @@ fun Application.configureApi(
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
     val admins = AdminRepository(database, clock, noticeHub)
+    val prices = PriceRepository(database, clock, noticeHub)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -111,13 +114,14 @@ fun Application.configureApi(
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
-        mineRoutes(MineRepository(database, clock), sessions)
+        mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets, clock)
-        shopRoutes(inventories, sessions, guestWallets, clock)
+        shopRoutes(inventories, sessions, guestWallets, prices, clock)
+        priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
         adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))

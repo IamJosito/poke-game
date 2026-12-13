@@ -47,8 +47,9 @@ export class InventoryService {
     return this.http.post<Rescue>(`${INVENTORY_URL}/rescue`, {});
   }
 
-  checkout(items: CartLine[]): Observable<Checkout> {
-    return this.http.post<Checkout>(CHECKOUT_URL, { items });
+  /** `total` is what the cart was shown to cost: with other prices nothing is bought */
+  checkout(items: CartLine[], total: number): Observable<Checkout> {
+    return this.http.post<Checkout>(CHECKOUT_URL, { items, total });
   }
 
   guestInventory(wallet: string | null): Observable<GuestInventory> {
@@ -84,10 +85,14 @@ export class InventoryService {
     return this.http.post<GuestRescue>(`${GUEST_WALLET_URL}/rescue`, withToken({}, wallet));
   }
 
-  guestCheckout(items: CartLine[], wallet: string | null): Observable<GuestCheckout> {
+  guestCheckout(
+    items: CartLine[],
+    total: number,
+    wallet: string | null,
+  ): Observable<GuestCheckout> {
     return this.http.post<GuestCheckout>(
       `${GUEST_WALLET_URL}/checkout`,
-      withToken({ items }, wallet),
+      withToken({ items, total }, wallet),
     );
   }
 }

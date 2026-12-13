@@ -17,6 +17,7 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { InventoryStore } from './inventory.store';
+import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 
 type NoticeState = {
@@ -55,6 +56,7 @@ export const NoticeStore = signalStore(
     _wallet: inject(WalletStore),
     _inventory: inject(InventoryStore),
     _captures: inject(CaptureStore),
+    _prices: inject(PriceStore),
     _activity: inject(GameActivity),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** Already marked as read: an answer on its way does not bring them back */
@@ -118,6 +120,8 @@ export const NoticeStore = signalStore(
       if (!store._browser) {
         return;
       }
+      // Visitors have no stream, but they buy too
+      void store._prices.load();
       // The stream belongs to the session: opened with each login, closed with the logout
       effect((onCleanup) => {
         const token = store._session.token();
@@ -129,8 +133,13 @@ export const NoticeStore = signalStore(
             return;
           }
           store._service.listen(token, {
-            opened: () => void store.load(),
+            opened: () => {
+              void store.load();
+              // Prices may have changed while not listening
+              store._prices.refresh();
+            },
             notice: () => void store.load(),
+            prices: () => store._prices.refresh(),
             // Only the usual check of the session may log out
             rejected: () => void store._auth.refresh(),
           });

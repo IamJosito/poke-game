@@ -170,9 +170,9 @@ describe('InventoryStore', () => {
     await flushInventory(http);
     const wallet = TestBed.inject(WalletStore);
 
-    const bought = store.checkout(CART);
+    const bought = store.checkout(CART, 7000);
     const request = http.expectOne(CHECKOUT_URL);
-    expect(request.request.body).toEqual({ items: CART });
+    expect(request.request.body).toEqual({ items: CART, total: 7000 });
     request.flush({
       charged: 7000,
       gifts: [{ id: 'premier-ball', quantity: 1 }],
@@ -200,11 +200,11 @@ describe('InventoryStore', () => {
     ] as const;
 
     for (const [status, reason] of refusals) {
-      const refused = store.checkout(CART);
+      const refused = store.checkout(CART, 7000);
       http.expectOne(CHECKOUT_URL).flush({ error: 'no' }, { status, statusText: 'No' });
       expect(await refused).toEqual({ status: reason });
     }
-    expect(await store.checkout([])).toEqual({ status: 'invalid' });
+    expect(await store.checkout([], 0)).toEqual({ status: 'invalid' });
     http.expectNone(CHECKOUT_URL);
   });
 
@@ -212,7 +212,7 @@ describe('InventoryStore', () => {
     const { store, http } = await shown();
     await flushInventory(http);
 
-    const refused = store.checkout(CART);
+    const refused = store.checkout(CART, 7000);
     http
       .expectOne(CHECKOUT_URL)
       .flush({ code: 'ITEM_LIMIT' }, { status: 409, statusText: 'Conflict' });
@@ -222,13 +222,25 @@ describe('InventoryStore', () => {
     expect(store.balls().get('poke-ball')).toBe(999);
   });
 
+  it('buys nothing when the prices changed', async () => {
+    const { store, http } = await shown();
+    await flushInventory(http);
+
+    const refused = store.checkout(CART, 7000);
+    http
+      .expectOne(CHECKOUT_URL)
+      .flush({ code: 'PRICE_CHANGED' }, { status: 409, statusText: 'Conflict' });
+
+    expect(await refused).toEqual({ status: 'priceChanged' });
+  });
+
   it('keeps the inventory of a visitor in their signed wallet, one request after the other', async () => {
     const { store, http, guest } = await shown({ session: false });
     await flushGuestInventory(http, { pokeballs: [{ id: 'poke-ball', quantity: 10 }] }, 'first');
     expect(guest.wallet()?.token).toBe('first');
 
     const thrown = store.throwBall('poke-ball');
-    const bought = store.checkout([{ kind: 'ball', id: 'net-ball', quantity: 1 }]);
+    const bought = store.checkout([{ kind: 'ball', id: 'net-ball', quantity: 1 }], 1000);
     const throwRequest = http.expectOne(`${GUEST_WALLET_URL}/throws`);
     // The purchase waits for the wallet the throw signs
     http.expectNone(`${GUEST_WALLET_URL}/checkout`);
@@ -244,6 +256,7 @@ describe('InventoryStore', () => {
     const checkout = http.expectOne(`${GUEST_WALLET_URL}/checkout`);
     expect(checkout.request.body).toEqual({
       items: [{ kind: 'ball', id: 'net-ball', quantity: 1 }],
+      total: 1000,
       token: 'second',
     });
     checkout.flush({
@@ -431,7 +444,7 @@ describe('InventoryStore', () => {
 
     expect(await store.throwBall('poke-ball')).toBe(false);
     expect(await store.rescue()).toEqual({ status: 'failed', rescuesLeft: 0 });
-    expect(await store.checkout(CART)).toEqual({ status: 'invalid' });
+    expect(await store.checkout(CART, 7000)).toEqual({ status: 'invalid' });
     expect(await store.useBerry('cheri-berry')).toBe('none');
     expect(await store.discard('poke-ball', 1)).toBe('failed');
     http.verify();

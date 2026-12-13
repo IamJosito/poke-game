@@ -6,6 +6,9 @@ import { Inventory } from '../models/inventory.model';
 import { CHECKOUT_URL, INVENTORY_URL } from '../services/inventory.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { PRICES_URL } from '../services/price.service';
+import { ChangedPrice } from '../models/price.model';
+import { PriceStore } from '../store/price.store';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -30,6 +33,7 @@ describe('ShopComponent', () => {
     pokedollars = 20000,
     queryParams: Record<string, string> = {},
     user: Partial<User> = {},
+    prices: ChangedPrice[] = [],
   ) {
     storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, ...user } });
     TestBed.configureTestingModule({
@@ -52,6 +56,7 @@ describe('ShopComponent', () => {
     http
       .match(FIRST_GENERATION_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
+    http.expectOne(PRICES_URL).flush({ prices });
     await flushInventory(http, inventory);
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
@@ -313,6 +318,7 @@ describe('ShopComponent', () => {
         { kind: 'ball', id: 'poke-ball', quantity: 1 },
         { kind: 'card-style', id: 'journal', quantity: 1 },
       ],
+      total: 2200,
     });
     request.flush({
       charged: 2200,
@@ -350,6 +356,45 @@ describe('ShopComponent', () => {
     // A change to the cart clears the message
     await click('[data-line="poke-ball"] [data-more]');
     expect(text('[data-status]')).toBe('');
+  });
+
+  it('sells at the prices of the server, and changes them without reloading', async () => {
+    const { fixture, http, click, text } = await setup({}, 20000, {}, {}, [
+      { kind: 'ball', id: 'poke-ball', price: 250 },
+    ]);
+    expect(text('[data-item="poke-ball"] [data-price]')).toBe('₽250');
+    await click('[data-item="poke-ball"] [data-add]');
+    expect(text('[data-total]')).toBe('Total₽250');
+
+    TestBed.inject(PriceStore).refresh();
+    http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'ball', id: 'poke-ball', price: 300 }] });
+    await settle();
+    await fixture.whenStable();
+
+    expect(text('[data-item="poke-ball"] [data-price]')).toBe('₽300');
+    expect(text('[data-total]')).toBe('Total₽300');
+  });
+
+  it('shows the new total when the prices changed, to be confirmed again', async () => {
+    const { fixture, http, click, text, lines, find, spend } = await setup();
+    await click('[data-item="poke-ball"] [data-add]');
+
+    await click('[data-buy]');
+    http
+      .expectOne(CHECKOUT_URL)
+      .flush({ code: 'PRICE_CHANGED' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'ball', id: 'poke-ball', price: 333 }] });
+    await settle();
+    await fixture.whenStable();
+
+    expect(text('[data-status]')).toBe(
+      'The prices have changed and nothing was charged. Check the total and buy again.',
+    );
+    expect(text('[data-total]')).toBe('Total₽333');
+    expect(lines()).toHaveLength(1);
+    expect(find<HTMLButtonElement>('[data-buy]')!.disabled).toBe(false);
+    expect(spend).not.toHaveBeenCalled();
   });
 
   describe('the most units of an item', () => {

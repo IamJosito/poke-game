@@ -51,6 +51,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
+import java.time.Instant
 
 @Serializable
 data class AdminUser(val id: Long, val username: String, val role: String)
@@ -72,6 +73,7 @@ enum class AdminAction {
     RESET_ALL,
     BATCH_GIVEN,
     BATCH_REMOVED,
+    PRICE_CHANGED,
 }
 
 /** One line of a batch: what, and how many are asked for. */
@@ -124,12 +126,15 @@ sealed interface AdminOutcome<out T> {
     data object AlreadyOwned : AdminOutcome<Nothing>
 }
 
-/** A line of the history: who did what to whom, and when. [details] depend on the action. */
+/**
+ * A line of the history: who did what to whom, and when. [details] depend on the action.
+ * [targetName] is null when it was done to no account, as a price change.
+ */
 data class HistoryEntry(
     val id: Long,
     val createdAt: String,
     val adminName: String,
-    val targetName: String,
+    val targetName: String?,
     val action: String,
     val details: JsonObject,
 )
@@ -142,12 +147,28 @@ private object AdminAuditLog : Table("admin_audit_log") {
     val adminId = long("admin_id").nullable()
     val adminName = varchar("admin_name", 30)
     val targetId = long("target_id").nullable()
-    val targetName = varchar("target_name", 30)
+    val targetName = varchar("target_name", 30).nullable()
     val action = varchar("action", 32)
     val details = text("details")
     val createdAt = registerColumn("created_at", InstantColumnType())
 
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * Writes a price change in the history, which is done to no account. Inside a transaction only.
+ */
+fun logPriceChange(adminId: Long, details: JsonObject, at: Instant) {
+    val name = Users.select(Users.username).where { Users.id eq adminId }.single()[Users.username]
+    AdminAuditLog.insert {
+        it[AdminAuditLog.adminId] = adminId
+        it[adminName] = name
+        it[targetId] = null
+        it[targetName] = null
+        it[action] = AdminAction.PRICE_CHANGED.name
+        it[AdminAuditLog.details] = details.toString()
+        it[createdAt] = at
+    }
 }
 
 /**
@@ -352,7 +373,7 @@ class AdminRepository(
                 val resources = Json.parseToJsonElement(it[AdminAuditLog.details]).jsonObject.getValue("resources")
                 SentBatch(
                     it[AdminAuditLog.targetId],
-                    it[AdminAuditLog.targetName],
+                    checkNotNull(it[AdminAuditLog.targetName]) { "A batch always has a target" },
                     if (it[AdminAuditLog.action] == AdminAction.BATCH_GIVEN.name) "give" else "remove",
                     (resources as JsonArray).size,
                     it[AdminAuditLog.createdAt].toString(),

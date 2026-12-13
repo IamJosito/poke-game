@@ -35,6 +35,12 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./Sets/tester-sets').then((m) => m.TesterSetsComponent),
       },
       {
+        path: 'prices',
+        canMatch: [adminSectionGuard],
+        title: 'titles.adminPrices',
+        loadComponent: () => import('./Prices/admin-prices').then((m) => m.AdminPricesComponent),
+      },
+      {
         path: 'history',
         canMatch: [adminSectionGuard],
         title: 'titles.adminHistory',

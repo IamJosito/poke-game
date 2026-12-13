@@ -72,7 +72,7 @@ describe('PickaxeShelfComponent', () => {
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     await click('[data-item="iron"] [data-buy-pickaxe]');
     await click('app-confirm-dialog [data-confirm]');
-    await answer(`${MINE_URL}/pickaxes/iron/buy`, mineOf({ equipped: 'iron' }));
+    await answer(`${MINE_URL}/pickaxes/iron/buy?expectedPrice=2000`, mineOf({ equipped: 'iron' }));
 
     expect(toasts()).toEqual(['Bought! Iron pickaxe equipped.']);
     expect(play).toHaveBeenCalledWith('purchase');
@@ -85,13 +85,34 @@ describe('PickaxeShelfComponent', () => {
     expect(find<HTMLButtonElement>('[data-item="iron"] [data-buy-pickaxe]')!.disabled).toBe(true);
   });
 
+  it('shows the new price when it changed, to be confirmed again', async () => {
+    const { find, click, answer, toasts } = await setup();
+
+    await click('[data-item="iron"] [data-buy-pickaxe]');
+    await click('app-confirm-dialog [data-confirm]');
+    await answer(
+      `${MINE_URL}/pickaxes/iron/buy?expectedPrice=2000`,
+      { code: 'PRICE_CHANGED' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    const mine = mineOf();
+    mine.pickaxes[2] = { ...mine.pickaxes[2], price: 2500 };
+    await answer(MINE_URL, mine);
+
+    expect(toasts()).toEqual([
+      'The price has changed and nothing was charged. Check it and buy again.',
+    ]);
+    expect(find('[data-item="iron"] [data-price]')!.textContent).toBe('₽2,500');
+    expect(find('[data-item="iron"] [data-buy-pickaxe]')).not.toBeNull();
+  });
+
   it('says when buying or swapping fails', async () => {
     const { click, answer, toasts } = await setup();
 
     await click('[data-item="iron"] [data-buy-pickaxe]');
     await click('app-confirm-dialog [data-confirm]');
     await answer(
-      `${MINE_URL}/pickaxes/iron/buy`,
+      `${MINE_URL}/pickaxes/iron/buy?expectedPrice=2000`,
       { code: 'MISSING_MATERIALS' },
       { status: 409, statusText: 'Conflict' },
     );

@@ -40,6 +40,20 @@ const ENTRIES: AdminHistoryEntry[] = [
   { id: 3, ...base, action: 'POKEMON_ADDED', pokemonId: 150, shiny: false },
   { id: 2, ...base, targetName: 'oak', action: 'ALWAYS_SHINY_CHANGED', enabled: true },
   { id: 1, ...base, targetName: 'oak', action: 'ALWAYS_SHINY_CHANGED', enabled: false },
+  {
+    id: 13,
+    ...base,
+    targetName: null,
+    action: 'PRICE_CHANGED',
+    details: { kind: 'ball', itemId: 'great-ball', priceType: 'buy', from: 600, to: 750 },
+  },
+  {
+    id: 14,
+    ...base,
+    targetName: null,
+    action: 'PRICE_CHANGED',
+    details: { kind: 'pickaxe', itemId: 'iron', priceType: 'sell', from: null, to: 0 },
+  },
 ];
 
 describe('AdminHistoryComponent', () => {

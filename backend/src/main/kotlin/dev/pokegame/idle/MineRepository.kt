@@ -1,6 +1,7 @@
 package dev.pokegame.idle
 
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.prices.PriceList
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
 import dev.pokegame.users.Users
@@ -86,6 +87,7 @@ sealed interface BuyResult {
     data object OutOfOrder : BuyResult
     data object NotEnoughMoney : BuyResult
     data object MissingMaterials : BuyResult
+    data object PriceChanged : BuyResult
 }
 
 /** Takes the pickaxes, the energy spent, the open expedition and what was discovered. Inside a transaction only. */
@@ -151,8 +153,16 @@ class MineRepository(
         Left(stateOf(userId, now), result)
     }
 
-    /** Buys the pickaxe at [level] with money and materials, and equips it. */
-    suspend fun buy(userId: Long, level: Int): BuyResult = query(userId) { now ->
+    /**
+     * Buys the pickaxe at [level] with money, as [prices] say, and materials, and equips it.
+     * Nothing is bought when [expectedPrice] is given and is not its price.
+     */
+    suspend fun buy(
+        userId: Long,
+        level: Int,
+        prices: PriceList = PriceList(),
+        expectedPrice: Long? = null,
+    ): BuyResult = query(userId) { now ->
         val row = rowOf(userId, now)
         val pickaxe = Mine.PICKAXES[level]
         if (level <= row.level) {
@@ -161,13 +171,17 @@ class MineRepository(
         if (level > row.level + 1) {
             return@query BuyResult.OutOfOrder
         }
+        val price = prices.pickaxe(pickaxe)
+        if (expectedPrice != null && expectedPrice != price) {
+            return@query BuyResult.PriceChanged
+        }
         val money = lockWallet(userId)
         val items = itemsOf(userId)
         when {
-            money.pokedollars < pickaxe.price -> BuyResult.NotEnoughMoney
+            money.pokedollars < price -> BuyResult.NotEnoughMoney
             pickaxe.materials.any { (id, quantity) -> (items[id] ?: 0) < quantity } -> BuyResult.MissingMaterials
             else -> {
-                addToWallet(userId, Money(-pickaxe.price))
+                addToWallet(userId, Money(-price))
                 pickaxe.materials.forEach { (id, quantity) -> setItem(userId, id, items.getValue(id) - quantity) }
                 save(userId, row.copy(level = level, equipped = level))
                 BuyResult.Bought(stateOf(userId, now))

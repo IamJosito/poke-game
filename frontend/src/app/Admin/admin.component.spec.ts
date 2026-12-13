@@ -11,6 +11,7 @@ import { AdminComponent } from './admin.component';
 import { adminHome } from './admin.guard';
 import { ADMIN_ROUTES } from './admin.routes';
 import { AdminHistoryComponent } from './History/admin-history';
+import { AdminPricesComponent } from './Prices/admin-prices';
 import { AdminSetsComponent } from './Sets/admin-sets';
 import { TesterSetsComponent } from './Sets/tester-sets';
 import { AdminResourcesComponent } from './Resources/admin-resources';
@@ -81,6 +82,7 @@ describe('AdminComponent', () => {
       AdminResourcesComponent,
       AdminSetsComponent,
       TesterSetsComponent,
+      AdminPricesComponent,
       AdminHistoryComponent,
     ]);
   });

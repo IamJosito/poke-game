@@ -23,6 +23,8 @@ export type NoticeStreamEvents = {
   opened(): void;
   /** Something new: the notices are asked for again */
   notice(): void;
+  /** A purchase price changed */
+  prices(): void;
   /** The API rejected the session: the stream stops for good */
   rejected(): void;
 };
@@ -195,6 +197,8 @@ export class NoticeService {
       for (const { event } of parser.push(decoder.decode(value, { stream: true }))) {
         if (event === 'notice') {
           events.notice();
+        } else if (event === 'prices') {
+          events.prices();
         }
       }
     }

@@ -1,0 +1,36 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  role="alertdialog"
+  aria-labelledby="leave-mine-title"
+  aria-describedby="leave-mine-message"
+  class="fixed inset-0 z-50 m-auto h-fit w-[min(26rem,calc(100vw-2rem))] overflow-visible rounded-2xl border-4 border-dex-ink bg-white p-5 text-gray-900 shadow-2xl backdrop:bg-dex-ink/60"
+  (cancel)="cancel($event)"
+>
+  <button
+    type="button"
+    class="close-button !absolute -right-3.5 -top-3.5 !border-[3px]"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="cancelled.emit()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <div class="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto">
+    <h2 id="leave-mine-title" class="text-xl text-dex-ink">{{ 'mine.leaveTitle' | translate }}</h2>
+    <p id="leave-mine-message" class="text-[15px] text-gray-700">
+      {{ 'mine.leaveMessage' | translate }}
+    </p>
+    <button type="button" class="game-button min-h-11 w-full" (click)="cancelled.emit()" data-keep>
+      {{ 'mine.keepDigging' | translate }}
+    </button>
+    <button
+      type="button"
+      class="danger-button min-h-11 w-full !bg-dex-red text-sm"
+      (click)="confirmed.emit()"
+      data-confirm
+    >
+      {{ 'mine.leave' | translate }}
+    </button>
+  </div>
+</dialog>

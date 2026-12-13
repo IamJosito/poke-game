@@ -182,12 +182,19 @@ describe('MineComponent', () => {
     const { click, answer, find, text } = await setup({ mine: { expedition: boardOf() } });
 
     await click('[data-leave]');
-    expect(text('app-confirm-dialog .card-button--ghost')).toBe('Keep digging');
-    await click('app-confirm-dialog .card-button--ghost');
-    expect(find('app-confirm-dialog')).toBeNull();
+    expect(text('app-leave-mine-dialog [data-keep]')).toBe('Keep digging');
+    await click('app-leave-mine-dialog [data-keep]');
+    expect(find('app-leave-mine-dialog')).toBeNull();
 
     await click('[data-leave]');
-    await click('app-confirm-dialog [data-confirm]');
+
+    await click('app-leave-mine-dialog [data-close-x]');
+
+    expect(find('app-leave-mine-dialog')).toBeNull();
+
+    await click('[data-leave]');
+
+    await click('app-leave-mine-dialog [data-confirm]');
     await answer(EXPEDITION, { mine: mineOf(), result: { reason: 'left', collected: [] } });
     expect(text('[data-nothing]')).toBe('You did not dig up any whole mineral.');
   });
@@ -199,7 +206,7 @@ describe('MineComponent', () => {
     await answer(`${EXPEDITION}/hits`, {}, { status: 500, statusText: 'Error' });
     await answer(MINE_URL, mineOf({ expedition: boardOf() }));
     await click('[data-leave]');
-    await click('app-confirm-dialog [data-confirm]');
+    await click('app-leave-mine-dialog [data-confirm]');
     await answer(EXPEDITION, {}, { status: 500, statusText: 'Error' });
     await answer(MINE_URL, mineOf({ expedition: boardOf() }));
 

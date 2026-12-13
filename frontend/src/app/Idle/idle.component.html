@@ -1,5 +1,5 @@
 <app-screen [heading]="'idle.heading' | translate" backLink="/">
-  <div class="mx-auto flex max-w-4xl flex-col items-center gap-4 p-3 sm:p-6">
+  <div class="mx-auto flex max-w-[1048px] flex-col items-center gap-4 p-3 sm:p-6">
     <p class="rounded-full bg-dex-ink px-6 py-1 text-center text-white">
       {{ 'idle.choose' | translate }}
     </p>
@@ -10,14 +10,21 @@
           class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange motion-reduce:transition-none sm:flex-col sm:p-4"
           data-zone="farm"
         >
-          <img
-            [ngSrc]="farmImage"
-            alt=""
-            width="112"
-            height="112"
-            class="h-24 w-24 shrink-0 object-contain sm:h-28 sm:w-28"
-            priority
-          />
+          <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
+            <picture>
+              <source
+                media="(prefers-reduced-motion: reduce)"
+                srcset="assets/apricorn/red-apricorn.png"
+              />
+              <img
+                src="assets/apricorn/red-apricorn-no-bg.gif"
+                alt=""
+                width="75"
+                height="104"
+                class="h-[104px] w-[75px] [image-rendering:pixelated]"
+              />
+            </picture>
+          </span>
           <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
             <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">
               {{ 'idle.farm' | translate }}
@@ -41,18 +48,7 @@
           data-zone="mine"
         >
           <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
-            <svg
-              viewBox="0 0 16 16"
-              shape-rendering="crispEdges"
-              aria-hidden="true"
-              class="h-20 w-20"
-            >
-              <path d="M3 1h8v1h3v2h1v6h-2v-4h-2v-2h-8z" fill="#33384a" />
-              <path
-                d="M9 5h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z"
-                fill="#9a6b3f"
-              />
-            </svg>
+            <app-pickaxe-icon class="h-24 w-24" pickaxe="copper" />
           </span>
           <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
             <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">
@@ -60,17 +56,27 @@
             </span>
             <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700">
               {{ 'idle.mineDescription' | translate }}
+              @if (authStore.isLoggedIn() && mine.loaded()) {
+                <span data-energy>{{
+                  'idle.mineEnergy'
+                    | translate: { energy: mine.energy(), max: mine.mine()!.maxEnergy }
+                }}</span>
+              }
             </span>
           </span>
         </a>
       </li>
       <li>
         <div
-          class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center opacity-70 grayscale sm:flex-col sm:p-4"
+          class="flex h-full items-center gap-2 rounded-3xl border-4 border-gray-400 bg-dex-stripes p-2 text-center opacity-60 sm:flex-col sm:p-4"
           data-zone="hunt"
         >
           <span class="flex h-24 w-24 shrink-0 items-center justify-center sm:h-28 sm:w-28">
-            <app-poke-ball class="h-20 w-20" />
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-24 w-24 fill-none stroke-dex-ink">
+              <circle cx="12" cy="12" r="10" stroke-width="2" />
+              <path d="M2 12h7M15 12h7" stroke-width="2" />
+              <circle cx="12" cy="12" r="3" stroke-width="2" />
+            </svg>
           </span>
           <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
             <span class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white">

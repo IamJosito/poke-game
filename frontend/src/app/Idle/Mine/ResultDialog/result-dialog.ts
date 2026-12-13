@@ -11,10 +11,10 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../../i18n/translations';
-import { ItemPictureComponent } from '../../../Mochila/ItemPicture/item-picture';
 import { ExpeditionResult } from '../../../models/mine.model';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../../sound/sound.service';
+import { mineralArt } from '../mineral-art';
 
 const MESSAGES = {
   left: 'mine.overLeft',
@@ -27,7 +27,7 @@ const MESSAGES = {
   selector: 'app-mine-result-dialog',
   templateUrl: './result-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, ItemPictureComponent],
+  imports: [TranslatePipe, RouterLink],
 })
 export class MineResultDialogComponent {
   readonly result = input.required<ExpeditionResult>();
@@ -38,6 +38,7 @@ export class MineResultDialogComponent {
     this.result().collected.map(({ itemId, quantity }) => ({
       itemId,
       quantity,
+      image: mineralArt(itemId),
       name: `materials.${itemId}` as TranslationKey,
     })),
   );

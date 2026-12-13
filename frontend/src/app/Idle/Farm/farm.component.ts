@@ -23,7 +23,7 @@ import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { FarmStore } from '../../store/farm.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { menuIconUrl, shinySpriteUrl } from '../../transformer/pokemon.transformer';
+import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { AddWorkersComponent } from './AddWorkers/add-workers';
 import { BonguriSpriteComponent } from './BonguriTree/bonguri-sprite';
 import { BonguriTreeComponent } from './BonguriTree/bonguri-tree';
@@ -110,7 +110,7 @@ export class FarmComponent {
     return this.farm.workers().map((worker) => ({
       ...worker,
       name: names.get(worker.pokemonId) ?? `#${worker.pokemonId}`,
-      image: worker.shiny ? shinySpriteUrl(worker.pokemonId) : menuIconUrl(worker.pokemonId),
+      image: worker.shiny ? shinySpriteUrl(worker.pokemonId) : spriteUrl(worker.pokemonId),
       minutes: MINUTES_SAVED[worker.rarity],
     }));
   });

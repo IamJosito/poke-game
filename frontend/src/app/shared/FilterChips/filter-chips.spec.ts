@@ -17,22 +17,13 @@ describe('fitCount', () => {
 });
 
 describe('FilterChipsComponent', () => {
-  afterEach(() => {
-    Reflect.deleteProperty(HTMLElement.prototype, 'offsetWidth');
-    Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
-  });
+  // Restored, never deleted: the DOM's own properties serve the other specs too
+  afterEach(() => vi.restoreAllMocks());
 
   /** The test DOM lays nothing out: every chip is 100 wide in a line of [available] */
   async function setup(available: number, selected = 'Balls') {
-    for (const [property, value] of [
-      ['offsetWidth', 100],
-      ['clientWidth', available],
-    ] as const) {
-      Object.defineProperty(HTMLElement.prototype, property, {
-        configurable: true,
-        get: () => value,
-      });
-    }
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(available);
     const fixture = TestBed.createComponent(FilterChipsComponent);
     fixture.componentRef.setInput('options', OPTIONS);
     fixture.componentRef.setInput('selected', selected);

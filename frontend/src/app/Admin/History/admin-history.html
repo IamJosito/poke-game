@@ -1,4 +1,8 @@
-<app-card [heading]="'admin.history' | translate" headingId="admin-history-heading">
+<app-card
+  [heading]="'admin.history' | translate"
+  headingId="admin-history-heading"
+  class="flex min-h-0 flex-col [&>article]:min-h-0 [&>article]:overflow-y-auto"
+>
   <div class="grid gap-3 sm:grid-cols-2">
     <label class="flex flex-col gap-1">
       <span class="auth-label">{{ 'adminHistory.byAdmin' | translate }}</span>
@@ -24,7 +28,11 @@
     </label>
   </div>
 
-  <ul class="flex flex-col gap-2" aria-labelledby="admin-history-heading">
+  <ul
+    class="flex min-h-40 flex-col gap-2 overflow-y-auto"
+    aria-labelledby="admin-history-heading"
+    tabindex="0"
+  >
     @for (entry of entries(); track entry.id) {
       <li class="card-row flex-wrap" [attr.data-entry]="entry.action">
         <span class="font-bold [overflow-wrap:anywhere]">{{ describe(entry) }}</span>
@@ -33,7 +41,11 @@
         }}</time>
       </li>
     } @empty {
-      @if (!loading() && !failed()) {
+      @if (loading()) {
+        <li class="px-3 text-white/80" role="status" data-loading>
+          {{ 'adminHistory.loading' | translate }}
+        </li>
+      } @else if (!failed()) {
         <li class="px-3 text-white/80" data-no-entries>{{ 'adminHistory.none' | translate }}</li>
       }
     }

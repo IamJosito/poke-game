@@ -952,6 +952,7 @@
     "byTarget": "Account changed",
     "none": "No changes with those names.",
     "loadFailed": "Could not load the history.",
+    "loading": "Loading the history…",
     "roleChanged": "{admin} changed the role of {target} to {role}",
     "itemGiven": "{admin} gave {quantity} {item} to {target}",
     "itemRemoved": "{admin} took {quantity} {item} from {target}",

@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   afterRenderEffect,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -49,6 +50,7 @@ export function fitCount(widths: readonly number[], more: number, available: num
         <button
           type="button"
           class="chip min-h-9 whitespace-nowrap"
+          [class.chip--sub]="sub()"
           [attr.aria-pressed]="selected() === option.id"
           (click)="chosen.emit(option.id)"
           [attr.data-filter]="option.id"
@@ -60,6 +62,7 @@ export function fitCount(widths: readonly number[], more: number, available: num
         <button
           type="button"
           class="chip min-h-9 whitespace-nowrap border-dashed"
+          [class.chip--sub]="sub()"
           [attr.aria-expanded]="expanded()"
           (click)="toggle()"
           data-more-filters
@@ -78,9 +81,11 @@ export function fitCount(widths: readonly number[], more: number, available: num
         aria-hidden="true"
       >
         @for (option of options(); track option.id) {
-          <span class="chip shrink-0 whitespace-nowrap">{{ option.label }}</span>
+          <span class="chip shrink-0 whitespace-nowrap" [class.chip--sub]="sub()">{{
+            option.label
+          }}</span>
         }
-        <span class="chip shrink-0 whitespace-nowrap">{{
+        <span class="chip shrink-0 whitespace-nowrap" [class.chip--sub]="sub()">{{
           'filters.more' | translate: { count: options().length }
         }}</span>
       </div>
@@ -95,6 +100,8 @@ export class FilterChipsComponent {
   readonly selected = input.required<string>();
   /** What the group of filters is about */
   readonly label = input.required<string>();
+  /** Filters inside the chosen one of another row, in the accent of the card */
+  readonly sub = input(false, { transform: booleanAttribute });
   readonly chosen = output<string>();
 
   private readonly row = viewChild.required<ElementRef<HTMLElement>>('row');

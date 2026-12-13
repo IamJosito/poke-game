@@ -886,6 +886,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "adminHistory.byTarget: ",
   "adminHistory.none: ",
   "adminHistory.loadFailed: ",
+  "adminHistory.loading: ",
   "adminHistory.roleChanged: {admin},{role},{target}",
   "adminHistory.itemGiven: {admin},{item},{quantity},{target}",
   "adminHistory.itemRemoved: {admin},{item},{quantity},{target}",

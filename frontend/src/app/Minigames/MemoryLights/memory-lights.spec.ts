@@ -125,6 +125,17 @@ describe('MemoryLightsComponent', () => {
     };
   }
 
+  it('plays its own tune while it is open', async () => {
+    const release = vi.fn();
+    const hold = vi.spyOn(SoundService.prototype, 'holdMusic').mockReturnValue(release);
+    await setup();
+    expect(hold).toHaveBeenCalledWith('lights');
+
+    TestBed.resetTestingModule();
+    expect(release).toHaveBeenCalled();
+    hold.mockRestore();
+  });
+
   it('shows the pattern and catches the Pokémon once it is repeated', async () => {
     const game = await setup();
     expect(snapshotHtml(game.element)).toMatchSnapshot();

@@ -1,6 +1,6 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { DestroyRef, inject, Injectable, InjectionToken, PLATFORM_ID, signal } from '@angular/core';
-import { Music, musicTones } from './music';
+import type { Intensity, Music, Track } from './music/track';
 import { SOUND_EFFECTS, SoundEffect } from './sound-effects';
 import { duration, Tone, transpose } from './tone';
 
@@ -28,6 +28,13 @@ export const AUDIO_CONTEXT = new InjectionToken<() => AudioContext | null>('AUDI
   factory: () => () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
 });
 
+/** The tunes, which are only loaded once something is about to sound */
+export type MusicLibrary = { TRACKS: Record<Music, Track> };
+export const MUSIC_LIBRARY = new InjectionToken<() => MusicLibrary | Promise<MusicLibrary>>(
+  'MUSIC_LIBRARY',
+  { providedIn: 'root', factory: () => () => import('./music/library') },
+);
+
 /** The music is softer than the effects, so they are always heard over it */
 const MUSIC_LEVEL = 0.45;
 /** How much of the music is left while a fanfare plays */
@@ -36,12 +43,18 @@ const DUCKED = 0.15;
 const FANFARES: readonly SoundEffect[] = ['caught', 'mineralFound', 'digOver', 'reward'];
 /** Seconds of music scheduled ahead of time, so a busy page does not make it stutter */
 const LOOKAHEAD = 1;
+/** Seconds a tune takes to leave, before the next one comes in over as long */
+const FADE = 0.4;
+/** Seconds the voices of a new intensity take to be heard, as a time constant */
+const SWELL = 0.3;
 /** Quietest level a ramp can reach: exponential ramps never get to zero */
 const SILENCE = 0.0001;
 
 interface Playing {
   music: Music;
   output: GainNode;
+  /** The volume of each group of voices that waits for the game to heat up */
+  layers: { from: Intensity; gain: GainNode }[];
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
@@ -56,6 +69,7 @@ export class SoundService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly document = inject(DOCUMENT);
   private readonly createContext = inject(AUDIO_CONTEXT);
+  private readonly loadMusic = inject(MUSIC_LIBRARY);
 
   private readonly state = signal<SoundSettings>(this.read());
   readonly settings = this.state.asReadonly();
@@ -65,8 +79,13 @@ export class SoundService {
   private effectsBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  /** The tune of the current screen, which waits for the first tap */
-  private wanted: Music | null = null;
+  private library: MusicLibrary | null = null;
+  private loading = false;
+  /** The tune of the current page, which waits for the first tap */
+  private page: Music | null = null;
+  /** Tunes asked for over the one of the page, the last one on top */
+  private held: { music: Music }[] = [];
+  private intensity: Intensity = 0;
   private playing: Playing | null = null;
 
   constructor() {
@@ -128,10 +147,29 @@ export class SoundService {
     this.duck(seconds, 0);
   }
 
-  /** The tune for the current screen, or none */
+  /** The tune for the current page, or none */
   playMusic(music: Music | null): void {
-    this.wanted = music;
+    this.page = music;
     this.syncMusic();
+  }
+
+  /** A tune over the one of the page, as a minigame has, until the returned function is called */
+  holdMusic(music: Music): () => void {
+    const hold = { music };
+    this.held.push(hold);
+    this.syncMusic();
+    return () => {
+      this.held = this.held.filter((other) => other !== hold);
+      this.syncMusic();
+    };
+  }
+
+  /** How heated the game is. The tune stays, with more or fewer voices */
+  setIntensity(intensity: Intensity): void {
+    this.intensity = intensity;
+    for (const { from, gain } of this.playing?.layers ?? []) {
+      gain.gain.setTargetAtTime(from <= intensity ? 1 : 0, this.context!.currentTime, SWELL);
+    }
   }
 
   private unlock(): void {
@@ -195,25 +233,68 @@ export class SoundService {
   /** Plays the tune of the screen, unless the music is off, and only one at a time */
   private syncMusic(): void {
     const { muted, music } = this.state();
-    const target = muted || !music ? null : this.wanted;
-    if (!this.context || this.playing?.music === target) {
+    const target = muted || !music ? null : (this.held.at(-1)?.music ?? this.page);
+    if (!this.context || (this.playing?.music ?? null) === target) {
       return;
     }
+    if (target && !this.library) {
+      this.load();
+      return;
+    }
+    const replaced = !!this.playing;
     this.stopMusic();
     if (target) {
-      this.startMusic(target);
+      // One ends and then the other one comes in
+      this.startMusic(target, replaced ? FADE : 0);
     }
   }
 
-  private startMusic(music: Music): void {
+  private load(): void {
+    if (this.loading) {
+      return;
+    }
+    const ready = (library: MusicLibrary) => {
+      this.library = library;
+      this.loading = false;
+      this.syncMusic();
+    };
+    const library = this.loadMusic();
+    if (library instanceof Promise) {
+      this.loading = true;
+      // Without connection it is asked for again with the next tune
+      library.then(ready, () => (this.loading = false));
+    } else {
+      ready(library);
+    }
+  }
+
+  private startMusic(music: Music, delay: number): void {
     const context = this.context!;
+    const begin = context.currentTime + delay + 0.1;
     const output = context.createGain();
     output.connect(this.musicBus!);
-    const { tones, length } = musicTones(music);
-    const playing: Playing = { music, output, timer: undefined };
+    if (delay) {
+      output.gain.setValueAtTime(0, context.currentTime);
+      output.gain.setValueAtTime(0, begin);
+      output.gain.linearRampToValueAtTime(1, begin + FADE);
+    }
+    const track = this.library!.TRACKS[music];
+    const { length } = track;
+    const playing: Playing = { music, output, layers: [], timer: undefined };
+    // The voices that wait are played too, silently, so they come in on the beat
+    const parts = track.layers().map(({ from, tones }) => {
+      if (!from) {
+        return { tones, bus: output };
+      }
+      const gain = context.createGain();
+      gain.gain.value = from <= this.intensity ? 1 : 0;
+      gain.connect(output);
+      playing.layers.push({ from, gain });
+      return { tones, bus: gain };
+    });
     // Each pass is scheduled a little before the previous one ends
     const pass = (start: number) => {
-      tones.forEach((tone) => this.schedule(tone, start, output));
+      parts.forEach(({ tones, bus }) => tones.forEach((tone) => this.schedule(tone, start, bus)));
       const next = start + length;
       const wait = (next - context.currentTime - LOOKAHEAD) * 1000;
       playing.timer = setTimeout(
@@ -221,7 +302,7 @@ export class SoundService {
         Math.max(0, wait),
       );
     };
-    pass(context.currentTime + 0.1);
+    pass(begin);
     this.playing = playing;
   }
 
@@ -232,8 +313,11 @@ export class SoundService {
     }
     clearTimeout(playing.timer);
     // Fades out, then lets go of the notes already scheduled
-    playing.output.gain.setTargetAtTime(0, this.context.currentTime, 0.05);
-    setTimeout(() => playing.output.disconnect(), 400);
+    const { gain } = playing.output;
+    const now = this.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(0, now, FADE / 4);
+    setTimeout(() => playing.output.disconnect(), FADE * 1000);
     this.playing = null;
   }
 

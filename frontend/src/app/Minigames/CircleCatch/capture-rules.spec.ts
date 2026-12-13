@@ -10,12 +10,17 @@ import {
   MISS_VIBRATION,
   LEGENDARY_VIBRATION,
   streakAfter,
+  streakIntensity,
   streakBonus,
   throwPitch,
   throwQuality,
 } from './capture-rules';
 
 describe('capture rules', () => {
+  it('heats the music up at a streak of three and fully at five', () => {
+    expect([0, 2, 3, 4, 5, 12].map(streakIntensity)).toEqual([0, 0, 1, 1, 2, 2]);
+  });
+
   it('rewards throwing when the ring is small', () => {
     expect([1, 0.76, 0.75, 0.52, 0.33, 0.32, 0.12].map((ring) => throwQuality(ring).name)).toEqual([
       'normal',

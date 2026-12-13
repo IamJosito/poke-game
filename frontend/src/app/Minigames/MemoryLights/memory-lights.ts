@@ -88,6 +88,7 @@ export class MemoryLightsComponent {
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.sound.holdMusic('lights'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     inject(DestroyRef).onDestroy(() => this.clearTimers());
   }

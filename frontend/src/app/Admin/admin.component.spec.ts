@@ -10,6 +10,7 @@ import { OAK_ADMIN_SESSION, storeSession } from '../testing/session';
 import { AdminComponent } from './admin.component';
 import { ADMIN_ROUTES } from './admin.routes';
 import { AdminHistoryComponent } from './History/admin-history';
+import { AdminSetsComponent } from './Sets/admin-sets';
 import { AdminResourcesComponent } from './Resources/admin-resources';
 import { AdminUsersComponent } from './Users/admin-users';
 
@@ -62,6 +63,11 @@ describe('AdminComponent', () => {
     const screens = await Promise.all(
       children.slice(1).map(async (route) => route.loadComponent!()),
     );
-    expect(screens).toEqual([AdminUsersComponent, AdminResourcesComponent, AdminHistoryComponent]);
+    expect(screens).toEqual([
+      AdminUsersComponent,
+      AdminResourcesComponent,
+      AdminSetsComponent,
+      AdminHistoryComponent,
+    ]);
   });
 });

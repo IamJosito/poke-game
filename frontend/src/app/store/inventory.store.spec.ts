@@ -85,9 +85,31 @@ describe('InventoryStore', () => {
     const { store, http } = await shown();
     await flushInventory(http, { starterPack: 10 });
 
-    expect(store.starterPack()).toBe(10);
+    expect(store.starterBatch()).toEqual([{ itemId: 'poke-ball', quantity: 10 }]);
     store.dismissStarterPack();
-    expect(store.starterPack()).toBe(0);
+    expect(store.starterBatch()).toEqual([]);
+  });
+
+  it('keeps the Pokémon of the starting batch of a visitor in their Box', async () => {
+    storeSession(null);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const store = TestBed.inject(InventoryStore);
+    store.show();
+    TestBed.tick();
+    const starterBatch = [
+      { itemId: 'great-ball', quantity: 2 },
+      { pokemonId: 25, shiny: true, quantity: 2 },
+    ];
+    await flushGuestInventory(TestBed.inject(HttpTestingController), { starterBatch });
+
+    expect(store.starterBatch()).toEqual(starterBatch);
+    const copies = TestBed.inject(GuestProgressService).copies();
+    expect(copies.map(({ pokemonId, shiny }) => [pokemonId, shiny])).toEqual([
+      [25, true],
+      [25, true],
+    ]);
   });
 
   it('takes a ball off at once on a throw, and keeps what the server answers', async () => {

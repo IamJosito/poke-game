@@ -68,6 +68,7 @@ export class SidebarComponent {
   protected readonly adminSections = [
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },
+    { path: '/admin/sets', label: 'admin.sets' },
     { path: '/admin/history', label: 'admin.history' },
   ] as const;
 

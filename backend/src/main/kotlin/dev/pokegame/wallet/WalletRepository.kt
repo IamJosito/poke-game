@@ -1,7 +1,10 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.admin.BatchResource
+import dev.pokegame.admin.startingBatch
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.shop.addHoldings
+import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
@@ -147,9 +150,13 @@ class WalletRepository(private val database: Database, private val clock: Clock 
     /**
      * Adds what a visitor earned before having an account, once per guest wallet. The first capture
      * bonuses of species the user had already been paid for are taken off, so the bonus is still
-     * paid once per species and user.
+     * paid once per species and user. For a user who already got the starting batch, the one the
+     * wallet got is taken off too, so logging out and importing does not give it again.
      */
     suspend fun claimGuestWallet(userId: Long, wallet: GuestWallet): ClaimResult = query {
+        // Locked before anything else, so the starting batch is not being given meanwhile
+        val given = Users.select(Users.starterPackGiven).where { Users.id eq userId }.forUpdate()
+            .single()[Users.starterPackGiven]
         val claimed = GuestWalletClaims.insertIgnore {
             it[walletId] = wallet.id
             it[GuestWalletClaims.userId] = userId
@@ -175,10 +182,19 @@ class WalletRepository(private val database: Database, private val clock: Clock 
             this[FirstCaptureBonuses.pokemonId] = it
         }
 
-        addHoldings(userId, wallet.items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
-        val pokedollars = (wallet.money.pokedollars - repeated * RewardConfig.FIRST_CAPTURE_BONUS).coerceAtLeast(0)
+        val twice = if (given && wallet.starterGiven) startingBatch() else emptyList()
+        val twiceItems = twice.filterIsInstance<BatchResource.Item>().associate { it.itemId to it.quantity.toInt() }
+        val twiceMoney = twice.filterIsInstance<BatchResource.Money>().associate { it.currency to it.quantity }
+        val items = wallet.items.mapValues { (id, quantity) -> (quantity - (twiceItems[id] ?: 0)).coerceAtLeast(0) }
+        addHoldings(userId, items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
+        val pokedollars = (
+            wallet.money.pokedollars - (twiceMoney[Currency.POKEDOLLARS] ?: 0) -
+                repeated * RewardConfig.FIRST_CAPTURE_BONUS
+            ).coerceAtLeast(0)
+        val shinyTokens = (wallet.money.shinyTokens - (twiceMoney[Currency.SHINY_TOKENS] ?: 0).toInt())
+            .coerceAtLeast(0)
         val before = lockWallet(userId)
-        val after = addToWallet(userId, Money(pokedollars, wallet.money.shinyTokens))
+        val after = addToWallet(userId, Money(pokedollars, shinyTokens))
         // Only what fit below the limits was added
         val earned = Money(after.pokedollars - before.pokedollars, after.shinyTokens - before.shinyTokens)
         ClaimResult.Claimed(Earnings(earned), after)

@@ -1,3 +1,4 @@
+import { AdminResource } from './admin.model';
 import { Wallet } from './wallet.model';
 
 /** Units of one item */
@@ -17,6 +18,8 @@ export type Inventory = {
   cosmetics: string[];
   /** Poké Balls given just now as the starter pack, so it can be told once */
   starterPack: number;
+  /** Everything of the starting batch given just now, so it can be told once */
+  starterBatch?: AdminResource[];
   /** The berry working, `null` when there is none */
   activeBerry?: ActiveBerry | null;
 };

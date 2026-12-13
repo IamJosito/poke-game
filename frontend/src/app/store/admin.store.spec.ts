@@ -161,4 +161,13 @@ describe('AdminStore', () => {
     await expect(forbidden).rejects.toMatchObject({ status: 403 });
     expect(navigate).toHaveBeenCalledWith('/');
   });
+  it('passes a saved batch to the resources screen only once', () => {
+    const { store } = setup();
+    const resources = [{ itemId: 'poke-ball', quantity: 2 }];
+
+    store.loadIntoBatch(resources);
+
+    expect(store.takeLoadedBatch()).toEqual(resources);
+    expect(store.takeLoadedBatch()).toBeNull();
+  });
 });

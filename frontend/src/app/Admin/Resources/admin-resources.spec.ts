@@ -9,6 +9,7 @@ import { CAPTURES_URL } from '../../services/capture.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { ToastService } from '../../shared/Toast/toast.service';
+import { AdminStore } from '../../store/admin.store';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
@@ -26,7 +27,7 @@ describe('AdminResourcesComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(query: Record<string, string> = {}) {
+  async function setup(query: Record<string, string> = {}, before?: () => void) {
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [
@@ -40,6 +41,7 @@ describe('AdminResourcesComponent', () => {
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    before?.();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(AdminResourcesComponent);
     const element = fixture.nativeElement as HTMLElement;
@@ -372,5 +374,40 @@ describe('AdminResourcesComponent', () => {
       await fixture.whenStable();
       expect(fixture.nativeElement.querySelector('[data-accounts-error]')).toBeNull();
     });
+  });
+  it('saves the batch as a set, and editing it there leaves the batch as it was', async () => {
+    const { element, http, find, click, addToBatch, quantity, settle, lastToast } = await setup();
+    await addToBatch(['balls', 'item:poke-ball']);
+
+    await click('[data-save-set]');
+    await click('[data-set-modal] [data-step="100"]');
+    const name = find<HTMLInputElement>('[data-set-name]');
+    name.value = 'Balls';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    await click('[data-set-modal] [data-save]');
+    http
+      .expectOne(`${ADMIN_URL}/sets`)
+      .flush({ code: 'EMPTY_NAME' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(find('[data-set-error]').textContent).toContain('1 to 40');
+
+    await click('[data-set-modal] [data-save]');
+    const request = http.expectOne(`${ADMIN_URL}/sets`);
+    expect(request.request.body.resources).toEqual([{ itemId: 'poke-ball', quantity: 110 }]);
+    request.flush({ id: 1, ...request.request.body, iconUrl: '/api/set-icons/1' });
+    await settle();
+
+    expect(element.querySelector('[data-set-modal]')).toBeNull();
+    expect(quantity('item:poke-ball')).toBe('10');
+    expect(lastToast()?.message).toBe('Batch “Balls” saved');
+  });
+
+  it('starts with the batch of a saved set', async () => {
+    const { quantity } = await setup({}, () =>
+      TestBed.inject(AdminStore).loadIntoBatch([{ itemId: 'poke-ball', quantity: 7 }]),
+    );
+
+    expect(quantity('item:poke-ball')).toBe('7');
   });
 });

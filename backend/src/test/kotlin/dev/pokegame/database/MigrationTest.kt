@@ -41,6 +41,10 @@ class MigrationTest {
                 arcade_scores.streak integer not null
                 arcade_scores.best_streak integer not null
                 arcade_scores.game_captures integer not null
+                batch_sets.id bigint not null
+                batch_sets.name character varying not null
+                batch_sets.icon character varying not null
+                batch_sets.resources text not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
@@ -101,6 +105,12 @@ class MigrationTest {
                 sessions.created_at timestamp with time zone not null
                 sessions.expires_at timestamp with time zone not null
                 sessions.admin_confirmed_until timestamp with time zone null
+                set_icons.id bigint not null
+                set_icons.path character varying not null
+                set_icons.content_type character varying not null
+                set_icons.bytes bytea not null
+                starting_batch.id boolean not null
+                starting_batch.resources text not null
                 unlocked_recipes.user_id bigint not null
                 unlocked_recipes.ball_id character varying not null
                 user_notices.id bigint not null

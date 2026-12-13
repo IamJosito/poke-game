@@ -5,6 +5,7 @@ import {
   computed,
   ElementRef,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -54,6 +55,8 @@ export class ResourcePickerComponent {
   private readonly sound = inject(SoundService);
   protected readonly pokemonStore = inject(PokemonStore);
 
+  /** What the button that adds says, with the `count` chosen */
+  readonly addKey = input<TranslationKey>('resourcePicker.add');
   readonly added = output<AdminResource[]>();
   readonly closed = output<void>();
 

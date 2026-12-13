@@ -684,7 +684,7 @@
   },
   "inventory": {
     "starterTitle": "Tu paquete de inicio",
-    "starterMessage": "¡Bienvenido! Aquí tienes {count} Poké Balls para empezar a capturar. Cuando se acaben, compra más en la tienda.",
+    "starterMessage": "¡Bienvenido! Esto es lo que recibes para empezar:",
     "starterOk": "¡Gracias!"
   },
   "shop": {
@@ -843,7 +843,8 @@
     "heading": "Panel de administrador",
     "soon": "Esta sección llegará en una próxima actualización.",
     "resources": "Administrar recursos",
-    "history": "Historial de cambios"
+    "history": "Historial de cambios",
+    "sets": "Lotes guardados"
   },
   "adminConfirm": {
     "heading": "Confirma que eres tú",
@@ -1243,5 +1244,77 @@
   "filters": {
     "more": "Más filtros ({count})",
     "less": "Menos filtros"
+  },
+  "adminSets": {
+    "title": "Lotes guardados",
+    "loading": "Cargando los lotes…",
+    "loadFailed": "No se han podido cargar los lotes.",
+    "none": "Todavía no hay lotes. Guarda uno desde «Administrar recursos» o desde el lote inicial.",
+    "resources": "Recursos ({count})",
+    "apply": "Aplicar a mi cuenta",
+    "load": "Cargar en el lote",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar el lote?",
+    "deleteMessage": "El lote «{name}» se borrará. No se puede deshacer.",
+    "deleted": "Lote «{name}» eliminado",
+    "applied": "Lote «{name}» aplicado a tu cuenta",
+    "saved": "Lote «{name}» guardado",
+    "starting": "Lote inicial",
+    "startingNote": "Lo recibe todo jugador nuevo al entrar por primera vez. Los cambios no afectan a quien ya lo recibió.",
+    "startingEmpty": "Un jugador nuevo no recibe nada.",
+    "startingSaved": "Lote inicial guardado",
+    "editStarting": "Editar lote inicial",
+    "editSet": "Editar set",
+    "saveAsSet": "Guardar como set",
+    "name": "Nombre del set",
+    "materialsTab": "Materiales",
+    "iconTab": "Icono",
+    "noResources": "No hay recursos.",
+    "addToSet": "Añadir al set ({count})",
+    "save": "Guardar",
+    "tooManyLines": "Un lote lleva como mucho {max} recursos",
+    "emptyName": "El nombre debe tener entre 1 y 40 caracteres.",
+    "invalidResource": "Alguno de los recursos no es válido.",
+    "invalidIcon": "Ese icono no se puede usar.",
+    "notFound": "Ese lote ya no existe.",
+    "iconUnavailable": "No se ha podido descargar el icono. Prueba otra vez o elige otro.",
+    "failed": "No se ha podido completar."
+  },
+  "iconPicker": {
+    "section": "Sección de iconos",
+    "folder": "Carpeta de iconos",
+    "search": "Busca por nombre de archivo",
+    "none": "No hay iconos con ese nombre.",
+    "more": "Mostrar más",
+    "game": "Del juego",
+    "trainers": "Entrenadores",
+    "generation": "Generación {numeral}",
+    "gen": "Gen {number}"
+  },
+  "iconSections": {
+    "pokemon": "Pokémon",
+    "artwork": "Artwork",
+    "versions": "Versiones",
+    "items": "Objetos",
+    "badges": "Medallas",
+    "types": "Tipos",
+    "ribbons": "Cintas y marcas"
+  },
+  "iconFolders": {
+    "normal": "Normal",
+    "shiny": "Shiny",
+    "back": "De espaldas",
+    "female": "Hembra",
+    "official": "Ilustración oficial",
+    "home": "Home",
+    "dreamWorld": "Dream World",
+    "showdown": "Showdown",
+    "general": "Generales",
+    "berries": "Bayas",
+    "underground": "Subsuelo",
+    "badges": "Medallas",
+    "ribbons": "Cintas",
+    "marks": "Marcas"
   }
 }

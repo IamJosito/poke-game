@@ -31,6 +31,8 @@ const ACTION_KEYS: Record<Exclude<AdminHistoryEntry['action'], 'PRICE_CHANGED'>,
   templateUrl: './admin-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardComponent, TranslatePipe],
+  // Fills the screen, so the list scrolls inside its card instead of the page
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
 export class AdminHistoryComponent {
   private readonly adminStore = inject(AdminStore);
@@ -95,17 +97,17 @@ export class AdminHistoryComponent {
   }
 
   /** A price change is done to no account, and may have had no price before */
-  private describePrice({ adminName, details }: AdminHistoryEntry): string {
-    const { kind, itemId, priceType, from, to } = details!;
+  private describePrice(entry: AdminHistoryEntry): string {
+    const { adminName, kind, itemId, priceType, from, to } = entry;
     const key = from === null ? 'adminHistory.priceSet' : 'adminHistory.priceChanged';
     return this.languageService.translate(key, {
       admin: adminName,
       type: this.languageService.translate(
         priceType === 'buy' ? 'adminHistory.buyPrice' : 'adminHistory.sellPrice',
       ),
-      item: priceItemView(kind, itemId, this.languageService).name,
+      item: priceItemView(kind!, itemId!, this.languageService).name,
       from: from ?? 0,
-      to,
+      to: to!,
     });
   }
 

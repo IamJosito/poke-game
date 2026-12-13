@@ -103,12 +103,11 @@ export type AdminHistoryEntry = {
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;
-  details?: PriceChangeDetails | null;
-};
+} & Partial<PriceChangeDetails>;
 
+/** What a `PRICE_CHANGED` entry adds, besides its `itemId` */
 export type PriceChangeDetails = {
   kind: PriceKind;
-  itemId: string;
   priceType: PriceType;
   /** `null` when it had none before */
   from: number | null;

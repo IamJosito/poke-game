@@ -60,6 +60,7 @@
 
     @if (lines().length) {
       <app-batch-lines
+        class="max-h-[min(30rem,55dvh)] overflow-y-auto"
         [resources]="batch()"
         labelledBy="admin-batch-heading"
         (changed)="batch.set($event)"

@@ -952,6 +952,7 @@
     "byTarget": "Cuenta afectada",
     "none": "No hay cambios con esos nombres.",
     "loadFailed": "No se ha podido cargar el historial.",
+    "loading": "Cargando el historial…",
     "roleChanged": "{admin} cambió el rol de {target} a {role}",
     "itemGiven": "{admin} dio {quantity} {item} a {target}",
     "itemRemoved": "{admin} quitó {quantity} {item} a {target}",

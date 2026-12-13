@@ -92,9 +92,11 @@
                 class="h-14 w-14 object-contain [image-rendering:pixelated]"
               />
             } @else {
-              <span class="flex h-14 items-center text-3xl font-bold" aria-hidden="true">{{
-                tile.symbol
-              }}</span>
+              <span class="flex h-14 items-center" aria-hidden="true">
+                <span class="coin h-12 w-12 text-2xl" [class.coin--token]="tile.symbol === '✦'">{{
+                  tile.symbol
+                }}</span>
+              </span>
             }
             <span class="font-bold [overflow-wrap:anywhere]">{{ tile.label }}</span>
             @if (on) {

@@ -1,4 +1,8 @@
-<app-card [heading]="'admin.prices' | translate" headingId="admin-prices-heading">
+<app-card
+  [heading]="'admin.prices' | translate"
+  headingId="admin-prices-heading"
+  class="flex min-h-0 flex-col [&>article]:min-h-0 [&>article]:overflow-y-auto [&>article]:overflow-x-hidden"
+>
   <label class="flex flex-col gap-1">
     <span class="auth-label">{{ 'adminPrices.search' | translate }}</span>
     <input
@@ -27,12 +31,21 @@
     <p class="text-white/80" role="status" data-loading>{{ 'adminPrices.loading' | translate }}</p>
   } @else {
     <ul
-      class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+      class="grid min-h-40 grid-cols-1 content-start gap-2 overflow-y-auto overflow-x-hidden p-1 sm:grid-cols-2 lg:grid-cols-3"
       aria-labelledby="admin-prices-heading"
+      tabindex="0"
     >
       @for (item of shown(); track item.key) {
         <li class="card-section min-w-0" [attr.data-item]="item.key">
-          <div class="flex items-center gap-2">
+          <!-- A card design is too wide to sit beside its name: the name goes over it -->
+          <div
+            class="flex gap-2"
+            [class.flex-col]="item.view.layout"
+            [class.items-center]="!item.view.layout"
+          >
+            @if (item.view.layout) {
+              <span class="font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
+            }
             @if (item.view.sprite; as sprite) {
               <img
                 [ngSrc]="sprite"
@@ -55,12 +68,14 @@
               </span>
             } @else if (item.view.layout; as layout) {
               <app-card-thumbnail
-                class="w-20 shrink-0 rounded-lg"
+                class="mx-auto rounded-lg max-[939.98px]:max-w-[9rem]"
                 [layout]="layout"
                 [data]="cardData()"
               />
             }
-            <span class="min-w-0 font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
+            @if (!item.view.layout) {
+              <span class="min-w-0 font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
+            }
           </div>
 
           @for (type of types; track type) {

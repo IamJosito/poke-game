@@ -54,6 +54,8 @@ const keyOf = ({ kind, id }: Pick<ItemPrice, 'kind' | 'id'>) => `${kind}:${id}`;
   selector: 'app-admin-prices',
   templateUrl: './admin-prices.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Fills the screen, so the prices scroll inside the card under the search and its filters
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
   imports: [
     CardComponent,
     TranslatePipe,

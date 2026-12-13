@@ -3,7 +3,7 @@
 <dialog
   #dialog
   aria-labelledby="set-modal-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(44rem,calc(100dvh-1rem))] max-h-none w-[min(40rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(50rem,calc(100dvh-1rem))] max-h-none w-[min(56rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
   (cancel)="close($event)"
   data-set-modal
 >
@@ -47,7 +47,7 @@
       @for (option of tabs; track option.id) {
         <button
           type="button"
-          class="chip min-h-9 px-4"
+          class="chip min-h-11 px-4 text-[15px]"
           role="tab"
           [attr.aria-selected]="tab() === option.id"
           [attr.aria-pressed]="tab() === option.id"

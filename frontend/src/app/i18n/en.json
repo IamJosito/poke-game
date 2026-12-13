@@ -881,31 +881,16 @@
     "noMatches": "Nothing matches"
   },
   "adminResources": {
-    "heading": "Account",
     "account": "Account being managed",
     "accountNote": "Yours and those with the USER or TESTER role. Other admins are not listed.",
-    "inventory": "Inventory and wallet",
     "balls": "Poké Balls",
     "berries": "Berries",
     "pokedollars": "Pokédollars",
     "shinyTokens": "Shiny Tokens",
-    "chooseBall": "Choose a Poké Ball",
-    "chooseBerry": "Choose a berry",
-    "quantity": "Quantity (1 to {max})",
     "give": "Give",
     "remove": "Remove",
-    "given": "{applied} {item} added to {name}: they now have {total}",
-    "givenCapped": "{applied} of {quantity} {item} added: the maximum of {max} was reached",
-    "atMax": "{name} already has the maximum of {max} {item}: nothing was added",
-    "removed": "{applied} {item} taken from {name}: they now have {total}",
-    "noneToRemove": "{name} has no {item}: nothing was taken",
     "failed": "Could not change the account of {name}",
-    "pokemon": "Add a Pokémon",
-    "choosePokemon": "Choose a Pokémon",
     "shiny": "Shiny",
-    "addPokemon": "Add to the Box",
-    "pokemonAdded": "{pokemon} added to the Box of {name}",
-    "legendaryOwned": "{name} already has {pokemon}: only one can be kept",
     "ownHeading": "Only on your account",
     "alwaysShiny": "Always shiny",
     "alwaysShinyOn": "Every Pokémon you meet will now be shiny",
@@ -925,8 +910,31 @@
     "resetDone": "The account of {name} was reset",
     "materials": "Materials",
     "recipes": "Recipes",
-    "chooseMaterial": "Choose a material",
-    "chooseRecipe": "Choose a recipe"
+    "title": "Manage resources",
+    "mode": "What the batch does",
+    "batch": "Batch ({count})",
+    "addResources": "Add resources",
+    "empty": "The batch is empty",
+    "emptyNote": "Choose items, coins or Pokémon to give or take them all at once.",
+    "quantityOf": "Quantity of {name}",
+    "subtract": "Take {count} off",
+    "addUnits": "Add {count}",
+    "takeOut": "Take {name} out of the batch",
+    "deleteBatch": "Delete the batch",
+    "review": "Review and send",
+    "reviewTitle": "Review the batch",
+    "reviewNote": "It is sent as a single gift and the player sees it at once.",
+    "to": "To",
+    "action": "Action",
+    "send": "Send the batch",
+    "backToBatch": "Back to the batch",
+    "batchGiven": "Batch sent to {name}",
+    "batchRemoved": "Batch taken from {name}",
+    "batchShort": "Not all of it: {list}",
+    "batchNothing": "Nothing changed on the account of {name}",
+    "tooManyPokemon": "A batch takes {max} Pokémon at most",
+    "lastSent": "Last sent",
+    "resourceCount": "Resources: {count}"
   },
   "adminHistory": {
     "byAdmin": "Admin",
@@ -943,7 +951,9 @@
     "enabled": "turned on",
     "disabled": "turned off",
     "unlockedAll": "{admin} unlocked everything on their account",
-    "resetAll": "{admin} reset the account of {target}"
+    "resetAll": "{admin} reset the account of {target}",
+    "batchGiven": "{admin} gave {target}: {resources}",
+    "batchRemoved": "{admin} took from {target}: {resources}"
   },
   "notices": {
     "giftTitle": "You got a gift!",
@@ -1218,5 +1228,20 @@
     "gold": "Gold",
     "diamond": "Diamond",
     "fragment": "Fragment"
+  },
+  "resourcePicker": {
+    "title": "Add resources",
+    "search": "Search an item, a coin or a Pokémon",
+    "filters": "Kind of resource",
+    "coins": "Coins",
+    "pokemon": "Pokémon",
+    "shinyNote": "Every Pokémon you add arrives shiny.",
+    "none": "There is no resource with that name.",
+    "selected": "Selected: {count}",
+    "add": "Add to the batch ({count})"
+  },
+  "filters": {
+    "more": "More filters ({count})",
+    "less": "Fewer filters"
   }
 }

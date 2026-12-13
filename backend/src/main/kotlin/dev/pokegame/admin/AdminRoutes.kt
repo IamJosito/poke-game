@@ -20,6 +20,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import io.ktor.server.routing.get
@@ -182,6 +183,33 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             call.respondOutcome(outcome) { call.respond(HttpStatusCode.Created) }
         }
 
+        // Gives or takes many resources at once, as much of each as fits or as there is
+        post("/users/{id}/batch") {
+            val admin = call.requireAdmin(sessions, clock) ?: return@post
+            val request = call.receive<BatchRequest>()
+            val give = call.requireOperation(request.operation) ?: return@post
+            val resources = request.resources.map { it.toResource() }
+            val error = batchError(resources)
+            if (error != null) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse(error))
+                return@post
+            }
+            val outcome = call.targetId()?.let { admins.changeBatch(admin.userId, it, resources.filterNotNull(), give) }
+            call.respondOutcome(outcome) { lines ->
+                call.respond(
+                    BatchResponse(
+                        lines.map { JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied))) },
+                    ),
+                )
+            }
+        }
+
+        // The last batch sent to each account
+        get("/batches") {
+            call.requireAdmin(sessions, clock) ?: return@get
+            call.respond(SentBatchesResponse(admins.sentBatches(SENT_BATCHES)))
+        }
+
         post("/users/{id}/reset") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val outcome = call.targetId()?.let { admins.reset(admin.userId, it) }
@@ -236,6 +264,61 @@ data class MoneyRequest(val currency: String, val quantity: Long, val operation:
 
 @Serializable
 data class PokemonRequest(val pokemonId: Int, val shiny: Boolean = false)
+
+/** One of [itemId], [currency] or [pokemonId] says what the line is; [shiny] only goes with a Pokémon. */
+@Serializable
+data class BatchResourceRequest(
+    val itemId: String? = null,
+    val currency: String? = null,
+    val pokemonId: Int? = null,
+    val shiny: Boolean = false,
+    val quantity: Long,
+)
+
+@Serializable
+data class BatchRequest(val operation: String, val resources: List<BatchResourceRequest>)
+
+/** Each line has what was asked for, as in the request, and `applied`: how many changed hands. */
+@Serializable
+data class BatchResponse(val resources: List<JsonObject>)
+
+@Serializable
+data class SentBatchesResponse(val batches: List<SentBatch>)
+
+/** The most lines a batch may have, and the most Pokémon copies among them all. */
+const val MAX_BATCH_RESOURCES = 500
+const val MAX_BATCH_POKEMON = 2000
+
+/** Accounts the list of last batches shows */
+private const val SENT_BATCHES = 5
+
+/** The line asked for, or null when it names nothing that exists or its quantity is not valid. */
+private fun BatchResourceRequest.toResource(): BatchResource? {
+    if (listOfNotNull(itemId, currency, pokemonId).size != 1) return null
+    return when {
+        itemId != null -> BatchResource.Item(itemId, quantity).takeIf {
+            (BallCatalog.isGameItem(itemId) || WorkshopCatalog.isWorkshopItem(itemId)) &&
+                quantity in 1..Limits.MAX_ITEMS
+        }
+        currency != null -> Currency.of(currency)?.let { found ->
+            BatchResource.Money(found, quantity).takeIf { quantity in 1..found.max }
+        }
+        else -> BatchResource.Pokemon(pokemonId!!, shiny, quantity).takeIf {
+            pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS
+        }
+    }
+}
+
+/** What is wrong with a batch, or null when it can be applied. */
+private fun batchError(resources: List<BatchResource?>): String? {
+    if (resources.size !in 1..MAX_BATCH_RESOURCES) return "a batch has 1 to $MAX_BATCH_RESOURCES resources"
+    val valid = resources.filterNotNull()
+    if (valid.size != resources.size) return "a resource or its quantity is not valid"
+    val different = valid.map { it.toJson(0) }.toSet()
+    if (different.size != valid.size) return "a resource comes twice"
+    val pokemon = valid.filterIsInstance<BatchResource.Pokemon>().sumOf { it.quantity }
+    return if (pokemon > MAX_BATCH_POKEMON) "a batch has at most $MAX_BATCH_POKEMON Pokémon" else null
+}
 
 @Serializable
 data class AlwaysShinyRequest(val enabled: Boolean)

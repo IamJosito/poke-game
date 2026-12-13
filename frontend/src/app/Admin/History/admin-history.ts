@@ -1,15 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
-import { BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
-import { AdminHistoryEntry, AdminHistoryFilter } from '../../models/admin.model';
+import { AdminHistoryEntry, AdminHistoryFilter, AdminResource } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { berryNameKey } from '../../shared/Wallet/ActiveBerry/active-berry';
+import { resourceView } from '../../shared/resources/resource-view';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { workshopItemName } from '../../Workshop/workshop-items';
 import { SEARCH_DELAY_MS } from '../Users/admin-users';
 
 /** What each change of the history says */
@@ -23,6 +21,8 @@ const ACTION_KEYS: Record<AdminHistoryEntry['action'], TranslationKey> = {
   ALWAYS_SHINY_CHANGED: 'adminHistory.alwaysShinyChanged',
   UNLOCKED_ALL: 'adminHistory.unlockedAll',
   RESET_ALL: 'adminHistory.resetAll',
+  BATCH_GIVEN: 'adminHistory.batchGiven',
+  BATCH_REMOVED: 'adminHistory.batchRemoved',
 };
 
 /** Which admin changed what and to whom, the newest first, filtered by their names */
@@ -84,6 +84,7 @@ export class AdminHistoryComponent {
         : '',
       pokemon: this.pokemonName(entry.pokemonId ?? 0) + (entry.shiny ? ' ✨' : ''),
       role: entry.role ?? '',
+      resources: this.resourceList(entry.resources ?? []),
       state: this.languageService.translate(
         entry.enabled ? 'adminHistory.enabled' : 'adminHistory.disabled',
       ),
@@ -98,23 +99,28 @@ export class AdminHistoryComponent {
     }).format(new Date(createdAt));
   }
 
+  /** Everything of a batch, as "10 Poké Ball, 3 Ivysaur ✨" */
+  private resourceList(resources: readonly AdminResource[]): string {
+    return resources
+      .map((resource) => {
+        const view = resourceView(resource, this.languageService, this.pokemonStore.pokemons());
+        return view && `${resource.quantity} ${view.name}${view.shiny ? ' ✨' : ''}`;
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+
   private itemName(id: string): string {
-    const ball = BALLS.find(({ name }) => name === id);
-    if (ball) {
-      return ball.label[this.language()];
-    }
-    const item = workshopItemName(id, this.languageService);
-    if (item) {
-      return item;
-    }
-    const key = berryNameKey(id);
-    const name = this.languageService.translate(key);
-    return name === key ? id : name;
+    return resourceView({ itemId: id }, this.languageService, [])?.name ?? id;
   }
 
   private pokemonName(id: number): string {
-    const pokemon = this.pokemonStore.pokemons().find((other) => other.id === id);
-    return pokemon ? pokemon.displayName : `#${String(id).padStart(3, '0')}`;
+    const view = resourceView(
+      { pokemonId: id },
+      this.languageService,
+      this.pokemonStore.pokemons(),
+    );
+    return view?.name ?? '';
   }
 
   private async load(more: boolean): Promise<void> {

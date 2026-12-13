@@ -1,0 +1,164 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { TranslationKey } from '../../i18n/translations';
+import { BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
+import { AdminResource } from '../../models/admin.model';
+import { LanguageService } from '../../services/language.service';
+import { SoundService } from '../../sound/sound.service';
+import { PokemonStore } from '../../store/pokemon.store';
+import { MATERIALS, RECIPES, recipeItemId } from '../../Workshop/workshop-items';
+import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
+import { ResourceRef, resourceView, ResourceView } from '../resources/resource-view';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { BERRIES } from '../Wallet/berries';
+
+/** How many of each chosen resource the batch starts with */
+export const PICKED_QUANTITY = 10;
+
+type Category = 'balls' | 'berries' | 'materials' | 'recipes' | 'coins' | 'pokemon';
+
+const CATEGORY_KEYS: Record<Category, TranslationKey> = {
+  balls: 'adminResources.balls',
+  berries: 'adminResources.berries',
+  materials: 'adminResources.materials',
+  recipes: 'adminResources.recipes',
+  coins: 'resourcePicker.coins',
+  pokemon: 'resourcePicker.pokemon',
+};
+
+/** A card of the grid */
+type Tile = ResourceView & { category: Category; resource: ResourceRef; label: string };
+
+/**
+ * Modal to choose several resources at once: balls, berries, Workshop materials and recipes,
+ * currencies and Pokémon, searched by name or filtered by kind. It keeps the same height whatever
+ * it shows. The Pokémon chosen are all shiny or none.
+ */
+@Component({
+  selector: 'app-resource-picker',
+  templateUrl: './resource-picker.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, FilterChipsComponent],
+})
+export class ResourcePickerComponent {
+  private readonly languageService = inject(LanguageService);
+  private readonly sound = inject(SoundService);
+  protected readonly pokemonStore = inject(PokemonStore);
+
+  readonly added = output<AdminResource[]>();
+  readonly closed = output<void>();
+
+  protected readonly category = signal<Category>('balls');
+  protected readonly query = signal('');
+  protected readonly shiny = signal(false);
+  /** Ids of the cards chosen, kept while other filters show */
+  private readonly chosen = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly categories = computed((): FilterOption[] =>
+    Object.entries(CATEGORY_KEYS).map(([id, key]) => ({
+      id,
+      label: this.languageService.translate(key),
+    })),
+  );
+
+  private readonly tiles = computed((): Tile[] => {
+    const shiny = this.shiny();
+    const pokemons = this.pokemonStore.pokemons();
+    const of = (category: Category, resources: ResourceRef[]): Tile[] =>
+      resources.map((resource) => {
+        const view = resourceView(resource, this.languageService, pokemons)!;
+        const number = String(resource.pokemonId).padStart(3, '0');
+        return {
+          ...view,
+          category,
+          resource,
+          label: resource.pokemonId ? `#${number} ${view.name}` : view.name,
+        };
+      });
+    const items = (ids: readonly string[]) => ids.map((itemId) => ({ itemId }));
+    return [
+      ...of('balls', items(BALLS.map(({ name }) => name))),
+      ...of('berries', items(BERRIES.map(({ id }) => id))),
+      ...of('materials', items(MATERIALS)),
+      ...of('recipes', items(RECIPES.map(({ ball }) => recipeItemId(ball)))),
+      ...of('coins', [{ currency: 'pokedollars' }, { currency: 'shinyTokens' }]),
+      ...of(
+        'pokemon',
+        pokemons.map(({ id }) => ({ pokemonId: id, shiny })),
+      ),
+    ];
+  });
+
+  /** A search looks in every kind; without it, only the chosen filter shows */
+  protected readonly visible = computed(() => {
+    const query = this.query().trim().toLowerCase();
+    return this.tiles().filter((tile) =>
+      query ? tile.label.toLowerCase().includes(query) : tile.category === this.category(),
+    );
+  });
+  protected readonly showsPokemon = computed(() =>
+    this.query().trim()
+      ? this.visible().some(({ category }) => category === 'pokemon')
+      : this.category() === 'pokemon',
+  );
+  protected readonly count = computed(() => this.chosen().size);
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    // A modal dialog traps the focus. `showModal` is missing in the test DOM
+    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+  }
+
+  protected chooseCategory(id: string): void {
+    this.category.set(id as Category);
+    this.query.set('');
+  }
+
+  protected search(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  protected toggleShiny(event: Event): void {
+    this.shiny.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected isChosen(tile: Tile): boolean {
+    return this.chosen().has(idOf(tile));
+  }
+
+  protected toggle(tile: Tile): void {
+    const ids = new Set(this.chosen());
+    if (!ids.delete(idOf(tile))) {
+      ids.add(idOf(tile));
+    }
+    this.chosen.set(ids);
+  }
+
+  protected add(): void {
+    const resources = this.tiles()
+      .filter((tile) => this.isChosen(tile))
+      .map(({ resource }) => ({ ...resource, quantity: PICKED_QUANTITY }));
+    this.sound.play('select');
+    this.added.emit(resources);
+  }
+
+  protected close(event?: Event): void {
+    event?.preventDefault();
+    this.closed.emit();
+  }
+}
+
+/** The card a choice belongs to, which the shiny switch does not change */
+function idOf({ resource }: Tile): string {
+  return resource.itemId ?? resource.currency ?? String(resource.pokemonId);
+}

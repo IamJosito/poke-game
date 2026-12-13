@@ -11,8 +11,8 @@ import { TranslationKey } from '../../i18n/translations';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
- * Button that unfolds what is announced for future updates: over the page from the title bar, or
- * in place, pushing down what follows, when `inline` as in the menu of phones
+ * Button that unfolds what is announced for future updates over what is below it: from its right
+ * end in the title bar, or across the whole row it is in when `inline`, as in the menu of phones
  */
 @Component({
   selector: 'app-upcoming-menu',
@@ -21,6 +21,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   imports: [TranslatePipe],
   host: {
     class: 'relative block',
+    // In the menu the panel is placed against the row, which is wider than the button
+    '[class]': "inline() ? '!static' : ''",
     '(document:click)': 'onDocumentClick($event)',
     '(keydown.escape)': 'closeAndFocus()',
   },

@@ -1,3 +1,9 @@
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
+import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
+import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
+import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { IconComponent } from '../shared/Icon/icon';
 import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -15,17 +21,15 @@ import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalo
 import { ITEM_MAX, ItemKind, stacks } from '../models/inventory.model';
 import { CardLayout, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
-import {
-  ActiveBerryComponent,
-  berryEffectText,
-  berryNameKey,
-} from '../shared/Wallet/ActiveBerry/active-berry';
+import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
+import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { InventoryStore, UseBerryOutcome } from '../store/inventory.store';
+import { InventoryStore } from '../store/inventory.store';
+import { PriceStore } from '../store/price.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
 import { ThemeService } from '../theme/theme.service';
@@ -35,19 +39,32 @@ import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
 import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
-import { QuantityStepperComponent } from './QuantityStepper/quantity-stepper';
+import { PickaxeShelfComponent } from './PickaxeShelf/pickaxe-shelf';
+import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
 import {
   BALLS_FOR_A_GIFT,
   BALLS_ON_SALE,
   GIFT_BALL,
   MAX_QUANTITY,
-  priceOf,
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
-export type ShopSection = 'pokeballs' | 'berries' | 'card' | 'themes' | 'characters';
+export type ShopSection = 'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters';
+
+/** Line drawings of the chips that change section, on a 24 px grid */
+/** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
+const LINE_ICONS: Partial<Record<ShopSection, string>> = {
+  pokeballs: SECTION_LINE_PATHS.balls,
+  berries: SECTION_LINE_PATHS.berries,
+  pickaxes: 'M4 10c3-5 9-7 16-4-1 1-1 2-1 3-4-3-9-3-15 1zM13 8l-8 12',
+};
+const SECTION_ICONS: Partial<Record<ShopSection, IconDefinition>> = {
+  card: faIdCard,
+  themes: faPalette,
+  characters: faUser,
+};
 
 /** What the button of a design or a theme does: in the cart or not, worn or not */
 export type CosmeticState = 'add' | 'inCart' | 'use' | 'inUse';
@@ -68,13 +85,12 @@ type Entry = {
 /** The trainer card open over the shop: to try designs on, or the one worn */
 type OpenCard = { shopMode: boolean; design: string | null };
 
-/** What using a berry came to, said until another one is used */
-type BerryStatus = { outcome: UseBerryOutcome; name: string };
-
 /** What a purchase came to, said until the cart changes */
 type Status =
   | { kind: 'bought'; charged: number; gifts: number; cosmetics: boolean }
-  | { kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
+  | {
+      kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
+    };
 
 /** With fewer free units than this, the card of a ball or a berry says how many still fit */
 export const FEW_LEFT = 100;
@@ -83,8 +99,8 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
 /**
  * The shop: Poké Balls, berries, card designs, themes and characters, with a cart that is paid all
- * at once. Berries are used from the inventory beside it, and the designs and themes bought are
- * worn from their shelf. The server checks every price and the money; a design, a theme or a
+ * at once. What is owned is kept in the bag; the designs and themes bought can also be worn from
+ * their shelf. The server checks every price and the money; a design, a theme or a
  * character is bought only once, and stays on the shelf marked as yours. Designs are tried on
  * the trainer card, and themes on the whole app, without saving them.
  */
@@ -93,6 +109,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
   templateUrl: './shop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     EmptyStateComponent,
     TranslatePipe,
     ScreenComponent,
@@ -101,15 +118,17 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
-    ActiveBerryComponent,
     CardThumbnailComponent,
     TrainerCardComponent,
+    PickaxeShelfComponent,
   ],
 })
 export class ShopComponent {
+  protected readonly icons = { cart: faCartShopping };
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
+  private readonly prices = inject(PriceStore);
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
   protected readonly cardData = inject(TrainerCardDataService).data;
@@ -117,10 +136,13 @@ export class ShopComponent {
   private readonly language = this.languageService.language;
   protected readonly stacks = stacks;
   protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
+  protected readonly lineIcons = LINE_ICONS;
 
+  protected readonly sectionIcons = SECTION_ICONS;
   protected readonly sections: readonly ShopSection[] = [
     'pokeballs',
     'berries',
+    'pickaxes',
     'card',
     'themes',
     'characters',
@@ -130,10 +152,6 @@ export class ShopComponent {
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
-  protected readonly berryStatus = signal<BerryStatus | null>(null);
-  /** The berry being used, while the server answers */
-  protected readonly usingBerry = signal<string | null>(null);
-  protected readonly itemMax = ITEM_MAX;
   /** The cart drawer of the screens without the cart beside the shelves */
   protected readonly cartOpen = signal(false);
   protected readonly cartLeaving = signal(false);
@@ -151,15 +169,6 @@ export class ShopComponent {
     return style.price > 0 ? { id: style.id, name: style.name[this.language()] } : null;
   });
 
-  /** The designs bought, in the order of the shop, for the panel beside it */
-  protected readonly ownedDesigns = computed(() =>
-    STYLES_ON_SALE.filter(({ id }) => this.inventory.owns('card-style', id)).map((style) => ({
-      id: style.id,
-      name: style.name[this.language()],
-      inUse: this.state('card-style', style.id) === 'inUse',
-    })),
-  );
-  protected readonly classicInUse = computed(() => this.wornDesign() === null);
   protected readonly tryingName = computed(() => {
     const id = this.trying();
     return id ? findTheme(id).name[this.language()] : null;
@@ -177,30 +186,13 @@ export class ShopComponent {
       .map((line) => ({ ...this.entry(line.kind, line.id), quantity: line.quantity })),
   );
 
-  /** The balls the trainer has, with the price of those that can be bought again */
-  protected readonly ownedBalls = computed(() =>
-    BALLS.filter(({ name }) => this.inventory.balls().has(name)).map((ball) => ({
-      ...this.entry('ball', ball.name),
-      quantity: this.inventory.balls().get(ball.name)!,
-      onSale: priceOf('ball', ball.name) !== null,
-    })),
-  );
-
-  /** The berries the trainer has, in the order of the shop */
-  protected readonly ownedBerries = computed(() =>
-    BERRIES.filter(({ id }) => this.inventory.berries().has(id)).map(({ id }) => ({
-      ...this.entry('berry', id),
-      quantity: this.inventory.berries().get(id)!,
-    })),
-  );
-
-  /** The gift balls of the cart that would not fit, and how many of them the trainer has */
+  /** The name of the gift ball when those of the cart would not fit */
   protected readonly giftNoRoom = computed(() => {
     const owned = this.unitsOf('ball', GIFT_BALL);
     if (!this.cart.gifts() || owned + this.cart.gifts() <= ITEM_MAX) {
       return null;
     }
-    return { name: BALL_NAMES.get(GIFT_BALL)?.label[this.language()] ?? GIFT_BALL, owned };
+    return BALL_NAMES.get(GIFT_BALL)?.label[this.language()] ?? GIFT_BALL;
   });
 
   protected readonly balance = computed(() => this.wallet.wallet().pokedollars);
@@ -214,6 +206,7 @@ export class ShopComponent {
       this.section.set(section);
     }
     this.inventory.show();
+    void this.prices.load();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     effect(() => {
       const dialog = this.cartDialog()?.nativeElement;
@@ -229,7 +222,9 @@ export class ShopComponent {
   }
 
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
-    return !stacks(kind) && (priceOf(kind, id) === null || this.inventory.owns(kind, id));
+    return (
+      !stacks(kind) && (this.prices.priceOf(kind, id) === null || this.inventory.owns(kind, id))
+    );
   }
 
   /** What the button of a design or a theme does now */
@@ -346,36 +341,17 @@ export class ShopComponent {
     }
   }
 
-  /** "Buy more" in the inventory: the units typed next to it, 1 if nothing valid was typed */
-  protected addMore(kind: 'ball' | 'berry', id: string, field: HTMLInputElement): void {
-    const units = Math.min(MAX_QUANTITY, Math.max(1, Number.parseInt(field.value, 10) || 1));
-    field.value = '1';
-    this.add(kind, id, units);
-  }
-
-  /** Spends one berry, which starts working in place of the one before */
-  protected async useBerry(id: string, name: string): Promise<void> {
-    if (this.usingBerry()) {
-      return;
-    }
-    this.usingBerry.set(id);
-    this.berryStatus.set(null);
-    const outcome = await this.inventory.useBerry(id);
-    this.usingBerry.set(null);
-    this.berryStatus.set({ outcome, name });
-  }
-
-  protected berryStatusKey(outcome: Exclude<UseBerryOutcome, 'used'>) {
-    return outcome === 'none' ? 'berry.noneLeft' : 'berry.failed';
-  }
-
   protected async buy(effect: PurchaseEffectDirective): Promise<void> {
     if (this.buying() || !this.cart.lines().length) {
       return;
     }
     this.buying.set(true);
     this.status.set(null);
-    const outcome = await this.inventory.checkout(this.cart.lines());
+    const outcome = await this.inventory.checkout(this.cart.lines(), this.cart.total());
+    if (outcome.status === 'priceChanged') {
+      // The new prices are on screen before the purchase can be confirmed again
+      await this.prices.load();
+    }
     this.buying.set(false);
     if (outcome.status === 'bought') {
       const gifts = outcome.gifts.reduce((total, { quantity }) => total + quantity, 0);
@@ -419,7 +395,7 @@ export class ShopComponent {
   }
 
   private entry(kind: ItemKind, id: string): Entry {
-    const price = priceOf(kind, id) ?? 0;
+    const price = this.prices.priceOf(kind, id) ?? 0;
     if (kind === 'ball') {
       const ball = BALL_NAMES.get(id);
       return {

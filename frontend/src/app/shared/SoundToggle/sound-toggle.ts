@@ -1,12 +1,12 @@
+import { faVolumeHigh } from '@fortawesome/free-solid-svg-icons/faVolumeHigh';
+import { faVolumeXmark } from '@fortawesome/free-solid-svg-icons/faVolumeXmark';
+import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { SoundService } from '../../sound/sound.service';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** Speaker with sound waves, crossed out while muted */
-const ICONS = {
-  on: 'M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11',
-  off: 'M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6',
-};
+const ICONS = { on: faVolumeHigh, off: faVolumeXmark };
 
 /**
  * Mutes or unmutes every sound of the game. It is a round button that floats over the page, or
@@ -16,7 +16,7 @@ const ICONS = {
   selector: 'app-sound-toggle',
   templateUrl: './sound-toggle.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
 })
 export class SoundToggleComponent {
   /** An option of the menu instead of the floating button */

@@ -78,12 +78,72 @@ class AdminResourcesTest {
     }
 
     @Test
+    fun `admins give materials and recipe items with the same limit and history`() = withApi(clock) { dataSource ->
+        val ash = adminToken(dataSource)
+        registerAndGetToken("brock")
+        setItem(dataSource, 2, "iron", 998)
+
+        assertEquals("""200 {"applied":1,"total":999,"max":999}""", items(ash, 2, "iron", 5, "give"))
+        assertEquals("""200 {"applied":2,"total":2,"max":999}""", items(ash, 2, "recipe-great-ball", 2, "give"))
+        assertEquals("""200 {"applied":1,"total":1,"max":999}""", items(ash, 2, "recipe-great-ball", 1, "remove"))
+
+        assertEquals(
+            """{"id":3,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"ITEM_REMOVED","itemId":"recipe-great-ball","quantity":1}""" +
+                """|{"id":2,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"ITEM_GIVEN","itemId":"recipe-great-ball","quantity":2}""" +
+                """|{"id":1,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"ITEM_GIVEN","itemId":"iron","quantity":1}""",
+            entries(history(ash, "")),
+        )
+        // The two gifts, not the removal
+        assertEquals(2, count(dataSource, "SELECT count(*) FROM user_notices WHERE user_id = 2"))
+    }
+
+    @Test
+    fun `unlock-all unlocks every recipe without items, and lock-all and reset lock them again`() =
+        withApi(clock) { dataSource ->
+            val ash = adminToken(dataSource)
+            val brock = registerAndGetToken("brock")
+
+            assertEquals("204", post(ash, "/api/admin/me/unlock-all"))
+            // Every recipe but the starting one has a row, and nothing was given
+            assertEquals(34, count(dataSource, "SELECT count(*) FROM unlocked_recipes WHERE user_id = 1"))
+            assertEquals(0, count(dataSource, "SELECT count(*) FROM inventory_items WHERE user_id = 1"))
+            // A second time changes nothing
+            assertEquals("204", post(ash, "/api/admin/me/unlock-all"))
+            assertEquals(34, count(dataSource, "SELECT count(*) FROM unlocked_recipes"))
+
+            items(ash, 1, "copper", 3, "give")
+            assertEquals("204", post(ash, "/api/admin/me/lock-all"))
+            assertEquals(
+                """200 {"materials":[],"recipeItems":[],"unlockedRecipes":["poke-ball"]}""",
+                client.get("/api/workshop") { bearerAuth(ash) }.describe(),
+            )
+
+            exec(dataSource, "INSERT INTO unlocked_recipes (user_id, ball_id) VALUES (2, 'great-ball')")
+            items(ash, 2, "copper", 3, "give")
+            exec(dataSource, "INSERT INTO mines VALUES (2, 50, now(), 2, 1)")
+            exec(dataSource, "INSERT INTO mine_discoveries VALUES (2, 'copper')")
+            assertEquals("204", post(ash, "/api/admin/users/2/reset"))
+            assertEquals(0, count(dataSource, "SELECT count(*) FROM mines"))
+            assertEquals(0, count(dataSource, "SELECT count(*) FROM mine_discoveries"))
+            assertEquals(
+                """200 {"materials":[],"recipeItems":[],"unlockedRecipes":["poke-ball"]}""",
+                client.get("/api/workshop") { bearerAuth(brock) }.describe(),
+            )
+            assertEquals(
+                "RESET_ALL brock, ITEM_GIVEN brock, RESET_ALL ash, ITEM_GIVEN ash, UNLOCKED_ALL ash, UNLOCKED_ALL ash",
+                query(dataSource, "SELECT action || ' ' || target_name FROM admin_audit_log ORDER BY id DESC"),
+            )
+        }
+
+    @Test
     fun `items and money are checked before anything changes`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         registerAndGetToken("brock")
 
-        val itemError = """400 {"error":"itemId must be a ball or a berry and quantity between 1 and 999"}"""
+        val itemError = """400 {"error":"itemId must be a ball, a berry or a Workshop item and quantity between 1 and 999"}"""
         assertEquals(itemError, items(ash, 2, "oran-berry", 1, "give"))
+        assertEquals(itemError, items(ash, 2, "recipe-cherish-ball", 1, "give"))
+        assertEquals(itemError, items(ash, 2, "copper", 1000, "give"))
         assertEquals(itemError, items(ash, 2, "poke-ball", 0, "give"))
         assertEquals(itemError, items(ash, 2, "poke-ball", 1000, "give"))
         assertEquals("""400 {"error":"operation must be give or remove"}""", items(ash, 2, "poke-ball", 1, "steal"))
@@ -149,8 +209,8 @@ class AdminResourcesTest {
             pokemon(ash, 2, 150, true),
         )
         assertEquals(
-            """{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false,"shiny":true},""" +
-                """{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false,"shiny":false}""",
+            """{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false,"shiny":true,"working":false},""" +
+                """{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false,"shiny":false,"working":false}""",
             Regex("""\[(.*)]""").find(client.get("/api/captures/copies") { bearerAuth(brock) }.describe())!!.groupValues[1],
         )
         // Nothing paid, and they count for the rankings

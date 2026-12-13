@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { REDUCED_MOTION } from '../Minigames/CircleCatch/capture-animator';
+import { NO_MOTION } from '../shared/reduced-motion';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
@@ -43,7 +43,7 @@ describe('BoxComponent', () => {
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: REDUCED_MOTION, useValue: () => options.reducedMotion ?? false },
+        { provide: NO_MOTION, useValue: () => options.reducedMotion ?? false },
       ],
     });
     const fixture = TestBed.createComponent(BoxComponent);
@@ -127,6 +127,33 @@ describe('BoxComponent', () => {
       'Pick a Pokémon',
     );
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('keeps a Pokémon that works in the farm from being released or selected', async () => {
+    const { fixture, element, load, choose, click, slot } = setup();
+    await load([{ ...copy(1, 1, 1, 0), working: true }, copy(2, 2, 1, 1)]);
+
+    expect(slot(0).querySelector('[data-testid="working"]')).not.toBeNull();
+    expect(slot(0).querySelector('button')!.getAttribute('aria-label')).toBe(
+      'Bulbasaur, number 001, slot 1, working in the farm',
+    );
+    await choose(0);
+    expect(element.querySelector('[data-testid="preview-working"]')).not.toBeNull();
+    const release = element.querySelector<HTMLButtonElement>('[data-menu] .text-dex-red')!;
+    expect(release.disabled).toBe(true);
+    expect(release.title).toBe('Take it out of the farm to release it');
+
+    await click('Select several');
+    const count = () =>
+      element.querySelector('[data-testid="selected-count"]')?.textContent?.trim();
+    const before = count();
+    await choose(0);
+    expect(count()).toBe(before);
+    slot(0)
+      .querySelector('button')!
+      .dispatchEvent(new MouseEvent('pointerdown', { button: 0, bubbles: true }));
+    await fixture.whenStable();
+    expect(element.querySelector('[data-testid="drag-ghost"]')).toBeNull();
   });
 
   it('shows the pokemon under the pointer in the left panel', async () => {
@@ -456,14 +483,14 @@ describe('BoxComponent', () => {
     expect(element.querySelector('[data-testid="slots"] button')).not.toBeNull();
   });
 
-  it('invites the trainer to catch a pokemon when the box is empty', async () => {
+  it('shows an empty box without any notice', async () => {
     const { element, load, boxName, filled } = setup();
 
     await load([]);
 
     expect(boxName()).toBe('Box 1');
     expect(filled()).toEqual([]);
-    expect(element.querySelector('a[href="/minigames"]')).not.toBeNull();
+    expect(element.querySelector('app-empty-state')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -563,7 +590,8 @@ describe('BoxComponent', () => {
 
       await click('Sort all');
       const buttons = element.querySelectorAll<HTMLButtonElement>('app-confirm-dialog button');
-      buttons[1].click();
+      expect(buttons).toHaveLength(3);
+      buttons[2].click();
       await fixture.whenStable();
       const request = await sortRequest(http);
       expect(request.request.body).toEqual({});

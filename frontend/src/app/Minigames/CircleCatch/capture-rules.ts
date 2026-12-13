@@ -57,6 +57,11 @@ export function streakAfter(streak: number, quality: ThrowQuality['name']): numb
   return quality === 'normal' ? 0 : streak + 1;
 }
 
+/** How heated the music gets: at a streak of three, and fully at five */
+export function streakIntensity(streak: number): 0 | 1 | 2 {
+  return streak >= 5 ? 2 : streak >= 3 ? 1 : 0;
+}
+
 /** What a streak multiplies the bonus of the throw by */
 export function streakBonus(streak: number): number {
   return 1 + Math.min(streak * STREAK_STEP, MAX_STREAK_BONUS);

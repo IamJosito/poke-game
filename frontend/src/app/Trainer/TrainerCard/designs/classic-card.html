@@ -98,7 +98,7 @@
       } @empty {
         <li class="empty" data-testid="team-empty">
           {{ 'trainer.noPokemon' | translate }}
-          <a routerLink="/minigames" class="font-bold underline" (click)="leave.emit()">
+          <a routerLink="/minigames" class="text-link" (click)="leave.emit()">
             {{ 'pokedex.catchIt' | translate }}
           </a>
         </li>

@@ -9,7 +9,8 @@ import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
-import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../CircleCatch/capture-animator';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { GameActivity } from '../game-activity';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
@@ -40,7 +41,7 @@ describe('ReflexCatchComponent', () => {
         provideHttpClientTesting(),
         WildEncounter,
         { provide: CONFETTI, useValue: confetti },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(ReflexCatchComponent);
@@ -120,6 +121,17 @@ describe('ReflexCatchComponent', () => {
       ...{ start, target, inSight, pointer, catchIt, key, message, says, attempts, marks, sounds },
     };
   }
+
+  it('plays its own tune while it is open', async () => {
+    const release = vi.fn();
+    const hold = vi.spyOn(SoundService.prototype, 'holdMusic').mockReturnValue(release);
+    await setup();
+    expect(hold).toHaveBeenCalledWith('whack');
+
+    TestBed.resetTestingModule();
+    expect(release).toHaveBeenCalled();
+    hold.mockRestore();
+  });
 
   it('shows the Pokémon and catches it once it is tapped enough times', async () => {
     const game = await setup();
@@ -201,7 +213,10 @@ describe('ReflexCatchComponent', () => {
     expect(game.find('app-pokemon-artwork')).toBeNull();
     expect(game.find('[data-start]')).toBeNull();
     expect(game.sounds().at(-1)).toBe('fled');
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
     game.http.expectNone({ method: 'PUT', url: `${CAPTURES_URL}/1` });
     expect(snapshotHtml(game.element)).toMatchSnapshot();
 
@@ -302,7 +317,10 @@ describe('ReflexCatchComponent', () => {
 
     game.fixture.destroy();
 
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
   });
 
   it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {

@@ -9,17 +9,7 @@
     (click)="openCart()"
     data-open-cart
   >
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      class="h-5 w-5 fill-none stroke-current stroke-2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path d="M3 4h2l2.4 11h10.2L20 8H6.2" />
-      <circle cx="9" cy="19.5" r="1.5" />
-      <circle cx="17" cy="19.5" r="1.5" />
-    </svg>
+    <app-icon [icon]="icons.cart" class="h-5 w-5" />
     @if (cart.count(); as count) {
       <span
         class="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-dex-red px-1 text-xs font-bold tabular-nums leading-none"
@@ -29,282 +19,308 @@
       >
     }
   </button>
-  <div class="mx-auto flex max-w-6xl flex-col gap-3 p-3 lg:flex-row lg:items-start">
-    <section class="flex min-w-0 flex-1 flex-col gap-3">
-      <div
-        class="flex flex-wrap justify-center gap-2"
-        role="group"
-        [attr.aria-label]="'shop.sections' | translate"
-      >
-        @for (option of sections; track option) {
-          <button
-            type="button"
-            class="chip"
-            [attr.aria-pressed]="section() === option"
-            (click)="section.set(option)"
-            [attr.data-section]="option"
-          >
-            {{ sectionKey(option) | translate }}
-          </button>
-        }
-      </div>
-
-      @if (section() === 'card' || section() === 'themes' || section() === 'characters') {
-        <label class="flex items-center justify-center gap-2 font-bold text-white">
-          <input
-            type="checkbox"
-            class="h-5 w-5 accent-dex-red"
-            [checked]="onlyNotOwned()"
-            (change)="onlyNotOwned.set($any($event.target).checked)"
-            data-only-not-owned
-          />
-          {{ 'shop.onlyNotOwned' | translate }}
-        </label>
-      }
-      @if (section() === 'pokeballs') {
-        <p class="text-center text-sm font-bold text-white" data-gift-rule>
-          {{ 'shop.giftRule' | translate }}
-        </p>
-      }
-      @if (section() === 'berries') {
-        <p class="text-center text-sm font-bold text-white" data-berry-rule>
-          {{ 'berry.duration' | translate: { minutes: berryMinutes } }}
-        </p>
-      }
-
-      @if (section() === 'card') {
-        @if (wornDesign(); as worn) {
-          <div
-            class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
-            data-design-in-use
-          >
-            <span class="min-w-0 font-bold">{{
-              'shop.designInUse' | translate: { name: worn.name }
-            }}</span>
-            <button
-              type="button"
-              class="screen-action px-3 text-sm"
-              (click)="openMyCard()"
-              data-see-card
+  <!-- It fills the screen, like the bag, so what is inside the panel is what scrolls -->
+  <div
+    class="mx-auto flex h-full min-h-[36rem] max-w-6xl flex-col gap-2 p-2 md:min-h-[26rem] md:p-3"
+  >
+    <div
+      class="grid shrink-0 grid-cols-6 gap-1 md:flex md:gap-2"
+      role="group"
+      [attr.aria-label]="'shop.sections' | translate"
+    >
+      @for (option of sections; track option) {
+        <button
+          type="button"
+          class="chip section-chip"
+          [attr.aria-pressed]="section() === option"
+          (click)="section.set(option)"
+          [attr.data-section]="option"
+        >
+          @if (lineIcons[option]; as line) {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="section-chip-icon fill-none stroke-current stroke-[2.5]"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             >
-              {{ 'shop.seeMyCard' | translate }}
-            </button>
-          </div>
-        }
-        <h2 class="text-xl font-bold text-white">{{ 'shop.designs' | translate }}</h2>
+              <path [attr.d]="line" />
+            </svg>
+          } @else {
+            <app-icon [icon]="sectionIcons[option]!" class="section-chip-icon" />
+          }
+          <span>{{ sectionKey(option) | translate }}</span>
+        </button>
       }
-      @if (section() === 'themes') {
-        <p class="text-center text-sm font-bold text-white" data-theme-rule>
-          {{ 'shop.themeRule' | translate }}
-        </p>
-        @if (trying(); as tried) {
-          @let triedState = state('theme', tried);
-          <div
-            class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
-            role="status"
-            data-trying
-          >
-            <span class="min-w-0 font-bold">{{
-              'shop.trying' | translate: { name: tryingName() ?? '' }
-            }}</span>
-            <span class="flex flex-wrap gap-2">
-              @if (triedState !== 'inUse') {
-                <button
-                  type="button"
-                  class="screen-action px-3 text-sm"
-                  [attr.aria-pressed]="triedState === 'inCart' ? true : null"
-                  (click)="press('theme', tried)"
-                  data-trying-action
-                >
-                  <ng-container
-                    [ngTemplateOutlet]="stateLabel"
-                    [ngTemplateOutletContext]="{ $implicit: triedState }"
-                  />
-                </button>
-              }
+    </div>
+
+    <div class="game-panel flex min-h-0 flex-1 gap-3 rounded-2xl p-3 text-gray-900">
+      <section
+        class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto rounded-xl border-2 border-dashed border-dex-ink/40 p-2"
+      >
+        @if (section() === 'card' || section() === 'themes' || section() === 'characters') {
+          <label class="flex items-center justify-center gap-2 font-bold text-dex-ink">
+            <input
+              type="checkbox"
+              class="h-5 w-5 accent-dex-red"
+              [checked]="onlyNotOwned()"
+              (change)="onlyNotOwned.set($any($event.target).checked)"
+              data-only-not-owned
+            />
+            {{ 'shop.onlyNotOwned' | translate }}
+          </label>
+        }
+        @if (section() === 'pokeballs') {
+          <p class="text-center text-sm font-bold text-dex-ink" data-gift-rule>
+            {{ 'shop.giftRule' | translate }}
+          </p>
+        }
+        @if (section() === 'berries') {
+          <p class="text-center text-sm font-bold text-dex-ink" data-berry-rule>
+            {{ 'berry.duration' | translate: { minutes: berryMinutes } }}
+          </p>
+        }
+
+        @if (section() === 'card') {
+          @if (wornDesign(); as worn) {
+            <div
+              class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
+              data-design-in-use
+            >
+              <span class="min-w-0 font-bold">{{
+                'shop.designInUse' | translate: { name: worn.name }
+              }}</span>
               <button
                 type="button"
                 class="screen-action px-3 text-sm"
-                (click)="stopTrying()"
-                data-stop-trying
+                (click)="openMyCard()"
+                data-see-card
               >
-                {{ 'shop.stopTrying' | translate }}
+                {{ 'shop.seeMyCard' | translate }}
               </button>
-            </span>
-          </div>
-        }
-      }
-      @if (trainer.saveError(); as error) {
-        <p class="notice-error text-center font-bold" role="alert" data-wear-error>
-          {{ error | translate }}
-        </p>
-      }
-
-      @if (!shelf().length) {
-        <app-empty-state
-          [heading]="'shop.allOwnedTitle' | translate"
-          [message]="'shop.allOwned' | translate"
-          data-all-owned
-        >
-          <span emptyIcon class="text-4xl font-bold" aria-hidden="true">✓</span>
-          <button emptyAction type="button" class="card-button" (click)="onlyNotOwned.set(false)">
-            {{ 'shop.showAll' | translate }}
-          </button>
-        </app-empty-state>
-      } @else if (section() === 'card' || section() === 'themes') {
-        <!-- Two columns on a phone and three on a big screen, never wider than the window -->
-        <ul class="grid grid-cols-2 gap-2 lg:grid-cols-3">
-          @for (item of shelf(); track item.kind + item.id) {
-            @let itemState = state(item.kind, item.id);
-            <li
-              class="shop-item min-w-0 justify-start"
-              [class.shop-item--in-cart]="itemState === 'inCart'"
-              [attr.data-item]="item.id"
-            >
-              @if (item.layout) {
-                <app-card-thumbnail class="rounded-lg" [layout]="item.layout" [data]="cardData()" />
-              } @else {
-                <!-- The colours of the theme, drawn with its own tokens -->
-                <div
-                  class="flex w-full flex-col overflow-hidden rounded-lg border-2 border-gray-900"
-                  [attr.data-theme]="item.id"
-                  aria-hidden="true"
-                  data-theme-swatch
-                >
-                  <div class="flex h-5 items-center gap-1 bg-dex-bar px-2">
-                    <span class="h-2 w-8 rounded-full bg-dex-pill"></span>
-                  </div>
-                  <div class="flex h-16 items-center justify-center gap-2 bg-dex-sky p-2">
-                    <span
-                      class="h-10 w-12 rounded-md border-4 border-dex-frame bg-dex-cream"
-                    ></span>
-                    <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-red"></span>
-                    <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-orange"></span>
-                  </div>
-                  <div class="h-3 bg-dex-ink"></div>
-                </div>
-              }
-              <span class="font-bold">{{ item.name }}</span>
-              <span class="tabular-nums" data-price>
-                @if (isOwned(item)) {
-                  {{ 'shop.owned' | translate }}
-                } @else {
-                  ₽{{ item.price | number }}
-                }
-              </span>
-              <!-- At the foot, so the buttons of a row line up -->
-              <span class="mt-auto flex flex-wrap justify-center gap-1 pt-1">
-                <button
-                  type="button"
-                  class="screen-action px-2 text-sm sm:px-3"
-                  [attr.aria-label]="'shop.tryNamed' | translate: { name: item.name }"
-                  (click)="item.layout ? tryDesign(item.id) : tryTheme($any(item.id))"
-                  data-try
-                >
-                  {{ 'shop.try' | translate }}
-                </button>
-                <button
-                  type="button"
-                  class="screen-action px-2 text-sm sm:px-3"
-                  [attr.aria-pressed]="
-                    itemState === 'inCart' || itemState === 'inUse' ? true : null
-                  "
-                  [attr.aria-label]="stateAriaKey(itemState) | translate: { name: item.name }"
-                  [disabled]="itemState === 'inUse'"
-                  (click)="press(item.kind, item.id)"
-                  [attr.data-state]="itemState"
-                >
-                  <ng-container
-                    [ngTemplateOutlet]="stateLabel"
-                    [ngTemplateOutletContext]="{ $implicit: itemState }"
-                  />
-                </button>
-              </span>
-            </li>
+            </div>
           }
-        </ul>
-      } @else {
-        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-          @for (item of shelf(); track item.kind + item.id) {
-            @let owned = isOwned(item);
-            @let inCart = cart.quantity(item.kind, item.id);
-            <li
-              class="shop-item"
-              [class.shop-item--in-cart]="inCart > 0"
-              [attr.data-item]="item.id"
+          <h2 class="text-xl font-bold text-dex-ink">{{ 'shop.designs' | translate }}</h2>
+        }
+        @if (section() === 'themes') {
+          <p class="text-center text-sm font-bold text-dex-ink" data-theme-rule>
+            {{ 'shop.themeRule' | translate }}
+          </p>
+          @if (trying(); as tried) {
+            @let triedState = state('theme', tried);
+            <div
+              class="game-panel flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2"
+              role="status"
+              data-trying
             >
-              @if (item.image) {
-                <img
-                  [ngSrc]="item.image"
-                  alt=""
-                  [width]="stacks(item.kind) ? 48 : 80"
-                  [height]="stacks(item.kind) ? 48 : 80"
-                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
-                  [class.!h-16]="!stacks(item.kind)"
-                  [class.!w-16]="!stacks(item.kind)"
-                />
-              }
-              <span class="font-bold">{{ item.name }}</span>
-              @if (item.detail) {
-                <span class="text-xs leading-tight" data-berry-effect>{{ item.detail }}</span>
-              }
-              <span class="tabular-nums" data-price>₽{{ item.price | number }}</span>
-              @let fits = room(item.kind, item.id);
-              @if (owned) {
-                <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-owned>
-                  ✓ {{ 'shop.owned' | translate }}
-                </span>
-              } @else if (stacks(item.kind) && fits === 0) {
-                <span class="text-sm font-bold" data-have-max>{{
-                  'shop.haveMax' | translate: { count: unitsOf(item.kind, item.id) }
-                }}</span>
-                <button type="button" class="screen-action px-3 text-sm" disabled data-at-max>
-                  {{ 'shop.atMax' | translate }}
-                </button>
-              } @else if (inCart === 0) {
+              <span class="min-w-0 font-bold">{{
+                'shop.trying' | translate: { name: tryingName() ?? '' }
+              }}</span>
+              <span class="flex flex-wrap gap-2">
+                @if (triedState !== 'inUse') {
+                  <button
+                    type="button"
+                    class="screen-action px-3 text-sm"
+                    [attr.aria-pressed]="triedState === 'inCart' ? true : null"
+                    (click)="press('theme', tried)"
+                    data-trying-action
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="stateLabel"
+                      [ngTemplateOutletContext]="{ $implicit: triedState }"
+                    />
+                  </button>
+                }
                 <button
                   type="button"
                   class="screen-action px-3 text-sm"
-                  [attr.aria-label]="'shop.addNamed' | translate: { name: item.name }"
-                  (click)="add(item.kind, item.id)"
-                  data-add
+                  (click)="stopTrying()"
+                  data-stop-trying
                 >
-                  {{ 'shop.add' | translate }}
+                  {{ 'shop.stopTrying' | translate }}
                 </button>
-              } @else if (stacks(item.kind)) {
-                <app-quantity-stepper
-                  [value]="inCart"
-                  [max]="cap(item.kind, item.id)"
-                  [name]="item.name"
-                  (changed)="setQuantity(item.kind, item.id, $event)"
-                />
-              } @else {
-                <button
-                  type="button"
-                  class="chip"
-                  [attr.aria-pressed]="true"
-                  [attr.aria-label]="'shop.remove' | translate: { name: item.name }"
-                  (click)="setQuantity(item.kind, item.id, 0)"
-                  data-remove
-                >
-                  ✓ {{ 'shop.cart' | translate }}
-                </button>
-              }
-              @if (!owned && showsRoom(item.kind, item.id)) {
-                <span class="text-xs font-bold leading-tight" data-fits>{{
-                  'shop.fits' | translate: { owned: unitsOf(item.kind, item.id), room: fits }
-                }}</span>
-              }
-            </li>
+              </span>
+            </div>
           }
-        </ul>
-      }
-    </section>
+        }
+        @if (trainer.saveError(); as error) {
+          <p class="notice-error text-center font-bold" role="alert" data-wear-error>
+            {{ error | translate }}
+          </p>
+        }
 
-    <!-- Below lg the cart and the inventory are in the drawer the title bar opens -->
-    <aside class="hidden flex-col gap-3 lg:sticky lg:top-3 lg:flex lg:w-80" data-side>
-      <ng-container [ngTemplateOutlet]="panels" />
-    </aside>
+        @if (section() === 'pickaxes') {
+          <app-pickaxe-shelf />
+        } @else if (!shelf().length) {
+          <app-empty-state
+            [heading]="'shop.allOwnedTitle' | translate"
+            [message]="'shop.allOwned' | translate"
+            data-all-owned
+          >
+            <span emptyIcon class="text-4xl font-bold" aria-hidden="true">✓</span>
+            <button emptyAction type="button" class="card-button" (click)="onlyNotOwned.set(false)">
+              {{ 'shop.showAll' | translate }}
+            </button>
+          </app-empty-state>
+        } @else if (section() === 'card' || section() === 'themes') {
+          <!-- Two columns on a phone and three on a big screen, never wider than the window -->
+          <ul class="grid grid-cols-2 gap-2 lg:grid-cols-3">
+            @for (item of shelf(); track item.kind + item.id) {
+              @let itemState = state(item.kind, item.id);
+              <li
+                class="shop-item min-w-0 justify-start"
+                [class.shop-item--in-cart]="itemState === 'inCart'"
+                [attr.data-item]="item.id"
+              >
+                @if (item.layout) {
+                  <app-card-thumbnail
+                    class="rounded-lg"
+                    [layout]="item.layout"
+                    [data]="cardData()"
+                  />
+                } @else {
+                  <!-- The colours of the theme, drawn with its own tokens -->
+                  <div
+                    class="flex w-full flex-col overflow-hidden rounded-lg border-2 border-gray-900"
+                    [attr.data-theme]="item.id"
+                    aria-hidden="true"
+                    data-theme-swatch
+                  >
+                    <div class="flex h-5 items-center gap-1 bg-dex-bar px-2">
+                      <span class="h-2 w-8 rounded-full bg-dex-pill"></span>
+                    </div>
+                    <div class="flex h-16 items-center justify-center gap-2 bg-dex-sky p-2">
+                      <span
+                        class="h-10 w-12 rounded-md border-4 border-dex-frame bg-dex-cream"
+                      ></span>
+                      <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-red"></span>
+                      <span class="h-6 w-6 rounded-full border-2 border-white bg-dex-orange"></span>
+                    </div>
+                    <div class="h-3 bg-dex-ink"></div>
+                  </div>
+                }
+                <span class="font-bold">{{ item.name }}</span>
+                <span class="tabular-nums" data-price>
+                  @if (isOwned(item)) {
+                    {{ 'shop.owned' | translate }}
+                  } @else {
+                    ₽{{ item.price | number }}
+                  }
+                </span>
+                <!-- At the foot, so the buttons of a row line up -->
+                <span class="mt-auto flex flex-wrap justify-center gap-1 pt-1">
+                  <button
+                    type="button"
+                    class="screen-action px-2 text-sm sm:px-3"
+                    [attr.aria-label]="'shop.tryNamed' | translate: { name: item.name }"
+                    (click)="item.layout ? tryDesign(item.id) : tryTheme($any(item.id))"
+                    data-try
+                  >
+                    {{ 'shop.try' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="screen-action px-2 text-sm sm:px-3"
+                    [attr.aria-pressed]="
+                      itemState === 'inCart' || itemState === 'inUse' ? true : null
+                    "
+                    [attr.aria-label]="stateAriaKey(itemState) | translate: { name: item.name }"
+                    [disabled]="itemState === 'inUse'"
+                    (click)="press(item.kind, item.id)"
+                    [attr.data-state]="itemState"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="stateLabel"
+                      [ngTemplateOutletContext]="{ $implicit: itemState }"
+                    />
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            @for (item of shelf(); track item.kind + item.id) {
+              @let owned = isOwned(item);
+              @let inCart = cart.quantity(item.kind, item.id);
+              <li
+                class="shop-item"
+                [class.shop-item--in-cart]="inCart > 0"
+                [attr.data-item]="item.id"
+              >
+                @if (item.image) {
+                  <img
+                    [ngSrc]="item.image"
+                    alt=""
+                    [width]="stacks(item.kind) ? 48 : 80"
+                    [height]="stacks(item.kind) ? 48 : 80"
+                    class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                    [class.!h-16]="!stacks(item.kind)"
+                    [class.!w-16]="!stacks(item.kind)"
+                  />
+                }
+                <span class="font-bold">{{ item.name }}</span>
+                @if (item.detail) {
+                  <span class="text-xs leading-tight" data-berry-effect>{{ item.detail }}</span>
+                }
+                <span class="tabular-nums" data-price>₽{{ item.price | number }}</span>
+                @let fits = room(item.kind, item.id);
+                @if (owned) {
+                  <span class="rounded-full bg-dex-ink px-3 font-bold text-white" data-owned>
+                    ✓ {{ 'shop.owned' | translate }}
+                  </span>
+                } @else if (stacks(item.kind) && fits === 0) {
+                  <span class="text-sm font-bold" data-have-max>{{
+                    'shop.haveMax' | translate
+                  }}</span>
+                  <button type="button" class="screen-action px-3 text-sm" disabled data-at-max>
+                    {{ 'shop.atMax' | translate }}
+                  </button>
+                } @else if (inCart === 0) {
+                  <button
+                    type="button"
+                    class="screen-action px-3 text-sm"
+                    [attr.aria-label]="'shop.addNamed' | translate: { name: item.name }"
+                    (click)="add(item.kind, item.id)"
+                    data-add
+                  >
+                    {{ 'shop.add' | translate }}
+                  </button>
+                } @else if (stacks(item.kind)) {
+                  <app-quantity-stepper
+                    [value]="inCart"
+                    [max]="cap(item.kind, item.id)"
+                    [name]="item.name"
+                    (changed)="setQuantity(item.kind, item.id, $event)"
+                  />
+                } @else {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="true"
+                    [attr.aria-label]="'shop.remove' | translate: { name: item.name }"
+                    (click)="setQuantity(item.kind, item.id, 0)"
+                    data-remove
+                  >
+                    ✓ {{ 'shop.cart' | translate }}
+                  </button>
+                }
+                @if (!owned && showsRoom(item.kind, item.id)) {
+                  <span class="text-xs font-bold leading-tight" data-fits>{{
+                    'shop.fits' | translate: { room: fits }
+                  }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- Below lg the cart is in the drawer the title bar opens -->
+      <aside class="hidden min-h-0 w-80 shrink-0 flex-col gap-3 overflow-y-auto lg:flex" data-side>
+        <ng-container [ngTemplateOutlet]="panels" />
+      </aside>
+    </div>
   </div>
 
   <!-- What the button of a design or a theme says -->
@@ -325,7 +341,7 @@
     }
   </ng-template>
 
-  <!-- The cart, the designs and the inventory, beside the shelves from lg and in the drawer below -->
+  <!-- The cart, beside the shelves from lg and in the drawer below -->
   <ng-template #panels>
     <section
       class="trainer-card card-surface flex flex-col gap-3"
@@ -351,7 +367,7 @@
               }}</span>
               <button
                 type="button"
-                class="h-9 w-9 rounded-full font-bold text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+                class="icon-button"
                 [attr.aria-label]="'shop.remove' | translate: { name: line.name }"
                 (click)="setQuantity(line.kind, line.id, 0)"
                 data-remove-line
@@ -369,12 +385,7 @@
                 }
                 @if (showsRoom(line.kind, line.id) && line.quantity >= room(line.kind, line.id)) {
                   <span class="basis-full text-xs font-bold" data-line-fits>{{
-                    'shop.fits'
-                      | translate
-                        : {
-                            owned: unitsOf(line.kind, line.id),
-                            room: room(line.kind, line.id),
-                          }
+                    'shop.fits' | translate: { room: room(line.kind, line.id) }
                   }}</span>
                 }
                 <span class="ml-auto text-right tabular-nums"
@@ -392,7 +403,7 @@
       }
       @if (giftNoRoom(); as noRoom) {
         <p class="notice-error text-sm font-bold" data-gift-no-room>
-          {{ 'shop.giftNoRoom' | translate: { name: noRoom.name, owned: noRoom.owned } }}
+          {{ 'shop.giftNoRoom' | translate: { name: noRoom } }}
         </p>
       }
       <p class="flex justify-between border-t-2 border-white/40 pt-2 text-lg font-bold" data-total>
@@ -435,185 +446,6 @@
         }
       </p>
     </section>
-
-    <section class="trainer-card card-surface flex flex-col gap-2" data-your-designs>
-      <h2 class="card-title">{{ 'shop.yourDesigns' | translate }}</h2>
-      <ul class="flex flex-col gap-2">
-        <li class="flex min-h-9 items-center justify-between gap-2" data-owned-design="classic">
-          <span class="min-w-0 text-sm text-white/80">{{
-            'shop.classicIncluded' | translate
-          }}</span>
-          @if (classicInUse()) {
-            <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
-          } @else {
-            <button
-              type="button"
-              class="screen-action px-3 text-sm"
-              [attr.aria-label]="
-                'shop.useNamed' | translate: { name: ('shop.classicIncluded' | translate) }
-              "
-              (click)="wear('card-style', 'classic')"
-              data-use-design
-            >
-              {{ 'shop.use' | translate }}
-            </button>
-          }
-        </li>
-        @for (design of ownedDesigns(); track design.id) {
-          <li
-            class="flex min-h-9 items-center justify-between gap-2"
-            [attr.data-owned-design]="design.id"
-          >
-            <span class="min-w-0 truncate font-bold">{{ design.name }}</span>
-            @if (design.inUse) {
-              <span class="text-sm font-bold">{{ 'shop.inUse' | translate }} ✓</span>
-            } @else {
-              <button
-                type="button"
-                class="screen-action px-3 text-sm"
-                [attr.aria-label]="'shop.useNamed' | translate: { name: design.name }"
-                (click)="wear('card-style', design.id)"
-                data-use-design
-              >
-                {{ 'shop.use' | translate }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="game-panel flex flex-col gap-2 rounded-xl p-3" data-inventory>
-      <h2 class="detail-heading">{{ 'shop.inventory' | translate }}</h2>
-      <h3 class="font-bold">{{ 'shop.inventoryBalls' | translate }}</h3>
-      @if (!ownedBalls().length) {
-        <p class="text-sm text-gray-700">{{ 'shop.noBalls' | translate }}</p>
-      }
-      <ul class="flex flex-col gap-2">
-        @for (owned of ownedBalls(); track owned.id) {
-          <li class="flex items-center gap-2" [attr.data-owned-ball]="owned.id">
-            @if (owned.image) {
-              <img
-                [ngSrc]="owned.image"
-                alt=""
-                width="32"
-                height="32"
-                class="h-8 w-8 [image-rendering:pixelated]"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate">
-              <span class="font-bold">{{ owned.name }}</span>
-              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
-            </span>
-            @if (owned.onSale && owned.quantity >= itemMax) {
-              <span class="rounded-full bg-dex-ink px-3 text-sm font-bold text-white" data-maxed>{{
-                'shop.maxed' | translate
-              }}</span>
-            } @else if (owned.onSale) {
-              <input
-                #units
-                type="number"
-                inputmode="numeric"
-                min="1"
-                [max]="cap('ball', owned.id)"
-                value="1"
-                class="h-7 w-14 rounded-xl border-2 border-dex-ink text-center font-bold"
-                [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                (keydown.enter)="addMore('ball', owned.id, units)"
-                data-more-units
-              />
-              <button
-                type="button"
-                class="screen-action px-3 text-sm"
-                (click)="addMore('ball', owned.id, units)"
-                data-add-more
-              >
-                {{ 'shop.addMore' | translate }}
-              </button>
-            }
-          </li>
-        }
-      </ul>
-
-      <h3 class="mt-1 border-t-2 border-dex-ink/20 pt-2 font-bold">
-        {{ 'berry.inventoryTitle' | translate }}
-      </h3>
-      <app-active-berry />
-      @if (inventory.activeBerry() && ownedBerries().length) {
-        <p class="text-xs text-gray-700" data-berry-replaces>{{ 'berry.replaces' | translate }}</p>
-      }
-      @if (!ownedBerries().length) {
-        <p class="text-sm text-gray-700" data-no-berries>{{ 'berry.none' | translate }}</p>
-      }
-      <ul class="flex flex-col gap-2">
-        @for (owned of ownedBerries(); track owned.id) {
-          <li class="flex flex-wrap items-center gap-2" [attr.data-owned-berry]="owned.id">
-            @if (owned.image) {
-              <img
-                [ngSrc]="owned.image"
-                alt=""
-                width="32"
-                height="32"
-                class="h-8 w-8 [image-rendering:pixelated]"
-              />
-            }
-            <span class="min-w-0 flex-1 truncate">
-              <span class="font-bold">{{ owned.name }}</span>
-              {{ 'shop.unitsOwned' | translate: { count: owned.quantity } }}
-            </span>
-            <button
-              type="button"
-              class="game-button game-button--sm px-3 text-sm"
-              [disabled]="usingBerry() !== null"
-              [attr.aria-label]="'berry.useNamed' | translate: { name: owned.name }"
-              (click)="useBerry(owned.id, owned.name)"
-              data-use-berry
-            >
-              {{ 'berry.use' | translate }}
-            </button>
-            <span class="flex basis-full items-center justify-end gap-2">
-              @if (owned.quantity >= itemMax) {
-                <span
-                  class="rounded-full bg-dex-ink px-3 text-sm font-bold text-white"
-                  data-maxed
-                  >{{ 'shop.maxed' | translate }}</span
-                >
-              } @else {
-                <input
-                  #berryUnits
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  [max]="cap('berry', owned.id)"
-                  value="1"
-                  class="h-7 w-14 rounded-xl border-2 border-dex-ink text-center font-bold"
-                  [attr.aria-label]="'shop.quantityOf' | translate: { name: owned.name }"
-                  (keydown.enter)="addMore('berry', owned.id, berryUnits)"
-                  data-more-units
-                />
-                <button
-                  type="button"
-                  class="screen-action px-3 text-sm"
-                  (click)="addMore('berry', owned.id, berryUnits)"
-                  data-add-more
-                >
-                  {{ 'shop.addMore' | translate }}
-                </button>
-              }
-            </span>
-          </li>
-        }
-      </ul>
-      <p class="text-sm font-bold" role="status" data-berry-status>
-        @if (berryStatus(); as done) {
-          @if (done.outcome === 'used') {
-            {{ 'berry.used' | translate: { name: done.name, minutes: berryMinutes } }}
-          } @else {
-            <span class="notice-error">{{ berryStatusKey(done.outcome) | translate }}</span>
-          }
-        }
-      </p>
-    </section>
   </ng-template>
 
   @if (card(); as open) {
@@ -635,7 +467,7 @@
       <div class="flex justify-end">
         <button
           type="button"
-          class="h-9 w-9 shrink-0 rounded-full border-2 border-white bg-dex-red text-lg font-bold text-white hover:brightness-110"
+          class="close-button"
           [attr.aria-label]="'common.close' | translate"
           (click)="closeCart()"
           data-close-cart

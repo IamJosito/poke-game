@@ -14,11 +14,9 @@
     id="upcoming-menu"
     role="region"
     [attr.aria-label]="'upcoming.label' | translate"
-    class="game-panel z-40 mt-2 flex flex-col gap-3 overflow-y-auto rounded-3xl p-3 text-left text-sm"
+    class="game-panel absolute top-full z-40 mt-2 flex flex-col gap-3 overflow-y-auto rounded-3xl p-3 text-left text-sm"
     [class]="
-      inline()
-        ? 'max-h-[45dvh] w-full'
-        : 'absolute right-0 top-full max-h-[70dvh] w-80 max-w-[calc(100vw-5rem)]'
+      inline() ? 'inset-x-2 max-h-[70dvh]' : 'right-0 max-h-[70dvh] w-80 max-w-[calc(100vw-5rem)]'
     "
   >
     <section aria-labelledby="upcoming-games-title" data-minigames>

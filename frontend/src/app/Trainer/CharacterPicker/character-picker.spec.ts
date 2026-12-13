@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { PRICES_URL } from '../../services/price.service';
 import { TRAINER_URL } from '../../services/trainer.service';
 import { snapshotHtml } from '../../testing/html';
 import { ASH_SESSION, storeSession } from '../../testing/session';
-import { flushInventory } from '../../testing/inventory';
+import { flushInventory, settle } from '../../testing/inventory';
+import { PriceStore } from '../../store/price.store';
 import { TRAINER_SPRITES } from '../catalog/catalog';
 import { CharacterPickerComponent } from './character-picker';
 
@@ -64,6 +66,20 @@ describe('CharacterPickerComponent', () => {
     expect(button('[data-sprite="brendan"]').textContent).toContain('hyo-oppa');
     expect(snapshotHtml(button('[data-sprite="red"]'))).toMatchSnapshot();
     expect(snapshotHtml(element.querySelector('header')!)).toMatchSnapshot();
+  });
+
+  it('asks the price an admin set for a character', async () => {
+    const { button, http } = await setup();
+
+    void TestBed.inject(PriceStore).load();
+    http.expectOne(PRICES_URL).flush({
+      prices: [{ kind: 'trainer-sprite', id: 'brock', price: 1234 }],
+    });
+
+    await vi.waitFor(() =>
+      expect(button('[data-sprite="brock"]').textContent).toContain('🔒 ₽1,234'),
+    );
+    await settle();
   });
 
   it('keeps the way back outside the list that scrolls', async () => {

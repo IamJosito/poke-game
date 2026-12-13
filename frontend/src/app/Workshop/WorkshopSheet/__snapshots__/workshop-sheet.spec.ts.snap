@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`WorkshopSheetComponent > is a card from the bottom that sounds as it opens 1`] = `"<dialog aria-labelledby="workshop-sheet-title" class="trainer-card bottom-sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-x-8 border-t-8 border-black p-0 text-white shadow-2xl backdrop:bg-black/40 h-[55dvh]"><div class="flex shrink-0 items-start gap-3 p-3 pb-2"><h2 id="workshop-sheet-title" class="card-title min-w-0 flex-1">Recipe book</h2><button type="button" data-close-x="" data-silent="" class="close-button" aria-label="Close"> ✕ </button></div><div class="min-h-0 overflow-y-auto px-3 pb-3"></div></dialog>"`;

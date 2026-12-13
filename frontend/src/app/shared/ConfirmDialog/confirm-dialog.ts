@@ -20,8 +20,14 @@ export class ConfirmDialogComponent {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
   readonly confirmLabel = input.required<string>();
+  /** What going back says, when "Cancel" is not clear */
+  readonly cancelLabel = input<string | null>(null);
+  /** The warning sign before the heading */
+  readonly warning = input(true);
   /** The buttons in the middle instead of on the right */
   readonly centered = input(false);
+  /** For what cannot be undone: the button to go on is the danger one */
+  readonly danger = input(false);
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 

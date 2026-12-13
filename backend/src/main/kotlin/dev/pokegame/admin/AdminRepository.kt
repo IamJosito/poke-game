@@ -1,7 +1,12 @@
 package dev.pokegame.admin
 
+import dev.pokegame.captures.NewCopies
+import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.addCopy
 import dev.pokegame.captures.releaseAllCopies
+import dev.pokegame.captures.removeCopies
+import dev.pokegame.idle.dismissWorkers
+import dev.pokegame.idle.resetMine
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.addGiftNotice
@@ -15,10 +20,13 @@ import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.emptyWallet
+import dev.pokegame.workshop.lockAllRecipes
+import dev.pokegame.workshop.unlockAllRecipes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -43,6 +51,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
+import java.time.Instant
 
 @Serializable
 data class AdminUser(val id: Long, val username: String, val role: String)
@@ -62,7 +71,48 @@ enum class AdminAction {
     ALWAYS_SHINY_CHANGED,
     UNLOCKED_ALL,
     RESET_ALL,
+    BATCH_GIVEN,
+    BATCH_REMOVED,
+    PRICE_CHANGED,
 }
+
+/** One line of a batch: what, and how many are asked for. */
+sealed interface BatchResource {
+    val quantity: Long
+
+    /** A ball, a berry or a Workshop item */
+    data class Item(val itemId: String, override val quantity: Long) : BatchResource
+
+    data class Money(val currency: Currency, override val quantity: Long) : BatchResource
+
+    data class Pokemon(val pokemonId: Int, val shiny: Boolean, override val quantity: Long) : BatchResource
+
+    /** The line as the API, the notice and the history write it, with [amount] as its quantity. */
+    fun toJson(amount: Long): JsonObject = buildJsonObject {
+        when (this@BatchResource) {
+            is Item -> put("itemId", itemId)
+            is Money -> put("currency", currency.id)
+            is Pokemon -> {
+                put("pokemonId", pokemonId)
+                put("shiny", shiny)
+            }
+        }
+        put("quantity", amount)
+    }
+}
+
+/** How many of a line really changed hands. */
+data class BatchLine(val resource: BatchResource, val applied: Long)
+
+/** The last batch sent to an account. [targetId] is null once the account is deleted. */
+@Serializable
+data class SentBatch(
+    val targetId: Long?,
+    val targetName: String,
+    val operation: String,
+    val resourceCount: Int,
+    val createdAt: String,
+)
 
 /** What happened when an admin acted on an account. Nothing changed unless it is [Done]. */
 sealed interface AdminOutcome<out T> {
@@ -76,12 +126,15 @@ sealed interface AdminOutcome<out T> {
     data object AlreadyOwned : AdminOutcome<Nothing>
 }
 
-/** A line of the history: who did what to whom, and when. [details] depend on the action. */
+/**
+ * A line of the history: who did what to whom, and when. [details] depend on the action.
+ * [targetName] is null when it was done to no account, as a price change.
+ */
 data class HistoryEntry(
     val id: Long,
     val createdAt: String,
     val adminName: String,
-    val targetName: String,
+    val targetName: String?,
     val action: String,
     val details: JsonObject,
 )
@@ -94,12 +147,28 @@ private object AdminAuditLog : Table("admin_audit_log") {
     val adminId = long("admin_id").nullable()
     val adminName = varchar("admin_name", 30)
     val targetId = long("target_id").nullable()
-    val targetName = varchar("target_name", 30)
+    val targetName = varchar("target_name", 30).nullable()
     val action = varchar("action", 32)
     val details = text("details")
     val createdAt = registerColumn("created_at", InstantColumnType())
 
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * Writes a price change in the history, which is done to no account. Inside a transaction only.
+ */
+fun logPriceChange(adminId: Long, details: JsonObject, at: Instant) {
+    val name = Users.select(Users.username).where { Users.id eq adminId }.single()[Users.username]
+    AdminAuditLog.insert {
+        it[AdminAuditLog.adminId] = adminId
+        it[adminName] = name
+        it[targetId] = null
+        it[targetName] = null
+        it[action] = AdminAction.PRICE_CHANGED.name
+        it[AdminAuditLog.details] = details.toString()
+        it[createdAt] = at
+    }
 }
 
 /**
@@ -175,7 +244,7 @@ class AdminRepository(
         }
     }
 
-    /** Gives or takes a ball or a berry: [Applied] says how many really changed hands. */
+    /** Gives or takes a ball, a berry or a Workshop item: [Applied] says how many really changed hands. */
     suspend fun changeItem(adminId: Long, targetId: Long, itemId: String, quantity: Int, give: Boolean) =
         onTarget(adminId, targetId) { admin, target ->
             val applied = changeInventoryItem(target.id, itemId, quantity, give)
@@ -229,14 +298,102 @@ class AdminRepository(
         }
 
     /**
+     * Gives or takes every line of a batch at once, as much of each as fits or as there is. The
+     * history gets one line and the target one gift, both with what really changed hands.
+     */
+    suspend fun changeBatch(adminId: Long, targetId: Long, resources: List<BatchResource>, give: Boolean) =
+        onTarget(adminId, targetId) { admin, target ->
+            AdminOutcome.Done(applyBatch(admin, target, resources, give))
+        }
+
+    /**
+     * Gives [userId] the lines [claim] returns, like [changeBatch] on the own account. [claim] runs
+     * first, in the same transaction and with the account locked, so what it takes and what is given
+     * are saved together. Nothing is given when it returns null.
+     */
+    suspend fun claimBatch(userId: Long, claim: () -> List<BatchResource>?): List<BatchLine>? = query {
+        val user = lockParties(userId, userId).getValue(userId)
+        claim()?.let { TargetNotices(userId, userId, clock).applyBatch(user, user, it, give = true) }
+    }
+
+    private fun TargetNotices.applyBatch(
+        admin: Party,
+        target: Party,
+        resources: List<BatchResource>,
+        give: Boolean,
+    ): List<BatchLine> {
+        val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
+        val pokemonApplied: List<Int> = if (give) {
+            addCopies(target.id, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+        } else {
+            pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
+        }
+        val copies = pokemon.zip(pokemonApplied).toMap()
+        val lines = resources.map { resource ->
+            val applied = when (resource) {
+                is BatchResource.Item ->
+                    changeInventoryItem(target.id, resource.itemId, resource.quantity.toInt(), give).applied
+                is BatchResource.Money ->
+                    changeWallet(target.id, resource.currency, resource.quantity, give).applied
+                is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+            }
+            BatchLine(resource, applied)
+        }
+
+        val changed = lines.filter { it.applied > 0 }
+        if (changed.isNotEmpty()) {
+            val details = buildJsonObject {
+                put("resources", JsonArray(changed.map { it.resource.toJson(it.applied) }))
+            }
+            log(admin, target, if (give) AdminAction.BATCH_GIVEN else AdminAction.BATCH_REMOVED, details)
+            if (give) gift(details)
+        }
+        return lines
+    }
+
+    /** The last batch of each account, the newest first, at most [limit] accounts. */
+    suspend fun sentBatches(limit: Int): List<SentBatch> = query {
+        val batches = listOf(AdminAction.BATCH_GIVEN.name, AdminAction.BATCH_REMOVED.name)
+        AdminAuditLog
+            .select(
+                AdminAuditLog.targetId,
+                AdminAuditLog.targetName,
+                AdminAuditLog.action,
+                AdminAuditLog.details,
+                AdminAuditLog.createdAt,
+            )
+            .where { AdminAuditLog.action inList batches }
+            .orderBy(AdminAuditLog.createdAt to SortOrder.DESC, AdminAuditLog.id to SortOrder.DESC)
+            // Enough to find that many different accounts without reading the whole history
+            .limit(limit * BATCHES_READ_PER_ACCOUNT)
+            .toList()
+            .distinctBy { it[AdminAuditLog.targetId] ?: it[AdminAuditLog.targetName] }
+            .take(limit)
+            .map {
+                val resources = Json.parseToJsonElement(it[AdminAuditLog.details]).jsonObject.getValue("resources")
+                SentBatch(
+                    it[AdminAuditLog.targetId],
+                    checkNotNull(it[AdminAuditLog.targetName]) { "A batch always has a target" },
+                    if (it[AdminAuditLog.action] == AdminAction.BATCH_GIVEN.name) "give" else "remove",
+                    (resources as JsonArray).size,
+                    it[AdminAuditLog.createdAt].toString(),
+                )
+            }
+    }
+
+    /**
      * Takes everything away: every copy (protected ones too), the inventory, the berry working,
-     * the cosmetics bought and worn and the money, and turns "always shiny" off. The Arcade
+     * the cosmetics bought and worn, the unlocked recipes, the mine and the money, and turns "always shiny"
+     * off. The Arcade
      * ranking, the first capture bonuses already paid, the effects seen, the language and the
      * starter pack stay.
      */
     suspend fun reset(adminId: Long, targetId: Long): AdminOutcome<Unit> = onTarget(adminId, targetId) { admin, target ->
+        dismissWorkers(target.id, clock.instant())
+        resetMine(target.id)
         releaseAllCopies(target.id)
         clearHoldings(target.id)
+        lockAllRecipes(target.id)
         emptyWallet(target.id)
         Users.update({ Users.id eq target.id }) { it[alwaysShiny] = false }
         log(admin, target, AdminAction.RESET_ALL, JsonObject(emptyMap()))
@@ -251,10 +408,14 @@ class AdminRepository(
         log(admin, admin, AdminAction.ALWAYS_SHINY_CHANGED, buildJsonObject { put("enabled", enabled) })
     }
 
-    /** Gives the admin's own account every paid design, theme and character. */
+    /**
+     * Gives the admin's own account every paid design, theme and character, and unlocks every
+     * recipe without giving its item.
+     */
     suspend fun unlockAll(adminId: Long): Unit = query {
         val admin = lockParties(adminId, adminId).getValue(adminId)
         unlockAllCosmetics(adminId)
+        unlockAllRecipes(adminId)
         log(admin, admin, AdminAction.UNLOCKED_ALL, JsonObject(emptyMap()))
     }
 
@@ -349,6 +510,8 @@ class AdminRepository(
         transaction(database) { block() }
     }
 }
+
+private const val BATCHES_READ_PER_ACCOUNT = 10
 
 /** Part of a name, regardless of case; `_` and `%` in it are matched as themselves. */
 private fun contains(search: String) = LikePattern("%${escapeLike(search.lowercase())}%", '\\')

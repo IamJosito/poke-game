@@ -38,10 +38,12 @@ val NOTICE_PING: Duration = 25.seconds
 
 internal const val PING_LINE = ": ping\n\n"
 internal const val NOTICE_EVENT = "event: notice\ndata: {}\n\n"
+internal const val PRICES_EVENT = "event: prices\ndata: {}\n\n"
 
 /**
  * The notices of the user logged in: what admins gave them and resets. The stream only says
- * "there is something new"; the browser then asks for the list.
+ * "there is something new"; the browser then asks for the list. It also says when the prices
+ * change, which the browser asks for too.
  */
 fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, hub: NoticeHub) {
     route("/api/notices") {
@@ -93,7 +95,7 @@ fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, h
 }
 
 /**
- * Writes a ping at once and every [ping], and an event for each notice signal, until the session
+ * Writes a ping at once and every [ping], and an event for what each signal tells, until the session
  * ends: its [lifetime] runs out or it logs out (the hub closes the connection). Then it returns.
  */
 internal suspend fun streamNotices(
@@ -110,7 +112,10 @@ internal suspend fun streamNotices(
             when {
                 signal == null -> write(PING_LINE)
                 signal.isClosed -> return@withTimeoutOrNull
-                else -> write(NOTICE_EVENT)
+                else -> {
+                    if (connection.takeNotice()) write(NOTICE_EVENT)
+                    if (connection.takePrices()) write(PRICES_EVENT)
+                }
             }
         }
     }

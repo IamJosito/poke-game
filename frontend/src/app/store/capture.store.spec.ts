@@ -331,15 +331,44 @@ describe('CaptureStore', () => {
         .expectOne(`${COPIES_URL}/2`)
         .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
       await release;
-      expect(store.releaseError()).toBe('errors.releaseProtected');
+      expect(store.releaseError()).toBe('errors.releaseBlocked');
 
       const species = store.release(25);
       http
         .expectOne(`${CAPTURES_URL}/25`)
         .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
       await species;
-      expect(store.releaseError()).toBe('errors.releaseProtected');
+      expect(store.releaseError()).toBe('errors.releaseBlocked');
       http.verify();
+    });
+
+    it('does not release nor move a copy that works in the farm', async () => {
+      const { store, http, settle } = await setupWithCopies();
+      store.reloadCopies();
+      TestBed.tick();
+      http.expectOne(COPIES_URL).flush({
+        ...twoPikachu,
+        copies: twoPikachu.copies.map((each, index) => ({ ...each, working: index === 0 })),
+      });
+      await settle();
+      const [working, free] = store.copies();
+
+      await store.releaseCopy(working);
+      expect(store.releaseError()).toBe('errors.releaseBlocked');
+      await store.releaseCopies([working]);
+      await store.moveCopies([working, free], 1, 10);
+      expect(store.moveError()).toBe('errors.moveWorking');
+      await store.moveCopy(working, 2, 0);
+      // Swapping would move the working one too
+      await store.moveCopy(free, working.box, working.slot);
+      http.verify();
+
+      // The server knows of one that the Box does not yet
+      const move = store.moveCopy(free, 2, 0);
+      const request = await vi.waitFor(() => http.expectOne(`${COPIES_URL}/${free.id}/position`));
+      request.flush({ error: 'working' }, { status: 409, statusText: 'Conflict' });
+      await move;
+      expect(store.moveError()).toBe('errors.moveWorking');
     });
 
     it('releases several copies at once, leaving the protected ones out', async () => {
@@ -371,7 +400,7 @@ describe('CaptureStore', () => {
         .expectOne(`${COPIES_URL}/release`)
         .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
       await release;
-      expect(store.releaseError()).toBe('errors.releaseProtected');
+      expect(store.releaseError()).toBe('errors.releaseBlocked');
 
       const again = store.releaseCopies(store.copies());
       http.expectOne(`${COPIES_URL}/release`).flush('boom', { status: 500, statusText: 'Error' });

@@ -9,6 +9,7 @@ import { CAPTURES_URL } from '../../services/capture.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { ToastService } from '../../shared/Toast/toast.service';
+import { AdminStore } from '../../store/admin.store';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
@@ -26,7 +27,7 @@ describe('AdminResourcesComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(query: Record<string, string> = {}) {
+  async function setup(query: Record<string, string> = {}, before?: () => void) {
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [
@@ -40,6 +41,7 @@ describe('AdminResourcesComponent', () => {
       ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    before?.();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(AdminResourcesComponent);
     const element = fixture.nativeElement as HTMLElement;
@@ -65,6 +67,9 @@ describe('AdminResourcesComponent', () => {
     accounts.flush({ users: [OAK, ELM, MISTY, BROCK], total: 4 });
     background();
     await settle();
+    // The last batches are asked for once the accounts are here
+    http.expectOne(`${ADMIN_URL}/batches`).flush({ batches: [] });
+    await settle();
 
     const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
       element.querySelector<T>(selector)!;
@@ -83,13 +88,21 @@ describe('AdminResourcesComponent', () => {
         .click();
       await settle();
     };
-    /** Types a quantity in the section of a kind */
-    const typeQuantity = async (kind: string, value: string) => {
-      const field = find<HTMLInputElement>(`[data-kind="${kind}"] [data-quantity]`);
-      field.value = value;
-      field.dispatchEvent(new Event('change'));
-      await settle();
-      return field.value;
+    /** Opens the selector and adds what those tiles show, choosing each filter first */
+    const addToBatch = async (...chosen: (readonly [filter: string, tile: string])[]) => {
+      await click('[data-add-resources]');
+      for (const [filter, tile] of chosen) {
+        await click(`[data-filter="${filter}"]`);
+        await click(`[data-tile="${tile}"]`);
+      }
+      await click('[data-add]');
+    };
+    const quantity = (key: string) =>
+      find<HTMLInputElement>(`[data-line="${key}"] [data-quantity]`).value;
+    /** Opens the review and says yes */
+    const send = async () => {
+      await click('[data-review]');
+      await click('dialog [data-confirm]');
     };
     const lastToast = () => toasts.toasts().at(-1);
     return {
@@ -99,7 +112,9 @@ describe('AdminResourcesComponent', () => {
       find,
       click,
       pick,
-      typeQuantity,
+      addToBatch,
+      quantity,
+      send,
       settle,
       lastToast,
       background,
@@ -120,135 +135,163 @@ describe('AdminResourcesComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('gives a ball and says how many were really added', async () => {
-    const { http, click, pick, typeQuantity, lastToast, background } = await setup();
-    await pick('[data-kind="ball"] [data-item-select]', 'Master Ball');
-    expect(await typeQuantity('ball', '200')).toBe('200');
+  it('builds a batch with the selector and changes its quantities', async () => {
+    const { element, find, click, addToBatch, quantity, settle } = await setup();
+    expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
+    expect(element.querySelector('[data-review]')).toBeNull();
 
-    await click('[data-kind="ball"] [data-give]');
-    const give = http.expectOne(`${USERS_URL}/7/items`);
-    expect(give.request.body).toEqual({ itemId: 'master-ball', quantity: 200, operation: 'give' });
-    give.flush({ applied: 3, total: 999, max: 999 });
-    await vi.waitFor(() => expect(lastToast()?.message).toBeDefined());
-    expect(lastToast()).toMatchObject({
-      ok: true,
-      message: '3 of 200 Master Ball added: the maximum of 999 was reached',
-    });
-    // The own account changed: what the app shows of it is asked for again
-    expect(http.match(`${AUTH_URL}/me`)).toHaveLength(1);
-    background();
+    await addToBatch(['balls', 'item:great-ball'], ['coins', 'currency:shinyTokens']);
+    expect(quantity('item:great-ball')).toBe('10');
+    await click('[data-line="item:great-ball"] [data-step="100"]');
+    await click('[data-line="item:great-ball"] [data-step="10"]');
+    await click('[data-line="item:great-ball"] [data-step="-100"]');
+    expect(quantity('item:great-ball')).toBe('20');
+    await click('[data-line="item:great-ball"] [data-step="-100"]');
+    expect(quantity('item:great-ball')).toBe('1');
 
-    await click('[data-kind="ball"] [data-give]');
-    http.expectOne(`${USERS_URL}/7/items`).flush({ applied: 0, total: 999, max: 999 });
-    await vi.waitFor(() =>
-      expect(lastToast()).toMatchObject({
-        ok: false,
-        message: 'oak already has the maximum of 999 Master Ball: nothing was added',
-      }),
-    );
+    for (const [typed, kept] of [
+      ['5000', '999'],
+      ['abc', '1'],
+    ]) {
+      const field = find<HTMLInputElement>('[data-line="currency:shinyTokens"] [data-quantity]');
+      field.value = typed;
+      field.dispatchEvent(new Event('change'));
+      await settle();
+      expect(field.value).toBe(kept);
+    }
+
+    // Adding it again keeps the quantity it had
+    await addToBatch(['balls', 'item:great-ball'], ['pokemon', 'pokemon:3:false']);
+    expect(element.querySelectorAll('[data-line]')).toHaveLength(3);
+    expect(quantity('item:great-ball')).toBe('1');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    await click('[data-line="item:great-ball"] [data-take-out]');
+    expect(element.querySelectorAll('[data-line]')).toHaveLength(2);
+    await click('[data-clear]');
+    expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
   });
 
-  it('gives and takes berries and money within their limits', async () => {
-    const { element, http, find, click, pick, typeQuantity, lastToast } = await setup({
+  it('closes the selector without touching the batch', async () => {
+    const { element, click } = await setup();
+    await click('[data-add-resources]');
+    await click('[data-resource-picker] [data-cancel]');
+    expect(element.querySelector('[data-resource-picker]')).toBeNull();
+    expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
+  });
+
+  it('sends the whole batch in one request after the review', async () => {
+    const { element, http, find, click, addToBatch, send, lastToast, settle } = await setup({
       user: '3',
     });
+    await addToBatch(['balls', 'item:great-ball'], ['pokemon', 'pokemon:1:false']);
 
-    // Every section is on the same screen, the wallet first
-    expect(
-      [...element.querySelectorAll('[data-kind]')].map((section) =>
-        section.getAttribute('data-kind'),
-      ),
-    ).toEqual(['pokedollars', 'shinyTokens', 'ball', 'berry']);
-    expect(find<HTMLButtonElement>('[data-kind="berry"] [data-give]').disabled).toBe(true);
-    expect(find('[data-kind="pokedollars"] app-preview-slot')).toBeNull();
-    await pick('[data-kind="berry"] [data-item-select]', 'Cheri Berry');
-    expect(find('[data-kind="berry"] app-preview-slot img').getAttribute('src')).toContain(
-      'cheri-berry.png',
-    );
-    expect(find('[data-kind="ball"] app-preview-slot img')).toBeNull();
-    expect(await typeQuantity('berry', '5000')).toBe('999');
-    expect(await typeQuantity('berry', 'abc')).toBe('1');
-    await click('[data-kind="berry"] [data-remove]');
-    http.expectOne(`${USERS_URL}/3/items`).flush({ applied: 1, total: 4, max: 999 });
-    await vi.waitFor(() =>
-      expect(lastToast()?.message).toBe('1 Cheri Berry taken from brock: they now have 4'),
-    );
+    await click('[data-review]');
+    expect(find('[data-review-target]').textContent!.trim()).toBe('brock');
+    expect(find('[data-review-mode]').textContent!.trim()).toBe('Give');
+    expect(find('[data-review-line="item:great-ball"]').textContent).toContain('× 10');
+    await click('dialog .card-button--ghost');
+    expect(element.querySelector('dialog')).toBeNull();
 
-    expect(await typeQuantity('pokedollars', '2000000')).toBe('999999');
-    await click('[data-kind="pokedollars"] [data-give]');
-    const money = http.expectOne(`${USERS_URL}/3/money`);
-    expect(money.request.body).toEqual({
-      currency: 'pokedollars',
-      quantity: 999999,
+    await send();
+    const batch = http.expectOne(`${USERS_URL}/3/batch`);
+    expect(batch.request.body).toEqual({
       operation: 'give',
+      resources: [
+        { itemId: 'great-ball', quantity: 10 },
+        { pokemonId: 1, shiny: false, quantity: 10 },
+      ],
     });
-    money.flush({ applied: 999999, total: 999999, max: 999999 });
-    await vi.waitFor(() =>
-      expect(lastToast()?.message).toBe('999999 Pokédollars added to brock: they now have 999999'),
-    );
-
-    expect(await typeQuantity('shinyTokens', '5000')).toBe('999');
-    await click('[data-kind="shinyTokens"] [data-remove]');
-    http.expectOne(`${USERS_URL}/3/money`).flush({ applied: 0, total: 0, max: 999 });
+    batch.flush({
+      resources: [
+        { itemId: 'great-ball', quantity: 10, applied: 4 },
+        { pokemonId: 1, shiny: false, quantity: 10, applied: 10 },
+      ],
+    });
     await vi.waitFor(() =>
       expect(lastToast()).toMatchObject({
-        ok: false,
-        message: 'brock has no Shiny Tokens: nothing was taken',
+        ok: true,
+        message: 'Batch sent to brock. Not all of it: Great Ball 4/10',
       }),
     );
+    http.expectOne(`${ADMIN_URL}/batches`).flush({
+      batches: [
+        {
+          targetId: 3,
+          targetName: 'brock',
+          operation: 'give',
+          resourceCount: 2,
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+    });
+    await settle();
+    expect(find('[data-sent]').textContent).toContain('brock');
+    expect(find('[data-sent]').textContent).toContain('Resources: 2');
+    expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
     // Another account changed: nothing of the own one is asked for
     http.expectNone(`${AUTH_URL}/me`);
   });
 
-  it('adds a shiny pokemon to a box, once for a legendary', async () => {
-    const { http, find, click, pick, lastToast } = await setup({ user: '2' });
+  it('takes from the own account, and keeps a batch that changed nothing', async () => {
+    const { element, http, click, addToBatch, send, lastToast, background } = await setup();
+    await addToBatch(['coins', 'currency:pokedollars']);
+    await click('[data-mode="remove"]');
 
-    await pick('[data-pokemon-select]', '#003 Venusaur');
-    const preview = () => find('app-card:nth-of-type(3) app-preview-slot img');
-    expect(preview().getAttribute('src')).toContain('/sprites/pokemon/3.png');
-    await click('[data-shiny]');
-    expect(preview().getAttribute('src')).toContain('/sprites/pokemon/shiny/3.png');
-
-    await click('[data-add-pokemon]');
-    const add = http.expectOne(`${USERS_URL}/2/pokemon`);
-    expect(add.request.body).toEqual({ pokemonId: 3, shiny: true });
-    add.flush(null, { status: 201, statusText: 'Created' });
+    await send();
+    const nothing = http.expectOne(`${USERS_URL}/7/batch`);
+    expect(nothing.request.body.operation).toBe('remove');
+    nothing.flush({ resources: [{ currency: 'pokedollars', quantity: 10, applied: 0 }] });
     await vi.waitFor(() =>
-      expect(lastToast()?.message).toBe('#003 Venusaur ✨ added to the Box of misty'),
+      expect(lastToast()?.message).toBe('Nothing changed on the account of oak'),
     );
+    expect(element.querySelector('[data-line]')).not.toBeNull();
+    background();
 
-    await click('[data-add-pokemon]');
+    await send();
     http
-      .expectOne(`${USERS_URL}/2/pokemon`)
-      .flush({ code: 'ALREADY_OWNED' }, { status: 409, statusText: 'Conflict' });
-    await vi.waitFor(() =>
-      expect(lastToast()).toMatchObject({
-        ok: false,
-        message: 'misty already has #003 Venusaur ✨: only one can be kept',
-      }),
-    );
+      .expectOne(`${USERS_URL}/7/batch`)
+      .flush({ resources: [{ currency: 'pokedollars', quantity: 10, applied: 10 }] });
+    await vi.waitFor(() => expect(lastToast()?.message).toBe('Batch taken from oak'));
+    // The own account changed: what the app shows of it is asked for again
+    expect(http.match(`${AUTH_URL}/me`)).toHaveLength(1);
+    background();
+    // The list of last batches is not worth a red notice
+    http.expectOne(`${ADMIN_URL}/batches`).flush(null, { status: 500, statusText: 'Error' });
+    expect(lastToast()?.message).toBe('Batch taken from oak');
   });
 
-  it('says when the account turned out to be an admin', async () => {
-    const { http, click, pick, lastToast } = await setup({ user: '2' });
-    await pick('[data-kind="ball"] [data-item-select]', 'Poké Ball');
+  it('says why a batch was refused, and keeps it', async () => {
+    const { element, http, addToBatch, send, lastToast } = await setup({ user: '2' });
+    await addToBatch(['balls', 'item:poke-ball']);
 
-    await click('[data-kind="ball"] [data-give]');
-    http
-      .expectOne(`${USERS_URL}/2/items`)
-      .flush({ code: 'TARGET_IS_ADMIN' }, { status: 409, statusText: 'Conflict' });
-    await vi.waitFor(() =>
-      expect(lastToast()).toMatchObject({
-        ok: false,
-        message: 'misty is an admin: their role cannot be changed',
-      }),
-    );
+    for (const [body, status, message] of [
+      [{ code: 'TARGET_IS_ADMIN' }, 409, 'misty is an admin: their role cannot be changed'],
+      [null, 404, 'misty no longer exists'],
+      [null, 500, 'Could not change the account of misty'],
+    ] as const) {
+      await send();
+      http.expectOne(`${USERS_URL}/2/batch`).flush(body, { status, statusText: 'Error' });
+      await vi.waitFor(() => expect(lastToast()?.message).toBe(message));
+    }
+    expect(element.querySelector('[data-line]')).not.toBeNull();
+  });
 
-    await click('[data-kind="ball"] [data-give]');
-    http.expectOne(`${USERS_URL}/2/items`).flush(null, { status: 500, statusText: 'Server Error' });
-    await vi.waitFor(() =>
-      expect(lastToast()?.message).toBe('Could not change the account of misty'),
+  it('does not let more Pokémon than a batch takes be sent', async () => {
+    const { element, find, addToBatch, settle } = await setup();
+    await addToBatch(
+      ['pokemon', 'pokemon:1:false'],
+      ['pokemon', 'pokemon:2:false'],
+      ['pokemon', 'pokemon:3:false'],
     );
+    for (const id of [1, 2, 3]) {
+      const field = find<HTMLInputElement>(`[data-line="pokemon:${id}:false"] [data-quantity]`);
+      field.value = '999';
+      field.dispatchEvent(new Event('change'));
+      await settle();
+    }
+    expect(element.querySelector('[data-too-many]')).not.toBeNull();
+    expect(find<HTMLButtonElement>('[data-review]').disabled).toBe(true);
   });
 
   it('resets another account after the modal says yes', async () => {
@@ -331,5 +374,40 @@ describe('AdminResourcesComponent', () => {
       await fixture.whenStable();
       expect(fixture.nativeElement.querySelector('[data-accounts-error]')).toBeNull();
     });
+  });
+  it('saves the batch as a set, and editing it there leaves the batch as it was', async () => {
+    const { element, http, find, click, addToBatch, quantity, settle, lastToast } = await setup();
+    await addToBatch(['balls', 'item:poke-ball']);
+
+    await click('[data-save-set]');
+    await click('[data-set-modal] [data-step="100"]');
+    const name = find<HTMLInputElement>('[data-set-name]');
+    name.value = 'Balls';
+    name.dispatchEvent(new Event('input'));
+    await settle();
+    await click('[data-set-modal] [data-save]');
+    http
+      .expectOne(`${ADMIN_URL}/sets`)
+      .flush({ code: 'EMPTY_NAME' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(find('[data-set-error]').textContent).toContain('1 to 40');
+
+    await click('[data-set-modal] [data-save]');
+    const request = http.expectOne(`${ADMIN_URL}/sets`);
+    expect(request.request.body.resources).toEqual([{ itemId: 'poke-ball', quantity: 110 }]);
+    request.flush({ id: 1, ...request.request.body, iconUrl: '/api/set-icons/1' });
+    await settle();
+
+    expect(element.querySelector('[data-set-modal]')).toBeNull();
+    expect(quantity('item:poke-ball')).toBe('10');
+    expect(lastToast()?.message).toBe('Batch “Balls” saved');
+  });
+
+  it('starts with the batch of a saved set', async () => {
+    const { quantity } = await setup({}, () =>
+      TestBed.inject(AdminStore).loadIntoBatch([{ itemId: 'poke-ball', quantity: 7 }]),
+    );
+
+    expect(quantity('item:poke-ball')).toBe('7');
   });
 });

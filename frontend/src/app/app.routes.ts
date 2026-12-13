@@ -30,9 +30,34 @@ export const routes: Routes = [
       withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
   },
   {
+    path: 'idle',
+    title: 'titles.idle',
+    loadComponent: () => import('./Idle/idle.component').then((m) => m.IdleComponent),
+  },
+  {
+    path: 'idle/farm',
+    title: 'titles.farm',
+    loadComponent: () => import('./Idle/Farm/farm.component').then((m) => m.FarmComponent),
+  },
+  {
+    path: 'idle/mine',
+    title: 'titles.mine',
+    loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
+  },
+  {
     path: 'shop',
     title: 'titles.shop',
     loadComponent: () => import('./Shop/shop.component').then((m) => m.ShopComponent),
+  },
+  {
+    path: 'workshop',
+    title: 'titles.workshop',
+    loadComponent: () => import('./Workshop/workshop.component').then((m) => m.WorkshopComponent),
+  },
+  {
+    path: 'bag',
+    title: 'titles.bag',
+    loadComponent: () => import('./Mochila/bag.component').then((m) => m.BagComponent),
   },
   {
     path: 'settings',
@@ -40,7 +65,7 @@ export const routes: Routes = [
     loadComponent: () => import('./Settings/settings.component').then((m) => m.SettingsComponent),
   },
   {
-    // Only for ADMIN, and rendered in the browser: the server never has a session
+    // Only for ADMIN and TESTER, and rendered in the browser: the server never has a session
     path: 'admin',
     canMatch: [adminGuard],
     loadChildren: () => import('./Admin/admin.routes').then((m) => m.ADMIN_ROUTES),

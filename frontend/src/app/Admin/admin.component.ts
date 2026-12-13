@@ -6,12 +6,17 @@ import { AdminStore } from '../store/admin.store';
 import { AuthStore } from '../store/auth.store';
 import { ConfirmPasswordComponent } from './ConfirmPassword/confirm-password';
 
-/** The admin panel: its sections, behind the password typed again */
+/**
+ * The admin panel: its sections, behind the password typed again. A TESTER only has the saved
+ * batches, and no password to type
+ */
 @Component({
   selector: 'app-admin',
   template: `
     <app-screen [heading]="'admin.heading' | translate" backLink="/">
-      <div class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 sm:p-4">
+      <div
+        class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 has-[app-admin-history]:h-full has-[app-admin-prices]:h-full sm:p-4"
+      >
         <router-outlet />
       </div>
     </app-screen>
@@ -26,13 +31,15 @@ export class AdminComponent {
   protected readonly adminStore = inject(AdminStore);
 
   constructor() {
-    void this.adminStore.start();
-
-    // Logged out, or no longer ADMIN once the user is refreshed: out of the panel
     const authStore = inject(AuthStore);
     const router = inject(Router);
+    if (authStore.isAdmin()) {
+      void this.adminStore.start();
+    }
+
+    // Logged out, or a plain USER once the user is refreshed: out of the panel
     effect(() => {
-      if (!authStore.isAdmin()) {
+      if (!authStore.isAdmin() && !authStore.isTester()) {
         untracked(() => void router.navigateByUrl('/'));
       }
     });

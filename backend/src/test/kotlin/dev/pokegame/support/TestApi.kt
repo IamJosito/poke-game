@@ -1,8 +1,11 @@
 package dev.pokegame.support
 
+import dev.pokegame.admin.IconDownloader
+import dev.pokegame.admin.IconUnavailableException
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
+import dev.pokegame.idle.Farm
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -25,6 +28,8 @@ private var currentMailbox = TestMailbox()
 fun withApi(
     clock: Clock = Clock.systemUTC(),
     mailbox: TestMailbox = TestMailbox(),
+    harvest: () -> Int = { Farm.HARVEST.random() },
+    icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -32,7 +37,7 @@ fun withApi(
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             testApplication {
                 application {
-                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock)
+                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock, harvest, icons)
                 }
                 block(dataSource)
             }

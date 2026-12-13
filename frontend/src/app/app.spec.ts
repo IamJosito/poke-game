@@ -193,12 +193,18 @@ describe('App', () => {
     await router.navigateByUrl('/pokedex');
     await router.navigateByUrl('/minigames');
     await router.navigateByUrl('/settings');
-    expect(playMusic.mock.calls.flat()).toEqual(['pokedex', 'wild', 'menu']);
+    expect(playMusic.mock.calls.flat()).toEqual(['pokedex', 'throw', 'menu']);
   });
 
   it('plays the tune of each section', () => {
+    expect(['/shop', '/workshop', '/arcade'].map(musicFor)).toEqual(['shop', 'workshop', 'arcade']);
+    expect(['/idle', '/idle/farm', '/idle/mine?x=1'].map(musicFor)).toEqual([
+      'idle',
+      'farm',
+      'mine',
+    ]);
     expect(
       ['/', '/login', '/settings', '/pokedex', '/pokedex?x=1', '/minigames#top'].map(musicFor),
-    ).toEqual(['menu', 'menu', 'menu', 'pokedex', 'pokedex', 'wild']);
+    ).toEqual(['menu', 'menu', 'menu', 'pokedex', 'pokedex', 'throw']);
   });
 });

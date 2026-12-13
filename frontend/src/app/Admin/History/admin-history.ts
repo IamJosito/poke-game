@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
-import { BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
-import { AdminHistoryEntry, AdminHistoryFilter } from '../../models/admin.model';
+import { AdminHistoryEntry, AdminHistoryFilter, AdminResource } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { CardComponent } from '../../shared/Card/card.component';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { berryNameKey } from '../../shared/Wallet/ActiveBerry/active-berry';
+import { priceItemView, resourceView } from '../../shared/resources/resource-view';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { SEARCH_DELAY_MS } from '../Users/admin-users';
 
 /** What each change of the history says */
-const ACTION_KEYS: Record<AdminHistoryEntry['action'], TranslationKey> = {
+const ACTION_KEYS: Record<Exclude<AdminHistoryEntry['action'], 'PRICE_CHANGED'>, TranslationKey> = {
   ROLE_CHANGED: 'adminHistory.roleChanged',
   ITEM_GIVEN: 'adminHistory.itemGiven',
   ITEM_REMOVED: 'adminHistory.itemRemoved',
@@ -22,6 +21,8 @@ const ACTION_KEYS: Record<AdminHistoryEntry['action'], TranslationKey> = {
   ALWAYS_SHINY_CHANGED: 'adminHistory.alwaysShinyChanged',
   UNLOCKED_ALL: 'adminHistory.unlockedAll',
   RESET_ALL: 'adminHistory.resetAll',
+  BATCH_GIVEN: 'adminHistory.batchGiven',
+  BATCH_REMOVED: 'adminHistory.batchRemoved',
 };
 
 /** Which admin changed what and to whom, the newest first, filtered by their names */
@@ -30,6 +31,8 @@ const ACTION_KEYS: Record<AdminHistoryEntry['action'], TranslationKey> = {
   templateUrl: './admin-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CardComponent, TranslatePipe],
+  // Fills the screen, so the list scrolls inside its card instead of the page
+  host: { class: 'flex min-h-0 flex-1 flex-col' },
 })
 export class AdminHistoryComponent {
   private readonly adminStore = inject(AdminStore);
@@ -69,9 +72,12 @@ export class AdminHistoryComponent {
 
   /** The sentence of a change, already translated */
   protected describe(entry: AdminHistoryEntry): string {
+    if (entry.action === 'PRICE_CHANGED') {
+      return this.describePrice(entry);
+    }
     return this.languageService.translate(ACTION_KEYS[entry.action], {
       admin: entry.adminName,
-      target: entry.targetName,
+      target: entry.targetName ?? '',
       quantity: entry.quantity ?? 0,
       item: this.itemName(entry.itemId ?? ''),
       currency: entry.currency
@@ -83,9 +89,25 @@ export class AdminHistoryComponent {
         : '',
       pokemon: this.pokemonName(entry.pokemonId ?? 0) + (entry.shiny ? ' ✨' : ''),
       role: entry.role ?? '',
+      resources: this.resourceList(entry.resources ?? []),
       state: this.languageService.translate(
         entry.enabled ? 'adminHistory.enabled' : 'adminHistory.disabled',
       ),
+    });
+  }
+
+  /** A price change is done to no account, and may have had no price before */
+  private describePrice(entry: AdminHistoryEntry): string {
+    const { adminName, kind, itemId, priceType, from, to } = entry;
+    const key = from === null ? 'adminHistory.priceSet' : 'adminHistory.priceChanged';
+    return this.languageService.translate(key, {
+      admin: adminName,
+      type: this.languageService.translate(
+        priceType === 'buy' ? 'adminHistory.buyPrice' : 'adminHistory.sellPrice',
+      ),
+      item: priceItemView(kind!, itemId!, this.languageService).name,
+      from: from ?? 0,
+      to: to!,
     });
   }
 
@@ -97,19 +119,28 @@ export class AdminHistoryComponent {
     }).format(new Date(createdAt));
   }
 
+  /** Everything of a batch, as "10 Poké Ball, 3 Ivysaur ✨" */
+  private resourceList(resources: readonly AdminResource[]): string {
+    return resources
+      .map((resource) => {
+        const view = resourceView(resource, this.languageService, this.pokemonStore.pokemons());
+        return view && `${resource.quantity} ${view.name}${view.shiny ? ' ✨' : ''}`;
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+
   private itemName(id: string): string {
-    const ball = BALLS.find(({ name }) => name === id);
-    if (ball) {
-      return ball.label[this.language()];
-    }
-    const key = berryNameKey(id);
-    const name = this.languageService.translate(key);
-    return name === key ? id : name;
+    return resourceView({ itemId: id }, this.languageService, [])?.name ?? id;
   }
 
   private pokemonName(id: number): string {
-    const pokemon = this.pokemonStore.pokemons().find((other) => other.id === id);
-    return pokemon ? pokemon.displayName : `#${String(id).padStart(3, '0')}`;
+    const view = resourceView(
+      { pokemonId: id },
+      this.languageService,
+      this.pokemonStore.pokemons(),
+    );
+    return view?.name ?? '';
   }
 
   private async load(more: boolean): Promise<void> {

@@ -1,3 +1,5 @@
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { IconComponent } from '../../../shared/Icon/icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -18,6 +20,8 @@ import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 /** One design of the list and what the trainer can do with it */
 export type DesignOption = {
   style: CardStyle;
+  /** What it costs now */
+  price: number;
   /** The one the trainer wears */
   inUse: boolean;
   /** On sale and not bought yet */
@@ -35,10 +39,11 @@ let nextId = 0;
   selector: 'app-design-select',
   templateUrl: './design-select.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   host: { '(document:pointerdown)': 'onOutside($event)' },
 })
 export class DesignSelectComponent {
+  protected readonly icons = { open: faChevronDown };
   readonly options = input.required<DesignOption[]>();
   /** Id of the design on the card now, worn or previewed */
   readonly selected = input.required<string>();

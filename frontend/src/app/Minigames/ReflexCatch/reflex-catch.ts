@@ -15,7 +15,8 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
-import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../CircleCatch/capture-animator';
+import { CALM_MOTION } from '../../shared/reduced-motion';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { nextSpot, REFLEX_ATTEMPTS, REFLEX_LEVELS, Spot, waitMs } from './reflex-rules';
@@ -47,7 +48,7 @@ export class ReflexCatchComponent {
   protected readonly encounter = inject(WildEncounter);
   private readonly sound = inject(SoundService);
   private readonly confetti = inject(CONFETTI);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
 
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
 
@@ -86,6 +87,7 @@ export class ReflexCatchComponent {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.sound.holdMusic('whack'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
@@ -126,7 +128,7 @@ export class ReflexCatchComponent {
     this.visible.set(false);
     this.phase.set('landed');
     this.sound.play('caught');
-    if (!this.reducedMotion()) {
+    if (!this.calmMotion()) {
       this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
     }
     void this.encounter.capture(pokemon.id);

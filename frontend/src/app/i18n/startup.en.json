@@ -6,9 +6,16 @@
     "arcade": "Arcade mode | PokeGame",
     "settings": "Settings | PokeGame",
     "shop": "Shop | PokeGame",
+    "bag": "Bag | PokeGame",
     "adminUsers": "Manage users | PokeGame",
     "adminResources": "Manage resources | PokeGame",
-    "adminHistory": "Change history | PokeGame"
+    "adminPrices": "Prices | PokeGame",
+    "adminHistory": "Change history | PokeGame",
+    "workshop": "Workshop | PokeGame",
+    "idle": "Gathering mode | PokeGame",
+    "farm": "Apricorn farm | PokeGame",
+    "mine": "Mine | PokeGame",
+    "adminSets": "Saved batches | PokeGame"
   },
   "loading": {
     "heading": "Loading",

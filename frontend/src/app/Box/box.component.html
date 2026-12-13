@@ -11,6 +11,18 @@
   <article
     class="flex max-h-full w-full max-w-4xl flex-col gap-2 overflow-y-auto rounded-3xl border-8 border-[#5b7f9a] bg-[#8fd5c6] bg-[repeating-linear-gradient(135deg,transparent_0_14px,rgba(255,255,255,0.22)_14px_28px)] p-2 shadow-2xl sm:gap-3 sm:p-4"
   >
+    <div class="flex shrink-0 justify-end">
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
+
     @if (captureStore.copiesError(); as error) {
       <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
         <p class="notice-error" role="alert">{{ error | translate }}</p>
@@ -83,15 +95,17 @@
                 {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}
               </p>
               <p class="max-md:truncate">
-                {{
-                  'box.capturedOn'
-                    | translate: { date: (shown.copy.capturedAt | date: 'mediumDate') ?? '' }
-                }}
+                {{ 'box.capturedOn' | translate: { date: capturedOn(shown.copy.capturedAt) } }}
               </p>
               <p class="max-md:truncate">
                 {{ 'box.position' | translate: { box: shown.copy.box, slot: shown.copy.slot + 1 } }}
               </p>
               <p class="max-md:truncate">{{ 'box.owned' | translate: { count: shown.owned } }}</p>
+              @if (shown.copy.working) {
+                <p class="font-bold max-md:truncate" data-testid="preview-working">
+                  {{ 'box.working' | translate }}
+                </p>
+              }
               @if (shown.copy.protected) {
                 <p class="flex items-center gap-1 font-bold" data-testid="preview-protected">
                   <!-- Pixel art padlock, drawn square by square like the sprites -->
@@ -195,7 +209,12 @@
                       [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
                       [disabled]="isReleasing(copy)"
                       [attr.aria-label]="
-                        (copy.protected ? 'box.copyLabelProtected' : 'box.copyLabel')
+                        (copy.working
+                          ? 'box.copyLabelWorking'
+                          : copy.protected
+                            ? 'box.copyLabelProtected'
+                            : 'box.copyLabel'
+                        )
                           | translate
                             : {
                                 name: pokemon.displayName,
@@ -227,6 +246,12 @@
                           data-testid="shiny-mark"
                           >✨</span
                         >
+                      }
+                      @if (copy.working) {
+                        <app-work-badge
+                          class="absolute bottom-0.5 left-0.5 h-4 w-4 sm:h-5 sm:w-5"
+                          data-testid="working"
+                        />
                       }
                       @if (copy.protected) {
                         <!-- Pixel art padlock, drawn square by square like the sprites -->
@@ -293,9 +318,13 @@
                               type="button"
                               role="menuitem"
                               class="menu-option w-full text-dex-red disabled:cursor-not-allowed disabled:opacity-40"
-                              [disabled]="copy.protected"
+                              [disabled]="copy.protected || copy.working"
                               [attr.title]="
-                                copy.protected ? ('box.releaseLocked' | translate) : null
+                                copy.working
+                                  ? ('box.releaseWorking' | translate)
+                                  : copy.protected
+                                    ? ('box.releaseLocked' | translate)
+                                    : null
                               "
                               (click)="askToRelease(copy)"
                             >
@@ -342,15 +371,7 @@
                 (click)="sortBox()"
                 data-silent
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
-                </svg>
+                <app-icon [icon]="icons.sortBox" class="h-4 w-4 rotate-90" />
                 {{ 'box.sortBox' | translate }}
               </button>
               <button
@@ -359,15 +380,7 @@
                 [disabled]="!captureStore.copies().length"
                 (click)="askToSortAll()"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  class="h-4 w-4 fill-none stroke-current stroke-[2.5]"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M4 6h16M4 12h12M4 18h8M18 15v6M18 21l-3-3M18 21l3-3" />
-                </svg>
+                <app-icon [icon]="icons.sortAll" class="h-4 w-4" />
                 {{ 'box.sortAll' | translate }}
               </button>
             }
@@ -381,7 +394,7 @@
               >
                 @if (saving()) {
                   <span
-                    class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent motion-safe:animate-spin"
+                    class="h-4 w-4 rounded-full border-4 border-dex-ink border-t-transparent animate-spin"
                     aria-hidden="true"
                   ></span>
                   {{ 'box.saving' | translate }}
@@ -404,7 +417,7 @@
               </button>
               <button
                 type="button"
-                class="rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-4 py-1 font-pokefont text-lg text-white hover:brightness-110 md:hidden"
+                class="screen-action border-2 border-white md:hidden"
                 (click)="close()"
                 data-testid="close-beside-trash"
               >
@@ -414,19 +427,6 @@
           </div>
         </section>
       </div>
-
-      @if (!captureStore.copies().length) {
-        <app-empty-state
-          [heading]="'box.emptyTitle' | translate"
-          [message]="'box.emptyBox' | translate"
-          [row]="true"
-        >
-          <app-poke-ball emptyIcon class="h-12 w-12" [filled]="false" />
-          <a emptyAction routerLink="/minigames" class="card-button">
-            {{ 'box.catchOne' | translate }}
-          </a>
-        </app-empty-state>
-      }
     }
 
     <!-- On phones the box has its close button beside the bin, so this row is only for the other states -->
@@ -440,7 +440,7 @@
       </p>
       <button
         type="button"
-        class="ml-auto rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-8 py-1 font-pokefont text-lg text-white hover:brightness-110"
+        class="screen-action ml-auto border-2 border-white px-8"
         (click)="close()"
       >
         {{ 'common.close' | translate }}
@@ -507,6 +507,7 @@
       (trashKept() ? ' ' + ('box.releaseKeepsProtected' | translate: { count: trashKept() }) : '')
     "
     [confirmLabel]="'box.releaseConfirm' | translate"
+    [danger]="true"
     (confirmed)="confirmTrash()"
     (cancelled)="cancelTrash()"
   />

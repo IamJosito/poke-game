@@ -55,18 +55,19 @@ describe('SidebarComponent', () => {
     expect(options()).toEqual([
       'Home',
       'Pokédex',
-      'Shop',
+      'Supplies',
+      'Bag',
       'Pokémon Box',
       'Trainer card',
       'Settings',
       'Mute sound',
       'Log out',
     ]);
-    expect(element.querySelectorAll('svg path')).toHaveLength(8);
+    expect(element.querySelectorAll('svg path')).toHaveLength(10);
     expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pokedex',
-      '/shop',
+      '/bag',
       '/settings',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -81,7 +82,8 @@ describe('SidebarComponent', () => {
     expect(options()).toEqual([
       'Home',
       'Pokédex',
-      'Shop',
+      'Supplies',
+      'Bag',
       'Pokémon Box',
       'Trainer card',
       'Settings',
@@ -158,8 +160,8 @@ describe('SidebarComponent', () => {
 describe('SidebarComponent for an admin', () => {
   afterEach(() => localStorage.clear());
 
-  async function setup(url = '/') {
-    storeSession(OAK_ADMIN_SESSION);
+  async function setup(url = '/', session = OAK_ADMIN_SESSION) {
+    storeSession(session);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
@@ -198,6 +200,8 @@ describe('SidebarComponent for an admin', () => {
     expect(sections()).toEqual([
       ['Manage users', '/admin/users'],
       ['Manage resources', '/admin/resources'],
+      ['Saved batches', '/admin/sets'],
+      ['Prices', '/admin/prices'],
       ['Change history', '/admin/history'],
     ]);
     expect(snapshotHtml(element.querySelector('#sidebar-admin-sections')!)).toMatchSnapshot();
@@ -210,10 +214,41 @@ describe('SidebarComponent for an admin', () => {
     expect(sections()).toEqual([]);
   });
 
+  it('only offers a tester the saved batches', async () => {
+    const { panel, sections } = await setup('/admin/sets', {
+      ...OAK_ADMIN_SESSION,
+      user: { ...OAK_ADMIN_SESSION.user, role: 'TESTER' },
+    });
+
+    expect(panel).not.toBeNull();
+    expect(sections()).toEqual([['Saved batches', '/admin/sets']]);
+  });
+
   it('starts open while a section of the panel is on screen', async () => {
     const { panel, sections } = await setup('/admin/users');
 
     expect(panel.getAttribute('aria-expanded')).toBe('true');
-    expect(sections()).toHaveLength(3);
+    expect(sections()).toHaveLength(5);
+  });
+  it('opens the shop and the workshop under Supplies', async () => {
+    const { fixture, element, navigated } = await setup();
+    const supplies = element.querySelector<HTMLButtonElement>('[data-testid="supplies"]')!;
+    expect(element.querySelector('a[href="/shop"]')).toBeNull();
+
+    supplies.click();
+    await fixture.whenStable();
+
+    expect(supplies.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      [...element.querySelectorAll('#sidebar-supplies-sections a')].map((link) => [
+        link.getAttribute('href'),
+        link.textContent?.trim(),
+      ]),
+    ).toEqual([
+      ['/shop', 'Shop'],
+      ['/workshop', 'Workshop'],
+    ]);
+    element.querySelector<HTMLAnchorElement>('a[href="/workshop"]')!.click();
+    expect(navigated).toHaveBeenCalled();
   });
 });

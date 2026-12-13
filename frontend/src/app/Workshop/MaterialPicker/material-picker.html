@@ -1,0 +1,97 @@
+<div class="flex items-center justify-between gap-2">
+  <span class="text-sm" role="status" data-picker-slot>
+    @if (slot().item; as item) {
+      {{
+        'workshop.slotFilled'
+          | translate
+            : { row: slot().row, column: slot().column, name: item.name, count: item.count }
+      }}
+    } @else {
+      {{ 'workshop.slotEmpty' | translate: { row: slot().row, column: slot().column } }}
+    }
+  </span>
+  @if (slot().item) {
+    <button type="button" class="chip min-h-9" (click)="emptied.emit()" data-empty-slot data-silent>
+      {{ 'workshop.clearSlot' | translate }}
+    </button>
+  }
+</div>
+
+<h3 class="text-lg font-bold">{{ 'workshop.recent' | translate }}</h3>
+@if (recent().length) {
+  <ul class="grid grid-cols-3 gap-2" data-recent>
+    @for (material of recent(); track material.id) {
+      <li>
+        <ng-container *ngTemplateOutlet="tile; context: { $implicit: material }" />
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm" data-no-recent>{{ 'workshop.noRecent' | translate }}</p>
+}
+
+<h3 class="border-t-2 border-white/30 pt-3 text-lg font-bold">
+  {{ 'workshop.inventory' | translate }}
+</h3>
+@if (materials().length) {
+  <p class="text-sm">{{ 'workshop.pickHint' | translate }}</p>
+  <ul class="grid grid-cols-3 gap-2" data-all>
+    @for (material of materials(); track material.id) {
+      <li>
+        <ng-container *ngTemplateOutlet="tile; context: { $implicit: material }" />
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm" data-no-materials>{{ 'workshop.empty' | translate }}</p>
+}
+
+<h3 class="border-t-2 border-white/30 pt-3 text-lg font-bold">
+  {{ 'workshop.unusedRecipes' | translate }}
+</h3>
+@if (recipes().length) {
+  <ul class="flex flex-col gap-2">
+    @for (recipe of recipes(); track recipe.id) {
+      <li
+        class="flex items-center gap-2.5 rounded-xl border-4 border-gray-200 bg-white px-2.5 py-1 text-dex-ink"
+      >
+        <span class="h-9 w-9 shrink-0">
+          <app-item-picture kind="recipe" [id]="recipe.id" />
+        </span>
+        <span class="min-w-0 flex-1 font-bold leading-tight">{{ recipe.name }}</span>
+        <button
+          type="button"
+          class="game-button game-button--sm min-h-9"
+          [disabled]="busy()"
+          [attr.aria-label]="'workshop.useNamed' | translate: { name: recipe.name }"
+          (click)="use.emit(recipe.id)"
+          [attr.data-use-recipe]="recipe.id"
+        >
+          {{ 'workshop.use' | translate }}
+        </button>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm" data-no-unused>{{ 'workshop.noUnusedRecipes' | translate }}</p>
+}
+
+<ng-template #tile let-material>
+  <button
+    type="button"
+    class="flex h-full w-full flex-col items-center gap-0.5 rounded-xl border-4 border-gray-200 bg-white px-1 py-1.5 text-center text-xs text-dex-ink hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-not-allowed disabled:opacity-60"
+    [disabled]="!material.left || busy()"
+    [attr.aria-label]="
+      'workshop.pickNamed' | translate: { name: material.name, count: material.left }
+    "
+    (click)="pick.emit(material.id)"
+    [attr.data-pick]="material.id"
+    data-silent
+  >
+    <span class="h-8 w-8">
+      <app-item-picture kind="material" [id]="material.id" />
+    </span>
+    <span class="flex min-h-8 items-center font-bold leading-tight">{{ material.name }}</span>
+    <span class="tabular-nums text-gray-700">×{{ material.left }}</span>
+  </button>
+</ng-template>

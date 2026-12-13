@@ -1,5 +1,6 @@
 package dev.pokegame.database
 
+import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
 import javax.sql.DataSource
@@ -31,7 +32,7 @@ class MigrationTest {
                 admin_audit_log.admin_id bigint null
                 admin_audit_log.admin_name character varying not null
                 admin_audit_log.target_id bigint null
-                admin_audit_log.target_name character varying not null
+                admin_audit_log.target_name character varying null
                 admin_audit_log.action character varying not null
                 admin_audit_log.details text not null
                 admin_audit_log.created_at timestamp with time zone not null
@@ -40,10 +41,29 @@ class MigrationTest {
                 arcade_scores.streak integer not null
                 arcade_scores.best_streak integer not null
                 arcade_scores.game_captures integer not null
+                batch_set_uses.set_id bigint not null
+                batch_set_uses.user_id bigint not null
+                batch_set_uses.used integer not null
+                batch_set_uses.window_start timestamp with time zone not null
+                batch_sets.id bigint not null
+                batch_sets.name character varying not null
+                batch_sets.icon character varying not null
+                batch_sets.resources text not null
+                batch_sets.limit_uses integer not null
+                batch_sets.limit_reset character varying not null
+                batch_sets.limit_every integer null
+                batch_sets.limit_from date null
+                batch_sets.limit_to date null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
                 email_sends.sent_at timestamp with time zone not null
+                farm_trees.user_id bigint not null
+                farm_trees.slot integer not null
+                farm_trees.ready_at timestamp with time zone not null
+                farm_workers.copy_id bigint not null
+                farm_workers.user_id bigint not null
+                farm_workers.id bigint not null
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null
@@ -53,6 +73,19 @@ class MigrationTest {
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null
+                item_prices.kind character varying not null
+                item_prices.id character varying not null
+                item_prices.buy bigint null
+                item_prices.sell bigint null
+                mine_discoveries.user_id bigint not null
+                mine_discoveries.item_id character varying not null
+                mine_expeditions.user_id bigint not null
+                mine_expeditions.board text not null
+                mines.user_id bigint not null
+                mines.energy integer not null
+                mines.energy_at timestamp with time zone not null
+                mines.pickaxe_level integer not null
+                mines.equipped integer not null
                 owned_cosmetics.user_id bigint not null
                 owned_cosmetics.cosmetic_id character varying not null
                 owned_cosmetics.bought_at timestamp with time zone not null
@@ -85,6 +118,14 @@ class MigrationTest {
                 sessions.created_at timestamp with time zone not null
                 sessions.expires_at timestamp with time zone not null
                 sessions.admin_confirmed_until timestamp with time zone null
+                set_icons.id bigint not null
+                set_icons.path character varying not null
+                set_icons.content_type character varying not null
+                set_icons.bytes bytea not null
+                starting_batch.id boolean not null
+                starting_batch.resources text not null
+                unlocked_recipes.user_id bigint not null
+                unlocked_recipes.ball_id character varying not null
                 user_notices.id bigint not null
                 user_notices.user_id bigint not null
                 user_notices.kind character varying not null
@@ -107,6 +148,21 @@ class MigrationTest {
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null
             """.trimIndent(), postgres.postgresDatabase.describeSchema())
+        }
+    }
+
+    @Test
+    fun `a recipe is unlocked once per user and goes with their account`() {
+        startMigratedPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            database.insertUser("Ash", "hash")
+            val unlock = "INSERT INTO unlocked_recipes (user_id, ball_id) SELECT id, 'great-ball' FROM users"
+            database.execute(unlock)
+
+            assertFailsWith<java.sql.SQLException> { database.execute(unlock) }
+
+            database.execute("DELETE FROM users")
+            assertEquals(listOf("0"), database.queryRows("SELECT count(*) FROM unlocked_recipes"))
         }
     }
 

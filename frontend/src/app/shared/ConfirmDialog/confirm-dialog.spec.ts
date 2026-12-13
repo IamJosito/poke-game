@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { snapshotHtml } from '../../testing/html';
 import { ConfirmDialogComponent } from './confirm-dialog';
@@ -49,6 +50,22 @@ describe('ConfirmDialogComponent', () => {
     expect(row().classList.contains('justify-center')).toBe(true);
     expect(row().classList.contains('justify-end')).toBe(false);
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('shows what else is put inside it, before the buttons', () => {
+    @Component({
+      template: `<app-confirm-dialog heading="Throw away?" message="Choose." confirmLabel="Yes">
+        <p data-extra>How many</p>
+      </app-confirm-dialog>`,
+      imports: [ConfirmDialogComponent],
+    })
+    class HostComponent {}
+    const fixture = TestBed.createComponent(HostComponent);
+    TestBed.tick();
+
+    const extra = (fixture.nativeElement as HTMLElement).querySelector('[data-extra]')!;
+
+    expect(extra.nextElementSibling?.querySelectorAll('button')).toHaveLength(2);
   });
 
   it('cancels with Escape', () => {

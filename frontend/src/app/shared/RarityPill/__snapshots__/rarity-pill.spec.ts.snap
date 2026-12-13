@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RarityPillComponent > names the rarity on its colour 1`] = `"<span class="inline-block whitespace-nowrap rounded-full px-2.5 text-center text-xs font-bold leading-5 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]" style="background-color: rgb(212, 160, 23);" data-rarity="legendary">Legendary</span>"`;

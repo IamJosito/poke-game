@@ -41,16 +41,7 @@
 
   <p class="card-row justify-start text-sm" data-testid="spam-notice">
     <!-- An envelope in the colour of the text, which reads on every card style -->
-    <svg
-      viewBox="0 0 24 24"
-      class="h-5 w-5 shrink-0 fill-none stroke-current stroke-2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="m3 7 9 6 9-6" />
-    </svg>
+    <app-icon [icon]="icons.mail" class="h-5 w-5" />
     {{ 'auth.checkSpam' | translate }}
   </p>
 
@@ -59,17 +50,12 @@
   </button>
 
   <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-    <button
-      type="button"
-      class="font-bold text-[var(--card-accent)] underline"
-      data-testid="code-back"
-      (click)="back.emit()"
-    >
+    <button type="button" class="text-link" data-testid="code-back" (click)="back.emit()">
       {{ backLabel() | translate }}
     </button>
     <button
       type="button"
-      class="font-bold text-[var(--card-accent)] underline disabled:cursor-not-allowed disabled:text-white/60 disabled:no-underline"
+      class="text-link"
       data-testid="resend-code"
       [disabled]="secondsToResend() > 0 || pending()"
       (click)="resend.emit()"

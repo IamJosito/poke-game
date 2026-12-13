@@ -140,7 +140,59 @@
       @apply relative rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;
     }
 
+    /* Filter inside the chosen one of another row, on a card: in its accent */
+    .chip--sub {
+      @apply border-[var(--card-accent)] bg-transparent text-[13px] text-[var(--card-accent)] enabled:hover:bg-white/10 aria-pressed:bg-[var(--card-accent)] aria-pressed:text-[var(--card-ink)] aria-pressed:enabled:hover:bg-[var(--card-accent)];
+    }
+
+    /* Chip that changes the section of a screen: the icon over the text on phones, beside it on
+       wider screens. The small chip on its own is only for options and filters */
+    .section-chip {
+      @apply flex min-h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 text-center text-xs leading-tight md:min-h-11 md:flex-row md:gap-2 md:rounded-full md:px-4 md:text-[15px];
+    }
+
+    .section-chip-icon {
+      @apply h-5 w-5 shrink-0 md:h-[22px] md:w-[22px];
+    }
+
+    /* The items of the bag and the Workshop as cards, as many per line as fit */
+    .item-grid {
+      @apply grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5;
+    }
+
+    /* Closes a dialog, a sheet, a menu or a notice, at its top right */
+    .close-button {
+      @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white shadow hover:brightness-125;
+    }
+
+    /* For what cannot be undone: releasing, throwing away, deleting */
+    .danger-button {
+      @apply inline-flex min-h-9 items-center justify-center gap-1 rounded-full border-2 border-white px-4 py-1 font-bold text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:brightness-100;
+      background-color: color-mix(in srgb, rgb(var(--dex-red)) 62%, #000);
+    }
+
+    /* Next to the buttons of a card, as wide as them on phones */
+    .card-surface .danger-button {
+      @apply w-full py-2 sm:w-auto;
+    }
+
+    /* Minor action inside a text or a card: never a filled button */
+    .text-link {
+      @apply cursor-pointer font-bold text-dex-ink underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60;
+    }
+
+    .trainer-card .text-link {
+      color: var(--card-accent);
+    }
+
+    .trainer-card .card-row .text-link {
+      color: inherit;
+    }
+
     /* Every button: a visible focus in the colour of the selection */
+    .close-button,
+    .danger-button,
+    .text-link,
     .chip,
     .icon-button,
     .screen-action,
@@ -156,6 +208,19 @@
     .chip::after {
       content: '';
       @apply absolute inset-x-0 top-1/2 min-h-9 -translate-y-1/2;
+    }
+
+    /* On phones and touch screens the area is 44 px, and the look stays */
+    @media (max-width: 767.98px), (pointer: coarse) {
+      .chip::after {
+        @apply min-h-11;
+      }
+
+      .close-button::after,
+      .icon-button::after {
+        content: '';
+        @apply absolute left-1/2 top-1/2 h-full min-h-11 w-full min-w-11 -translate-x-1/2 -translate-y-1/2;
+      }
     }
 
     /* Fine horizontal lines over the colour of the chosen trainer card */
@@ -197,9 +262,7 @@
     }
 
     .design-select-arrow {
-      @apply h-4 w-4 flex-none fill-none stroke-current stroke-[3] transition-transform motion-reduce:transition-none;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      @apply h-4 w-4 flex-none transition-transform;
     }
 
     .design-select-menu {
@@ -229,14 +292,8 @@
       @apply bg-dex-ink;
     }
 
-    .card-buy svg {
-      @apply h-[18px] w-[18px] fill-none stroke-current stroke-[2.2];
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .card-close {
-      @apply h-10 w-10 justify-self-end rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange;
+    .card-buy app-icon {
+      @apply h-[18px] w-[18px];
     }
 
     /* Credit of the artist of the sprite, small on any card */
@@ -245,6 +302,17 @@
     }
 
     /* Card surface: settings, access, confirmations, the cart... (with .trainer-card) */
+    /* A resource just chosen or added to a batch */
+    .resource-pop {
+      animation: resource-pop 0.25s ease-out;
+    }
+
+    @keyframes resource-pop {
+      40% {
+        transform: scale(1.04);
+      }
+    }
+
     .card-surface {
       @apply rounded-3xl border-8 border-black p-4 text-white shadow-2xl sm:p-5;
     }
@@ -315,25 +383,13 @@
       @apply text-green-300;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .auth-card {
-        animation: none;
-      }
-
-      .auth-rule {
-        transition: none;
-      }
-    }
-
     /* Entry of the menu at the left of the screen */
     .sidebar-item {
       @apply flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left font-bold text-white hover:bg-white/20;
     }
 
     .sidebar-icon {
-      @apply h-6 w-6 shrink-0 fill-none stroke-current stroke-[2];
-      stroke-linecap: round;
-      stroke-linejoin: round;
+      @apply h-6 w-6 shrink-0;
     }
 
     /* Menu of the phones: it slides in from the left and slides out the same way */
@@ -394,22 +450,24 @@
       }
     }
 
-    @keyframes drawer-fade {
+    /* The ranking of the arcade on phones: a sheet that comes up from the bottom */
+    .bottom-sheet {
+      animation: sheet-in 0.25s ease-out;
+    }
+
+    .bottom-sheet::backdrop {
+      animation: drawer-fade 0.2s ease-out;
+    }
+
+    @keyframes sheet-in {
       from {
-        opacity: 0;
+        transform: translateY(100%);
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .nav-drawer,
-      .nav-drawer::backdrop,
-      .nav-drawer-leaving,
-      .nav-drawer-leaving::backdrop,
-      .cart-drawer,
-      .cart-drawer::backdrop,
-      .cart-drawer-leaving,
-      .cart-drawer-leaving::backdrop {
-        animation: none;
+    @keyframes drawer-fade {
+      from {
+        opacity: 0;
       }
     }
 
@@ -436,7 +494,7 @@
 
     /* Round button with an icon, like the ones of the title bar and the bottom bar */
     .icon-button {
-      @apply flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-1.5 text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60;
+      @apply relative flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink px-1.5 text-white shadow hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     /* Entry of a small menu */
@@ -454,7 +512,7 @@
     /* Something that can be chosen from a grid: what a trainer wears, a Poké Ball. On a box
        that holds its own button, --chosen marks the chosen one. */
     .picker-option {
-      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-sm shadow-lg hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-gray-200 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100 aria-pressed:hover:border-dex-ink;
+      @apply flex h-full w-full flex-col items-center gap-1 rounded-xl border-4 border-gray-200 bg-white p-2 text-sm text-gray-900 shadow-lg hover:border-dex-orange disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:border-gray-200 aria-pressed:border-dex-ink aria-pressed:bg-dex-cream aria-pressed:opacity-100 aria-pressed:hover:border-dex-ink;
     }
 
     .picker-option--chosen {
@@ -525,12 +583,6 @@
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .effect-pop {
-        animation: none;
-      }
-    }
-
     /* Room of the memory minigame: a dark floor of faint tiles, like a console */
     .memory-room {
       background:
@@ -573,17 +625,6 @@
       to {
         opacity: 0;
         transform: scale(1.3);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .reflex-pop {
-        animation: none;
-      }
-
-      .reflex-burst {
-        animation: none;
-        opacity: 0.6;
       }
     }
 
@@ -641,10 +682,13 @@
         var(--card-ink);
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .switch {
-        transition: none;
-      }
+    /* The currencies where they have no sprite: the Pokédollar coin and the shiny token */
+    .coin {
+      @apply inline-flex shrink-0 items-center justify-center rounded-full border-2 border-[#b8860b] bg-[#ffd84a] font-bold leading-none text-[#7a5800];
+    }
+
+    .coin--token {
+      @apply border-dex-ink bg-dex-ink text-[#cfe0ff];
     }
 
     /* Notice at the top right: green when it went well, red when it failed */
@@ -683,12 +727,6 @@
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .toast-bar {
-        animation: none;
-      }
-    }
-
     /* Role of an account, in the admin panel */
     .role-pill {
       @apply rounded-full bg-white px-2.5 py-0.5 text-[13px] font-bold text-dex-ink;
@@ -702,10 +740,10 @@
       @apply bg-blue-800 text-white;
     }
 
-    /* Row of the user list of the admin panel; it scrolls sideways on narrow screens */
+    /* Row of the user list of the admin panel: stacked on narrow screens, columns on wide ones */
     .admin-users-grid {
-      @apply grid min-w-[660px] items-center gap-3;
-      grid-template-columns: minmax(150px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
+      @apply flex flex-wrap items-center justify-start gap-x-2 gap-y-[3px] py-2 lg:grid lg:gap-3 lg:py-1;
+      grid-template-columns: minmax(190px, 1.4fr) 100px minmax(0, 1fr) 80px 180px;
     }
 
     /* Messages: errors and confirmations look the same with every theme */
@@ -720,5 +758,36 @@
     .trainer-card .notice-error {
       @apply text-red-300;
     }
+  }
+}
+
+/* Animation settings. Outside the layers, so they are never purged */
+:root[data-motion='none'] *,
+:root[data-motion='none'] *::before,
+:root[data-motion='none'] *::after,
+:root[data-motion='none'] ::backdrop {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Reduced motion keeps what answers the player, and drops decoration and big moves */
+:root[data-motion='reduced'] .motion-decor,
+:root[data-motion='reduced'] .reflex-burst {
+  animation: none !important;
+}
+
+/* The ring of a tap stays in sight even without moving */
+:root[data-motion='reduced'] .reflex-burst,
+:root[data-motion='none'] .reflex-burst {
+  opacity: 0.6;
+}
+
+/* Until the app sets the setting, as on the prerendered page, the system decides */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) *,
+  :root:not([data-motion]) *::before,
+  :root:not([data-motion]) *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

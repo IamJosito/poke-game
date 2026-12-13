@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { REDUCED_MOTION } from '../reduced-motion';
+import { NO_MOTION } from '../reduced-motion';
 import { Earnings } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
 import { WalletStore } from '../../store/wallet.store';
@@ -28,7 +28,7 @@ import { MoneyEffectsService } from './money-effects.service';
 /**
  * The money of the trainer in the title bar, always in sight: pokédollars and shiny tokens. The
  * numbers count up or down to a new balance instead of jumping, and coins fly in when something
- * pays; with `prefers-reduced-motion` the numbers just change. Pressing it tells how money is
+ * pays; with no motion the numbers just change. Pressing it tells how money is
  * earned.
  */
 @Component({
@@ -41,7 +41,7 @@ import { MoneyEffectsService } from './money-effects.service';
 export class WalletComponent {
   private readonly store = inject(WalletStore);
   private readonly effects = inject(MoneyEffectsService);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly noMotion = inject(NO_MOTION);
   private readonly language = inject(LanguageService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -119,7 +119,7 @@ export class WalletComponent {
     if (shown() === target) {
       return;
     }
-    if (this.reducedMotion()) {
+    if (this.noMotion()) {
       shown.set(target);
       return;
     }

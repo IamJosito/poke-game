@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ItemDescriptionService > takes the newest text of each language up to the latest version used 1`] = `
+{
+  "en": "A ball to catch wild Pokémon.",
+  "es": "Una bola para atrapar Pokémon.",
+}
+`;

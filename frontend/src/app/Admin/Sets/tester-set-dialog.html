@@ -1,0 +1,110 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     Only the list of what the set gives scrolls, so the uses and the button stay in sight -->
+<dialog
+  #dialog
+  aria-labelledby="tester-set-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-[min(26rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-tester-set
+>
+  <div class="flex shrink-0 items-center gap-3">
+    <app-uses-ring
+      [icon]="set().iconUrl"
+      [left]="set().usesLeft"
+      [total]="set().limit.uses"
+      [limited]="set().limit.reset === 'DATES'"
+    />
+    <h2 id="tester-set-title" class="card-title min-w-0 flex-1 [overflow-wrap:anywhere]">
+      {{ set().name }}
+    </h2>
+    <button
+      type="button"
+      class="close-button self-start"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+
+  @if (expiry(); as date) {
+    <div class="card-section shrink-0 flex-row items-center gap-3" data-expiry>
+      <app-icon flush [icon]="hourglass" class="h-6 w-6 text-[var(--card-accent)]" />
+      <p class="text-[13px] font-bold">
+        <span class="block">{{ 'testerSets.limitedUntil' | translate: { date } }}</span>
+        <span class="block">{{ 'testerSets.dailyMeanwhile' | translate }}</span>
+      </p>
+    </div>
+  }
+
+  <ul
+    class="card-section max-h-56 min-h-24 gap-1 overflow-y-auto"
+    [attr.aria-label]="'adminSets.resources' | translate: { count: lines().length }"
+    tabindex="0"
+  >
+    @for (line of lines(); track line.key) {
+      <li class="flex items-center gap-3" [attr.data-line]="line.key">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
+          @if (line.sprite) {
+            <img [src]="line.sprite" alt="" class="h-8 w-8 [image-rendering:pixelated]" />
+          } @else {
+            <span class="text-xl font-bold text-[var(--card-accent)]">{{ line.symbol }}</span>
+          }
+        </span>
+        <span class="flex-1 font-bold">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</span>
+        <span class="whitespace-nowrap tabular-nums">× {{ line.quantity | number }}</span>
+      </li>
+    }
+  </ul>
+
+  <div class="card-section shrink-0 items-center text-center">
+    @if (countdown(); as time) {
+      <p
+        class="text-2xl font-bold tabular-nums"
+        role="timer"
+        [attr.aria-label]="'testerSets.countdown' | translate"
+        data-countdown
+      >
+        {{ time }}
+      </p>
+    } @else {
+      <p class="text-[13px] font-bold" data-not-started>
+        {{ 'testerSets.notStarted' | translate }}
+      </p>
+    }
+    <div
+      class="h-2 w-full overflow-hidden rounded-full bg-black/40"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="elapsed()"
+      [attr.aria-label]="'testerSets.elapsed' | translate"
+      data-elapsed
+    >
+      <div class="h-full bg-yellow-400" [style.width.%]="elapsed()"></div>
+    </div>
+    <p class="text-[13px] text-white/80" data-reset-line>{{ resetLine() }}</p>
+  </div>
+
+  @if (result(); as done) {
+    <p
+      class="shrink-0 text-center text-sm font-bold"
+      [class.notice-error]="done.failed"
+      [attr.role]="done.failed ? 'alert' : 'status'"
+      data-result
+    >
+      {{ done.message }}
+    </p>
+  }
+
+  <button
+    type="button"
+    class="card-button shrink-0 disabled:cursor-not-allowed sm:w-full"
+    [disabled]="busy() || !set().usesLeft"
+    (click)="applied.emit()"
+    data-use
+  >
+    {{ (set().usesLeft ? 'testerSets.apply' : 'testerSets.noUsesButton') | translate }}
+  </button>
+</dialog>

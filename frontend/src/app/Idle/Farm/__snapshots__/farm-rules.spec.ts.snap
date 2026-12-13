@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`farm rules > tells the rarity of a species, common for an unknown one 1`] = `
+[
+  "rare",
+  "common",
+  "legendary",
+  "common",
+]
+`;

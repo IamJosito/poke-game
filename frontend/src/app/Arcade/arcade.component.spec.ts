@@ -85,7 +85,7 @@ describe('ArcadeComponent', () => {
     const { element } = await setup();
 
     const names = [...element.querySelectorAll('[data-game]')].map((game) =>
-      game.querySelector('span')!.textContent!.trim(),
+      game.querySelector('[data-game-title]')!.textContent!.trim(),
     );
     expect(names).toEqual(['Shrinking circle', 'Memory sequence', 'Quick reflexes']);
     expect(element.querySelector('[data-practice]')!.textContent).toContain(
@@ -181,7 +181,7 @@ describe('ArcadeComponent', () => {
     const { element } = await setup();
 
     const rows = [...element.querySelectorAll('[data-rank]')].map((row) => cells(row));
-    expect(rows).toEqual(['1 brock 5 5', '2 ash You 3 2']);
+    expect(rows).toEqual(['1 brock 5', '2 ash(You) 3']);
     expect(element.querySelectorAll('[data-you]')).toHaveLength(1);
     expect(element.querySelector('[data-ranking-join]')).toBeNull();
     expect(snapshotHtml(element.querySelector('[data-ranking]')!)).toMatchSnapshot();
@@ -195,7 +195,7 @@ describe('ArcadeComponent', () => {
 
     const rows = [...element.querySelectorAll('[data-rank]')];
     expect(rows).toHaveLength(21);
-    expect(cells(rows.at(-1)!)).toBe('37 ash You 4 2');
+    expect(cells(rows.at(-1)!)).toBe('37 ash(You) 4');
     expect(element.querySelectorAll('[data-you]')).toHaveLength(1);
   });
 
@@ -214,13 +214,36 @@ describe('ArcadeComponent', () => {
     await flushGuestInventory(http);
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('[data-ranking]')).toBeNull();
+    expect(element.querySelector('[data-ranking-table]')).toBeNull();
     expect(element.querySelector('[data-ranking-login]')!.textContent).toContain(
       'Log in to take part',
     );
     element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
     expect(TestBed.inject(AuthStore).dialog()).toBe('login');
     http.verify();
+  });
+
+  it('opens the ranking in a sheet and closes it', async () => {
+    const { fixture, element } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-open-ranking]')!.click();
+    await fixture.whenStable();
+    const sheet = element.querySelector<HTMLElement>('app-ranking-sheet')!;
+    expect(sheet.querySelectorAll('[data-rank]')).toHaveLength(2);
+    expect(snapshotHtml(sheet)).toMatchSnapshot();
+
+    sheet.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('app-ranking-sheet')).toBeNull();
+
+    // A press on the backdrop and Escape close it too
+    for (const event of [new MouseEvent('click'), new Event('cancel')]) {
+      element.querySelector<HTMLButtonElement>('[data-open-ranking]')!.click();
+      await fixture.whenStable();
+      element.querySelector('app-ranking-sheet dialog')!.dispatchEvent(event);
+      await fixture.whenStable();
+      expect(element.querySelector('app-ranking-sheet')).toBeNull();
+    }
   });
 
   it('invites the user to enter the ranking when they have no capture', async () => {

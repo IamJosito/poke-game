@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ADMIN_URL, AdminService } from './admin.service';
+import { ADMIN_URL, AdminService, TESTER_URL } from './admin.service';
 
 describe('AdminService', () => {
   function setup() {
@@ -50,23 +50,16 @@ describe('AdminService', () => {
 
   it('sends each change of the resources to its route', async () => {
     const { service, http } = setup();
-    const result = { applied: 3, total: 999, max: 999 };
     const calls = [
       [
-        service.changeItem(3, { itemId: 'master-ball', quantity: 200, operation: 'give' }),
+        service.sendBatch(3, {
+          operation: 'give',
+          resources: [{ itemId: 'master-ball', quantity: 200 }],
+        }),
         'POST',
-        `${ADMIN_URL}/users/3/items`,
+        `${ADMIN_URL}/users/3/batch`,
       ],
-      [
-        service.changeMoney(3, { currency: 'shinyTokens', quantity: 5, operation: 'remove' }),
-        'POST',
-        `${ADMIN_URL}/users/3/money`,
-      ],
-      [
-        service.addPokemon(3, { pokemonId: 25, shiny: true }),
-        'POST',
-        `${ADMIN_URL}/users/3/pokemon`,
-      ],
+      [service.sentBatches(), 'GET', `${ADMIN_URL}/batches`],
       [service.reset(3), 'POST', `${ADMIN_URL}/users/3/reset`],
       [service.setAlwaysShiny(true), 'PUT', `${ADMIN_URL}/me/always-shiny`],
       [service.unlockAll(), 'POST', `${ADMIN_URL}/me/unlock-all`],
@@ -79,7 +72,7 @@ describe('AdminService', () => {
       const request = http.expectOne(url);
       expect(request.request.method).toBe(method);
       bodies.push(request.request.body);
-      request.flush(url.endsWith('items') || url.endsWith('money') ? result : null);
+      request.flush(null);
       await answer;
     }
     expect(bodies).toMatchSnapshot();
@@ -100,6 +93,47 @@ describe('AdminService', () => {
     expect(nextRequest.request.params.toString()).toBe('admin=&target=ash&limit=20&before=41');
     nextRequest.flush({ entries: [], nextBefore: null });
     await next;
+    http.verify();
+  });
+  it('lists and applies the sets of a tester', async () => {
+    const { service, http } = setup();
+    const calls = [
+      [service.testerSets(), 'GET', 'sets', null],
+      [service.applyTesterSet(4), 'POST', 'sets/4/apply', {}],
+    ] as const;
+
+    for (const [call, method, path, body] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(`${TESTER_URL}/${path}`);
+      expect(request.request.method).toBe(method);
+      expect(request.request.body).toEqual(body);
+      request.flush({});
+      await answer;
+    }
+    http.verify();
+  });
+
+  it('keeps the saved batches and the starting batch', async () => {
+    const { service, http } = setup();
+    const draft = { name: 'Balls', icon: 'sprites:sprites/items/poke-ball.png', resources: [] };
+    const calls = [
+      [service.sets(), 'GET', 'sets', null],
+      [service.createSet(draft), 'POST', 'sets', draft],
+      [service.updateSet(4, draft), 'PUT', 'sets/4', draft],
+      [service.deleteSet(4), 'DELETE', 'sets/4', null],
+      [service.applySet(4), 'POST', 'sets/4/apply', {}],
+      [service.startingBatch(), 'GET', 'starting-batch', null],
+      [service.saveStartingBatch({ resources: [] }), 'PUT', 'starting-batch', { resources: [] }],
+    ] as const;
+
+    for (const [call, method, path, body] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(`${ADMIN_URL}/${path}`);
+      expect(request.request.method).toBe(method);
+      expect(request.request.body).toEqual(body);
+      request.flush({});
+      await answer;
+    }
     http.verify();
   });
 });

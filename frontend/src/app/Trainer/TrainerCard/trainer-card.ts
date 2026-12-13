@@ -1,3 +1,5 @@
+import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
+import { IconComponent } from '../../shared/Icon/icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -19,6 +21,7 @@ import { LanguageService } from '../../services/language.service';
 import { CartStore } from '../../Shop/cart.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
+import { PriceStore } from '../../store/price.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { CARD_STYLES, findCardStyle } from '../catalog/catalog';
 import { CharacterPickerComponent } from '../CharacterPicker/character-picker';
@@ -49,6 +52,7 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   styleUrl: './trainer-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     TranslatePipe,
     RouterLink,
     CharacterPickerComponent,
@@ -63,9 +67,11 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   ],
 })
 export class TrainerCardComponent {
+  protected readonly icons = { cart: faCartShopping };
   protected readonly trainerStore = inject(TrainerStore);
   private readonly inventory = inject(InventoryStore);
   private readonly cart = inject(CartStore);
+  private readonly prices = inject(PriceStore);
   private readonly cardData = inject(TrainerCardDataService);
   private readonly languageService = inject(LanguageService);
   private readonly injector = inject(Injector);
@@ -113,6 +119,7 @@ export class TrainerCardComponent {
   protected readonly options = computed((): DesignOption[] =>
     CARD_STYLES.map((style) => ({
       style,
+      price: this.priceValue(style),
       inUse: style.id === (this.choosing() ?? this.worn().id),
       locked: !this.owns(style),
     })),
@@ -207,6 +214,10 @@ export class TrainerCardComponent {
 
   /** Written as the shop writes its prices, so both say the same */
   private price(style: CardStyle): string {
-    return `₽${formatNumber(style.price, 'en-US')}`;
+    return `₽${formatNumber(this.priceValue(style), 'en-US')}`;
+  }
+
+  private priceValue(style: CardStyle): number {
+    return this.prices.priceOf('card-style', style.id) ?? style.price;
   }
 }

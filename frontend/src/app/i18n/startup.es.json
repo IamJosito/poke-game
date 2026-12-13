@@ -6,9 +6,16 @@
     "arcade": "Modo arcade | PokeGame",
     "settings": "Ajustes | PokeGame",
     "shop": "Tienda | PokeGame",
+    "bag": "Mochila | PokeGame",
     "adminUsers": "Administrar usuarios | PokeGame",
     "adminResources": "Administrar recursos | PokeGame",
-    "adminHistory": "Historial de cambios | PokeGame"
+    "adminPrices": "Precios | PokeGame",
+    "adminHistory": "Historial de cambios | PokeGame",
+    "workshop": "Taller | PokeGame",
+    "idle": "Modo recolección | PokeGame",
+    "farm": "Granja de bonguris | PokeGame",
+    "mine": "Mina | PokeGame",
+    "adminSets": "Lotes guardados | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

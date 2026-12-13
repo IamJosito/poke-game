@@ -1,5 +1,10 @@
 package dev.pokegame.shop
 
+import dev.pokegame.admin.BatchLine
+import dev.pokegame.admin.BatchResource
+import dev.pokegame.admin.startingBatch
+import dev.pokegame.captures.NewCopies
+import dev.pokegame.captures.addCopies
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.BerryConfig
@@ -9,6 +14,7 @@ import dev.pokegame.wallet.addCapped
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import kotlin.math.abs
 import dev.pokegame.wallet.addToWallet
+import dev.pokegame.wallet.changeWallet
 import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -74,13 +80,13 @@ private object RescueBalls : Table("rescue_balls") {
 }
 
 /**
- * The inventory, the cosmetics, how many balls of the starter pack were given just now and the
- * berry working, if any.
+ * The inventory, the cosmetics, what of the starting batch was given just now and the berry
+ * working, if any.
  */
 data class Inventory(
     val items: Map<String, Int>,
     val cosmetics: Set<String>,
-    val starterGiven: Int = 0,
+    val starterBatch: List<BatchLine> = emptyList(),
     val activeBerry: ActiveBerry? = null,
 )
 
@@ -171,6 +177,25 @@ private fun addItems(userId: Long, items: Map<String, Int>) {
 }
 
 /**
+ * Gives the user the starting batch, as much of each line as fits, and answers what really went
+ * in. Inside a transaction only.
+ */
+private fun giveStartingBatch(userId: Long): List<BatchLine> {
+    val batch = startingBatch()
+    val pokemon = batch.filterIsInstance<BatchResource.Pokemon>()
+    val added = addCopies(userId, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+    val copies = pokemon.zip(added).toMap()
+    return batch.map { resource ->
+        val applied = when (resource) {
+            is BatchResource.Item -> changeItem(userId, resource.itemId, resource.quantity.toInt(), true).applied
+            is BatchResource.Money -> changeWallet(userId, resource.currency, resource.quantity, true).applied
+            is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+        }
+        BatchLine(resource, applied)
+    }.filter { it.applied > 0 }
+}
+
+/**
  * Gives [quantity] of [itemId] up to [Limits.MAX_ITEMS], or takes it when [give] is false, never
  * below 0. Inside a transaction only.
  */
@@ -218,7 +243,7 @@ fun clearHoldings(userId: Long) {
     }
 }
 
-private fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
+internal fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
     .select(InventoryItems.itemId, InventoryItems.quantity)
     .where { InventoryItems.userId eq userId }
     .forUpdate()
@@ -231,7 +256,7 @@ private fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
     .map { it[OwnedCosmetics.cosmeticId] }
     .toSortedSet()
 
-private fun setItem(userId: Long, id: String, quantity: Int) {
+internal fun setItem(userId: Long, id: String, quantity: Int) {
     InventoryItems.upsert {
         it[InventoryItems.userId] = userId
         it[itemId] = id
@@ -244,18 +269,21 @@ private fun setItem(userId: Long, id: String, quantity: Int) {
  * change. [clock] says when a berry starts and ends.
  */
 class InventoryRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
-    private fun inventoryOf(userId: Long, starterGiven: Int = 0) =
-        Inventory(itemsOf(userId), cosmeticsOf(userId), starterGiven, activeBerryOf(userId, clock.instant()))
+    private fun inventoryOf(userId: Long, starterBatch: List<BatchLine> = emptyList()) =
+        Inventory(itemsOf(userId), cosmeticsOf(userId), starterBatch, activeBerryOf(userId, clock.instant()))
 
-    /** What the user has, after giving them the starter pack if they never got it. */
+    /** What every new trainer gets, for visitors, who have no account to put it in. */
+    suspend fun startingResources(): List<BatchResource> = query { startingBatch() }
+
+    /** What the user has, after giving them the starting batch if they never got it. */
     suspend fun inventory(userId: Long): Inventory = query {
         val pending = Users.select(Users.starterPackGiven).where { Users.id eq userId }.forUpdate()
             .singleOrNull()?.get(Users.starterPackGiven) == false
+        val given = if (pending) giveStartingBatch(userId) else emptyList()
         if (pending) {
-            addItems(userId, mapOf(ShopConfig.BASIC_BALL to ShopConfig.STARTER_BALLS))
             Users.update({ Users.id eq userId }) { it[starterPackGiven] = true }
         }
-        inventoryOf(userId, if (pending) ShopConfig.STARTER_BALLS else 0)
+        inventoryOf(userId, given)
     }
 
     /** Takes one [ball] for a throw: the inventory after it, or null when the user has none of it. */
@@ -263,6 +291,14 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         val items = itemsOf(userId)
         Shop.throwBall(items, ball)?.let {
             setItem(userId, ball, it.getValue(ball))
+            inventoryOf(userId)
+        }
+    }
+
+    /** Throws away [quantity] of [itemId]: the inventory after it, or null when the user has fewer. */
+    suspend fun discard(userId: Long, itemId: String, quantity: Int): Inventory? = query {
+        Shop.discard(itemsOf(userId), itemId, quantity)?.let {
+            setItem(userId, itemId, it.getValue(itemId))
             inventoryOf(userId)
         }
     }
@@ -293,12 +329,18 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         RescueResult(true, left, inventoryOf(userId))
     }
 
-    /** Buys the whole cart with the user's money, or nothing. */
-    suspend fun checkout(userId: Long, cart: List<CartLine>): AccountCheckout = query {
+    /** Buys the whole cart with the user's money, or nothing, as [Shop.checkout] says. */
+    suspend fun checkout(
+        userId: Long,
+        cart: List<CartLine>,
+        prices: (ItemKind, String) -> Long? = Shop::price,
+        expectedTotal: Long? = null,
+    ): AccountCheckout = query {
         val balance = lockWallet(userId)
         val items = itemsOf(userId)
         val cosmetics = cosmeticsOf(userId)
-        when (val result = Shop.checkout(Holdings(balance.pokedollars, items, cosmetics), cart)) {
+        val holdings = Holdings(balance.pokedollars, items, cosmetics)
+        when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }

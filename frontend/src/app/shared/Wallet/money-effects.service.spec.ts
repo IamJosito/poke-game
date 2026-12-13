@@ -1,6 +1,6 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { REDUCED_MOTION } from '../reduced-motion';
+import { NO_MOTION } from '../reduced-motion';
 import { SoundService } from '../../sound/sound.service';
 import { coinsFor, MoneyEffectsService } from './money-effects.service';
 
@@ -18,7 +18,7 @@ describe('MoneyEffectsService', () => {
   function setup({ reduced = false, platform = 'browser' } = {}) {
     TestBed.configureTestingModule({
       providers: [
-        { provide: REDUCED_MOTION, useValue: () => reduced },
+        { provide: NO_MOTION, useValue: () => reduced },
         { provide: PLATFORM_ID, useValue: platform },
       ],
     });

@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PriceService > reads the changed prices, and lets an admin see and change every one 1`] = `
+{
+  "price": 0,
+  "priceType": "sell",
+}
+`;

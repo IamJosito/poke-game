@@ -10,9 +10,25 @@
 >
   <div class="flex flex-col gap-3">
     <!-- The dialog opens on its title, not on the button at its foot -->
-    <h2 id="earnings-title" class="card-title focus:outline-none" tabindex="-1" autofocus>
-      {{ 'earnings.title' | translate }}
-    </h2>
+    <div class="flex items-start gap-3">
+      <h2
+        id="earnings-title"
+        class="card-title min-w-0 flex-1 focus:outline-none"
+        tabindex="-1"
+        autofocus
+      >
+        {{ 'earnings.title' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
 
     <section class="card-section" data-earn="capture">
       <h3 class="font-bold text-[var(--card-accent)]">{{ 'earnings.captureTitle' | translate }}</h3>

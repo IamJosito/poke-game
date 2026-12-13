@@ -1,0 +1,136 @@
+<app-card [heading]="'adminSets.title' | translate" headingId="admin-sets-heading">
+  @if (failed()) {
+    <p class="notice-error text-sm font-bold" role="alert" data-load-error>
+      {{ 'adminSets.loadFailed' | translate }}
+      <button type="button" class="text-link" (click)="load()">
+        {{ 'common.retry' | translate }}
+      </button>
+    </p>
+  }
+  @if (sets(); as list) {
+    <ul class="flex flex-col gap-2" aria-labelledby="admin-sets-heading">
+      @for (set of list; track set.id) {
+        <li class="card-row flex-wrap gap-2 py-2" [attr.data-set]="set.id">
+          <img
+            [src]="set.iconUrl"
+            alt=""
+            width="48"
+            height="48"
+            loading="lazy"
+            class="h-12 w-12 shrink-0 object-contain [image-rendering:pixelated]"
+          />
+          <span class="flex min-w-32 flex-1 flex-col">
+            <span class="font-bold [overflow-wrap:anywhere]">
+              {{ set.name }}
+              @if (set.expired) {
+                <span class="role-pill whitespace-nowrap" data-expired>{{
+                  'adminSets.expired' | translate
+                }}</span>
+              }
+            </span>
+            <span class="text-[13px] tabular-nums">{{
+              'adminSets.resources' | translate: { count: set.resources.length }
+            }}</span>
+            <span class="text-[13px]" data-limit>{{ limitOf(set) }}</span>
+          </span>
+          <span class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="chip min-h-9"
+              [disabled]="busy()"
+              (click)="apply(set)"
+              data-apply
+            >
+              {{ 'adminSets.apply' | translate }}
+            </button>
+            <button type="button" class="chip min-h-9" (click)="loadIntoBatch(set)" data-load>
+              {{ 'adminSets.load' | translate }}
+            </button>
+            <button type="button" class="chip min-h-9" (click)="edit(set)" data-edit>
+              {{ 'adminSets.edit' | translate }}
+            </button>
+            <button
+              type="button"
+              class="danger-button !w-auto"
+              [disabled]="busy()"
+              (click)="deleting.set(set)"
+              data-delete
+            >
+              {{ 'adminSets.delete' | translate }}
+            </button>
+          </span>
+        </li>
+      } @empty {
+        <li class="p-4 text-center text-[13px] text-white/80" data-no-sets>
+          {{ 'adminSets.none' | translate }}
+        </li>
+      }
+    </ul>
+  } @else if (!failed()) {
+    <p class="p-4 text-center font-bold" role="status">{{ 'adminSets.loading' | translate }}</p>
+  }
+</app-card>
+
+@if (startingLines(); as lines) {
+  <app-card [heading]="'adminSets.starting' | translate" headingId="admin-starting-heading">
+    <p class="text-[13px] text-white/80">{{ 'adminSets.startingNote' | translate }}</p>
+    <ul
+      class="card-section max-h-60 gap-1 overflow-y-auto"
+      aria-labelledby="admin-starting-heading"
+    >
+      @for (line of lines; track line.key) {
+        <li class="flex items-center gap-3" [attr.data-starting-line]="line.key">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center" aria-hidden="true">
+            @if (line.sprite) {
+              <img [src]="line.sprite" alt="" class="h-8 w-8 [image-rendering:pixelated]" />
+            } @else {
+              <span class="text-xl font-bold text-[var(--card-accent)]">{{ line.symbol }}</span>
+            }
+          </span>
+          <span class="flex-1 font-bold">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</span>
+          <span class="whitespace-nowrap tabular-nums">× {{ line.quantity | number }}</span>
+        </li>
+      } @empty {
+        <li class="text-center" data-nothing>{{ 'adminSets.startingEmpty' | translate }}</li>
+      }
+    </ul>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        class="card-button card-button--ghost"
+        [disabled]="!lines.length"
+        (click)="editStarting('saveStart')"
+        data-save-starting
+      >
+        {{ 'adminSets.saveAsSet' | translate }}
+      </button>
+      <button type="button" class="card-button" (click)="editStarting('start')" data-edit-starting>
+        {{ 'adminSets.edit' | translate }}
+      </button>
+    </div>
+  </app-card>
+}
+
+@if (editing(); as open) {
+  <app-set-modal
+    [heading]="headings[open.kind] | translate"
+    [initial]="open.draft"
+    [startingBatch]="open.kind === 'start'"
+    [saving]="busy()"
+    [error]="modalError()"
+    (saved)="save($event)"
+    (closed)="editing.set(null)"
+  />
+}
+
+@if (deleting(); as set) {
+  <app-confirm-dialog
+    [heading]="'adminSets.deleteTitle' | translate"
+    [message]="'adminSets.deleteMessage' | translate: { name: set.name }"
+    [confirmLabel]="'adminSets.delete' | translate"
+    [centered]="true"
+    [danger]="true"
+    (confirmed)="remove()"
+    (cancelled)="deleting.set(null)"
+  />
+}

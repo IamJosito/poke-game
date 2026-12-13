@@ -11,8 +11,10 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
+import { AdminResource } from '../models/admin.model';
 import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
 import { Wallet } from '../models/wallet.model';
+import { addCopy } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
 import { RequestQueue } from '../services/request-queue';
@@ -23,8 +25,8 @@ import { WalletStore } from './wallet.store';
 type InventoryState = {
   /** What the server says the trainer owns; `null` until it answers */
   inventory: Inventory | null;
-  /** Balls of the starter pack that have not been told about yet */
-  starterPack: number;
+  /** What the starting batch gave and has not been told about yet */
+  starterBatch: AdminResource[];
   /** The inventory is only asked for once something needs it */
   requested: boolean;
   /** When the berry working ends by the clock of this device, `null` when none is */
@@ -35,7 +37,7 @@ type InventoryState = {
 
 const initialState: InventoryState = {
   inventory: null,
-  starterPack: 0,
+  starterBatch: [],
   requested: false,
   berryEndsAt: null,
   now: 0,
@@ -44,12 +46,18 @@ const initialState: InventoryState = {
 /** `none`: there was no unit of that berry left */
 export type UseBerryOutcome = 'used' | 'none' | 'failed';
 
+/** `notEnough`: there were fewer units than asked for */
+export type DiscardOutcome = 'discarded' | 'notEnough' | 'failed';
+
 /** `spent`: there was no rescue ball left for today, so it is time for the arcade */
 export type RescueOutcome = { status: 'granted' | 'spent' | 'failed'; rescuesLeft: number };
 
 export type CheckoutOutcome =
   | { status: 'bought'; charged: number; gifts: Item[] }
-  | { status: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'invalid' | 'failed' };
+  | {
+      status:
+        'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
+    };
 
 type Rejected = Exclude<CheckoutOutcome['status'], 'bought'>;
 
@@ -59,13 +67,19 @@ const CHECKOUT_ERRORS: Record<number, Rejected> = {
   409: 'alreadyOwned',
 };
 
-/** A line of the cart would go over the most an account can have, so nothing was bought */
-function isItemLimit(error: unknown): boolean {
-  return (
-    error instanceof HttpErrorResponse &&
-    error.status === 409 &&
-    (error.error as { code?: string } | null)?.code === 'ITEM_LIMIT'
-  );
+/** The code of a refusal that shares its status with others, or `null` */
+function conflictCode(error: unknown): string | null {
+  return error instanceof HttpErrorResponse && error.status === 409
+    ? ((error.error as { code?: string } | null)?.code ?? null)
+    : null;
+}
+
+/** What the starter gave in this answer; an older answer only says the Poké Balls */
+function starterOf({ starterBatch, starterPack }: Inventory): AdminResource[] {
+  if (starterBatch?.length) {
+    return starterBatch;
+  }
+  return starterPack ? [{ itemId: 'poke-ball', quantity: starterPack }] : [];
 }
 
 /** Without a session a visitor's answer carries their new signed wallet */
@@ -123,18 +137,35 @@ export const InventoryStore = signalStore(
       if (store._session.token() !== session) {
         return false;
       }
+      const given = starterOf(inventory);
       if (guest && !session) {
         store._guest.setWallet({ ...guest.wallet, token: guest.token });
+        keepGuestPokemon(given);
       }
       const berry = inventory.activeBerry;
       const now = Date.now();
-      patchState(store, ({ starterPack }) => ({
+      patchState(store, ({ starterBatch }) => ({
         inventory,
-        starterPack: starterPack + inventory.starterPack,
+        starterBatch: [...starterBatch, ...given],
         berryEndsAt: berry ? now + berry.secondsLeft * 1000 : null,
         now,
       }));
       return true;
+    }
+
+    /** The Pokémon a visitor is given stay in the Box of their browser */
+    function keepGuestPokemon(given: readonly AdminResource[]): void {
+      const pokemon = given.filter(({ pokemonId }) => pokemonId);
+      if (!pokemon.length) {
+        return;
+      }
+      let copies = store._guest.copies();
+      for (const { pokemonId, shiny, quantity } of pokemon) {
+        for (let copy = 0; copy < quantity; copy++) {
+          copies = addCopy(copies, pokemonId!, new Date(), !!shiny);
+        }
+      }
+      store._guest.setCopies(copies);
     }
 
     async function load(): Promise<void> {
@@ -164,7 +195,7 @@ export const InventoryStore = signalStore(
       },
       /** The starter pack has been told about */
       dismissStarterPack(): void {
-        patchState(store, { starterPack: 0 });
+        patchState(store, { starterBatch: [] });
       },
       owns(kind: CosmeticKind, id: string): boolean {
         return store.cosmetics().has(cosmeticKey(kind, id));
@@ -228,6 +259,32 @@ export const InventoryStore = signalStore(
           return error instanceof HttpErrorResponse && error.status === 409 ? 'none' : 'failed';
         }
       },
+      /** Throws away [quantity] units of a ball or an item; the server checks there are enough */
+      async discard(itemId: string, quantity: number): Promise<DiscardOutcome> {
+        if (!store._browser) {
+          return 'failed';
+        }
+        const session = store._session.token();
+        try {
+          await store._queue.run(async () => {
+            if (session) {
+              keep(await firstValueFrom(store._service.discard(itemId, quantity)), session);
+            } else {
+              const guest = await firstValueFrom(
+                store._service.guestDiscard(itemId, quantity, guestToken()),
+              );
+              keep(guest.inventory, session, guest);
+            }
+          });
+          return 'discarded';
+        } catch (error) {
+          // The server knows best: its count comes back
+          void load();
+          return error instanceof HttpErrorResponse && error.status === 409
+            ? 'notEnough'
+            : 'failed';
+        }
+      },
       /** Asks for a basic ball when none is left */
       async rescue(): Promise<RescueOutcome> {
         const failed: RescueOutcome = { status: 'failed', rescuesLeft: 0 };
@@ -257,7 +314,7 @@ export const InventoryStore = signalStore(
         }
       },
       /** Buys the whole cart at once, or nothing */
-      async checkout(items: CartLine[]): Promise<CheckoutOutcome> {
+      async checkout(items: CartLine[], total: number): Promise<CheckoutOutcome> {
         if (!store._browser || !items.length) {
           return { status: 'invalid' };
         }
@@ -265,18 +322,24 @@ export const InventoryStore = signalStore(
         try {
           return await store._queue.run(async () => {
             if (session) {
-              const bought = await firstValueFrom(store._service.checkout(items));
+              const bought = await firstValueFrom(store._service.checkout(items, total));
               if (keep(bought.inventory, session)) {
                 store._wallet.receive({ wallet: bought.wallet });
               }
               return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
             }
-            const bought = await firstValueFrom(store._service.guestCheckout(items, guestToken()));
+            const bought = await firstValueFrom(
+              store._service.guestCheckout(items, total, guestToken()),
+            );
             keep(bought.inventory, session, bought);
             return { status: 'bought', charged: bought.charged, gifts: bought.gifts };
           });
         } catch (error) {
-          if (isItemLimit(error)) {
+          const code = conflictCode(error);
+          if (code === 'PRICE_CHANGED') {
+            return { status: 'priceChanged' };
+          }
+          if (code === 'ITEM_LIMIT') {
             // Something filled up meanwhile: nothing was charged, and the real counts come back
             await load();
             return { status: 'itemLimit' };

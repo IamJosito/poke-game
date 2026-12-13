@@ -11,7 +11,8 @@ import {
 import { TranslatePipe } from '../../../../shared/TranslatePipe/translate.pipe';
 import { ballSpriteUrl, DEFAULT_BALL } from '../../balls/ball-catalog';
 import { BallAnimation } from '../../balls/ball.model';
-import { CaptureAnimator, REDUCED_MOTION, Stage } from '../../capture-animator';
+import { CALM_MOTION } from '../../../../shared/reduced-motion';
+import { CaptureAnimator, Stage } from '../../capture-animator';
 import { EffectKind } from '../ball-effects';
 
 /**
@@ -27,7 +28,8 @@ import { EffectKind } from '../ball-effects';
 })
 export class EffectDemoComponent {
   private readonly animator = inject(CaptureAnimator);
-  protected readonly still = inject(REDUCED_MOTION)();
+  /** The example leaves out what the animation settings leave out */
+  protected readonly calm = inject(CALM_MOTION)();
   protected readonly sprite = ballSpriteUrl(DEFAULT_BALL);
 
   readonly kind = input.required<EffectKind>();

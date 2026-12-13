@@ -2,7 +2,11 @@ package dev.pokegame
 
 import dev.pokegame.admin.AdminAccess
 import dev.pokegame.admin.AdminRepository
+import dev.pokegame.admin.BatchSetRepository
+import dev.pokegame.admin.GithubIconDownloader
+import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.adminRoutes
+import dev.pokegame.admin.batchSetRoutes
 import dev.pokegame.arcade.ArcadeRepository
 import dev.pokegame.arcade.arcadeRoutes
 import dev.pokegame.auth.AccountCodeRepository
@@ -25,9 +29,16 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.health.healthRoutes
+import dev.pokegame.idle.Farm
+import dev.pokegame.idle.FarmRepository
+import dev.pokegame.idle.farmRoutes
+import dev.pokegame.idle.MineRepository
+import dev.pokegame.idle.mineRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
+import dev.pokegame.prices.PriceRepository
+import dev.pokegame.prices.priceRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -37,6 +48,8 @@ import dev.pokegame.users.trainerRoutes
 import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.walletRoutes
+import dev.pokegame.workshop.WorkshopRepository
+import dev.pokegame.workshop.workshopRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationStopped
@@ -65,7 +78,8 @@ fun Application.module() {
 
 /**
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
- * expire. [emailSender] delivers the codes that [codes] generates.
+ * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
+ * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -74,6 +88,8 @@ fun Application.configureApi(
     emailSender: EmailSender,
     codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
+    harvest: () -> Int = { Farm.HARVEST.random() },
+    icons: IconDownloader = GithubIconDownloader(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -85,6 +101,8 @@ fun Application.configureApi(
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
+    val admins = AdminRepository(database, clock, noticeHub)
+    val prices = PriceRepository(database, clock, noticeHub)
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -95,14 +113,19 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets)
+        farmRoutes(FarmRepository(database, clock, harvest), sessions)
+        mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets, clock)
-        shopRoutes(inventories, sessions, guestWallets, clock)
+        shopRoutes(inventories, sessions, guestWallets, prices, clock)
+        priceRoutes(prices, sessions, clock)
+        workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)
-        adminRoutes(users, sessions, AdminAccess(AdminRepository(database, clock, noticeHub), LoginLimiter(clock), clock))
+        adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))
+        batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
     }
 }

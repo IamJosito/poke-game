@@ -3,14 +3,34 @@ package dev.pokegame.notices
 import dev.pokegame.sessions.SessionEndListener
 import kotlinx.coroutines.channels.Channel
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * An open notice stream: [signals] receives a value when its user gets a new notice, and is
+ * An open notice stream: [signals] receives a value when there is something to tell it, and is
  * closed when its session ends. [sessionKey] is the hash of the session token, never the token.
  */
 class NoticeConnection internal constructor(val userId: Long, val sessionKey: String) {
-    // Conflated: several notices before the stream writes are one "go and look" all the same
+    // Conflated: several signals before the stream writes are one "go and look" all the same
     internal val signals = Channel<Unit>(Channel.CONFLATED)
+
+    private val notice = AtomicBoolean()
+    private val prices = AtomicBoolean()
+
+    internal fun tellNotice() {
+        notice.set(true)
+        signals.trySend(Unit)
+    }
+
+    internal fun tellPrices() {
+        prices.set(true)
+        signals.trySend(Unit)
+    }
+
+    /** Whether there was a new notice since the last time this was asked. */
+    internal fun takeNotice() = notice.getAndSet(false)
+
+    /** Whether the prices changed since the last time this was asked. */
+    internal fun takePrices() = prices.getAndSet(false)
 }
 
 /**
@@ -37,7 +57,12 @@ class NoticeHub : SessionEndListener {
 
     /** Tells every open stream of [userId] that there is something new. Call it after the commit. */
     fun notify(userId: Long) {
-        connections[userId]?.forEach { it.signals.trySend(Unit) }
+        connections[userId]?.forEach { it.tellNotice() }
+    }
+
+    /** Tells every open stream, of any user, that the prices changed. Call it after the commit. */
+    fun pricesChanged() {
+        connections.values.forEach { set -> set.forEach { it.tellPrices() } }
     }
 
     /** Ends the streams opened with the session of [sessionKey], once it is logged out. */

@@ -6,10 +6,12 @@ import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service'
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { SoundService } from '../../sound/sound.service';
 import { snapshotHtml } from '../../testing/html';
+import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
-import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../CircleCatch/capture-animator';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent, PRESS_MS } from './memory-lights';
 import { MEMORY_LEVELS } from './memory-rules';
@@ -39,7 +41,7 @@ describe('MemoryLightsComponent', () => {
         provideHttpClientTesting(),
         WildEncounter,
         { provide: CONFETTI, useValue: confetti },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const fixture = TestBed.createComponent(MemoryLightsComponent);
@@ -72,10 +74,17 @@ describe('MemoryLightsComponent', () => {
       vi.advanceTimersByTime(milliseconds);
       TestBed.tick();
     };
-    /** Back to real time, once nothing is left waiting for the fake one */
-    const resume = () => {
-      vi.runOnlyPendingTimers();
+    /**
+     * Back to real time, once nothing is left waiting for the fake one: Angular may have a repaint
+     * scheduled on it, which would never happen and leave the fixture unstable for good
+     */
+    const resume = async () => {
+      vi.runAllTimers();
       vi.useRealTimers();
+      // What was waiting for an answer goes on, and is painted
+      await settle();
+      TestBed.tick();
+      await fixture.whenStable();
     };
     /** Shows a pattern with the given lights, up to the turn of the player */
     const watch = (lights = [0, 2, 4]) => {
@@ -116,6 +125,17 @@ describe('MemoryLightsComponent', () => {
     };
   }
 
+  it('plays its own tune while it is open', async () => {
+    const release = vi.fn();
+    const hold = vi.spyOn(SoundService.prototype, 'holdMusic').mockReturnValue(release);
+    await setup();
+    expect(hold).toHaveBeenCalledWith('lights');
+
+    TestBed.resetTestingModule();
+    expect(release).toHaveBeenCalled();
+    hold.mockRestore();
+  });
+
   it('shows the pattern and catches the Pokémon once it is repeated', async () => {
     const game = await setup();
     expect(snapshotHtml(game.element)).toMatchSnapshot();
@@ -151,11 +171,10 @@ describe('MemoryLightsComponent', () => {
 
     expect(game.confetti.fire).toHaveBeenCalledTimes(1);
     expect(game.message()).toBe('Saving the capture...');
-    game.resume();
     game.http
       .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
       .flush({ pokemonId: 1, quantity: 1 });
-    await game.fixture.whenStable();
+    await game.resume();
 
     expect(game.message()).toBe('Gotcha! Bulbasaur was caught!');
     expect(game.sounds()).toEqual([
@@ -233,8 +252,7 @@ describe('MemoryLightsComponent', () => {
     game.http
       .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
       .flush('boom', { status: 500, statusText: 'Error' });
-    game.resume();
-    await game.fixture.whenStable();
+    await game.resume();
 
     expect(game.message()).toBe('Got it! The capture still has to be saved.');
     game.click('.game-button');
@@ -267,7 +285,10 @@ describe('MemoryLightsComponent', () => {
 
     game.fixture.destroy();
 
-    expect(vi.getTimerCount()).toBe(0);
+    // Nothing is left to happen: a minute later, not one more sound
+    const heard = game.sounds().length;
+    game.wait(60_000);
+    expect(game.sounds()).toHaveLength(heard);
   });
 
   it('shows the Pokémon as a silhouette only while it is new to the trainer', async () => {

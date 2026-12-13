@@ -55,10 +55,10 @@ const initialState: CaptureState = {
   moveError: null,
 };
 
-/** The API answers 409 when what was going to be released is protected */
+/** The API answers 409 when what was going to be released is protected or working */
 function releaseError(error: unknown): TranslationKey {
   return error instanceof HttpErrorResponse && error.status === 409
-    ? 'errors.releaseProtected'
+    ? 'errors.releaseBlocked'
     : 'errors.release';
 }
 
@@ -162,8 +162,13 @@ export const CaptureStore = signalStore(
         let answer: CopyList | null = null;
         try {
           answer = await firstValueFrom(send());
-        } catch {
-          patchState(store, { moveError: error });
+        } catch (failure) {
+          // A copy that works in the farm cannot be moved
+          const working =
+            error === 'errors.move' &&
+            failure instanceof HttpErrorResponse &&
+            failure.status === 409;
+          patchState(store, { moveError: working ? 'errors.moveWorking' : error });
         }
         patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
         if (store._session.token() !== token || store.pendingMoves() > 0) {
@@ -254,6 +259,7 @@ export const CaptureStore = signalStore(
           }
         } catch (error) {
           patchState(store, { releaseError: releaseError(error) });
+          refreshCopies(store);
         } finally {
           patchState(store, ({ releasingIds }) => ({
             releasingIds: releasingIds.filter((id) => id !== pokemonId),
@@ -268,8 +274,10 @@ export const CaptureStore = signalStore(
       /** Releases that copy only, which stays until the API has released it. A protected one stays */
       async releaseCopy(copy: PokemonCopy): Promise<void> {
         const token = store._session.token();
-        if (copy.protected) {
-          patchState(store, { releaseError: 'errors.releaseProtected' });
+        if (copy.protected || copy.working) {
+          patchState(store, {
+            releaseError: copy.protected ? 'errors.releaseProtected' : 'errors.releaseBlocked',
+          });
           return;
         }
         if (!token) {
@@ -295,6 +303,7 @@ export const CaptureStore = signalStore(
           }
         } catch (error) {
           patchState(store, { releaseError: releaseError(error) });
+          refreshCopies(store);
         } finally {
           patchState(store, ({ releasingCopyIds }) => ({
             releasingCopyIds: releasingCopyIds.filter((id) => id !== copy.id),
@@ -308,7 +317,10 @@ export const CaptureStore = signalStore(
       async releaseCopies(copies: PokemonCopy[]): Promise<void> {
         const token = store._session.token();
         const ids = copies
-          .filter((copy) => !copy.protected && !store.releasingCopyIds().includes(copy.id))
+          .filter(
+            (copy) =>
+              !copy.protected && !copy.working && !store.releasingCopyIds().includes(copy.id),
+          )
           .map((copy) => copy.id);
         if (!ids.length) {
           return;
@@ -340,6 +352,7 @@ export const CaptureStore = signalStore(
           }
         } catch (error) {
           patchState(store, { releaseError: releaseError(error) });
+          refreshCopies(store);
         } finally {
           patchState(store, ({ releasingCopyIds }) => ({
             releasingCopyIds: releasingCopyIds.filter((id) => !ids.includes(id)),
@@ -380,6 +393,10 @@ export const CaptureStore = signalStore(
         // Reading value() of a failed resource throws
         const loaded = store._copiesResource.hasValue() ? store._copiesResource.value().copies : [];
         const before = token ? loaded : store._guest.copies();
+        if (before.some((copy) => ids.includes(copy.id) && copy.working)) {
+          patchState(store, { moveError: 'errors.moveWorking' });
+          return;
+        }
         const moved = moveCopies(before, ids, box, slot);
         if (!moved) {
           patchState(store, { moveError: 'errors.noRoom' });
@@ -416,6 +433,11 @@ export const CaptureStore = signalStore(
         }
 
         const occupant = before.copies.find((other) => other.box === box && other.slot === slot);
+        // Swapping would move the one there too
+        if (current.working || occupant?.working) {
+          patchState(store, { moveError: 'errors.moveWorking' });
+          return;
+        }
         const moved = before.copies
           .map((other) => {
             if (other.id === copy.id) {

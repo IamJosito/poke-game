@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`FarmStore > counts down on its own, without asking the server again > growing 1`] = `
+{
+  "itemId": "yellow-apricorn",
+  "progress": 92,
+  "ready": false,
+  "secondsLeft": 200,
+  "slot": 2,
+}
+`;
+
+exports[`FarmStore > counts down on its own, without asking the server again > grown 1`] = `
+{
+  "itemId": "yellow-apricorn",
+  "progress": 100,
+  "ready": true,
+  "secondsLeft": 0,
+  "slot": 2,
+}
+`;

@@ -5,11 +5,11 @@ import {
   BURSTS,
   CaptureAnimator,
   CONFETTI,
-  REDUCED_MOTION,
   SMALLEST_RING,
   Stage,
   VIBRATE,
 } from './capture-animator';
+import { NO_MOTION } from '../../shared/reduced-motion';
 import { PLATFORM_ID } from '@angular/core';
 
 const FROM = { x: 0, y: -20 };
@@ -33,7 +33,7 @@ describe('CaptureAnimator', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: CONFETTI, useValue: confetti },
-        { provide: REDUCED_MOTION, useValue: () => reducedMotion },
+        { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
     });
     const element = () => document.body.appendChild(document.createElement('div'));
@@ -244,7 +244,8 @@ describe('CaptureAnimator', () => {
     await animator.impact(stage, DEFAULT_BALL.animation, 'excellent');
 
     expect(confetti.fire).not.toHaveBeenCalled();
-    expect(stage.overlay.style.opacity).toBe('0');
+    // Neither flashed nor shaken
+    expect(stage.overlay.style.opacity).toBe('');
   });
 
   it('drops a ball that misses, and lets a pokemon break out and flee', async () => {

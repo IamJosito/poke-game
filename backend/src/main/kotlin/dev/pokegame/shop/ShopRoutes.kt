@@ -2,6 +2,10 @@ package dev.pokegame.shop
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.admin.BatchLine
+import dev.pokegame.admin.BatchResource
+import dev.pokegame.captures.UNIQUE_POKEMON
+import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.GuestWallet
@@ -9,7 +13,9 @@ import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addCapped
+import dev.pokegame.wallet.plusCapped
 import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
@@ -20,6 +26,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -36,9 +43,9 @@ data class ItemResponse(val id: String, val quantity: Int)
 data class ActiveBerryResponse(val id: String, val endsAt: String, val secondsLeft: Long)
 
 /**
- * The inventory in its sections, and the cosmetics bought apart. [starterPack] is how many balls
- * were given just now as the starter pack, so the app can say so once. [activeBerry] is the berry
- * working, null when there is none or its time is up.
+ * The inventory in its sections, and the cosmetics bought apart. [starterBatch] is what was given
+ * just now as the starting batch, so the app can say so once, and [starterPack] how many Poké Balls
+ * are among it. [activeBerry] is the berry working, null when there is none or its time is up.
  */
 @Serializable
 data class InventoryResponse(
@@ -46,6 +53,7 @@ data class InventoryResponse(
     val berries: List<ItemResponse>,
     val cosmetics: List<String>,
     val starterPack: Int = 0,
+    val starterBatch: List<JsonObject> = emptyList(),
     val activeBerry: ActiveBerryResponse? = null,
 )
 
@@ -56,7 +64,11 @@ data class ThrowRequest(val ball: String, val token: String? = null)
 data class UseBerryRequest(val berry: String, val token: String? = null)
 
 @Serializable
-data class CheckoutRequest(val items: List<CartLine>, val token: String? = null)
+data class DiscardRequest(val itemId: String, val quantity: Int, val token: String? = null)
+
+/** [total] is what the app showed the cart costs, to not charge a price it did not show. */
+@Serializable
+data class CheckoutRequest(val items: List<CartLine>, val token: String? = null, val total: Long? = null)
 
 @Serializable
 data class GuestRequest(val token: String? = null)
@@ -95,7 +107,8 @@ data class GuestCheckoutResponse(
     val token: String,
 )
 
-private val ballPattern = Regex("[a-z0-9-]{1,32}")
+/** Ids of balls and berries; the keys of cosmetics, such as `theme:league`, do not match */
+private val itemIdPattern = Regex("[a-z0-9-]{1,32}")
 
 private const val INVALID_TOKEN = "token is not a wallet signed by this server"
 
@@ -110,17 +123,20 @@ fun inventoryResponse(
     items: Map<String, Int>,
     cosmetics: Set<String>,
     now: Instant,
-    starterPack: Int = 0,
+    starterBatch: List<BatchLine> = emptyList(),
     activeBerry: ActiveBerry? = null,
 ) = InventoryResponse(
     section(items, ::isBall),
     section(items, ::isBerry),
     cosmetics.sorted(),
-    starterPack,
+    starterBatch.filter { (it.resource as? BatchResource.Item)?.itemId == ShopConfig.BASIC_BALL }
+        .sumOf { it.applied }
+        .toInt(),
+    starterBatch.map { it.resource.toJson(it.applied) },
     activeBerry?.takeIf { it.activeAt(now) }?.toResponse(now),
 )
 
-fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterGiven, activeBerry)
+fun Inventory.toResponse(now: Instant) = inventoryResponse(items, cosmetics, now, starterBatch, activeBerry)
 
 private fun Map<String, Int>.toItems() = map { (id, quantity) -> ItemResponse(id, quantity) }
 
@@ -132,6 +148,7 @@ fun Route.shopRoutes(
     inventories: InventoryRepository,
     sessions: SessionRepository,
     signer: GuestWalletSigner,
+    prices: PriceRepository,
     clock: Clock = Clock.systemUTC(),
 ) {
     route("/api/inventory") {
@@ -147,6 +164,15 @@ fun Route.shopRoutes(
             val ball = call.requireBall() ?: return@post
             val inventory = inventories.throwBall(userId, ball)
                 ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_BALL))
+            call.respond(inventory.toResponse(clock.instant()))
+        }
+
+        // Throws away units of a ball or a berry; 409 when there are fewer than that
+        post("/discard") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val request = call.requireDiscard() ?: return@post
+            val inventory = inventories.discard(userId, request.itemId, request.quantity)
+                ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NOT_ENOUGH_ITEMS))
             call.respond(inventory.toResponse(clock.instant()))
         }
 
@@ -175,11 +201,12 @@ fun Route.shopRoutes(
     }
 
     // Buys the whole cart or nothing: 400 for a cart that makes no sense, 409 for a cosmetic
-    // already bought, 402 when the money is not enough
+    // already bought or a total that is no longer the price, 402 when the money is not enough
     post("/api/shop/checkout") {
         val userId = call.requireUserId(sessions) ?: return@post
         val request = call.receive<CheckoutRequest>()
-        val (result, balance, inventory) = inventories.checkout(userId, request.items)
+        val (result, balance, inventory) =
+            inventories.checkout(userId, request.items, prices.current()::shop, request.total)
         if (result is CheckoutResult.Bought) {
             call.respond(
                 CheckoutResponse(
@@ -198,9 +225,12 @@ fun Route.shopRoutes(
     route("/api/guest-wallet") {
         post("/inventory") {
             val wallet = call.readGuest(call.receive<GuestRequest>().token, signer) ?: return@post
-            val starter = if (wallet.starterGiven) 0 else ShopConfig.STARTER_BALLS
-            val next = if (starter > 0) wallet.withItems(mapOf(ShopConfig.BASIC_BALL to starter), starterGiven = true) else wallet
-            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, starter), signer.sign(next)))
+            val (next, given) = if (wallet.starterGiven) {
+                wallet to emptyList()
+            } else {
+                wallet.withStartingBatch(inventories.startingResources())
+            }
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, given), signer.sign(next)))
         }
 
         post("/berries") {
@@ -225,6 +255,16 @@ fun Route.shopRoutes(
             call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
         }
 
+        post("/discard") {
+            val request = call.receive<DiscardRequest>()
+            val wallet = call.readGuest(request.token, signer) ?: return@post
+            call.requireDiscard(request) ?: return@post
+            val items = Shop.discard(wallet.items, request.itemId, request.quantity)
+                ?: return@post call.respond(HttpStatusCode.Conflict, ErrorResponse(NOT_ENOUGH_ITEMS))
+            val next = wallet.copy(items = items)
+            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock), signer.sign(next)))
+        }
+
         post("/rescue") {
             val wallet = call.readGuest(call.receive<GuestRequest>().token, signer) ?: return@post
             if (Shop.hasBalls(wallet.items)) {
@@ -241,7 +281,7 @@ fun Route.shopRoutes(
             val request = call.receive<CheckoutRequest>()
             val wallet = call.readGuest(request.token, signer) ?: return@post
             val holdings = Holdings(wallet.money.pokedollars, wallet.items, wallet.cosmetics)
-            when (val result = Shop.checkout(holdings, request.items)) {
+            when (val result = Shop.checkout(holdings, request.items, prices.current()::shop, request.total)) {
                 is CheckoutResult.Bought -> {
                     val next = wallet.copy(
                         money = Money(result.holdings.pokedollars, wallet.money.shinyTokens),
@@ -266,14 +306,46 @@ fun Route.shopRoutes(
 
 private const val NO_BALL = "There is none of that ball left"
 private const val STILL_BALLS = "There are balls left"
+private const val NOT_ENOUGH_ITEMS = "There are not that many of that item"
 
-private fun GuestWallet.withItems(added: Map<String, Int>, starterGiven: Boolean = this.starterGiven) = copy(
+private fun GuestWallet.withItems(added: Map<String, Int>) = copy(
     items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
-    starterGiven = starterGiven,
 )
 
-private fun GuestWallet.inventory(clock: Clock, starterPack: Int = 0) =
-    inventoryResponse(items, cosmetics, clock.instant(), starterPack, activeBerry)
+/**
+ * The wallet with the items and money of the starting batch, and what of it was given. The Pokémon
+ * are only told, for the browser to keep, and a unique one comes once, as to an account.
+ */
+private fun GuestWallet.withStartingBatch(batch: List<BatchResource>): Pair<GuestWallet, List<BatchLine>> {
+    var next = copy(starterGiven = true)
+    val given = batch.map { resource ->
+        val applied = when (resource) {
+            is BatchResource.Item -> {
+                val before = next.items[resource.itemId] ?: 0
+                next = next.withItems(mapOf(resource.itemId to resource.quantity.toInt()))
+                (next.items.getValue(resource.itemId) - before).toLong()
+            }
+            is BatchResource.Money -> {
+                val before = next.money
+                next = next.copy(
+                    money = before.plusCapped(
+                        when (resource.currency) {
+                            Currency.POKEDOLLARS -> Money(pokedollars = resource.quantity)
+                            Currency.SHINY_TOKENS -> Money(shinyTokens = resource.quantity.toInt())
+                        },
+                    ),
+                )
+                (next.money.pokedollars - before.pokedollars) + (next.money.shinyTokens - before.shinyTokens)
+            }
+            is BatchResource.Pokemon -> if (resource.pokemonId in UNIQUE_POKEMON) 1L else resource.quantity
+        }
+        BatchLine(resource, applied)
+    }
+    return next to given.filter { it.applied > 0 }
+}
+
+private fun GuestWallet.inventory(clock: Clock, starterBatch: List<BatchLine> = emptyList()) =
+    inventoryResponse(items, cosmetics, clock.instant(), starterBatch, activeBerry)
 
 private suspend fun RoutingCall.respondRefusedBerry(result: UseBerryResult) = when (result) {
     UseBerryResult.NotABerry -> respond(HttpStatusCode.BadRequest, ErrorResponse("berry is not a berry of the shop"))
@@ -293,11 +365,23 @@ private suspend fun RoutingCall.readGuest(token: String?, signer: GuestWalletSig
 /** The ball of the body, or null after answering 400. */
 private suspend fun RoutingCall.requireBall(request: ThrowRequest? = null): String? {
     val ball = (request ?: receive<ThrowRequest>()).ball
-    if (!ballPattern.matches(ball) || !isBall(ball)) {
+    if (!itemIdPattern.matches(ball) || !isBall(ball)) {
         respond(HttpStatusCode.BadRequest, ErrorResponse("ball is not valid"))
         return null
     }
     return ball
+}
+
+/** The discard of the body, or null after answering 400. */
+private suspend fun RoutingCall.requireDiscard(body: DiscardRequest? = null): DiscardRequest? {
+    val request = body ?: receive<DiscardRequest>()
+    val problem = when {
+        !itemIdPattern.matches(request.itemId) -> "itemId is not valid"
+        request.quantity < 1 -> "quantity must be at least 1"
+        else -> return request
+    }
+    respond(HttpStatusCode.BadRequest, ErrorResponse(problem))
+    return null
 }
 
 private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (result) {
@@ -308,6 +392,10 @@ private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (
     CheckoutResult.ItemLimit -> respond(
         HttpStatusCode.Conflict,
         CodedErrorResponse("An item of the cart would go past ${Limits.MAX_ITEMS}", "ITEM_LIMIT"),
+    )
+    CheckoutResult.PriceChanged -> respond(
+        HttpStatusCode.Conflict,
+        CodedErrorResponse("The prices of the cart have changed", "PRICE_CHANGED"),
     )
     is CheckoutResult.Bought -> error("A purchase is not a rejection")
 }

@@ -1,0 +1,151 @@
+<!-- The crack grows in jumps and the wall shakes, one with each hit -->
+<div
+  class="relative h-11 w-full overflow-hidden rounded-md border-[3px] border-[#33384a] bg-[linear-gradient(180deg,#8a6a45,#6f5236_55%,#5c4632)]"
+  role="progressbar"
+  [attr.aria-label]="'mine.crack' | translate"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="crack()"
+  data-crack
+>
+  @for (blow of [strike()?.id ?? 0]; track blow) {
+    <app-rock-crack [reached]="crack()" [class.crack-shake]="blow > 0" />
+  }
+</div>
+
+<div
+  class="relative w-full overflow-hidden rounded-xl border-4 border-[#33384a] bg-[#efe4c8]"
+  [style.max-width.px]="board().columns * 48 + 8"
+  [class.collapse-shake]="collapsing()"
+  role="group"
+  [attr.aria-label]="'mine.rock' | translate"
+>
+  <div class="relative" [style.aspect-ratio]="board().columns + ' / ' + board().rows">
+    @for (mineral of minerals(); track mineral.id) {
+      <img
+        [src]="mineral.image"
+        alt=""
+        class="absolute object-fill [image-rendering:pixelated]"
+        [style.left.%]="mineral.left"
+        [style.top.%]="mineral.top"
+        [style.width.%]="mineral.width"
+        [style.height.%]="mineral.height"
+      />
+    }
+    <div
+      class="absolute inset-0 grid"
+      [style.grid-template-columns]="'repeat(' + board().columns + ', minmax(0, 1fr))'"
+      [style.grid-template-rows]="'repeat(' + board().rows + ', minmax(0, 1fr))'"
+    >
+      @for (cell of cells(); track cell.index) {
+        <button
+          type="button"
+          class="flex items-center justify-center border focus-visible:z-10"
+          [class]="rock[cell.hits]"
+          [disabled]="disabled()"
+          [attr.aria-label]="
+            (cell.hits ? 'mine.cellHits' : 'mine.cellOpen')
+              | translate: { row: cell.row, column: cell.column, hits: cell.hits }
+          "
+          [attr.data-cell]="cell.index"
+          [attr.data-hits]="cell.hits"
+          (click)="dig(cell.index)"
+          data-silent
+        >
+          @if (cell.damaged) {
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="h-[58%] w-[58%] fill-none stroke-[#33384a] stroke-2 opacity-70"
+              stroke-linecap="round"
+              data-damaged
+            >
+              <path d="M5 5l6 6-2 3 4 2 6 4" />
+            </svg>
+          }
+        </button>
+      }
+    </div>
+    <!-- A new drawing with each blow, so the swing plays again -->
+    @for (blow of strike() ? [strike()!] : []; track blow.id) {
+      <span
+        class="pointer-events-none absolute z-20"
+        aria-hidden="true"
+        [style.left.%]="blow.left"
+        [style.top.%]="blow.top"
+        data-strike
+      >
+        <app-pickaxe-icon
+          class="pick-swing absolute -top-9 left-0 h-10 w-10"
+          [pickaxe]="pickaxe()"
+        />
+        <svg
+          viewBox="0 0 12 12"
+          shape-rendering="crispEdges"
+          class="pick-chips absolute -left-5 -top-5 h-10 w-10"
+        >
+          <path d="M0 2h2v2h-2zM9 0h2v2h-2zM10 8h2v2h-2zM1 10h2v2h-2z" fill="#5c4632" />
+          <path d="M4 0h1v1h-1zM11 4h1v1h-1zM0 7h1v1h-1zM6 11h1v1h-1z" fill="#fff7df" />
+        </svg>
+      </span>
+    }
+    @if (collapsing()) {
+      <div class="pointer-events-none absolute inset-0 z-30" aria-hidden="true" data-rubble>
+        @for (piece of rubble; track piece.left) {
+          <svg
+            viewBox="0 0 8 8"
+            shape-rendering="crispEdges"
+            class="rubble absolute"
+            [style.left.%]="piece.left"
+            [style.width.%]="piece.size"
+            [style.animation-delay.ms]="piece.delay"
+          >
+            <path d="M2 0h4v1h1v1h1v4h-1v1h-1v1h-4v-1h-1v-1h-1v-4h1v-1h1z" fill="#33241a" />
+            <path d="M2 1h4v1h1v4h-1v1h-4v-1h-1v-4h1z" fill="#8b6b4a" />
+            <path d="M2 2h3v1h-2v2h-1z" fill="#b08968" />
+          </svg>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<ul class="flex flex-wrap items-center gap-2.5 self-start text-[13px] text-gray-700">
+  @for (hits of legend; track hits) {
+    <li class="flex items-center gap-1">
+      <span class="h-4 w-4 rounded border-2 border-[#33384a]" [class]="swatch[hits]"></span>
+      {{ (hits === 1 ? 'mine.oneHit' : 'mine.hits') | translate: { count: hits } }}
+    </li>
+  }
+  <li class="flex items-center gap-1">
+    <span class="h-4 w-4 rounded border-2 border-[#d8c9a3] bg-[#efe4c8]"></span>
+    {{ 'mine.open' | translate }}
+  </li>
+</ul>
+
+<div class="flex flex-col gap-1.5 self-stretch">
+  <h2 class="text-[15px] font-bold text-dex-ink">
+    {{ 'mine.minerals' | translate: { count: minerals().length } }}
+  </h2>
+  <ul class="flex flex-wrap gap-1.5">
+    @for (mineral of minerals(); track mineral.id) {
+      <li
+        class="flex items-center gap-1.5 rounded-full border-2 bg-white py-0.5 pl-1.5 pr-2.5 text-[13px] font-bold"
+        [class]="
+          mineral.unearthed ? 'border-green-700 text-green-800' : 'border-[#c7d6f0] text-gray-600'
+        "
+        [attr.data-mineral]="mineral.unearthed ? 'unearthed' : 'buried'"
+      >
+        <img
+          [src]="mineral.image"
+          alt=""
+          class="h-[19px] w-5 object-contain [image-rendering:pixelated]"
+        />
+        {{
+          (mineral.unearthed ? 'mine.unearthed' : 'mine.buried')
+            | translate: { name: (mineral.name | translate) }
+        }}
+      </li>
+    }
+  </ul>
+</div>

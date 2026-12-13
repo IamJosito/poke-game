@@ -1,12 +1,12 @@
+import { faCompress } from '@fortawesome/free-solid-svg-icons/faCompress';
+import { faExpand } from '@fortawesome/free-solid-svg-icons/faExpand';
+import { IconComponent } from '../Icon/icon';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** Corners pointing out to go full screen, and in to leave it */
-const ICONS = {
-  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
-  compress: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
-};
+const ICONS = { expand: faExpand, compress: faCompress };
 
 /**
  * Hides the bars of the browser on touch screens. Browsers only allow it after a tap, and
@@ -17,7 +17,7 @@ const ICONS = {
   selector: 'app-fullscreen-button',
   templateUrl: './fullscreen-button.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [IconComponent, TranslatePipe],
   host: {
     class: 'relative empty:hidden',
     '(document:fullscreenchange)': 'sync()',

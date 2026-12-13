@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
+import { PriceStore } from '../../store/price.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
@@ -25,6 +26,7 @@ import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
 export class CharacterPickerComponent {
   protected readonly trainerStore = inject(TrainerStore);
   protected readonly inventory = inject(InventoryStore);
+  protected readonly prices = inject(PriceStore);
 
   readonly closed = output<void>();
 

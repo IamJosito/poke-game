@@ -1,3 +1,4 @@
+import { IconComponent } from '../../../shared/Icon/icon';
 import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
@@ -35,6 +36,7 @@ import { EmptyStateComponent } from '../../../shared/EmptyState/empty-state';
   templateUrl: './ball-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    IconComponent,
     EmptyStateComponent,
     TranslatePipe,
     NgOptimizedImage,

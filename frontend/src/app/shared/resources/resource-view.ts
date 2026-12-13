@@ -1,0 +1,149 @@
+import { BALLS, ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
+import { AdminResource } from '../../models/admin.model';
+import { ITEM_MAX } from '../../models/inventory.model';
+import { PickaxeId } from '../../models/mine.model';
+import { Pokemon } from '../../models/pokemon.model';
+import { PriceKind } from '../../models/price.model';
+import { CardLayout, ThemeId } from '../../models/trainer.model';
+import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
+import { LanguageService } from '../../services/language.service';
+import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
+import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
+import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import { workshopItemImage, workshopItemName } from '../../Workshop/workshop-items';
+import { berryNameKey } from '../Wallet/ActiveBerry/active-berry';
+import { BERRIES, berrySpriteUrl } from '../Wallet/berries';
+
+/** What a resource is, whatever its quantity */
+export type ResourceRef = Omit<AdminResource, 'quantity'>;
+
+/** How a resource shows: its name and its picture, or a symbol for the currencies */
+export type ResourceView = {
+  /** The same for two lines of the same thing */
+  key: string;
+  name: string;
+  sprite: string | null;
+  symbol: string | null;
+  shiny: boolean;
+};
+
+export function resourceKey({ itemId, currency, pokemonId, shiny }: ResourceRef): string {
+  if (itemId) {
+    return `item:${itemId}`;
+  }
+  return currency ? `currency:${currency}` : `pokemon:${pokemonId}:${!!shiny}`;
+}
+
+/** The most of a resource a batch line takes, which is also the most an account has of items */
+export function resourceMax({ currency }: ResourceRef): number {
+  if (currency === 'pokedollars') {
+    return POKEDOLLARS_MAX;
+  }
+  return currency ? SHINY_TOKENS_MAX : ITEM_MAX;
+}
+
+/** Adds resources to a batch: what is already there keeps its quantity */
+export function mergeResources(
+  current: readonly AdminResource[],
+  added: readonly AdminResource[],
+): AdminResource[] {
+  const keys = new Set(current.map(resourceKey));
+  return [...current, ...added.filter((resource) => !keys.has(resourceKey(resource)))];
+}
+
+/** How many Pokémon copies a batch gives */
+export function pokemonCount(resources: readonly AdminResource[]): number {
+  return resources.reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0);
+}
+
+/** Name and picture of a resource, or `null` when it names none */
+export function resourceView(
+  resource: ResourceRef,
+  language: LanguageService,
+  pokemons: readonly Pokemon[],
+): ResourceView | null {
+  const { itemId, currency, pokemonId, shiny } = resource;
+  const key = resourceKey(resource);
+  if (itemId) {
+    const ball = BALLS.find(({ name }) => name === itemId);
+    const berry = BERRIES.some(({ id }) => id === itemId);
+    const item = workshopItemName(itemId, language);
+    return {
+      key,
+      name: ball
+        ? ball.label[language.language()]
+        : berry
+          ? language.translate(berryNameKey(itemId))
+          : (item ?? itemId),
+      sprite: ball
+        ? ballSpriteUrl(ball)
+        : berry
+          ? berrySpriteUrl(itemId)
+          : item
+            ? workshopItemImage(itemId)
+            : null,
+      symbol: null,
+      shiny: false,
+    };
+  }
+  if (currency === 'pokedollars' || currency === 'shinyTokens') {
+    return {
+      key,
+      name: language.translate(`wallet.${currency}` as const),
+      sprite: null,
+      symbol: currency === 'pokedollars' ? '₽' : '✦',
+      shiny: false,
+    };
+  }
+  if (pokemonId) {
+    const pokemon = pokemons.find(({ id }) => id === pokemonId);
+    return {
+      key,
+      name: pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`,
+      sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
+      symbol: null,
+      shiny: !!shiny,
+    };
+  }
+  return null;
+}
+
+/** How something with a price shows: its name and what draws it */
+export type PriceItemView = {
+  name: string;
+  sprite: string | null;
+  /** Card styles, themes and pickaxes are drawn by the app instead of having a sprite */
+  layout: CardLayout | null;
+  theme: ThemeId | null;
+  pickaxe: PickaxeId | null;
+};
+
+export function priceItemView(
+  kind: PriceKind,
+  id: string,
+  language: LanguageService,
+): PriceItemView {
+  const view = { name: id, sprite: null, layout: null, theme: null, pickaxe: null };
+  switch (kind) {
+    case 'card-style': {
+      const style = findCardStyle(id);
+      return { ...view, name: style.name[language.language()], layout: style.layout };
+    }
+    case 'theme': {
+      const theme = findTheme(id);
+      return { ...view, name: theme.name[language.language()], theme: theme.id };
+    }
+    case 'trainer-sprite':
+      return { ...view, name: trainerSpriteName(id), sprite: trainerSpriteUrl(id) };
+    case 'pickaxe':
+      return {
+        ...view,
+        name: language.translate(`pickaxes.${id as PickaxeId}`),
+        pickaxe: id as PickaxeId,
+      };
+    default: {
+      const item = resourceView({ itemId: id }, language, [])!;
+      return { ...view, name: item.name, sprite: item.sprite };
+    }
+  }
+}

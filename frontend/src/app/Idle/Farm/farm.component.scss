@@ -1,0 +1,110 @@
+/* The grass of the field, in squares */
+.farm-field {
+  background-color: #7fc45c;
+  background-image:
+    linear-gradient(45deg, rgb(0 0 0 / 0.055) 25%, transparent 25% 75%, rgb(0 0 0 / 0.055) 75%),
+    linear-gradient(45deg, rgb(0 0 0 / 0.055) 25%, transparent 25% 75%, rgb(0 0 0 / 0.055) 75%);
+  background-position:
+    0 0,
+    18px 18px;
+  background-size: 36px 36px;
+}
+
+/* A tree squashes and springs back as it spits its apricorn */
+.tree-shake {
+  transform-origin: 50% 100%;
+  animation: tree-shake 0.55s ease-in-out;
+}
+
+/* The apricorn moves across only in the last stretch, and up and down on its own: an arc */
+.flight {
+  animation: flight-x 1.75s cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+.flight-rise {
+  animation: flight-y 1.75s both;
+}
+
+.bag-bounce {
+  animation: bag-bounce 0.35s ease-out;
+}
+
+.tree-fade {
+  animation: tree-fade 0.38s linear both;
+}
+
+@keyframes tree-fade {
+  65% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tree-shake {
+  35% {
+    transform: scale(1.1, 0.84);
+  }
+
+  70% {
+    transform: scale(0.92, 1.12);
+  }
+}
+
+@keyframes flight-x {
+  0%,
+  69% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(var(--dx));
+  }
+}
+
+@keyframes flight-y {
+  0% {
+    clip-path: inset(0 0 40% 0);
+    transform: translateY(0);
+  }
+
+  11% {
+    clip-path: inset(0 0 40% 0);
+    transform: translateY(17px);
+  }
+
+  21% {
+    clip-path: inset(0 0 40% 0);
+    transform: translateY(-11px);
+  }
+
+  22% {
+    clip-path: inset(0);
+    transform: translateY(-13px);
+    animation-timing-function: cubic-bezier(0.15, 0.75, 0.3, 1);
+  }
+
+  54%,
+  69% {
+    opacity: 1;
+    transform: translateY(-110px) scale(1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(var(--dy)) scale(0.45);
+  }
+}
+
+@keyframes bag-bounce {
+  50% {
+    transform: scale(1.18);
+  }
+}

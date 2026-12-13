@@ -6,11 +6,12 @@ import { AuthDialogComponent } from './Auth/AuthDialog/auth-dialog';
 import { PatchNotesComponent } from './PatchNotes/patch-notes.component';
 import { PatchNotesService } from './PatchNotes/patch-notes.service';
 import { LoadingScreenComponent } from './shared/LoadingScreen/loading-screen';
-import { Music } from './sound/music';
+import type { Music } from './sound/music/track';
 import { SoundService } from './sound/sound.service';
 import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
+import { MotionStore } from './store/motion.store';
 import { ThemeService } from './theme/theme.service';
 import { ToastsComponent } from './shared/Toast/toasts';
 import { NoticesComponent } from './shared/Notices/notices';
@@ -18,13 +19,20 @@ import { NoticesComponent } from './shared/Notices/notices';
 /** Tune of each section; every other page plays the one of the menus */
 const SECTION_MUSIC: Record<string, Music> = {
   pokedex: 'pokedex',
-  minigames: 'wild',
+  shop: 'shop',
+  workshop: 'workshop',
+  arcade: 'arcade',
+  // The story is the minigame of the throws, from the tall grass on
+  minigames: 'throw',
+  idle: 'idle',
+  'idle/farm': 'farm',
+  'idle/mine': 'mine',
 };
 
 /** Tune of a page, from its address */
 export function musicFor(url: string): Music {
-  const section = url.split(/[/?#]/)[1] ?? '';
-  return SECTION_MUSIC[section] ?? 'menu';
+  const [, section = '', page = ''] = url.split(/[/?#]/);
+  return SECTION_MUSIC[`${section}/${page}`] ?? SECTION_MUSIC[section] ?? 'menu';
 }
 
 @Component({
@@ -73,6 +81,8 @@ export class App {
   constructor() {
     // The theme of the trainer is on from the start, and follows every change
     inject(ThemeService);
+    // And so is the animation level, which the styles read from the page
+    inject(MotionStore);
     const sound = inject(SoundService);
     inject(Router)
       .events.pipe(

@@ -1,4 +1,7 @@
-import { DatePipe, DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { faRightLeft } from '@fortawesome/free-solid-svg-icons/faRightLeft';
+import { faArrowDownWideShort } from '@fortawesome/free-solid-svg-icons/faArrowDownWideShort';
+import { IconComponent } from '../shared/Icon/icon';
+import { DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -12,21 +15,19 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { REDUCED_MOTION } from '../Minigames/CircleCatch/capture-animator';
+import { NO_MOTION } from '../shared/reduced-motion';
 import { PokemonCopy } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { PokemonDetailComponent } from '../Pokedex/PokemonDetail/pokemon-detail';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
 import { SoundService } from '../sound/sound.service';
 import { TrashBinComponent } from './TrashBin/trash-bin';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { menuIconUrl, shinySpriteUrl } from '../transformer/pokemon.transformer';
-import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
-import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -72,24 +73,23 @@ const MENU_PLACEMENT = {
   templateUrl: './box.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    EmptyStateComponent,
-    PokeBallComponent,
+    IconComponent,
     TranslatePipe,
-    DatePipe,
     DecimalPipe,
     NgOptimizedImage,
-    RouterLink,
     PokemonDetailComponent,
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
     TrashBinComponent,
+    WorkBadgeComponent,
   ],
 })
 export class BoxComponent {
+  protected readonly icons = { sortBox: faRightLeft, sortAll: faArrowDownWideShort };
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly noMotion = inject(NO_MOTION);
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly firstOption = viewChild<ElementRef<HTMLButtonElement>>('firstOption');
@@ -99,6 +99,8 @@ export class BoxComponent {
   protected readonly columns = COLUMNS;
   protected readonly menuIconUrl = menuIconUrl;
   protected readonly shinySpriteUrl = shinySpriteUrl;
+  // Not the date pipe: its formatter would weigh on the initial bundle
+  private readonly dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' });
 
   /** The box on screen, starting at 1 */
   private readonly requestedBox = signal(1);
@@ -130,7 +132,7 @@ export class BoxComponent {
   /** Copies dropped in the bin, waiting for the warning to be accepted */
   protected readonly trashCandidates = signal<PokemonCopy[] | null>(null);
   protected readonly trashReleasable = computed(() =>
-    (this.trashCandidates() ?? []).filter((copy) => !copy.protected),
+    (this.trashCandidates() ?? []).filter((copy) => !copy.protected && !copy.working),
   );
   protected readonly trashKept = computed(
     () => (this.trashCandidates()?.length ?? 0) - this.trashReleasable().length,
@@ -242,7 +244,7 @@ export class BoxComponent {
   constructor() {
     this.captureStore.loadCopies();
     afterNextRender(() => {
-      this.still.set(this.reducedMotion());
+      this.still.set(this.noMotion());
       // A modal dialog traps the focus. `showModal` is missing in the test DOM
       this.dialog().nativeElement.showModal?.();
     });
@@ -260,6 +262,10 @@ export class BoxComponent {
       this.sound.play('cursor');
       this.requestedBox.set(target);
     }
+  }
+
+  protected capturedOn(capturedAt: string): string {
+    return this.dateFormat.format(new Date(capturedAt));
   }
 
   protected isReleasing(copy: PokemonCopy): boolean {
@@ -286,7 +292,7 @@ export class BoxComponent {
     this.sound.play('select');
     this.menu.set(null);
     this.selecting.set(true);
-    this.selectedIds.set(new Set([copy.id]));
+    this.selectedIds.set(new Set(copy.working ? [] : [copy.id]));
   }
 
   protected stopSelecting(): void {
@@ -353,9 +359,11 @@ export class BoxComponent {
     this.selectedId.set(copy.id);
     this.trashRefused.set(false);
     if (this.selecting()) {
-      this.sound.play('cursor');
+      // One that works cannot be picked, but one picked before it started can be let go
       const ids = new Set(this.selectedIds());
-      if (!ids.delete(copy.id)) {
+      const blocked = copy.working && !ids.has(copy.id);
+      this.sound.play(blocked ? 'wrong' : 'cursor');
+      if (!ids.delete(copy.id) && !blocked) {
         ids.add(copy.id);
       }
       this.selectedIds.set(ids);
@@ -474,12 +482,13 @@ export class BoxComponent {
 
   protected onPointerDown(event: PointerEvent, slot: Slot): void {
     this.afterDrag = false;
-    if (!slot.copy || !slot.pokemon || event.button > 0 || this.isReleasing(slot.copy)) {
+    const { copy } = slot;
+    if (!copy || !slot.pokemon || event.button > 0 || copy.working || this.isReleasing(copy)) {
       return;
     }
-    const group = this.isSelected(slot.copy) ? this.selectedCopies() : [slot.copy];
+    const group = this.isSelected(copy) ? this.selectedCopies() : [copy];
     this.drag.set({
-      copy: slot.copy,
+      copy,
       copies: group,
       pokemon: slot.pokemon,
       startX: event.clientX,

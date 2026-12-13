@@ -13,7 +13,8 @@ import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
-import { CONFETTI, REDUCED_MOTION } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../CircleCatch/capture-animator';
+import { CALM_MOTION } from '../../shared/reduced-motion';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { MEMORY_ATTEMPTS, MEMORY_LEVELS, randomPattern } from './memory-rules';
@@ -53,7 +54,7 @@ export class MemoryLightsComponent {
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
   private readonly confetti = inject(CONFETTI);
-  private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly calmMotion = inject(CALM_MOTION);
 
   protected readonly encounter = inject(WildEncounter);
 
@@ -87,6 +88,7 @@ export class MemoryLightsComponent {
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.sound.holdMusic('lights'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     inject(DestroyRef).onDestroy(() => this.clearTimers());
   }
@@ -150,7 +152,7 @@ export class MemoryLightsComponent {
     if (this.repeated() === this.pattern().length) {
       this.phase.set('landed');
       this.sound.play('caught');
-      if (!this.reducedMotion()) {
+      if (!this.calmMotion()) {
         this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
       }
       void this.encounter.capture(pokemon.id);

@@ -23,9 +23,6 @@ object ShopConfig {
     /** The basic ball: the one of the starter pack and of the rescue */
     const val BASIC_BALL = "poke-ball"
 
-    /** Given once to every new trainer, so they can start catching right away */
-    const val STARTER_BALLS = 10
-
     /** A trainer with no ball left gets one basic ball, at most this many times a day */
     const val RESCUE_BALLS_PER_DAY = 5
 

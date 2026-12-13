@@ -37,13 +37,19 @@ export class InventoryService {
     return this.http.post<Inventory>(`${INVENTORY_URL}/berries`, { berry });
   }
 
+  /** Throws away [quantity] units of a ball or an item, which cannot be taken back */
+  discard(itemId: string, quantity: number): Observable<Inventory> {
+    return this.http.post<Inventory>(`${INVENTORY_URL}/discard`, { itemId, quantity });
+  }
+
   /** Asks for a ball when there is none left */
   rescue(): Observable<Rescue> {
     return this.http.post<Rescue>(`${INVENTORY_URL}/rescue`, {});
   }
 
-  checkout(items: CartLine[]): Observable<Checkout> {
-    return this.http.post<Checkout>(CHECKOUT_URL, { items });
+  /** `total` is what the cart was shown to cost: with other prices nothing is bought */
+  checkout(items: CartLine[], total: number): Observable<Checkout> {
+    return this.http.post<Checkout>(CHECKOUT_URL, { items, total });
   }
 
   guestInventory(wallet: string | null): Observable<GuestInventory> {
@@ -64,14 +70,29 @@ export class InventoryService {
     );
   }
 
+  guestDiscard(
+    itemId: string,
+    quantity: number,
+    wallet: string | null,
+  ): Observable<GuestInventory> {
+    return this.http.post<GuestInventory>(
+      `${GUEST_WALLET_URL}/discard`,
+      withToken({ itemId, quantity }, wallet),
+    );
+  }
+
   guestRescue(wallet: string | null): Observable<GuestRescue> {
     return this.http.post<GuestRescue>(`${GUEST_WALLET_URL}/rescue`, withToken({}, wallet));
   }
 
-  guestCheckout(items: CartLine[], wallet: string | null): Observable<GuestCheckout> {
+  guestCheckout(
+    items: CartLine[],
+    total: number,
+    wallet: string | null,
+  ): Observable<GuestCheckout> {
     return this.http.post<GuestCheckout>(
       `${GUEST_WALLET_URL}/checkout`,
-      withToken({ items }, wallet),
+      withToken({ items, total }, wallet),
     );
   }
 }

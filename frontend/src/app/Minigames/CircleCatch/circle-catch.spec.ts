@@ -642,6 +642,7 @@ describe('CircleCatchComponent', () => {
     const play = vi.mocked(TestBed.inject(SoundService).play);
     const streak = () => find('[data-streak]')?.textContent!.trim() ?? null;
     const random = vi.mocked(Math.random);
+    const heat = vi.spyOn(TestBed.inject(SoundService), 'setIntensity');
 
     await meet();
     expect(streak()).toBeNull();
@@ -670,6 +671,24 @@ describe('CircleCatchComponent', () => {
     await flick();
     await until('You missed! The ball did not touch the Pokémon.');
     expect(streak()).toBeNull();
+    // A streak this short never heats the music up
+    expect(new Set(heat.mock.calls.flat())).toEqual(new Set([0]));
+  });
+
+  it('plays the tune of the throws, more epic the longer the streak', async () => {
+    const hold = vi.spyOn(SoundService.prototype, 'holdMusic');
+    const heat = vi.spyOn(SoundService.prototype, 'setIntensity');
+    const { fixture } = await setup();
+    expect(hold).toHaveBeenCalledWith('throw');
+
+    for (const streak of [3, 5]) {
+      fixture.componentInstance['streak'].set(streak);
+      await fixture.whenStable();
+    }
+    expect(heat.mock.calls.flat()).toEqual([0, 1, 2]);
+
+    fixture.destroy();
+    expect(heat).toHaveBeenLastCalledWith(0);
   });
 
   it('changes ball in a dialog, and keeps the last one thrown in hand', async () => {

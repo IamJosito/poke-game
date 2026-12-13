@@ -1,0 +1,194 @@
+<app-screen [heading]="'mine.heading' | translate" backLink="/idle">
+  <app-pickaxe-icon screenIcon class="h-6 w-6 shrink-0" pickaxe="copper" />
+  <div class="mx-auto flex max-w-[760px] flex-col gap-3 p-2 md:p-3">
+    @if (!authStore.isLoggedIn()) {
+      <section
+        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center text-gray-900"
+        data-guest
+      >
+        <p class="font-bold text-dex-ink">{{ 'mine.guest' | translate }}</p>
+        <button type="button" class="game-button game-button--sm" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (mine.failed()) {
+      <section
+        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center text-gray-900"
+        data-failed
+      >
+        <p class="font-bold text-dex-ink" role="alert">{{ 'mine.loadFailed' | translate }}</p>
+        <button type="button" class="game-button game-button--sm" (click)="retry()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </section>
+    } @else if (!mine.loaded()) {
+      <p class="game-panel rounded-2xl p-4 text-center text-gray-700" role="status" data-loading>
+        {{ 'mine.loading' | translate }}
+      </p>
+    } @else if (board(); as board) {
+      <section class="game-panel flex flex-col items-center gap-3 rounded-2xl p-3 text-gray-900">
+        <app-dig-board
+          [board]="board"
+          [disabled]="over()"
+          [pickaxe]="mine.equipped()"
+          [collapsing]="collapsing()"
+          (hit)="hit($event)"
+        />
+        <p class="self-start text-[13px] text-gray-700">{{ 'mine.rules' | translate }}</p>
+        <button
+          type="button"
+          class="danger-button min-h-11 self-end !bg-dex-red text-sm"
+          [disabled]="busy() || !mine.board()"
+          (click)="leaving.set(true)"
+          data-leave
+        >
+          {{ 'mine.leave' | translate }}
+        </button>
+      </section>
+    } @else {
+      <section class="game-panel flex flex-col gap-3 rounded-2xl p-3 text-gray-900">
+        <div
+          class="flex flex-col gap-1 rounded-xl border-2 border-dex-ink bg-white px-3 py-2 text-dex-ink"
+        >
+          <div class="flex items-center gap-2.5 font-bold">
+            <app-icon
+              [icon]="icons.energy"
+              class="h-[18px] w-[18px] [&_path]:fill-[#f7d94c] [&_path]:stroke-[#33384a] [&_path]:[stroke-width:48]"
+            />
+            <h2 id="mine-energy">{{ 'mine.energy' | translate }}</h2>
+            <div
+              class="h-4 min-w-10 flex-1 overflow-hidden rounded-full border-2 border-dex-ink bg-[#dbe7fb]"
+              role="progressbar"
+              aria-labelledby="mine-energy"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="maxEnergy()"
+              [attr.aria-valuenow]="mine.energy()"
+            >
+              <div
+                class="h-full bg-[#3fa34d]"
+                [style.width.%]="(mine.energy() / (maxEnergy() || 1)) * 100"
+              ></div>
+            </div>
+            <span class="tabular-nums" data-energy>{{ mine.energy() }} / {{ maxEnergy() }}</span>
+          </div>
+          <p class="flex items-center gap-1.5 text-sm text-gray-700" data-refill>
+            <app-icon [icon]="icons.time" class="h-4 w-4" />
+            @if (mine.secondsToNext()) {
+              <span>
+                {{ 'mine.nextEnergy' | translate: { amount: regen() } }}
+                <strong class="tabular-nums text-dex-ink">{{ countdown() }}</strong>
+              </span>
+            } @else {
+              <span>{{ 'mine.energyFull' | translate }}</span>
+            }
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="game-button min-h-[52px] w-full text-xl disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="busy() || mine.energy() < cost()"
+          (click)="start()"
+          data-start
+        >
+          {{ 'mine.start' | translate }}
+        </button>
+        @if (mine.energy() < cost()) {
+          <p class="text-center text-sm text-gray-700" data-cost>
+            {{ 'mine.noEnergy' | translate }}
+          </p>
+        }
+
+        <h2 class="detail-heading mb-0">{{ 'mine.yourPickaxe' | translate }}</h2>
+        <ul class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          @for (pickaxe of mine.pickaxes(); track pickaxe.id) {
+            <li>
+              <button
+                type="button"
+                class="flex h-full min-h-[68px] w-full flex-col items-center justify-center gap-0.5 rounded-xl border-[3px] px-1.5 py-1 text-[13px] font-bold leading-tight disabled:cursor-not-allowed disabled:opacity-90"
+                [class]="
+                  pickaxe.id === mine.equipped()
+                    ? 'border-[#f7941d] bg-[#fff7d6] text-dex-ink'
+                    : pickaxe.owned
+                      ? 'border-[#c7d6f0] bg-white text-dex-ink'
+                      : 'border-gray-200 bg-gray-100 text-gray-600'
+                "
+                [attr.aria-pressed]="pickaxe.id === mine.equipped()"
+                [attr.aria-label]="pickaxeLabel(pickaxe)"
+                [disabled]="!pickaxe.owned"
+                (click)="equip(pickaxe)"
+                [attr.data-pickaxe]="pickaxe.id"
+              >
+                @if (pickaxe.owned) {
+                  <app-pickaxe-icon class="h-8 w-8" [pickaxe]="pickaxe.id" />
+                } @else {
+                  <span class="relative mb-1 block h-8">
+                    <app-pickaxe-icon class="h-8 w-8 opacity-55 grayscale" [pickaxe]="pickaxe.id" />
+                    <svg
+                      viewBox="0 0 8 9"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                      class="absolute -bottom-1 -right-1.5 h-[18px] w-4"
+                      data-lock
+                    >
+                      <path
+                        fill="#33384a"
+                        d="M2 0h4v1H2zM1 1h2v1H1zM5 1h2v1H5zM1 2h1v1H1zM6 2h1v1H6zM0 3h8v1H0zM0 4h1v4H0zM7 4h1v4H7zM3 5h2v2H3zM0 8h8v1H0z"
+                      />
+                      <path fill="#f7d94c" d="M1 4h6v1H1zM1 5h2v2H1zM5 5h2v2H5zM1 7h6v1H1z" />
+                    </svg>
+                  </span>
+                }
+                <span>{{ shortName(pickaxe) | translate }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+
+        <h2 class="detail-heading mb-0">{{ 'mine.odds' | translate }}</h2>
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          @for (odd of odds(); track odd.itemId) {
+            <li
+              class="flex items-center gap-1.5 rounded-xl border-2 border-[#c7d6f0] bg-white px-1.5 py-1.5 text-xs sm:gap-2 sm:px-2 sm:text-[13px]"
+              [attr.data-odd]="odd.itemId"
+            >
+              @if (odd.discovered) {
+                <span
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-dex-ink bg-dex-cream p-0.5"
+                >
+                  <img
+                    [src]="odd.image"
+                    alt=""
+                    class="h-full w-full object-contain [image-rendering:pixelated]"
+                  />
+                </span>
+              } @else {
+                <span
+                  aria-hidden="true"
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-200 text-lg font-bold text-gray-600"
+                  >?</span
+                >
+              }
+              <span
+                class="min-w-0 flex-1 break-words leading-tight"
+                [class]="odd.discovered ? 'font-bold text-dex-ink' : 'text-gray-600'"
+              >
+                {{ odd.discovered ? (odd.name | translate) : '???' }}
+              </span>
+              <span class="font-bold tabular-nums text-dex-ink">{{ odd.percent }} %</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+
+  @if (leaving()) {
+    <app-leave-mine-dialog (confirmed)="confirmLeave()" (cancelled)="leaving.set(false)" />
+  }
+  @if (mine.finished(); as finished) {
+    @if (!collapsing()) {
+      <app-mine-result-dialog [result]="finished.result" (closed)="mine.closeResult()" />
+    }
+  }
+</app-screen>

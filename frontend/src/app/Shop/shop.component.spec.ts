@@ -6,6 +6,9 @@ import { Inventory } from '../models/inventory.model';
 import { CHECKOUT_URL, INVENTORY_URL } from '../services/inventory.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
+import { PRICES_URL } from '../services/price.service';
+import { ChangedPrice } from '../models/price.model';
+import { PriceStore } from '../store/price.store';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -20,6 +23,7 @@ import { ShopComponent } from './shop.component';
 
 describe('ShopComponent', () => {
   afterEach(() => {
+    vi.useRealTimers();
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -29,6 +33,7 @@ describe('ShopComponent', () => {
     pokedollars = 20000,
     queryParams: Record<string, string> = {},
     user: Partial<User> = {},
+    prices: ChangedPrice[] = [],
   ) {
     storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, ...user } });
     TestBed.configureTestingModule({
@@ -51,6 +56,7 @@ describe('ShopComponent', () => {
     http
       .match(FIRST_GENERATION_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
+    http.expectOne(PRICES_URL).flush({ prices });
     await flushInventory(http, inventory);
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
@@ -87,7 +93,7 @@ describe('ShopComponent', () => {
     expect(unknown.find('[data-section="pokeballs"]')!.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('sells the Poké Balls of the catalog, with the inventory beside the cart', async () => {
+  it('sells the Poké Balls of the catalog, without telling what the trainer has', async () => {
     const { element, shelf, text, find } = await setup({
       pokeballs: [
         { id: 'poke-ball', quantity: 7 },
@@ -111,13 +117,14 @@ describe('ShopComponent', () => {
     expect(text('[data-item="luxury-ball"] [data-price]')).toBe('₽3,000');
     expect(text('[data-empty-cart]')).toBe('The cart is empty.');
     expect(find<HTMLButtonElement>('[data-buy]')!.disabled).toBe(true);
-    // The gift ball is not sold, so it cannot be bought again
-    expect(find('[data-owned-ball="premier-ball"] [data-add-more]')).toBeNull();
-    expect(text('[data-owned-ball="poke-ball"]')).toContain('Poké Ball ×7');
+    // What is owned is only told in the bag
+    expect(find('[data-inventory]')).toBeNull();
+    expect(find('[data-your-designs]')).toBeNull();
+    expect(text('[data-item="poke-ball"]')).not.toContain('7');
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
 
-  it('opens the cart and the inventory in a drawer from the title bar, with how many items it holds', async () => {
+  it('opens the cart in a drawer from the title bar, with how many items it holds', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { click, find, text, fixture } = await setup({
       pokeballs: [{ id: 'poke-ball', quantity: 7 }],
@@ -142,7 +149,6 @@ describe('ShopComponent', () => {
     await click('[data-open-cart]');
     expect(find('[data-open-cart]')!.getAttribute('aria-expanded')).toBe('true');
     expect(drawer()!.querySelectorAll('[data-line]').length).toBe(2);
-    expect(drawer()!.querySelector('[data-owned-ball="poke-ball"]')).not.toBeNull();
     expect(drawer()!.querySelector('[data-buy]')).not.toBeNull();
     expect(snapshotHtml(drawer()!)).toMatchSnapshot();
 
@@ -181,7 +187,6 @@ describe('ShopComponent', () => {
     vi.advanceTimersByTime(200);
     await fixture.whenStable();
     expect(drawer()).toBeNull();
-    vi.useRealTimers();
   });
 
   it('fills the cart with buttons and typed quantities, with the total always in sight', async () => {
@@ -211,21 +216,6 @@ describe('ShopComponent', () => {
     expect(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!.value).toBe('24');
     await type(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!, '0');
     expect(lines()).toEqual(['Great Ball ✕ − + ₽600']);
-  });
-
-  it('adds more of what the trainer has from the inventory, also many at once', async () => {
-    const { find, click, type, lines } = await setup({
-      pokeballs: [{ id: 'dusk-ball', quantity: 2 }],
-    });
-
-    await click('[data-owned-ball="dusk-ball"] [data-add-more]');
-    const units = find<HTMLInputElement>('[data-owned-ball="dusk-ball"] [data-more-units]')!;
-    units.value = '12';
-    await click('[data-owned-ball="dusk-ball"] [data-add-more]');
-
-    expect(lines()).toEqual(['Dusk Ball ✕ − + ₽13,000']);
-    expect(units.value).toBe('1');
-    await type(units, '');
   });
 
   it('marks the card styles and characters already bought, and can hide them', async () => {
@@ -294,70 +284,6 @@ describe('ShopComponent', () => {
     expect(text('[data-total]')).toBe('Total₽1,200');
   });
 
-  it('keeps the berries in the inventory and uses them from there', async () => {
-    const { fixture, http, click, text, find, all, lines, element } = await setup({
-      berries: [
-        { id: 'cheri-berry', quantity: 2 },
-        { id: 'occa-berry', quantity: 1 },
-      ],
-    });
-
-    expect(all('[data-owned-berry]').map((row) => row.getAttribute('data-owned-berry'))).toEqual([
-      'cheri-berry',
-      'occa-berry',
-    ]);
-    expect(text('[data-owned-berry="cheri-berry"]')).toContain('Cheri Berry ×2');
-    expect(find('[data-active-berry]')).toBeNull();
-
-    await click('[data-owned-berry="cheri-berry"] [data-use-berry]');
-    expect(
-      find<HTMLButtonElement>('[data-owned-berry="occa-berry"] [data-use-berry]')!.disabled,
-    ).toBe(true);
-    const request = http.expectOne(`${INVENTORY_URL}/berries`);
-    expect(request.request.body).toEqual({ berry: 'cheri-berry' });
-    request.flush(
-      inventoryOf({
-        berries: [
-          { id: 'cheri-berry', quantity: 1 },
-          { id: 'occa-berry', quantity: 1 },
-        ],
-        activeBerry: { id: 'cheri-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 180 },
-      }),
-    );
-    await settle();
-    await fixture.whenStable();
-
-    expect(text('[data-berry-status]')).toBe('Cheri Berry is working for 3 minutes!');
-    expect(text('[data-owned-berry="cheri-berry"]')).toContain('Cheri Berry ×1');
-    expect(text('[data-active-berry]')).toBe(
-      'Cheri Berry is workingWild Pokémon run away less often.3:00',
-    );
-    expect(text('[data-berry-replaces]')).toBe('Using another berry replaces the one working.');
-    expect(snapshotHtml(element.querySelector('[data-inventory]')!)).toMatchSnapshot();
-
-    // More of a berry go to the cart from the inventory
-    const units = find<HTMLInputElement>('[data-owned-berry="occa-berry"] [data-more-units]')!;
-    units.value = '5';
-    await click('[data-owned-berry="occa-berry"] [data-add-more]');
-    expect(lines()).toEqual(['Occa Berry ✕ − + ₽3,000']);
-  });
-
-  it('says why a berry could not be used', async () => {
-    const { fixture, http, click, text } = await setup({
-      berries: [{ id: 'cheri-berry', quantity: 1 }],
-    });
-
-    await click('[data-owned-berry="cheri-berry"] [data-use-berry]');
-    http
-      .expectOne(`${INVENTORY_URL}/berries`)
-      .flush({ error: 'none' }, { status: 409, statusText: 'Conflict' });
-    await flushInventory(http, { berries: [] });
-    await fixture.whenStable();
-
-    expect(text('[data-berry-status]')).toBe('You have none of that berry left.');
-    expect(text('[data-no-berries]')).toBe('You have no berries.');
-  });
-
   it('says when every item of a section is already the trainer’s', async () => {
     const { click, text, find } = await setup({
       cosmetics: ['journal', 'passport', 'pixel', 'league-pass', 'hologram', 'collector'].map(
@@ -392,6 +318,7 @@ describe('ShopComponent', () => {
         { kind: 'ball', id: 'poke-ball', quantity: 1 },
         { kind: 'card-style', id: 'journal', quantity: 1 },
       ],
+      total: 2200,
     });
     request.flush({
       charged: 2200,
@@ -431,8 +358,47 @@ describe('ShopComponent', () => {
     expect(text('[data-status]')).toBe('');
   });
 
+  it('sells at the prices of the server, and changes them without reloading', async () => {
+    const { fixture, http, click, text } = await setup({}, 20000, {}, {}, [
+      { kind: 'ball', id: 'poke-ball', price: 250 },
+    ]);
+    expect(text('[data-item="poke-ball"] [data-price]')).toBe('₽250');
+    await click('[data-item="poke-ball"] [data-add]');
+    expect(text('[data-total]')).toBe('Total₽250');
+
+    TestBed.inject(PriceStore).refresh();
+    http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'ball', id: 'poke-ball', price: 300 }] });
+    await settle();
+    await fixture.whenStable();
+
+    expect(text('[data-item="poke-ball"] [data-price]')).toBe('₽300');
+    expect(text('[data-total]')).toBe('Total₽300');
+  });
+
+  it('shows the new total when the prices changed, to be confirmed again', async () => {
+    const { fixture, http, click, text, lines, find, spend } = await setup();
+    await click('[data-item="poke-ball"] [data-add]');
+
+    await click('[data-buy]');
+    http
+      .expectOne(CHECKOUT_URL)
+      .flush({ code: 'PRICE_CHANGED' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'ball', id: 'poke-ball', price: 333 }] });
+    await settle();
+    await fixture.whenStable();
+
+    expect(text('[data-status]')).toBe(
+      'The prices have changed and nothing was charged. Check the total and buy again.',
+    );
+    expect(text('[data-total]')).toBe('Total₽333');
+    expect(lines()).toHaveLength(1);
+    expect(find<HTMLButtonElement>('[data-buy]')!.disabled).toBe(false);
+    expect(spend).not.toHaveBeenCalled();
+  });
+
   describe('the most units of an item', () => {
-    it('says the trainer is at the maximum, and sells only what still fits', async () => {
+    it('says when no more fit, and sells only what still does', async () => {
       const { element, find, text, click, type, lines } = await setup({
         pokeballs: [
           { id: 'poke-ball', quantity: 999 },
@@ -442,29 +408,22 @@ describe('ShopComponent', () => {
         berries: [{ id: 'cheri-berry', quantity: 999 }],
       });
 
-      expect(text('[data-item="poke-ball"] [data-have-max]')).toBe('You have 999');
+      expect(text('[data-item="poke-ball"] [data-have-max]')).toBe('No room for more');
       expect(find<HTMLButtonElement>('[data-item="poke-ball"] [data-at-max]')!.disabled).toBe(true);
       expect(find('[data-item="poke-ball"] [data-add]')).toBeNull();
-      expect(text('[data-item="great-ball"] [data-fits]')).toBe(
-        'Maximum: you have 996 and only 3 more fit',
-      );
-      expect(text('[data-owned-ball="poke-ball"] [data-maxed]')).toBe('Maximum');
-      expect(find('[data-owned-ball="poke-ball"] [data-add-more]')).toBeNull();
-      expect(text('[data-owned-berry="cheri-berry"] [data-maxed]')).toBe('Maximum');
+      expect(text('[data-item="great-ball"] [data-fits]')).toBe('Only 3 more fit');
       expect(snapshotHtml(find('[data-item="poke-ball"]')!)).toMatchSnapshot();
 
       await click('[data-item="great-ball"] [data-add]');
       await type(find<HTMLInputElement>('[data-line="great-ball"] [data-quantity]')!, '50');
       expect(TestBed.inject(CartStore).quantity('ball', 'great-ball')).toBe(3);
-      expect(text('[data-line-fits]')).toBe('Maximum: you have 996 and only 3 more fit');
+      expect(text('[data-line-fits]')).toBe('Only 3 more fit');
       expect(lines()).toEqual([expect.stringContaining('Great Ball')]);
 
       // Ten balls bring a Premier Ball, which does not fit either
       await click('[data-item="net-ball"] [data-add]');
       await type(find<HTMLInputElement>('[data-line="net-ball"] [data-quantity]')!, '7');
-      expect(text('[data-gift-no-room]')).toBe(
-        'The gift Premier Ball does not fit: you already have 999',
-      );
+      expect(text('[data-gift-no-room]')).toBe('The gift Premier Ball does not fit');
       expect(element.querySelector('[data-gift-no-room]')).not.toBeNull();
     });
 
@@ -522,14 +481,11 @@ describe('ShopComponent', () => {
       expect(lines()).toEqual([]);
     });
 
-    it('wears a design bought, says which one is in use and lists those the trainer has', async () => {
+    it('wears a design bought and says which one is in use', async () => {
       const { http, click, text, find, fixture } = await setup({
         cosmetics: ['card-style:passport', 'card-style:hologram'],
       });
       await click('[data-section="card"]');
-      expect(text('[data-owned-design="classic"]')).toBe('Classic (included)In use ✓');
-      expect(text('[data-owned-design="passport"]')).toBe('Passport Use');
-
       await click('[data-item="hologram"] [data-state="use"]');
       const request = http.expectOne(TRAINER_URL);
       expect(request.request.body).toEqual({ cardStyle: 'hologram' });
@@ -540,12 +496,6 @@ describe('ShopComponent', () => {
       expect(text('[data-item="hologram"] [data-state]')).toBe('In use ✓');
       expect(find<HTMLButtonElement>('[data-item="hologram"] [data-state]')!.disabled).toBe(true);
       expect(text('[data-design-in-use]')).toBe('Design in use: Hologram See my card');
-      expect(text('[data-owned-design="hologram"]')).toBe('HologramIn use ✓');
-      expect(text('[data-owned-design="classic"]')).toBe('Classic (included) Use');
-
-      // Back to the classic one from the panel
-      await click('[data-owned-design="classic"] [data-use-design]');
-      expect(http.expectOne(TRAINER_URL).request.body).toEqual({ cardStyle: 'classic' });
     });
 
     it('opens the card worn, or the one tried in the mode of the shop', async () => {

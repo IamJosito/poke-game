@@ -1,0 +1,135 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
+     A fixed height, so the modal does not jump from one filter to another -->
+<dialog
+  #dialog
+  aria-labelledby="resource-picker-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(47.5rem,calc(100dvh-1rem))] max-h-none w-[min(56rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-resource-picker
+>
+  <div class="flex shrink-0 items-center gap-3">
+    <h2 id="resource-picker-title" class="card-title min-w-0 flex-1">
+      {{ 'resourcePicker.title' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+
+  <input
+    type="search"
+    autocomplete="off"
+    class="p-inputtext min-h-11 w-full shrink-0 px-3 py-2"
+    [attr.aria-label]="'resourcePicker.search' | translate"
+    [placeholder]="'resourcePicker.search' | translate"
+    [value]="query()"
+    (input)="search($event)"
+    data-search
+  />
+
+  <app-filter-chips
+    class="shrink-0"
+    [options]="categories()"
+    [selected]="query().trim() ? '' : category()"
+    [label]="'resourcePicker.filters' | translate"
+    (chosen)="chooseCategory($event)"
+  />
+
+  <div class="min-h-0 flex-1 overflow-y-auto">
+    @if (showsPokemon()) {
+      <label class="card-row mb-2 justify-between">
+        <span class="flex flex-col">
+          <span class="font-bold">{{ 'adminResources.shiny' | translate }} ✨</span>
+          <span class="text-[13px]">{{ 'resourcePicker.shinyNote' | translate }}</span>
+        </span>
+        <input
+          type="checkbox"
+          class="switch"
+          role="switch"
+          [checked]="shiny()"
+          (change)="toggleShiny($event)"
+          data-shiny
+        />
+      </label>
+      @if (pokemonStore.loading()) {
+        <p class="p-4 text-center font-bold" role="status">{{ 'box.loading' | translate }}</p>
+      } @else if (pokemonStore.error(); as error) {
+        <p class="notice-error text-center font-bold" role="alert">
+          {{ error | translate }}
+          <button type="button" class="text-link" (click)="pokemonStore.reload()">
+            {{ 'common.retry' | translate }}
+          </button>
+        </p>
+      }
+    }
+
+    <ul class="grid grid-cols-3 gap-2 p-1 sm:grid-cols-5">
+      @for (tile of visible(); track tile.category + tile.label) {
+        @let on = isChosen(tile);
+        <li class="flex">
+          <button
+            type="button"
+            class="picker-option relative w-full text-center text-[13px]"
+            [class.picker-option--chosen]="on"
+            [class.resource-pop]="on"
+            [attr.aria-pressed]="on"
+            (click)="toggle(tile)"
+            [attr.data-tile]="tile.key"
+          >
+            @if (tile.sprite) {
+              <img
+                [src]="tile.sprite"
+                alt=""
+                width="56"
+                height="56"
+                loading="lazy"
+                class="h-14 w-14 object-contain [image-rendering:pixelated]"
+              />
+            } @else {
+              <span class="flex h-14 items-center" aria-hidden="true">
+                <span class="coin h-12 w-12 text-2xl" [class.coin--token]="tile.symbol === '✦'">{{
+                  tile.symbol
+                }}</span>
+              </span>
+            }
+            <span class="font-bold [overflow-wrap:anywhere]">{{ tile.label }}</span>
+            @if (on) {
+              <span class="absolute right-1 top-1 font-bold" aria-hidden="true">✓</span>
+            }
+          </button>
+        </li>
+      } @empty {
+        @if (!showsPokemon()) {
+          <li class="col-span-full p-4 text-center" data-no-results>
+            {{ 'resourcePicker.none' | translate }}
+          </li>
+        }
+      }
+    </ul>
+  </div>
+
+  <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+    <p class="mr-auto font-bold text-[var(--card-accent)]" role="status" data-count>
+      {{ 'resourcePicker.selected' | translate: { count: count() } }}
+    </p>
+    <button type="button" class="card-button card-button--ghost" (click)="close()" data-cancel>
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="card-button disabled:cursor-not-allowed"
+      [disabled]="!count()"
+      (click)="add()"
+      data-add
+      data-silent
+    >
+      {{ addKey() | translate: { count: count() } }}
+    </button>
+  </div>
+</dialog>

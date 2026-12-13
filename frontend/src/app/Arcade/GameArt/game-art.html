@@ -1,0 +1,75 @@
+<svg
+  viewBox="0 0 200 130"
+  preserveAspectRatio="xMidYMid slice"
+  width="100%"
+  height="100%"
+  aria-hidden="true"
+>
+  @switch (game()) {
+    @case ('circle') {
+      <svg:rect width="200" height="130" fill="#bfe3ff" />
+      <svg:rect y="96" width="200" height="34" fill="#6cc069" />
+      <svg:circle
+        cx="100"
+        cy="62"
+        r="50"
+        fill="#ffffff"
+        fill-opacity=".55"
+        stroke="#e8403a"
+        stroke-width="5"
+      />
+      <svg:circle cx="100" cy="62" r="34" fill="none" stroke="#f7941d" stroke-width="5" />
+      <svg:circle cx="100" cy="62" r="18" fill="none" stroke="#f2b705" stroke-width="5" />
+      <svg:circle cx="100" cy="64" r="9" fill="#33384a" />
+      <svg:path d="M93 58l-3-9 8 4zM107 58l3-9-8 4z" fill="#33384a" />
+      <svg:circle cx="97" cy="63" r="1.6" fill="#fff" />
+      <svg:circle cx="103" cy="63" r="1.6" fill="#fff" />
+      <svg:g transform="translate(26 100)" stroke="#33384a" stroke-width="2.5">
+        <svg:circle r="12" fill="#fff" />
+        <svg:path d="M-12 0a12 12 0 0 1 24 0z" fill="#e8403a" />
+        <svg:circle r="3.5" fill="#fff" />
+      </svg:g>
+      <svg:path
+        d="M40 92q22-26 44-24"
+        fill="none"
+        stroke="#33384a"
+        stroke-width="2.5"
+        stroke-dasharray="4 4"
+        stroke-linecap="round"
+      />
+    }
+    @case ('memory') {
+      <svg:rect width="200" height="130" fill="#243b6b" />
+      <svg:circle cx="130" cy="40" r="26" fill="#cfe9ff" stroke="#ffffff" stroke-width="4" />
+      <svg:g stroke="#33384a" stroke-width="3">
+        <svg:circle cx="70" cy="40" r="22" fill="#e8403a" />
+        <svg:circle cx="130" cy="40" r="22" fill="#3b82f6" />
+        <svg:circle cx="70" cy="92" r="22" fill="#f2d03b" />
+        <svg:circle cx="130" cy="92" r="22" fill="#3fa34d" />
+      </svg:g>
+      <svg:g fill="#fff" fill-opacity=".55">
+        <svg:circle cx="62" cy="32" r="5" />
+        <svg:circle cx="122" cy="32" r="5" />
+        <svg:circle cx="62" cy="84" r="5" />
+        <svg:circle cx="122" cy="84" r="5" />
+      </svg:g>
+    }
+    @case ('reflex') {
+      <svg:rect width="200" height="130" fill="#d9f0ff" />
+      <svg:rect y="70" width="200" height="60" fill="#6cc069" />
+      <svg:g fill="#33384a">
+        <svg:ellipse cx="42" cy="100" rx="26" ry="9" />
+        <svg:ellipse cx="100" cy="112" rx="28" ry="10" />
+        <svg:ellipse cx="158" cy="100" rx="26" ry="9" />
+      </svg:g>
+      <svg:g fill="#f2b942" stroke="#33384a" stroke-width="3" stroke-linejoin="round">
+        <svg:path d="M80 108a20 22 0 0 1 40 0z" />
+        <svg:path d="M86 90l-6-16 14 8zM114 90l6-16-14 8z" />
+      </svg:g>
+      <svg:circle cx="93" cy="96" r="2.5" fill="#33384a" />
+      <svg:circle cx="107" cy="96" r="2.5" fill="#33384a" />
+      <svg:circle cx="100" cy="42" r="14" fill="#e8403a" stroke="#33384a" stroke-width="3" />
+      <svg:path d="M100 34v10M100 49v1" stroke="#fff" stroke-width="3.5" stroke-linecap="round" />
+    }
+  }
+</svg>

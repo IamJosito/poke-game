@@ -20,7 +20,7 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
 - Tú no escribes, ejecutas ni revisas tests, ni lees logs largos. Si un test existente estorba, no lo toques: Muse lo ajusta.
 - Si te paso comentarios de Muse (o uso `/corregir`), corrige solo lo señalado en esa rama, sin reexplorar el repo.
 - La comunicación con Muse es la PR y yo; no hay canal directo.
-- Una PR solo se puede mergear con el CI en verde y la etiqueta `qa-passed`, que pone solo Muse. Nunca la pongas ni la quites; un push nuevo la quita sola (workflow `QA`).
+- Una PR solo se puede mergear con el CI en verde y la etiqueta `qa-passed`, que pone solo Muse. Nunca la pongas ni la quites; un push nuevo la quita sola (workflow `QA`). Las PRs que solo tocan `*.md`, `docs/`, `.claude/` o `.github/` no necesitan a Muse.
 
 ## Ahorro de tokens (importante: plan Pro)
 

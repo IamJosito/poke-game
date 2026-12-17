@@ -1,0 +1,39 @@
+name: QA
+
+# Merge gate for Muse's review: the PR needs the `qa-passed` label, which only
+# Muse adds once its checks and visual pass are green. Any new push removes the
+# label, so the latest commit is always the one that was reviewed.
+
+on:
+  pull_request:
+    branches: [master, dev]
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  muse:
+    name: Muse QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Reset the approval on new commits
+        if: github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'qa-passed')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr edit ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --remove-label qa-passed
+
+      - name: Require the qa-passed label
+        if: github.event.action == 'synchronize' || !contains(github.event.pull_request.labels.*.name, 'qa-passed')
+        run: |
+          echo "::error::Waiting for Muse: the PR needs the 'qa-passed' label on its latest commit."
+          exit 1
+
+      - name: Approved by Muse
+        run: echo "Muse QA passed for ${{ github.event.pull_request.head.sha }}"

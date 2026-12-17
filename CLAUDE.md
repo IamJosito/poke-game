@@ -9,17 +9,24 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
 - Antes de proponer una solución, mira cómo está hecho en el repo. Para saber dónde está cada cosa, usa la skill `mapa` antes de explorar.
 - Cada tarea pedida en un chat nuevo que cambie archivos termina en una PR, sin que lo pida:
   1. Antes de editar, crea la rama `Task-N` (el siguiente número libre) desde `origin/dev`. Si la carpeta tiene cambios sin commit de otra tarea, trabaja en un worktree aparte.
-  2. Al terminar, ejecuta las comprobaciones de la parte tocada. Si fallan, no subas nada y avísame.
-  3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla. Si `gh` no está disponible, ábrela desde el navegador.
+  2. Al terminar, solo compila la parte tocada (subagente `verificador`). Si no compila, arréglalo; no ejecutes tests ni `check`.
+  3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla (resumen breve, riesgos y cómo probarlo a mano). Si `gh` no está disponible, ábrela desde el navegador.
   4. Los cambios posteriores del mismo chat van a la misma rama y PR. Nunca hagas el merge.
 - Fuera de ese flujo, no hagas commit ni push sin que lo pida. No añadas dependencias sin que lo pida.
-- Tests con cobertura mínima del 80%. Snapshots solo en el frontend; en el backend, aserciones explícitas y nunca snapshots.
+
+## Reparto con Muse (revisor externo)
+
+- Tú diseñas, estructuras e implementas. Muse revisa las PRs, ejecuta `npm run check` / `./gradlew check`, hace la pasada visual y escribe o actualiza los tests y snapshots en la misma rama `Task-N`.
+- Tú no escribes, ejecutas ni revisas tests, ni lees logs largos. Si un test existente estorba, no lo toques: Muse lo ajusta.
+- Si te paso comentarios de Muse (o uso `/corregir`), corrige solo lo señalado en esa rama, sin reexplorar el repo.
+- La comunicación con Muse es la PR y yo; no hay canal directo.
+- Una PR solo se puede mergear con el CI en verde y la etiqueta `qa-passed`, que pone solo Muse. Nunca la pongas ni la quites; un push nuevo la quita sola (workflow `QA`).
 
 ## Ahorro de tokens (importante: plan Pro)
 
 - Busca con Grep/Glob antes de leer. Lee solo los trozos que necesites, no archivos enteros grandes.
 - No leas `package-lock.json`, `dist/`, `build/`, `node_modules/`, fuentes ni imágenes. Los `.snap` y los JSON de catálogo (`species.json`, `i18n/*.json`) solo con Grep.
-- Para comprobar (tests, build, check), delega en el subagente `verificador`: solo vuelve el resumen de fallos.
+- Para compilar, delega en el subagente `verificador`: solo vuelve el resumen de errores.
 - Tareas pequeñas o de una sola parte: hazlas tú, sin subagentes. Usa `frontend-dev` y `backend-dev` solo si la tarea toca las dos partes (ver skill `orquestar`).
 - No repitas en la respuesta el código que ya has escrito en los archivos. Resume en 2-4 líneas qué cambió.
 - Si una duda se resuelve con un dato, pregúntamelo en vez de investigar a lo grande.

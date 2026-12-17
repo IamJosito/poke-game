@@ -18,7 +18,7 @@ Coordina sin hacer tú el trabajo pesado. Pasos:
    Si hay una decisión de producto abierta, pregúntamela antes de seguir.
 4. **Backend primero**: lanza `backend-dev` con el contrato y los archivos de referencia.
 5. **Frontend después**: lanza `frontend-dev` con el contrato y lo que devolvió `backend-dev`. Si las partes no dependen entre sí, lánzalos a la vez.
-6. **Verificar**: lanza `verificador` para las dos partes. Si falla, devuelve el fallo concreto al subagente que corresponda (como mucho dos rondas; después, para y cuéntamelo).
+6. **Compilar**: lanza `verificador` para las dos partes (solo compila; los tests los pasa Muse en la PR). Si falla, devuelve el error concreto al subagente que corresponda (como mucho dos rondas; después, para y cuéntamelo).
 7. **PR**: commit, push y PR a `dev` según `CLAUDE.md`.
 
 Mensajes a los subagentes: cortos y concretos (qué hacer, contrato, archivos de referencia). No les pegues contenidos de archivos: que los lean ellos.

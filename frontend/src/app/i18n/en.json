@@ -585,7 +585,8 @@
   },
   "patch": {
     "heading": "Patch notes",
-    "updated": "PokeGame was updated to version {version}! This is what changed."
+    "updated": "PokeGame was updated to version {version}! This is what changed.",
+    "thanks": "¡Gracias por jugar a PokeGame!"
   },
   "release140": {
     "date": "December 13, 2026",

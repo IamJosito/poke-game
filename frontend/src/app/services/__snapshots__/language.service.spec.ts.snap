@@ -560,6 +560,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "effects.collected: ",
   "patch.heading: ",
   "patch.updated: {version}",
+  "patch.thanks: ",
   "release140.date: ",
   "release140.summary: ",
   "release140.gatherTitle: ",

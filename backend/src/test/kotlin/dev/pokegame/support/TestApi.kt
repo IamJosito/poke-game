@@ -22,6 +22,10 @@ import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The mailbox of the API that is running, read by [registerAndGetToken]. */
 private var currentMailbox = TestMailbox()
@@ -102,4 +106,29 @@ suspend fun ApplicationTestBuilder.catchWild(token: String): String {
     val met = postJson("/api/encounters", "{}", token).bodyAsText()
     val id = checkNotNull(Regex(""""encounterId":"([^"]+)"""").find(met)) { met }.groupValues[1]
     return client.put("/api/captures/encounter/$id") { bearerAuth(token) }.describe()
+}
+
+/** The body of an answer, parsed: copy stats are random, so tests assert fields, not whole JSON. */
+suspend fun HttpResponse.jsonObject(): JsonObject =
+    Json.parseToJsonElement(bodyAsText()) as JsonObject
+
+fun JsonObject.int(field: String): Int =
+    (this[field]!! as JsonPrimitive).content.toInt()
+
+fun JsonObject.long(field: String): Long =
+    (this[field]!! as JsonPrimitive).content.toLong()
+
+fun JsonObject.bool(field: String): Boolean =
+    (this[field]!! as JsonPrimitive).content.toBoolean()
+
+fun JsonObject.string(field: String): String =
+    (this[field]!! as JsonPrimitive).content
+
+/** The copies of a copies answer, in the order of the Boxes. */
+fun JsonObject.copies(): List<JsonObject> =
+    (this["copies"]!! as JsonArray).map { it as JsonObject }
+
+/** Where each copy of a copies answer is, as "id:pokemonId:box:slot", in the order of the Boxes. */
+fun JsonObject.placements(): List<String> = copies().map {
+    "${it.long("id")}:${it.int("pokemonId")}:${it.int("box")}:${it.int("slot")}"
 }

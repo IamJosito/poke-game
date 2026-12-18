@@ -7,6 +7,7 @@ import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
 import { AuthStore } from '../../store/auth.store';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { copyOf } from '../../testing/captures';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
@@ -25,9 +26,7 @@ describe('ScreenComponent', () => {
       localStorage.setItem(
         GUEST_PROGRESS_KEY,
         JSON.stringify({
-          copies: [
-            { id: 1, pokemonId: 25, capturedAt: '2026-12-07T10:00:00.000Z', box: 1, slot: 0 },
-          ],
+          copies: [copyOf({ capturedAt: '2026-12-07T10:00:00.000Z', seal: 'sealed-copy' })],
           trainer: {},
         }),
       );
@@ -173,7 +172,7 @@ describe('ScreenComponent', () => {
     // The page is not stable until the Box has what it asked for
     await vi.waitFor(() => {
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30 });
+      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     });
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse());

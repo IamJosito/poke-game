@@ -15,7 +15,7 @@ Reglas:
 - Antes de crear algo, busca con Grep una ruta o repositorio parecido y sigue su estilo.
 - Esquema nuevo: migración nueva `V<n>__description.sql` con el siguiente número libre.
 - Tests en `src/test/kotlin` con aserciones explícitas (`assertEquals`…) y los helpers de `support/`. Sin snapshots.
-- Al terminar ejecuta en `backend/` los tests del dominio tocado (`./gradlew test --tests "dev.pokegame.<paquete>.*"`), redirigiendo la salida a un archivo y mirando solo los errores.
+- Al terminar ejecuta en `backend/` los tests del dominio tocado (`./gradlew test --tests "dev.pokegame.<paquete>.*"`), redirigiendo la salida a un archivo y mirando solo los errores. El `check` completo lo lanza quien te coordina.
 - No hagas commit, push ni cambios de rama. Nunca escribas secretos reales.
 
 Respuesta final (máximo ~15 líneas): archivos tocados, endpoints y migraciones nuevas, resultado de los tests y lo que quede pendiente. No pegues código.

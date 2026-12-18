@@ -15,7 +15,8 @@ Reglas:
 - Antes de crear algo, busca con Grep un componente, store o servicio parecido y sigue su estilo.
 - Escribe o actualiza los tests `*.spec.ts` con snapshot junto a cada archivo que toques.
 - Textos nuevos en `i18n/es.json` y `i18n/en.json`.
-- Al terminar ejecuta `npm run format` y `npm run test:ci` en `frontend/`, redirigiendo la salida a un archivo y mirando solo el final o los errores.
+- Reutiliza los componentes de `shared/` antes de crear uno nuevo.
+- Al terminar ejecuta en `frontend/` `npm run format` y solo los tests de las carpetas tocadas (`npm run test:some -- --include=src/app/<Carpeta>`), redirigiendo la salida a un archivo y mirando solo el final o los errores. El `check` completo lo lanza quien te coordina.
 - No hagas commit, push ni cambios de rama.
 
 Respuesta final (máximo ~15 líneas): archivos tocados, qué hace cada cambio en una línea, resultado de los tests y lo que quede pendiente. No pegues código.

@@ -14,7 +14,7 @@ import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent } from './memory-lights';
 import { MEMORY_LEVELS } from './memory-rules';
-import { capturesOf } from '../../testing/captures';
+import { capturesOf, flushEncounter } from '../../testing/captures';
 
 describe('MemoryLightsComponent', () => {
   afterEach(() => {
@@ -65,6 +65,9 @@ describe('MemoryLightsComponent', () => {
       } else {
         encounter.search();
         TestBed.tick();
+      }
+      if (selector !== '[data-retry]') {
+        await flushEncounter(http, { pokemonId: id });
       }
       flushPokemonDetail(http, id);
       await fixture.whenStable();
@@ -140,6 +143,7 @@ describe('MemoryLightsComponent', () => {
     await game.meet();
     const fail = async (selector: string) => {
       game.click(selector);
+      await flushEncounter(game.http, { pokemonId: 2 });
       game.http.expectOne(`${POKEMON_URL}/2`).flush('boom', { status: 500, statusText: 'Error' });
       game.http.match(`${SPECIES_URL}/2`);
       await game.fixture.whenStable();

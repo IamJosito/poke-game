@@ -57,6 +57,19 @@ describe('PriceStore', () => {
     expect(store.priceOf('ball', 'luxury-ball')).toBe(30);
   });
 
+  it('charges the training zone as the catalog says, unless an admin changed it', async () => {
+    const { store, http } = setup();
+    expect(store.trainingPrice('point')).toBe(5);
+    expect(store.trainingPrice('move')).toBe(250);
+
+    void store.load();
+    http.expectOne(PRICES_URL).flush({ prices: [{ kind: 'training', id: 'nature', price: 90 }] });
+    await settle();
+
+    expect(store.trainingPrice('nature')).toBe(90);
+    expect(store.trainingPrice('ability')).toBe(500);
+  });
+
   it('asks nothing on the server', async () => {
     const { store, http } = setup('server');
 

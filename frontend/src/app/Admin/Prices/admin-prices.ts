@@ -30,6 +30,7 @@ const KINDS: readonly PriceKind[] = [
   'trainer-sprite',
   'theme',
   'pickaxe',
+  'training',
 ];
 
 const ERROR_KEYS: Record<string, TranslationKey> = {

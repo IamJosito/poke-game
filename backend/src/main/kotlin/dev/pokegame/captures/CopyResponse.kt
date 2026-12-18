@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 /** The stat points a copy has to give out */
 const val MAX_STAT_POINTS = 66
 
+/** The most points one stat can get */
+const val MAX_POINTS_PER_STAT = 32
+
 /** The computed stats and their sum. */
 @Serializable
 data class StatsResponse(

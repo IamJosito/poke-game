@@ -46,7 +46,8 @@ export type SoundEffect =
   | 'apricornPop'
   | 'bagDrop'
   | 'reward'
-  | 'energyBack';
+  | 'energyBack'
+  | 'train';
 
 export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   /** A button or a link */
@@ -208,5 +209,12 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     note('E7', 0, 0.06, 'sine', 0.18),
     note('B6', 0.07, 0.06, 'sine', 0.16),
     note('G#7', 0.14, 0.18, 'sine', 0.16),
+  ],
+  /** The training was paid and done: a thud and a rising flourish */
+  train: [
+    noise(0, 0.06, 0.25),
+    slide(140, 80, 0, 0.12, 'square', 0.25),
+    ...arpeggio(['C5', 'E5', 'G5', 'C6', 'E6'], 0.12, 0.06, 'square', 0.16),
+    note('G6', 0.45, 0.25, 'triangle', 0.22),
   ],
 };

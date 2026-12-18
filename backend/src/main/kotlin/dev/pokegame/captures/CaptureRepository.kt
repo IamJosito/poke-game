@@ -2,9 +2,15 @@ package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.idle.workingCopiesOf
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
+import dev.pokegame.prices.PriceList
+import dev.pokegame.prices.TrainingPrices
 import dev.pokegame.users.Users
+import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.SealedCopy
+import dev.pokegame.wallet.addToWallet
+import dev.pokegame.wallet.lockWallet
 import dev.pokegame.wallet.starterCopiesOwed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -109,6 +115,17 @@ data class PokemonCopy(
     val fromAdmin: Boolean = false,
     val currentTrainer: String? = null,
 )
+
+/** What the training zone sets on a copy: the six stat points in the order of [StatBlock], up to four moves. */
+data class Training(val points: StatBlock, val moves: List<String>, val nature: String, val ability: String)
+
+sealed interface TrainResult {
+    data class Trained(val copy: PokemonCopy, val balance: Money, val charged: Long) : TrainResult
+    data object NotFound : TrainResult
+    data object InvalidMove : TrainResult
+    data object InvalidAbility : TrainResult
+    data class NotEnoughMoney(val missing: Long) : TrainResult
+}
 
 /**
  * [copyId] is the new copy. It is null when nothing changed, because the Boxes are [full] or else
@@ -278,6 +295,56 @@ class CaptureRepository(private val database: Database) {
         PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
             it[isProtected] = protect
         } > 0
+    }
+
+    /**
+     * Sets the points, moves, nature and ability of that copy and charges what [prices] say for each
+     * change from what it had, all in one transaction. A move or ability the copy already has stays
+     * allowed. Nothing changes when something is invalid or the money is not enough.
+     */
+    suspend fun trainCopy(userId: Long, copyId: Long, training: Training, prices: PriceList): TrainResult = query {
+        lock(userId)
+        val copy = copiesOf(userId, listOf(copyId)).singleOrNull() ?: return@query TrainResult.NotFound
+        val species = Pokedex.species(copy.pokemonId)
+        val learnable = Pokedex.learnableMovesUpTo(copy.pokemonId, copy.level)
+        if (training.moves.any { it !in learnable && it !in copy.moves }) {
+            return@query TrainResult.InvalidMove
+        }
+        if (training.ability != copy.ability && species.abilities.none { it.id == training.ability }) {
+            return@query TrainResult.InvalidAbility
+        }
+
+        val old = copy.statPoints
+        val pointsChanged = listOf(
+            training.points.hp - old.hp,
+            training.points.attack - old.attack,
+            training.points.defense - old.defense,
+            training.points.specialAttack - old.specialAttack,
+            training.points.specialDefense - old.specialDefense,
+            training.points.speed - old.speed,
+        ).sumOf { kotlin.math.abs(it) }
+        val price = pointsChanged * prices.training(TrainingPrices.POINT) +
+            training.moves.count { it !in copy.moves } * prices.training(TrainingPrices.MOVE) +
+            (if (training.nature != copy.nature) prices.training(TrainingPrices.NATURE) else 0L) +
+            (if (training.ability != copy.ability) prices.training(TrainingPrices.ABILITY) else 0L)
+
+        val money = lockWallet(userId)
+        if (money.pokedollars < price) {
+            return@query TrainResult.NotEnoughMoney(price - money.pokedollars)
+        }
+        val balance = addToWallet(userId, Money(-price))
+        PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+            it[hpPoints] = training.points.hp
+            it[attackPoints] = training.points.attack
+            it[defensePoints] = training.points.defense
+            it[specialAttackPoints] = training.points.specialAttack
+            it[specialDefensePoints] = training.points.specialDefense
+            it[speedPoints] = training.points.speed
+            it[moves] = training.moves.joinToString(",")
+            it[nature] = training.nature
+            it[ability] = training.ability
+        }
+        TrainResult.Trained(copiesOf(userId, listOf(copyId)).single(), balance, price)
     }
 
     /** Gives that copy a nickname, or takes it off with null, and answers it; null when the user has no such copy. */

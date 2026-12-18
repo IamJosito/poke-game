@@ -15,7 +15,8 @@
     "idle": "Gathering mode | PokeGame",
     "farm": "Apricorn farm | PokeGame",
     "mine": "Mine | PokeGame",
-    "adminSets": "Saved batches | PokeGame"
+    "adminSets": "Saved batches | PokeGame",
+    "training": "Training | PokeGame"
   },
   "loading": {
     "heading": "Loading",

@@ -15,7 +15,8 @@
     "idle": "Modo recolección | PokeGame",
     "farm": "Granja de bonguris | PokeGame",
     "mine": "Mina | PokeGame",
-    "adminSets": "Lotes guardados | PokeGame"
+    "adminSets": "Lotes guardados | PokeGame",
+    "training": "Entrenamiento | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

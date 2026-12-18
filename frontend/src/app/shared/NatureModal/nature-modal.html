@@ -1,0 +1,51 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="nature-modal-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-[min(44rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-nature-modal
+>
+  <div class="flex items-center gap-3">
+    <h2 id="nature-modal-title" class="card-title min-w-0 flex-1">
+      {{ 'natureModal.title' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+  <p class="text-sm text-white/90">{{ 'natureModal.help' | translate }}</p>
+
+  <!-- Rows raise a stat, columns lower one -->
+  <div class="nature-grid" role="group" [attr.aria-label]="'natureModal.title' | translate">
+    <span class="nature-corner" aria-hidden="true">▲ \ ▼</span>
+    @for (stat of stats; track stat.key) {
+      <span class="nature-head">
+        <span class="arrow-down" aria-hidden="true">▼</span> {{ stat.label | translate }}
+      </span>
+    }
+    @for (row of rows(); track $index; let rowIndex = $index) {
+      <span class="nature-head">
+        <span class="arrow-up" aria-hidden="true">▲</span> {{ stats[rowIndex].label | translate }}
+      </span>
+      @for (cell of row; track cell.id) {
+        <button
+          type="button"
+          class="nature-cell"
+          [class.nature-cell--neutral]="cell.neutral"
+          [attr.aria-pressed]="selected() === cell.id"
+          (click)="picked.emit(cell.id)"
+          [attr.data-nature]="cell.id"
+        >
+          {{ cell.name }}
+        </button>
+      }
+    }
+  </div>
+</dialog>

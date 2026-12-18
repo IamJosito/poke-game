@@ -10,6 +10,7 @@ import {
   MENU_IDLE_IMAGE,
   MENU_IDLE_STILL_IMAGE,
   MENU_STORY_IMAGE,
+  MENU_TRAINING_IMAGE,
 } from './menu-artwork';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
@@ -50,6 +51,12 @@ export class HomeComponent {
       descriptionKey: 'home.idleDescription',
       imageUrl: MENU_IDLE_IMAGE,
       stillUrl: MENU_IDLE_STILL_IMAGE,
+    },
+    {
+      link: '/training',
+      titleKey: 'home.trainingTitle',
+      descriptionKey: 'home.trainingDescription',
+      imageUrl: MENU_TRAINING_IMAGE,
     },
   ];
   /**

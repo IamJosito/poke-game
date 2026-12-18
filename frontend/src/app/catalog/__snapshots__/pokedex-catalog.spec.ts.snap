@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pokedex catalog > has the data of every species, move, nature and ability 1`] = `
+{
+  "accuracy": 100,
+  "cls": "physical",
+  "desc": {
+    "en": "The user attacks by striking targets with slender, whiplike vines.",
+    "es": "Azota al objetivo con lianas delgadas y largas tan flexibles como látigos.",
+  },
+  "en": "Vine Whip",
+  "es": "Látigo Cepa",
+  "power": 45,
+  "pp": 25,
+  "type": "grass",
+}
+`;

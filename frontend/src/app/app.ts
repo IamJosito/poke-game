@@ -24,6 +24,7 @@ const SECTION_MUSIC: Record<string, Music> = {
   arcade: 'arcade',
   // The story is the minigame of the throws, from the tall grass on
   minigames: 'throw',
+  training: 'training',
   idle: 'idle',
   'idle/farm': 'farm',
   'idle/mine': 'mine',

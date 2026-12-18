@@ -1,12 +1,18 @@
 package dev.pokegame.captures
 
+import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.pokedex.StatBlock
+import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.Rewards
 import dev.pokegame.wallet.WalletRepository
+import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.toResponse as walletResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -58,6 +64,14 @@ data class TeamRequest(val copyIds: List<Long>, val to: TeamTarget? = null)
 @Serializable
 data class NicknameRequest(val nickname: String?)
 
+/** The stat points in the order of [StatBlock], the four moves (null for an empty one), nature and ability. */
+@Serializable
+data class TrainingRequest(val points: List<Int>, val moves: List<String?>, val nature: String, val ability: String)
+
+/** The copy after training and what is left in the wallet. */
+@Serializable
+data class TrainingResponse(val copy: CopyResponse, val balance: WalletResponse)
+
 @Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
 
@@ -106,6 +120,7 @@ fun Route.captureRoutes(
     sessions: SessionRepository,
     wallets: WalletRepository,
     signer: GuestWalletSigner,
+    prices: PriceRepository,
 ) {
     /** Releasing pays what the configuration says, which is nothing for now */
     suspend fun payRelease(userId: Long) {
@@ -289,6 +304,45 @@ fun Route.captureRoutes(
             }
         }
 
+        // Sets the points, moves, nature and ability of a copy and charges each change; 400 when the body
+        // is not valid, 404 when the copy is not the user's and 402 without the money. Nothing changes then.
+        post("/copies/{copyId}/training") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val copyId = call.requireCopyId() ?: return@post
+            val request = call.receive<TrainingRequest>()
+            val invalid = trainingError(request)
+            if (invalid != null) {
+                call.respond(HttpStatusCode.BadRequest, CodedErrorResponse(invalid, "INVALID_TRAINING"))
+                return@post
+            }
+            val p = request.points
+            val training = Training(
+                StatBlock(p[0], p[1], p[2], p[3], p[4], p[5]),
+                request.moves.filterNotNull(),
+                request.nature,
+                request.ability,
+            )
+
+            when (val result = captures.trainCopy(userId, copyId, training, prices.current())) {
+                is TrainResult.Trained ->
+                    call.respond(TrainingResponse(result.copy.toResponse(), result.balance.walletResponse()))
+                TrainResult.NotFound ->
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+                TrainResult.InvalidMove -> call.respond(
+                    HttpStatusCode.BadRequest,
+                    CodedErrorResponse("A move is not one this Pokémon learns by its level", "INVALID_MOVE"),
+                )
+                TrainResult.InvalidAbility -> call.respond(
+                    HttpStatusCode.BadRequest,
+                    CodedErrorResponse("That ability is not one of this Pokémon", "INVALID_ABILITY"),
+                )
+                is TrainResult.NotEnoughMoney -> call.respond(
+                    HttpStatusCode.PaymentRequired,
+                    CodedErrorResponse("Not enough pokédollars: ${result.missing} missing", "NOT_ENOUGH_MONEY"),
+                )
+            }
+        }
+
         // Protects a copy from being released, or takes the protection off, and answers with every copy
         put("/copies/{copyId}/protected") {
             val userId = call.requireUserId(sessions) ?: return@put
@@ -324,6 +378,20 @@ fun Route.captureRoutes(
 
 private suspend fun CaptureRepository.copyList(userId: Long) =
     CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
+
+/** Why a training body cannot be valid whatever the copy, or null. */
+private fun trainingError(request: TrainingRequest): String? {
+    val moves = request.moves.filterNotNull()
+    return when {
+        request.points.size != 6 || request.points.any { it !in 0..MAX_POINTS_PER_STAT } ->
+            "points must be 6 integers from 0 to $MAX_POINTS_PER_STAT"
+        request.points.sum() > MAX_STAT_POINTS -> "points must add up to at most $MAX_STAT_POINTS"
+        request.moves.size != 4 -> "moves must have 4 entries, each a move or null"
+        moves.isEmpty() || moves.toSet().size != moves.size -> "moves must be at least one, with no repeats"
+        Pokedex.natures.none { it.id == request.nature } -> "nature is not one of the 25 natures"
+        else -> null
+    }
+}
 
 private fun cleanNickname(nickname: String?) = nickname?.trim()?.ifEmpty { null }
 

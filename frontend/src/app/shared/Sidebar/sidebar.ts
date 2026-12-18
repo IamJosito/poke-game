@@ -4,6 +4,7 @@ import { faBagShopping } from '@fortawesome/free-solid-svg-icons/faBagShopping';
 import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
 import { faBoxArchive } from '@fortawesome/free-solid-svg-icons/faBoxArchive';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faDumbbell } from '@fortawesome/free-solid-svg-icons/faDumbbell';
 import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faHammer } from '@fortawesome/free-solid-svg-icons/faHammer';
 import { faHouse } from '@fortawesome/free-solid-svg-icons/faHouse';
@@ -38,6 +39,7 @@ export const SIDEBAR_ICONS = {
   // A parcel, for the shop and the workshop
   supplies: faBox,
   bag: faBagShopping,
+  training: faDumbbell,
   card: faIdCard,
   settings: faGear,
   // A shield, for the admin panel

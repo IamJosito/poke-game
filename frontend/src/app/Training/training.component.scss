@@ -1,0 +1,107 @@
+/* A Pokémon of the row to choose from */
+.training-member {
+  display: flex;
+  width: 100%;
+  min-height: 5.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  border-radius: 0.75rem;
+  border: 3px solid rgb(var(--dex-frame));
+  background: rgb(var(--dex-cream));
+  color: rgb(var(--dex-ink));
+  padding: 0.25rem;
+
+  &:hover {
+    border-color: rgb(var(--dex-orange));
+  }
+
+  &[aria-pressed='true'] {
+    border-color: rgb(var(--dex-orange));
+    background: rgb(var(--dex-orange) / 0.25);
+  }
+
+  &:focus-visible {
+    outline: 4px solid rgb(var(--dex-orange));
+    outline-offset: 2px;
+  }
+}
+
+.training-member--box {
+  border-style: dashed;
+}
+
+.training-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 3px solid transparent;
+  background: rgb(var(--dex-cream));
+  padding: 0.25rem 0.5rem;
+}
+
+.training-stat--changed {
+  border-color: rgb(var(--dex-orange));
+}
+
+/* One of the 32 points of a stat */
+.segment {
+  border-radius: 2px;
+  background: #d1d5db;
+
+  &[data-segment='kept'] {
+    background: rgb(var(--dex-ink));
+  }
+
+  &[data-segment='added'] {
+    background: rgb(var(--dex-orange));
+  }
+
+  &[data-segment='removed'] {
+    background: rgb(var(--dex-red) / 0.45);
+  }
+}
+
+/* A move, the nature: a button that shows what is chosen */
+.training-move {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 3px solid rgb(var(--dex-frame));
+  background: rgb(var(--dex-cream));
+  color: rgb(var(--dex-ink));
+  padding: 0.25rem 0.5rem;
+  text-align: left;
+
+  &:hover {
+    border-color: rgb(var(--dex-orange));
+  }
+
+  &:focus-visible {
+    outline: 4px solid rgb(var(--dex-orange));
+    outline-offset: 2px;
+  }
+}
+
+/* The place without a move, in grey */
+.training-move--empty {
+  border-color: #9ca3af;
+  background: #d1d5db;
+  color: #4b5563;
+}
+
+.new-badge {
+  border-radius: 9999px;
+  background: rgb(var(--dex-orange));
+  color: rgb(var(--dex-orange-ink));
+  padding: 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}

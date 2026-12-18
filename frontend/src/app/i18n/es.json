@@ -20,7 +20,9 @@
     "arcadeTitle": "Modo arcade",
     "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
     "idleTitle": "Modo recolección",
-    "idleDescription": "Consigue materiales para el Taller, incluso sin estar jugando."
+    "idleDescription": "Consigue materiales para el Taller, incluso sin estar jugando.",
+    "trainingTitle": "Entrenamiento",
+    "trainingDescription": "Gasta pokédólares para cambiar los puntos, movimientos, naturaleza y habilidad de un Pokémon."
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -770,7 +772,8 @@
     "shop": "Tienda",
     "bag": "Mochila",
     "supplies": "Suministros",
-    "workshop": "Taller"
+    "workshop": "Taller",
+    "training": "Entrenamiento"
   },
   "footer": {
     "project": "Código del proyecto en GitHub",
@@ -1503,6 +1506,68 @@
     "failed": "No se ha podido guardar el precio.",
     "loading": "Cargando los precios…",
     "loadFailed": "No se han podido cargar los precios.",
-    "none": "No hay nada con ese nombre."
+    "none": "No hay nada con ese nombre.",
+    "training": "Entrenamiento"
+  },
+  "training": {
+    "heading": "Zona de entrenamiento",
+    "guest": "Inicia sesión para entrenar a tus Pokémon: el entrenamiento se paga con los pokédólares de tu cuenta.",
+    "choose": "Elige un Pokémon",
+    "pickFromBox": "Elegir de la Caja",
+    "previousBox": "Caja anterior",
+    "nextBox": "Caja siguiente",
+    "boxNumber": "Caja {box}",
+    "level": "Nv. {level}",
+    "none": "Elige un Pokémon de tu equipo o de la Caja para empezar.",
+    "left": "Quedan {left} de {total}",
+    "new": "Nuevo",
+    "min": "Mín",
+    "max": "Máx",
+    "remove": "Quitar un punto de {stat}",
+    "add": "Añadir un punto a {stat}",
+    "pointsOf": "{points} de {max} puntos",
+    "statNow": "Ahora {value}",
+    "moves": "Movimientos",
+    "noMove": "Sin movimiento",
+    "nature": "Naturaleza",
+    "neutral": "No cambia ninguna estadística",
+    "ability": "Habilidad",
+    "total": "Total a pagar",
+    "balance": "Tu dinero",
+    "missing": "Te faltan {amount} ₽.",
+    "reset": "Deshacer cambios",
+    "train": "Entrenar",
+    "done": "{name} ha sido entrenado.",
+    "leaveTitle": "¿Salir sin entrenar?",
+    "leaveMessage": "Tienes cambios sin guardar. Si sales ahora, se pierden.",
+    "leave": "Salir",
+    "stay": "Quedarme",
+    "pricePoint": "Punto de estadística",
+    "priceMove": "Movimiento nuevo",
+    "priceNature": "Cambio de naturaleza",
+    "priceAbility": "Cambio de habilidad",
+    "errorFailed": "No se ha podido entrenar. Inténtalo de nuevo.",
+    "errorInvalid": "Esos puntos de estadística no son válidos.",
+    "errorMove": "Uno de los movimientos no se puede elegir.",
+    "errorAbility": "Esa habilidad no se puede elegir.",
+    "errorMoney": "No tienes suficientes pokédólares."
+  },
+  "moveModal": {
+    "title": "Elige un movimiento",
+    "search": "Buscar por nombre",
+    "filters": "Filtrar por tipo",
+    "allTypes": "Todos",
+    "empty": "Sin movimiento",
+    "power": "Potencia",
+    "accuracy": "Precisión",
+    "pp": "PP",
+    "none": "Ningún movimiento coincide.",
+    "classPhysical": "Físico",
+    "classSpecial": "Especial",
+    "classStatus": "Estado"
+  },
+  "natureModal": {
+    "title": "Elige una naturaleza",
+    "help": "Las filas suben una estadística (▲) y las columnas bajan una (▼). Las naturalezas grises no cambian nada."
   }
 }

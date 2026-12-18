@@ -5,6 +5,7 @@ import { PickaxeId } from '../../models/mine.model';
 import { Pokemon } from '../../models/pokemon.model';
 import { PriceKind } from '../../models/price.model';
 import { CardLayout, ThemeId } from '../../models/trainer.model';
+import { TrainingPriceId } from '../../models/training.model';
 import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
 import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
@@ -158,6 +159,13 @@ export type PriceItemView = {
   pickaxe: PickaxeId | null;
 };
 
+const PRICE_NAMES = {
+  point: 'training.pricePoint',
+  move: 'training.priceMove',
+  nature: 'training.priceNature',
+  ability: 'training.priceAbility',
+} as const;
+
 export function priceItemView(
   kind: PriceKind,
   id: string,
@@ -181,6 +189,8 @@ export function priceItemView(
         name: language.translate(`pickaxes.${id as PickaxeId}`),
         pickaxe: id as PickaxeId,
       };
+    case 'training':
+      return { ...view, name: language.translate(PRICE_NAMES[id as TrainingPriceId]) };
     default: {
       const item = resourceView({ itemId: id }, language, [])!;
       return { ...view, name: item.name, sprite: item.sprite };

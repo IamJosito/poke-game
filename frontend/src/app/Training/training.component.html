@@ -1,0 +1,373 @@
+<app-screen [heading]="'training.heading' | translate" backLink="/">
+  <div class="mx-auto flex min-h-full max-w-5xl flex-col gap-2 p-2 md:p-3">
+    @if (!authStore.isLoggedIn()) {
+      <section
+        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-4 text-center text-gray-900"
+        data-guest
+      >
+        <p class="font-bold">{{ 'training.guest' | translate }}</p>
+        <button type="button" class="game-button" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else {
+      <section
+        class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
+        [attr.aria-label]="'training.choose' | translate"
+      >
+        <h2 class="detail-heading mb-0">{{ 'training.choose' | translate }}</h2>
+        <ul class="grid grid-cols-3 gap-1.5 md:grid-cols-7">
+          @for (member of team(); track member.copy.id) {
+            <li>
+              <button
+                type="button"
+                class="training-member"
+                [attr.aria-pressed]="current()?.copy?.id === member.copy.id"
+                (click)="choose(member.copy)"
+                [attr.data-member]="member.copy.id"
+              >
+                <img
+                  [ngSrc]="member.sprite"
+                  alt=""
+                  width="64"
+                  height="64"
+                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                />
+                <span class="max-w-full truncate text-xs font-bold">{{ member.name }}</span>
+                <span class="text-[11px]">{{
+                  'training.level' | translate: { level: member.copy.level }
+                }}</span>
+              </button>
+            </li>
+          }
+          @if (extra(); as picked) {
+            <li>
+              <button
+                type="button"
+                class="training-member"
+                aria-pressed="true"
+                [attr.data-member]="picked.copy.id"
+              >
+                <img
+                  [ngSrc]="picked.sprite"
+                  alt=""
+                  width="64"
+                  height="64"
+                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                />
+                <span class="max-w-full truncate text-xs font-bold">{{ picked.name }}</span>
+                <span class="text-[11px]">{{
+                  'training.level' | translate: { level: picked.copy.level }
+                }}</span>
+              </button>
+            </li>
+          }
+          <li class="col-span-3 md:col-span-1">
+            <button
+              type="button"
+              class="training-member training-member--box"
+              (click)="openBox()"
+              data-from-box
+            >
+              <span class="text-xs font-bold">{{ 'training.pickFromBox' | translate }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      @if (current(); as chosen) {
+        <div class="grid gap-2 md:grid-cols-2">
+          <section class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900" data-stats>
+            <div class="flex items-center gap-2">
+              <img
+                [ngSrc]="chosen.sprite"
+                [alt]="chosen.name"
+                width="96"
+                height="96"
+                class="h-16 w-16 shrink-0 object-contain [image-rendering:pixelated]"
+              />
+              <div class="min-w-0 flex-1">
+                <h2 class="detail-heading mb-0 truncate">{{ chosen.name }}</h2>
+                <p class="text-sm">
+                  {{ 'training.level' | translate: { level: chosen.copy.level } }}
+                </p>
+              </div>
+              <p
+                class="rounded-full bg-dex-ink px-3 py-1 text-sm font-bold text-white"
+                data-points-left
+              >
+                {{ 'training.left' | translate: { left: left(), total: totalMax } }}
+              </p>
+            </div>
+
+            <ul class="flex flex-col gap-1.5">
+              @for (stat of stats(); track stat.key) {
+                <li
+                  class="training-stat"
+                  [class.training-stat--changed]="stat.changed"
+                  [attr.data-stat]="stat.key"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="flex items-center gap-1 text-sm font-bold">
+                      {{ stat.label | translate }}
+                      @if (stat.effect === 'up') {
+                        <b class="text-dex-red" [attr.aria-label]="'pokemonData.raised' | translate"
+                          >▲</b
+                        >
+                      } @else if (stat.effect === 'down') {
+                        <b
+                          class="text-dex-ink"
+                          [attr.aria-label]="'pokemonData.lowered' | translate"
+                          >▼</b
+                        >
+                      }
+                      @if (stat.changed) {
+                        <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
+                      }
+                    </span>
+                    <span class="text-xs tabular-nums">{{
+                      'training.statNow' | translate: { value: stat.value }
+                    }}</span>
+                  </div>
+                  <div
+                    class="flex gap-px"
+                    role="img"
+                    [attr.aria-label]="
+                      'training.pointsOf' | translate: { points: stat.points, max: pointsMax }
+                    "
+                  >
+                    @for (segment of stat.segments; track $index) {
+                      <i class="segment h-3 min-w-0 flex-1" [attr.data-segment]="segment"></i>
+                    }
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button
+                      type="button"
+                      class="chip min-h-11 px-3"
+                      [disabled]="!stat.canRemove"
+                      (click)="setStat(stat.index, 0)"
+                      [attr.data-min]="stat.key"
+                    >
+                      {{ 'training.min' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="chip min-h-11 min-w-11"
+                      [disabled]="!stat.canRemove"
+                      [attr.aria-label]="
+                        'training.remove' | translate: { stat: (stat.label | translate) }
+                      "
+                      (click)="add(stat.index, -1)"
+                      [attr.data-minus]="stat.key"
+                    >
+                      −
+                    </button>
+                    <span class="min-w-14 flex-1 text-center font-bold tabular-nums" data-points>
+                      {{ stat.points }} / {{ pointsMax }}
+                    </span>
+                    <button
+                      type="button"
+                      class="chip min-h-11 min-w-11"
+                      [disabled]="!stat.canAdd"
+                      [attr.aria-label]="
+                        'training.add' | translate: { stat: (stat.label | translate) }
+                      "
+                      (click)="add(stat.index, 1)"
+                      [attr.data-plus]="stat.key"
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      class="chip min-h-11 px-3"
+                      [disabled]="!stat.canAdd"
+                      (click)="setStat(stat.index, pointsMax)"
+                      [attr.data-max]="stat.key"
+                    >
+                      {{ 'training.max' | translate }}
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <div class="flex flex-col gap-2">
+            <section
+              class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
+              data-moves
+            >
+              <h2 class="detail-heading mb-0">{{ 'training.moves' | translate }}</h2>
+              <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                @for (move of moves(); track move.slot) {
+                  <li>
+                    <button
+                      type="button"
+                      class="training-move"
+                      [class.training-move--empty]="!move.id"
+                      (click)="moveSlot.set(move.slot)"
+                      [attr.data-slot]="move.slot"
+                    >
+                      <span class="flex w-full items-center justify-between gap-2">
+                        <b class="min-w-0 truncate">{{
+                          move.name ?? ('training.noMove' | translate)
+                        }}</b>
+                        @if (move.isNew) {
+                          <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
+                        }
+                      </span>
+                      @if (move.type; as type) {
+                        <span class="flex w-full items-center justify-between gap-2">
+                          <app-type-label [type]="type" />
+                          <span class="text-xs tabular-nums">{{
+                            'pokemonData.pp' | translate: { pp: move.pp ?? 0 }
+                          }}</span>
+                        </span>
+                      }
+                    </button>
+                  </li>
+                }
+              </ul>
+            </section>
+
+            @if (nature(); as info) {
+              <section
+                class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
+                data-nature
+              >
+                <h2 class="detail-heading mb-0">{{ 'training.nature' | translate }}</h2>
+                <button
+                  type="button"
+                  class="training-move"
+                  (click)="choosingNature.set(true)"
+                  data-nature-button
+                >
+                  <span class="flex w-full items-center justify-between gap-2">
+                    <b>{{ info.name }}</b>
+                    @if (info.isNew) {
+                      <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
+                    }
+                  </span>
+                  <span class="text-xs">
+                    @if (info.raised && info.lowered) {
+                      <b class="text-dex-red">▲ {{ info.raised | translate }}</b>
+                      <b class="ml-2 text-dex-ink">▼ {{ info.lowered | translate }}</b>
+                    } @else {
+                      {{ 'training.neutral' | translate }}
+                    }
+                  </span>
+                </button>
+              </section>
+            }
+
+            <section
+              class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
+              data-ability
+            >
+              <label class="flex flex-col gap-1">
+                <span class="detail-heading mb-0 flex items-center gap-2">
+                  {{ 'training.ability' | translate }}
+                  @if (abilityIsNew()) {
+                    <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
+                  }
+                </span>
+                <select
+                  class="p-inputtext min-h-11 w-full px-3 py-2"
+                  (change)="pickAbility($event)"
+                  data-ability-select
+                >
+                  @for (ability of abilities(); track ability.id) {
+                    <option [value]="ability.id" [selected]="ability.id === draft()?.ability">
+                      {{ ability.name }}
+                    </option>
+                  }
+                </select>
+              </label>
+            </section>
+          </div>
+        </div>
+
+        <section class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900" data-total>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-lg font-bold">
+              {{ 'training.total' | translate }}:
+              <span class="tabular-nums" data-total-value>{{ cost().total | number }} ₽</span>
+            </p>
+            <p class="text-sm">
+              {{ 'training.balance' | translate }}:
+              <span class="tabular-nums">{{ walletPokedollars() | number }} ₽</span>
+            </p>
+          </div>
+          @if (missing() > 0) {
+            <p class="notice-error font-bold" role="alert" data-missing>
+              {{ 'training.missing' | translate: { amount: (missing() | number) ?? '' } }}
+            </p>
+          }
+          @if (error(); as key) {
+            <p class="notice-error font-bold" role="alert" data-error>{{ key | translate }}</p>
+          }
+          <div class="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              class="chip min-h-11 px-4"
+              [disabled]="!dirty() || saving()"
+              (click)="reset()"
+              data-reset
+            >
+              {{ 'training.reset' | translate }}
+            </button>
+            <button
+              type="button"
+              class="game-button"
+              [disabled]="!canTrain()"
+              (click)="train()"
+              data-train
+            >
+              {{ 'training.train' | translate }}
+            </button>
+          </div>
+        </section>
+      } @else {
+        <p class="game-panel rounded-2xl p-4 text-center text-gray-900" data-none>
+          {{ 'training.none' | translate }}
+        </p>
+      }
+    }
+  </div>
+
+  @if (choosingFromBox()) {
+    <app-box-picker (picked)="choose($event)" (closed)="choosingFromBox.set(false)" />
+  }
+  @if (catalog(); as data) {
+    @if (moveSlot() !== null) {
+      <app-move-modal
+        [catalog]="data"
+        [moves]="learnable()"
+        [selected]="slotMove()"
+        [taken]="takenMoves()"
+        [allowEmpty]="emptyAllowed()"
+        (picked)="pickMove($event)"
+        (closed)="moveSlot.set(null)"
+      />
+    }
+    @if (choosingNature()) {
+      <app-nature-modal
+        [catalog]="data"
+        [selected]="draft()?.nature ?? null"
+        (picked)="pickNature($event)"
+        (closed)="choosingNature.set(false)"
+      />
+    }
+  }
+  @if (discarding()) {
+    <app-confirm-dialog
+      [heading]="'training.leaveTitle' | translate"
+      [message]="'training.leaveMessage' | translate"
+      [confirmLabel]="'training.leave' | translate"
+      [cancelLabel]="'training.stay' | translate"
+      [danger]="true"
+      (confirmed)="answer(true)"
+      (cancelled)="answer(false)"
+    />
+  }
+</app-screen>

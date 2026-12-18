@@ -20,7 +20,9 @@
     "arcadeTitle": "Arcade mode",
     "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
     "idleTitle": "Gathering mode",
-    "idleDescription": "Get materials for the Workshop, even while you are not playing."
+    "idleDescription": "Get materials for the Workshop, even while you are not playing.",
+    "trainingTitle": "Training",
+    "trainingDescription": "Spend pokédollars to change the stat points, moves, nature and ability of a Pokémon."
   },
   "auth": {
     "username": "Username",
@@ -770,7 +772,8 @@
     "shop": "Shop",
     "bag": "Bag",
     "supplies": "Supplies",
-    "workshop": "Workshop"
+    "workshop": "Workshop",
+    "training": "Training"
   },
   "footer": {
     "project": "Project code on GitHub",
@@ -1503,6 +1506,68 @@
     "failed": "The price could not be saved.",
     "loading": "Loading the prices…",
     "loadFailed": "The prices could not be loaded.",
-    "none": "Nothing with that name."
+    "none": "Nothing with that name.",
+    "training": "Training"
+  },
+  "training": {
+    "heading": "Training zone",
+    "guest": "Log in to train your Pokémon: the training is paid with the pokédollars of your account.",
+    "choose": "Choose a Pokémon",
+    "pickFromBox": "Pick from the Box",
+    "previousBox": "Previous box",
+    "nextBox": "Next box",
+    "boxNumber": "Box {box}",
+    "level": "Lv. {level}",
+    "none": "Choose a Pokémon of your team or of the Box to start.",
+    "left": "{left} of {total} left",
+    "new": "New",
+    "min": "Min",
+    "max": "Max",
+    "remove": "Remove a point of {stat}",
+    "add": "Add a point to {stat}",
+    "pointsOf": "{points} of {max} points",
+    "statNow": "Now {value}",
+    "moves": "Moves",
+    "noMove": "No move",
+    "nature": "Nature",
+    "neutral": "It changes no stat",
+    "ability": "Ability",
+    "total": "Total to pay",
+    "balance": "Your money",
+    "missing": "You are {amount} ₽ short.",
+    "reset": "Undo changes",
+    "train": "Train",
+    "done": "{name} has been trained.",
+    "leaveTitle": "Leave without training?",
+    "leaveMessage": "You have changes that are not saved. If you leave now, they are lost.",
+    "leave": "Leave",
+    "stay": "Stay",
+    "pricePoint": "Stat point",
+    "priceMove": "New move",
+    "priceNature": "Change of nature",
+    "priceAbility": "Change of ability",
+    "errorFailed": "The training could not be done. Please try again.",
+    "errorInvalid": "Those stat points are not valid.",
+    "errorMove": "One of the moves cannot be chosen.",
+    "errorAbility": "That ability cannot be chosen.",
+    "errorMoney": "You do not have enough pokédollars."
+  },
+  "moveModal": {
+    "title": "Choose a move",
+    "search": "Search by name",
+    "filters": "Filter by type",
+    "allTypes": "All",
+    "empty": "No move",
+    "power": "Power",
+    "accuracy": "Accuracy",
+    "pp": "PP",
+    "none": "No move matches.",
+    "classPhysical": "Physical",
+    "classSpecial": "Special",
+    "classStatus": "Status"
+  },
+  "natureModal": {
+    "title": "Choose a nature",
+    "help": "Rows raise a stat (▲) and columns lower one (▼). Grey natures change nothing."
   }
 }

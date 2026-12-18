@@ -10,7 +10,8 @@ import { CaptureStore } from '../../store/capture.store';
 import { copyOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
-import { cryUrl, loadCatalog, PokemonDataComponent } from './pokemon-data';
+import { loadCatalog } from '../../catalog/pokedex-catalog';
+import { cryUrl, PokemonDataComponent } from './pokemon-data';
 
 const BULBASAUR = {
   id: 1,

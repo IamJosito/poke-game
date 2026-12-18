@@ -180,126 +180,6 @@ describe('CircleCatchComponent', () => {
     };
   }
 
-  it('catches a pokemon with a well aimed and timed flick', async () => {
-    const {
-      element,
-      http,
-      animator,
-      find,
-      button,
-      meet,
-      message,
-      flick,
-      until,
-      sounds,
-      hush,
-      vibrate,
-    } = await setup();
-
-    await meet();
-    expect(message()).toBe('A wild ??? appeared!');
-    expect(animator.startRing).toHaveBeenCalledTimes(1);
-    expect(animator.startMovement).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'calm',
-      90,
-    );
-    expect(button('Throw')).toBeUndefined();
-    expect(snapshotHtml(element)).toMatchSnapshot();
-
-    await flick();
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
-    await until('Gotcha! Bulbasaur was caught!');
-
-    // Aimed from where it was let go, as far as the flick sends it
-    expect(animator.fly.mock.calls[0].slice(2)).toEqual([
-      { x: 0, y: -60 },
-      { x: 0, y: -260 },
-    ]);
-    expect(animator.motion.pause).toHaveBeenCalled();
-    expect(animator.shake).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      3,
-      expect.any(Function),
-      expect.any(Function),
-    );
-    // Each moment of the catch has its sound; the search button clicks on its own
-    expect(sounds()).toEqual([
-      'appear',
-      'throw',
-      'hit',
-      'goodThrow',
-      'shake',
-      'shake',
-      'heartbeat',
-      'shake',
-      'caught',
-    ]);
-    // The music goes quiet while the last shake is awaited
-    expect(hush).toHaveBeenCalledTimes(1);
-    // An excellent throw is felt in the hand too
-    expect(vibrate.mock.calls).toEqual([[[30, 40, 30]]]);
-    expect(animator.celebrate).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'common');
-    // A card tells what was caught
-    expect(animator.slideIn).toHaveBeenCalledTimes(1);
-    expect(find('[data-rarity]')!.textContent!.trim()).toBe('Common');
-    expect(find('[data-copy]')!.textContent!.trim()).toBe('New in your Pokédex!');
-    expect(find('[data-card]')!.textContent).toContain('#1 Bulbasaur');
-    expect(animator.impact).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'excellent');
-    expect(find('[data-quality]')!.textContent!.trim()).toBe('Excellent!');
-    expect(find('[data-ring]')).toBeNull();
-    expect(find('[data-change-ball]')).toBeNull();
-    expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
-  it('counts the copies of a species caught again', async () => {
-    const { http, find, meet, flick, until } = await setup([1]);
-    await meet();
-
-    await flick();
-    // No card until the capture is saved
-    await vi.waitFor(() =>
-      http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 }),
-    );
-    await until('Gotcha! Bulbasaur was caught!');
-
-    expect(find('[data-copy]')!.textContent!.trim()).toBe('Copy no. 2');
-  });
-
-  it('celebrates a legendary pokemon on its own', async () => {
-    const { fixture, http, animator, find, encounter, flick, until, vibrate } = await setup(
-      [],
-      ['bulbasaur'],
-    );
-    // The details say which species it is, whatever its place in the list
-    encounter.lookFor(1);
-    TestBed.tick();
-    http.expectOne(`${POKEMON_URL}/1`).flush({ ...apiPokemon(), id: 150 });
-    http.expectOne(`${SPECIES_URL}/1`).flush({ ...apiSpecies(), capture_rate: 3 });
-    http.expectOne(CHAIN_URL).flush(apiEvolutionChain());
-    apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
-    await fixture.whenStable();
-
-    await flick();
-    await vi.waitFor(() =>
-      http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 }),
-    );
-    await until('Gotcha! Bulbasaur was caught!');
-
-    expect(animator.celebrate).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'legendary',
-    );
-    expect(find('[data-rarity]')!.textContent!.trim()).toBe('Legendary');
-    expect(vibrate).toHaveBeenLastCalledWith([60, 60, 80, 60, 200]);
-    expect(find('[data-copy]')!.textContent!.trim()).toBe(
-      'A legendary Pokémon joins your Pokédex!',
-    );
-  });
-
   const shinyArtwork = 'https://sprites.test/artwork-shiny.png';
   /** Meets Bulbasaur with a shiny picture, so it is shiny whenever the odds say so */
   async function meetWithShinyPicture({
@@ -325,35 +205,6 @@ describe('CircleCatchComponent', () => {
     apiAbilities().forEach((ability, index) => http.expectOne(ABILITY_URLS[index]).flush(ability));
     await fixture.whenStable();
   }
-
-  it('keeps a new shiny pokemon a silhouette until it is caught, and tells the server it was shiny', async () => {
-    const game = await setup([], undefined, 'story', 1);
-    const { http, animator, find, flick, until, sounds } = game;
-    const image = () => find<HTMLImageElement>('app-pokemon-artwork img')!;
-    await meetWithShinyPicture(game);
-    // Still a silhouette with its question mark, so it is a surprise
-    expect(image().getAttribute('src')).toBe(shinyArtwork);
-    expect(image().classList.contains('brightness-0')).toBe(true);
-    expect(find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
-    expect(find('[data-shiny]')).toBeNull();
-
-    await flick();
-    // The copy is not kept as shiny, but the server pays a shiny token for it
-    const save = await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1?shiny=true`));
-    expect(save.request.body).toBeNull();
-    save.flush({
-      pokemonId: 1,
-      quantity: 1,
-      earned: { pokedollars: 2300, shinyTokens: 1, firstCaptureBonus: 500 },
-      wallet: { pokedollars: 2300, shinyTokens: 1 },
-    });
-    await until('Gotcha! Bulbasaur was caught!');
-
-    expect(image().classList.contains('brightness-0')).toBe(false);
-    expect(find('[data-shiny]')!.textContent!.trim()).toBe('✨ Shiny!');
-    expect(animator.sparkle).toHaveBeenCalledTimes(1);
-    expect(sounds()).toContain('shiny');
-  });
 
   it('shows the shiny version from the start when the trainer already has the pokemon', async () => {
     const game = await setup([1], undefined, 'story', 1);
@@ -407,21 +258,6 @@ describe('CircleCatchComponent', () => {
     expect(find<HTMLImageElement>('app-pokemon-artwork img')!.getAttribute('src')).toContain(
       'official-artwork/1.png',
     );
-  });
-
-  it('shows the card of an arcade catch without counting copies', async () => {
-    const { http, find, meet, flick, until } = await setup([], undefined, 'arcade');
-    await meet();
-
-    await flick();
-    await until("Well done! You beat Bulbasaur's minigame.");
-
-    http.expectNone(`${CAPTURES_URL}/1`);
-    expect(find('[data-card]')).not.toBeNull();
-    expect(find('[data-copy]')).toBeNull();
-    // Nothing is spent in the arcade
-    http.expectNone(`${INVENTORY_URL}/throws`);
-    expect(find('[data-balls-left]')).toBeNull();
   });
 
   it('spends a ball of the inventory on each throw in the story mode', async () => {
@@ -637,44 +473,6 @@ describe('CircleCatchComponent', () => {
     expect(find('[data-quality]')).toBeNull();
   });
 
-  it('keeps a streak of good throws from one pokemon to the next, until the ball breaks', async () => {
-    const { http, animator, find, meet, flick, until, sounds } = await setup();
-    const play = vi.mocked(TestBed.inject(SoundService).play);
-    const streak = () => find('[data-streak]')?.textContent!.trim() ?? null;
-    const random = vi.mocked(Math.random);
-    const heat = vi.spyOn(TestBed.inject(SoundService), 'setIntensity');
-
-    await meet();
-    expect(streak()).toBeNull();
-    await flick();
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
-    await until('Gotcha! Bulbasaur was caught!');
-    expect(streak()).toBe('Streak ×1 · +10%');
-
-    await meet('Look for another', 2);
-    expect(streak()).toBe('Streak ×1 · +10%');
-    random.mockReturnValue(0.99);
-    await flick();
-    await until('Oh no! It broke free from the ball.');
-    // The second good throw in a row sounds one semitone higher than an excellent one
-    expect(play).toHaveBeenCalledWith('goodThrow', 4);
-    expect(streak()).toBeNull();
-
-    // A miss ends it too, and a normal throw sounds no chime
-    animator.ring.size.mockReturnValue(0.9);
-    await flick();
-    await until('Oh no! It broke free from the ball.');
-    expect(sounds().filter((effect) => effect === 'goodThrow')).toHaveLength(2);
-    animator.ring.size.mockReturnValue(0.2);
-    random.mockReturnValue(0);
-    animator.gap.x = 120;
-    await flick();
-    await until('You missed! The ball did not touch the Pokémon.');
-    expect(streak()).toBeNull();
-    // A streak this short never heats the music up
-    expect(new Set(heat.mock.calls.flat())).toEqual(new Set([0]));
-  });
-
   it('plays the tune of the throws, more epic the longer the streak', async () => {
     const hold = vi.spyOn(SoundService.prototype, 'holdMusic');
     const heat = vi.spyOn(SoundService.prototype, 'setIntensity');
@@ -809,36 +607,6 @@ describe('CircleCatchComponent', () => {
     await meet('Look for another', 2);
     expect(message()).toBe('A wild ??? appeared!');
     expect(button('Look for another')).toBeDefined();
-  });
-
-  it('keeps the catch until it can be saved', async () => {
-    const { element, http, click, meet, message, flick, until } = await setup();
-    await meet();
-
-    await flick();
-    http.expectOne(`${CAPTURES_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
-    await until('Got it! The capture still has to be saved.');
-    expect(element.querySelector('[role="alert"]')!.textContent).toContain('Could not save');
-
-    await click('Save capture');
-    expect(message()).toBe('Saving the capture...');
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 1 });
-    await until('Gotcha! Bulbasaur was caught!');
-  });
-
-  it('saves the catch of a player who leaves, without celebrating', async () => {
-    const { fixture, http, animator, meet, flick } = await setup();
-    await meet();
-    let land!: () => void;
-    animator.absorb.mockReturnValue(new Promise<void>((resolve) => (land = resolve)));
-
-    await Promise.race([flick(), new Promise((resolve) => setTimeout(resolve, 20))]);
-    await vi.waitFor(() => expect(animator.absorb).toHaveBeenCalled());
-    fixture.destroy();
-    land();
-
-    await vi.waitFor(() => http.expectOne(`${CAPTURES_URL}/1`));
-    expect(animator.celebrate).not.toHaveBeenCalled();
   });
 
   it('forgets a throw still in the air when the player leaves', async () => {

@@ -40,6 +40,8 @@ export type AdminResource = {
   pokemonId?: number | null;
   /** Only with a Pokémon */
   shiny?: boolean | null;
+  /** Only with a Pokémon that is given, 2 to 100; lines with another level are other lines */
+  level?: number | null;
   quantity: number;
 };
 
@@ -100,6 +102,7 @@ export type AdminHistoryEntry = {
   quantity?: number | null;
   pokemonId?: number | null;
   shiny?: boolean | null;
+  level?: number | null;
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;

@@ -1,3 +1,4 @@
+import { PokemonCopy } from './capture.model';
 import { AdminResource } from './admin.model';
 import { Wallet } from './wallet.model';
 
@@ -56,7 +57,13 @@ export type Checkout = {
 };
 
 /** What a visitor has after a request, with the signed wallet their browser keeps */
-export type GuestInventory = { wallet: Wallet; inventory: Inventory; token: string };
+export type GuestInventory = {
+  wallet: Wallet;
+  inventory: Inventory;
+  token: string;
+  /** Only when the starting batch has just given Pokémon */
+  copies?: PokemonCopy[];
+};
 export type GuestRescue = Rescue & { wallet: Wallet; token: string };
 export type GuestCheckout = Checkout & { token: string };
 

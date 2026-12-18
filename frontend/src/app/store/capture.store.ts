@@ -12,11 +12,10 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CopyList, PokemonCopy } from '../models/capture.model';
+import { CopyList, Encounter, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
-  lastCopyOf,
   moveCopies,
   moveCopy,
   protectCopy,
@@ -25,15 +24,26 @@ import {
   sortCopies,
 } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
+import { LanguageService } from '../services/language.service';
+import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { WalletStore } from './wallet.store';
+
+/**
+ * What catching an encounter came to: `kept`; `notKept`, paid but with no room for it; `gone`, the
+ * encounter cannot be caught any more; or `failed`, which can be tried again.
+ */
+export type CaptureOutcome = 'kept' | 'notKept' | 'gone' | 'failed';
+
+/** The API answers these when an encounter is someone else's, replaced, used or expired */
+const GONE = [404, 409, 410];
 
 type CaptureState = {
   /** Copies left after each capture or release the API confirmed during this session */
   confirmedCounts: Record<number, number>;
   savingIds: number[];
   saveError: TranslationKey | null;
-  releasingIds: number[];
   releaseError: TranslationKey | null;
   /** The copies are only requested once a screen asks for them */
   copiesRequested: boolean;
@@ -47,7 +57,6 @@ const initialState: CaptureState = {
   confirmedCounts: {},
   savingIds: [],
   saveError: null,
-  releasingIds: [],
   releaseError: null,
   copiesRequested: false,
   releasingCopyIds: [],
@@ -80,6 +89,9 @@ export const CaptureStore = signalStore(
     const _session = inject(SessionStorageService);
     const _guest = inject(GuestProgressService);
     const _wallet = inject(WalletStore);
+    const _queue = inject(RequestQueue);
+    const _toasts = inject(ToastService);
+    const _language = inject(LanguageService);
     const _copiesRequested = signal(false);
     // Moves reach the API one after another, in the order they were made
     const _moves = { last: Promise.resolve() };
@@ -89,6 +101,9 @@ export const CaptureStore = signalStore(
       _session,
       _guest,
       _wallet,
+      _queue,
+      _toasts,
+      _language,
       _copiesRequested,
       _resource: _service.capturedResource(_session.token),
       _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
@@ -108,6 +123,9 @@ export const CaptureStore = signalStore(
     }),
     boxSize: computed(() =>
       _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
+    ),
+    boxes: computed(() =>
+      _copiesResource.hasValue() ? _copiesResource.value().boxes : EMPTY_COPIES.boxes,
     ),
     copiesLoading: computed(() => _copiesResource.isLoading()),
     copiesError: computed((): TranslationKey | null =>
@@ -184,24 +202,81 @@ export const CaptureStore = signalStore(
       await request;
     }
 
+    function warn(key: TranslationKey): void {
+      store._toasts.error(store._language.translate(key));
+    }
+
+    /** A visitor keeps what they catch in this browser, with the wallet the server signs */
+    async function guestCapture(encounterId: string): Promise<CaptureOutcome> {
+      const answer = await store._queue.run(async () => {
+        const result = await firstValueFrom(
+          store._service.capture(encounterId, store._guest.wallet()?.token ?? null),
+        );
+        store._wallet.receiveGuest({ ...result, token: result.token! });
+        return result;
+      });
+      const copies = answer.copy && addCopy(store._guest.copies(), answer.copy);
+      if (!copies) {
+        warn('capture.boxesFull');
+        return 'notKept';
+      }
+      store._guest.setCopies(copies);
+      return 'kept';
+    }
+
+    async function accountCapture(
+      token: string,
+      encounterId: string,
+      pokemonId: number,
+    ): Promise<CaptureOutcome> {
+      const answer = await firstValueFrom(store._service.capture(encounterId, null));
+      // A legendary Pokémon the trainer already has is not kept either, and pays nothing
+      const owned = LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId);
+      if (store._session.token() === token) {
+        const { quantity } = answer;
+        if (quantity !== null) {
+          patchState(store, ({ confirmedCounts }) => ({
+            confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+          }));
+        }
+        if (answer.saved) {
+          refreshCopies(store);
+        }
+        store._wallet.receive(answer);
+      }
+      if (answer.saved) {
+        return 'kept';
+      }
+      warn(owned ? 'capture.legendaryOwned' : 'capture.boxesFull');
+      return 'notKept';
+    }
+
     return {
       /**
-       * A Pokémon only counts as captured once the API has saved it, and then the answer is true.
-       * Copies pile up, except for the legendary Pokémon, which are kept once. The server pays for
-       * it, with or without an account.
+       * Asks the server for a wild Pokémon, which replaces the one before. A visitor without a
+       * wallet gets one with it.
        */
-      async capture(pokemonId: number, shiny = false): Promise<boolean> {
-        const token = store._session.token();
-        if (
-          store.savingIds().includes(pokemonId) ||
-          (LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId))
-        ) {
-          return false;
+      async encounter(): Promise<Encounter> {
+        if (store._session.token()) {
+          return firstValueFrom(store._service.encounter(null));
         }
-        if (!token) {
-          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date(), shiny));
-          void store._wallet.guestCapture(pokemonId, shiny);
-          return true;
+        return store._queue.run(async () => {
+          const wallet = store._guest.wallet();
+          const made = await firstValueFrom(store._service.encounter(wallet?.token ?? null));
+          if (!wallet && made.token && !store._session.token()) {
+            store._guest.setWallet({ pokedollars: 0, shinyTokens: 0, token: made.token });
+          }
+          return made;
+        });
+      },
+      /**
+       * A Pokémon only counts as captured once the API has saved it. Copies pile up, except for the
+       * legendary Pokémon, which are kept once. The server pays for it, with or without an account.
+       */
+      async capture(encounterId: string, pokemonId: number): Promise<CaptureOutcome> {
+        const token = store._session.token();
+        if (store.savingIds().includes(pokemonId)) {
+          return 'failed';
         }
 
         patchState(store, ({ savingIds }) => ({
@@ -210,61 +285,24 @@ export const CaptureStore = signalStore(
         }));
 
         try {
-          const saved = await firstValueFrom(store._service.save(pokemonId, shiny));
-          if (store._session.token() === token) {
-            patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: saved.quantity },
-            }));
-            refreshCopies(store);
-            store._wallet.receive(saved);
-          }
-          return true;
-        } catch {
-          patchState(store, { saveError: 'errors.saveCapture' });
-          return false;
+          return token
+            ? await accountCapture(token, encounterId, pokemonId)
+            : await guestCapture(encounterId);
+        } catch (error) {
+          const gone = error instanceof HttpErrorResponse && GONE.includes(error.status);
+          patchState(store, {
+            saveError: gone ? 'errors.encounterGone' : 'errors.saveCapture',
+          });
+          return gone ? 'gone' : 'failed';
         } finally {
           patchState(store, ({ savingIds }) => ({
             savingIds: savingIds.filter((id) => id !== pokemonId),
           }));
         }
       },
-      /** Releases one copy, which stays until the API has released it */
-      async release(pokemonId: number): Promise<void> {
-        const token = store._session.token();
-        if (!store.capturedIds().has(pokemonId) || store.releasingIds().includes(pokemonId)) {
-          return;
-        }
-        if (!token) {
-          const last = lastCopyOf(store._guest.copies(), pokemonId);
-          if (last) {
-            store._guest.setCopies(removeCopy(store._guest.copies(), last.id));
-          } else {
-            patchState(store, { releaseError: 'errors.releaseProtected' });
-          }
-          return;
-        }
-
-        patchState(store, ({ releasingIds }) => ({
-          releasingIds: [...releasingIds, pokemonId],
-          releaseError: null,
-        }));
-
-        try {
-          const { quantity } = await firstValueFrom(store._service.release(pokemonId));
-          if (store._session.token() === token) {
-            patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
-            }));
-            refreshCopies(store);
-          }
-        } catch (error) {
-          patchState(store, { releaseError: releaseError(error) });
-          refreshCopies(store);
-        } finally {
-          patchState(store, ({ releasingIds }) => ({
-            releasingIds: releasingIds.filter((id) => id !== pokemonId),
-          }));
-        }
+      /** A new wild Pokémon leaves behind what went wrong with the one before */
+      clearSaveError(): void {
+        patchState(store, { saveError: null });
       },
       /** Starts requesting the copies with their slots, which the Box screen shows */
       loadCopies(): void {
@@ -410,7 +448,11 @@ export const CaptureStore = signalStore(
           store._guest.setCopies(moved);
           return;
         }
-        store._copiesResource.set({ boxSize: store.boxSize(), copies: moved });
+        store._copiesResource.set({
+          boxSize: store.boxSize(),
+          boxes: store.boxes(),
+          copies: moved,
+        });
         await change(token, () => store._service.moveCopies(ids, box, slot), 'errors.move');
       },
       /**

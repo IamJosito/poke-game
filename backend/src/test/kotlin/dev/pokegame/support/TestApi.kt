@@ -2,12 +2,15 @@ package dev.pokegame.support
 
 import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.IconUnavailableException
+import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
 import dev.pokegame.idle.Farm
+import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -16,6 +19,8 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.time.Clock
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
 
 /** The mailbox of the API that is running, read by [registerAndGetToken]. */
@@ -82,4 +87,19 @@ suspend fun ApplicationTestBuilder.registerAndGetToken(username: String): String
         """{"registrationToken":"$registrationToken","code":"${currentMailbox.lastCode(email)}"}""",
     ).bodyAsText()
     return valueOf("token", session)
+}
+
+private val sealedAt = AtomicLong()
+
+/** The body that imports a visitor's copies of those species, in order */
+fun importBody(pokemonIds: List<Int>): String = pokemonIds.joinToString(",", """{"copies":[""", "]}") {
+    val copy = SealedCopy.of(newPokemon(it, false, 5), Instant.ofEpochMilli(sealedAt.incrementAndGet()), false)
+    """{"seal":"${testGuestWallets.seal(copy)}"}"""
+}
+
+/** Meets a wild Pokémon and catches it: the status and body of the capture */
+suspend fun ApplicationTestBuilder.catchWild(token: String): String {
+    val met = postJson("/api/encounters", "{}", token).bodyAsText()
+    val id = checkNotNull(Regex(""""encounterId":"([^"]+)"""").find(met)) { met }.groupValues[1]
+    return client.put("/api/captures/encounter/$id") { bearerAuth(token) }.describe()
 }

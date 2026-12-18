@@ -13,12 +13,15 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { AdminResource } from '../models/admin.model';
 import { CartLine, CosmeticKind, cosmeticKey, Inventory, Item } from '../models/inventory.model';
+import { PokemonCopy } from '../models/capture.model';
 import { Wallet } from '../models/wallet.model';
 import { addCopy } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { InventoryService } from '../services/inventory.service';
+import { LanguageService } from '../services/language.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { Berry, berryOf } from '../shared/Wallet/berries';
 import { WalletStore } from './wallet.store';
 
@@ -82,8 +85,11 @@ function starterOf({ starterBatch, starterPack }: Inventory): AdminResource[] {
   return starterPack ? [{ itemId: 'poke-ball', quantity: starterPack }] : [];
 }
 
-/** Without a session a visitor's answer carries their new signed wallet */
-type Guest = { wallet: Wallet; token: string };
+/**
+ * Without a session a visitor's answer carries their new signed wallet, and the Pokémon the
+ * starting batch has just given them
+ */
+type Guest = { wallet: Wallet; token: string; copies?: PokemonCopy[] };
 
 /**
  * The Poké Balls and items of the trainer, of the account or of the visitor's signed wallet. The
@@ -98,6 +104,8 @@ export const InventoryStore = signalStore(
     _guest: inject(GuestProgressService),
     _wallet: inject(WalletStore),
     _queue: inject(RequestQueue),
+    _toasts: inject(ToastService),
+    _language: inject(LanguageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ inventory, berryEndsAt, now }) => ({
@@ -140,7 +148,7 @@ export const InventoryStore = signalStore(
       const given = starterOf(inventory);
       if (guest && !session) {
         store._guest.setWallet({ ...guest.wallet, token: guest.token });
-        keepGuestPokemon(given);
+        keepGuestPokemon(guest.copies ?? []);
       }
       const berry = inventory.activeBerry;
       const now = Date.now();
@@ -154,18 +162,21 @@ export const InventoryStore = signalStore(
     }
 
     /** The Pokémon a visitor is given stay in the Box of their browser */
-    function keepGuestPokemon(given: readonly AdminResource[]): void {
-      const pokemon = given.filter(({ pokemonId }) => pokemonId);
-      if (!pokemon.length) {
+    function keepGuestPokemon(given: readonly PokemonCopy[]): void {
+      if (!given.length) {
         return;
       }
       let copies = store._guest.copies();
-      for (const { pokemonId, shiny, quantity } of pokemon) {
-        for (let copy = 0; copy < quantity; copy++) {
-          copies = addCopy(copies, pokemonId!, new Date(), !!shiny);
-        }
+      let full = false;
+      for (const copy of given) {
+        const more = addCopy(copies, copy);
+        full ||= !more;
+        copies = more ?? copies;
       }
       store._guest.setCopies(copies);
+      if (full) {
+        store._toasts.error(store._language.translate('capture.boxesFull'));
+      }
     }
 
     async function load(): Promise<void> {

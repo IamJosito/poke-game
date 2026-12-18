@@ -18,7 +18,7 @@ import { SoundService } from '../../sound/sound.service';
 import { PokemonStore } from '../../store/pokemon.store';
 import { MATERIALS, RECIPES, recipeItemId } from '../../Workshop/workshop-items';
 import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
-import { ResourceRef, resourceView, ResourceView } from '../resources/resource-view';
+import { PICKED_LEVEL, ResourceRef, resourceView, ResourceView } from '../resources/resource-view';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { BERRIES } from '../Wallet/berries';
 
@@ -150,7 +150,11 @@ export class ResourcePickerComponent {
   protected add(): void {
     const resources = this.tiles()
       .filter((tile) => this.isChosen(tile))
-      .map(({ resource }) => ({ ...resource, quantity: PICKED_QUANTITY }));
+      .map(({ resource }) => ({
+        ...resource,
+        ...(resource.pokemonId ? { level: PICKED_LEVEL } : {}),
+        quantity: PICKED_QUANTITY,
+      }));
     this.sound.play('select');
     this.added.emit(resources);
   }

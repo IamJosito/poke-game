@@ -49,7 +49,7 @@ import {
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
-import { fleeChanceWith, shinyChanceWith } from '../wild-weights';
+import { fleeChanceWith } from '../wild-weights';
 import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
@@ -64,7 +64,7 @@ import {
   Sample,
 } from './throw-physics';
 
-/** Chance of a shiny wild Pokémon, which can be changed for events or tests */
+/** Chance of a shiny wild Pokémon in the arcade, which can be changed for events or tests */
 export const SHINY_ODDS = new InjectionToken<number>('SHINY_ODDS', {
   factory: () => SHINY_CHANCE,
 });
@@ -223,7 +223,7 @@ export class CircleCatchComponent {
     return detail ? rarityOf(detail.id, detail.captureRate) : null;
   });
   protected readonly rarityColors = RARITY_COLORS;
-  /** Rolled as each Pokémon shows up, and forgotten once it is gone */
+  /** In the arcade, rolled as each Pokémon shows up; in the story mode the server decides */
   private readonly shinyRoll = signal(false);
   /** An admin with «always shiny» on meets every Pokémon shiny */
   private alwaysShiny(): boolean {
@@ -236,7 +236,9 @@ export class CircleCatchComponent {
       null,
   );
   /** Only the species with a shiny picture can be shiny */
-  protected readonly shiny = computed(() => this.shinyRoll() && !!this.shinyArtwork());
+  protected readonly shiny = computed(
+    () => (this.free ? this.shinyRoll() : this.encounter.wildShiny()) && !!this.shinyArtwork(),
+  );
   /** The wild Pokémon as it is drawn, in its shiny colours when it is shiny */
   protected readonly drawn = computed(() => {
     const pokemon = this.wild();
@@ -246,11 +248,11 @@ export class CircleCatchComponent {
   protected readonly rarityKey = rarityKey;
   /**
    * Which copy of its species the Pokémon in front is, once it is saved: 1 the first time.
-   * The arcade keeps nothing, so it has no copies.
+   * The arcade keeps nothing, so it has no copies; neither does a catch with the Boxes full.
    */
   protected readonly copyNumber = computed(() => {
     const pokemon = this.wild();
-    return pokemon && this.caught() && this.encounter.mode === 'story'
+    return pokemon && this.caught() && !this.free && !this.encounter.notKept()
       ? (this.captureStore.capturedCounts().get(pokemon.id) ?? null)
       : null;
   });
@@ -340,9 +342,9 @@ export class CircleCatchComponent {
       this.animator.rest(stage.mover);
     }
     this.throws.set(0);
-    this.shinyRoll.set(
-      this.alwaysShiny() || rollShiny(shinyChanceWith(this.shinyOdds, this.encounter.berry())),
-    );
+    if (this.free) {
+      this.shinyRoll.set(this.alwaysShiny() || rollShiny(this.shinyOdds));
+    }
     this.lastQuality.set(null);
     this.feedback.set(null);
     this.phase.set('aiming');
@@ -542,7 +544,7 @@ export class CircleCatchComponent {
         }
         await this.animator.celebrate(stage, animation, this.rarity() ?? 'common');
       }
-      void this.encounter.capture(pokemon.id, this.shiny());
+      void this.encounter.capture(pokemon.id);
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       void this.animator.appear(stage);

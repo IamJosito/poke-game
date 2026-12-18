@@ -62,6 +62,7 @@
       <app-batch-lines
         class="max-h-[min(30rem,55dvh)] overflow-y-auto"
         [resources]="batch()"
+        [levels]="operation() === 'give'"
         labelledBy="admin-batch-heading"
         (changed)="batch.set($event)"
       />

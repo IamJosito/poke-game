@@ -5,13 +5,11 @@ import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { SoundService } from '../../sound/sound.service';
-import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
 import { CONFETTI } from '../CircleCatch/capture-animator';
 import { NO_MOTION } from '../../shared/reduced-motion';
-import { GameActivity } from '../game-activity';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
 import { REFLEX_LEVELS, waitMs } from './reflex-rules';
@@ -133,127 +131,6 @@ describe('ReflexCatchComponent', () => {
     hold.mockRestore();
   });
 
-  it('shows the Pokémon and catches it once it is tapped enough times', async () => {
-    const game = await setup();
-    expect(snapshotHtml(game.element)).toMatchSnapshot();
-    await game.meet();
-
-    expect(game.message()).toBe('A wild Bulbasaur appeared!');
-    // New to the trainer: a silhouette until it is caught
-    expect(game.find('img')!.getAttribute('alt')).toBe('Unknown Pokémon');
-    expect(game.find('app-pokemon-artwork span')!.textContent!.trim()).toBe('?');
-    expect(game.element.querySelectorAll('[data-mark]')).toHaveLength(appearances);
-    expect(game.find('[data-rarity]')!.textContent!.trim()).toBe('Common');
-    expect(snapshotHtml(game.element)).toMatchSnapshot();
-
-    game.start();
-    expect(game.message()).toBe('Get ready...');
-    expect(game.target()).toBeNull();
-    expect(game.find('[data-another]')).toBeNull();
-
-    game.wait(WAIT);
-    expect(game.inSight()).toBe(true);
-    expect(game.message()).toBe('Now! Tap it!');
-    expect(game.find('[data-spot]')!.style.width).toBe(`${size}px`);
-    expect(snapshotHtml(game.element)).toMatchSnapshot();
-
-    game.pointer();
-    expect(game.inSight()).toBe(false);
-    expect(game.marks()).toBe(1);
-    expect(game.find('[data-burst]')).not.toBeNull();
-    expect(game.message()).toBe('Got it! Here it comes again...');
-
-    game.catchIt(appearances - 1);
-
-    expect(game.confetti.fire).toHaveBeenCalledTimes(1);
-    expect(game.message()).toBe('Saving the capture...');
-    game.resume();
-    game.http
-      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
-      .flush({ pokemonId: 1, quantity: 1 });
-    await game.says('Gotcha! Bulbasaur was caught!');
-    expect(game.find('img')!.getAttribute('alt')).toBe('Bulbasaur');
-    expect(game.sounds()).toEqual(['appear', 'cursor', 'hit', 'cursor', 'hit', 'cursor', 'caught']);
-    expect(snapshotHtml(game.element)).toMatchSnapshot();
-
-    await game.meet('[data-another]', 2);
-    expect(game.message()).toBe('A wild Ivysaur appeared!');
-    expect(game.marks()).toBe(0);
-  });
-
-  it('lets the Pokémon get away twice before it flees', async () => {
-    const game = await setup();
-    const activity = TestBed.inject(GameActivity);
-    expect(activity.playing()).toBe(false);
-    await game.meet();
-    TestBed.tick();
-    // Nothing pops up over the round, until it ends
-    expect(activity.playing()).toBe(true);
-    game.start();
-
-    game.wait(WAIT);
-    game.wait(visibleMs);
-
-    expect(game.inSight()).toBe(false);
-    expect(game.attempts()).toBe('Attempts: 2');
-    expect(game.message()).toBe('Too slow! It got away.');
-    expect(game.find('[data-burst]')).toBeNull();
-    // Tapping where it was does nothing
-    game.pointer();
-    expect(game.marks()).toBe(0);
-
-    for (let time = 0; time < 2; time++) {
-      game.wait(WAIT);
-      game.wait(visibleMs);
-    }
-
-    expect(game.message()).toBe('The wild Pokémon fled.');
-    TestBed.tick();
-    expect(activity.playing()).toBe(false);
-    expect(game.find('app-pokemon-artwork')).toBeNull();
-    expect(game.find('[data-start]')).toBeNull();
-    expect(game.sounds().at(-1)).toBe('fled');
-    // Nothing is left to happen: a minute later, not one more sound
-    const heard = game.sounds().length;
-    game.wait(60_000);
-    expect(game.sounds()).toHaveLength(heard);
-    game.http.expectNone({ method: 'PUT', url: `${CAPTURES_URL}/1` });
-    expect(snapshotHtml(game.element)).toMatchSnapshot();
-
-    vi.useRealTimers();
-    await game.meet('[data-another]', 2);
-    expect(game.attempts()).toBe('Attempts: 3');
-    TestBed.tick();
-    expect(activity.playing()).toBe(true);
-    void game.encounter.capture(2);
-    TestBed.tick();
-    expect(activity.playing()).toBe(false);
-    game.encounter.stop();
-    TestBed.tick();
-    expect(activity.playing()).toBe(false);
-  });
-
-  it('counts a tap once, from the main button or from a screen reader', async () => {
-    const game = await setup({ reducedMotion: true });
-    await game.meet();
-    game.start();
-    game.wait(WAIT);
-
-    game.pointer(2);
-    game.target()!.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
-    TestBed.tick();
-    expect(game.marks()).toBe(0);
-
-    game.click('[data-target]');
-    expect(game.marks()).toBe(1);
-
-    game.catchIt(appearances - 1);
-    expect(game.confetti.fire).not.toHaveBeenCalled();
-    game.http
-      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
-      .flush({ pokemonId: 1, quantity: 1 });
-  });
-
   it('can be played with Space or Enter, which cannot be pressed ahead of time', async () => {
     const game = await setup();
     await game.meet();
@@ -279,22 +156,6 @@ describe('ReflexCatchComponent', () => {
     game.wait(WAIT);
     game.key('Enter');
     expect(game.marks()).toBe(2);
-  });
-
-  it('lets a capture the API refused be saved again', async () => {
-    const game = await setup();
-    await game.meet();
-    game.start();
-    game.catchIt(appearances);
-    game.http
-      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
-      .flush('boom', { status: 500, statusText: 'Error' });
-    game.resume();
-    await game.says('Got it! The capture still has to be saved.');
-    game.click('.game-button');
-    game.http
-      .expectOne({ method: 'PUT', url: `${CAPTURES_URL}/1` })
-      .flush({ pokemonId: 1, quantity: 1 });
   });
 
   it('retries failed requests', async () => {

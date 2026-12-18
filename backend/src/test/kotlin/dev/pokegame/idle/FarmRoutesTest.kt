@@ -1,5 +1,6 @@
 package dev.pokegame.idle
 
+import dev.pokegame.support.importBody
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
@@ -256,7 +257,7 @@ class FarmRoutesTest {
     }
 
     private suspend fun ApplicationTestBuilder.catch(token: String, vararg pokemonIds: Int) {
-        pokemonIds.forEach { client.put("/api/captures/$it") { bearerAuth(token) } }
+        postJson("/api/captures/import", importBody(pokemonIds.toList()), token)
     }
 
     private suspend fun ApplicationTestBuilder.farm(token: String?) =

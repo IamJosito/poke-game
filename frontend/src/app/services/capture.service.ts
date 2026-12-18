@@ -2,12 +2,20 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Capture, CaptureList, CaptureReward, CopyList } from '../models/capture.model';
+import {
+  Capture,
+  CaptureList,
+  CaptureResult,
+  CopyList,
+  Encounter,
+  ImportResult,
+} from '../models/capture.model';
 
 export const CAPTURES_URL = '/api/captures';
 export const COPIES_URL = `${CAPTURES_URL}/copies`;
+export const ENCOUNTERS_URL = '/api/encounters';
 
-export const EMPTY_COPIES: CopyList = { copies: [], boxSize: 30 };
+export const EMPTY_COPIES: CopyList = { copies: [], boxSize: 30, boxes: 40 };
 
 @Injectable({ providedIn: 'root' })
 export class CaptureService {
@@ -53,34 +61,31 @@ export class CaptureService {
   }
 
   /**
-   * Adds what the trainer caught without an account to the one that just logged in, keeping the
-   * protection of the copies at [protectedIndexes] of the list and the shiny ones at [shinyIndexes].
-   * The token goes along because the session is not stored yet.
+   * Adds what the trainer caught without an account to the one that just logged in, by the seal the
+   * server gave each copy. The token goes along because the session is not stored yet.
    */
   importCopies(
     token: string,
-    pokemonIds: number[],
-    protectedIndexes: number[],
-    shinyIndexes: number[] = [],
-  ): Observable<CopyList> {
-    return this.http.post<CopyList>(
+    copies: { seal: string; protected: boolean }[],
+  ): Observable<ImportResult> {
+    return this.http.post<ImportResult>(
       `${CAPTURES_URL}/import`,
-      { pokemonIds, protectedIndexes, shinyIndexes },
+      { copies },
       { headers: { Authorization: `Bearer ${token}` } },
     );
   }
 
-  /** The server pays for the capture, and a shiny one pays shiny tokens too */
-  save(pokemonId: number, shiny = false): Observable<CaptureReward> {
-    return this.http.put<CaptureReward>(
-      `${CAPTURES_URL}/${pokemonId}`,
-      null,
-      shiny ? { params: { shiny: true } } : {},
-    );
+  /** The server makes the wild Pokémon; [wallet] is the signed one of a visitor */
+  encounter(wallet: string | null): Observable<Encounter> {
+    return this.http.post<Encounter>(ENCOUNTERS_URL, wallet ? { token: wallet } : {});
   }
 
-  release(pokemonId: number): Observable<Capture> {
-    return this.http.delete<Capture>(`${CAPTURES_URL}/${pokemonId}`);
+  /** Catches that encounter, which the server pays for */
+  capture(encounterId: string, wallet: string | null): Observable<CaptureResult> {
+    return this.http.put<CaptureResult>(
+      `${CAPTURES_URL}/encounter/${encounterId}`,
+      wallet ? { token: wallet } : {},
+    );
   }
 
   /** Releases that copy only; the answer has the copies of its species left */

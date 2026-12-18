@@ -27,11 +27,14 @@ export type ResourceView = {
   shiny: boolean;
 };
 
-export function resourceKey({ itemId, currency, pokemonId, shiny }: ResourceRef): string {
+export function resourceKey({ itemId, currency, pokemonId, shiny, level }: ResourceRef): string {
   if (itemId) {
     return `item:${itemId}`;
   }
-  return currency ? `currency:${currency}` : `pokemon:${pokemonId}:${!!shiny}`;
+  if (currency) {
+    return `currency:${currency}`;
+  }
+  return `pokemon:${pokemonId}:${!!shiny}${level ? `:${level}` : ''}`;
 }
 
 /** The most of a resource a batch line takes, which is also the most an account has of items */
@@ -51,6 +54,33 @@ export function mergeResources(
   return [...current, ...added.filter((resource) => !keys.has(resourceKey(resource)))];
 }
 
+/** The levels a Pokémon can be given at */
+export const LEVEL_MIN = 2;
+export const LEVEL_MAX = 100;
+/** The level a Pokémon added to a batch starts with */
+export const PICKED_LEVEL = 5;
+
+/** Puts together the lines of the same thing, adding their quantities */
+export function joinResources(resources: readonly AdminResource[]): AdminResource[] {
+  const lines = new Map<string, AdminResource>();
+  for (const resource of resources) {
+    const key = resourceKey(resource);
+    const same = lines.get(key);
+    lines.set(
+      key,
+      same
+        ? { ...same, quantity: Math.min(resourceMax(same), same.quantity + resource.quantity) }
+        : resource,
+    );
+  }
+  return [...lines.values()];
+}
+
+/** A batch that takes Pokémon away says no level */
+export function withoutLevels(resources: readonly AdminResource[]): AdminResource[] {
+  return joinResources(resources.map(({ level: _level, ...resource }) => resource));
+}
+
 /** How many Pokémon copies a batch gives */
 export function pokemonCount(resources: readonly AdminResource[]): number {
   return resources.reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0);
@@ -62,7 +92,7 @@ export function resourceView(
   language: LanguageService,
   pokemons: readonly Pokemon[],
 ): ResourceView | null {
-  const { itemId, currency, pokemonId, shiny } = resource;
+  const { itemId, currency, pokemonId, shiny, level } = resource;
   const key = resourceKey(resource);
   if (itemId) {
     const ball = BALLS.find(({ name }) => name === itemId);
@@ -97,9 +127,10 @@ export function resourceView(
   }
   if (pokemonId) {
     const pokemon = pokemons.find(({ id }) => id === pokemonId);
+    const name = pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`;
     return {
       key,
-      name: pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`,
+      name: level ? language.translate('adminResources.atLevel', { name, level }) : name,
       sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
       symbol: null,
       shiny: !!shiny,

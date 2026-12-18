@@ -27,12 +27,6 @@
       </div>
     }
 
-    @if (captureStore.releaseError(); as error) {
-      <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-      </div>
-    }
-
     @if (pokemonStore.loading()) {
       <p class="m-auto text-xl font-bold text-white" role="status">
         {{ 'common.loadingPokemon' | translate }}
@@ -74,7 +68,6 @@
               {{ discovered ? pokemon.displayName : '???' }}
             </h2>
             @if (discovered) {
-              @let releasing = captureStore.releasingIds().includes(pokemon.id);
               <p class="text-sm font-bold text-green-700 md:text-base">
                 {{ 'pokedex.caught' | translate }}
                 @if (copies > 1) {
@@ -89,14 +82,6 @@
                   data-silent
                 >
                   {{ 'pokedex.viewDetails' | translate }}
-                </button>
-                <button
-                  type="button"
-                  class="danger-button text-sm"
-                  [disabled]="releasing"
-                  (click)="askToRelease(pokemon)"
-                >
-                  {{ (releasing ? 'pokedex.releasing' : 'pokedex.release') | translate }}
                 </button>
               </div>
             } @else {
@@ -138,15 +123,6 @@
       </div>
     }
   </div>
-
-  @if (releaseCandidate(); as candidate) {
-    <app-release-captcha
-      [pokemon]="candidate"
-      [pool]="pokemonStore.pokemons()"
-      (solved)="release(candidate)"
-      (cancelled)="cancelRelease()"
-    />
-  }
 
   @if (detailed(); as pokemon) {
     <app-pokemon-detail

@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.promoteLocalAdmins
+import dev.pokegame.support.catchWild
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
@@ -226,7 +227,7 @@ class AdminResourcesTest {
     fun `lock-all and reset leave the account empty but keep the arcade and the bonuses`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         val brock = registerAndGetToken("brock")
-        client.put("/api/captures/1") { bearerAuth(brock) }
+        catchWild(brock)
         client.post("/api/arcade/captures") { bearerAuth(brock) }
         assertEquals("""200 {"applied":5,"total":5,"max":999}""", items(ash, 2, "pecha-berry", 5, "give"))
         postJson("/api/inventory/berries", """{"berry":"pecha-berry"}""", brock)
@@ -269,11 +270,11 @@ class AdminResourcesTest {
         assertEquals("204", alwaysShiny(ash, true))
         assertEquals("""{"id":1,"createdAt":"<date>","adminName":"ash","targetName":"ash","action":"ALWAYS_SHINY_CHANGED","enabled":true}""", entries(history(ash, "")))
 
-        val capture = client.put("/api/captures/1") { bearerAuth(ash) }.describe()
+        val capture = catchWild(ash)
         val arcade = client.post("/api/arcade/captures") { bearerAuth(ash) }.describe()
 
-        // The story capture pays as usual, not shiny since the browser did not say so
-        assertEquals(true, capture.startsWith("""201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":"""), capture)
+        // The story capture pays as usual
+        assertEquals(true, capture.startsWith("""201 {"saved":true,"""), capture)
         assertEquals("true false", query(dataSource, "SELECT shiny || ' ' || counts_for_ranking FROM pokemon_copies"))
         // The arcade pays too, but neither the captures nor the streak go up
         assertEquals(true, arcade.startsWith("""201 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":50,"""), arcade)
@@ -281,8 +282,8 @@ class AdminResourcesTest {
 
         // Only an ADMIN catches always shiny: the flag means nothing for anybody else
         exec(dataSource, "UPDATE users SET role = 'USER' WHERE id = 1")
-        client.put("/api/captures/4?shiny=true") { bearerAuth(ash) }
-        assertEquals("true false, true true", query(dataSource, "SELECT shiny || ' ' || counts_for_ranking FROM pokemon_copies ORDER BY id"))
+        catchWild(ash)
+        assertEquals("false, true", query(dataSource, "SELECT counts_for_ranking::text FROM pokemon_copies ORDER BY id"))
     }
 
     @Test

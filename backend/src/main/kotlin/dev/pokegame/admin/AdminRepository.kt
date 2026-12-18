@@ -3,6 +3,7 @@ package dev.pokegame.admin
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.addCopies
 import dev.pokegame.captures.addCopy
+import dev.pokegame.captures.newPokemon
 import dev.pokegame.captures.releaseAllCopies
 import dev.pokegame.captures.removeCopies
 import dev.pokegame.idle.dismissWorkers
@@ -85,7 +86,12 @@ sealed interface BatchResource {
 
     data class Money(val currency: Currency, override val quantity: Long) : BatchResource
 
-    data class Pokemon(val pokemonId: Int, val shiny: Boolean, override val quantity: Long) : BatchResource
+    /** [level] is null in a line that takes copies away, which takes them at any level */
+    data class Pokemon(val pokemonId: Int, val shiny: Boolean, val level: Int?, override val quantity: Long) :
+        BatchResource {
+        /** The copies to give; only for a line that has a level */
+        fun toNewCopies() = NewCopies(pokemonId, shiny, checkNotNull(level), quantity.toInt())
+    }
 
     /** The line as the API, the notice and the history write it, with [amount] as its quantity. */
     fun toJson(amount: Long): JsonObject = buildJsonObject {
@@ -95,6 +101,7 @@ sealed interface BatchResource {
             is Pokemon -> {
                 put("pokemonId", pokemonId)
                 put("shiny", shiny)
+                level?.let { put("level", it) }
             }
         }
         put("quantity", amount)
@@ -124,6 +131,9 @@ sealed interface AdminOutcome<out T> {
 
     /** The account already has that legendary */
     data object AlreadyOwned : AdminOutcome<Nothing>
+
+    /** There is no room left in the Boxes of the account */
+    data object BoxesFull : AdminOutcome<Nothing>
 }
 
 /**
@@ -280,22 +290,33 @@ class AdminRepository(
             AdminOutcome.Done(applied)
         }
 
-    /** Adds a copy in the first free slot, which pays nothing and counts for the rankings. */
-    suspend fun addPokemon(adminId: Long, targetId: Long, pokemonId: Int, shiny: Boolean): AdminOutcome<Unit> =
-        onTarget(adminId, targetId) { admin, target ->
-            if (!addCopy(target.id, pokemonId, shiny).added) {
-                return@onTarget AdminOutcome.AlreadyOwned
-            }
-            log(admin, target, AdminAction.POKEMON_ADDED, buildJsonObject {
-                put("pokemonId", pokemonId)
-                put("shiny", shiny)
-            })
-            gift(buildJsonObject {
-                put("pokemonId", pokemonId)
-                put("shiny", shiny)
-            })
-            AdminOutcome.Done(Unit)
+    /**
+     * Gives a copy at [level], or at the lowest one of the species when it is below, in the first free
+     * slot. It pays nothing and counts for the rankings.
+     */
+    suspend fun addPokemon(
+        adminId: Long,
+        targetId: Long,
+        pokemonId: Int,
+        level: Int,
+        shiny: Boolean,
+    ): AdminOutcome<Unit> = onTarget(adminId, targetId) { admin, target ->
+        val pokemon = newPokemon(pokemonId, shiny, level)
+        val saved = addCopy(target.id, pokemon, fromAdmin = true)
+        if (!saved.added) {
+            return@onTarget if (saved.full) AdminOutcome.BoxesFull else AdminOutcome.AlreadyOwned
         }
+        log(admin, target, AdminAction.POKEMON_ADDED, buildJsonObject {
+            put("pokemonId", pokemonId)
+            put("shiny", shiny)
+            put("level", pokemon.level)
+        })
+        gift(buildJsonObject {
+            put("pokemonId", pokemonId)
+            put("shiny", shiny)
+        })
+        AdminOutcome.Done(Unit)
+    }
 
     /**
      * Gives or takes every line of a batch at once, as much of each as fits or as there is. The
@@ -324,7 +345,7 @@ class AdminRepository(
     ): List<BatchLine> {
         val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
         val pokemonApplied: List<Int> = if (give) {
-            addCopies(target.id, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+            addCopies(target.id, pokemon.map { it.toNewCopies() })
         } else {
             pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
         }

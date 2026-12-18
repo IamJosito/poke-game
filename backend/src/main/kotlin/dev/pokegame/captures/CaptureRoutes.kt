@@ -3,13 +3,10 @@ package dev.pokegame.captures
 import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import dev.pokegame.wallet.Earnings
-import dev.pokegame.wallet.EarningsResponse
+import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.Rewards
 import dev.pokegame.wallet.WalletRepository
-import dev.pokegame.wallet.WalletResponse
-import dev.pokegame.wallet.toResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -27,30 +24,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class CaptureResponse(val pokemonId: Int, val quantity: Int)
 
-/** A story capture: the copies of the species, what it paid and the balance after it. */
-@Serializable
-data class CaptureRewardResponse(
-    val pokemonId: Int,
-    val quantity: Int,
-    val earned: EarningsResponse,
-    val wallet: WalletResponse,
-)
-
 @Serializable
 data class CaptureListResponse(val captures: List<CaptureResponse>)
-
-/** One copy and its slot: [box] starts at 1 and [slot] at 0, counting rows from the top left. */
-@Serializable
-data class CopyResponse(
-    val id: Long,
-    val pokemonId: Int,
-    val capturedAt: String,
-    val box: Int,
-    val slot: Int,
-    @SerialName("protected") val isProtected: Boolean,
-    val shiny: Boolean,
-    val working: Boolean,
-)
 
 /** Whether a copy is protected from being released. */
 @Serializable
@@ -73,18 +48,19 @@ data class SortRequest(val box: Int? = null)
 data class MoveRequest(val box: Int, val slot: Int)
 
 @Serializable
-data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int)
+data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
 
-/**
- * The Pokémon a visitor caught without an account, in the order of their Boxes, and the positions in
- * that list of the ones they protected and of the shiny ones.
- */
+/** Every copy, and how many of the imported ones did not fit in the Boxes. */
 @Serializable
-data class ImportRequest(
-    val pokemonIds: List<Int>,
-    val protectedIndexes: List<Int> = emptyList(),
-    val shinyIndexes: List<Int> = emptyList(),
-)
+data class ImportResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int, val notStored: Int)
+
+/** A copy a visitor caught, as the server sealed it, and whether they protected it. */
+@Serializable
+data class ImportCopyRequest(val seal: String, @SerialName("protected") val isProtected: Boolean = false)
+
+/** The Pokémon a visitor caught without an account, in the order of their Boxes. */
+@Serializable
+data class ImportRequest(val copies: List<ImportCopyRequest>)
 
 /** The most Pokémon one import takes, so a request cannot fill the database. */
 const val MAX_IMPORT = 3000
@@ -96,7 +72,12 @@ const val MAX_POKEMON_ID = 1025
 const val MAX_COPIES = 3000
 
 /** Only for logged in users, who see, add and release their own captures. */
-fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository, wallets: WalletRepository) {
+fun Route.captureRoutes(
+    captures: CaptureRepository,
+    sessions: SessionRepository,
+    wallets: WalletRepository,
+    signer: GuestWalletSigner,
+) {
     /** Releasing pays what the configuration says, which is nothing for now */
     suspend fun payRelease(userId: Long) {
         val earnings = Rewards.release()
@@ -104,7 +85,6 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             wallets.credit(userId, earnings)
         }
     }
-
 
     route("/api/captures") {
         get {
@@ -119,30 +99,27 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             call.respond(captures.copyList(userId))
         }
 
-        // Adds what a visitor caught before logging in or signing up, and answers with every copy like the list does
+        // Adds what a visitor caught before logging in or signing up, and answers with every copy like
+        // the list does, plus how many did not fit
         post("/import") {
             val userId = call.requireUserId(sessions) ?: return@post
             val request = call.receive<ImportRequest>()
-            if (request.pokemonIds.size > MAX_IMPORT || request.pokemonIds.any { it !in 1..MAX_POKEMON_ID }) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    ErrorResponse("pokemonIds must be at most $MAX_IMPORT numbers between 1 and $MAX_POKEMON_ID"),
-                )
+            if (request.copies.size > MAX_IMPORT) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("copies must be at most $MAX_IMPORT"))
                 return@post
             }
-
-            if (request.protectedIndexes.any { it !in request.pokemonIds.indices }) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("protectedIndexes must be positions of pokemonIds"))
-                return@post
+            // The same copy sent twice is one copy
+            val copies = request.copies.distinctBy { it.seal }.map { sent ->
+                signer.open(sent.seal)?.let { ImportedCopy(it, sent.isProtected) }
+                    ?: return@post call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse("seal is not a Pokémon signed by this server"),
+                    )
             }
 
-            if (request.shinyIndexes.any { it !in request.pokemonIds.indices }) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("shinyIndexes must be positions of pokemonIds"))
-                return@post
-            }
-
-            captures.importCopies(userId, request.pokemonIds, request.protectedIndexes.toSet(), request.shinyIndexes.toSet())
-            call.respond(captures.copyList(userId))
+            val notStored = captures.importCopies(userId, copies)
+            val list = captures.copyList(userId)
+            call.respond(ImportResponse(list.copies, list.boxSize, list.boxes, notStored))
         }
 
         // Sorts one Box, or all of them when no box is sent, and answers with every copy like the list does
@@ -156,7 +133,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
 
             when (captures.sortCopies(userId, request.box)) {
                 SortResult.SORTED -> call.respond(captures.copyList(userId))
-                SortResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("That Box does not exist yet"))
+                SortResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_SUCH_BOX))
             }
         }
 
@@ -177,7 +154,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             when (captures.moveCopy(userId, copyId, target.box, target.slot)) {
                 MoveResult.MOVED -> call.respond(captures.copyList(userId))
                 MoveResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
-                MoveResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("That Box does not exist yet"))
+                MoveResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_SUCH_BOX))
                 MoveResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_MOVE))
             }
         }
@@ -199,7 +176,7 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             when (captures.moveCopies(userId, copyIds, request.box, request.slot)) {
                 MoveManyResult.MOVED -> call.respond(captures.copyList(userId))
                 MoveManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
-                MoveManyResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse("That Box does not exist yet"))
+                MoveManyResult.NO_SUCH_BOX -> call.respond(HttpStatusCode.BadRequest, ErrorResponse(NO_SUCH_BOX))
                 MoveManyResult.NO_ROOM -> call.respond(HttpStatusCode.Conflict, ErrorResponse("Those copies do not fit in that Box"))
                 MoveManyResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_MOVE))
             }
@@ -253,49 +230,13 @@ fun Route.captureRoutes(captures: CaptureRepository, sessions: SessionRepository
             }
         }
 
-        // 201 when a copy was added, and then the server pays for it (`?shiny=true` when it was shiny);
-        // 200 when nothing changed because the legendary was already captured, which pays nothing.
-        // The id is required; it is optional in the path only so that a missing one gets a 400
-        put("/{pokemonId?}") {
-            val userId = call.requireUserId(sessions) ?: return@put
-            val pokemonId = call.requirePokemonId() ?: return@put
-            val shiny = call.request.queryParameters["shiny"] == "true"
-
-            val result = captures.save(userId, pokemonId, shiny)
-            val (earned, balance) = if (result.added) {
-                wallets.payStoryCapture(userId, pokemonId, shiny)
-            } else {
-                Earnings.NONE to wallets.balance(userId)
-            }
-            val status = if (result.added) HttpStatusCode.Created else HttpStatusCode.OK
-            call.respond(status, CaptureRewardResponse(pokemonId, result.quantity, earned.toResponse(), balance.toResponse()))
-        }
-
-        // Releases the copy of the species captured last among the ones neither protected nor working and
-        // answers with the ones left, also 200 with 0 when there were none; 409 when no copy left can be released
-        delete("/{pokemonId?}") {
-            val userId = call.requireUserId(sessions) ?: return@delete
-            val pokemonId = call.requirePokemonId() ?: return@delete
-
-            when (val result = captures.release(userId, pokemonId)) {
-                is ReleaseSpeciesResult.Released -> {
-                    payRelease(userId)
-                    call.respond(CaptureResponse(pokemonId, result.left))
-                }
-                ReleaseSpeciesResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
-                ReleaseSpeciesResult.Working -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
-            }
-        }
     }
 }
 
-private suspend fun CaptureRepository.copyList(userId: Long) = CopyListResponse(
-    findCopies(userId).map {
-        CopyResponse(it.id, it.pokemonId, it.capturedAt.toString(), it.boxNumber, it.boxSlot, it.isProtected, it.shiny, it.working)
-    },
-    BOX_SIZE,
-)
+private suspend fun CaptureRepository.copyList(userId: Long) =
+    CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
 
+private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
 private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
 private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
@@ -319,13 +260,4 @@ private suspend fun RoutingCall.requireCopyIds(copyIds: List<Long>): Set<Long>? 
         return null
     }
     return copyIds.toCollection(LinkedHashSet())
-}
-
-/** The id in the path, or null after answering 400. */
-private suspend fun RoutingCall.requirePokemonId(): Int? {
-    val pokemonId = parameters["pokemonId"]?.toIntOrNull()?.takeIf { it > 0 }
-    if (pokemonId == null) {
-        respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId is required and must be a positive integer"))
-    }
-    return pokemonId
 }

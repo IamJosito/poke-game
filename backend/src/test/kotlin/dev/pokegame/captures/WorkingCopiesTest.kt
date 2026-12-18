@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.support.importBody
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
@@ -54,19 +55,6 @@ class WorkingCopiesTest {
         val protected = """409 {"error":"A protected copy cannot be released"}"""
         assertEquals(protected, client.delete("/api/captures/copies/2") { bearerAuth(ash) }.describe())
         assertEquals(protected, post(ash, "/api/captures/copies/release", """{"copyIds":[1,2]}"""))
-    }
-
-    @Test
-    fun `releasing a species skips the working copies`() = withApi {
-        val ash = registerAndGetToken("ash")
-        import(ash, listOf(25, 25, 25))
-        hire(ash, 3)
-
-        assertEquals("""200 {"pokemonId":25,"quantity":2}""", releaseSpecies(ash, 25))
-        assertEquals("1@1:0 3@1:2w", places(ash))
-        assertEquals("""200 {"pokemonId":25,"quantity":1}""", releaseSpecies(ash, 25))
-        assertEquals(cannotRelease, releaseSpecies(ash, 25))
-        assertEquals("3@1:2w", places(ash))
     }
 
     @Test
@@ -137,7 +125,7 @@ class WorkingCopiesTest {
     }
 
     private suspend fun ApplicationTestBuilder.import(token: String, pokemonIds: List<Int>) {
-        post(token, "/api/captures/import", """{"pokemonIds":$pokemonIds}""")
+        post(token, "/api/captures/import", importBody(pokemonIds))
     }
 
     private suspend fun ApplicationTestBuilder.hire(token: String, copyId: Long) {
@@ -147,9 +135,6 @@ class WorkingCopiesTest {
 
     private suspend fun ApplicationTestBuilder.post(token: String, path: String, body: String) =
         postJson(path, body, token).describe()
-
-    private suspend fun ApplicationTestBuilder.releaseSpecies(token: String, pokemonId: Int) =
-        client.delete("/api/captures/$pokemonId") { bearerAuth(token) }.describe()
 
     private suspend fun ApplicationTestBuilder.move(token: String, copyId: Long, box: Int, slot: Int) =
         client.put("/api/captures/copies/$copyId/position") {

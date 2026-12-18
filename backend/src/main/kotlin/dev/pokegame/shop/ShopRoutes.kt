@@ -4,7 +4,9 @@ import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
+import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.UNIQUE_POKEMON
+import dev.pokegame.captures.newPokemon
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
@@ -12,6 +14,7 @@ import dev.pokegame.wallet.GuestWallet
 import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Limits
 import dev.pokegame.wallet.Money
+import dev.pokegame.wallet.SealedCopy
 import dev.pokegame.wallet.addCapped
 import dev.pokegame.wallet.plusCapped
 import dev.pokegame.wallet.WalletResponse
@@ -25,6 +28,8 @@ import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import java.time.Clock
@@ -85,9 +90,18 @@ data class CheckoutResponse(
     val inventory: InventoryResponse,
 )
 
-/** What a visitor has after the request, and the new signed token to keep it. */
+/**
+ * What a visitor has after the request, and the new signed token to keep it. [copies] are the
+ * Pokémon of the starting batch, sealed, when it was just given.
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class GuestInventoryResponse(val wallet: WalletResponse, val inventory: InventoryResponse, val token: String)
+data class GuestInventoryResponse(
+    val wallet: WalletResponse,
+    val inventory: InventoryResponse,
+    val token: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val copies: List<CopyResponse> = emptyList(),
+)
 
 @Serializable
 data class GuestRescueResponse(
@@ -230,7 +244,14 @@ fun Route.shopRoutes(
             } else {
                 wallet.withStartingBatch(inventories.startingResources())
             }
-            call.respond(GuestInventoryResponse(next.money.toResponse(), next.inventory(clock, given), signer.sign(next)))
+            call.respond(
+                GuestInventoryResponse(
+                    next.money.toResponse(),
+                    next.inventory(clock, given),
+                    signer.sign(next),
+                    startingCopies(given, signer, clock.instant()),
+                ),
+            )
         }
 
         post("/berries") {
@@ -311,6 +332,16 @@ private const val NOT_ENOUGH_ITEMS = "There are not that many of that item"
 private fun GuestWallet.withItems(added: Map<String, Int>) = copy(
     items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
 )
+
+/** The Pokémon of the starting batch a visitor was just given, for their browser to keep. */
+private fun startingCopies(given: List<BatchLine>, signer: GuestWalletSigner, now: Instant): List<CopyResponse> =
+    given.flatMap { line ->
+        val pokemon = line.resource as? BatchResource.Pokemon ?: return@flatMap emptyList()
+        List(line.applied.toInt()) {
+            val generated = newPokemon(pokemon.pokemonId, pokemon.shiny, checkNotNull(pokemon.level))
+            SealedCopy.of(generated, now, fromAdmin = true).toGuestCopy(signer)
+        }
+    }
 
 /**
  * The wallet with the items and money of the starting batch, and what of it was given. The Pokémon

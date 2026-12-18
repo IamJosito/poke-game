@@ -71,26 +71,6 @@ describe('PokedexComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('shows how many copies of a pokemon the trainer has, and releases them one by one', async () => {
-    const { fixture, element, http, load } = setup([1]);
-    await load('bulbasaur', 'ivysaur');
-    expect(element.querySelector('[data-copies]')).toBeNull();
-
-    const capture = TestBed.inject(CaptureStore).capture(1);
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 3 });
-    await capture;
-    await fixture.whenStable();
-    expect(element.querySelectorAll('[data-copies]').length).toBe(2);
-    expect(element.querySelector('[data-copies]')!.textContent).toContain('×3');
-    expect(snapshotHtml(element)).toMatchSnapshot();
-
-    const release = TestBed.inject(CaptureStore).release(1);
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 });
-    await release;
-    await fixture.whenStable();
-    expect(element.querySelector('[data-copies]')!.textContent).toContain('×2');
-  });
-
   it('selects a pokemon with a click and hides the undiscovered ones', async () => {
     const { fixture, element, heading, rows, load } = setup([1]);
     await load('bulbasaur', 'ivysaur');
@@ -157,42 +137,6 @@ describe('PokedexComponent', () => {
     await press('Enter');
     expect(button('View details')).toBeUndefined();
     expect(modal()).toBeNull();
-  });
-
-  it('releases a caught pokemon only after its captcha is solved', async () => {
-    const { fixture, element, http, button, load, click } = setup([1]);
-    await load('bulbasaur', 'ivysaur');
-    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
-    const dialog = () => element.querySelector('dialog');
-    const pickBulbasaur = async () => {
-      element
-        .querySelectorAll<HTMLImageElement>('dialog img[alt="Bulbasaur"]')
-        .forEach((image) => image.closest('button')!.click());
-      await fixture.whenStable();
-    };
-
-    await click('Release');
-    await click('Cancel');
-    expect(dialog()).toBeNull();
-
-    await click('Release');
-    await pickBulbasaur();
-    await click('Release Bulbasaur');
-
-    expect(dialog()).toBeNull();
-    expect(button('Releasing...')?.disabled).toBe(true);
-    http.expectOne(`${CAPTURES_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
-    await vi.waitFor(() =>
-      expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not release'),
-    );
-
-    await click('Release');
-    await pickBulbasaur();
-    await click('Release Bulbasaur');
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 0 });
-    await vi.waitFor(() => expect(element.querySelector('h2')?.textContent).toContain('???'));
-    // Every time the captcha is solved
-    expect(play.mock.calls.flat().filter((effect) => effect === 'release')).toHaveLength(2);
   });
 
   it('lets the user retry when the pokemon cannot be loaded', async () => {

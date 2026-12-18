@@ -1,0 +1,175 @@
+package dev.pokegame.pokedex
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** A value for each of the six stats: base stats, stat points or computed stats. */
+@Serializable
+data class StatBlock(
+    val hp: Int = 0,
+    val attack: Int = 0,
+    val defense: Int = 0,
+    val specialAttack: Int = 0,
+    val specialDefense: Int = 0,
+    val speed: Int = 0,
+) {
+    val total: Int get() = hp + attack + defense + specialAttack + specialDefense + speed
+}
+
+/** A text in the two languages of the app; null when PokeAPI has none. */
+@Serializable
+data class LocalizedText(val es: String?, val en: String?)
+
+/** How a species evolves from [from]: by `level` at [level], by `happiness` or in any `other` way. */
+@Serializable
+data class Evolution(val from: Int, val trigger: String, val level: Int? = null)
+
+@Serializable
+data class SpeciesAbility(val id: String, val hidden: Boolean)
+
+/** A move learnt at [level]; 0 is one learnt on evolving. */
+@Serializable
+data class LearnedMove(val id: String, val level: Int)
+
+/** A first generation species. [genderRate] is the eighths that are female, -1 without gender. */
+@Serializable
+data class Species(
+    val id: Int,
+    val name: String,
+    val types: List<String>,
+    val baseStats: StatBlock,
+    val captureRate: Int,
+    val genderRate: Int,
+    val growthRate: String,
+    val evolution: Evolution? = null,
+    val abilities: List<SpeciesAbility>,
+    val learnsetGame: String,
+    /** In the order they are learnt */
+    val moves: List<LearnedMove>,
+)
+
+@Serializable
+data class Move(
+    val id: String,
+    val name: LocalizedText,
+    val type: String,
+    val damageClass: String,
+    val power: Int? = null,
+    val accuracy: Int? = null,
+    val pp: Int,
+    val description: LocalizedText,
+)
+
+@Serializable
+data class Ability(val id: String, val name: LocalizedText, val description: LocalizedText)
+
+/** [increased] and [decreased] name a stat of [StatBlock], both null for a neutral nature. */
+@Serializable
+data class Nature(val id: String, val name: LocalizedText, val increased: String? = null, val decreased: String? = null)
+
+@Serializable
+private data class PokedexData(
+    val species: List<Species>,
+    val moves: List<Move>,
+    val abilities: List<Ability>,
+    val natures: List<Nature>,
+    /** The total experience of each level, from level 1 on, of each curve */
+    val growthRates: Map<String, List<Int>>,
+)
+
+/** The lowest level a wild Pokémon may have */
+const val MIN_WILD_LEVEL = 2
+
+const val MAX_LEVEL = 100
+
+/** Levels an evolution by happiness needs on top of the lowest one of the species before */
+private const val EVOLUTION_LEVELS = 10
+
+/** The lowest level of a species evolving with a stone or a trade */
+private const val OTHER_EVOLUTION_MIN_LEVEL = 30
+
+private const val IVS = 31
+
+/**
+ * What the game knows about the first generation, taken from PokeAPI by `scripts/pokedex-data.mjs`
+ * and kept in memory.
+ */
+object Pokedex {
+    private val data: PokedexData = checkNotNull(Pokedex::class.java.getResourceAsStream("/pokedex/pokedex.json")) {
+        "pokedex.json is missing"
+    }.use { Json.decodeFromString(it.readBytes().decodeToString()) }
+
+    val species: List<Species> = data.species
+    val natures: List<Nature> = data.natures
+    private val speciesById = data.species.associateBy { it.id }
+    private val moves = data.moves.associateBy { it.id }
+    private val abilities = data.abilities.associateBy { it.id }
+    private val naturesById = data.natures.associateBy { it.id }
+
+    fun species(id: Int): Species = speciesById.getValue(id)
+
+    fun move(id: String): Move = moves.getValue(id)
+
+    fun ability(id: String): Ability = abilities.getValue(id)
+
+    /**
+     * The lowest level a species can be met or given at: the one its evolution needs, or
+     * [MIN_WILD_LEVEL] for one that does not evolve from another of the game.
+     */
+    fun minLevel(id: Int): Int {
+        val evolution = species(id).evolution ?: return MIN_WILD_LEVEL
+        val before = minLevel(evolution.from)
+        return when (evolution.trigger) {
+            "level" -> maxOf(before, checkNotNull(evolution.level))
+            "happiness" -> before + EVOLUTION_LEVELS
+            else -> maxOf(before + EVOLUTION_LEVELS, OTHER_EVOLUTION_MIN_LEVEL)
+        }
+    }
+
+    /** The last four moves a species has learnt by [level], in the order it learnt them. */
+    fun movesAt(id: Int, level: Int): List<String> {
+        val evolvedAt = minLevel(id)
+        return species(id).moves
+            .map { if (it.level == 0) it.copy(level = evolvedAt) else it }
+            .filter { it.level <= level }
+            .sortedBy { it.level }
+            .asReversed()
+            .map { it.id }
+            .distinct()
+            .take(4)
+            .reversed()
+    }
+
+    /** Experience still needed to leave [level] having [experience] in it; 0 at the last level. */
+    fun experienceToNext(id: Int, level: Int, experience: Int): Int {
+        if (level >= MAX_LEVEL) {
+            return 0
+        }
+        val totals = data.growthRates.getValue(species(id).growthRate)
+        return (totals[level] - totals[level - 1] - experience).coerceAtLeast(0)
+    }
+
+    /** The stats at [level] with every IV at 31, as Pokémon Champions works them out. */
+    fun stats(id: Int, level: Int, natureId: String, points: StatBlock): StatBlock {
+        val base = species(id).baseStats
+        val nature = naturesById.getValue(natureId)
+        fun scaled(value: Int) = (2 * value + IVS) * level / 100
+        // In tenths, so 1.1 and 0.9 are rounded down without the errors of decimals
+        fun other(stat: String, value: Int, given: Int): Int {
+            val tenths = when (stat) {
+                nature.increased -> 11
+                nature.decreased -> 9
+                else -> 10
+            }
+            return (scaled(value) + 5 + given) * tenths / 10
+        }
+        return StatBlock(
+            hp = scaled(base.hp) + level + 10 + points.hp,
+            attack = other("attack", base.attack, points.attack),
+            defense = other("defense", base.defense, points.defense),
+            specialAttack = other("specialAttack", base.specialAttack, points.specialAttack),
+            specialDefense = other("specialDefense", base.specialDefense, points.specialDefense),
+            speed = other("speed", base.speed, points.speed),
+        )
+    }
+}

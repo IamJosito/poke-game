@@ -1,3 +1,17 @@
+@if (severalLevels()) {
+  <label class="mb-2 flex flex-wrap items-center justify-end gap-2 font-bold">
+    {{ 'adminResources.allLevel' | translate }}
+    <input
+      type="number"
+      inputmode="numeric"
+      [min]="levelMin"
+      [max]="levelMax"
+      class="p-inputtext min-h-11 w-20 px-1 py-1 text-center font-bold"
+      (change)="typeLevelOfAll($event)"
+      data-all-level
+    />
+  </label>
+}
 <!-- The lines follow the width of the list, which also fits in dialogs: stacked when narrow -->
 <ul class="flex flex-col gap-2 [container-type:inline-size]" [attr.aria-labelledby]="labelledBy()">
   @for (line of lines(); track line.key) {
@@ -24,6 +38,22 @@
           <span class="role-pill whitespace-nowrap" data-shiny-mark
             >✦ {{ 'adminResources.shiny' | translate }}</span
           >
+        }
+        @if (line.level !== null) {
+          <label class="mt-1 flex items-center gap-1.5 text-sm">
+            {{ 'adminResources.level' | translate }}
+            <input
+              type="number"
+              inputmode="numeric"
+              [min]="levelMin"
+              [max]="levelMax"
+              [value]="line.level"
+              class="p-inputtext min-h-11 w-16 px-1 py-1 text-center font-bold [@container(min-width:36rem)]:min-h-9"
+              [attr.aria-label]="'adminResources.levelOf' | translate: { name: line.name }"
+              (change)="typeLevel(line.key, $event)"
+              data-level
+            />
+          </label>
         }
       </span>
       <div

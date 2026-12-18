@@ -27,15 +27,6 @@ export class WalletService {
     );
   }
 
-  /** A visitor caught a Pokémon in the story mode */
-  guestCapture(pokemonId: number, shiny: boolean, wallet: string | null): Observable<GuestReward> {
-    return this.http.post<GuestReward>(`${GUEST_WALLET_URL}/captures`, {
-      pokemonId,
-      shiny,
-      ...(wallet ? { token: wallet } : {}),
-    });
-  }
-
   /** A visitor caught a Pokémon in the arcade, the `captures`-th of the game */
   guestArcade(captures: number, wallet: string | null): Observable<GuestReward> {
     return this.http.post<GuestReward>(`${GUEST_WALLET_URL}/arcade`, {

@@ -1,46 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`CaptureStore > captures a pokemon once the API has saved it > saved 1`] = `
-{
-  "capturedIds": [
-    1,
-    25,
-  ],
-  "counts": {
-    "1": 2,
-    "25": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > captures a pokemon once the API has saved it > saving 1`] = `
-{
-  "capturedIds": [
-    1,
-  ],
-  "counts": {
-    "1": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [
-    25,
-    1,
-  ],
-}
-`;
-
 exports[`CaptureStore > copies > keeps the copy when releasing it fails 1`] = `
 {
   "capturedIds": [
@@ -55,7 +14,6 @@ exports[`CaptureStore > copies > keeps the copy when releasing it fails 1`] = `
   "moveError": null,
   "pendingMoves": 0,
   "releaseError": "errors.release",
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
@@ -107,7 +65,6 @@ exports[`CaptureStore > copies > moving a copy > goes back to what the API says 
   "moveError": "errors.move",
   "pendingMoves": 0,
   "releaseError": null,
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
@@ -127,7 +84,6 @@ exports[`CaptureStore > copies > moving a copy > shows the move right away and k
   "moveError": null,
   "pendingMoves": 0,
   "releaseError": null,
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
@@ -147,7 +103,6 @@ exports[`CaptureStore > copies > moving a copy > sorts one box or every box and 
   "moveError": null,
   "pendingMoves": 0,
   "releaseError": null,
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
@@ -167,27 +122,6 @@ exports[`CaptureStore > copies > releases one copy and loads the copies again 1`
   "moveError": null,
   "pendingMoves": 0,
   "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > does not ask for a second copy of a legendary Pokémon 1`] = `
-{
-  "capturedIds": [
-    150,
-    151,
-  ],
-  "counts": {
-    "150": 1,
-    "151": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
@@ -201,254 +135,7 @@ exports[`CaptureStore > exposes a load error and recovers on reload 1`] = `
   "moveError": null,
   "pendingMoves": 0,
   "releaseError": null,
-  "releasingIds": [],
   "saveError": null,
   "savingIds": [],
 }
-`;
-
-exports[`CaptureStore > keeps several copies of a pokemon and releases them one at a time > three copies 1`] = `
-{
-  "capturedIds": [
-    25,
-  ],
-  "counts": {
-    "25": 3,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > keeps several copies of a pokemon and releases them one at a time > two copies 1`] = `
-{
-  "capturedIds": [
-    25,
-  ],
-  "counts": {
-    "25": 2,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > keeps the pokemon captured when releasing fails 1`] = `
-{
-  "capturedIds": [
-    25,
-  ],
-  "counts": {
-    "25": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": "errors.release",
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > keeps the pokemon uncaptured when saving fails 1`] = `
-{
-  "capturedIds": [],
-  "counts": {},
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": "errors.saveCapture",
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > loads the captures of each new session and forgets the previous ones > logged out 1`] = `
-{
-  "capturedIds": [],
-  "counts": {},
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > loads the captures of each new session and forgets the previous ones > new session 1`] = `
-{
-  "capturedIds": [
-    120,
-  ],
-  "counts": {
-    "120": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > releases a pokemon once the API has deleted it, and can capture it again > released 1`] = `
-{
-  "capturedIds": [
-    1,
-  ],
-  "counts": {
-    "1": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > releases a pokemon once the API has deleted it, and can capture it again > releasing 1`] = `
-{
-  "capturedIds": [
-    1,
-    25,
-  ],
-  "counts": {
-    "1": 1,
-    "25": 1,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [
-    25,
-  ],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it > captured 1`] = `
-{
-  "capturedIds": [
-    25,
-    150,
-  ],
-  "counts": {
-    "150": 1,
-    "25": 2,
-  },
-  "loadError": null,
-  "moveError": null,
-  "pendingMoves": 0,
-  "releaseError": null,
-  "releasingIds": [],
-  "saveError": null,
-  "savingIds": [],
-}
-`;
-
-exports[`CaptureStore > without an account > keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it > copies 1`] = `
-[
-  {
-    "box": 1,
-    "id": 1,
-    "pokemonId": 25,
-    "slot": 0,
-  },
-  {
-    "box": 1,
-    "id": 2,
-    "pokemonId": 25,
-    "slot": 1,
-  },
-  {
-    "box": 1,
-    "id": 3,
-    "pokemonId": 150,
-    "slot": 2,
-  },
-]
-`;
-
-exports[`CaptureStore > without an account > moves and sorts the copies in the browser > moved 1`] = `
-[
-  {
-    "box": 1,
-    "id": 2,
-    "pokemonId": 4,
-    "slot": 1,
-  },
-  {
-    "box": 1,
-    "id": 3,
-    "pokemonId": 1,
-    "slot": 2,
-  },
-  {
-    "box": 1,
-    "id": 1,
-    "pokemonId": 25,
-    "slot": 7,
-  },
-]
-`;
-
-exports[`CaptureStore > without an account > moves and sorts the copies in the browser > sorted 1`] = `
-[
-  {
-    "box": 1,
-    "id": 3,
-    "pokemonId": 1,
-    "slot": 0,
-  },
-  {
-    "box": 1,
-    "id": 2,
-    "pokemonId": 4,
-    "slot": 1,
-  },
-  {
-    "box": 1,
-    "id": 1,
-    "pokemonId": 25,
-    "slot": 2,
-  },
-]
-`;
-
-exports[`CaptureStore > without an account > protects, releases and moves several copies in the browser > moved together 1`] = `
-[
-  {
-    "box": 1,
-    "id": 1,
-    "pokemonId": 25,
-    "slot": 10,
-  },
-  {
-    "box": 1,
-    "id": 3,
-    "pokemonId": 4,
-    "slot": 11,
-  },
-]
 `;

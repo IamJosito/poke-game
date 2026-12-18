@@ -25,7 +25,7 @@ import { CaptureAnimator, VIBRATE } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
-import { capturesOf } from '../../testing/captures';
+import { capturesOf, flushEncounter } from '../../testing/captures';
 import { flushInventory, inventoryOf, settle } from '../../testing/inventory';
 import { INVENTORY_URL } from '../../services/inventory.service';
 import { Inventory } from '../../models/inventory.model';
@@ -139,6 +139,9 @@ describe('CircleCatchComponent', () => {
         encounter.search();
       }
       TestBed.tick();
+      if (mode === 'story') {
+        await flushEncounter(http, { pokemonId: id, shiny: shinyOdds >= 1 });
+      }
       flushPokemonDetail(http, id);
       await fixture.whenStable();
     };
@@ -197,7 +200,12 @@ describe('CircleCatchComponent', () => {
         },
       },
     };
-    encounter.lookFor(1);
+    if (encounter.mode === 'story') {
+      encounter.search();
+      await flushEncounter(http, { pokemonId: 1, shiny: true });
+    } else {
+      encounter.lookFor(1);
+    }
     TestBed.tick();
     http.expectOne(`${POKEMON_URL}/1`).flush({ ...pokemon, sprites });
     http.expectOne(`${SPECIES_URL}/1`).flush(apiSpecies());
@@ -239,7 +247,7 @@ describe('CircleCatchComponent', () => {
   });
 
   it('meets every pokemon shiny for an admin with always shiny on', async () => {
-    const game = await setup([1]);
+    const game = await setup([1], undefined, 'arcade');
     TestBed.inject(SessionStorageService).save({
       token: ASH_SESSION.token,
       user: { ...ASH_SESSION.user, role: 'ADMIN', alwaysShiny: true },
@@ -425,6 +433,7 @@ describe('CircleCatchComponent', () => {
     const zone = () => find('[data-habitat]')!;
 
     encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
     TestBed.tick();
     const fire = { ...apiPokemon(), types: [{ slot: 1, type: { name: 'fire', url: '' } }] };
     http.expectOne(`${POKEMON_URL}/1`).flush(fire);
@@ -631,6 +640,7 @@ describe('CircleCatchComponent', () => {
     const before = artwork();
 
     button('Look for another')!.click();
+    await flushEncounter(http, { pokemonId: 2 });
     TestBed.tick();
 
     expect(message()).toBe('Loading details...');
@@ -675,6 +685,7 @@ describe('CircleCatchComponent', () => {
     await meet();
     // With a Pokémon already there, the error takes the place of its message
     button('Look for another')!.click();
+    await flushEncounter(http, { pokemonId: 2 });
     TestBed.tick();
     await fail(2);
     expect(find('[data-message]')).toBeNull();

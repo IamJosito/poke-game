@@ -8,6 +8,7 @@ import { mine } from './tracks/mine';
 import { pokedex } from './tracks/pokedex';
 import { shop } from './tracks/shop';
 import { ballThrow } from './tracks/throw';
+import { training } from './tracks/training';
 import { whack } from './tracks/whack';
 import { workshop } from './tracks/workshop';
 
@@ -24,4 +25,5 @@ export const TRACKS: Record<Music, Track> = {
   idle: new Track(idle),
   farm: new Track(farm),
   mine: new Track(mine),
+  training: new Track(training),
 };

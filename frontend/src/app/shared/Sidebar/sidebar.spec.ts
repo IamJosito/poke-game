@@ -57,17 +57,19 @@ describe('SidebarComponent', () => {
       'Pokédex',
       'Supplies',
       'Bag',
+      'Training',
       'Pokémon Box',
       'Trainer card',
       'Settings',
       'Mute sound',
       'Log out',
     ]);
-    expect(element.querySelectorAll('svg path')).toHaveLength(10);
+    expect(element.querySelectorAll('svg path')).toHaveLength(11);
     expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pokedex',
       '/bag',
+      '/training',
       '/settings',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -84,6 +86,7 @@ describe('SidebarComponent', () => {
       'Pokédex',
       'Supplies',
       'Bag',
+      'Training',
       'Pokémon Box',
       'Trainer card',
       'Settings',

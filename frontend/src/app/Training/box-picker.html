@@ -1,0 +1,71 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="box-picker-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-[min(36rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto backdrop:bg-black/60"
+  (cancel)="close($event)"
+  data-box-picker
+>
+  <div class="flex items-center gap-3">
+    <h2 id="box-picker-title" class="card-title min-w-0 flex-1">
+      {{ 'training.pickFromBox' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </div>
+
+  <div class="flex items-center justify-between gap-2">
+    <button
+      type="button"
+      class="card-button card-button--ghost !w-auto min-h-11 px-4"
+      [attr.aria-label]="'training.previousBox' | translate"
+      (click)="goTo(box() - 1)"
+      data-previous-box
+    >
+      ◀
+    </button>
+    <p class="font-bold" role="status">{{ 'training.boxNumber' | translate: { box: box() } }}</p>
+    <button
+      type="button"
+      class="card-button card-button--ghost !w-auto min-h-11 px-4"
+      [attr.aria-label]="'training.nextBox' | translate"
+      (click)="goTo(box() + 1)"
+      data-next-box
+    >
+      ▶
+    </button>
+  </div>
+
+  <ul class="grid grid-cols-6 gap-1">
+    @for (place of places(); track place.index) {
+      <li>
+        @if (place.copy; as copy) {
+          <button
+            type="button"
+            class="flex aspect-square w-full items-center justify-center rounded-lg border-2 border-white bg-white/20 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+            [attr.aria-label]="place.name + ' ' + copy.level"
+            (click)="picked.emit(copy)"
+            [attr.data-copy]="copy.id"
+          >
+            <img
+              [ngSrc]="menuIconUrl(copy.pokemonId)"
+              alt=""
+              width="40"
+              height="30"
+              class="h-auto w-full max-w-10 object-contain [image-rendering:pixelated]"
+            />
+          </button>
+        } @else {
+          <span class="block aspect-square w-full rounded-lg bg-black/10" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ul>
+</dialog>

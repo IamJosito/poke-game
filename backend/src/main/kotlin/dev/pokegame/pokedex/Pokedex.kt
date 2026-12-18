@@ -140,6 +140,17 @@ object Pokedex {
             .reversed()
     }
 
+    /** Every move a species has learnt by [level], in the order it learnt them. */
+    fun learnableMovesUpTo(id: Int, level: Int): List<String> {
+        val evolvedAt = minLevel(id)
+        return species(id).moves
+            .map { if (it.level == 0) it.copy(level = evolvedAt) else it }
+            .filter { it.level <= level }
+            .sortedBy { it.level }
+            .map { it.id }
+            .distinct()
+    }
+
     /** Experience still needed to leave [level] having [experience] in it; 0 at the last level. */
     fun experienceToNext(id: Int, level: Int, experience: Int): Int {
         if (level >= MAX_LEVEL) {

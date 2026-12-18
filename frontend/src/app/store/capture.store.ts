@@ -554,6 +554,17 @@ export const CaptureStore = signalStore(
         store._copiesResource.set({ ...store._copiesResource.value(), copies: changed });
         return change(token, send, error, conflict);
       },
+      /** A copy as the training zone left it, in the list without asking for every copy again */
+      receiveTrained(trained: PokemonCopy): void {
+        if (!store._session.token() || !store._copiesResource.hasValue()) {
+          return;
+        }
+        const list = store._copiesResource.value();
+        store._copiesResource.set({
+          ...list,
+          copies: list.copies.map((copy) => (copy.id === trained.id ? trained : copy)),
+        });
+      },
       /** Shows why a change of the copies was not even sent */
       refuseChange(error: TranslationKey): void {
         patchState(store, { moveError: error });

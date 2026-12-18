@@ -197,7 +197,12 @@ describe('App', () => {
   });
 
   it('plays the tune of each section', () => {
-    expect(['/shop', '/workshop', '/arcade'].map(musicFor)).toEqual(['shop', 'workshop', 'arcade']);
+    expect(['/shop', '/workshop', '/arcade', '/training'].map(musicFor)).toEqual([
+      'shop',
+      'workshop',
+      'arcade',
+      'training',
+    ]);
     expect(['/idle', '/idle/farm', '/idle/mine?x=1'].map(musicFor)).toEqual([
       'idle',
       'farm',

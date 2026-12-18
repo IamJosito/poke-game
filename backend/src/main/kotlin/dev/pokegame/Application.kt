@@ -117,7 +117,7 @@ fun Application.configureApi(
     )
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets)
+        captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets, prices)
         encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, clock)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)

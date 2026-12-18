@@ -82,6 +82,15 @@
     <app-icon [icon]="icons.bag" class="sidebar-icon" />
     {{ 'nav.bag' | translate }}
   </a>
+  <a
+    routerLink="/training"
+    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
+    class="sidebar-item"
+    (click)="navigated.emit()"
+  >
+    <app-icon [icon]="icons.training" class="sidebar-icon" />
+    {{ 'nav.training' | translate }}
+  </a>
   <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
     <app-icon [icon]="icons.box" class="sidebar-icon" />
     {{ 'box.heading' | translate }}

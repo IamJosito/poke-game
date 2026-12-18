@@ -22,6 +22,7 @@ enum class PriceKind(val id: String) {
     @SerialName("trainer-sprite") TRAINER_SPRITE("trainer-sprite"),
     @SerialName("theme") THEME("theme"),
     @SerialName("pickaxe") PICKAXE("pickaxe"),
+    @SerialName("training") TRAINING("training"),
     ;
 
     companion object {
@@ -35,6 +36,17 @@ enum class PriceKind(val id: String) {
             ItemKind.THEME -> THEME
         }
     }
+}
+
+/** What the training zone charges: each stat point, move, nature and ability changed. */
+object TrainingPrices {
+    const val POINT = "point"
+    const val MOVE = "move"
+    const val NATURE = "nature"
+    const val ABILITY = "ability"
+
+    /** What each change costs while no admin changes it, in pokédollars */
+    val DEFAULTS: Map<String, Long> = linkedMapOf(POINT to 5L, MOVE to 250L, NATURE to 500L, ABILITY to 500L)
 }
 
 /** One item; the kind tells apart ids that repeat, such as the material and the pickaxe `iron`. */
@@ -56,6 +68,7 @@ object PriceCatalog {
         CosmeticCatalog.THEME_PRICES.keys.forEach { sold(ItemKind.THEME, it) }
         // The wooden pickaxe is everybody's from the start
         Mine.PICKAXES.filter { it.price > 0 }.forEach { put(PriceKey(PriceKind.PICKAXE, it.id), it.price) }
+        TrainingPrices.DEFAULTS.forEach { (id, price) -> put(PriceKey(PriceKind.TRAINING, id), price) }
     }
 }
 
@@ -73,6 +86,9 @@ class PriceList(private val overrides: Map<PriceKey, PriceOverride> = emptyMap()
     fun shop(kind: ItemKind, id: String): Long? = buy(PriceKey(PriceKind.of(kind), id))
 
     fun pickaxe(pickaxe: Pickaxe): Long = buy(PriceKey(PriceKind.PICKAXE, pickaxe.id)) ?: pickaxe.price
+
+    /** What one change of the training zone costs: a [TrainingPrices] id */
+    fun training(id: String): Long = buy(PriceKey(PriceKind.TRAINING, id)) ?: TrainingPrices.DEFAULTS.getValue(id)
 
     /** The buy prices that are not the ones of the code, in the order of the catalog */
     fun changedBuys(): List<Pair<PriceKey, Long>> = PriceCatalog.BASE_PRICES.mapNotNull { (key, base) ->

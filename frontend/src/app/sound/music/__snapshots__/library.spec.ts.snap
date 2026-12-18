@@ -457,6 +457,49 @@ exports[`music > keeps throw as it was composed 1`] = `
 }
 `;
 
+exports[`music > keeps training as it was composed 1`] = `
+{
+  "layers": [
+    {
+      "from": 0,
+      "notes": 124,
+      "pitches": 41994,
+      "start": [
+        {
+          "at": 0,
+          "frequency": 659.26,
+          "length": 0.19318181818181818,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.22727272727272727,
+          "frequency": 783.99,
+          "length": 0.19318181818181818,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.45454545454545453,
+          "frequency": 987.77,
+          "length": 0.38636363636363635,
+          "volume": 0.09,
+          "wave": "square",
+        },
+        {
+          "at": 0.9090909090909091,
+          "frequency": 880,
+          "length": 0.19318181818181818,
+          "volume": 0.09,
+          "wave": "square",
+        },
+      ],
+    },
+  ],
+  "length": 14.545,
+}
+`;
+
 exports[`music > keeps whack as it was composed 1`] = `
 {
   "layers": [

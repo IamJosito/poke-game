@@ -3,6 +3,7 @@ import { inject, PLATFORM_ID } from '@angular/core';
 import { patchState, signalStore, withMethods, withProps, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { ItemKind } from '../models/inventory.model';
+import { TrainingPriceId, TrainingPrices } from '../models/training.model';
 import { PriceService } from '../services/price.service';
 import { priceOf } from '../Shop/shop-catalog';
 
@@ -11,6 +12,14 @@ type PriceState = {
   changed: ReadonlyMap<string, number>;
   /** Grows each time the server may have other prices, for those who get them elsewhere */
   version: number;
+};
+
+/** What the training zone charges while an admin has not changed it */
+export const TRAINING_BASE_PRICES: TrainingPrices = {
+  point: 5,
+  move: 250,
+  nature: 500,
+  ability: 500,
 };
 
 const initialState: PriceState = { changed: new Map(), version: 0 };
@@ -56,6 +65,10 @@ export const PriceStore = signalStore(
       /** Price of one unit, or `null` for what is not on sale */
       priceOf(kind: ItemKind, id: string): number | null {
         return store.changed().get(`${kind}:${id}`) ?? priceOf(kind, id);
+      },
+      /** What one stat point, new move, nature or ability costs in the training zone */
+      trainingPrice(id: TrainingPriceId): number {
+        return store.changed().get(`training:${id}`) ?? TRAINING_BASE_PRICES[id];
       },
     };
   }),

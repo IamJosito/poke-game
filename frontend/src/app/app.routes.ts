@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './Admin/admin.guard';
+import { canLeaveGuard } from './shared/can-leave.guard';
 import { withTheme } from './theme/with-theme';
 
 export const routes: Routes = [
@@ -43,6 +44,12 @@ export const routes: Routes = [
     path: 'idle/mine',
     title: 'titles.mine',
     loadComponent: () => import('./Idle/Mine/mine.component').then((m) => m.MineComponent),
+  },
+  {
+    path: 'training',
+    title: 'titles.training',
+    canDeactivate: [canLeaveGuard],
+    loadComponent: () => import('./Training/training.component').then((m) => m.TrainingComponent),
   },
   {
     path: 'shop',

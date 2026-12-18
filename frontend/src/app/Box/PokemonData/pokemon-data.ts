@@ -25,30 +25,13 @@ import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
+import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 
 type StatKey = keyof StatValues;
 type Names = { es: string; en: string };
-
-/** The names of the Pokédex of the server, in both languages; `scripts/pokedex-catalog.mjs` makes it */
-export type PokedexCatalog = {
-  species: Record<string, PokemonType[]>;
-  natures: Record<string, Names & { up: StatKey | null; down: StatKey | null }>;
-  abilities: Record<string, Names>;
-  moves: Record<string, Names & { type: PokemonType }>;
-};
-
-/** Loaded the first time the modal opens, and kept for the next ones */
-let catalog: Promise<PokedexCatalog> | null = null;
-
-export function loadCatalog(): Promise<PokedexCatalog> {
-  catalog ??= import('./pokedex-catalog.json').then(
-    (loaded) => loaded.default as unknown as PokedexCatalog,
-  );
-  return catalog;
-}
 
 /** The cry of each Pokémon, from PokeAPI */
 export function cryUrl(id: number): string {

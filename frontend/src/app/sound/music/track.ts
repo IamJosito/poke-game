@@ -12,7 +12,8 @@ export type Music =
   | 'whack'
   | 'idle'
   | 'farm'
-  | 'mine';
+  | 'mine'
+  | 'training';
 
 /** How heated the game is: each step brings in the voices waiting for it */
 export type Intensity = 0 | 1 | 2;

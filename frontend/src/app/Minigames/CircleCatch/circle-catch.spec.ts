@@ -25,7 +25,8 @@ import { CaptureAnimator, VIBRATE } from './capture-animator';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
-import { capturesOf, flushEncounter } from '../../testing/captures';
+import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../../testing/captures';
+import { CaptureStore } from '../../store/capture.store';
 import { flushInventory, inventoryOf, settle } from '../../testing/inventory';
 import { INVENTORY_URL } from '../../services/inventory.service';
 import { Inventory } from '../../models/inventory.model';
@@ -663,6 +664,29 @@ describe('CircleCatchComponent', () => {
     expect(habitat()).toBe('volcano');
     expect(message()).toBe('A wild ??? appeared!');
     expect(ball().disabled).toBe(false);
+  });
+
+  it('does not let the player look for another while the catch is being saved', async () => {
+    const { http, find, button, meet } = await setup();
+    await meet();
+    const another = () => find<HTMLButtonElement>('[data-another]')!;
+    expect(button('Look for another')).toBe(another());
+    expect(another().disabled).toBe(false);
+
+    // The catch is on its way to the API, as after a throw that caught the Pokémon
+    const saving = TestBed.inject(CaptureStore).capture('encounter-1', 1);
+    TestBed.tick();
+
+    expect(another().disabled).toBe(true);
+    expect(another().outerHTML).toMatchSnapshot();
+
+    http
+      .expectOne(`${CAPTURES_URL}/encounter/encounter-1`)
+      .flush(captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }));
+    expect(await saving).toBe('kept');
+    TestBed.tick();
+    expect(another().disabled).toBe(false);
+    http.verify();
   });
 
   it('retries the details that could not be loaded', async () => {

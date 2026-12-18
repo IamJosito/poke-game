@@ -4,7 +4,8 @@ import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Capture, PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL, ENCOUNTERS_URL } from '../services/capture.service';
-import { GuestProgressService } from '../services/guest-progress.service';
+import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { captureResultOf, copyOf, encounterOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -566,6 +567,67 @@ describe('CaptureStore', () => {
         guest.copies().map(({ pokemonId, box, slot, seal }) => [pokemonId, box, slot, seal]),
       ).toEqual([[1, 1, 0, 'seal-1']]);
       expect(guest.wallet()?.token).toBe('next-wallet');
+    });
+
+    /** A visitor who already keeps one copy in this browser, with a signed wallet */
+    function setupGuestWith(pokemonId: number) {
+      localStorage.setItem(
+        GUEST_PROGRESS_KEY,
+        JSON.stringify({
+          copies: [copyOf({ id: 1, pokemonId, slot: 0, seal: 'seal-kept' })],
+          trainer: {},
+          wallet: { pokedollars: 100, shinyTokens: 0, token: 'guest-wallet' },
+        }),
+      );
+      return setup('browser', false);
+    }
+
+    it('does not keep a legendary Pokémon a visitor already has, and says so', async () => {
+      const { store, http, settle } = setupGuestWith(150);
+      const guest = TestBed.inject(GuestProgressService);
+
+      const catching = store.capture('encounter-1', 150);
+      await settle();
+      const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
+      expect(request.request.body).toEqual({ token: 'guest-wallet' });
+      request.flush(
+        captureResultOf({
+          copy: copyOf({ id: 2, pokemonId: 150, seal: 'seal-new' }),
+          quantity: null,
+          token: 'next-wallet',
+        }),
+      );
+
+      expect(await catching).toBe('notKept');
+      expect(guest.copies().map(({ pokemonId, seal }) => [pokemonId, seal])).toEqual([
+        [150, 'seal-kept'],
+      ]);
+      expect(
+        TestBed.inject(ToastService)
+          .toasts()
+          .map(({ ok, message }) => ({ ok, message })),
+      ).toMatchSnapshot();
+      http.verify();
+    });
+
+    it('keeps another copy of a Pokémon that is not legendary for a visitor', async () => {
+      const { store, http, settle } = setupGuestWith(25);
+      const guest = TestBed.inject(GuestProgressService);
+
+      const catching = store.capture('encounter-1', 25);
+      await settle();
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          copy: copyOf({ id: 2, pokemonId: 25, seal: 'seal-new' }),
+          quantity: null,
+          token: 'next-wallet',
+        }),
+      );
+
+      expect(await catching).toBe('kept');
+      expect(guest.copies().map(({ seal }) => seal)).toEqual(['seal-kept', 'seal-new']);
+      expect(TestBed.inject(ToastService).toasts()).toEqual([]);
+      http.verify();
     });
   });
 

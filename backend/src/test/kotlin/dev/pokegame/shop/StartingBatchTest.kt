@@ -2,9 +2,14 @@ package dev.pokegame.shop
 
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
+import dev.pokegame.support.bool
+import dev.pokegame.support.copies
 import dev.pokegame.support.describe
+import dev.pokegame.support.int
+import dev.pokegame.support.jsonObject
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
+import dev.pokegame.support.string
 import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.valueOf
 import dev.pokegame.support.withApi
@@ -20,10 +25,13 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 private const val BATCH = """[{"itemId":"great-ball","quantity":3},{"itemId":"poke-ball","quantity":2},""" +
     """{"currency":"pokedollars","quantity":500},{"currency":"shinyTokens","quantity":4},""" +
-    """{"pokemonId":25,"shiny":true,"quantity":2},{"pokemonId":150,"shiny":false,"quantity":3}]"""
+    """{"pokemonId":25,"shiny":true,"level":5,"quantity":2},{"pokemonId":150,"shiny":false,"level":70,"quantity":3}]"""
 
 /** What is given of [BATCH]: the unique Pokémon comes once. */
 private val GIVEN = BATCH.replace(""""quantity":3}]""", """"quantity":1}]""")
@@ -57,14 +65,24 @@ class StartingBatchTest {
     fun `a visitor gets the starting batch once, and importing does not give it again`() = withApi { dataSource ->
         changeStartingBatch(dataSource, BATCH)
 
-        val first = postJson("/api/guest-wallet/inventory", "{}").bodyAsText()
-        val token = valueOf("token", first)
+        val first = postJson("/api/guest-wallet/inventory", "{}").jsonObject()
+        val token = first.string("token")
+        assertEquals(500, first["wallet"]!!.jsonObject.int("pokedollars"))
+        assertEquals(4, first["wallet"]!!.jsonObject.int("shinyTokens"))
+        val inventory = first["inventory"]!!.jsonObject
+        assertEquals(Json.parseToJsonElement(POKEBALLS), inventory["pokeballs"])
+        assertEquals(2, inventory.int("starterPack"))
+        assertEquals(Json.parseToJsonElement(GIVEN), inventory["starterBatch"])
+        // The Pokémon of the batch come sealed, for the browser to keep: the unique one once
+        val given = first.copies()
+        assertEquals(listOf(25, 25, 150), given.map { it.int("pokemonId") })
+        assertEquals(listOf(true, true, false), given.map { it.bool("shiny") })
+        assertEquals(listOf(5, 5, 70), given.map { it.int("level") })
+        assertTrue(given.all { it.string("seal").isNotEmpty() })
+        assertTrue(given.all { it.bool("fromAdmin") })
+        assertTrue(given.all { it["stats"]!!.jsonObject.int("total") > 0 })
         val guest = """{"wallet":{"pokedollars":500,"shinyTokens":4},"inventory":{"pokeballs":$POKEBALLS,""" +
             """"berries":[],"cosmetics":[],"""
-        assertEquals(
-            guest + """"starterPack":2,"starterBatch":$GIVEN,"activeBerry":null},"token":"$token"}""",
-            first,
-        )
         val again = postJson("/api/guest-wallet/inventory", """{"token":"$token"}""").bodyAsText()
         assertEquals(
             guest + """"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<token>"}""",

@@ -13,6 +13,7 @@ import { LanguageService } from '../services/language.service';
 import { SESSION_STORAGE_KEY, SessionStorageService } from '../services/session-storage.service';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { WALLET_URL } from '../services/wallet.service';
+import { copyOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { PendingRegistration } from '../models/auth.model';
@@ -280,14 +281,14 @@ describe('AuthStore', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
-  const guestCopy = (id: number, pokemonId: number) => ({
-    id,
-    pokemonId,
-    capturedAt: '2026-12-07T10:00:00.000Z',
-    box: 1,
-    slot: id - 1,
-    protected: false,
-  });
+  const guestCopy = (id: number, pokemonId: number) =>
+    copyOf({
+      id,
+      pokemonId,
+      capturedAt: '2026-12-07T10:00:00.000Z',
+      slot: id - 1,
+      seal: `seal-${id}`,
+    });
   const storeGuest = (trainer = {}) =>
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
@@ -337,14 +338,15 @@ describe('AuthStore', () => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
     expect(request.request.body).toEqual({
-      pokemonIds: [25, 4],
-      protectedIndexes: [1],
-      shinyIndexes: [0],
+      copies: [
+        { seal: 'seal-1', protected: false },
+        { seal: 'seal-2', protected: true },
+      ],
     });
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
     expect(session.token()).toBeNull();
 
-    request.flush({ copies: [], boxSize: 30 });
+    request.flush({ notStored: 0 });
     expect(await login).toBe(true);
     expect(session.token()).toBe('ash-token');
     expect(guest.copies()).toEqual([]);
@@ -418,7 +420,7 @@ describe('AuthStore', () => {
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
-    request.flush({ copies: [], boxSize: 30 });
+    request.flush({ notStored: 0 });
     await register;
 
     const patch = http.expectOne((candidate) => candidate.method === 'PATCH');

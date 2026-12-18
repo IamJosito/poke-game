@@ -1,12 +1,9 @@
 ## Summary
 
-## Risks
-
-## How to test it manually
+## How I tested it
 
 ## Checklist
 
-- [ ] Compiles (`npm run build` / `./gradlew compileKotlin`)
-- [ ] Tests and `check` pass (Muse)
+- [ ] `npm run check` passes (in `frontend/`)
 - [ ] One unit of work (`Task-N`)
 - [ ] No tokens, keys or `.env` files

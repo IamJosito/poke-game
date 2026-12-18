@@ -75,7 +75,7 @@ class BatchSetRoutesTest {
             "201 $balls",
             send("/api/admin/sets", set("  Balls ", "game:assets/items/ball.png"), ash),
         )
-        val resources = """[{"currency":"shinyTokens","quantity":2},{"pokemonId":25,"shiny":true,"quantity":1}]"""
+        val resources = """[{"currency":"shinyTokens","quantity":2},{"pokemonId":25,"shiny":true,"level":5,"quantity":1}]"""
         val icon = "sprites:sprites/items/nugget.png"
         val rich = """{"id":2,"name":"Rich","icon":"$icon","iconUrl":"/api/set-icons/1",""" +
             """"resources":$resources,$DEFAULT_LIMIT}"""
@@ -113,6 +113,14 @@ class BatchSetRoutesTest {
         assertEquals(
             invalid("a resource or its quantity is not valid"),
             send("/api/admin/sets", set("Bad", resources = """[{"itemId":"oran-berry","quantity":1}]"""), ash),
+        )
+        assertEquals(
+            invalid("a resource or its quantity is not valid"),
+            send("/api/admin/sets", set("NoLevel", resources = """[{"pokemonId":1,"quantity":1}]"""), ash),
+        )
+        assertEquals(
+            invalid("a resource or its quantity is not valid"),
+            send("/api/admin/sets", set("HighLevel", resources = """[{"pokemonId":1,"level":101,"quantity":1}]"""), ash),
         )
         assertEquals(
             invalid("a resource comes twice"),
@@ -172,13 +180,13 @@ class BatchSetRoutesTest {
     fun `applying a set gives it to the own account, and editing it gives nothing`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         val resources = """[{"itemId":"great-ball","quantity":5},{"currency":"pokedollars","quantity":30},""" +
-            """{"pokemonId":150,"shiny":false,"quantity":2}]"""
+            """{"pokemonId":150,"shiny":false,"level":70,"quantity":2}]"""
         send("/api/admin/sets", set("Mix", resources = resources), ash)
 
         assertEquals(
             """200 {"resources":[{"itemId":"great-ball","quantity":5,"applied":5},""" +
                 """{"currency":"pokedollars","quantity":30,"applied":30},""" +
-                """{"pokemonId":150,"shiny":false,"quantity":2,"applied":1}]}""",
+                """{"pokemonId":150,"shiny":false,"level":70,"quantity":2,"applied":1}]}""",
             send("/api/admin/sets/1/apply", "", ash),
         )
         put("/api/admin/sets/1", set("Mix", resources = BALLS), ash)
@@ -194,14 +202,14 @@ class BatchSetRoutesTest {
         val ash = adminToken(dataSource)
         assertEquals("""200 {"resources":$BALLS}""", get("/api/admin/starting-batch", ash))
 
-        val resources = """[{"itemId":"iron","quantity":3},{"pokemonId":1,"shiny":false,"quantity":100}]"""
+        val resources = """[{"itemId":"iron","quantity":3},{"pokemonId":1,"shiny":false,"level":5,"quantity":100}]"""
         assertEquals("""200 {"resources":$resources}""", starting(ash, resources))
         assertEquals("""200 {"resources":$resources}""", get("/api/admin/starting-batch", ash))
         assertEquals("""200 {"resources":[]}""", starting(ash, "[]"))
 
         assertEquals(
             """400 {"error":"a batch has at most 100 Pokémon","code":"INVALID_RESOURCE"}""",
-            starting(ash, """[{"pokemonId":1,"quantity":101}]"""),
+            starting(ash, """[{"pokemonId":1,"level":5,"quantity":101}]"""),
         )
         val many = (1..501).joinToString(",", "[", "]") { BALLS.drop(1).dropLast(1) }
         assertEquals(

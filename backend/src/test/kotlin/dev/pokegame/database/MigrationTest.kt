@@ -77,6 +77,8 @@ class MigrationTest {
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
+                guest_wallet_claims.starter_copies boolean not null
+                imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null

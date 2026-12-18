@@ -1,0 +1,103 @@
+/* The sizes of the design of the Data modal, here so they stay out of the styles of the first screen */
+$wide: 768px;
+
+.data-dialog {
+  width: min(55rem, calc(100vw - 1rem));
+}
+
+.data-header {
+  padding: 10px 12px;
+}
+
+.data-body {
+  padding: 0 10px 12px;
+}
+
+.data-art {
+  width: 136px;
+  height: 108px;
+}
+
+.data-types {
+  min-height: 1.5rem;
+}
+
+.data-name {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.data-star {
+  color: rgb(var(--dex-orange));
+}
+
+.data-row.stat-row {
+  gap: 6px;
+}
+
+.data-row.stat-up {
+  background: color-mix(in srgb, rgb(var(--dex-red)) 18%, #fff);
+}
+
+.data-row.stat-down {
+  background: color-mix(in srgb, rgb(var(--dex-ink)) 18%, #fff);
+}
+
+.data-row.stat-total {
+  background: rgb(var(--dex-cream));
+}
+
+.stat-name {
+  width: 104px;
+}
+
+.arrow-up {
+  color: rgb(var(--dex-red));
+}
+
+.arrow-down {
+  color: rgb(var(--dex-ink));
+}
+
+.bar-up {
+  background: rgb(var(--dex-red));
+}
+
+.bar-down {
+  background: rgb(var(--dex-ink));
+}
+
+.bar-plain {
+  background: rgb(var(--dex-orange));
+}
+
+.data-row.move-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+@media (min-width: $wide) {
+  .data-header {
+    padding: 12px 20px;
+  }
+
+  .data-title {
+    font-size: 22px;
+  }
+
+  .data-body {
+    flex-direction: row;
+    gap: 20px;
+    padding: 0 20px 16px;
+  }
+
+  .data-side {
+    width: 290px;
+  }
+
+  .data-art {
+    width: 200px;
+    height: 172px;
+  }
+}

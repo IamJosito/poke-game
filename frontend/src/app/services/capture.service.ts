@@ -66,7 +66,12 @@ export class CaptureService {
    */
   importCopies(
     token: string,
-    copies: { seal: string; protected: boolean }[],
+    copies: {
+      seal: string;
+      protected: boolean;
+      nickname?: string | null;
+      teamSlot?: number | null;
+    }[],
   ): Observable<ImportResult> {
     return this.http.post<ImportResult>(
       `${CAPTURES_URL}/import`,

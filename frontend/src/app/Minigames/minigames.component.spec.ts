@@ -13,7 +13,7 @@ import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
-import { capturesOf, flushEncounter } from '../testing/captures';
+import { captureResultOf, capturesOf, flushEncounter } from '../testing/captures';
 import { flushInventory } from '../testing/inventory';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
@@ -50,6 +50,40 @@ describe('MinigamesComponent', () => {
     expect(element.querySelector(GAMES)).toBeNull();
     expect(element.querySelector('[data-coming], [data-news]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('warns that the Boxes are full with what the capture paid, and leads to the Box', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    const catchOne = async () => {
+      const catching = TestBed.inject(CaptureStore).capture('encounter-1', 1);
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          saved: false,
+          copy: null,
+          quantity: 0,
+          earned: { pokedollars: 1200, shinyTokens: 1, firstCaptureBonus: 0 },
+        }),
+      );
+      await catching;
+      TestBed.tick();
+    };
+
+    await catchOne();
+    expect(snapshotHtml(element.querySelector('app-full-boxes')!)).toMatchSnapshot();
+    element.querySelector<HTMLButtonElement>('[data-testid="keep-playing"]')!.click();
+    TestBed.tick();
+    expect(element.querySelector('app-full-boxes')).toBeNull();
+    expect(element.querySelector('app-box')).toBeNull();
+
+    await catchOne();
+    element.querySelector<HTMLButtonElement>('[data-testid="to-box"]')!.click();
+    TestBed.tick();
+    // The Box is loaded on demand
+    await vi.waitFor(() => expect(element.querySelector('app-box')).not.toBeNull());
+    expect(element.querySelector('app-full-boxes')).toBeNull();
+    expect(element.querySelector('app-box')).not.toBeNull();
   });
 
   it('always brings the capture minigame, whatever the draw says', async () => {

@@ -18,6 +18,7 @@ export function copyOf(overrides: Partial<PokemonCopy> = {}): PokemonCopy {
     capturedAt: '2026-01-02T03:04:05Z',
     box: 1,
     slot: 0,
+    teamSlot: null,
     protected: false,
     level: 5,
     experience: 0,

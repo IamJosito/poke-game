@@ -111,8 +111,8 @@ class MigrationTest {
                 pokemon_copies.user_id bigint not null
                 pokemon_copies.pokemon_id integer not null
                 pokemon_copies.captured_at timestamp with time zone not null
-                pokemon_copies.box_number integer not null
-                pokemon_copies.box_slot integer not null
+                pokemon_copies.box_number integer null
+                pokemon_copies.box_slot integer null
                 pokemon_copies.protected boolean not null
                 pokemon_copies.shiny boolean not null
                 pokemon_copies.counts_for_ranking boolean not null
@@ -131,6 +131,7 @@ class MigrationTest {
                 pokemon_copies.moves character varying not null
                 pokemon_copies.original_trainer character varying null
                 pokemon_copies.from_admin boolean not null
+                pokemon_copies.team_slot integer null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null

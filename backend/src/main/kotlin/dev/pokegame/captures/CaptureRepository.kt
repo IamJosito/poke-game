@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -36,6 +37,9 @@ const val BOX_SIZE = 30
 /** Every user has all their Boxes from the start */
 const val BOXES = 40
 
+/** How many copies the team holds. */
+const val TEAM_SIZE = 6
+
 /** Box number a copy waits in for a moment while two copies swap places: no real Box gets that far. */
 private const val SWAP_BOX = Int.MAX_VALUE
 
@@ -51,8 +55,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     val userId = long("user_id")
     val pokemonId = integer("pokemon_id")
     val capturedAt = registerColumn("captured_at", InstantColumnType()).databaseGenerated()
-    val boxNumber = integer("box_number")
-    val boxSlot = integer("box_slot")
+    val boxNumber = integer("box_number").nullable()
+    val boxSlot = integer("box_slot").nullable()
+    val teamSlot = integer("team_slot").nullable()
     val isProtected = bool("protected").default(false)
     val shiny = bool("shiny").default(false)
     val countsForRanking = bool("counts_for_ranking").default(true)
@@ -78,13 +83,17 @@ private object PokemonCopies : Table("pokemon_copies") {
 /** How many copies of a species the user has. */
 data class CaptureCount(val pokemonId: Int, val quantity: Int)
 
-/** One copy of a Pokémon and where it is: [boxNumber] starts at 1 and [boxSlot] at 0. */
+/**
+ * One copy of a Pokémon and where it is: in a Box, where [boxNumber] starts at 1 and [boxSlot] at 0,
+ * or in the team at [teamSlot], from 0 on, and then it takes no slot of the Boxes.
+ */
 data class PokemonCopy(
     val id: Long,
     val pokemonId: Int,
     val capturedAt: Instant,
-    val boxNumber: Int,
-    val boxSlot: Int,
+    val boxNumber: Int?,
+    val boxSlot: Int?,
+    val teamSlot: Int? = null,
     val isProtected: Boolean = false,
     val shiny: Boolean = false,
     val working: Boolean = false,
@@ -109,8 +118,20 @@ data class SaveResult(val quantity: Int, val copyId: Long? = null, val full: Boo
     val added get() = copyId != null
 }
 
-/** A copy of a visitor to import. */
-data class ImportedCopy(val seal: String, val copy: SealedCopy, val isProtected: Boolean)
+/** A copy of a visitor to import, with its place in their team when it had one. */
+data class ImportedCopy(
+    val seal: String,
+    val copy: SealedCopy,
+    val isProtected: Boolean,
+    val nickname: String? = null,
+    val teamSlot: Int? = null,
+)
+
+/** A slot of a Box. */
+data class BoxPosition(val box: Int, val slot: Int)
+
+/** What happened when the team was changed. */
+enum class TeamResult { CHANGED, NOT_FOUND, WORKING, NO_ROOM }
 
 /** What happened when the copies were sorted. */
 enum class SortResult { SORTED, NO_SUCH_BOX }
@@ -132,7 +153,7 @@ sealed interface ReleaseCopyResult {
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING }
 
-/** Every user has their own copies, each one in a slot of their Boxes. */
+/** Every user has their own copies, each one in a slot of their Boxes or in their team. */
 class CaptureRepository(private val database: Database) {
     /** How many copies of each species, in Pokédex order. */
     suspend fun findAll(userId: Long): List<CaptureCount> = query {
@@ -145,12 +166,12 @@ class CaptureRepository(private val database: Database) {
             .map { CaptureCount(it[PokemonCopies.pokemonId], it[copies].toInt()) }
     }
 
-    /** Every copy, in the order of the Boxes. */
+    /** Every copy: the team in its order and then the Boxes in theirs. */
     suspend fun findCopies(userId: Long): List<PokemonCopy> = query { copiesOf(userId) }
 
     /**
      * Adds the copies a visitor caught before having an account, in the order given and in the first
-     * free slots, and answers the seals of the ones it could not store: no room, a unique Pokémon the
+     * free slots, those of their team into the team when the account has none, and answers the seals of the ones it could not store: no room, a unique Pokémon the
      * user already has, or one of a starting batch whose wallet is not claimed yet. One imported
      * before, or of a starting batch the user was not owed, is skipped without saying.
      */
@@ -158,6 +179,7 @@ class CaptureRepository(private val database: Database) {
         val trainer = lock(userId)
         val free = freePositions(userId)
         val uniqueOwned = uniqueOwnedBy(userId).toMutableSet()
+        var teamRoom = if (teamOf(userId).isEmpty()) TEAM_SIZE else 0
 
         val imported = ImportedCopies
             .select(ImportedCopies.uid)
@@ -165,7 +187,7 @@ class CaptureRepository(private val database: Database) {
             .mapTo(mutableSetOf()) { it[ImportedCopies.uid] }
 
         val leftOut = mutableListOf<String>()
-        for ((seal, sealed, isProtected) in copies) {
+        for ((seal, sealed, isProtected, nickname, wantedTeamSlot) in copies) {
             val pokemon = sealed.pokemon
             if (sealed.uid in imported) {
                 continue
@@ -180,7 +202,8 @@ class CaptureRepository(private val database: Database) {
                 }
             }
             val unique = pokemon.pokemonId in UNIQUE_POKEMON
-            if (free.isEmpty() || (unique && pokemon.pokemonId in uniqueOwned)) {
+            val teamSlot = wantedTeamSlot.takeIf { teamRoom > 0 }
+            if ((teamSlot == null && free.isEmpty()) || (unique && pokemon.pokemonId in uniqueOwned)) {
                 leftOut += seal
                 continue
             }
@@ -191,15 +214,22 @@ class CaptureRepository(private val database: Database) {
                 continue
             }
             uniqueOwned += pokemon.pokemonId
-            val position = free.removeFirst()
+            val position = if (teamSlot == null) free.removeFirst() else null
+            if (teamSlot != null) {
+                teamRoom--
+            }
             PokemonCopies.insert {
                 it.fill(userId, pokemon, position)
+                it[PokemonCopies.teamSlot] = teamSlot
+                it[PokemonCopies.nickname] = nickname
                 it[PokemonCopies.isProtected] = isProtected
                 it[capturedAt] = Instant.ofEpochMilli(sealed.capturedAt)
                 it[originalTrainer] = trainer.takeUnless { sealed.fromAdmin }
                 it[fromAdmin] = sealed.fromAdmin
             }
         }
+        // Some of the team may have been left out
+        compactTeam(userId)
         leftOut
     }
 
@@ -220,6 +250,7 @@ class CaptureRepository(private val database: Database) {
 
         val pokemonId = copy[PokemonCopies.pokemonId]
         PokemonCopies.deleteWhere { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
+        compactTeam(userId)
         ReleaseCopyResult.Released(CaptureCount(pokemonId, quantityOf(userId, pokemonId)))
     }
 
@@ -236,6 +267,7 @@ class CaptureRepository(private val database: Database) {
             workingCopiesOf(userId).any { it in copyIds } -> ReleaseManyResult.WORKING
             else -> {
                 PokemonCopies.deleteWhere { (PokemonCopies.userId eq userId) and (PokemonCopies.id inList copyIds) }
+                compactTeam(userId)
                 ReleaseManyResult.RELEASED
             }
         }
@@ -246,6 +278,53 @@ class CaptureRepository(private val database: Database) {
         PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
             it[isProtected] = protect
         } > 0
+    }
+
+    /** Gives that copy a nickname, or takes it off with null, and answers it; null when the user has no such copy. */
+    suspend fun renameCopy(userId: Long, copyId: Long, nickname: String?): PokemonCopy? = query {
+        PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+            it[PokemonCopies.nickname] = nickname
+        }
+        copiesOf(userId, listOf(copyId)).singleOrNull()
+    }
+
+    /**
+     * Makes [copyIds] the whole team, in that order. The copies leaving it go to [to], the first one
+     * to that slot if it ends up free and the rest to the first free slots of its Box. Without [to]
+     * they take the slots the ones joining leave, and then the first free ones. Nothing changes when
+     * one of them does not fit.
+     */
+    suspend fun setTeam(userId: Long, copyIds: List<Long>, to: BoxPosition?): TeamResult = query {
+        lock(userId)
+        val byId = copiesOf(userId).associateBy { it.id }
+        val team = copyIds.map { byId[it] ?: return@query TeamResult.NOT_FOUND }
+        val joining = team.filter { it.teamSlot == null }
+        if (joining.any { it.working }) {
+            return@query TeamResult.WORKING
+        }
+
+        val leaving = byId.values.filter { it.teamSlot != null && it.id !in copyIds }
+        // The slots of the ones joining count as free
+        val free = freePositions(userId, leftBehind = joining.map { it.id }.toSet())
+        val targets = if (to == null) {
+            val left = joining.map { positionOf(it.boxNumber!!, it.boxSlot!!) }.take(leaving.size)
+            free.removeAll(left.toSet())
+            left + free.take(leaving.size - left.size)
+        } else {
+            val inBox = free.filter { it / BOX_SIZE + 1 == to.box }
+            val wanted = positionOf(to.box, to.slot)
+            (inBox.filter { it == wanted } + inBox.filter { it != wanted }).take(leaving.size)
+        }
+        if (targets.size < leaving.size) {
+            return@query TeamResult.NO_ROOM
+        }
+
+        // The ones joining go first, as they may free the slots of the ones leaving
+        copyIds.forEachIndexed { index, id -> joinTeam(id, index) }
+        leaving.zip(targets).forEach { (copy, position) ->
+            place(copy.id, position / BOX_SIZE + 1, position % BOX_SIZE)
+        }
+        TeamResult.CHANGED
     }
 
     /**
@@ -260,13 +339,14 @@ class CaptureRepository(private val database: Database) {
             .where { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
             .singleOrNull()
             ?: return@query MoveResult.NOT_FOUND
+        // A copy of the team only leaves it by changing the team
+        val fromBox = copy[PokemonCopies.boxNumber] ?: return@query MoveResult.NOT_FOUND
+        val fromSlot = checkNotNull(copy[PokemonCopies.boxSlot])
 
         if (box > BOXES) {
             return@query MoveResult.NO_SUCH_BOX
         }
 
-        val fromBox = copy[PokemonCopies.boxNumber]
-        val fromSlot = copy[PokemonCopies.boxSlot]
         val occupant = PokemonCopies
             .select(PokemonCopies.id)
             .where { at(userId, box, slot) }
@@ -297,7 +377,7 @@ class CaptureRepository(private val database: Database) {
     suspend fun moveCopies(userId: Long, copyIds: Set<Long>, box: Int, slot: Int): MoveManyResult = query {
         lock(userId)
         val all = copiesOf(userId)
-        val moving = all.filter { it.id in copyIds }
+        val moving = all.filter { it.id in copyIds && it.teamSlot == null }
         if (moving.size != copyIds.size) {
             return@query MoveManyResult.NOT_FOUND
         }
@@ -308,14 +388,14 @@ class CaptureRepository(private val database: Database) {
             return@query MoveManyResult.NO_SUCH_BOX
         }
 
-        val taken = all.filter { it.id !in copyIds && it.boxNumber == box }.map { it.boxSlot }.toSet()
+        val taken = all.filter { it.id !in copyIds && it.boxNumber == box }.map { it.boxSlot!! }.toSet()
         val free = (0 until BOX_SIZE).map { (slot + it) % BOX_SIZE }.filter { it !in taken }
         if (free.size < moving.size) {
             return@query MoveManyResult.NO_ROOM
         }
 
         // The slots are unique, so the copies wait out of the way until all have left their place
-        moving.forEach { place(it.id, SWAP_BOX - it.boxNumber, it.boxSlot) }
+        moving.forEach { place(it.id, SWAP_BOX - it.boxNumber!!, it.boxSlot!!) }
         moving.zip(free).forEach { (copy, target) -> place(copy.id, box, target) }
         MoveManyResult.MOVED
     }
@@ -324,7 +404,7 @@ class CaptureRepository(private val database: Database) {
      * Sorts the copies by Pokédex number, the older capture first among the same species, and packs
      * them from the first slot. With a [box] only that Box is sorted, otherwise every Box is and
      * the copies fill them in order, so the last Boxes may end up empty. The copies working on the
-     * farm stay where they are and the rest fill the slots around them.
+     * farm stay where they are and the rest fill the slots around them. The team is left alone.
      */
     suspend fun sortCopies(userId: Long, box: Int?): SortResult = query {
         lock(userId)
@@ -333,12 +413,12 @@ class CaptureRepository(private val database: Database) {
         }
 
         val (working, copies) = copiesOf(userId)
-            .filter { box == null || it.boxNumber == box }
+            .filter { it.teamSlot == null && (box == null || it.boxNumber == box) }
             .partition { it.working }
         val sorted = copies.sortedWith(compareBy({ it.pokemonId }, { it.capturedAt }, { it.id }))
         // Positions are counted from the first slot of the first Box being sorted
         val firstBox = box ?: 1
-        val taken = working.map { (it.boxNumber - firstBox) * BOX_SIZE + it.boxSlot }.toSet()
+        val taken = working.map { (it.boxNumber!! - firstBox) * BOX_SIZE + it.boxSlot!! }.toSet()
         val free = generateSequence(0) { it + 1 }.filter { it !in taken }
         val moves = sorted.asSequence().zip(free).mapNotNull { (copy, position) ->
             val targetBox = firstBox + position / BOX_SIZE
@@ -346,7 +426,7 @@ class CaptureRepository(private val database: Database) {
             if (copy.boxNumber == targetBox && copy.boxSlot == targetSlot) null else Triple(copy, targetBox, targetSlot)
         }.toList()
         // The slots are unique, so the copies that change wait out of the way until all have left their place
-        moves.forEach { (copy, _, _) -> place(copy.id, SWAP_BOX - copy.boxNumber, copy.boxSlot) }
+        moves.forEach { (copy, _, _) -> place(copy.id, SWAP_BOX - copy.boxNumber!!, copy.boxSlot!!) }
         moves.forEach { (copy, targetBox, targetSlot) -> place(copy.id, targetBox, targetSlot) }
         SortResult.SORTED
     }
@@ -358,6 +438,15 @@ class CaptureRepository(private val database: Database) {
         PokemonCopies.update({ PokemonCopies.id eq copyId }) {
             it[boxNumber] = box
             it[boxSlot] = slot
+            it[teamSlot] = null
+        }
+    }
+
+    private fun joinTeam(copyId: Long, slot: Int) {
+        PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+            it[boxNumber] = null
+            it[boxSlot] = null
+            it[teamSlot] = slot
         }
     }
 
@@ -380,15 +469,37 @@ private fun quantityOf(userId: Long, pokemonId: Int): Int {
 
 /**
  * The free slots, first to last, each counted from the first one of the first Box: 0 to 29 in Box 1,
- * 30 to 59 in Box 2...
+ * 30 to 59 in Box 2... The slots of the copies in [leftBehind] count as free.
  */
-private fun freePositions(userId: Long): ArrayDeque<Int> {
+private fun freePositions(userId: Long, leftBehind: Set<Long> = emptySet()): ArrayDeque<Int> {
     val taken = PokemonCopies
-        .select(PokemonCopies.boxNumber, PokemonCopies.boxSlot)
+        .select(PokemonCopies.id, PokemonCopies.boxNumber, PokemonCopies.boxSlot)
         .where { PokemonCopies.userId eq userId }
-        .map { (it[PokemonCopies.boxNumber] - 1) * BOX_SIZE + it[PokemonCopies.boxSlot] }
+        .filter { it[PokemonCopies.id] !in leftBehind }
+        .mapNotNull { row ->
+            val box = row[PokemonCopies.boxNumber] ?: return@mapNotNull null
+            positionOf(box, checkNotNull(row[PokemonCopies.boxSlot]))
+        }
         .toHashSet()
     return ArrayDeque((0 until BOXES * BOX_SIZE).filter { it !in taken })
+}
+
+private fun positionOf(box: Int, slot: Int) = (box - 1) * BOX_SIZE + slot
+
+/** The ids of the team, in its order, with their slots. */
+private fun teamOf(userId: Long): List<Pair<Long, Int>> = PokemonCopies
+    .select(PokemonCopies.id, PokemonCopies.teamSlot)
+    .where { (PokemonCopies.userId eq userId) and PokemonCopies.teamSlot.isNotNull() }
+    .orderBy(PokemonCopies.teamSlot to SortOrder.ASC, PokemonCopies.id to SortOrder.ASC)
+    .map { it[PokemonCopies.id] to checkNotNull(it[PokemonCopies.teamSlot]) }
+
+/** Closes the gaps of the team, so its slots go from 0 on. */
+private fun compactTeam(userId: Long) {
+    teamOf(userId).forEachIndexed { index, (id, slot) ->
+        if (slot != index) {
+            PokemonCopies.update({ PokemonCopies.id eq id }) { it[teamSlot] = index }
+        }
+    }
 }
 
 /** The unique species the user has. Inside a transaction only. */
@@ -402,11 +513,12 @@ fun uniqueOwnedBy(userId: Long): Set<Int> = PokemonCopies
 private fun lock(userId: Long): String =
     Users.select(Users.username).where { Users.id eq userId }.forUpdate().single()[Users.username]
 
-private fun UpdateBuilder<*>.fill(userId: Long, pokemon: NewPokemon, position: Int) {
+/** Without a [position] the copy takes no slot of the Boxes. */
+private fun UpdateBuilder<*>.fill(userId: Long, pokemon: NewPokemon, position: Int?) {
     this[PokemonCopies.userId] = userId
     this[PokemonCopies.pokemonId] = pokemon.pokemonId
-    this[PokemonCopies.boxNumber] = position / BOX_SIZE + 1
-    this[PokemonCopies.boxSlot] = position % BOX_SIZE
+    this[PokemonCopies.boxNumber] = position?.let { it / BOX_SIZE + 1 }
+    this[PokemonCopies.boxSlot] = position?.let { it % BOX_SIZE }
     this[PokemonCopies.shiny] = pokemon.shiny
     this[PokemonCopies.level] = pokemon.level
     this[PokemonCopies.nature] = pokemon.nature
@@ -478,7 +590,7 @@ fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
 
 /**
  * Takes up to [quantity] copies of a species, only the shiny ones or only the others, the newest
- * first. Protected copies and those working on the farm stay. Answers how many went. Inside a
+ * first, from the Boxes or the team. Protected copies and those working on the farm stay. Answers how many went. Inside a
  * transaction only.
  */
 fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): Int {
@@ -495,11 +607,12 @@ fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): I
         .take(quantity)
     if (ids.isNotEmpty()) {
         PokemonCopies.deleteWhere { PokemonCopies.id inList ids }
+        compactTeam(userId)
     }
     return ids.size
 }
 
-/** The copies of the user, or only the ones of [ids], in the order of the Boxes. Inside a transaction only. */
+/** The copies of the user, or only the ones of [ids], the team first and then the Boxes. Inside a transaction only. */
 private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonCopy> {
     val working = workingCopiesOf(userId)
     val trainer = Users.select(Users.username).where { Users.id eq userId }.singleOrNull()?.get(Users.username)
@@ -509,7 +622,11 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
             val own = PokemonCopies.userId eq userId
             if (ids == null) own else own and (PokemonCopies.id inList ids)
         }
-        .orderBy(PokemonCopies.boxNumber to SortOrder.ASC, PokemonCopies.boxSlot to SortOrder.ASC)
+        .orderBy(
+            PokemonCopies.teamSlot to SortOrder.ASC_NULLS_LAST,
+            PokemonCopies.boxNumber to SortOrder.ASC,
+            PokemonCopies.boxSlot to SortOrder.ASC,
+        )
         .map {
             PokemonCopy(
                 id = it[PokemonCopies.id],
@@ -517,6 +634,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 capturedAt = it[PokemonCopies.capturedAt],
                 boxNumber = it[PokemonCopies.boxNumber],
                 boxSlot = it[PokemonCopies.boxSlot],
+                teamSlot = it[PokemonCopies.teamSlot],
                 isProtected = it[PokemonCopies.isProtected],
                 shiny = it[PokemonCopies.shiny],
                 working = it[PokemonCopies.id] in working,

@@ -7,6 +7,7 @@ import { CAPTURES_URL, COPIES_URL, ENCOUNTERS_URL } from '../services/capture.se
 import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { TeamService } from '../services/team.service';
 import { captureResultOf, copyOf, encounterOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
@@ -205,7 +206,7 @@ describe('CaptureStore', () => {
       expect(store.moveError()).toBe('errors.moveWorking');
       await store.moveCopy(working, 2, 0);
       // Swapping would move the working one too
-      await store.moveCopy(free, working.box, working.slot);
+      await store.moveCopy(free, working.box!, working.slot!);
       http.verify();
 
       // The server knows of one that the Box does not yet
@@ -519,11 +520,64 @@ describe('CaptureStore', () => {
       const { store, http } = await setupLoaded(owned(1));
 
       const catching = store.capture('encounter-1', 1);
-      http
-        .expectOne(`${CAPTURES_URL}/encounter/encounter-1`)
-        .flush(captureResultOf({ saved: false, copy: null, quantity: 1 }));
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          saved: false,
+          copy: null,
+          quantity: 1,
+          earned: { pokedollars: 250, shinyTokens: 2, firstCaptureBonus: 0 },
+        }),
+      );
 
       expect(await catching).toBe('notKept');
+      // The capture warns with what it paid, until the warning is read
+      expect(store.fullBoxes()).toEqual({ pokemonId: 1, pokedollars: 250, shinyTokens: 2 });
+      store.closeFullBoxes();
+      expect(store.fullBoxes()).toBeNull();
+    });
+
+    it('shows a change of the team right away and keeps what the API answers', async () => {
+      const { store, http, settle } = await setupLoaded();
+      store.loadCopies();
+      TestBed.tick();
+      const copies = [copyOf({ id: 1 }), copyOf({ id: 2, slot: 1 })];
+      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
+      await settle();
+
+      const team = [
+        { ...copies[0], box: null, slot: null, teamSlot: 0 },
+        copies[1],
+      ] satisfies PokemonCopy[];
+      const saving = store.changeCopies(
+        team,
+        () => TestBed.inject(TeamService).setTeam([1]),
+        'errors.team',
+        'errors.teamBoxesFull',
+      );
+      expect(store.copies()).toEqual(team);
+      await settle();
+      const request = http.expectOne(`${CAPTURES_URL}/team`);
+      expect(request.request.body).toEqual({ copyIds: [1] });
+      request.flush({ copies: team, boxSize: 30, boxes: 40 });
+      expect(await saving).toBe(true);
+
+      // A 409 means the Boxes had no room, and the copies are asked for again
+      const failing = store.changeCopies(
+        copies,
+        () => TestBed.inject(TeamService).setTeam([]),
+        'errors.team',
+        'errors.teamBoxesFull',
+      );
+      await settle();
+      http.expectOne(`${CAPTURES_URL}/team`).flush('full', { status: 409, statusText: 'Conflict' });
+      expect(await failing).toBe(false);
+      expect(store.moveError()).toBe('errors.teamBoxesFull');
+      TestBed.tick();
+      http.expectOne(COPIES_URL).flush({ copies: team, boxSize: 30, boxes: 40 });
+
+      store.refuseChange('errors.teamWorking');
+      expect(store.moveError()).toBe('errors.teamWorking');
+      http.verify();
     });
 
     it('says the encounter is gone when the server no longer has it', async () => {

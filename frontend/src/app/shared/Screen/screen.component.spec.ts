@@ -186,8 +186,8 @@ describe('ScreenComponent', () => {
     await flushBox(http, fixture);
     expect(has('app-box dialog')).toBe(true);
 
-    [...element.querySelectorAll('app-box button')]
-      .find((button) => button.textContent?.trim() === 'Close')!
+    element
+      .querySelector('app-box [data-close-x]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await fixture.whenStable();
     expect(has('app-box')).toBe(false);

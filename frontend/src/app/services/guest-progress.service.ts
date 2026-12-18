@@ -30,17 +30,27 @@ function isCopy(value: unknown): value is PokemonCopy {
     typeof copy?.id === 'number' &&
     typeof copy.pokemonId === 'number' &&
     typeof copy.capturedAt === 'string' &&
-    typeof copy.box === 'number' &&
-    typeof copy.slot === 'number' &&
+    // In the Boxes or in the team
+    ((typeof copy.box === 'number' && typeof copy.slot === 'number') ||
+      typeof copy.teamSlot === 'number') &&
     // Copies kept before they had stats, and the seal that moves them to an account, are dropped
     typeof copy.level === 'number' &&
     typeof copy.seal === 'string'
   );
 }
 
-/** A copy with no mark is neither protected nor shiny */
+/** A copy with no mark is neither protected nor shiny; one in the team is not in the Boxes */
 function withProtection(copy: PokemonCopy): PokemonCopy {
-  return { ...copy, protected: copy.protected === true, shiny: copy.shiny === true };
+  const inTeam = typeof copy.teamSlot === 'number';
+  return {
+    ...copy,
+    protected: copy.protected === true,
+    shiny: copy.shiny === true,
+    box: inTeam ? null : copy.box,
+    slot: inTeam ? null : copy.slot,
+    teamSlot: inTeam ? copy.teamSlot : null,
+    nickname: typeof copy.nickname === 'string' ? copy.nickname : null,
+  };
 }
 
 /**

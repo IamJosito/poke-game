@@ -37,7 +37,8 @@ data class StatPointsResponse(
 data class MoveSlotResponse(val id: String, val pp: Int)
 
 /**
- * One copy and its slot: [box] starts at 1 and [slot] at 0, counting rows from the top left.
+ * One copy and its place: a slot of a Box, where [box] starts at 1 and [slot] at 0, counting rows
+ * from the top left, or else [teamSlot] in the team, from 0 to 5.
  * [experience] is the one gained inside its level. Only a visitor's copies have a [seal].
  */
 @OptIn(ExperimentalSerializationApi::class)
@@ -46,8 +47,9 @@ data class CopyResponse(
     val id: Long,
     val pokemonId: Int,
     val capturedAt: String,
-    val box: Int,
-    val slot: Int,
+    val box: Int?,
+    val slot: Int?,
+    val teamSlot: Int?,
     @SerialName("protected") val isProtected: Boolean,
     val shiny: Boolean,
     val working: Boolean,
@@ -78,6 +80,7 @@ fun PokemonCopy.toResponse(seal: String? = null) = CopyResponse(
     capturedAt.toString(),
     boxNumber,
     boxSlot,
+    teamSlot,
     isProtected,
     shiny,
     working,

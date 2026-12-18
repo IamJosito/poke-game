@@ -290,7 +290,8 @@ class EncounterRoutesTest {
         assertEquals(false, answer.bool("saved"))
         assertEquals(JsonNull, answer["copy"]!!)
         assertEquals(if (met.int("pokemonId") == 25) BOXES * BOX_SIZE else 0, answer.int("quantity"))
-        val earned = assertEarned(answer, met, firstOfSpecies = met.int("pokemonId") != 25)
+        // Imported copies record no bonus, so it is paid even when the wild one is another Pikachu
+        val earned = assertEarned(answer, met, firstOfSpecies = true)
         assertEquals(earned, answer["wallet"]!!.jsonObject.long("pokedollars"))
 
         val imported = postJson("/api/captures/import", importBody(listOf(1, 4)), ash)

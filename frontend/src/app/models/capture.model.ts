@@ -55,10 +55,12 @@ export type PokemonCopy = {
   pokemonId: number;
   /** ISO date of the capture */
   capturedAt: string;
-  /** Box number, starting at 1 */
-  box: number;
-  /** Slot inside the box, starting at 0 and counting rows from the top left */
-  slot: number;
+  /** Box number, starting at 1; null while it is in the team */
+  box: number | null;
+  /** Slot inside the box, starting at 0 and counting rows from the top left; null in the team */
+  slot: number | null;
+  /** Place in the team, 0 to 5, where the first ones fight first; null while it is in the Boxes */
+  teamSlot: number | null;
   /** A protected copy cannot be released until the protection is taken off */
   protected: boolean;
   shiny?: boolean;
@@ -83,7 +85,13 @@ export type PokemonCopy = {
   seal?: string;
 };
 
-/** Response of `GET /api/captures/copies`, in the order of the Boxes */
+/** The most Pokémon a team holds */
+export const TEAM_SIZE = 6;
+
+/** The longest nickname of a copy */
+export const NICKNAME_MAX = 20;
+
+/** Response of `GET /api/captures/copies`: the team in its order, then the order of the Boxes */
 export type CopyList = {
   copies: PokemonCopy[];
   /** How many slots a box has */

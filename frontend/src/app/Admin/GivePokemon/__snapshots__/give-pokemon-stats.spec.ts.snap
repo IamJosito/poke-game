@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`statsAt > works the stats out with IVs of 31, the points and the nature 1`] = `
+{
+  "attack": 69,
+  "defense": 69,
+  "hp": 120,
+  "specialAttack": 85,
+  "specialDefense": 85,
+  "speed": 65,
+}
+`;

@@ -216,6 +216,7 @@
     "pp": "PP {pp}",
     "originalTrainer": "Entrenador original",
     "currentTrainer": "Entrenador actual",
+    "adminTrainer": "Administrador",
     "noTrainer": "—"
   },
   "fullBoxes": {
@@ -964,6 +965,7 @@
     "changeAgain": "Cambiarlo otra vez"
   },
   "admin": {
+    "givePokemon": "Dar Pokémon",
     "heading": "Panel de administrador",
     "soon": "Esta sección llegará en una próxima actualización.",
     "resources": "Administrar recursos",
@@ -1005,6 +1007,37 @@
     "toggle": "Abrir lista",
     "showing": "Mostrando {shown} de {total}",
     "noMatches": "No hay coincidencias"
+  },
+  "adminGive": {
+    "title": "Dar un Pokémon",
+    "species": "Especie",
+    "speciesPlaceholder": "Busca un Pokémon",
+    "experience": "Experiencia en el nivel",
+    "experienceNote": "De 0 a lo que le falta para subir de nivel; en el nivel 100 solo 0.",
+    "gender": "Género",
+    "random": "Aleatorio",
+    "automatic": "Automático",
+    "nickname": "Mote",
+    "nicknamePlaceholder": "Opcional, hasta {max} letras",
+    "build": "Naturaleza, habilidad, movimientos y puntos",
+    "movesNote": "Solo los que aprende por nivel hasta el suyo. Sin elegir, tiene los últimos de su nivel.",
+    "points": "Puntos de stat",
+    "quantity": "Cantidad",
+    "addToBatch": "Añadir al lote",
+    "give": "Dar a la cuenta",
+    "batch": "Lote de Pokémon ({count})",
+    "sendBatch": "Enviar lote",
+    "addedToBatch": "{name} añadido al lote",
+    "given": "{count} × {name} dado a {target}",
+    "errorExperience": "Esa experiencia no es válida para ese nivel.",
+    "errorGender": "Esa especie no admite ese género.",
+    "errorNickname": "Ese mote no es válido.",
+    "errorNature": "Esa naturaleza no es válida.",
+    "errorAbility": "Esa habilidad no es de la especie.",
+    "errorMove": "Alguno de los movimientos no se puede elegir.",
+    "errorPoints": "Esos puntos de stat no son válidos.",
+    "boxesFull": "A {name} no le caben más Pokémon: sus Cajas están llenas.",
+    "alreadyOwned": "{name} ya tiene ese Pokémon único."
   },
   "adminResources": {
     "account": "Cuenta que se gestiona",

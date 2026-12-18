@@ -14,6 +14,7 @@ import { AdminHistoryComponent } from './History/admin-history';
 import { AdminPricesComponent } from './Prices/admin-prices';
 import { AdminSetsComponent } from './Sets/admin-sets';
 import { TesterSetsComponent } from './Sets/tester-sets';
+import { GivePokemonComponent } from './GivePokemon/give-pokemon';
 import { AdminResourcesComponent } from './Resources/admin-resources';
 import { AdminUsersComponent } from './Users/admin-users';
 
@@ -80,6 +81,7 @@ describe('AdminComponent', () => {
     expect(screens).toEqual([
       AdminUsersComponent,
       AdminResourcesComponent,
+      GivePokemonComponent,
       AdminSetsComponent,
       TesterSetsComponent,
       AdminPricesComponent,

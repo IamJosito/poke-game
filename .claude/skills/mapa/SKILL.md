@@ -20,7 +20,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `Training/` | Zona de entrenamiento: `training.component`, `training-draft.ts` (borrador y coste), `box-picker` (elegir de la Caja); solo con cuenta; llamada en `services/training.service.ts` |
 | `catalog/` | `pokedex-catalog.json` (nombres es/en, tipos, naturalezas, habilidades y movimientos con clase/potencia/precisión/PP/descripción, movimientos por nivel y habilidades de cada especie) y `pokedex-catalog.ts` (`loadCatalog`, `movesUpTo`); lo genera `scripts/pokedex-catalog.mjs` |
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
-| `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `History`, `ConfirmPassword` |
+| `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `GivePokemon` (ruta `admin/give-pokemon`: dar un Pokémon con todos sus datos o añadirlo a un lote), `History`, `ConfirmPassword` |
 | `Box/` | Caja Pokémon con el equipo, `TrashBin` y el modal `PokemonData` (nombres de `catalog/`); reglas del equipo de invitado en `services/guest-team.ts` y sus llamadas en `services/team.service.ts`; aviso de cajas llenas en `Minigames/FullBoxes` |
 | `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`), `PickaxeShelf` |
 | `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); imágenes en `public/assets/items/` |

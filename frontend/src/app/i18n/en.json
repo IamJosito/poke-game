@@ -216,6 +216,7 @@
     "pp": "PP {pp}",
     "originalTrainer": "Original trainer",
     "currentTrainer": "Current trainer",
+    "adminTrainer": "Admin",
     "noTrainer": "—"
   },
   "fullBoxes": {
@@ -964,6 +965,7 @@
     "changeAgain": "Change it again"
   },
   "admin": {
+    "givePokemon": "Give Pokémon",
     "heading": "Admin panel",
     "soon": "This section arrives in a coming update.",
     "resources": "Manage resources",
@@ -1005,6 +1007,37 @@
     "toggle": "Open the list",
     "showing": "Showing {shown} of {total}",
     "noMatches": "Nothing matches"
+  },
+  "adminGive": {
+    "title": "Give a Pokémon",
+    "species": "Species",
+    "speciesPlaceholder": "Search a Pokémon",
+    "experience": "Experience in the level",
+    "experienceNote": "From 0 up to what it still needs to level up; at level 100 only 0.",
+    "gender": "Gender",
+    "random": "Random",
+    "automatic": "Automatic",
+    "nickname": "Nickname",
+    "nicknamePlaceholder": "Optional, up to {max} letters",
+    "build": "Nature, ability, moves and points",
+    "movesNote": "Only those it learns by level up to its own. If none is chosen, it has the last ones of its level.",
+    "points": "Stat points",
+    "quantity": "Quantity",
+    "addToBatch": "Add to batch",
+    "give": "Give to the account",
+    "batch": "Pokémon batch ({count})",
+    "sendBatch": "Send batch",
+    "addedToBatch": "{name} added to the batch",
+    "given": "{count} × {name} given to {target}",
+    "errorExperience": "That experience is not valid for that level.",
+    "errorGender": "That species does not take that gender.",
+    "errorNickname": "That nickname is not valid.",
+    "errorNature": "That nature is not valid.",
+    "errorAbility": "That ability does not belong to the species.",
+    "errorMove": "One of the moves cannot be chosen.",
+    "errorPoints": "Those stat points are not valid.",
+    "boxesFull": "{name} has no room for more Pokémon: their Boxes are full.",
+    "alreadyOwned": "{name} already has that unique Pokémon."
   },
   "adminResources": {
     "account": "Account being managed",

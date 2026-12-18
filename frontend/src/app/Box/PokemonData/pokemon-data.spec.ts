@@ -117,6 +117,16 @@ describe('PokemonDataComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('names the admin as the original trainer of a Pokémon they gave', async () => {
+    const { element, fixture } = await setup();
+    fixture.componentRef.setInput('copy', { ...COPY, originalTrainer: null, fromAdmin: true });
+    await fixture.whenStable();
+
+    expect(
+      element.querySelector('[data-testid="data-original-trainer"]')?.textContent?.trim(),
+    ).toBe('Admin');
+  });
+
   it('stays quiet when the sound is off', async () => {
     const { cry } = await setup({ muted: true });
 

@@ -28,14 +28,23 @@ export type ResourceView = {
   shiny: boolean;
 };
 
-export function resourceKey({ itemId, currency, pokemonId, shiny, level }: ResourceRef): string {
+export function resourceKey(resource: ResourceRef): string {
+  const { itemId, currency, pokemonId, shiny, level } = resource;
   if (itemId) {
     return `item:${itemId}`;
   }
   if (currency) {
     return `currency:${currency}`;
   }
-  return `pokemon:${pokemonId}:${!!shiny}${level ? `:${level}` : ''}`;
+  return `pokemon:${pokemonId}:${!!shiny}${level ? `:${level}` : ''}${detailsKey(resource)}`;
+}
+
+/** Two copies with other data are other lines, so what is chosen of them is part of the key */
+function detailsKey({ experience, gender, nickname, nature, ability, moves, points }: ResourceRef) {
+  const chosen = [experience, gender, nickname, nature, ability, moves, points];
+  return chosen.some((detail) => detail !== undefined && detail !== null)
+    ? `:${JSON.stringify(chosen)}`
+    : '';
 }
 
 /** The most of a resource a batch line takes, which is also the most an account has of items */

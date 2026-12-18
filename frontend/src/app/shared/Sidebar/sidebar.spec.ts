@@ -203,6 +203,7 @@ describe('SidebarComponent for an admin', () => {
     expect(sections()).toEqual([
       ['Manage users', '/admin/users'],
       ['Manage resources', '/admin/resources'],
+      ['Give Pokémon', '/admin/give-pokemon'],
       ['Saved batches', '/admin/sets'],
       ['Prices', '/admin/prices'],
       ['Change history', '/admin/history'],
@@ -231,7 +232,7 @@ describe('SidebarComponent for an admin', () => {
     const { panel, sections } = await setup('/admin/users');
 
     expect(panel.getAttribute('aria-expanded')).toBe('true');
-    expect(sections()).toHaveLength(5);
+    expect(sections()).toHaveLength(6);
   });
   it('opens the shop and the workshop under Supplies', async () => {
     const { fixture, element, navigated } = await setup();

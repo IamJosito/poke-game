@@ -244,7 +244,7 @@ class AdminResourcesTest {
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals("true, true", query(dataSource, "SELECT counts_for_ranking::text FROM pokemon_copies ORDER BY id"))
         assertEquals(
-            """{"id":2,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"POKEMON_ADDED","pokemonId":150,"shiny":false,"level":70}""",
+            """{"id":2,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"POKEMON_ADDED","pokemonId":150,"shiny":false,"level":70,"quantity":1}""",
             entries(history(ash, "?limit=1")),
         )
     }

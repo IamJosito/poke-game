@@ -525,7 +525,7 @@ class CaptureRepository(private val database: Database) {
 private fun owned(userId: Long, pokemonId: Int) =
     (PokemonCopies.userId eq userId) and (PokemonCopies.pokemonId eq pokemonId)
 
-private fun quantityOf(userId: Long, pokemonId: Int): Int {
+internal fun quantityOf(userId: Long, pokemonId: Int): Int {
     val copies = PokemonCopies.id.count()
     return PokemonCopies
         .select(copies)
@@ -538,7 +538,7 @@ private fun quantityOf(userId: Long, pokemonId: Int): Int {
  * The free slots, first to last, each counted from the first one of the first Box: 0 to 29 in Box 1,
  * 30 to 59 in Box 2... The slots of the copies in [leftBehind] count as free.
  */
-private fun freePositions(userId: Long, leftBehind: Set<Long> = emptySet()): ArrayDeque<Int> {
+internal fun freePositions(userId: Long, leftBehind: Set<Long> = emptySet()): ArrayDeque<Int> {
     val taken = PokemonCopies
         .select(PokemonCopies.id, PokemonCopies.boxNumber, PokemonCopies.boxSlot)
         .where { PokemonCopies.userId eq userId }
@@ -592,6 +592,14 @@ private fun UpdateBuilder<*>.fill(userId: Long, pokemon: NewPokemon, position: I
     this[PokemonCopies.ability] = pokemon.ability
     this[PokemonCopies.gender] = pokemon.gender
     this[PokemonCopies.moves] = pokemon.moves.joinToString(",")
+    this[PokemonCopies.experience] = pokemon.experience
+    this[PokemonCopies.nickname] = pokemon.nickname
+    this[PokemonCopies.hpPoints] = pokemon.points.hp
+    this[PokemonCopies.attackPoints] = pokemon.points.attack
+    this[PokemonCopies.defensePoints] = pokemon.points.defense
+    this[PokemonCopies.specialAttackPoints] = pokemon.points.specialAttack
+    this[PokemonCopies.specialDefensePoints] = pokemon.points.specialDefense
+    this[PokemonCopies.speedPoints] = pokemon.points.speed
 }
 
 /**
@@ -622,7 +630,13 @@ fun addCopy(
 }
 
 /** Copies of one species to give at once, all at the same level and all shiny or none. */
-data class NewCopies(val pokemonId: Int, val shiny: Boolean, val level: Int, val quantity: Int)
+data class NewCopies(
+    val pokemonId: Int,
+    val shiny: Boolean,
+    val level: Int,
+    val quantity: Int,
+    val details: PokemonDetails = PokemonDetails(),
+)
 
 /**
  * Gives many copies in the free slots, first to last, and answers how many of each entry went in:
@@ -649,7 +663,7 @@ fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
         count
     }
     PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position) ->
-        fill(userId, newPokemon(entry.pokemonId, entry.shiny, entry.level), position)
+        fill(userId, newPokemon(entry.pokemonId, entry.shiny, entry.level, details = entry.details), position)
         this[PokemonCopies.fromAdmin] = true
     }
     return added

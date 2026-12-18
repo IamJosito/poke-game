@@ -396,7 +396,7 @@ private fun trainingError(request: TrainingRequest): String? {
 private fun cleanNickname(nickname: String?) = nickname?.trim()?.ifEmpty { null }
 
 /** Control characters are refused too: the database does not even take some of them. */
-private fun isValidNickname(nickname: String) =
+internal fun isValidNickname(nickname: String) =
     nickname.codePointCount(0, nickname.length) <= MAX_NICKNAME && nickname.none { it.isISOControl() }
 
 private const val BAD_NICKNAME = "nickname must be at most $MAX_NICKNAME characters, none of them control ones"

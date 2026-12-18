@@ -185,7 +185,7 @@
 }
 
 @if (picking()) {
-  <app-resource-picker (added)="addResources($event)" (closed)="closePicker()" />
+  <app-resource-picker [pokemon]="false" (added)="addResources($event)" (closed)="closePicker()" />
 }
 
 @if (savingSet(); as draft) {

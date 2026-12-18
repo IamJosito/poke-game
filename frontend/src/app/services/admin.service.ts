@@ -10,6 +10,7 @@ import {
   AdminSentBatches,
   AdminUsersPage,
   AssignableRole,
+  GivePokemonRequest,
   BatchSet,
   BatchSetDraft,
   BatchSets,
@@ -63,6 +64,11 @@ export class AdminService {
       `${ADMIN_URL}/users/${userId}/batch`,
       batch.operation === 'give' ? { ...batch, resources: withLevels(batch.resources) } : batch,
     );
+  }
+
+  /** Gives copies of a Pokémon with all the data the admin chose; the API answers 201 */
+  givePokemon(userId: number, request: GivePokemonRequest): Observable<void> {
+    return this.http.post<void>(`${ADMIN_URL}/users/${userId}/pokemon`, request);
   }
 
   /** The last batch of each account */

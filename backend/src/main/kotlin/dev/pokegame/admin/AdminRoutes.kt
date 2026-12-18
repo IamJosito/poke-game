@@ -5,6 +5,8 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.auth.LoginLimiter
 import dev.pokegame.auth.PasswordHasher
 import dev.pokegame.auth.respondLimit
+import dev.pokegame.captures.PokemonDetails
+import dev.pokegame.captures.errorCode
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.sessions.ADMIN_CONFIRMATION
 import dev.pokegame.sessions.SessionRepository
@@ -186,8 +188,18 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("level must be between $MIN_ADMIN_LEVEL and $MAX_LEVEL"))
                 return@post
             }
+            if (request.quantity !in 1..Limits.MAX_ITEMS) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("quantity must be between 1 and ${Limits.MAX_ITEMS}"))
+                return@post
+            }
+            val details = request.details()
+            val code = details.errorCode(request.pokemonId, level)
+            if (code != null) {
+                call.respond(HttpStatusCode.BadRequest, CodedErrorResponse("the Pokémon data is not valid: $code", code))
+                return@post
+            }
             val outcome = call.targetId()?.let {
-                admins.addPokemon(admin.userId, it, request.pokemonId, level, request.shiny)
+                admins.addPokemon(admin.userId, it, request.pokemonId, level, request.shiny, request.quantity.toInt(), details)
             }
             call.respondOutcome(outcome) { call.respond(HttpStatusCode.Created) }
         }
@@ -266,7 +278,21 @@ data class ItemRequest(val itemId: String, val quantity: Int, val operation: Str
 data class MoneyRequest(val currency: String, val quantity: Long, val operation: String)
 
 @Serializable
-data class PokemonRequest(val pokemonId: Int, val shiny: Boolean = false, val level: Int? = null)
+data class PokemonRequest(
+    val pokemonId: Int,
+    val shiny: Boolean = false,
+    val level: Int? = null,
+    val quantity: Long = 1,
+    val experience: Int? = null,
+    val gender: String? = null,
+    val nickname: String? = null,
+    val nature: String? = null,
+    val ability: String? = null,
+    val moves: List<String?>? = null,
+    val points: List<Int>? = null,
+) {
+    fun details() = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+}
 
 /**
  * One of [itemId], [currency] or [pokemonId] says what the line is; [shiny] and [level] only go with
@@ -280,6 +306,13 @@ data class BatchResourceRequest(
     val shiny: Boolean = false,
     val quantity: Long,
     val level: Int? = null,
+    val experience: Int? = null,
+    val gender: String? = null,
+    val nickname: String? = null,
+    val nature: String? = null,
+    val ability: String? = null,
+    val moves: List<String?>? = null,
+    val points: List<Int>? = null,
 )
 
 @Serializable
@@ -317,9 +350,13 @@ internal fun BatchResourceRequest.toResource(giving: Boolean = true): BatchResou
         currency != null -> Currency.of(currency)?.let { found ->
             BatchResource.Money(found, quantity).takeIf { quantity in 1..found.max }
         }
-        else -> BatchResource.Pokemon(pokemonId!!, shiny, level.takeIf { giving }, quantity).takeIf {
-            pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS &&
-                (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL)
+        else -> {
+            val details = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+                .takeIf { giving } ?: PokemonDetails()
+            BatchResource.Pokemon(pokemonId!!, shiny, level.takeIf { giving }, quantity, details).takeIf {
+                pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS &&
+                    (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL && details.errorCode(pokemonId, level!!) == null)
+            }
         }
     }
 }

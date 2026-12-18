@@ -85,6 +85,7 @@ export class SidebarComponent {
   private readonly allSections = [
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },
+    { path: '/admin/give-pokemon', label: 'admin.givePokemon' },
     { path: '/admin/sets', label: 'admin.sets' },
     { path: '/admin/prices', label: 'admin.prices' },
     { path: '/admin/history', label: 'admin.history' },

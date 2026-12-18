@@ -57,6 +57,8 @@ export class ResourcePickerComponent {
 
   /** What the button that adds says, with the `count` chosen */
   readonly addKey = input<TranslationKey>('resourcePicker.add');
+  /** Whether Pokémon can be chosen; the admin gives them with all their data in another section */
+  readonly pokemon = input(true);
   readonly added = output<AdminResource[]>();
   readonly closed = output<void>();
 
@@ -67,10 +69,9 @@ export class ResourcePickerComponent {
   private readonly chosen = signal<ReadonlySet<string>>(new Set());
 
   protected readonly categories = computed((): FilterOption[] =>
-    Object.entries(CATEGORY_KEYS).map(([id, key]) => ({
-      id,
-      label: this.languageService.translate(key),
-    })),
+    Object.entries(CATEGORY_KEYS)
+      .filter(([id]) => this.pokemon() || id !== 'pokemon')
+      .map(([id, key]) => ({ id, label: this.languageService.translate(key) })),
   );
 
   private readonly tiles = computed((): Tile[] => {
@@ -94,10 +95,12 @@ export class ResourcePickerComponent {
       ...of('materials', items(MATERIALS)),
       ...of('recipes', items(RECIPES.map(({ ball }) => recipeItemId(ball)))),
       ...of('coins', [{ currency: 'pokedollars' }, { currency: 'shinyTokens' }]),
-      ...of(
-        'pokemon',
-        pokemons.map(({ id }) => ({ pokemonId: id, shiny })),
-      ),
+      ...(this.pokemon()
+        ? of(
+            'pokemon',
+            pokemons.map(({ id }) => ({ pokemonId: id, shiny })),
+          )
+        : []),
     ];
   });
 

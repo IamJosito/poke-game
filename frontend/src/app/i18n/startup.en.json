@@ -9,6 +9,7 @@
     "bag": "Bag | PokeGame",
     "adminUsers": "Manage users | PokeGame",
     "adminResources": "Manage resources | PokeGame",
+    "adminGivePokemon": "Give Pokémon | PokeGame",
     "adminPrices": "Prices | PokeGame",
     "adminHistory": "Change history | PokeGame",
     "workshop": "Workshop | PokeGame",

@@ -23,12 +23,16 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import java.time.Duration
 import java.util.UUID
+import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -118,6 +122,26 @@ class EncounterRoutesTest {
             """409 {"error":"That Pokémon was already caught"}""",
             catch(ash, second.string("encounterId")).describe(),
         )
+    }
+
+    @Test
+    fun `two encounters met at the same time both answer and only one is left waiting`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+
+        val answers = coroutineScope {
+            List(2) { async { postJson("/api/encounters", "{}", ash) } }.awaitAll()
+        }
+
+        assertEquals(listOf(201, 201), answers.map { it.status.value })
+        val ids = answers.map { it.jsonObject().string("encounterId") }
+        assertEquals(2, ids.toSet().size)
+        // One waits at a time, whichever of the two came last
+        assertEquals(
+            "1",
+            query(dataSource, "SELECT count(*) FROM encounters WHERE used_at IS NULL"),
+        )
+        val catches = ids.map { catch(ash, it).status.value }
+        assertEquals(listOf(201, 404), catches.sorted())
     }
 
     @Test
@@ -342,4 +366,10 @@ class EncounterRoutesTest {
             contentType(ContentType.Application.Json)
             setBody(if (token == null) "{}" else """{"token":"$token"}""")
         }
+
+    private fun query(dataSource: DataSource, sql: String): String = dataSource.connection.use { connection ->
+        connection.createStatement().executeQuery(sql).use {
+            generateSequence { if (it.next()) it.getString(1) else null }.toList()
+        }
+    }.joinToString()
 }

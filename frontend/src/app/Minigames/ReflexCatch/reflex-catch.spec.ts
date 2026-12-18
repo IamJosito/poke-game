@@ -13,7 +13,7 @@ import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
 import { REFLEX_LEVELS, waitMs } from './reflex-rules';
-import { capturesOf } from '../../testing/captures';
+import { capturesOf, flushEncounter } from '../../testing/captures';
 
 describe('ReflexCatchComponent', () => {
   afterEach(() => {
@@ -64,6 +64,9 @@ describe('ReflexCatchComponent', () => {
       } else {
         encounter.search();
         TestBed.tick();
+      }
+      if (selector !== '[data-retry]') {
+        await flushEncounter(http, { pokemonId: id });
       }
       flushPokemonDetail(http, id);
       await fixture.whenStable();
@@ -163,6 +166,7 @@ describe('ReflexCatchComponent', () => {
     await game.meet();
 
     game.click('[data-another]');
+    await flushEncounter(game.http, { pokemonId: 2 });
     game.http.expectOne(`${POKEMON_URL}/2`).flush('boom', { status: 500, statusText: 'Error' });
     game.http.match(`${SPECIES_URL}/2`);
     await game.fixture.whenStable();

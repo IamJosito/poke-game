@@ -16,6 +16,7 @@ import { WALLET_URL } from '../services/wallet.service';
 import { copyOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { PendingRegistration } from '../models/auth.model';
 import { authErrorKey, AuthStore } from './auth.store';
 
@@ -346,9 +347,71 @@ describe('AuthStore', () => {
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');
     expect(session.token()).toBeNull();
 
-    request.flush({ notStored: 0 });
+    request.flush({ notStored: 0, notStoredSeals: [] });
     expect(await login).toBe(true);
     expect(session.token()).toBe('ash-token');
+    expect(guest.copies()).toEqual([]);
+  });
+
+  it('keeps in the browser only the copies the account could not store, and says how many', async () => {
+    storeGuest();
+    const { store, http, session } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    let request!: TestRequest;
+    await vi.waitFor(() => {
+      request = http.expectOne(`${CAPTURES_URL}/import`);
+    });
+    // The Pikachu fits in the account, the Charmander does not
+    request.flush({ notStored: 1, notStoredSeals: ['seal-2'] });
+
+    expect(await login).toBe(true);
+    expect(session.token()).toBe('ash-token');
+    expect(guest.copies().map(({ seal }) => seal)).toEqual(['seal-2']);
+    expect({
+      leftInBrowser: guest.copies().map(({ pokemonId, seal }) => ({ pokemonId, seal })),
+      notices: TestBed.inject(ToastService)
+        .toasts()
+        .map(({ ok, message }) => ({ ok, message })),
+    }).toMatchSnapshot();
+  });
+
+  it('claims the guest wallet before moving the copies to the account', async () => {
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({
+        copies: [guestCopy(1, 25)],
+        trainer: {},
+        wallet: { pokedollars: 800, shinyTokens: 1, token: 'signed' },
+      }),
+    );
+    const { store, http } = setup();
+    const guest = TestBed.inject(GuestProgressService);
+
+    const login = store.login({ username: 'ash', password: 'pikachu-1234' });
+    http.expectOne(`${AUTH_URL}/login`).flush(ASH_SESSION);
+    let wallet!: TestRequest;
+    await vi.waitFor(() => {
+      wallet = http.expectOne(`${WALLET_URL}/import`);
+    });
+    // The Pokémon of the starting batch are only taken once the wallet is claimed,
+    // so no copy is sent before that
+    http.expectNone(`${CAPTURES_URL}/import`);
+    wallet.flush({
+      earned: { pokedollars: 800, shinyTokens: 1, firstCaptureBonus: 0 },
+      wallet: { pokedollars: 1300, shinyTokens: 1 },
+    });
+
+    let copies!: TestRequest;
+    await vi.waitFor(() => {
+      copies = http.expectOne(`${CAPTURES_URL}/import`);
+    });
+    copies.flush({ notStored: 0, notStoredSeals: [] });
+
+    expect(await login).toBe(true);
+    expect(guest.wallet()).toBeNull();
     expect(guest.copies()).toEqual([]);
   });
 
@@ -420,7 +483,7 @@ describe('AuthStore', () => {
     await vi.waitFor(() => {
       request = http.expectOne(`${CAPTURES_URL}/import`);
     });
-    request.flush({ notStored: 0 });
+    request.flush({ notStored: 0, notStoredSeals: [] });
     await register;
 
     const patch = http.expectOne((candidate) => candidate.method === 'PATCH');

@@ -199,13 +199,13 @@ describe('AdminResourcesComponent', () => {
       operation: 'give',
       resources: [
         { itemId: 'great-ball', quantity: 10 },
-        { pokemonId: 1, shiny: false, quantity: 10 },
+        { pokemonId: 1, shiny: false, level: 5, quantity: 10 },
       ],
     });
     batch.flush({
       resources: [
         { itemId: 'great-ball', quantity: 10, applied: 4 },
-        { pokemonId: 1, shiny: false, quantity: 10, applied: 10 },
+        { pokemonId: 1, shiny: false, level: 5, quantity: 10, applied: 10 },
       ],
     });
     await vi.waitFor(() =>
@@ -285,7 +285,7 @@ describe('AdminResourcesComponent', () => {
       ['pokemon', 'pokemon:3:false'],
     );
     for (const id of [1, 2, 3]) {
-      const field = find<HTMLInputElement>(`[data-line="pokemon:${id}:false"] [data-quantity]`);
+      const field = find<HTMLInputElement>(`[data-line="pokemon:${id}:false:5"] [data-quantity]`);
       field.value = '999';
       field.dispatchEvent(new Event('change'));
       await settle();

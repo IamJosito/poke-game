@@ -56,6 +56,7 @@ sealed interface HireResult {
     data class Hired(val farm: FarmState) : HireResult
     data object NotOwned : HireResult
     data object AlreadyWorking : HireResult
+    data object InTeam : HireResult
     data object TooMany : HireResult
 }
 
@@ -128,9 +129,11 @@ class FarmRepository(
     suspend fun hire(userId: Long, copyIds: Set<Long>): HireResult = query(userId) { now ->
         val workers = workersOf(userId)
         val working = workers.map { it.copyId }.toSet()
+        val copies = copiesWithIds(userId, copyIds)
         when {
-            copiesWithIds(userId, copyIds).size != copyIds.size -> HireResult.NotOwned
+            copies.size != copyIds.size -> HireResult.NotOwned
             copyIds.any { it in working } -> HireResult.AlreadyWorking
+            copies.any { it.teamSlot != null } -> HireResult.InTeam
             workers.size + copyIds.size > Farm.MAX_WORKERS -> HireResult.TooMany
             else -> {
                 val before = secondsPerTreeOf(workers)

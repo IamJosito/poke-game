@@ -64,6 +64,7 @@ exports[`CaptureStore > copies > lists every copy with its slot 1`] = `
         "speed": 10,
         "total": 60,
       },
+      "teamSlot": null,
     },
     {
       "ability": "static",
@@ -106,6 +107,7 @@ exports[`CaptureStore > copies > lists every copy with its slot 1`] = `
         "speed": 10,
         "total": 60,
       },
+      "teamSlot": null,
     },
     {
       "ability": "static",
@@ -148,6 +150,7 @@ exports[`CaptureStore > copies > lists every copy with its slot 1`] = `
         "speed": 10,
         "total": 60,
       },
+      "teamSlot": null,
     },
   ],
 }

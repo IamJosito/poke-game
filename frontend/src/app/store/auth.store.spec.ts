@@ -295,7 +295,15 @@ describe('AuthStore', () => {
       GUEST_PROGRESS_KEY,
       JSON.stringify({
         copies: [
-          { ...guestCopy(1, 25), shiny: true },
+          // In the team, with a nickname, which go to the account too
+          {
+            ...guestCopy(1, 25),
+            shiny: true,
+            box: null,
+            slot: null,
+            teamSlot: 0,
+            nickname: 'Sparky',
+          },
           { ...guestCopy(2, 4), protected: true },
         ],
         trainer,
@@ -340,8 +348,8 @@ describe('AuthStore', () => {
     });
     expect(request.request.body).toEqual({
       copies: [
-        { seal: 'seal-1', protected: false },
-        { seal: 'seal-2', protected: true },
+        { seal: 'seal-1', protected: false, nickname: 'Sparky', teamSlot: 0 },
+        { seal: 'seal-2', protected: true, nickname: null, teamSlot: null },
       ],
     });
     expect(request.request.headers.get('Authorization')).toBe('Bearer ash-token');

@@ -12,10 +12,11 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CopyList, Encounter, PokemonCopy } from '../models/capture.model';
+import { CaptureResult, CopyList, Encounter, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
+  inBoxOrder,
   moveCopies,
   moveCopy,
   protectCopy,
@@ -39,6 +40,9 @@ export type CaptureOutcome = 'kept' | 'notKept' | 'gone' | 'failed';
 /** The API answers these when an encounter is someone else's, replaced, used or expired */
 const GONE = [404, 409, 410];
 
+/** A capture that was paid but not kept, because every Box is full */
+export type FullBoxes = { pokemonId: number; pokedollars: number; shinyTokens: number };
+
 type CaptureState = {
   /** Copies left after each capture or release the API confirmed during this session */
   confirmedCounts: Record<number, number>;
@@ -51,6 +55,8 @@ type CaptureState = {
   /** Changes of the places (a move or a sort) sent to the API whose answer has not arrived yet */
   pendingMoves: number;
   moveError: TranslationKey | null;
+  /** The last Pokémon caught that did not fit in the full Boxes, with what the capture paid */
+  fullBoxes: FullBoxes | null;
 };
 
 const initialState: CaptureState = {
@@ -62,6 +68,7 @@ const initialState: CaptureState = {
   releasingCopyIds: [],
   pendingMoves: 0,
   moveError: null,
+  fullBoxes: null,
 };
 
 /** The API answers 409 when what was going to be released is protected or working */
@@ -170,7 +177,9 @@ export const CaptureStore = signalStore(
       token: string,
       send: () => Observable<CopyList>,
       error: TranslationKey,
-    ): Promise<void> {
+      // The API answers 409 for a copy that works in the farm
+      conflict: TranslationKey = error === 'errors.move' ? 'errors.moveWorking' : error,
+    ): Promise<boolean> {
       patchState(store, ({ pendingMoves }) => ({
         pendingMoves: pendingMoves + 1,
         moveError: null,
@@ -181,25 +190,25 @@ export const CaptureStore = signalStore(
         try {
           answer = await firstValueFrom(send());
         } catch (failure) {
-          // A copy that works in the farm cannot be moved
-          const working =
-            error === 'errors.move' &&
-            failure instanceof HttpErrorResponse &&
-            failure.status === 409;
-          patchState(store, { moveError: working ? 'errors.moveWorking' : error });
+          const blocked = failure instanceof HttpErrorResponse && failure.status === 409;
+          patchState(store, { moveError: blocked ? conflict : error });
         }
         patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
-        if (store._session.token() !== token || store.pendingMoves() > 0) {
-          return;
+        if (store._session.token() === token && store.pendingMoves() === 0) {
+          if (answer) {
+            store._copiesResource.set(answer);
+          } else {
+            store._copiesResource.reload();
+          }
         }
-        if (answer) {
-          store._copiesResource.set(answer);
-        } else {
-          store._copiesResource.reload();
-        }
+        return answer !== null;
       });
-      store._moves.last = request;
-      await request;
+      store._moves.last = request.then(() => undefined);
+      return request;
+    }
+
+    function fullBoxes(pokemonId: number, { earned }: CaptureResult): FullBoxes {
+      return { pokemonId, pokedollars: earned.pokedollars, shinyTokens: earned.shinyTokens };
     }
 
     function warn(key: TranslationKey): void {
@@ -207,7 +216,7 @@ export const CaptureStore = signalStore(
     }
 
     /** A visitor keeps what they catch in this browser, with the wallet the server signs */
-    async function guestCapture(encounterId: string): Promise<CaptureOutcome> {
+    async function guestCapture(encounterId: string, pokemonId: number): Promise<CaptureOutcome> {
       const answer = await store._queue.run(async () => {
         const result = await firstValueFrom(
           store._service.capture(encounterId, store._guest.wallet()?.token ?? null),
@@ -223,7 +232,7 @@ export const CaptureStore = signalStore(
       }
       const copies = answer.copy && addCopy(store._guest.copies(), answer.copy);
       if (!copies) {
-        warn('capture.boxesFull');
+        patchState(store, { fullBoxes: fullBoxes(pokemonId, answer) });
         return 'notKept';
       }
       store._guest.setCopies(copies);
@@ -253,7 +262,11 @@ export const CaptureStore = signalStore(
       if (answer.saved) {
         return 'kept';
       }
-      warn(owned ? 'capture.legendaryOwned' : 'capture.boxesFull');
+      if (owned) {
+        warn('capture.legendaryOwned');
+      } else {
+        patchState(store, { fullBoxes: fullBoxes(pokemonId, answer) });
+      }
       return 'notKept';
     }
 
@@ -293,7 +306,7 @@ export const CaptureStore = signalStore(
         try {
           return token
             ? await accountCapture(token, encounterId, pokemonId)
-            : await guestCapture(encounterId);
+            : await guestCapture(encounterId, pokemonId);
         } catch (error) {
           const gone = error instanceof HttpErrorResponse && GONE.includes(error.status);
           patchState(store, {
@@ -305,6 +318,10 @@ export const CaptureStore = signalStore(
             savingIds: savingIds.filter((id) => id !== pokemonId),
           }));
         }
+      },
+      /** The warning of the full Boxes was read */
+      closeFullBoxes(): void {
+        patchState(store, { fullBoxes: null });
       },
       /** A new wild Pokémon leaves behind what went wrong with the one before */
       clearSaveError(): void {
@@ -476,7 +493,8 @@ export const CaptureStore = signalStore(
         }
         const before = store._copiesResource.value();
         const current = before.copies.find(({ id }) => id === copy.id);
-        if (!current || (current.box === box && current.slot === slot)) {
+        // A copy of the team leaves it through the team, not through the slots
+        if (!current || current.box === null || (current.box === box && current.slot === slot)) {
           return;
         }
 
@@ -486,16 +504,16 @@ export const CaptureStore = signalStore(
           patchState(store, { moveError: 'errors.moveWorking' });
           return;
         }
-        const moved = before.copies
-          .map((other) => {
+        const moved = inBoxOrder(
+          before.copies.map((other) => {
             if (other.id === copy.id) {
               return { ...other, box, slot };
             }
             return other.id === occupant?.id
               ? { ...other, box: current.box, slot: current.slot }
               : other;
-          })
-          .sort((a, b) => a.box - b.box || a.slot - b.slot);
+          }),
+        );
         store._copiesResource.set({ ...before, copies: moved });
         await change(token, () => store._service.moveCopy(copy.id, box, slot), 'errors.move');
       },
@@ -513,6 +531,32 @@ export const CaptureStore = signalStore(
           return;
         }
         await change(token, () => store._service.sortCopies(box), 'errors.sort');
+      },
+      /**
+       * A change of the copies decided elsewhere, like the team or a nickname: the Box shows
+       * [changed] right away and goes back to what the API says if it fails. True once it is saved.
+       */
+      async changeCopies(
+        changed: PokemonCopy[],
+        send: () => Observable<CopyList>,
+        error: TranslationKey,
+        conflict?: TranslationKey,
+      ): Promise<boolean> {
+        const token = store._session.token();
+        patchState(store, { moveError: null });
+        if (!token) {
+          store._guest.setCopies(changed);
+          return true;
+        }
+        if (!store._copiesResource.hasValue()) {
+          return false;
+        }
+        store._copiesResource.set({ ...store._copiesResource.value(), copies: changed });
+        return change(token, send, error, conflict);
+      },
+      /** Shows why a change of the copies was not even sent */
+      refuseChange(error: TranslationKey): void {
+        patchState(store, { moveError: error });
       },
       reload(): void {
         store._resource.reload();

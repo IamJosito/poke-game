@@ -19,7 +19,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `Arcade/` | Modo arcade y ranking |
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
 | `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `History`, `ConfirmPassword` |
-| `Box/` | Caja Pokémon y `TrashBin` |
+| `Box/` | Caja Pokémon con el equipo, `TrashBin` y el modal `PokemonData` (nombres es/en generados con `scripts/pokedex-catalog.mjs`); reglas del equipo de invitado en `services/guest-team.ts` y sus llamadas en `services/team.service.ts`; aviso de cajas llenas en `Minigames/FullBoxes` |
 | `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`), `PickaxeShelf` |
 | `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); imágenes en `public/assets/items/` |
 | `Mochila/` | Inventario del jugador: pestañas, descripción, usar y tirar |
@@ -44,7 +44,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | Paquete | Rutas |
 | --- | --- |
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
-| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `encounter/{encounterId}`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
+| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `team`, `encounter/{encounterId}`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
 | `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt` |
 | `arcade/` | `/api/arcade/{captures, escapes, finish, ranking}` |
@@ -60,7 +60,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última era `V29__track_guest_imports.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última era `V30__add_pokemon_team.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

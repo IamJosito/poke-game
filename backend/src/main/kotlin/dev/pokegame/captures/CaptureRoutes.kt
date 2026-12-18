@@ -48,6 +48,17 @@ data class SortRequest(val box: Int? = null)
 data class MoveRequest(val box: Int, val slot: Int)
 
 @Serializable
+data class TeamTarget(val box: Int, val slot: Int)
+
+/** The whole team in order, and where the copies leaving it go. */
+@Serializable
+data class TeamRequest(val copyIds: List<Long>, val to: TeamTarget? = null)
+
+/** A null or blank [nickname] takes it off. */
+@Serializable
+data class NicknameRequest(val nickname: String?)
+
+@Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
 
 /** Every copy, and how many of the imported ones did not fit in the Boxes. */
@@ -61,9 +72,17 @@ data class ImportResponse(
     val notStoredSeals: List<String>,
 )
 
-/** A copy a visitor caught, as the server sealed it, and whether they protected it. */
+/**
+ * A copy a visitor caught, as the server sealed it, and what they did with it: protect it, give it a
+ * nickname or put it in their team.
+ */
 @Serializable
-data class ImportCopyRequest(val seal: String, @SerialName("protected") val isProtected: Boolean = false)
+data class ImportCopyRequest(
+    val seal: String,
+    @SerialName("protected") val isProtected: Boolean = false,
+    val nickname: String? = null,
+    val teamSlot: Int? = null,
+)
 
 /** The Pokémon a visitor caught without an account, in the order of their Boxes. */
 @Serializable
@@ -77,6 +96,9 @@ const val MAX_POKEMON_ID = 1025
 
 /** The most copies one request releases or moves: every slot of a hundred Boxes. */
 const val MAX_COPIES = 3000
+
+/** The longest nickname, in code points. */
+const val MAX_NICKNAME = 20
 
 /** Only for logged in users, who see, add and release their own captures. */
 fun Route.captureRoutes(
@@ -100,7 +122,7 @@ fun Route.captureRoutes(
             call.respond(CaptureListResponse(owned))
         }
 
-        // Every copy with its slot in the Boxes, in the order of the Boxes
+        // Every copy with its place: the team in its order and then the Boxes in theirs
         get("/copies") {
             val userId = call.requireUserId(sessions) ?: return@get
             call.respond(captures.copyList(userId))
@@ -117,16 +139,76 @@ fun Route.captureRoutes(
             }
             // The same copy sent twice is one copy
             val copies = request.copies.distinctBy { it.seal }.map { sent ->
-                signer.open(sent.seal)?.let { ImportedCopy(sent.seal, it, sent.isProtected) }
+                val sealed = signer.open(sent.seal)
                     ?: return@post call.respond(
                         HttpStatusCode.BadRequest,
                         ErrorResponse("seal is not a Pokémon signed by this server"),
                     )
+                val nickname = cleanNickname(sent.nickname)
+                if (nickname != null && !isValidNickname(nickname)) {
+                    return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse(BAD_NICKNAME))
+                }
+                if (sent.teamSlot != null && sent.teamSlot !in 0 until TEAM_SIZE) {
+                    return@post call.respond(
+                        HttpStatusCode.BadRequest,
+                        ErrorResponse("teamSlot must be between 0 and ${TEAM_SIZE - 1}"),
+                    )
+                }
+                ImportedCopy(sent.seal, sealed, sent.isProtected, nickname, sent.teamSlot)
             }
 
             val leftOut = captures.importCopies(userId, copies)
             val list = captures.copyList(userId)
             call.respond(ImportResponse(list.copies, list.boxSize, list.boxes, leftOut.size, leftOut))
+        }
+
+        // Sets the whole team and answers with every copy like the list does; 404 when a copy is not the
+        // user's and 409 when one joining works on the farm or one leaving does not fit, and then nothing
+        // changes
+        put("/team") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val request = call.receive<TeamRequest>()
+            val copyIds = request.copyIds
+            if (copyIds.size > TEAM_SIZE || copyIds.any { it <= 0 } || copyIds.toSet().size != copyIds.size) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("copyIds must be at most $TEAM_SIZE different positive integers"),
+                )
+                return@put
+            }
+            val to = request.to
+            if (to != null && (to.box !in 1..BOXES || to.slot !in 0 until BOX_SIZE)) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("box must be between 1 and $BOXES and slot between 0 and ${BOX_SIZE - 1}"),
+                )
+                return@put
+            }
+
+            when (captures.setTeam(userId, copyIds, to?.let { BoxPosition(it.box, it.slot) })) {
+                TeamResult.CHANGED -> call.respond(captures.copyList(userId))
+                TeamResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+                TeamResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_TEAM))
+                TeamResult.NO_ROOM -> call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_ROOM_FOR_TEAM))
+            }
+        }
+
+        // Gives a copy a nickname or takes it off, and answers with that copy; 404 when it is not the user's
+        put("/copies/{copyId}/nickname") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val copyId = call.requireCopyId() ?: return@put
+            val nickname = cleanNickname(call.receive<NicknameRequest>().nickname)
+            if (nickname != null && !isValidNickname(nickname)) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse(BAD_NICKNAME))
+                return@put
+            }
+
+            val copy = captures.renameCopy(userId, copyId, nickname)
+            if (copy == null) {
+                call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+            } else {
+                call.respond(copy.toResponse())
+            }
         }
 
         // Sorts one Box, or all of them when no box is sent, and answers with every copy like the list does
@@ -243,6 +325,15 @@ fun Route.captureRoutes(
 private suspend fun CaptureRepository.copyList(userId: Long) =
     CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
 
+private fun cleanNickname(nickname: String?) = nickname?.trim()?.ifEmpty { null }
+
+/** Control characters are refused too: the database does not even take some of them. */
+private fun isValidNickname(nickname: String) =
+    nickname.codePointCount(0, nickname.length) <= MAX_NICKNAME && nickname.none { it.isISOControl() }
+
+private const val BAD_NICKNAME = "nickname must be at most $MAX_NICKNAME characters, none of them control ones"
+private const val WORKING_TEAM = "A Pokémon working on the farm cannot join the team"
+private const val NO_ROOM_FOR_TEAM = "There is no room in the Boxes for the Pokémon leaving the team"
 private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
 private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"

@@ -107,7 +107,12 @@ export const AuthStore = signalStore(
         const { notStored, notStoredSeals = [] } = await firstValueFrom(
           store._captures.importCopies(
             token,
-            copies.map((copy) => ({ seal: copy.seal!, protected: copy.protected })),
+            copies.map((copy) => ({
+              seal: copy.seal!,
+              protected: copy.protected,
+              nickname: copy.nickname,
+              teamSlot: copy.teamSlot,
+            })),
           ),
         );
         // What could not be stored stays in this browser, and the next login tries again

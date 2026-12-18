@@ -73,4 +73,9 @@ export class ScreenComponent {
     this.drawerOpen.set(false);
     this.boxOpen.set(true);
   }
+
+  /** For the pages that lead to the Box */
+  openBox(): void {
+    this.boxOpen.set(true);
+  }
 }

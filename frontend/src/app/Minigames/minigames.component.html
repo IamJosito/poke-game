@@ -107,4 +107,14 @@
       }
     }
   </div>
+
+  <!-- A capture that did not fit in the full Boxes; it leads to the Box to make room -->
+  @if (captureStore.fullBoxes(); as full) {
+    <app-full-boxes
+      [capture]="full"
+      [boxes]="captureStore.boxes()"
+      (closed)="captureStore.closeFullBoxes()"
+      (boxRequested)="openBox()"
+    />
+  }
 </app-screen>

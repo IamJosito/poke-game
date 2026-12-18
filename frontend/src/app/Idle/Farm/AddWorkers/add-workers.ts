@@ -55,9 +55,10 @@ export class AddWorkersComponent {
     () => new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon])),
   );
   protected readonly boxCount = computed(() =>
-    Math.max(1, ...this.captureStore.copies().map((copy) => copy.box)),
+    Math.max(1, ...this.captureStore.copies().map((copy) => copy.box ?? 1)),
   );
   protected readonly box = computed(() => Math.min(this.requestedBox(), this.boxCount()));
+  // The team is not in the Boxes, and the farm does not take it
   protected readonly slots = computed((): Slot[] => {
     const byIndex = new Map(
       this.captureStore

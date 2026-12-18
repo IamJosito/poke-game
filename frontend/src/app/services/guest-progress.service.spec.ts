@@ -89,6 +89,31 @@ describe('GuestProgressService', () => {
     ]);
   });
 
+  it('reads the team, which is out of the Boxes, and copies kept before the team was there', () => {
+    const { teamSlot: _, nickname: __, ...older } = COPY;
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({
+        copies: [
+          older,
+          { ...COPY, id: 2, box: null, slot: null, teamSlot: 0, nickname: 'Sparky' },
+          // Neither in the Boxes nor in the team
+          { ...COPY, id: 3, box: null, slot: null },
+        ],
+        trainer: {},
+      }),
+    );
+
+    expect(
+      setup()
+        .copies()
+        .map(({ id, box, slot, teamSlot, nickname }) => ({ id, box, slot, teamSlot, nickname })),
+    ).toEqual([
+      { id: 1, box: 1, slot: 0, teamSlot: null, nickname: null },
+      { id: 2, box: null, slot: null, teamSlot: 0, nickname: 'Sparky' },
+    ]);
+  });
+
   it('drops copies kept before they had stats and a seal', () => {
     const { level: _, seal: __, ...older } = COPY;
     localStorage.setItem(

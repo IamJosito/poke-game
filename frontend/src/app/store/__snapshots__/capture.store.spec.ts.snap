@@ -229,6 +229,15 @@ exports[`CaptureStore > copies > releases one copy and loads the copies again 1`
 }
 `;
 
+exports[`CaptureStore > encounters > does not keep a legendary Pokémon a visitor already has, and says so 1`] = `
+[
+  {
+    "message": "You already have this legendary Pokémon: no other copy was kept.",
+    "ok": false,
+  },
+]
+`;
+
 exports[`CaptureStore > exposes a load error and recovers on reload 1`] = `
 {
   "capturedIds": [],

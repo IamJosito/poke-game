@@ -9,6 +9,7 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
+import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
@@ -24,14 +25,8 @@ describe('BoxComponent', () => {
     Reflect.deleteProperty(document, 'elementFromPoint');
   });
 
-  const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy => ({
-    id,
-    pokemonId,
-    capturedAt: '2026-01-02T03:04:05Z',
-    box,
-    slot,
-    protected: false,
-  });
+  const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy =>
+    copyOf({ id, pokemonId, box, slot });
 
   /** Two Bulbasaur and an Ivysaur in the first box, and one more Bulbasaur in the second */
   const COPIES = [copy(1, 1, 1, 0), copy(2, 2, 1, 1), copy(3, 1, 1, 7), copy(4, 1, 2, 0)];
@@ -55,7 +50,7 @@ describe('BoxComponent', () => {
 
     const load = async (copies: PokemonCopy[] = COPIES) => {
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
-      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30 });
+      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
       http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
       await fixture.whenStable();
     };
@@ -192,7 +187,7 @@ describe('BoxComponent', () => {
 
     // From the first box to the last one, and from the last one to the first
     await click('Previous box');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('Box 40');
     expect(snapshotHtml(element)).toMatchSnapshot();
     await click('Next box');
     expect(boxName()).toBe('Box 1');
@@ -200,7 +195,7 @@ describe('BoxComponent', () => {
     expect(boxName()).toBe('Box 2');
 
     await press('ArrowRight');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('Box 3');
     await press('ArrowLeft');
     expect(boxName()).toBe('Box 2');
     await press('a');
@@ -217,14 +212,14 @@ describe('BoxComponent', () => {
     expect(play.mock.calls.flat()).toEqual(Array(9).fill('cursor'));
   });
 
-  it('has nowhere else to go with a single box', async () => {
+  it('always has the forty boxes to go round', async () => {
     const { load, button, boxName, press } = setup();
     await load([copy(1, 1, 1, 0)]);
 
-    expect((button('Previous box') as HTMLButtonElement).disabled).toBe(true);
-    expect((button('Next box') as HTMLButtonElement).disabled).toBe(true);
+    expect((button('Previous box') as HTMLButtonElement).disabled).toBe(false);
+    expect((button('Next box') as HTMLButtonElement).disabled).toBe(false);
     await press('ArrowRight');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('Box 2');
   });
 
   it('opens a menu on a click and closes it on a second click, outside or with Escape', async () => {
@@ -372,7 +367,9 @@ describe('BoxComponent', () => {
     request.flush({ pokemonId: 1, quantity: 2 });
     await vi.waitFor(() => {
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30 });
+      http
+        .expectOne(COPIES_URL)
+        .flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30, boxes: 40 });
     });
     await fixture.whenStable();
 
@@ -412,6 +409,7 @@ describe('BoxComponent', () => {
     request.flush({
       copies: COPIES.map((each) => ({ ...each, protected: each.id === 2 })),
       boxSize: 30,
+      boxes: 40,
     });
     await fixture.whenStable();
 
@@ -466,7 +464,7 @@ describe('BoxComponent', () => {
     expect(button('Sort box')).toBeDefined();
   });
 
-  it('goes back to the last box when the one on screen disappears', async () => {
+  it('stays on its box when its last copy is released', async () => {
     const { fixture, element, http, load, click, boxName } = setup();
     await load();
     await click('Next box');
@@ -476,11 +474,11 @@ describe('BoxComponent', () => {
     http.expectOne(`${COPIES_URL}/4`).flush({ pokemonId: 1, quantity: 2 });
     await release;
     TestBed.tick();
-    http.expectOne(COPIES_URL).flush({ copies: COPIES.slice(0, 3), boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: COPIES.slice(0, 3), boxSize: 30, boxes: 40 });
     await fixture.whenStable();
 
-    expect(boxName()).toBe('Box 1');
-    expect(element.querySelector('[data-testid="slots"] button')).not.toBeNull();
+    expect(boxName()).toBe('Box 2');
+    expect(element.querySelector('[data-testid="slots"] button')).toBeNull();
   });
 
   it('shows an empty box without any notice', async () => {
@@ -506,7 +504,7 @@ describe('BoxComponent', () => {
 
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(COPIES_URL).flush({ copies: [copy(1, 1, 1, 0)], boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: [copy(1, 1, 1, 0)], boxSize: 30, boxes: 40 });
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).toBeNull();
@@ -516,7 +514,7 @@ describe('BoxComponent', () => {
   it('lets the trainer retry when the pokemon list cannot be loaded', async () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
-    http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
@@ -566,7 +564,7 @@ describe('BoxComponent', () => {
       expect(request.request.body).toEqual({ box: 2 });
       expect(snapshotHtml(element)).toMatchSnapshot();
 
-      request.flush({ copies: sorted, boxSize: 30 });
+      request.flush({ copies: sorted, boxSize: 30, boxes: 40 });
       await vi.waitFor(() => expect(saving().textContent?.trim()).toBe(''));
       await fixture.whenStable();
       expect(boxName()).toBe('Box 2');
@@ -596,7 +594,7 @@ describe('BoxComponent', () => {
       const request = await sortRequest(http);
       expect(request.request.body).toEqual({});
       expect(element.querySelector('app-confirm-dialog')).toBeNull();
-      request.flush({ copies: sorted, boxSize: 30 });
+      request.flush({ copies: sorted, boxSize: 30, boxes: 40 });
       await fixture.whenStable();
     });
 
@@ -608,7 +606,7 @@ describe('BoxComponent', () => {
       (await sortRequest(http)).flush('boom', { status: 500, statusText: 'Error' });
       await vi.waitFor(() => {
         TestBed.tick();
-        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       });
       await fixture.whenStable();
 
@@ -710,6 +708,7 @@ describe('BoxComponent', () => {
       request.flush({
         copies: [copy(2, 2, 1, 1), copy(1, 1, 1, 5), copy(3, 1, 1, 7), COPIES[3]],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
 
@@ -730,7 +729,7 @@ describe('BoxComponent', () => {
         element.querySelector('[data-testid="slots"] > li:nth-child(2) img')?.getAttribute('src'),
       ).toContain('/animated/1.png');
       expect(element.querySelector('[data-menu]')).toBeNull();
-      request.flush({ copies: COPIES, boxSize: 30 });
+      request.flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       await fixture.whenStable();
     });
 
@@ -743,7 +742,7 @@ describe('BoxComponent', () => {
       (await sent(http, 1)).flush('boom', { status: 500, statusText: 'Error' });
       await vi.waitFor(() => {
         TestBed.tick();
-        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       });
       await fixture.whenStable();
 
@@ -816,17 +815,17 @@ describe('BoxComponent', () => {
       fire('pointermove', document, 41, 41);
       vi.advanceTimersByTime(ARROW_HOVER_MS);
       TestBed.tick();
-      expect(boxName()).toBe('Box 1');
+      expect(boxName()).toBe('Box 3');
       vi.advanceTimersByTime(ARROW_HOVER_MS);
       TestBed.tick();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('Box 4');
 
       // Leaving the arrow stops it
       under(slot(3));
       fire('pointermove', document, 60, 60);
       vi.advanceTimersByTime(ARROW_HOVER_MS * 3);
       TestBed.tick();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('Box 4');
       fire('pointerup', document, 60, 60);
       vi.useRealTimers();
       await fixture.whenStable();
@@ -835,12 +834,13 @@ describe('BoxComponent', () => {
         [...element.querySelectorAll('[data-testid="slots"] > li')].flatMap((item, index) =>
           item.querySelector('button') ? [index] : [],
         ),
-      ).toEqual([0, 3]);
+      ).toEqual([3]);
       const request = await sent(http, 1);
-      expect(request.request.body).toEqual({ box: 2, slot: 3 });
+      expect(request.request.body).toEqual({ box: 4, slot: 3 });
       request.flush({
-        copies: [COPIES[1], COPIES[2], copy(4, 1, 2, 0), copy(1, 1, 2, 3)],
+        copies: [COPIES[1], COPIES[2], copy(4, 1, 2, 0), copy(1, 1, 4, 3)],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
     });
@@ -876,6 +876,7 @@ describe('BoxComponent', () => {
       request.flush({
         copies: [copy(3, 1, 1, 7), copy(1, 1, 1, 10), copy(2, 2, 1, 11), COPIES[3]],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
       expect(filled()).toEqual([7, 10, 11]);
@@ -912,7 +913,7 @@ describe('BoxComponent', () => {
       await click('Release');
       const request = http.expectOne(`${COPIES_URL}/release`);
       expect(request.request.body).toEqual({ copyIds: [3] });
-      request.flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30 });
+      request.flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30, boxes: 40 });
       await vi.waitFor(async () => {
         await fixture.whenStable();
         expect(filled()).toEqual([0, 1]);

@@ -43,12 +43,19 @@ private data class Payload(
     val starter: Boolean = false,
     val berry: String? = null,
     val berryEndsAt: Long? = null,
+    val v: Int = 1,
 )
 
 private val itemPattern = Regex("[a-z0-9-]{1,32}")
 private val cosmeticPattern = Regex("[a-z-]{1,20}:[a-z0-9-]{1,64}")
 
 private const val ALGORITHM = "HmacSHA256"
+
+/** Wallets before this version list species caught before 1.5.0, whose bonus is paid again */
+private const val WALLET_VERSION = 2
+
+/** A sealed copy is far shorter than this */
+private const val MAX_SEAL_LENGTH = 2_000
 
 /** Far more than a wallet with every species needs, so a request cannot make the server read a huge text. */
 private const val MAX_TOKEN_LENGTH = 16_000
@@ -57,13 +64,12 @@ private const val MAX_TOKEN_LENGTH = 16_000
  * The browser keeps a visitor's wallet, but it cannot change it: the wallet travels as a token the
  * server signed, and the server only takes back tokens with a valid signature. The key is derived
  * from the one the server already has, so there is no new secret to set up.
+ *
+ * A visitor's copies of Pokémon are sealed the same way, with a key of their own.
  */
 class GuestWalletSigner(key: String) {
-    private val secretKey = SecretKeySpec(
-        Mac.getInstance(ALGORITHM).apply { init(SecretKeySpec(key.toByteArray(), ALGORITHM)) }
-            .doFinal("guest-wallet".toByteArray()),
-        ALGORITHM,
-    )
+    private val secretKey = derive(key, "guest-wallet")
+    private val copyKey = derive(key, "guest-copy")
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val decoder = Base64.getUrlDecoder()
 
@@ -79,21 +85,22 @@ class GuestWalletSigner(key: String) {
                 wallet.starterGiven,
                 wallet.activeBerry?.id,
                 wallet.activeBerry?.endsAt?.toEpochMilli(),
+                WALLET_VERSION,
             ),
         ).toByteArray()
-        return "${encoder.encodeToString(payload)}.${encoder.encodeToString(mac(payload))}"
+        return signed(payload, secretKey)
     }
+
+    fun seal(copy: SealedCopy): String = signed(Json.encodeToString(copy).toByteArray(), copyKey)
+
+    /** The copy in [seal], or null when this server did not sign it. */
+    fun open(seal: String): SealedCopy? = runCatching {
+        verified(seal, copyKey, MAX_SEAL_LENGTH)?.let { Json.decodeFromString<SealedCopy>(it.decodeToString()) }
+    }.getOrNull()
 
     /** The wallet in [token], or null when it was not signed by this server or makes no sense. */
     fun read(token: String): GuestWallet? = runCatching {
-        if (token.length > MAX_TOKEN_LENGTH) {
-            return null
-        }
-        val (body, signature) = token.split('.').takeIf { it.size == 2 } ?: return null
-        val payload = decoder.decode(body)
-        if (!MessageDigest.isEqual(mac(payload), decoder.decode(signature))) {
-            return null
-        }
+        val payload = verified(token, secretKey, MAX_TOKEN_LENGTH) ?: return null
         val decoded = Json.decodeFromString<Payload>(payload.decodeToString())
         if (
             decoded.pokedollars < 0 ||
@@ -109,7 +116,7 @@ class GuestWalletSigner(key: String) {
         GuestWallet(
             UUID.fromString(decoded.id),
             Money(decoded.pokedollars, decoded.shinyTokens),
-            decoded.species.toSet(),
+            if (decoded.v < WALLET_VERSION) emptySet() else decoded.species.toSet(),
             decoded.items,
             decoded.cosmetics.toSet(),
             decoded.starter,
@@ -117,6 +124,25 @@ class GuestWalletSigner(key: String) {
         )
     }.getOrNull()
 
-    private fun mac(payload: ByteArray): ByteArray =
-        Mac.getInstance(ALGORITHM).apply { init(secretKey) }.doFinal(payload)
+    private fun signed(payload: ByteArray, key: SecretKeySpec) =
+        "${encoder.encodeToString(payload)}.${encoder.encodeToString(mac(payload, key))}"
+
+    /** What was signed with [key], or null when it was not. */
+    private fun verified(token: String, key: SecretKeySpec, maxLength: Int): ByteArray? {
+        if (token.length > maxLength) {
+            return null
+        }
+        val (body, signature) = token.split('.').takeIf { it.size == 2 } ?: return null
+        val payload = decoder.decode(body)
+        return payload.takeIf { MessageDigest.isEqual(mac(payload, key), decoder.decode(signature)) }
+    }
+
+    private fun mac(payload: ByteArray, key: SecretKeySpec): ByteArray =
+        Mac.getInstance(ALGORITHM).apply { init(key) }.doFinal(payload)
+
+    private fun derive(key: String, purpose: String) = SecretKeySpec(
+        Mac.getInstance(ALGORITHM).apply { init(SecretKeySpec(key.toByteArray(), ALGORITHM)) }
+            .doFinal(purpose.toByteArray()),
+        ALGORITHM,
+    )
 }

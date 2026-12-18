@@ -179,12 +179,10 @@ export class BoxComponent {
     () => new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon])),
   );
 
-  /** Boxes appear on their own as the previous one fills up, so there are as many as the last one used */
-  protected readonly boxCount = computed(() =>
-    Math.max(1, ...this.captureStore.copies().map((copy) => copy.box)),
-  );
+  /** Every Box is unlocked, also the empty ones */
+  protected readonly boxCount = this.captureStore.boxes;
 
-  /** Keeps the box on screen valid when copies are released and the last box disappears */
+  /** Keeps the box on screen among the ones there are */
   protected readonly box = computed(() => Math.min(this.requestedBox(), this.boxCount()));
 
   protected readonly slots = computed((): Slot[] => {

@@ -22,6 +22,7 @@ import { PatchNotesService } from '../PatchNotes/patch-notes.service';
 import { AuthDialogService } from '../services/auth-dialog.service';
 import { AuthService } from '../services/auth.service';
 import { CaptureService } from '../services/capture.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { LanguageService } from '../services/language.service';
 import { SessionStorageService } from '../services/session-storage.service';
@@ -69,6 +70,7 @@ export const AuthStore = signalStore(
       _patchNotes: inject(PatchNotesService),
       _guest: inject(GuestProgressService),
       _captures: inject(CaptureService),
+      _toasts: inject(ToastService),
       _trainer: inject(TrainerStore),
       _wallet: inject(WalletStore),
       _dialog: inject(AuthDialogService),
@@ -102,15 +104,23 @@ export const AuthStore = signalStore(
         return;
       }
       try {
-        await firstValueFrom(
+        const { notStored, notStoredSeals = [] } = await firstValueFrom(
           store._captures.importCopies(
             token,
-            copies.map(({ pokemonId }) => pokemonId),
-            copies.flatMap((copy, index) => (copy.protected ? [index] : [])),
-            copies.flatMap((copy, index) => (copy.shiny ? [index] : [])),
+            copies.map((copy) => ({ seal: copy.seal!, protected: copy.protected })),
           ),
         );
-        store._guest.clearCopies();
+        // What could not be stored stays in this browser, and the next login tries again
+        const sent = new Set(copies.map(({ seal }) => seal));
+        const left = new Set(notStoredSeals);
+        store._guest.setCopies(
+          store._guest.copies().filter(({ seal }) => !sent.has(seal) || left.has(seal!)),
+        );
+        if (notStored > 0) {
+          store._toasts.error(
+            store._language.translate('capture.importLeftOut', { count: notStored }),
+          );
+        }
       } catch {
         // Kept in this browser
       }
@@ -145,8 +155,9 @@ export const AuthStore = signalStore(
         const session = await firstValueFrom(request);
         // Before the session is saved, so the captures and the wallet are asked for once with
         // everything in them
-        await moveGuestCopies(session.token);
+        // The wallet first: the Pokémon of its starting batch are only taken once it is claimed
         await store._wallet.importGuest(session.token);
+        await moveGuestCopies(session.token);
         store._session.save(session);
         store._dialog.close();
         onStarted(session);

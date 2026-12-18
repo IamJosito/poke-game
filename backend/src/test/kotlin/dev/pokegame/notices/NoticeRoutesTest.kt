@@ -219,7 +219,7 @@ class NoticeRoutesTest {
         postJson("/api/admin/users/$id/money", """{"currency":"$currency","quantity":$quantity,"operation":"$operation"}""", token)
 
     private suspend fun ApplicationTestBuilder.pokemon(token: String, id: Long, pokemonId: Int, shiny: Boolean) =
-        postJson("/api/admin/users/$id/pokemon", """{"pokemonId":$pokemonId,"shiny":$shiny}""", token)
+        postJson("/api/admin/users/$id/pokemon", """{"pokemonId":$pokemonId,"shiny":$shiny,"level":5}""", token)
 
     private suspend fun ApplicationTestBuilder.role(token: String, id: Long, role: String): HttpResponse =
         client.put("/api/admin/users/$id/role") {

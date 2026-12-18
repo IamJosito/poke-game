@@ -170,6 +170,11 @@
         <button type="button" class="screen-action text-sm" (click)="lookFor(failed)" data-retry>
           {{ 'common.retry' | translate }}
         </button>
+      } @else if (encounter.searchFailed()) {
+        <p class="text-sm notice-error" role="alert">{{ 'errors.encounter' | translate }}</p>
+        <button type="button" class="screen-action text-sm" (click)="search()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
       } @else {
         <p class="text-sm font-bold leading-tight sm:text-lg" data-message>
           @if (searching()) {
@@ -196,6 +201,11 @@
           <div
             class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm"
           >
+            @if (encounter.level(); as level) {
+              <span class="font-bold text-dex-ink" data-level>{{
+                'capture.level' | translate: { level }
+              }}</span>
+            }
             @for (type of detail.types; track type) {
               <app-type-label [type]="type" />
             }
@@ -248,7 +258,7 @@
           </span>
         </button>
       }
-      @if (!caught() && !saving && phase() === 'landed') {
+      @if (!caught() && !saving && !encounter.lost() && phase() === 'landed') {
         <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
           {{ 'capture.saveAgain' | translate }}
         </button>
@@ -257,7 +267,7 @@
         <button
           type="button"
           class="screen-action shrink-0 text-sm"
-          [disabled]="searching()"
+          [disabled]="searching() || saving"
           (click)="search()"
           data-another
         >

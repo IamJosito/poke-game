@@ -95,7 +95,9 @@
     "sameEmail": "Ese ya es tu correo",
     "emailTaken": "Ese correo ya está en uso",
     "releaseBlocked": "Los Pokémon protegidos o que trabajan en la granja no se pueden liberar",
-    "moveWorking": "Los Pokémon que trabajan en la granja no se pueden mover"
+    "moveWorking": "Los Pokémon que trabajan en la granja no se pueden mover",
+    "encounter": "No se ha podido buscar un Pokémon salvaje",
+    "encounterGone": "Este Pokémon ya no se puede capturar. Busca otro."
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -106,8 +108,6 @@
     "number": "N.º",
     "caught": "Capturado",
     "notCaught": "Sin capturar",
-    "release": "Liberar",
-    "releasing": "Liberando...",
     "catchIt": "Captúralo en el modo historia",
     "copies": "×{count}",
     "copiesLabel": "Copias: {count}",
@@ -258,7 +258,11 @@
     "toShop": "Ir a la tienda",
     "rescueFailed": "No se pudo pedir una ball de rescate.",
     "noBallsToChoose": "No te quedan Poké Balls para elegir. Consigue más en la tienda.",
-    "noBallsTitle": "Sin Poké Balls"
+    "noBallsTitle": "Sin Poké Balls",
+    "level": "Nv. {level}",
+    "boxesFull": "Las cajas están llenas: has cobrado la captura, pero el Pokémon no se ha guardado.",
+    "legendaryOwned": "Ya tienes este Pokémon legendario: no se ha guardado otra copia.",
+    "importLeftOut": "{count} Pokémon no se han guardado en tu cuenta (cajas llenas o legendario repetido): siguen en este navegador."
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -967,7 +971,11 @@
     "batchNothing": "No ha cambiado nada en la cuenta de {name}",
     "tooManyPokemon": "Un lote admite como mucho {max} Pokémon",
     "lastSent": "Último enviado",
-    "resourceCount": "Recursos: {count}"
+    "resourceCount": "Recursos: {count}",
+    "atLevel": "{name} (nv. {level})",
+    "level": "Nivel",
+    "levelOf": "Nivel de {name}",
+    "allLevel": "Mismo nivel para todos"
   },
   "adminHistory": {
     "byAdmin": "Administrador",

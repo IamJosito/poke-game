@@ -1,5 +1,22 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`AuthStore > keeps in the browser only the copies the account could not store, and says how many 1`] = `
+{
+  "leftInBrowser": [
+    {
+      "pokemonId": 4,
+      "seal": "seal-2",
+    },
+  ],
+  "notices": [
+    {
+      "message": "1 Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser.",
+      "ok": false,
+    },
+  ],
+}
+`;
+
 exports[`AuthStore > logs in, keeps the session and closes the dialog > logged in 1`] = `
 {
   "error": null,

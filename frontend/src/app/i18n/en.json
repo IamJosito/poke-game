@@ -95,7 +95,9 @@
     "sameEmail": "That is already your email",
     "emailTaken": "That email is already in use",
     "releaseBlocked": "Protected Pokémon and those working in the farm cannot be released",
-    "moveWorking": "Pokémon working in the farm cannot be moved"
+    "moveWorking": "Pokémon working in the farm cannot be moved",
+    "encounter": "Could not look for a wild Pokémon",
+    "encounterGone": "This Pokémon cannot be caught any more. Look for another one."
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -106,8 +108,6 @@
     "number": "No.",
     "caught": "Caught",
     "notCaught": "Not caught",
-    "release": "Release",
-    "releasing": "Releasing...",
     "catchIt": "Catch it in the story mode",
     "copies": "×{count}",
     "copiesLabel": "Copies: {count}",
@@ -258,7 +258,11 @@
     "toShop": "Go to the shop",
     "rescueFailed": "Could not ask for a rescue ball.",
     "noBallsToChoose": "You have no Poké Balls left to choose. Get more in the shop.",
-    "noBallsTitle": "No Poké Balls"
+    "noBallsTitle": "No Poké Balls",
+    "level": "Lv. {level}",
+    "boxesFull": "Your Boxes are full: the capture was paid, but the Pokémon was not kept.",
+    "legendaryOwned": "You already have this legendary Pokémon: no other copy was kept.",
+    "importLeftOut": "{count} Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser."
   },
   "memory": {
     "title": "Memory sequence",
@@ -967,7 +971,11 @@
     "batchNothing": "Nothing changed on the account of {name}",
     "tooManyPokemon": "A batch takes {max} Pokémon at most",
     "lastSent": "Last sent",
-    "resourceCount": "Resources: {count}"
+    "resourceCount": "Resources: {count}",
+    "atLevel": "{name} (lv. {level})",
+    "level": "Level",
+    "levelOf": "Level of {name}",
+    "allLevel": "Same level for all"
   },
   "adminHistory": {
     "byAdmin": "Admin",

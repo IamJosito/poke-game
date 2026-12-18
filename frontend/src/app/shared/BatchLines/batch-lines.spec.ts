@@ -56,4 +56,40 @@ describe('BatchLinesComponent', () => {
     await click('[data-line="item:poke-ball"] [data-take-out]');
     expect(changed).toHaveBeenLastCalledWith([{ currency: 'pokedollars', quantity: 1 }]);
   });
+
+  it('sets the level of each Pokémon line, or of all of them at once, within its limits', async () => {
+    const { fixture, element, changed } = await setup([
+      { pokemonId: 1, shiny: false, level: 5, quantity: 2 },
+      { pokemonId: 4, shiny: true, level: 5, quantity: 1 },
+      { itemId: 'poke-ball', quantity: 10 },
+    ]);
+    const levels = () =>
+      [...element.querySelectorAll<HTMLInputElement>('[data-level]')].map((field) => field.value);
+    expect(levels()).toEqual(['5', '5']);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    const first = element.querySelector<HTMLInputElement>(
+      '[data-line="pokemon:1:false:5"] [data-level]',
+    )!;
+    first.value = '500';
+    first.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(changed).toHaveBeenLastCalledWith([
+      { pokemonId: 1, shiny: false, level: 100, quantity: 2 },
+      { pokemonId: 4, shiny: true, level: 5, quantity: 1 },
+      { itemId: 'poke-ball', quantity: 10 },
+    ]);
+    expect(levels()).toEqual(['100', '5']);
+
+    const all = element.querySelector<HTMLInputElement>('[data-all-level]')!;
+    all.value = '20';
+    all.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(changed).toHaveBeenLastCalledWith([
+      { pokemonId: 1, shiny: false, level: 20, quantity: 2 },
+      { pokemonId: 4, shiny: true, level: 20, quantity: 1 },
+      { itemId: 'poke-ball', quantity: 10 },
+    ]);
+    expect(levels()).toEqual(['20', '20']);
+  });
 });

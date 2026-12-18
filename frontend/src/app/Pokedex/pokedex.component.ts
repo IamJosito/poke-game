@@ -19,7 +19,6 @@ import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { PokedexEntryComponent } from './PokedexEntry/pokedex-entry';
 import { PokemonDetailComponent } from './PokemonDetail/pokemon-detail';
-import { ReleaseCaptchaComponent } from './ReleaseCaptcha/release-captcha';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 /** Rows skipped with Page Up and Page Down */
@@ -37,7 +36,6 @@ const PAGE_SIZE = 8;
     PokeBallComponent,
     PokemonArtworkComponent,
     PokedexEntryComponent,
-    ReleaseCaptchaComponent,
     PokemonDetailComponent,
   ],
 })
@@ -52,33 +50,16 @@ export class PokedexComponent {
     () => this.pokemonStore.pokemons()[this.selectedIndex()] ?? null,
   );
 
-  /** Pokémon waiting for the captcha to be solved before it is released */
-  protected readonly releaseCandidate = signal<Pokemon | null>(null);
-
   /** Pokémon whose details are open over the Pokédex */
   protected readonly detailed = signal<Pokemon | null>(null);
 
   constructor() {
     // The arrow keys work as soon as the list shows up, and again after a dialog closes
     afterRenderEffect(() => {
-      if (!this.releaseCandidate() && !this.detailed()) {
+      if (!this.detailed()) {
         this.list()?.nativeElement.focus({ preventScroll: true });
       }
     });
-  }
-
-  protected askToRelease(pokemon: Pokemon): void {
-    this.releaseCandidate.set(pokemon);
-  }
-
-  protected cancelRelease(): void {
-    this.releaseCandidate.set(null);
-  }
-
-  protected release(pokemon: Pokemon): void {
-    this.releaseCandidate.set(null);
-    this.sound.play('release');
-    this.captureStore.release(pokemon.id);
   }
 
   /** Only caught Pokémon have details to show */

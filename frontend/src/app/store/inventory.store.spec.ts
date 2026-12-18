@@ -14,6 +14,7 @@ import {
   inventoryOf,
   settle,
 } from '../testing/inventory';
+import { copyOf } from '../testing/captures';
 import { storeSession } from '../testing/session';
 import { InventoryStore } from './inventory.store';
 import { WalletStore } from './wallet.store';
@@ -102,7 +103,10 @@ describe('InventoryStore', () => {
       { itemId: 'great-ball', quantity: 2 },
       { pokemonId: 25, shiny: true, quantity: 2 },
     ];
-    await flushGuestInventory(TestBed.inject(HttpTestingController), { starterBatch });
+    await flushGuestInventory(TestBed.inject(HttpTestingController), { starterBatch }, undefined, [
+      copyOf({ shiny: true, seal: 'seal-1' }),
+      copyOf({ id: 2, shiny: true, seal: 'seal-2' }),
+    ]);
 
     expect(store.starterBatch()).toEqual(starterBatch);
     const copies = TestBed.inject(GuestProgressService).copies();

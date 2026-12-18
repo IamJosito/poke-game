@@ -512,7 +512,7 @@ describe('ShopComponent', () => {
       // The card asks for the dates of the captures, once
       find('[data-see-card]')!.click();
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30 });
+      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
       await fixture.whenStable();
       expect(find('app-trainer-card [data-style="pixel"]')).not.toBeNull();
       expect(find('app-trainer-card [data-shop-action]')).toBeNull();

@@ -1,10 +1,8 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.ErrorResponse
-import dev.pokegame.captures.MAX_POKEMON_ID
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import dev.pokegame.shop.Berries
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -13,7 +11,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
-import java.time.Clock
 
 /** The balance of a wallet. */
 @Serializable
@@ -42,10 +39,6 @@ data class ImportWalletRequest(val token: String)
 @Serializable
 data class RewardResponse(val earned: EarningsResponse, val wallet: WalletResponse)
 
-/** A visitor caught a Pokémon in the story mode. [token] is their wallet so far, if they have one. */
-@Serializable
-data class GuestCaptureRequest(val pokemonId: Int, val shiny: Boolean = false, val token: String? = null)
-
 /** A visitor caught a Pokémon in the arcade: the [captures] of the game so far, this one included. */
 @Serializable
 data class GuestArcadeRequest(val captures: Int, val token: String? = null)
@@ -70,7 +63,6 @@ fun Route.walletRoutes(
     wallets: WalletRepository,
     sessions: SessionRepository,
     signer: GuestWalletSigner,
-    clock: Clock = Clock.systemUTC(),
 ) {
     route("/api/wallet") {
         get {
@@ -97,24 +89,6 @@ fun Route.walletRoutes(
 
     // Visitors have no account to keep money in: the server works out the reward and signs the result
     route("/api/guest-wallet") {
-        post("/captures") {
-            val request = call.receive<GuestCaptureRequest>()
-            if (request.pokemonId !in 1..MAX_POKEMON_ID) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_POKEMON_ID"))
-                return@post
-            }
-            val wallet = readOrStart(request.token, signer) ?: return@post call.respond(
-                HttpStatusCode.BadRequest,
-                ErrorResponse(INVALID_TOKEN),
-            )
-
-            val first = request.pokemonId !in wallet.bonusSpecies
-            val berry = Berries.working(wallet.activeBerry, clock.instant())
-            val earned = Rewards.storyCapture(request.pokemonId, request.shiny, first, berry)
-            val next = wallet.copy(money = wallet.money.plusCapped(earned.total), bonusSpecies = wallet.bonusSpecies + request.pokemonId)
-            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
-        }
-
         post("/arcade") {
             val request = call.receive<GuestArcadeRequest>()
             if (request.captures !in 1..MAX_GUEST_ARCADE_CAPTURES) {

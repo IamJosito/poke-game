@@ -1,8 +1,9 @@
 import { PokemonCopy } from '../models/capture.model';
+import { copyOf } from '../testing/captures';
 import {
   addCopy,
+  BOX_COUNT,
   BOX_SIZE,
-  lastCopyOf,
   moveCopies,
   moveCopy,
   protectCopy,
@@ -11,58 +12,35 @@ import {
   sortCopies,
 } from './guest-box';
 
-const NOW = new Date('2026-12-07T10:00:00.000Z');
-
-const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy => ({
-  id,
-  pokemonId,
-  capturedAt: `2026-12-07T10:00:0${id}.000Z`,
-  box,
-  slot,
-  protected: false,
-});
+const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy =>
+  copyOf({ id, pokemonId, capturedAt: `2026-12-07T10:00:0${id}.000Z`, box, slot });
 
 const places = (copies: PokemonCopy[]) =>
   copies.map(({ id, pokemonId, box, slot }) => ({ id, pokemonId, box, slot }));
 
 describe('guest Box', () => {
-  it('puts every capture in the first free slot and starts the next Box when one is full', () => {
-    let copies: PokemonCopy[] = [];
-    for (let index = 0; index < BOX_SIZE + 1; index++) {
-      copies = addCopy(copies, 25, NOW);
-    }
+  it('keeps a new copy in the first free slot of the forty Boxes, and none when they are full', () => {
+    const copies = [copy(1, 25, 1, 0), copy(2, 4, 1, 2)];
 
-    expect(copies[0]).toEqual({
-      id: 1,
-      pokemonId: 25,
-      capturedAt: NOW.toISOString(),
-      box: 1,
-      slot: 0,
-      protected: false,
-      shiny: false,
-    });
-    expect(addCopy([], 25, NOW, true)[0].shiny).toBe(true);
-    expect(copies.at(-1)).toMatchObject({ id: BOX_SIZE + 1, box: 2, slot: 0 });
+    expect(places(addCopy(copies, copyOf({ id: 3, pokemonId: 7, seal: 'seal-3' }))!)).toEqual([
+      { id: 1, pokemonId: 25, box: 1, slot: 0 },
+      { id: 3, pokemonId: 7, box: 1, slot: 1 },
+      { id: 2, pokemonId: 4, box: 1, slot: 2 },
+    ]);
+    // A legendary Pokémon is kept once
+    const legendary = [copy(1, 150, 1, 0)];
+    expect(addCopy(legendary, copyOf({ id: 2, pokemonId: 150, seal: 'seal-2' }))).toBe(legendary);
 
-    const released = removeCopy(copies, 3);
-    expect(addCopy(released, 4, NOW).find(({ pokemonId }) => pokemonId === 4)).toMatchObject({
-      box: 1,
-      slot: 2,
-    });
-  });
-
-  it('keeps legendary Pokémon unique', () => {
-    const once = addCopy([], 150, NOW);
-
-    expect(addCopy(once, 150, NOW)).toBe(once);
-    expect(addCopy(once, 151, NOW)).toHaveLength(2);
-  });
-
-  it('finds the copy of a species captured last', () => {
-    const copies = [copy(1, 25, 1, 0), copy(5, 25, 1, 1), copy(3, 4, 1, 2)];
-
-    expect(lastCopyOf(copies, 25)?.id).toBe(5);
-    expect(lastCopyOf(copies, 7)).toBeUndefined();
+    const full = Array.from({ length: BOX_COUNT * BOX_SIZE }, (_, index) =>
+      copyOf({
+        id: index + 1,
+        pokemonId: 25,
+        box: Math.floor(index / BOX_SIZE) + 1,
+        slot: index % BOX_SIZE,
+        seal: `seal-${index + 1}`,
+      }),
+    );
+    expect(addCopy(full, copyOf({ id: 9999, pokemonId: 7, seal: 'seal-9999' }))).toBeNull();
   });
 
   it('moves a copy to a free slot, swaps it with the one in its place or goes to another Box', () => {
@@ -77,7 +55,7 @@ describe('guest Box', () => {
     const copies = [copy(1, 25, 1, 0)];
 
     expect(moveCopy(copies, 9, 1, 3)).toBe(copies);
-    expect(moveCopy(copies, 1, 2, 0)).toBe(copies);
+    expect(moveCopy(copies, 1, 41, 0)).toBe(copies);
     expect(moveCopy(copies, 1, 0, 0)).toBe(copies);
     expect(moveCopy(copies, 1, 1, BOX_SIZE)).toBe(copies);
     expect(moveCopy(copies, 1, 1, -1)).toBe(copies);
@@ -87,7 +65,6 @@ describe('guest Box', () => {
     const copies = protectCopy([copy(1, 25, 1, 0), copy(2, 25, 1, 1), copy(3, 4, 1, 2)], 2, true);
 
     expect(copies.map((each) => each.protected)).toEqual([false, true, false]);
-    expect(lastCopyOf(copies, 25)?.id).toBe(1);
     expect(removeCopy(copies, 2)).toEqual(copies);
     expect(removeCopies(copies, [1, 2, 3]).map(({ id }) => id)).toEqual([2]);
     expect(protectCopy(copies, 2, false)[1].protected).toBe(false);
@@ -113,7 +90,7 @@ describe('guest Box', () => {
     expect(moveCopies(copies, [99, 100], 1, 0)).toBeNull();
     expect(moveCopies(copies, [1, 2], 1, 5)).not.toBeNull();
     expect(moveCopies(copies, [], 1, 0)).toBe(copies);
-    expect(moveCopies(copies, [99], 3, 0)).toBe(copies);
+    expect(moveCopies(copies, [99], 41, 0)).toBe(copies);
     expect(moveCopies(copies, [99], 0, 0)).toBe(copies);
     expect(moveCopies(copies, [99], 1, BOX_SIZE)).toBe(copies);
     expect(moveCopies(copies, [99], 1, -1)).toBe(copies);

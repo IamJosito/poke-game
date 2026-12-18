@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Earnings } from '../models/wallet.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
-import { GUEST_WALLET_URL, WALLET_URL } from '../services/wallet.service';
+import { WALLET_URL } from '../services/wallet.service';
 import { storeSession } from '../testing/session';
 import { WalletStore } from './wallet.store';
 
@@ -75,61 +75,6 @@ describe('WalletStore', () => {
 
     expect(store.wallet()).toEqual({ pokedollars: 0, shinyTokens: 0 });
     expect(earned).toEqual([]);
-  });
-
-  it('keeps the wallet of a guest signed by the server, sending it back with the next reward', async () => {
-    const { store, http, earned, guest } = setup({ session: false });
-
-    const first = store.guestCapture(25, true);
-    const capture = http.expectOne(`${GUEST_WALLET_URL}/captures`);
-    expect(capture.request.body).toEqual({ pokemonId: 25, shiny: true });
-    capture.flush({ earned: EARNED, wallet: { pokedollars: 800, shinyTokens: 1 }, token: 'one' });
-    await first;
-
-    const second = store.guestArcade(2);
-    const arcade = http.expectOne(`${GUEST_WALLET_URL}/arcade`);
-    expect(arcade.request.body).toEqual({ captures: 2, token: 'one' });
-    arcade.flush({
-      earned: { pokedollars: 100, shinyTokens: 0, firstCaptureBonus: 0 },
-      wallet: { pokedollars: 900, shinyTokens: 1 },
-      token: 'two',
-    });
-    await second;
-
-    expect(store.wallet()).toEqual({ pokedollars: 900, shinyTokens: 1 });
-    expect(guest.wallet()?.token).toBe('two');
-    expect(earned.map(({ pokedollars }) => pokedollars)).toEqual([800, 100]);
-  });
-
-  it('pays a guest nothing when the server cannot be reached or on the server', async () => {
-    const offline = setup({ session: false });
-    const capture = offline.store.guestCapture(25, false);
-    offline.http
-      .expectOne(`${GUEST_WALLET_URL}/captures`)
-      .flush('boom', { status: 500, statusText: 'Error' });
-    await capture;
-    expect(offline.guest.wallet()).toBeNull();
-    TestBed.resetTestingModule();
-
-    const server = setup({ session: false, platform: 'server' });
-    await server.store.guestCapture(25, false);
-    server.http.verify();
-  });
-
-  it('drops a reward of a guest that logged in meanwhile', async () => {
-    const { store, http, guest } = setup({ session: false });
-
-    const capture = store.guestCapture(25, false);
-    TestBed.inject(SessionStorageService).save({
-      token: 'ash-token',
-      user: { id: 1, username: 'ash' },
-    });
-    http
-      .expectOne(`${GUEST_WALLET_URL}/captures`)
-      .flush({ earned: EARNED, wallet: { pokedollars: 800, shinyTokens: 1 }, token: 'one' });
-    await capture;
-
-    expect(guest.wallet()).toBeNull();
   });
 
   it.each([

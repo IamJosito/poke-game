@@ -46,27 +46,27 @@ class AdminBatchTest {
                 """{"itemId":"iron","quantity":10,"applied":10},""" +
                 """{"currency":"pokedollars","quantity":999999,"applied":999999},""" +
                 """{"currency":"shinyTokens","quantity":999,"applied":999},""" +
-                """{"pokemonId":4,"shiny":true,"quantity":3,"applied":3},""" +
-                """{"pokemonId":150,"shiny":false,"quantity":10,"applied":1}]}""",
+                """{"pokemonId":4,"shiny":true,"level":5,"quantity":3,"applied":3},""" +
+                """{"pokemonId":150,"shiny":false,"level":70,"quantity":10,"applied":1}]}""",
             batch(
                 ash, 2, "give",
                 """{"itemId":"poke-ball","quantity":10}""",
                 """{"itemId":"iron","quantity":10}""",
                 """{"currency":"pokedollars","quantity":999999}""",
                 """{"currency":"shinyTokens","quantity":999}""",
-                """{"pokemonId":4,"shiny":true,"quantity":3}""",
-                """{"pokemonId":150,"quantity":10}""",
+                """{"pokemonId":4,"shiny":true,"level":5,"quantity":3}""",
+                """{"pokemonId":150,"level":70,"quantity":10}""",
             ),
         )
         assertEquals(
-            "4 true 1 0, 4 true 1 1, 4 true 1 2, 150 false 1 3",
-            query(dataSource, "SELECT pokemon_id || ' ' || shiny || ' ' || box_number || ' ' || box_slot FROM pokemon_copies ORDER BY id"),
+            "4 true 5 1 0, 4 true 5 1 1, 4 true 5 1 2, 150 false 70 1 3",
+            query(dataSource, "SELECT pokemon_id || ' ' || shiny || ' ' || level || ' ' || box_number || ' ' || box_slot FROM pokemon_copies ORDER BY id"),
         )
         assertEquals("""200 {"pokedollars":999999,"shinyTokens":999}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
 
         val resources = """[{"itemId":"poke-ball","quantity":4},{"itemId":"iron","quantity":10},""" +
             """{"currency":"pokedollars","quantity":999999},{"currency":"shinyTokens","quantity":999},""" +
-            """{"pokemonId":4,"shiny":true,"quantity":3},{"pokemonId":150,"shiny":false,"quantity":1}]"""
+            """{"pokemonId":4,"shiny":true,"level":5,"quantity":3},{"pokemonId":150,"shiny":false,"level":70,"quantity":1}]"""
         assertEquals("""GIFT {"resources":$resources}""", query(dataSource, "SELECT kind || ' ' || details FROM user_notices"))
         assertEquals(
             """BATCH_GIVEN {"resources":$resources}""",
@@ -76,8 +76,8 @@ class AdminBatchTest {
         // Nothing else fits: no line and no gift
         assertEquals(
             """200 {"resources":[{"currency":"shinyTokens","quantity":5,"applied":0},""" +
-                """{"pokemonId":150,"shiny":true,"quantity":1,"applied":0}]}""",
-            batch(ash, 2, "give", """{"currency":"shinyTokens","quantity":5}""", """{"pokemonId":150,"shiny":true,"quantity":1}"""),
+                """{"pokemonId":150,"shiny":true,"level":70,"quantity":1,"applied":0}]}""",
+            batch(ash, 2, "give", """{"currency":"shinyTokens","quantity":5}""", """{"pokemonId":150,"shiny":true,"level":70,"quantity":1}"""),
         )
         assertEquals(1, count(dataSource, "SELECT count(*) FROM admin_audit_log"))
         assertEquals(1, count(dataSource, "SELECT count(*) FROM user_notices"))
@@ -91,8 +91,8 @@ class AdminBatchTest {
             ash, 2, "give",
             """{"itemId":"great-ball","quantity":5}""",
             """{"currency":"pokedollars","quantity":30}""",
-            """{"pokemonId":25,"shiny":true,"quantity":3}""",
-            """{"pokemonId":25,"quantity":3}""",
+            """{"pokemonId":25,"shiny":true,"level":5,"quantity":3}""",
+            """{"pokemonId":25,"level":5,"quantity":3}""",
         )
         // The newest shiny one and the newest of the others
         exec(dataSource, "UPDATE pokemon_copies SET protected = true WHERE id IN (3, 6)")
@@ -106,7 +106,7 @@ class AdminBatchTest {
                 ash, 2, "remove",
                 """{"itemId":"great-ball","quantity":10}""",
                 """{"currency":"pokedollars","quantity":100}""",
-                """{"pokemonId":25,"shiny":true,"quantity":10}""",
+                """{"pokemonId":25,"shiny":true,"level":99,"quantity":10}""",
                 """{"pokemonId":1,"quantity":1}""",
             ),
         )
@@ -133,9 +133,12 @@ class AdminBatchTest {
             """{"currency":"gold","quantity":1}""",
             """{"currency":"shinyTokens","quantity":1000}""",
             """{"currency":"pokedollars","quantity":1000000}""",
-            """{"pokemonId":152,"quantity":1}""",
-            """{"pokemonId":1,"quantity":1000}""",
+            """{"pokemonId":152,"level":5,"quantity":1}""",
+            """{"pokemonId":1,"level":5,"quantity":1000}""",
             """{"quantity":1}""",
+            """{"pokemonId":1,"quantity":1}""",
+            """{"pokemonId":1,"level":1,"quantity":1}""",
+            """{"pokemonId":1,"level":101,"quantity":1}""",
             """{"itemId":"poke-ball","pokemonId":1,"quantity":1}""",
         )) {
             assertEquals(invalid, batch(ash, 2, "give", ball, resource), resource)
@@ -146,7 +149,7 @@ class AdminBatchTest {
         assertEquals("""400 {"error":"a resource comes twice"}""", batch(ash, 2, "give", ball, """{"itemId":"poke-ball","quantity":2}"""))
         assertEquals(
             """400 {"error":"a batch has at most 2000 Pokémon"}""",
-            batch(ash, 2, "give", *Array(3) { """{"pokemonId":${it + 1},"quantity":999}""" }),
+            batch(ash, 2, "give", *Array(3) { """{"pokemonId":${it + 1},"level":5,"quantity":999}""" }),
         )
         assertEquals("""400 {"error":"operation must be give or remove"}""", batch(ash, 2, "steal", ball))
         assertEquals("""404 {"error":"user not found"}""", batch(ash, 99, "give", ball))

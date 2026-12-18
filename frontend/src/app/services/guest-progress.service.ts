@@ -31,11 +31,14 @@ function isCopy(value: unknown): value is PokemonCopy {
     typeof copy.pokemonId === 'number' &&
     typeof copy.capturedAt === 'string' &&
     typeof copy.box === 'number' &&
-    typeof copy.slot === 'number'
+    typeof copy.slot === 'number' &&
+    // Copies kept before they had stats, and the seal that moves them to an account, are dropped
+    typeof copy.level === 'number' &&
+    typeof copy.seal === 'string'
   );
 }
 
-/** Copies kept before they could be protected or be shiny have no mark, so they are neither */
+/** A copy with no mark is neither protected nor shiny */
 function withProtection(copy: PokemonCopy): PokemonCopy {
   return { ...copy, protected: copy.protected === true, shiny: copy.shiny === true };
 }

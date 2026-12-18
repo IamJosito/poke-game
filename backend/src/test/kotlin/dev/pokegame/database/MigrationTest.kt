@@ -58,6 +58,13 @@ class MigrationTest {
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
                 email_sends.sent_at timestamp with time zone not null
+                encounters.id uuid not null
+                encounters.user_id bigint null
+                encounters.guest_id uuid null
+                encounters.pokemon text not null
+                encounters.ranked boolean not null
+                encounters.created_at timestamp with time zone not null
+                encounters.used_at timestamp with time zone null
                 farm_trees.user_id bigint not null
                 farm_trees.slot integer not null
                 farm_trees.ready_at timestamp with time zone not null
@@ -70,6 +77,8 @@ class MigrationTest {
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
+                guest_wallet_claims.starter_copies boolean not null
+                imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null
@@ -107,6 +116,21 @@ class MigrationTest {
                 pokemon_copies.protected boolean not null
                 pokemon_copies.shiny boolean not null
                 pokemon_copies.counts_for_ranking boolean not null
+                pokemon_copies.level integer not null
+                pokemon_copies.experience integer not null
+                pokemon_copies.nickname character varying null
+                pokemon_copies.nature character varying not null
+                pokemon_copies.ability character varying not null
+                pokemon_copies.gender character varying null
+                pokemon_copies.hp_points integer not null
+                pokemon_copies.attack_points integer not null
+                pokemon_copies.defense_points integer not null
+                pokemon_copies.special_attack_points integer not null
+                pokemon_copies.special_defense_points integer not null
+                pokemon_copies.speed_points integer not null
+                pokemon_copies.moves character varying not null
+                pokemon_copies.original_trainer character varying null
+                pokemon_copies.from_admin boolean not null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null

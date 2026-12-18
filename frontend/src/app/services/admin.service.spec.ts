@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
+import { AdminBatch } from '../models/admin.model';
 import { ADMIN_URL, AdminService, TESTER_URL } from './admin.service';
 
 describe('AdminService', () => {
@@ -76,6 +77,88 @@ describe('AdminService', () => {
       await answer;
     }
     expect(bodies).toMatchSnapshot();
+    http.verify();
+  });
+
+  it('gives a Pokémon line with no level the level the batch shows, respecting the one given', async () => {
+    const { service, http } = setup();
+
+    const give = firstValueFrom(
+      service.sendBatch(3, {
+        operation: 'give',
+        resources: [
+          { pokemonId: 25, quantity: 2 },
+          { pokemonId: 25, quantity: 1, level: 5 },
+          { pokemonId: 4, quantity: 1, level: 12 },
+          { pokemonId: 7, quantity: 1, level: null },
+          { itemId: 'master-ball', quantity: 3 },
+          { currency: 'pokedollars', quantity: 500 },
+        ],
+      }),
+    );
+    const request = http.expectOne(`${ADMIN_URL}/users/3/batch`);
+    expect(request.request.body).toEqual({
+      operation: 'give',
+      resources: [
+        // The line with no level joins the one already at the level it is shown with
+        { pokemonId: 25, quantity: 3, level: 5 },
+        { pokemonId: 4, quantity: 1, level: 12 },
+        { pokemonId: 7, quantity: 1, level: 5 },
+        { itemId: 'master-ball', quantity: 3 },
+        { currency: 'pokedollars', quantity: 500 },
+      ],
+    });
+    expect(request.request.body).toMatchSnapshot();
+    request.flush(null);
+    await give;
+    http.verify();
+  });
+
+  it('sends a batch that takes Pokémon away just as it is, with no level added', async () => {
+    const { service, http } = setup();
+    const batch: AdminBatch = {
+      operation: 'remove',
+      resources: [
+        { pokemonId: 25, quantity: 2 },
+        { pokemonId: 4, quantity: 1, level: 12 },
+      ],
+    };
+
+    const take = firstValueFrom(service.sendBatch(3, batch));
+    const request = http.expectOne(`${ADMIN_URL}/users/3/batch`);
+    expect(request.request.body).toEqual(batch);
+    request.flush(null);
+    await take;
+    http.verify();
+  });
+
+  it('saves the sets and the starting batch with the level their Pokémon lines show', async () => {
+    const { service, http } = setup();
+    const resources = [
+      { pokemonId: 25, quantity: 1 },
+      { pokemonId: 4, quantity: 2, level: 12 },
+      { itemId: 'poke-ball', quantity: 10 },
+    ];
+    const leveled = [
+      { pokemonId: 25, quantity: 1, level: 5 },
+      { pokemonId: 4, quantity: 2, level: 12 },
+      { itemId: 'poke-ball', quantity: 10 },
+    ];
+    const draft = { name: 'Starters', icon: 'sprites:sprites/items/poke-ball.png', resources };
+    const calls = [
+      [service.createSet(draft), 'POST', 'sets', { ...draft, resources: leveled }],
+      [service.updateSet(4, draft), 'PUT', 'sets/4', { ...draft, resources: leveled }],
+      [service.saveStartingBatch({ resources }), 'PUT', 'starting-batch', { resources: leveled }],
+    ] as const;
+
+    for (const [call, method, path, body] of calls) {
+      const answer = firstValueFrom(call as Observable<unknown>);
+      const request = http.expectOne(`${ADMIN_URL}/${path}`);
+      expect(request.request.method).toBe(method);
+      expect(request.request.body).toEqual(body);
+      request.flush({});
+      await answer;
+    }
     http.verify();
   });
 

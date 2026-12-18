@@ -1,17 +1,14 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { PokemonCopy } from '../models/capture.model';
+import { copyOf } from '../testing/captures';
 import { GUEST_PROGRESS_KEY, GuestProgressService } from './guest-progress.service';
 
-const COPY: PokemonCopy = {
-  id: 1,
-  pokemonId: 25,
+const COPY: PokemonCopy = copyOf({
   capturedAt: '2026-12-07T10:00:00.000Z',
-  box: 1,
-  slot: 0,
-  protected: false,
   shiny: false,
-};
+  seal: 'sealed-copy',
+});
 
 describe('GuestProgressService', () => {
   afterEach(() => {
@@ -90,6 +87,20 @@ describe('GuestProgressService', () => {
       [false, false],
       [true, true],
     ]);
+  });
+
+  it('drops copies kept before they had stats and a seal', () => {
+    const { level: _, seal: __, ...older } = COPY;
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ copies: [older, { ...COPY, id: 2 }], trainer: {} }),
+    );
+
+    expect(
+      setup()
+        .copies()
+        .map(({ id }) => id),
+    ).toEqual([2]);
   });
 
   it('forgets everything once nothing is left', () => {

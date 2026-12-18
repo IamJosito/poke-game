@@ -10,9 +10,9 @@ export const ARCADE_URL = '/api/arcade';
 export class ArcadeService {
   private readonly http = inject(HttpClient);
 
-  /** Counts a capture, which the server pays at once */
-  registerCapture(): Observable<ArcadeResult> {
-    return this.http.post<ArcadeResult>(`${ARCADE_URL}/captures`, null);
+  /** Counts a capture of the Pokémon `pokemonId`, which the server pays at once */
+  registerCapture(pokemonId: number): Observable<ArcadeResult> {
+    return this.http.post<ArcadeResult>(`${ARCADE_URL}/captures`, { pokemonId });
   }
 
   /** Ends the streak and the game */

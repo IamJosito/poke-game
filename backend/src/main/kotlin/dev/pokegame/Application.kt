@@ -41,6 +41,8 @@ import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.prices.priceRoutes
+import dev.pokegame.reputation.ReputationRepository
+import dev.pokegame.reputation.reputationRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -122,6 +124,7 @@ fun Application.configureApi(
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
+        reputationRoutes(ReputationRepository(database), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

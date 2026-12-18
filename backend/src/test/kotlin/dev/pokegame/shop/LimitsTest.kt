@@ -73,7 +73,7 @@ class LimitsTest {
         exec(dataSource, "INSERT INTO inventory_items (user_id, item_id, quantity) VALUES (1, 'poke-ball', 990)")
 
         val capture = catchWild(ash).substringAfter(" ")
-        assertTrue(capture.endsWith(""""wallet":{"pokedollars":999999,"shinyTokens":999}}"""), capture)
+        assertTrue(capture.contains(""""wallet":{"pokedollars":999999,"shinyTokens":999}"""), capture)
 
         exec(dataSource, "UPDATE wallets SET pokedollars = 999000, shiny_tokens = 0")
         val wallet = testGuestWallets.sign(

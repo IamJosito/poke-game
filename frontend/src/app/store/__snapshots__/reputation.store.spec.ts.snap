@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ReputationStore > asks for the reputation only once something shows it, and again for each session 1`] = `
+{
+  "level": 3,
+  "locked": false,
+  "next": 120,
+  "points": 40,
+  "saved": 15,
+}
+`;

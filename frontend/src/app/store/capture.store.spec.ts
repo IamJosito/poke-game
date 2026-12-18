@@ -11,6 +11,7 @@ import { TeamService } from '../services/team.service';
 import { captureResultOf, copyOf, encounterOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
+import { ReputationStore } from './reputation.store';
 
 describe('CaptureStore', () => {
   afterEach(() => localStorage.clear());
@@ -510,9 +511,14 @@ describe('CaptureStore', () => {
       const catching = store.capture('encounter-1', 1);
       const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
       expect(request.request.method).toBe('PUT');
-      request.flush(captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }));
+      request.flush({
+        ...captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }),
+        reputationGained: 25,
+        reputation: { level: 1, points: 25, next: 100, locked: false, saved: 0 },
+      });
       expect(await catching).toBe('kept');
       expect(store.capturedCounts().get(1)).toBe(1);
+      expect(TestBed.inject(ReputationStore).reputation()?.points).toBe(25);
       http.verify();
     });
 

@@ -1,5 +1,6 @@
 import { Rarity } from '../Minigames/rarity';
 import { PokemonType } from './pokemon-detail.model';
+import { ReputationReward } from './reputation.model';
 import { Reward } from './wallet.model';
 
 /** How many copies of a Pokémon the trainer has; the answer of `DELETE /api/captures/:id` */
@@ -25,14 +26,15 @@ export type Encounter = {
  * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. It is paid even
  * when it is not saved, because the Boxes are full.
  */
-export type CaptureResult = Reward & {
-  saved: boolean;
-  copy: PokemonCopy | null;
-  /** Copies of its species the account has; `null` without one */
-  quantity: number | null;
-  /** The new signed wallet of a visitor */
-  token?: string;
-};
+export type CaptureResult = Reward &
+  ReputationReward & {
+    saved: boolean;
+    copy: PokemonCopy | null;
+    /** Copies of its species the account has; `null` without one */
+    quantity: number | null;
+    /** The new signed wallet of a visitor */
+    token?: string;
+  };
 
 /** Response of `GET /api/captures` */
 export type CaptureList = {

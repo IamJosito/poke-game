@@ -102,6 +102,13 @@
           </ul>
         </div>
 
+        @if (reputation(); as rep) {
+          <div class="panel" data-reputation>
+            <h3 class="label">{{ 'reputation.label' | translate }}</h3>
+            <app-reputation-bar [reputation]="rep" />
+          </div>
+        }
+
         <div class="panel">
           <h3 class="label">{{ 'cardHologram.team' | translate }}</h3>
           <ul class="team" data-testid="team">

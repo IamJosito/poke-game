@@ -452,6 +452,29 @@
     "special-defense": "Def. Esp.",
     "speed": "Velocidad"
   },
+  "reputation": {
+    "label": "Reputación",
+    "level": "Nv. {level}",
+    "max": "MÁX",
+    "locked": "Bloqueada",
+    "howItWorks": "Pulsa para ver cómo funciona la reputación",
+    "title": "Reputación",
+    "toNext": "Faltan {missing} puntos para el nivel {level}.",
+    "maxInfo": "Has llegado al nivel más alto.",
+    "saved": "{points} puntos guardados.",
+    "lockedTitle": "Reputación bloqueada",
+    "lockedInfo": "Tu reputación está bloqueada ahora mismo, así que de momento no puede subir.",
+    "captureTitle": "Capturas de Historia y Arcade",
+    "captureInfo": "Cada captura da puntos según la rareza del Pokémon: cuanto más raro, más.",
+    "streakTitle": "Racha",
+    "streakInfo": "Captura seguidos para crear una racha. Se pierde si un Pokémon escapa o sales del minijuego. Salir de la elección de Poké Ball no la pierde."
+  },
+  "quickShop": {
+    "title": "Tienda rápida",
+    "open": "Comprar Poké Balls",
+    "pay": "Pagar ₽{amount}",
+    "missing": "Faltan ₽{amount}"
+  },
   "wallet": {
     "label": "Monedero",
     "pokedollars": "Pokédólares",

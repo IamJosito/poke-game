@@ -1,3 +1,4 @@
+import { ReputationReward } from './reputation.model';
 import { Reward } from './wallet.model';
 
 /** What the server counts about the user in the arcade */
@@ -12,9 +13,10 @@ export type ArcadeScore = {
  * An arcade event with what it paid and the score after it: the answer of a capture, which pays
  * at once, and of `POST /api/arcade/escapes` and `POST /api/arcade/finish`, which end the game
  */
-export type ArcadeResult = Reward & {
-  score: ArcadeScore;
-};
+export type ArcadeResult = Reward &
+  ReputationReward & {
+    score: ArcadeScore;
+  };
 
 /** A place of the ranking: only the public part of a trainer, with no id */
 export type RankedTrainer = {

@@ -92,6 +92,11 @@
       }
     </ul>
 
+    @if (reputation(); as rep) {
+      <h3 class="label" data-reputation>{{ 'reputation.label' | translate }}</h3>
+      <app-reputation-bar [reputation]="rep" />
+    }
+
     <h3 class="label label--visas">{{ 'cardPassport.visas' | translate }}</h3>
     <ul class="visas" data-testid="team">
       @for (pokemon of data().team; track pokemon.id) {

@@ -452,6 +452,29 @@
     "special-defense": "Sp. Def",
     "speed": "Speed"
   },
+  "reputation": {
+    "label": "Reputation",
+    "level": "Lv. {level}",
+    "max": "MAX",
+    "locked": "Locked",
+    "howItWorks": "Press to see how reputation works",
+    "title": "Reputation",
+    "toNext": "{missing} points to reach level {level}.",
+    "maxInfo": "You have reached the highest level.",
+    "saved": "{points} points saved.",
+    "lockedTitle": "Locked reputation",
+    "lockedInfo": "Your reputation is locked right now, so it cannot go up for the moment.",
+    "captureTitle": "Story and arcade captures",
+    "captureInfo": "Each capture gives points by the rarity of the Pokémon: the rarer, the more.",
+    "streakTitle": "Streak",
+    "streakInfo": "Keep catching in a row to build a streak. It is lost when a Pokémon gets away or you leave the minigame. Leaving the Poké Ball choice does not lose it."
+  },
+  "quickShop": {
+    "title": "Quick shop",
+    "open": "Buy Poké Balls",
+    "pay": "Pay ₽{amount}",
+    "missing": "Missing ₽{amount}"
+  },
   "wallet": {
     "label": "Wallet",
     "pokedollars": "Pokédollars",

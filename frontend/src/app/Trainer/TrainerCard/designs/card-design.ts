@@ -1,4 +1,5 @@
 import { computed, Directive, inject, input, output } from '@angular/core';
+import { Reputation } from '../../../models/reputation.model';
 import { LanguageService } from '../../../services/language.service';
 
 /** One of the Pokémon of the team, as every design draws it */
@@ -19,6 +20,8 @@ export type TrainerCardData = {
   sprite: { url: string; name: string; artist: string | null };
   /** The species caught most recently, the latest first, six at most */
   team: TeamMember[];
+  /** The reputation of the account; `null` or missing for a visitor */
+  reputation?: Reputation | null;
 };
 
 export const STAR_COUNT = 5;
@@ -41,6 +44,8 @@ export abstract class CardDesign {
   protected readonly starsEarned = 0;
   /** Whether each star is earned: none yet */
   protected readonly stars: readonly boolean[] = Array.from({ length: STAR_COUNT }, () => false);
+  /** The reputation of the account; a visitor has none, so the block is left out */
+  protected readonly reputation = computed(() => this.data().reputation ?? null);
   protected readonly medalsEarned = 0;
   protected readonly medals = Array.from({ length: MEDAL_COUNT }, (_, index) => index + 1);
   protected readonly starCount = STAR_COUNT;

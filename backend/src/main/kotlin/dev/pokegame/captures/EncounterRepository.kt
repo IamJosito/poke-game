@@ -1,12 +1,19 @@
 package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.reputation.MEDALS
+import dev.pokegame.reputation.ReputationState
+import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.capturePoints
+import dev.pokegame.reputation.raiseStoryStreak
+import dev.pokegame.reputation.reputationOf
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Berry
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.payStoryCapture
+import dev.pokegame.wallet.rarityOf
 import dev.pokegame.wallet.walletOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,9 +58,6 @@ private val ENCOUNTER_KEPT: Duration = Duration.ofHours(1)
 /** Tells the locks of the encounters apart from any other */
 private const val ENCOUNTER_LOCK = 1
 
-/** There are no gym medals yet, so every trainer has none */
-private const val MEDALS = 0
-
 /** A wild Pokémon met. */
 data class Encounter(val id: UUID, val pokemon: NewPokemon)
 
@@ -71,7 +75,14 @@ sealed interface CatchResult<out T> {
  * What catching gave an account: [copy] is null when it was not kept, and [quantity] is how many of
  * its species there are.
  */
-data class AccountCatch(val copy: PokemonCopy?, val quantity: Int, val earned: Earnings, val balance: Money)
+data class AccountCatch(
+    val copy: PokemonCopy?,
+    val quantity: Int,
+    val earned: Earnings,
+    val balance: Money,
+    val reputationGained: Int,
+    val reputation: ReputationState,
+)
 
 /** The wild Pokémon the server generated, each caught at most once. */
 class EncounterRepository(
@@ -106,7 +117,11 @@ class EncounterRepository(
                 Earnings.NONE to walletOf(userId)
             }
             val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
-            AccountCatch(copy, saved.quantity, earned, balance)
+            // A capture that paid raises the story streak, and its points count with the streak after it
+            val paid = saved.added || saved.full
+            val gained = if (paid) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
+            val reputation = if (paid) awardReputation(userId, gained) else reputationOf(userId)
+            AccountCatch(copy, saved.quantity, earned, balance, gained, reputation)
         }
     }
 

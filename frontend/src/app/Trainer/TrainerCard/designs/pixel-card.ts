@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
+import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 
 /** Retro pixel: the screen of an old handheld console, in amber and brown */
 @Component({
@@ -9,6 +10,6 @@ import { CardDesign } from './card-design';
   templateUrl: './pixel-card.html',
   styleUrl: './pixel-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, TranslatePipe],
+  imports: [NgOptimizedImage, TranslatePipe, ReputationBarComponent],
 })
 export class PixelCardComponent extends CardDesign {}

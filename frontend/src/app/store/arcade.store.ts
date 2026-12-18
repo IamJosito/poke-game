@@ -13,6 +13,7 @@ import { TranslationKey } from '../i18n/translations';
 import { ArcadeResult, Ranking } from '../models/arcade.model';
 import { ArcadeService } from '../services/arcade.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
 type ArcadeState = {
@@ -36,6 +37,7 @@ export const ArcadeStore = signalStore(
     _service: inject(ArcadeService),
     _session: inject(SessionStorageService),
     _wallet: inject(WalletStore),
+    _reputation: inject(ReputationStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withMethods((store) => {
@@ -71,14 +73,16 @@ export const ArcadeStore = signalStore(
        * Counts a capture of the arcade, which pays at once: the server works out what for an
        * account and for a visitor. If it fails that capture is just missed: nothing to tell.
        */
-      async registerCapture(): Promise<void> {
+      async registerCapture(pokemonId: number): Promise<void> {
         patchState(store, ({ gameCaptures }) => ({ gameCaptures: gameCaptures + 1 }));
         if (!store._session.token()) {
           await store._wallet.guestArcade(store.gameCaptures());
           return;
         }
         try {
-          store._wallet.receive(await firstValueFrom(store._service.registerCapture()));
+          const answer = await firstValueFrom(store._service.registerCapture(pokemonId));
+          store._wallet.receive(answer);
+          store._reputation.receive(answer.reputation);
         } catch {
           // Offline: this capture is not counted
         }

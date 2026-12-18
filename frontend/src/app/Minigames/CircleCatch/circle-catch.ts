@@ -25,6 +25,7 @@ import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore, RescueOutcome } from '../../store/inventory.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
+import { QuickShopComponent } from './QuickShop/quick-shop';
 import { BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
@@ -99,6 +100,7 @@ const RING_COLORS: Record<Difficulty, string> = {
     PokemonArtworkComponent,
     TypeLabelComponent,
     BallDialogComponent,
+    QuickShopComponent,
     RouterLink,
   ],
   host: {
@@ -171,6 +173,8 @@ export class CircleCatchComponent {
     return rescue && rescue !== 'asking' ? rescue.rescuesLeft : 0;
   });
   protected readonly choosing = signal(false);
+  /** The quick shop over the minigame, to buy balls without leaving it */
+  protected readonly shopping = signal(false);
   /**
    * The last ball thrown, drawn until the throw is over: spending the last one of a kind would
    * otherwise put the next ball left in the hand while it is still flying

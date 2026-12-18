@@ -66,6 +66,12 @@
             <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }"></li>
           }
         </ul>
+        @if (reputation(); as rep) {
+          <p class="road" data-reputation>
+            <span>{{ 'reputation.label' | translate }}</span>
+          </p>
+          <app-reputation-bar [reputation]="rep" />
+        }
       </div>
 
       <ul class="team" data-testid="team">

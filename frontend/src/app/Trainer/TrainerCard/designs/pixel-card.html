@@ -79,6 +79,13 @@
       </ul>
     </div>
 
+    @if (reputation(); as rep) {
+      <div class="box" data-reputation>
+        <h3>{{ 'reputation.label' | translate }}</h3>
+        <app-reputation-bar [reputation]="rep" />
+      </div>
+    }
+
     <ul class="box team" data-testid="team">
       @for (pokemon of data().team; track pokemon.id) {
         <li class="member">

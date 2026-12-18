@@ -18,6 +18,7 @@ import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { ReputationStore } from '../store/reputation.store';
 import { LEGENDARIES } from './CircleCatch/temper';
 import { GameActivity } from './game-activity';
 
@@ -49,6 +50,7 @@ export class WildEncounter {
   private readonly captureStore = inject(CaptureStore);
   private readonly arcade = inject(ArcadeStore);
   private readonly inventory = inject(InventoryStore);
+  private readonly reputation = inject(ReputationStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
   readonly mode = inject(ENCOUNTER_MODE);
@@ -137,8 +139,11 @@ export class WildEncounter {
     if (this.mode === 'story') {
       this.inventory.show();
     }
-    // Leaving the arcade ends the game being played, which pays it
-    this.destroyRef.onDestroy(() => this.endArcadeGame());
+    // Leaving the arcade ends the game being played, which pays it; leaving the story loses its streak
+    this.destroyRef.onDestroy(() => {
+      this.endArcadeGame();
+      this.loseStoryStreak();
+    });
     // Nothing pops up over a round being played
     const activity = inject(GameActivity);
     effect(() => activity.set(this.game() !== null && !this.ended()));
@@ -166,7 +171,7 @@ export class WildEncounter {
     this.ended.set(true);
     const met = this.met();
     if (this.mode === 'arcade') {
-      void this.arcade.registerCapture();
+      void this.arcade.registerCapture(pokemonId);
       if (met?.id === pokemonId) {
         this.won.set(true);
       }
@@ -187,13 +192,22 @@ export class WildEncounter {
     }
   };
 
-  /** Arcade only: the Pokémon got away, which ends the streak of the ranking */
+  /** The Pokémon got away, which ends the streak: the one of the ranking, or the reputation's */
   readonly escape = (): void => {
     this.ended.set(true);
     if (this.mode === 'arcade') {
       void this.arcade.registerEscape();
+    } else {
+      this.loseStoryStreak();
     }
   };
+
+  /** The streak of the reputation is lost with the Pokémon that fled or the game that is left */
+  private loseStoryStreak(): void {
+    if (this.mode === 'story') {
+      void this.reputation.resetStreak();
+    }
+  }
 
   private endArcadeGame(): void {
     if (this.mode === 'arcade') {

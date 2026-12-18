@@ -101,6 +101,13 @@
           </ul>
         </section>
 
+        @if (reputation(); as rep) {
+          <section data-reputation>
+            <h3 class="label">{{ 'reputation.label' | translate }}</h3>
+            <app-reputation-bar [reputation]="rep" />
+          </section>
+        }
+
         <section class="companions">
           <h3 class="label">{{ 'cardJournal.companions' | translate }}</h3>
           <ul class="team" data-testid="team">

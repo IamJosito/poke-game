@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
+import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 
 /** League pass: a ticket for the league, with the trainer as the star of the season */
 @Component({
@@ -9,6 +10,6 @@ import { CardDesign } from './card-design';
   templateUrl: './league-pass-card.html',
   styleUrl: './league-pass-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, TranslatePipe],
+  imports: [NgOptimizedImage, TranslatePipe, ReputationBarComponent],
 })
 export class LeaguePassCardComponent extends CardDesign {}

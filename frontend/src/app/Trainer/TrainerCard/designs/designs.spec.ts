@@ -69,6 +69,29 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 
 describe('trainer card designs', () => {
   describe.each(DESIGNS)('%s', (layout, design) => {
+    it('draws the reputation of an account, locked or not, and leaves it out for a visitor', () => {
+      const open = render(design, {
+        ...VETERAN,
+        reputation: { level: 4, points: 20, next: 80, locked: false, saved: 0 },
+      });
+      expect(open.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
+        'Lv. 4',
+      );
+      expect(open.element.querySelector('[data-locked="true"]')).toBeNull();
+      expect(snapshotHtml(open.element)).toMatchSnapshot();
+
+      TestBed.resetTestingModule();
+      const locked = render(design, {
+        ...VETERAN,
+        reputation: { level: 4, points: 20, next: 80, locked: true, saved: 0 },
+      });
+      expect(locked.element.querySelector('[data-locked="true"]')).not.toBeNull();
+      expect(snapshotHtml(locked.element)).toMatchSnapshot();
+
+      TestBed.resetTestingModule();
+      expect(render(design, NEWCOMER).element.querySelector('[data-reputation]')).toBeNull();
+    });
+
     it('draws a trainer with money, Pokémon and an artist to credit', () => {
       const { element } = render(design, VETERAN);
 

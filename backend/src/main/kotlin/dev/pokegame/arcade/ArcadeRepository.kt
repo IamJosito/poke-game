@@ -1,9 +1,14 @@
 package dev.pokegame.arcade
 
+import dev.pokegame.reputation.ReputationState
+import dev.pokegame.reputation.arcadePoints
+import dev.pokegame.reputation.awardReputation
+import dev.pokegame.reputation.resetStoryStreak
 import dev.pokegame.users.Users
 import dev.pokegame.users.catchesAlwaysShiny
 import dev.pokegame.wallet.Earnings
 import dev.pokegame.wallet.Money
+import dev.pokegame.wallet.Rarity
 import dev.pokegame.wallet.Rewards
 import dev.pokegame.wallet.addToWallet
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +45,14 @@ private object ArcadeScores : Table("arcade_scores") {
 data class ArcadeScore(val captures: Int, val streak: Int, val bestStreak: Int)
 
 /** An arcade event: the score after it, what it paid and the balance after it. */
-data class ArcadeResult(val score: ArcadeScore?, val earned: Earnings, val balance: Money)
+data class ArcadeResult(
+    val score: ArcadeScore?,
+    val earned: Earnings,
+    val balance: Money,
+    /** Reputation a capture gave, and where it leaves the user; null for escapes and exits */
+    val reputationGained: Int? = null,
+    val reputation: ReputationState? = null,
+)
 
 /** A place in the ranking: only what is public about the trainer, never ids or hashes. */
 data class RankedTrainer(
@@ -58,8 +70,10 @@ class ArcadeRepository(private val database: Database) {
      * "always shiny" on is paid the same, but the capture counts for neither the captures nor the
      * streak, so the ranking stays as it was.
      */
-    suspend fun registerCapture(userId: Long): ArcadeResult = query {
+    suspend fun registerCapture(userId: Long, rarity: Rarity = Rarity.COMMON): ArcadeResult = query {
         val counts = !catchesAlwaysShiny(userId)
+        // Playing the arcade ends the streak of the story mode
+        resetStoryStreak(userId)
         ArcadeScores.insertIgnore { it[ArcadeScores.userId] = userId }
         ArcadeScores.update({ ArcadeScores.userId eq userId }) {
             if (counts) {
@@ -74,7 +88,11 @@ class ArcadeRepository(private val database: Database) {
             .where { ArcadeScores.userId eq userId }
             .single()[ArcadeScores.gameCaptures]
         val earned = Rewards.arcadeCapture(nth)
-        ArcadeResult(scoreOf(userId), earned, addToWallet(userId, earned.total))
+        val score = scoreOf(userId)
+        // The points count with the arcade streak after this capture
+        val gained = arcadePoints(rarity, score?.streak ?: 0)
+        val reputation = awardReputation(userId, gained)
+        ArcadeResult(score, earned, addToWallet(userId, earned.total), gained, reputation)
     }
 
     /**
@@ -89,9 +107,12 @@ class ArcadeRepository(private val database: Database) {
         ArcadeResult(scoreOf(userId), Earnings.NONE, addToWallet(userId, Money()))
     }
 
-    /** The player left the game, so the next one pays from its first capture; the streak goes on. */
+    /** The player left the game, so the next one pays from its first capture and the streak is lost. */
     suspend fun finishGame(userId: Long): ArcadeResult = query {
-        ArcadeScores.update({ ArcadeScores.userId eq userId }) { it[gameCaptures] = 0 }
+        ArcadeScores.update({ ArcadeScores.userId eq userId }) {
+            it[streak] = 0
+            it[gameCaptures] = 0
+        }
         ArcadeResult(scoreOf(userId), Earnings.NONE, addToWallet(userId, Money()))
     }
 

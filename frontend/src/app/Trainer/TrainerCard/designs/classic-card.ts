@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PokeBallComponent } from '../../../shared/PokeBall/poke-ball';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
+import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 
 /** Classic: the trainer card of always, painted in the colours of the theme */
 @Component({
@@ -11,6 +12,6 @@ import { CardDesign } from './card-design';
   templateUrl: './classic-card.html',
   styleUrl: './classic-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, RouterLink, PokeBallComponent, TranslatePipe],
+  imports: [NgOptimizedImage, RouterLink, PokeBallComponent, TranslatePipe, ReputationBarComponent],
 })
 export class ClassicCardComponent extends CardDesign {}

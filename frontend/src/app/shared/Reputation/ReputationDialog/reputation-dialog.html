@@ -1,0 +1,94 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="reputation-title"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto text-left font-normal backdrop:bg-black/60"
+  (cancel)="close($event)"
+  (pointerdown)="press($event)"
+  (click)="clickOutside($event)"
+  [attr.data-locked]="reputation().locked"
+  data-reputation
+>
+  <div class="flex flex-col gap-3">
+    <!-- The dialog opens on its title, not on the button at its foot -->
+    <div class="flex items-start gap-3">
+      <h2
+        id="reputation-title"
+        class="card-title min-w-0 flex-1 focus:outline-none"
+        tabindex="-1"
+        autofocus
+      >
+        {{ 'reputation.title' | translate }}
+      </h2>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
+
+    <section class="card-section gap-2" data-reputation-level>
+      <app-reputation-bar [reputation]="reputation()" />
+      @if (reputation().next; as next) {
+        <p class="text-sm text-white/80" data-next>
+          {{
+            'reputation.toNext'
+              | translate: { missing: next - reputation().points, level: reputation().level + 1 }
+          }}
+        </p>
+      } @else {
+        <p class="text-sm text-white/80" data-next>{{ 'reputation.maxInfo' | translate }}</p>
+      }
+      @if (reputation().saved > 0) {
+        <p class="text-sm text-white/80" data-saved>
+          {{ 'reputation.saved' | translate: { points: reputation().saved } }}
+        </p>
+      }
+    </section>
+
+    @if (reputation().locked) {
+      <section class="card-section gap-1" role="status" data-locked-info>
+        <h3 class="font-bold text-[var(--card-accent)]">
+          {{ 'reputation.lockedTitle' | translate }}
+        </h3>
+        <p class="text-sm text-white/80">{{ 'reputation.lockedInfo' | translate }}</p>
+      </section>
+    }
+
+    <section class="card-section" data-earn="capture">
+      <h3 class="font-bold text-[var(--card-accent)]">
+        {{ 'reputation.captureTitle' | translate }}
+      </h3>
+      <p class="text-sm text-white/80">{{ 'reputation.captureInfo' | translate }}</p>
+      <ul class="flex flex-col gap-1 text-sm">
+        @for (capture of captures; track capture.rarity) {
+          <li class="flex items-center gap-3" [attr.data-rarity]="capture.rarity">
+            <span
+              class="w-28 shrink-0 rounded-full px-2 text-center font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
+              [style.background-color]="capture.color"
+              >{{ capture.key | translate }}</span
+            >
+            <span class="font-bold tabular-nums">+{{ capture.points }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card-section gap-1" data-earn="streak">
+      <h3 class="font-bold text-[var(--card-accent)]">
+        {{ 'reputation.streakTitle' | translate }}
+      </h3>
+      <p class="text-sm text-white/80">{{ 'reputation.streakInfo' | translate }}</p>
+    </section>
+
+    <div class="flex justify-end">
+      <button type="button" class="card-button" (click)="close()" data-close>
+        {{ 'common.close' | translate }}
+      </button>
+    </div>
+  </div>
+</dialog>

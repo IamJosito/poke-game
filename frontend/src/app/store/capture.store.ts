@@ -29,6 +29,7 @@ import { LanguageService } from '../services/language.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ToastService } from '../shared/Toast/toast.service';
+import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
 /**
@@ -96,6 +97,7 @@ export const CaptureStore = signalStore(
     const _session = inject(SessionStorageService);
     const _guest = inject(GuestProgressService);
     const _wallet = inject(WalletStore);
+    const _reputation = inject(ReputationStore);
     const _queue = inject(RequestQueue);
     const _toasts = inject(ToastService);
     const _language = inject(LanguageService);
@@ -108,6 +110,7 @@ export const CaptureStore = signalStore(
       _session,
       _guest,
       _wallet,
+      _reputation,
       _queue,
       _toasts,
       _language,
@@ -258,6 +261,7 @@ export const CaptureStore = signalStore(
           refreshCopies(store);
         }
         store._wallet.receive(answer);
+        store._reputation.receive(answer.reputation);
       }
       if (answer.saved) {
         return 'kept';

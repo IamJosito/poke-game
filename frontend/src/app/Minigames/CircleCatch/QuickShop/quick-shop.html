@@ -1,0 +1,137 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position. The height
+     is fixed: the shelf and the cart scroll inside it -->
+<dialog
+  #dialog
+  aria-labelledby="quick-shop-title"
+  class="fixed inset-0 z-50 m-auto h-[min(40rem,calc(100dvh-1rem))] max-h-none w-[min(36rem,calc(100vw-1rem))] overflow-hidden rounded-3xl border-8 border-dex-frame bg-dex-stripes p-3 shadow-2xl backdrop:bg-black/60"
+  (cancel)="close($event)"
+  (pointerdown)="press($event)"
+  (click)="clickOutside($event)"
+  data-quick-shop
+>
+  <div class="flex h-full min-h-0 flex-col gap-2">
+    <div class="game-panel flex shrink-0 items-center justify-between gap-3 rounded-xl p-2">
+      <h2
+        id="quick-shop-title"
+        class="min-w-0 text-lg font-bold text-dex-ink focus:outline-none"
+        tabindex="-1"
+        autofocus
+      >
+        {{ 'quickShop.title' | translate }}
+      </h2>
+      <span class="shrink-0 font-bold tabular-nums text-dex-ink" data-balance>
+        ₽{{ balance() | number }}
+      </span>
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    </div>
+
+    <p id="quick-shop-tabs" class="sr-only">{{ 'shop.sections' | translate }}</p>
+    <app-segmented-control
+      class="shrink-0"
+      labelledBy="quick-shop-tabs"
+      [options]="tabs()"
+      [selected]="tab()"
+      (chosen)="tab.set($any($event))"
+    />
+
+    <!-- The shelf is what scrolls -->
+    <ul
+      class="game-panel grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto rounded-xl p-2 sm:grid-cols-3"
+      data-shelf
+    >
+      @for (item of shelf(); track item.kind + item.id) {
+        @let inCart = cart.quantity(item.kind, item.id);
+        <li class="shop-item" [class.shop-item--in-cart]="inCart > 0" [attr.data-item]="item.id">
+          <img
+            [ngSrc]="item.image"
+            alt=""
+            width="48"
+            height="48"
+            class="h-12 w-12 object-contain [image-rendering:pixelated]"
+          />
+          <span class="font-bold">{{ item.name }}</span>
+          <span class="tabular-nums" data-price>₽{{ item.price | number }}</span>
+          @if (cap(item.kind, item.id) === 0) {
+            <span class="text-sm font-bold" data-have-max>{{ 'shop.haveMax' | translate }}</span>
+          } @else if (inCart === 0) {
+            <button
+              type="button"
+              class="screen-action px-3 text-sm"
+              [attr.aria-label]="'shop.addNamed' | translate: { name: item.name }"
+              (click)="setQuantity(item.kind, item.id, 1)"
+              data-add
+            >
+              {{ 'shop.add' | translate }}
+            </button>
+          } @else {
+            <app-quantity-stepper
+              [value]="inCart"
+              [max]="cap(item.kind, item.id)"
+              [name]="item.name"
+              (changed)="setQuantity(item.kind, item.id, $event)"
+            />
+          }
+        </li>
+      }
+    </ul>
+
+    <section
+      class="trainer-card card-surface flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto"
+      data-cart
+    >
+      <h3 class="card-title">{{ 'shop.cart' | translate }}</h3>
+      @if (!lines().length) {
+        <p class="text-sm text-white/80" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
+      } @else {
+        <ul class="flex flex-col gap-1">
+          @for (line of lines(); track line.kind + line.id) {
+            <li class="flex items-center justify-between gap-2 text-sm" [attr.data-line]="line.id">
+              <span class="min-w-0 flex-1 truncate font-bold">{{ line.name }}</span>
+              <app-quantity-stepper
+                [value]="line.quantity"
+                [max]="cap(line.kind, line.id)"
+                [name]="line.name"
+                (changed)="setQuantity(line.kind, line.id, $event)"
+              />
+              <span class="w-20 text-right tabular-nums"
+                >₽{{ line.price * line.quantity | number }}</span
+              >
+            </li>
+          }
+        </ul>
+      }
+      <p class="flex justify-between border-t-2 border-white/40 pt-1 font-bold" data-total>
+        <span>{{ 'shop.total' | translate }}</span>
+        <span class="tabular-nums">₽{{ cart.total() | number }}</span>
+      </p>
+      @if (failure(); as failed) {
+        <p class="notice-error text-sm font-bold" role="status" data-status>
+          {{ failureKey(failed) | translate }}
+        </p>
+      }
+      <button
+        type="button"
+        class="card-button"
+        [disabled]="!lines().length || buying() || missing() > 0"
+        (click)="pay()"
+        data-pay
+      >
+        @if (buying()) {
+          {{ 'shop.buying' | translate }}
+        } @else if (lines().length && missing() > 0) {
+          {{ 'quickShop.missing' | translate: { amount: (missing() | number) ?? '' } }}
+        } @else {
+          {{ 'quickShop.pay' | translate: { amount: (cart.total() | number) ?? '' } }}
+        }
+      </button>
+    </section>
+  </div>
+</dialog>

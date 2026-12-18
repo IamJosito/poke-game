@@ -4,6 +4,7 @@ import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
+import { ReputationStore } from '../../store/reputation.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { WalletStore } from '../../store/wallet.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
@@ -25,6 +26,7 @@ export class TrainerCardDataService {
   private readonly inventory = inject(InventoryStore);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly wallet = inject(WalletStore);
+  private readonly reputation = inject(ReputationStore);
   private readonly languageService = inject(LanguageService);
   private readonly user = inject(SessionStorageService).user;
 
@@ -66,6 +68,7 @@ export class TrainerCardDataService {
         artist: sprite.artist,
       },
       team: this.team(),
+      reputation: this.user() ? this.reputation.reputation() : null,
     };
   });
 
@@ -73,6 +76,7 @@ export class TrainerCardDataService {
   load(): void {
     this.inventory.show();
     this.wallet.show();
+    this.reputation.show();
     this.captureStore.loadCopies();
   }
 

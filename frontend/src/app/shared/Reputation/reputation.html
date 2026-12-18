@@ -1,0 +1,18 @@
+@if (reputation(); as current) {
+  <button
+    #opener
+    type="button"
+    class="flex h-9 w-36 items-center rounded-full border-2 border-white bg-dex-ink px-3 text-sm font-bold text-white shadow hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(true)"
+    data-testid="reputation"
+  >
+    <span class="sr-only">{{ 'reputation.label' | translate }}:</span>
+    <app-reputation-bar class="w-full" [reputation]="current" [compact]="true" />
+    <span class="sr-only">{{ 'reputation.howItWorks' | translate }}</span>
+  </button>
+  @if (open()) {
+    <app-reputation-dialog [reputation]="current" (closed)="close()" />
+  }
+}

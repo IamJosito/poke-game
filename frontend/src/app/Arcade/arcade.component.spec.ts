@@ -9,6 +9,7 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { REPUTATION_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
 import { flushGuestInventory, flushInventory } from '../testing/inventory';
@@ -69,6 +70,10 @@ describe('ArcadeComponent', () => {
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
+    // So is the reputation beside it
+    http
+      .expectOne(REPUTATION_URL)
+      .flush({ level: 1, points: 0, next: 100, locked: false, saved: 0 });
     // And so is the starter pack, which asks for the inventory
     await flushInventory(http);
     const element = fixture.nativeElement as HTMLElement;

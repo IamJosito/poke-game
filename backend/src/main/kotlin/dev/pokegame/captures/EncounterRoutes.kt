@@ -2,6 +2,8 @@ package dev.pokegame.captures
 
 import dev.pokegame.ErrorResponse
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.reputation.ReputationResponse
+import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
 import dev.pokegame.shop.Berries
@@ -58,6 +60,9 @@ data class CatchResponse(
     val earned: EarningsResponse,
     val wallet: WalletResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val token: String? = null,
+    // Only accounts have reputation, so a visitor's answer leaves these out
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputationGained: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
 )
 
 /** Meeting and catching wild Pokémon in the story mode, with or without an account. */
@@ -100,6 +105,8 @@ fun Route.encounterRoutes(
                             caught.quantity,
                             caught.earned.toResponse(),
                             caught.balance.toResponse(),
+                            reputationGained = caught.reputationGained,
+                            reputation = caught.reputation.toResponse(),
                         ),
                     )
                 }

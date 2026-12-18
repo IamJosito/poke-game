@@ -13,7 +13,7 @@ import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
-import { capturesOf } from '../testing/captures';
+import { capturesOf, flushEncounter } from '../testing/captures';
 import { flushInventory } from '../testing/inventory';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
@@ -60,6 +60,7 @@ describe('MinigamesComponent', () => {
     const meet = async (selector: string, id: number) => {
       element.querySelector<HTMLButtonElement>(selector)!.click();
       TestBed.tick();
+      await flushEncounter(http, { pokemonId: id });
       flushPokemonDetail(http, id);
       await fixture.whenStable();
     };
@@ -86,10 +87,10 @@ describe('MinigamesComponent', () => {
       '1:35',
     );
 
-    // Without the berry, half way would be Venusaur; with Caoca, Charmander weighs four times more
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    // The server weighs the berry working when it makes the encounter
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 4, types: ['fire'] });
 
     flushPokemonDetail(http, 4);
   });
@@ -104,6 +105,8 @@ describe('MinigamesComponent', () => {
     search().click();
     TestBed.tick();
     expect(search().disabled).toBe(true);
+    await flushEncounter(http, { pokemonId: 1 });
+    TestBed.tick();
     http.expectOne(`${SPECIES_URL}/1`);
     http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
@@ -125,6 +128,7 @@ describe('MinigamesComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 149 });
     flushPokemonDetail(http, 149);
     await fixture.whenStable();
 
@@ -139,6 +143,7 @@ describe('MinigamesComponent', () => {
     expect(element.textContent).not.toContain('caught them all');
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 1 });
     flushPokemonDetail(http, 1);
     await fixture.whenStable();
     expect(element.querySelector('app-circle-catch')).not.toBeNull();

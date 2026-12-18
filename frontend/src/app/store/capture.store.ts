@@ -215,6 +215,12 @@ export const CaptureStore = signalStore(
         store._wallet.receiveGuest({ ...result, token: result.token! });
         return result;
       });
+      // As with an account, a legendary Pokémon the visitor already has is not kept
+      const id = answer.copy?.pokemonId;
+      if (id && LEGENDARIES.includes(id) && store._guest.copies().some((c) => c.pokemonId === id)) {
+        warn('capture.legendaryOwned');
+        return 'notKept';
+      }
       const copies = answer.copy && addCopy(store._guest.copies(), answer.copy);
       if (!copies) {
         warn('capture.boxesFull');

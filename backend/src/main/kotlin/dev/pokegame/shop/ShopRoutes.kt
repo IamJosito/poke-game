@@ -36,6 +36,7 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 
 @Serializable
 data class ItemResponse(val id: String, val quantity: Int)
@@ -249,7 +250,7 @@ fun Route.shopRoutes(
                     next.money.toResponse(),
                     next.inventory(clock, given),
                     signer.sign(next),
-                    startingCopies(given, signer, clock.instant()),
+                    startingCopies(next.id, given, signer, clock.instant()),
                 ),
             )
         }
@@ -333,14 +334,24 @@ private fun GuestWallet.withItems(added: Map<String, Int>) = copy(
     items = (items.keys + added.keys).associateWith { addCapped(items[it] ?: 0, added[it] ?: 0, Limits.MAX_ITEMS) },
 )
 
-/** The Pokémon of the starting batch a visitor was just given, for their browser to keep. */
-private fun startingCopies(given: List<BatchLine>, signer: GuestWalletSigner, now: Instant): List<CopyResponse> =
+/**
+ * The Pokémon of the starting batch a visitor was just given, for their browser to keep. Their uid
+ * comes from the wallet and their place in the batch, so asking again with an older token of the same
+ * wallet gives no more Pokémon to import.
+ */
+private fun startingCopies(
+    walletId: UUID,
+    given: List<BatchLine>,
+    signer: GuestWalletSigner,
+    now: Instant,
+): List<CopyResponse> =
     given.flatMap { line ->
         val pokemon = line.resource as? BatchResource.Pokemon ?: return@flatMap emptyList()
-        List(line.applied.toInt()) {
-            val generated = newPokemon(pokemon.pokemonId, pokemon.shiny, checkNotNull(pokemon.level))
-            SealedCopy.of(generated, now, fromAdmin = true).toGuestCopy(signer)
-        }
+        List(line.applied.toInt()) { pokemon }
+    }.mapIndexed { index, pokemon ->
+        val generated = newPokemon(pokemon.pokemonId, pokemon.shiny, checkNotNull(pokemon.level))
+        SealedCopy.of(generated, now, fromAdmin = true, "starter:$walletId:$index", walletId.toString())
+            .toGuestCopy(signer)
     }
 
 /**

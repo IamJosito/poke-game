@@ -104,13 +104,18 @@ export const AuthStore = signalStore(
         return;
       }
       try {
-        const { notStored } = await firstValueFrom(
+        const { notStored, notStoredSeals = [] } = await firstValueFrom(
           store._captures.importCopies(
             token,
             copies.map((copy) => ({ seal: copy.seal!, protected: copy.protected })),
           ),
         );
-        store._guest.clearCopies();
+        // What could not be stored stays in this browser, and the next login tries again
+        const sent = new Set(copies.map(({ seal }) => seal));
+        const left = new Set(notStoredSeals);
+        store._guest.setCopies(
+          store._guest.copies().filter(({ seal }) => !sent.has(seal) || left.has(seal!)),
+        );
         if (notStored > 0) {
           store._toasts.error(
             store._language.translate('capture.importLeftOut', { count: notStored }),
@@ -150,8 +155,9 @@ export const AuthStore = signalStore(
         const session = await firstValueFrom(request);
         // Before the session is saved, so the captures and the wallet are asked for once with
         // everything in them
-        await moveGuestCopies(session.token);
+        // The wallet first: the Pokémon of its starting batch are only taken once it is claimed
         await store._wallet.importGuest(session.token);
+        await moveGuestCopies(session.token);
         store._session.save(session);
         store._dialog.close();
         onStarted(session);

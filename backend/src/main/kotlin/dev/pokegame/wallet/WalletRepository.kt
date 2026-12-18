@@ -18,6 +18,7 @@ import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.util.UUID
 import java.time.Clock
 import java.time.Instant
 
@@ -35,6 +36,7 @@ private object FirstCaptureBonuses : Table("first_capture_bonuses") {
 private object GuestWalletClaims : Table("guest_wallet_claims") {
     val walletId = javaUUID("wallet_id")
     val userId = long("user_id")
+    val starterCopies = bool("starter_copies")
 }
 
 /** What happened when a visitor's wallet was added to an account. */
@@ -137,6 +139,16 @@ fun payStoryCapture(userId: Long, pokemonId: Int, shiny: Boolean, now: Instant):
     return earnings to addToWallet(userId, earnings.total)
 }
 
+/**
+ * Whether the user gets the Pokémon of the starting batch of that wallet, which follow its items and
+ * money: null while the wallet is not claimed. Inside a transaction only.
+ */
+fun starterCopiesOwed(userId: Long, walletId: UUID): Boolean? = GuestWalletClaims
+    .select(GuestWalletClaims.userId, GuestWalletClaims.starterCopies)
+    .where { GuestWalletClaims.walletId eq walletId }
+    .singleOrNull()
+    ?.let { it[GuestWalletClaims.userId] == userId && it[GuestWalletClaims.starterCopies] }
+
 /** The balance of the user, 0 of each when they never earned anything. Inside a transaction only. */
 fun walletOf(userId: Long): Money = balanceOf(userId)
 
@@ -164,6 +176,7 @@ class WalletRepository(private val database: Database, private val clock: Clock 
         val claimed = GuestWalletClaims.insertIgnore {
             it[walletId] = wallet.id
             it[GuestWalletClaims.userId] = userId
+            it[starterCopies] = wallet.starterGiven && !given
         }.insertedCount > 0
         if (!claimed) {
             return@query ClaimResult.AlreadyClaimed

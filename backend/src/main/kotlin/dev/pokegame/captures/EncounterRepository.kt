@@ -22,6 +22,7 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
@@ -46,6 +47,9 @@ val ENCOUNTER_DURATION: Duration = Duration.ofMinutes(30)
 
 /** Encounters this old are deleted, used or not; until then an expired one is told apart */
 private val ENCOUNTER_KEPT: Duration = Duration.ofHours(1)
+
+/** Tells the locks of the encounters apart from any other */
+private const val ENCOUNTER_LOCK = 1
 
 /** There are no gym medals yet, so every trainer has none */
 private const val MEDALS = 0
@@ -112,6 +116,9 @@ class EncounterRepository(
     }
 
     private fun add(userId: Long?, guestId: UUID?, pokemon: NewPokemon, ranked: Boolean): Encounter {
+        // Two requests of the same owner at once take turns, until the transaction ends
+        val owner = (userId ?: guestId).hashCode()
+        TransactionManager.current().exec("SELECT pg_advisory_xact_lock($ENCOUNTER_LOCK, $owner)") {}
         val now = clock.instant()
         Encounters.deleteWhere { Encounters.createdAt less now.minus(ENCOUNTER_KEPT) }
         // One waits at a time, so nobody meets many and catches only the best

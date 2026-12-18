@@ -267,7 +267,7 @@
         <button
           type="button"
           class="screen-action shrink-0 text-sm"
-          [disabled]="searching()"
+          [disabled]="searching() || saving"
           (click)="search()"
           data-another
         >

@@ -52,7 +52,14 @@ data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, va
 
 /** Every copy, and how many of the imported ones did not fit in the Boxes. */
 @Serializable
-data class ImportResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int, val notStored: Int)
+data class ImportResponse(
+    val copies: List<CopyResponse>,
+    val boxSize: Int,
+    val boxes: Int,
+    val notStored: Int,
+    /** The seals of the ones not stored, for the browser to keep */
+    val notStoredSeals: List<String>,
+)
 
 /** A copy a visitor caught, as the server sealed it, and whether they protected it. */
 @Serializable
@@ -100,7 +107,7 @@ fun Route.captureRoutes(
         }
 
         // Adds what a visitor caught before logging in or signing up, and answers with every copy like
-        // the list does, plus how many did not fit
+        // the list does, plus which ones could not be stored
         post("/import") {
             val userId = call.requireUserId(sessions) ?: return@post
             val request = call.receive<ImportRequest>()
@@ -110,16 +117,16 @@ fun Route.captureRoutes(
             }
             // The same copy sent twice is one copy
             val copies = request.copies.distinctBy { it.seal }.map { sent ->
-                signer.open(sent.seal)?.let { ImportedCopy(it, sent.isProtected) }
+                signer.open(sent.seal)?.let { ImportedCopy(sent.seal, it, sent.isProtected) }
                     ?: return@post call.respond(
                         HttpStatusCode.BadRequest,
                         ErrorResponse("seal is not a Pokémon signed by this server"),
                     )
             }
 
-            val notStored = captures.importCopies(userId, copies)
+            val leftOut = captures.importCopies(userId, copies)
             val list = captures.copyList(userId)
-            call.respond(ImportResponse(list.copies, list.boxSize, list.boxes, notStored))
+            call.respond(ImportResponse(list.copies, list.boxSize, list.boxes, leftOut.size, leftOut))
         }
 
         // Sorts one Box, or all of them when no box is sent, and answers with every copy like the list does

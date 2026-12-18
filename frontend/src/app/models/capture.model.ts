@@ -96,4 +96,6 @@ export type CopyList = {
 export type ImportResult = CopyList & {
   /** Copies left out because the Boxes are full */
   notStored: number;
+  /** Seals of the ones not stored, which stay in the browser */
+  notStoredSeals: string[];
 };

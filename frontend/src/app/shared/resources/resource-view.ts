@@ -76,6 +76,15 @@ export function joinResources(resources: readonly AdminResource[]): AdminResourc
   return [...lines.values()];
 }
 
+/** A Pokémon line with no level is sent with the one the batch shows for it */
+export function withLevels(resources: readonly AdminResource[]): AdminResource[] {
+  return joinResources(
+    resources.map((resource) =>
+      resource.pokemonId ? { ...resource, level: resource.level ?? PICKED_LEVEL } : resource,
+    ),
+  );
+}
+
 /** A batch that takes Pokémon away says no level */
 export function withoutLevels(resources: readonly AdminResource[]): AdminResource[] {
   return joinResources(resources.map(({ level: _level, ...resource }) => resource));

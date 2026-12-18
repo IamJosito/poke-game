@@ -11,10 +11,17 @@ import java.util.UUID
 /**
  * A visitor's copy as the server signs it, so the browser cannot make up its stats. Its place in
  * the Boxes and its protection are not part of it, as the browser changes them. [uid] tells apart
- * two copies that are otherwise alike.
+ * two copies that are otherwise alike, and is imported once; [starterOf] is the wallet whose
+ * starting batch the copy comes from.
  */
 @Serializable
-data class SealedCopy(val uid: String, val pokemon: NewPokemon, val capturedAt: Long, val fromAdmin: Boolean) {
+data class SealedCopy(
+    val uid: String,
+    val pokemon: NewPokemon,
+    val capturedAt: Long,
+    val fromAdmin: Boolean,
+    val starterOf: String? = null,
+) {
     /** The copy as the browser gets it, which gives it its own id and slot */
     fun toGuestCopy(signer: GuestWalletSigner): CopyResponse = PokemonCopy(
         id = 0,
@@ -32,7 +39,12 @@ data class SealedCopy(val uid: String, val pokemon: NewPokemon, val capturedAt: 
     ).toResponse(signer.seal(this))
 
     companion object {
-        fun of(pokemon: NewPokemon, capturedAt: Instant, fromAdmin: Boolean) =
-            SealedCopy(UUID.randomUUID().toString(), pokemon, capturedAt.toEpochMilli(), fromAdmin)
+        fun of(
+            pokemon: NewPokemon,
+            capturedAt: Instant,
+            fromAdmin: Boolean,
+            uid: String = UUID.randomUUID().toString(),
+            starterOf: String? = null,
+        ) = SealedCopy(uid, pokemon, capturedAt.toEpochMilli(), fromAdmin, starterOf)
     }
 }

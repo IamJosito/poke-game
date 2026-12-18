@@ -262,7 +262,7 @@
     "level": "Nv. {level}",
     "boxesFull": "Las cajas están llenas: has cobrado la captura, pero el Pokémon no se ha guardado.",
     "legendaryOwned": "Ya tienes este Pokémon legendario: no se ha guardado otra copia.",
-    "importLeftOut": "Las cajas están llenas: {count} Pokémon no se han guardado en tu cuenta."
+    "importLeftOut": "{count} Pokémon no se han guardado en tu cuenta (cajas llenas o legendario repetido): siguen en este navegador."
   },
   "memory": {
     "title": "Secuencia de memoria",

@@ -262,7 +262,7 @@
     "level": "Lv. {level}",
     "boxesFull": "Your Boxes are full: the capture was paid, but the Pokémon was not kept.",
     "legendaryOwned": "You already have this legendary Pokémon: no other copy was kept.",
-    "importLeftOut": "Your Boxes are full: {count} Pokémon were not saved to your account."
+    "importLeftOut": "{count} Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser."
   },
   "memory": {
     "title": "Memory sequence",

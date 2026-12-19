@@ -155,6 +155,20 @@ describe('GivePokemonComponent', () => {
     );
   });
 
+  it('moves only the bar of the stat that is given points, and takes them all off', async () => {
+    const { element, click, pick } = await setup();
+    await pick('[data-species]', '#001 Bulbasaur');
+    const filled = (stat: string) =>
+      element.querySelectorAll(`[data-stat="${stat}"] [data-segment="added"]`).length;
+
+    await click('[data-max="speed"]');
+    expect(filled('speed')).toBe(32);
+    expect(filled('hp')).toBe(0);
+
+    await click('[data-min="speed"]');
+    expect(filled('speed')).toBe(0);
+  });
+
   it('tells why the API refused it', async () => {
     const { http, click, pick, toasts } = await setup();
     await pick('[data-species]', '#002 Ivysaur');

@@ -160,7 +160,7 @@
         >
           @if (preview(); as shown) {
             <div
-              class="preview-art flex shrink-0 items-center justify-center self-stretch rounded-xl bg-dex-stripes"
+              class="preview-art relative flex shrink-0 items-center justify-center self-stretch rounded-xl bg-dex-stripes"
             >
               <!-- The sprite as it is, not mirrored like the walkers of the loading screen -->
               <img
@@ -173,6 +173,32 @@
                 class="h-24 w-24 [image-rendering:pixelated] md:h-40 md:w-40"
                 data-testid="preview-sprite"
               />
+              <!-- Over the art, so the rows under it never move -->
+              @if (shown.copy.working) {
+                <span
+                  class="absolute bottom-1 left-1 flex"
+                  role="img"
+                  [attr.aria-label]="'box.working' | translate"
+                  data-testid="preview-working"
+                >
+                  <app-work-badge class="h-5 w-5 md:h-7 md:w-7" />
+                </span>
+              }
+              @if (shown.copy.protected) {
+                <span
+                  class="absolute bottom-1 right-1 flex"
+                  role="img"
+                  [attr.aria-label]="'box.protected' | translate"
+                  data-testid="preview-protected"
+                >
+                  <ng-container
+                    *ngTemplateOutlet="
+                      lock;
+                      context: { size: 'h-5 w-5 md:h-7 md:w-7', inline: true }
+                    "
+                  />
+                </span>
+              }
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-1 md:gap-2" data-testid="preview-info">
               <div class="flex flex-wrap items-center justify-center gap-1.5">
@@ -234,19 +260,6 @@
                         | translate: { box: shown.copy.box ?? 0, slot: (shown.copy.slot ?? 0) + 1 })
                   }}</b>
                 </p>
-                @if (shown.copy.working) {
-                  <p class="data-row font-bold" data-testid="preview-working">
-                    {{ 'box.working' | translate }}
-                  </p>
-                }
-                @if (shown.copy.protected) {
-                  <p class="data-row row-start font-bold" data-testid="preview-protected">
-                    <ng-container
-                      *ngTemplateOutlet="lock; context: { size: 'h-4 w-4', inline: true }"
-                    />
-                    {{ 'box.protected' | translate }}
-                  </p>
-                }
               </div>
               <div class="flex flex-wrap gap-1.5 md:mt-auto md:flex-col">
                 <button
@@ -537,7 +550,7 @@
   <ul
     role="menu"
     data-menu
-    class="absolute z-30 flex w-40 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm shadow-lg"
+    class="absolute z-30 flex w-40 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm text-dex-ink shadow-lg"
     [class]="placement"
     [attr.aria-label]="'box.menu' | translate: { name: copy.nickname ?? pokemon.displayName }"
   >

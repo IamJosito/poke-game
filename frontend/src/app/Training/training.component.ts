@@ -28,6 +28,7 @@ import { NatureModalComponent } from '../shared/NatureModal/nature-modal';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { SelectMenuComponent } from '../shared/SelectMenu/select-menu';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
 import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
@@ -76,7 +77,7 @@ const STAT_LABELS: Record<(typeof TRAINING_STATS)[number], TranslationKey> = {
 @Component({
   selector: 'app-training',
   templateUrl: './training.component.html',
-  styleUrl: './training.component.scss',
+  styleUrls: ['./training.component.scss', '../shared/stat-points.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ScreenComponent,
@@ -84,6 +85,7 @@ const STAT_LABELS: Record<(typeof TRAINING_STATS)[number], TranslationKey> = {
     DecimalPipe,
     NgOptimizedImage,
     TypeLabelComponent,
+    SelectMenuComponent,
     ConfirmDialogComponent,
     MoveModalComponent,
     NatureModalComponent,
@@ -316,6 +318,13 @@ export class TrainingComponent implements CanLeave {
     const ids = new Set([...(data.speciesAbilities[copy.pokemonId] ?? []), original.ability]);
     return [...ids].map((id) => ({ id, name: data.abilities[id]?.[lang] ?? id }));
   });
+  protected readonly abilityOptions = computed(() =>
+    this.abilities().map(({ id, name }) => ({ id, label: name })),
+  );
+  protected readonly abilityDescription = computed(() => {
+    const id = this.draft()?.ability;
+    return id ? (this.catalog()?.abilities[id]?.desc[this.language.language()] ?? '') : '';
+  });
   protected readonly abilityIsNew = computed(() => {
     const { draft: original } = this.original();
     const draft = this.draft();
@@ -392,8 +401,7 @@ export class TrainingComponent implements CanLeave {
     this.update((draft) => ({ ...draft, nature }));
   }
 
-  protected pickAbility(event: Event): void {
-    const ability = (event.target as HTMLSelectElement).value;
+  protected pickAbility(ability: string): void {
     this.update((draft) => ({ ...draft, ability }));
   }
 

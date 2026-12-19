@@ -32,7 +32,7 @@
     </div>
 
     <section class="card-section gap-2" data-reputation-level>
-      <app-reputation-bar [reputation]="reputation()" />
+      <app-reputation-bar [reputation]="reputation()" [big]="true" />
       @if (reputation().next; as next) {
         <p class="text-sm text-white/80" data-next>
           {{

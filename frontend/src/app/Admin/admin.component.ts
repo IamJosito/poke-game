@@ -15,7 +15,7 @@ import { ConfirmPasswordComponent } from './ConfirmPassword/confirm-password';
   template: `
     <app-screen [heading]="'admin.heading' | translate" backLink="/">
       <div
-        class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 has-[app-admin-history]:h-full has-[app-admin-prices]:h-full sm:p-4"
+        class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 has-[app-admin-history]:h-full has-[app-admin-prices]:h-full has-[app-give-pokemon]:max-w-6xl has-[app-give-pokemon]:!p-2 sm:p-4"
       >
         <router-outlet />
       </div>

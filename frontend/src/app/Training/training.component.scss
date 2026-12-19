@@ -2,7 +2,8 @@
 .training-member {
   display: flex;
   width: 100%;
-  min-height: 5.5rem;
+  height: 100%;
+  min-height: 6.25rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -30,38 +31,6 @@
 
 .training-member--box {
   border-style: dashed;
-}
-
-.training-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  border-radius: 0.5rem;
-  border: 3px solid transparent;
-  background: rgb(var(--dex-cream));
-  padding: 0.25rem 0.5rem;
-}
-
-.training-stat--changed {
-  border-color: rgb(var(--dex-orange));
-}
-
-/* One of the 32 points of a stat */
-.segment {
-  border-radius: 2px;
-  background: #d1d5db;
-
-  &[data-segment='kept'] {
-    background: rgb(var(--dex-ink));
-  }
-
-  &[data-segment='added'] {
-    background: rgb(var(--dex-orange));
-  }
-
-  &[data-segment='removed'] {
-    background: rgb(var(--dex-red) / 0.45);
-  }
 }
 
 /* A move, the nature: a button that shows what is chosen */

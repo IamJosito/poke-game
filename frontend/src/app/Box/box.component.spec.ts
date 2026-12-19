@@ -404,9 +404,9 @@ describe('BoxComponent', () => {
       'Ivysaur, No. 002, slot 2, protected',
     );
     await choose(1);
-    expect(element.querySelector('[data-testid="preview-protected"]')?.textContent).toContain(
-      'Protected',
-    );
+    expect(
+      element.querySelector('[data-testid="preview-protected"]')?.getAttribute('aria-label'),
+    ).toContain('Protected');
     const release = [...element.querySelectorAll<HTMLButtonElement>('[data-menu] button')].at(-1)!;
     expect(release.disabled).toBe(true);
     expect(release.title).toBe('Take the protection off to release it');

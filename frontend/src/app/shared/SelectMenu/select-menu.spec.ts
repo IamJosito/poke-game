@@ -1,0 +1,78 @@
+import { TestBed } from '@angular/core/testing';
+import { snapshotHtml } from '../../testing/html';
+import { SelectMenuComponent } from './select-menu';
+
+const OPTIONS = [
+  { id: 'overgrow', label: 'Overgrow' },
+  { id: 'chlorophyll', label: 'Chlorophyll' },
+];
+
+describe('SelectMenuComponent', () => {
+  async function setup() {
+    const fixture = TestBed.createComponent(SelectMenuComponent);
+    fixture.componentRef.setInput('options', OPTIONS);
+    fixture.componentRef.setInput('label', 'Ability');
+    fixture.componentRef.setInput('value', 'overgrow');
+    const selected: string[] = [];
+    fixture.componentInstance.selected.subscribe((id) => selected.push(id));
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const trigger = element.querySelector<HTMLButtonElement>('[data-select-trigger]')!;
+    const list = () => element.querySelector<HTMLElement>('[role="listbox"]');
+    const press = async (target: HTMLElement, key: string) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    };
+    const open = async () => {
+      trigger.click();
+      await fixture.whenStable();
+    };
+    return { fixture, element, trigger, list, press, open, selected };
+  }
+
+  it('opens its options and picks the one clicked', async () => {
+    const { fixture, element, trigger, list, open, selected } = await setup();
+    expect(trigger.textContent!.trim()).toBe('Overgrow');
+    await open();
+    // The number of the list depends on how many came before it
+    expect(snapshotHtml(element).replace(/select-menu-\d+/g, 'select-menu')).toMatchSnapshot();
+
+    element.querySelector<HTMLElement>('[data-option="chlorophyll"]')!.click();
+    await fixture.whenStable();
+    expect(selected).toEqual(['chlorophyll']);
+    expect(list()).toBeNull();
+  });
+
+  it('is used from the keyboard', async () => {
+    const { trigger, list, press, selected } = await setup();
+    await press(trigger, 'ArrowDown');
+    await press(list()!, 'End');
+    await press(list()!, 'Home');
+    await press(list()!, 'ArrowDown');
+    await press(list()!, 'ArrowUp');
+    await press(list()!, 'ArrowDown');
+    await press(list()!, 'Enter');
+    expect(selected).toEqual(['chlorophyll']);
+
+    await press(trigger, 'ArrowUp');
+    await press(list()!, 'Escape');
+    expect(list()).toBeNull();
+
+    await press(trigger, 'ArrowDown');
+    await press(list()!, 'Tab');
+    expect(list()).toBeNull();
+    expect(selected).toHaveLength(1);
+  });
+
+  it('closes on a press outside or on its own pill', async () => {
+    const { fixture, list, open } = await setup();
+    await open();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await fixture.whenStable();
+    expect(list()).toBeNull();
+
+    await open();
+    await open();
+    expect(list()).toBeNull();
+  });
+});

@@ -186,11 +186,15 @@ describe('TrainingComponent', () => {
     expect(find('[data-nature] [data-new]')).not.toBeNull();
     expect(text('[data-total-value]')).toBe('500 ₽');
 
-    const select = element.querySelector<HTMLSelectElement>('[data-ability-select]')!;
-    expect([...select.options].map((option) => option.value)).toEqual(['overgrow', 'chlorophyll']);
-    select.value = 'chlorophyll';
-    select.dispatchEvent(new Event('change'));
+    await click('[data-ability-select] [data-select-trigger]');
+    const options = [
+      ...element.querySelectorAll<HTMLElement>('[data-ability-select] [data-option]'),
+    ];
+    expect(options.map((option) => option.dataset['option'])).toEqual(['overgrow', 'chlorophyll']);
+    await click('[data-ability-select] [data-option="chlorophyll"]');
     await fixture.whenStable();
+    const { abilities } = await loadCatalog();
+    expect(text('[data-ability-description]')).toBe(abilities['chlorophyll'].desc.en);
     expect(find('[data-ability] [data-new]')).not.toBeNull();
     expect(text('[data-total-value]')).toBe('1,000 ₽');
   });

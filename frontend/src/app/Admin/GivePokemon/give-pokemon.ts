@@ -1,3 +1,4 @@
+import { NgOptimizedImage } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -34,14 +35,18 @@ import {
   PICKED_LEVEL,
 } from '../../shared/resources/resource-view';
 import { SearchSelectComponent, SelectOption } from '../../shared/SearchSelect/search-select';
+import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { SegmentedControlComponent } from '../../shared/SegmentedControl/segmented-control';
+import { SelectMenuComponent } from '../../shared/SelectMenu/select-menu';
 import { SetModalComponent } from '../../shared/SetModal/set-modal';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundService } from '../../sound/sound.service';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
+import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
 import { statsAt } from './give-pokemon-stats';
 
@@ -86,10 +91,19 @@ type GenderChoice = 'random' | 'male' | 'female';
 @Component({
   selector: 'app-give-pokemon',
   templateUrl: './give-pokemon.html',
+  styleUrls: [
+    '../../Box/PokemonData/data-row.scss',
+    '../../Box/PokemonData/pokemon-data.scss',
+    '../../shared/stat-points.scss',
+  ],
   host: { class: 'flex flex-col gap-2' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CardComponent,
+    NgOptimizedImage,
+    PokeBallComponent,
+    SelectMenuComponent,
+    TypeLabelComponent,
     TranslatePipe,
     SearchSelectComponent,
     SegmentedControlComponent,
@@ -217,6 +231,20 @@ export class GivePokemonComponent {
         }));
   });
 
+  protected readonly abilityOptions = computed((): SelectOption[] => [
+    { id: '', label: this.language.translate('adminGive.random') },
+    ...this.abilities().map(({ id, name }) => ({ id, label: name })),
+  ]);
+
+  protected readonly sprite = computed(() => {
+    const id = this.pokemonId();
+    return id === null ? null : this.shiny() ? shinySpriteUrl(id) : spriteUrl(id);
+  });
+  protected readonly types = computed(() => {
+    const id = this.pokemonId();
+    return id === null ? [] : (this.catalog()?.species[id] ?? []);
+  });
+
   protected readonly natureName = computed(() => {
     const id = this.nature();
     return id ? (this.catalog()?.natures[id]?.[this.language.language()] ?? id) : null;
@@ -232,7 +260,13 @@ export class GivePokemonComponent {
     this.slots.map((slot) => {
       const id = this.moves()?.[slot] ?? null;
       const move = id ? this.catalog()?.moves[id] : undefined;
-      return { slot, id, name: id ? (move?.[this.language.language()] ?? id) : null };
+      return {
+        slot,
+        id,
+        name: id ? (move?.[this.language.language()] ?? id) : null,
+        type: move?.type ?? null,
+        pp: move?.pp ?? null,
+      };
     }),
   );
   protected readonly takenMoves = computed(() =>
@@ -264,6 +298,9 @@ export class GivePokemonComponent {
       label: STAT_LABELS[key],
       value: stats[key],
       points: this.points()[index],
+      segments: Array.from({ length: STAT_POINTS_MAX }, (_, point) =>
+        point < this.points()[index] ? 'added' : 'empty',
+      ),
       effect:
         nature && nature.up !== nature.down
           ? key === nature.up
@@ -276,6 +313,10 @@ export class GivePokemonComponent {
       canAdd: this.points()[index] < STAT_POINTS_MAX && left > 0,
     }));
   });
+
+  protected readonly statTotal = computed(() =>
+    this.statViews().reduce((sum, stat) => sum + stat.value, 0),
+  );
 
   /** The experience a copy at level 100 cannot have */
   protected readonly experienceOff = computed(() => this.level() >= LEVEL_MAX);
@@ -338,8 +379,8 @@ export class GivePokemonComponent {
     field.value = this.nickname();
   }
 
-  protected chooseAbility(event: Event): void {
-    this.ability.set((event.target as HTMLSelectElement).value || null);
+  protected chooseAbility(id: string): void {
+    this.ability.set(id || null);
   }
 
   protected pickNature(id: string): void {
@@ -504,7 +545,7 @@ export class GivePokemonComponent {
     void this.loadAccounts();
   }
 
-  private speciesName(): string {
+  protected speciesName(): string {
     const id = this.pokemonId();
     return (
       this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.displayName ?? `#${id}`

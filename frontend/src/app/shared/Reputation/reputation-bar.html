@@ -1,34 +1,78 @@
-<div
-  class="flex min-w-0 items-center gap-2"
-  [class.opacity-70]="reputation().locked"
-  [attr.data-locked]="reputation().locked"
-  data-reputation-bar
->
-  @if (reputation().locked) {
-    <app-icon [icon]="icon" class="h-4 w-4" />
-    <span class="sr-only">{{ 'reputation.locked' | translate }}:</span>
-  }
-  <span class="whitespace-nowrap font-bold tabular-nums" data-level>{{
-    'reputation.level' | translate: { level: reputation().level }
-  }}</span>
+@if (big()) {
+  <!-- The bar of the dialog: the level is written over it -->
   <div
-    class="h-2.5 min-w-10 flex-1 overflow-hidden rounded-full border-2 border-current"
-    [class.border-dashed]="reputation().locked"
+    class="relative h-[76px] overflow-hidden rounded-[20px] border-4 border-white bg-black/50"
     role="progressbar"
     [attr.aria-label]="'reputation.label' | translate"
     aria-valuemin="0"
     [attr.aria-valuenow]="percent()"
     aria-valuemax="100"
+    [attr.data-locked]="reputation().locked"
+    data-reputation-bar
   >
-    <div class="h-full bg-current" [style.width.%]="percent()" data-fill></div>
+    <div
+      class="absolute inset-y-0 left-0"
+      [class]="reputation().locked ? 'bg-gray-500' : 'bg-gradient-to-r from-dex-red to-dex-orange'"
+      [style.width.%]="percent()"
+      data-fill
+    ></div>
+    <div
+      class="absolute inset-0 flex flex-col items-center justify-center leading-none text-white [text-shadow:0_2px_4px_#000]"
+    >
+      <span class="flex items-center gap-2.5 text-[34px] font-bold uppercase tracking-wide">
+        @if (reputation().locked) {
+          <app-icon [icon]="icon" class="h-6 w-6" />
+          <span class="sr-only">{{ 'reputation.locked' | translate }}:</span>
+        }
+        <span data-level>{{ 'reputation.level' | translate: { level: reputation().level } }}</span>
+      </span>
+      <span class="mt-1 text-xs tabular-nums" data-points>
+        @if (reputation().next; as next) {
+          {{ reputation().points }}/{{ next }}
+        } @else {
+          {{ 'reputation.max' | translate }}
+        }
+      </span>
+    </div>
   </div>
-  @if (!compact()) {
-    <span class="whitespace-nowrap text-xs tabular-nums" data-points>
-      @if (reputation().next; as next) {
-        {{ reputation().points }}/{{ next }}
-      } @else {
-        {{ 'reputation.max' | translate }}
-      }
-    </span>
-  }
-</div>
+} @else {
+  <div
+    class="flex min-w-0 items-center gap-2"
+    [class.opacity-70]="reputation().locked"
+    [attr.data-locked]="reputation().locked"
+    data-reputation-bar
+  >
+    @if (reputation().locked) {
+      <app-icon [icon]="icon" class="h-4 w-4" />
+      <span class="sr-only">{{ 'reputation.locked' | translate }}:</span>
+    }
+    <span class="whitespace-nowrap font-bold tabular-nums" data-level>{{
+      'reputation.level' | translate: { level: reputation().level }
+    }}</span>
+    <div
+      class="overflow-hidden rounded-full bg-gray-200"
+      [class]="compact() ? 'h-2 w-16' : 'h-2.5 min-w-10 flex-1'"
+      role="progressbar"
+      [attr.aria-label]="'reputation.label' | translate"
+      aria-valuemin="0"
+      [attr.aria-valuenow]="percent()"
+      aria-valuemax="100"
+    >
+      <div
+        class="h-full"
+        [class]="reputation().locked ? 'bg-gray-500' : 'bg-dex-orange'"
+        [style.width.%]="percent()"
+        data-fill
+      ></div>
+    </div>
+    @if (!compact()) {
+      <span class="whitespace-nowrap text-xs tabular-nums" data-points>
+        @if (reputation().next; as next) {
+          {{ reputation().points }}/{{ next }}
+        } @else {
+          {{ 'reputation.max' | translate }}
+        }
+      </span>
+    }
+  </div>
+}

@@ -22,11 +22,29 @@ describe('ReputationBarComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('is locked: a padlock and a dashed bar', () => {
+  it('is locked: a padlock and a grey bar', () => {
     const element = setup({ level: 2, points: 30, next: 120, locked: true, saved: 0 });
 
     expect(element.querySelector('[data-icon="lock"]')).not.toBeNull();
-    expect(element.querySelector('[role="progressbar"]')!.classList).toContain('border-dashed');
+    expect(element.querySelector('[data-fill]')!.classList).toContain('bg-gray-500');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('writes the level over the bar when big', () => {
+    const fixture = TestBed.createComponent(ReputationBarComponent);
+    fixture.componentRef.setInput('reputation', {
+      level: 7,
+      points: 45,
+      next: 100,
+      locked: false,
+      saved: 0,
+    });
+    fixture.componentRef.setInput('big', true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[data-level]')!.textContent).toBe('Lv. 7');
+    expect(element.querySelector<HTMLElement>('[data-fill]')!.style.width).toBe('45%');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

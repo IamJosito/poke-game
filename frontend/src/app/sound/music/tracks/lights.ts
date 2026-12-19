@@ -50,5 +50,26 @@ export const lights: Score = {
     },
     // The ticking of a clock
     { wave: 'noise', volume: 0.02, score: repeat('x:1', 32) },
+    // A streak going: the clock ticks twice as fast
+    { from: 1, wave: 'noise', volume: 0.02, score: repeat('-:0.5 x:0.5', 32) },
+    // A long streak: a high pluck answers the melody
+    {
+      from: 2,
+      wave: 'square',
+      volume: 0.03,
+      score: bars(
+        [
+          'E6:0.5 B5:0.5',
+          'E6:0.5 C6:0.5',
+          'F#6:0.5 B5:0.5',
+          'E6:0.5 B5:0.5',
+          'E6:0.5 B5:0.5',
+          'E6:0.5 A5:0.5',
+          'E6:0.5 D#6:0.5',
+          'E6:0.5 B5:0.5',
+        ],
+        4,
+      ),
+    },
   ],
 };

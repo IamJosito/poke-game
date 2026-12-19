@@ -36,5 +36,26 @@ export const whack: Score = {
     { wave: 'sine', volume: 0.12, score: repeat('-:1.5 C4:0.25 C5:0.25 -:2', 8) },
     // Bonks of the mallet
     { wave: 'noise', volume: 0.06, score: repeat('x:1 x:0.5 x:0.5 x:1 x:1', 8) },
+    // A streak going: the drums fill the off beats
+    { from: 1, wave: 'noise', volume: 0.035, score: repeat('-:0.5 x:0.5', 32) },
+    // A long streak: a whistle high up
+    {
+      from: 2,
+      wave: 'square',
+      volume: 0.035,
+      score: bars(
+        [
+          'G6:0.5 E6:0.5',
+          'G6:0.5 E6:0.5',
+          'A6:0.5 F6:0.5',
+          'G6:0.5 D6:0.5',
+          'G6:0.5 E6:0.5',
+          'A6:0.5 E6:0.5',
+          'A6:0.5 G6:0.5',
+          'G6:0.5 C6:0.5',
+        ],
+        4,
+      ),
+    },
   ],
 };

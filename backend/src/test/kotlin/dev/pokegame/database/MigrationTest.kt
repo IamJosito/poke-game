@@ -36,11 +36,16 @@ class MigrationTest {
                 admin_audit_log.action character varying not null
                 admin_audit_log.details text not null
                 admin_audit_log.created_at timestamp with time zone not null
+                arcade_game_scores.user_id bigint not null
+                arcade_game_scores.game character varying not null
+                arcade_game_scores.best_streak integer not null
                 arcade_scores.user_id bigint not null
                 arcade_scores.captures integer not null
                 arcade_scores.streak integer not null
                 arcade_scores.best_streak integer not null
                 arcade_scores.game_captures integer not null
+                arcade_scores.game character varying null
+                arcade_scores.game_new_record boolean not null
                 batch_set_uses.set_id bigint not null
                 batch_set_uses.user_id bigint not null
                 batch_set_uses.used integer not null

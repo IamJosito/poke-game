@@ -32,9 +32,9 @@ describe('music', () => {
     }).toMatchSnapshot();
   });
 
-  it('has more voices waiting only in the tune of the throws', () => {
+  it('has more voices waiting only in the tunes a streak heats up', () => {
     const layered = MUSIC.filter((music) => TRACKS[music].layers().length > 1);
-    expect(layered).toEqual(['throw']);
+    expect(layered).toEqual(['throw', 'lights', 'whack']);
     expect(TRACKS.throw.layers().map(({ from }) => from)).toEqual([0, 1, 2]);
   });
 

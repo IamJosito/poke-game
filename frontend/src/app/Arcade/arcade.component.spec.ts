@@ -16,17 +16,32 @@ import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
+import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
 import { storeSession } from '../testing/session';
 import { ArcadeComponent } from './arcade.component';
+import { FADE_OUT_MS } from './Ranking/arcade-ranking';
 
-const place = (rank: number, username: string, captures: number, bestStreak = 1) => ({
-  rank,
+const place = (position: number, username: string, bestStreak: number) => ({
+  position,
   username,
   trainerSprite: null,
   cardStyle: null,
-  captures,
   bestStreak,
+});
+
+const rankingUrl = (game = 'circle') => `${ARCADE_URL}/ranking?game=${game}`;
+
+const standing = (nextReward: number, personalBest: number, newRecord = false) => ({
+  score: { captures: 0, streak: 0, bestStreak: 0 },
+  nextReward,
+  personalBest,
+  newRecord,
+});
+
+const paid = (total: number) => ({
+  earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+  wallet: { pokedollars: total, shinyTokens: 0 },
 });
 
 /** The cells of a place of the ranking, as the text the user reads */
@@ -54,8 +69,8 @@ describe('ArcadeComponent', () => {
     names = ['bulbasaur', 'ivysaur'],
     captured: number[] = [],
     ranking: Ranking = {
-      top: [place(1, 'brock', 5, 5), place(2, 'ash', 3, 2)],
-      me: place(2, 'ash', 3, 2),
+      entries: [place(1, 'brock', 5), place(2, 'ash', 3)],
+      me: place(2, 'ash', 3),
     },
   ) {
     // The first Pokémon of the list shows up
@@ -66,7 +81,7 @@ describe('ArcadeComponent', () => {
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
-    http.expectOne(`${ARCADE_URL}/ranking`).flush(ranking);
+    http.expectOne(rankingUrl()).flush(ranking);
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
@@ -80,6 +95,7 @@ describe('ArcadeComponent', () => {
     const play = async (game: string, id: number) => {
       element.querySelector<HTMLButtonElement>(`[data-game="${game}"]`)!.click();
       TestBed.tick();
+      http.expectOne(`${ARCADE_URL}/games`).flush(standing(50, 4));
       flushPokemonDetail(http, id);
       await fixture.whenStable();
     };
@@ -105,7 +121,7 @@ describe('ArcadeComponent', () => {
     { game: 'memory', tag: 'app-memory-lights' },
     { game: 'reflex', tag: 'app-reflex-catch' },
   ])('plays $game with a wild Pokémon and goes back to the list', async ({ game, tag }) => {
-    const { element, play } = await setup();
+    const { element, http, play } = await setup();
 
     await play(game, 1);
     expect(element.querySelectorAll(GAMES)).toHaveLength(1);
@@ -116,6 +132,7 @@ describe('ArcadeComponent', () => {
     TestBed.tick();
     expect(element.querySelector(GAMES)).toBeNull();
     expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
+    http.expectOne(rankingUrl(game)).flush({ entries: [], me: null });
   });
 
   it('never saves what is caught', async () => {
@@ -132,7 +149,7 @@ describe('ArcadeComponent', () => {
     // Only the server counts it for the ranking
     http
       .expectOne({ method: 'POST', url: `${ARCADE_URL}/captures` })
-      .flush({ captures: 1, streak: 1, bestStreak: 1 });
+      .flush({ ...paid(50), ...standing(50, 4) });
     http.verify();
   });
 
@@ -151,6 +168,7 @@ describe('ArcadeComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-game="reflex"]')!.click();
     TestBed.tick();
+    http.expectOne(`${ARCADE_URL}/games`).flush(standing(50, 0));
     http.expectOne(`${SPECIES_URL}/1`);
     http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
@@ -196,7 +214,7 @@ describe('ArcadeComponent', () => {
     const top = Array.from({ length: 20 }, (_, index) =>
       place(index + 1, `trainer-${index + 1}`, 100 - index),
     );
-    const { element } = await setup(undefined, [], { top, me: place(37, 'ash', 4, 2) });
+    const { element } = await setup(undefined, [], { entries: top, me: place(37, 'ash', 4) });
 
     const rows = [...element.querySelectorAll('[data-rank]')];
     expect(rows).toHaveLength(21);
@@ -252,7 +270,7 @@ describe('ArcadeComponent', () => {
   });
 
   it('invites the user to enter the ranking when they have no capture', async () => {
-    const { element } = await setup(undefined, [], { top: [place(1, 'brock', 5, 5)], me: null });
+    const { element } = await setup(undefined, [], { entries: [place(1, 'brock', 5)], me: null });
 
     expect(element.querySelector('[data-you]')).toBeNull();
     expect(element.querySelector('[data-ranking-join]')!.textContent).toContain(
@@ -261,7 +279,7 @@ describe('ArcadeComponent', () => {
   });
 
   it('says so when nobody is in the ranking yet', async () => {
-    const { element } = await setup(undefined, [], { top: [], me: null });
+    const { element } = await setup(undefined, [], { entries: [], me: null });
 
     expect(element.querySelector('[data-ranking-table]')).toBeNull();
     expect(element.querySelector('[data-ranking-empty]')!.textContent).toContain('Be the first');
@@ -274,7 +292,7 @@ describe('ArcadeComponent', () => {
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
-    http.expectOne(`${ARCADE_URL}/ranking`).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(rankingUrl()).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('[data-ranking] [role="alert"]')!.textContent).toContain(
@@ -284,9 +302,7 @@ describe('ArcadeComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-ranking-retry]')!.click();
     TestBed.tick();
     expect(element.querySelector('[role="status"]')!.textContent).toContain('Loading the ranking');
-    http
-      .expectOne(`${ARCADE_URL}/ranking`)
-      .flush({ top: [place(1, 'ash', 1)], me: place(1, 'ash', 1) });
+    http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 1)], me: place(1, 'ash', 1) });
     await fixture.whenStable();
     TestBed.tick();
 
@@ -300,24 +316,142 @@ describe('ArcadeComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-change]')!.click();
     TestBed.tick();
-    http
-      .expectOne(`${ARCADE_URL}/ranking`)
-      .flush({ top: [place(1, 'ash', 4, 4)], me: place(1, 'ash', 4, 4) });
+    http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 4)], me: place(1, 'ash', 4) });
     await fixture.whenStable();
     TestBed.tick();
 
     expect(element.querySelector('[data-rank="1"]')!.textContent).toContain('ash');
   });
 
-  it('tells the server when a Pokémon gets away, and never in the story mode', async () => {
-    const { fixture, http, play } = await setup();
-    await play('circle', 1);
+  const pills = (element: HTMLElement) =>
+    [...element.querySelectorAll('[data-pill]')].map((pill) => pill.textContent!.trim());
+
+  it('shows the streak, the next payment and the record, up to the most of a game', async () => {
+    const { fixture, element, http, play } = await setup();
+    await play('memory', 1);
+    expect(pills(element)).toEqual(['Streak ×0', 'Next: ₽50', 'Record 4']);
     const encounter = fixture.debugElement.injector.get(WildEncounter);
 
+    void encounter.capture(1);
+    http.expectOne(`${ARCADE_URL}/captures`).flush({
+      ...paid(500),
+      ...standing(0, 5, true),
+      reputationGained: 0,
+    });
+    await fixture.whenStable();
+    TestBed.tick();
+
+    expect(pills(element)).toEqual(['Streak ×1', '₽0 (max)', 'Record 5']);
+    expect(snapshotHtml(element.querySelector('[data-pills]')!)).toMatchSnapshot();
+  });
+
+  async function escape() {
+    const context = await setup();
+    await context.play('circle', 1);
+    const { fixture, http } = context;
+    const encounter = fixture.debugElement.injector.get(WildEncounter);
     encounter.escape();
-    http
-      .expectOne({ method: 'POST', url: `${ARCADE_URL}/escapes` })
-      .flush({ captures: 0, streak: 0, bestStreak: 0 });
+    http.expectOne({ method: 'POST', url: `${ARCADE_URL}/escapes` }).flush({
+      score: { captures: 9, streak: 0, bestStreak: 8 },
+      wallet: { pokedollars: 300, shinyTokens: 0 },
+      captures: 6,
+      earned: 300,
+      cap: 500,
+      position: 9,
+      personalBest: 8,
+      newRecord: true,
+    });
+    await fixture.whenStable();
+    TestBed.tick();
+    return { ...context, encounter };
+  }
+
+  it('sums the game up as the first Pokémon gets away, and closes to the list', async () => {
+    const { fixture, element, http } = await escape();
+
+    const dialog = element.querySelector('app-game-over-dialog')!;
+    expect(snapshotHtml(dialog as HTMLElement)).toMatchSnapshot();
+
+    dialog.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
+    TestBed.tick();
+    http.expectOne(rankingUrl()).flush({ entries: [], me: null });
+    await fixture.whenStable();
+
+    expect(element.querySelector('app-game-over-dialog')).toBeNull();
+    expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
     http.verify();
+  });
+
+  it('opens the ranking over the summary', async () => {
+    const { fixture, element, http } = await escape();
+
+    element.querySelector<HTMLButtonElement>('[data-see-ranking]')!.click();
+    http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 8)], me: place(1, 'ash', 8) });
+    await fixture.whenStable();
+    TestBed.tick();
+
+    const sheet = element.querySelector('app-ranking-sheet')!;
+    expect(sheet.querySelector('[data-ranking-new-record]')).not.toBeNull();
+    expect(element.querySelector('app-game-over-dialog')).not.toBeNull();
+  });
+
+  it('starts another game from zero', async () => {
+    const { fixture, element, http, encounter } = await escape();
+
+    element.querySelector<HTMLButtonElement>('[data-play-again]')!.click();
+    TestBed.tick();
+    http.expectOne(`${ARCADE_URL}/games`).flush(standing(50, 8));
+    flushPokemonDetail(http, 2);
+    await fixture.whenStable();
+    TestBed.tick();
+
+    expect(element.querySelector('app-game-over-dialog')).toBeNull();
+    expect(encounter.wild()!.id).toBe(2);
+    expect(pills(element)).toEqual(['Streak ×0', 'Next: ₽50', 'Record 8']);
+  });
+
+  it.each(['circle', 'memory', 'reflex'])(
+    'heats the music of %s with the streak, and calms it on leaving',
+    async (game) => {
+      const intensity = vi.spyOn(TestBed.inject(SoundService), 'setIntensity');
+      const { fixture, element, http, play } = await setup();
+      await play(game, 1);
+      const encounter = fixture.debugElement.injector.get(WildEncounter);
+
+      for (let captures = 0; captures < 5; captures++) {
+        void encounter.capture(1);
+        TestBed.tick();
+      }
+      expect(intensity).toHaveBeenLastCalledWith(2);
+
+      element.querySelector<HTMLButtonElement>('[data-change]')!.click();
+      TestBed.tick();
+      expect(intensity).toHaveBeenLastCalledWith(0);
+      // The requests of the game go one after another, so only the first one is out
+      http.expectOne(`${ARCADE_URL}/captures`);
+    },
+  );
+
+  it('changes the ranking with the picked minigame', async () => {
+    const { fixture, element, http } = await setup();
+    const chip = (game: string) =>
+      element.querySelector<HTMLButtonElement>(`[data-ranking-game="${game}"]`)!;
+
+    chip('circle').click();
+    chip('memory').click();
+    TestBed.tick();
+    expect(element.querySelector('[data-ranking-content]')!.classList).toContain('opacity-0');
+    await new Promise((done) => setTimeout(done, FADE_OUT_MS + 20));
+    http
+      .expectOne(rankingUrl('memory'))
+      .flush({ entries: [place(1, 'misty', 7)], me: place(4, 'ash', 2) });
+    await fixture.whenStable();
+    TestBed.tick();
+
+    expect(chip('memory').getAttribute('aria-pressed')).toBe('true');
+    expect(element.querySelector('[data-my-record]')!.textContent!.trim()).toBe(
+      'Your record in Memory sequence: 2 · Place #4',
+    );
+    expect(element.querySelector('[data-rank="1"]')!.textContent).toContain('misty');
   });
 });

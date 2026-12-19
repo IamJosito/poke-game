@@ -1,11 +1,26 @@
 import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
 import { IconComponent } from '../../shared/Icon/icon';
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import type { Minigame } from '../../Minigames/wild-encounter';
+import { CALM_MOTION } from '../../shared/reduced-motion';
+import { SoundService } from '../../sound/sound.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { ArcadeStore } from '../../store/arcade.store';
 import { AuthStore } from '../../store/auth.store';
 import { DEFAULT_SPRITE_ID, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { findSprite } from '../../Trainer/catalog/catalog';
+import { ARCADE_GAMES, arcadeGameName } from '../arcade-games';
+
+/** How long the table takes to fade out before the one of another minigame */
+export const FADE_OUT_MS = 120;
 
 /**
  * The ranking of the arcade: beside the minigames on wide screens and in a sheet on the rest.
@@ -27,6 +42,36 @@ export class ArcadeRankingComponent {
   readonly headingId = input.required<string>();
   /** The visitor asked to log in, so whatever holds the ranking can get out of the way */
   readonly loginRequested = output<void>();
+
+  protected readonly games = ARCADE_GAMES;
+  protected readonly gameName = arcadeGameName;
+  protected readonly fading = signal(false);
+  private readonly sound = inject(SoundService);
+  private readonly calmMotion = inject(CALM_MOTION);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+  }
+
+  /** Changes the ranking shown, fading unless motion is reduced */
+  protected pick(game: Minigame): void {
+    clearTimeout(this.timer);
+    this.fading.set(false);
+    if (game === this.arcadeStore.rankingGame()) {
+      return;
+    }
+    this.sound.play('select');
+    if (this.calmMotion()) {
+      void this.arcadeStore.showRanking(game);
+      return;
+    }
+    this.fading.set(true);
+    this.timer = setTimeout(() => {
+      void this.arcadeStore.showRanking(game);
+      this.fading.set(false);
+    }, FADE_OUT_MS);
+  }
 
   protected logIn(): void {
     this.loginRequested.emit();

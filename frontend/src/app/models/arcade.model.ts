@@ -1,5 +1,5 @@
 import { ReputationReward } from './reputation.model';
-import { Reward } from './wallet.model';
+import { Reward, Wallet } from './wallet.model';
 
 /** What the server counts about the user in the arcade */
 export type ArcadeScore = {
@@ -9,29 +9,59 @@ export type ArcadeScore = {
   bestStreak: number;
 };
 
-/**
- * An arcade event with what it paid and the score after it: the answer of a capture, which pays
- * at once, and of `POST /api/arcade/escapes` and `POST /api/arcade/finish`, which end the game
- */
-export type ArcadeResult = Reward &
-  ReputationReward & {
+/** Where the user stands in the game being played */
+export type ArcadeStanding = {
+  /** What the next capture will pay; 0 once the game has paid its most */
+  nextReward: number;
+  /** Best streak of the user in the minigame */
+  personalBest: number;
+  /** This game has beaten the record there was before it */
+  newRecord: boolean;
+};
+
+/** Response of `POST /api/arcade/games`, which starts a game */
+export type ArcadeStart = ArcadeStanding & { score: ArcadeScore };
+
+/** An arcade capture with what it paid, which is paid at once, and the score after it */
+export type ArcadeCapture = Reward &
+  ReputationReward &
+  ArcadeStanding & {
     score: ArcadeScore;
   };
 
+/** How a game of the arcade went */
+export type GameSummary = {
+  /** Captures in a row in the game */
+  captures: number;
+  /** What the whole game paid, and the most it could */
+  earned: number;
+  cap: number;
+  /** Place in the ranking of the minigame; null without one */
+  position: number | null;
+  /** Null when it is not known: a visitor has no record */
+  personalBest: number | null;
+  newRecord: boolean;
+};
+
+/** Response of `POST /api/arcade/escapes` and `POST /api/arcade/finish`, which end the game */
+export type ArcadeEnd = GameSummary & {
+  score: ArcadeScore;
+  wallet: Wallet;
+};
+
 /** A place of the ranking: only the public part of a trainer, with no id */
 export type RankedTrainer = {
-  rank: number;
+  position: number;
   username: string;
   /** Null when the trainer never chose one */
   trainerSprite: string | null;
   cardStyle: string | null;
-  captures: number;
   bestStreak: number;
 };
 
-/** Response of `GET /api/arcade/ranking` */
+/** Response of `GET /api/arcade/ranking?game=`, the ranking of one minigame */
 export type Ranking = {
-  top: RankedTrainer[];
-  /** The place of the user who asks, also outside of the top; null while they have no capture */
+  entries: RankedTrainer[];
+  /** The place of the user who asks, also outside of the top; null while they have no record */
   me: RankedTrainer | null;
 };

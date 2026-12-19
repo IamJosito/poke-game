@@ -13,10 +13,10 @@ class ArcadeRepositoryTest {
     @Test
     fun `the top is cut at its size and the user is placed even outside it`() = withRepository { arcade, ids ->
         // user-1 has one capture, user-2 two, and so on
-        ids.forEachIndexed { index, id -> repeat(index + 1) { arcade.registerCapture(id) } }
+        ids.forEachIndexed { index, id -> arcade.play(id, index + 1) }
 
-        val top = arcade.top(3)
-        val last = arcade.standing(ids.first())
+        val top = arcade.top(ArcadeGame.CIRCLE, 3)
+        val last = arcade.standing(ids.first(), ArcadeGame.CIRCLE)
 
         assertEquals(
             """
@@ -25,19 +25,25 @@ class ArcadeRepositoryTest {
                 3 user-3 3
                 5 user-1 1
             """.trimIndent(),
-            (top + listOfNotNull(last)).joinToString("\n") { "${it.rank} ${it.username} ${it.captures}" },
+            (top + listOfNotNull(last)).joinToString("\n") { "${it.rank} ${it.username} ${it.bestStreak}" },
         )
     }
 
     @Test
     fun `a ranking can be limited to some users, as one among friends would be`() = withRepository { arcade, ids ->
-        ids.forEachIndexed { index, id -> repeat(index + 1) { arcade.registerCapture(id) } }
+        ids.forEachIndexed { index, id -> arcade.play(id, index + 1) }
         val among = setOf(ids[0], ids[2], ids[4])
 
-        assertEquals(listOf("user-5", "user-3", "user-1"), arcade.top(20, among).map { it.username })
-        assertEquals(2, arcade.standing(ids[2], among)?.rank)
-        assertNull(arcade.standing(ids[1], among))
-        assertEquals(emptyList(), arcade.top(20, emptySet()))
+        assertEquals(listOf("user-5", "user-3", "user-1"), arcade.top(ArcadeGame.CIRCLE, 20, among).map { it.username })
+        assertEquals(2, arcade.standing(ids[2], ArcadeGame.CIRCLE, among)?.rank)
+        assertNull(arcade.standing(ids[1], ArcadeGame.CIRCLE, among))
+        assertEquals(emptyList(), arcade.top(ArcadeGame.CIRCLE, 20, emptySet()))
+        assertNull(arcade.standing(ids[0], ArcadeGame.MEMORY))
+    }
+
+    private suspend fun ArcadeRepository.play(userId: Long, captures: Int) {
+        startGame(userId, ArcadeGame.CIRCLE)
+        repeat(captures) { registerCapture(userId) }
     }
 
     private fun withRepository(block: suspend (ArcadeRepository, List<Long>) -> Unit) {

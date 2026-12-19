@@ -12,6 +12,7 @@ import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.string
 import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -327,6 +328,68 @@ class BattleRoutesTest {
         assertEquals("REPLACING", gone.string("phase"))
         assertTrue(gone.members("player").first().int("hp") > 0)
     }
+
+    @Test
+    fun `an unfinished battle can be had back, only by its owner and in its mode`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val gary = registerAndGetToken("gary")
+        team(ash, listOf(25))
+
+        assertEquals("""401 {"error":"login required"}""", client.get("/api/battles/current?mode=story").describe())
+        assertEquals("""400 {"error":"mode must be story or arcade"}""", current(ash, "gym").describe())
+        assertEquals(notFound, current(ash, "arcade").describe())
+
+        val battle = start(ash, "arcade").jsonObject()
+        assertEquals(battle, current(ash, "arcade").jsonObject())
+        assertEquals(notFound, current(ash, "story").describe())
+        assertEquals(notFound, current(gary, "arcade").describe())
+
+        turn(ash, battle, """{"type":"flee"}""")
+        assertEquals(notFound, current(ash, "arcade").describe())
+    }
+
+    @Test
+    fun `giving up a story battle ends the streak and saves nothing else`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        val gary = registerAndGetToken("gary")
+        team(ash, listOf(25))
+        val battle = start(ash, "story").jsonObject()
+        database.run("INSERT INTO reputation (user_id, battle_streak) SELECT id, 4 FROM users WHERE username = 'ash'")
+        val before = copies(ash)
+
+        assertEquals("""401 {"error":"login required"}""", client.delete("/api/battles/1").describe())
+        assertEquals(notFound, abandon(gary, battle).describe())
+        assertEquals(notFound, client.delete("/api/battles/x") { bearerAuth(ash) }.describe())
+        assertEquals(HttpStatusCode.NoContent, abandon(ash, battle).status)
+
+        assertEquals(notFound, current(ash, "story").describe())
+        assertEquals(notFound, abandon(ash, battle).describe())
+        assertEquals(before, copies(ash))
+        assertEquals(0, start(ash, "story").jsonObject().int("streak"))
+    }
+
+    @Test
+    fun `giving up an arcade battle ranks the series, and a finished one is left as it is`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(25))
+        val battle = start(ash, "arcade").jsonObject()
+        database.run("UPDATE battles SET run_wins = 3")
+
+        assertEquals(HttpStatusCode.NoContent, abandon(ash, battle).status)
+        assertEquals(listOf(3), ranking(ash))
+
+        val next = start(ash, "arcade").jsonObject()
+        assertEquals(0, next.int("runWins"))
+        val fled = turn(ash, next, """{"type":"flee"}""").jsonObject()["battle"] as JsonObject
+        assertEquals(HttpStatusCode.NoContent, abandon(ash, fled).status)
+        assertEquals(over, turn(ash, fled, """{"type":"flee"}""").describe())
+    }
+
+    private suspend fun ApplicationTestBuilder.current(token: String, mode: String) =
+        client.get("/api/battles/current?mode=$mode") { bearerAuth(token) }
+
+    private suspend fun ApplicationTestBuilder.abandon(token: String, battle: JsonObject) =
+        client.delete("/api/battles/${battle.long("id")}") { bearerAuth(token) }
 
     private suspend fun ApplicationTestBuilder.start(token: String, mode: String) =
         postJson("/api/battles", """{"mode":"$mode"}""", token)

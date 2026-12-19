@@ -189,6 +189,23 @@ export class BattleDirector {
     });
   }
 
+  /** A battle gone on with after a reload: as it was, with no entrance */
+  async resume(battle: Battle, gained: number): Promise<void> {
+    this.gained = gained;
+    this.busy.set(true);
+    const player = battle.player.members[battle.player.active];
+    this.shown.set(battle);
+    this.exp.set(expPercent(player.experience, player.experienceToNext));
+    this.stopMusic();
+    this.releaseMusic = this.sound.holdMusic(battle.trainer ? 'trainer' : 'wild');
+    await this.guard(async () => {
+      this.catalog.set(await loadCatalog());
+      this.check();
+      this.render();
+      await this.ready();
+    });
+  }
+
   /** Tells the events of a turn over what is shown */
   async playTurn(answer: TurnResponse): Promise<void> {
     this.busy.set(true);
@@ -1178,14 +1195,15 @@ export class BattleDirector {
           clearInterval(this.typing);
           resolve();
         }
-      }, TYPE_MS);
+      }, TYPE_MS / this.store.speed());
     });
     this.check();
     await this.wait(READ_MS);
   }
 
   private async wait(ms: number): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, this.calm() ? Math.min(ms, 120) : ms));
+    const pause = (this.calm() ? Math.min(ms, 120) : ms) / this.store.speed();
+    await new Promise((resolve) => setTimeout(resolve, pause));
     this.check();
   }
 

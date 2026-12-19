@@ -71,6 +71,24 @@ describe('BattleStore', () => {
     expect(errors).toMatchSnapshot();
   });
 
+  it('gets the unfinished battle back, and gives it up', async () => {
+    expect(await store.abandon()).toBe(true);
+    const resume = store.resume('arcade');
+    http.expectOne(`${BATTLES_URL}/current?mode=arcade`).flush(battleOf({ mode: 'arcade' }));
+    await resume;
+    expect(store.battle()?.id).toBe(7);
+
+    const failed = store.abandon();
+    http.expectOne(`${BATTLES_URL}/7`).flush('', { status: 500, statusText: 'Server Error' });
+    expect(await failed).toBe(false);
+    expect(store.battle()).not.toBeNull();
+
+    const abandoned = store.abandon();
+    http.expectOne(`${BATTLES_URL}/7`).flush(null, { status: 204, statusText: 'No Content' });
+    expect(await abandoned).toBe(true);
+    expect(store.battle()).toBeNull();
+  });
+
   it('asks nothing for a turn without a battle', async () => {
     expect(await store.turn({ type: 'flee' })).toBeNull();
     http.expectNone(`${BATTLES_URL}/7/turn`);

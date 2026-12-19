@@ -1709,6 +1709,11 @@
     "effect": "Efecto de lanzamiento"
   },
   "battle": {
+    "speed": "Velocidad del combate",
+    "leaveHeading": "¿Abandonar el combate?",
+    "leaveText": "Si sales ahora, no conseguirás recompensas. En Historia, abandonar cuenta como una derrota.",
+    "leave": "Abandonar",
+    "keepBattling": "Seguir combatiendo",
     "heading": "Combate Pokémon",
     "headingShort": "Combate",
     "loading": "Preparando el combate…",

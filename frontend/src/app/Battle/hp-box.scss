@@ -57,7 +57,7 @@
     border-radius: 9999px;
   }
   .cb-fill.low {
-    animation: cb-low 0.5s steps(2) infinite;
+    animation: cb-low calc(0.5s / var(--bt-speed, 1)) steps(2) infinite;
   }
   .cb-st {
     display: inline-block;

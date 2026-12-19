@@ -2,8 +2,9 @@
   #screen
   [heading]="(phone ? 'battle.headingShort' : 'battle.heading') | translate"
   backLink="/"
+  (overlayClosed)="backHome()"
 >
-  <div #root class="bt-root" [class.cb-phone]="phone">
+  <div #root class="bt-root" [class.cb-phone]="phone" [style.--bt-speed]="store.speed()">
     @if (!authStore.isLoggedIn()) {
       <section class="bt-notice game-panel" data-guest>
         <p>{{ 'battle.guest' | translate }}</p>
@@ -89,6 +90,9 @@
                   <app-stats-card [stats]="stats" [phone]="phone" />
                 }
               }
+              @if (!phone) {
+                <app-speed-selector class="bt-speed" />
+              }
               <div class="cb-wipe" data-bt="wipeT" aria-hidden="true"></div>
               <div class="cb-wipe b" data-bt="wipeB" aria-hidden="true"></div>
               <div class="dp-ov" data-bt="overlay"></div>
@@ -137,6 +141,9 @@
                 }
               }
             </div>
+            @if (phone) {
+              <app-speed-selector class="bt-speed" />
+            }
           </div>
         </div>
 
@@ -167,6 +174,9 @@
     }
     @for (anchor of anchors; track anchor) {
       <span class="bt-anchor" [attr.data-bt]="'float' + anchor" aria-hidden="true"></span>
+    }
+    @if (leaving()) {
+      <app-leave-dialog (left)="abandon()" (stayed)="stay()" />
     }
   </div>
 </app-screen>

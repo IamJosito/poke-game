@@ -749,13 +749,15 @@ fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.t
 
 /**
  * Keeps what a battle gave that copy: its level, the experience inside it and its species, which
- * changes on evolving. Nothing happens when the user no longer has it. Inside a transaction only.
+ * changes on evolving, when [ability] may come with it. Nothing happens when the user no longer has
+ * it. Inside a transaction only.
  */
-fun saveBattleProgress(userId: Long, copyId: Long, pokemonId: Int, level: Int, experience: Int) {
+fun saveBattleProgress(userId: Long, copyId: Long, pokemonId: Int, level: Int, experience: Int, ability: String?) {
     PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
         it[PokemonCopies.pokemonId] = pokemonId
         it[PokemonCopies.level] = level
         it[PokemonCopies.experience] = experience
+        if (ability != null) it[PokemonCopies.ability] = ability
     }
 }
 

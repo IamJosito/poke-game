@@ -85,7 +85,13 @@
                   {{ director.message() }}
                 </div>
                 @if (phone && director.menu() === 'moves') {
-                  <button type="button" class="cb-phone-back" data-back (click)="director.back()">
+                  <button
+                    type="button"
+                    class="cb-phone-back"
+                    data-back
+                    [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
+                    (click)="director.back()"
+                  >
                     {{ 'common.back' | translate }}
                   </button>
                 }
@@ -95,6 +101,9 @@
                 [moves]="view.player.moves"
                 [catalog]="director.catalog()"
                 [language]="language.language()"
+                [name]="director.name(view.player)"
+                [trapped]="view.player.trapped"
+                [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
                 [disabled]="director.busy()"
                 [phone]="phone"
                 [canFlee]="view.battle.canFlee"
@@ -120,6 +129,11 @@
             [names]="teamNames()"
             [disabled]="director.busy()"
             [closable]="view.battle.phase !== 'REPLACING'"
+            [teleporting]="
+              view.battle.phase === 'REPLACING' && view.player.hp > 0
+                ? director.name(view.player)
+                : null
+            "
             (picked)="act({ type: 'switch', index: $event })"
             (closed)="director.closeParty()"
           />

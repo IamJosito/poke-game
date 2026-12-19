@@ -78,6 +78,19 @@ class BattleRewardsTest {
     }
 
     @Test
+    fun `an ability the evolution lacks becomes the one of its slot`() {
+        // Caterpie to Metapod, Nidoran to Nidorina and Kadabra to Alakazam
+        assertEquals("shed-skin", evolvedAbility("shield-dust", 10, 11))
+        assertEquals("poison-point", evolvedAbility("poison-point", 29, 30))
+        assertEquals("magic-guard", evolvedAbility("magic-guard", 64, 65))
+
+        val almost = Pokedex.experienceToNext(10, 7, 0) - 1
+        val caterpie = pokemon(10, 7, "tackle", experience = almost).copy(ability = "shield-dust")
+
+        assertEquals("shed-skin", win(caterpie).state.player.current.pokemon.ability)
+    }
+
+    @Test
     fun `nothing evolves after a lost battle`() {
         val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
         val state = BattleEngine.start(

@@ -20,7 +20,8 @@ export type TrainerCategory =
   | 'ELITE_FOUR'
   | 'CHAMPION';
 
-export type BattleMoveSlot = { id: string; pp: number; maxPp: number };
+/** `disabled` when it cannot be picked: no PP, or Teleport with nobody to change to */
+export type BattleMoveSlot = { id: string; pp: number; maxPp: number; disabled: boolean };
 
 export type BattleMember = {
   pokemonId: number;
@@ -34,7 +35,11 @@ export type BattleMember = {
   maxHp: number;
   status?: StatusId | null;
   confused: boolean;
-  /** Empty in the rival */
+  /** It cannot be changed, though Teleport still works */
+  trapped: boolean;
+  /** Who it has turned into with Transform; only the sprite changes */
+  transformedInto?: { pokemonId: number; shiny: boolean } | null;
+  /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
 
@@ -68,9 +73,27 @@ export type MessageKey =
   | 'NO_PP'
   | 'NO_EFFECT'
   | 'FAILED'
-  | 'FLED';
+  | 'FLED'
+  | 'RECHARGING'
+  | 'CHARGING_SOLAR_BEAM'
+  | 'CHARGING_SKY_ATTACK'
+  | 'DUG_UNDERGROUND'
+  | 'DIVED'
+  | 'SURFACED'
+  | 'CHARGED'
+  | 'TRAPPED'
+  | 'TRAP_ENDED'
+  | 'FREED_BY_SPIN'
+  | 'LOST_FOCUS'
+  | 'STATS_CLEARED'
+  | 'DRAGGED_OUT'
+  | 'FUTURE_SIGHT_USED'
+  | 'FUTURE_SIGHT_HIT'
+  | 'GROUNDED'
+  | 'COINS';
 
-export type DamageSource = 'MOVE' | 'CONFUSION' | 'BURN' | 'POISON' | 'RECOIL';
+export type DamageSource =
+  'MOVE' | 'CONFUSION' | 'BURN' | 'POISON' | 'RECOIL' | 'SELF_DESTRUCT' | 'CRASH' | 'TRAP';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
@@ -85,7 +108,8 @@ export type BattleEvent =
   | { type: 'statusActive'; side: SideId; status: StatusId }
   | { type: 'statusCured'; side: SideId; status: StatusId }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
-  | { type: 'fainted'; side: SideId }
+  | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
+  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }
   | { type: 'switch'; side: SideId; from: number; to: number }
   | { type: 'experience'; index: number; amount: number; level: number; experience: number }
   | { type: 'levelUp'; index: number; level: number; before: StatValues; after: StatValues }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
 import { loadCatalog } from '../catalog/pokedex-catalog';
-import { memberOf, battleOf, statsOf } from '../testing/battle';
+import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
 import { BattleMenuComponent } from './battle-menu';
 import { statRows } from './battle-view';
@@ -59,16 +59,52 @@ describe('parts of the battle screen', () => {
     fixture.componentRef.setInput('phone', true);
     fixture.componentRef.setInput(
       'moves',
-      memberOf().moves.map((move) => ({ ...move, pp: 0 })),
+      memberOf().moves.map((move) => ({ ...move, pp: 0, disabled: true })),
     );
     await fixture.whenStable();
-    // Without PP anywhere it has to struggle, so any can be picked
+    // Without PP anywhere only Struggle can be picked
     expect(element.querySelector('[data-back]')).toBeNull();
-    expect(element.querySelector('button:disabled')).toBeNull();
+    expect(element.querySelectorAll('button:disabled')).toHaveLength(4);
+    expect(element.querySelector<HTMLButtonElement>('[data-move="struggle"]')!.disabled).toBe(
+      false,
+    );
 
     fixture.componentRef.setInput('menu', 'over');
     await fixture.whenStable();
     expect(element.querySelector('[data-again]')).not.toBeNull();
+  });
+
+  it.each([false, true])(
+    'offers Struggle when Teleport has nobody to change to (phone: %s)',
+    async (phone) => {
+      const { fixture, element } = await render(BattleMenuComponent, {
+        menu: 'moves',
+        moves: [moveOf('teleport', 20, 20, true)],
+        catalog: await loadCatalog(),
+        language: 'es',
+        name: 'ABRA',
+        phone,
+      });
+      const picked: string[] = [];
+      fixture.componentInstance.picked.subscribe((move) => picked.push(move));
+      element.querySelectorAll<HTMLButtonElement>('[data-move]').forEach((move) => move.click());
+
+      expect(picked).toEqual(['struggle']);
+      expect(snapshotHtml(element)).toMatchSnapshot();
+    },
+  );
+
+  it('does not let a trapped Pokémon be changed', async () => {
+    const { element } = await render(BattleMenuComponent, {
+      menu: 'main',
+      moves: memberOf().moves,
+      catalog: null,
+      language: 'en',
+      trapped: true,
+    });
+
+    expect(element.querySelector<HTMLButtonElement>('[data-party]')!.disabled).toBe(true);
+    expect(element.querySelector<HTMLButtonElement>('[data-fight]')!.disabled).toBe(false);
   });
 
   it('lets only a Pokémon that can fight be sent out', async () => {
@@ -86,6 +122,10 @@ describe('parts of the battle screen', () => {
     fixture.componentRef.setInput('closable', false);
     await fixture.whenStable();
     expect(element.querySelector('[data-close]')).toBeNull();
+
+    fixture.componentRef.setInput('teleporting', 'ABRA');
+    await fixture.whenStable();
+    expect(snapshotHtml(element.querySelector('p')!)).toMatchSnapshot();
   });
 
   it('tells each stat from before to after, only the new one on phones', async () => {

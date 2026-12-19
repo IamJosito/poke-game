@@ -100,6 +100,20 @@ app-battle-menu {
   .pp {
     font-variant-numeric: tabular-nums;
   }
+  .cb-move.noted {
+    height: 56px;
+  }
+  .noted .mn {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .note {
+    font-size: 12px;
+    font-weight: 700;
+    color: #6b7280;
+    white-space: nowrap;
+  }
   .cb-end {
     display: flex;
     justify-content: flex-end;
@@ -146,6 +160,17 @@ app-battle-menu {
   .grid2 .pp {
     grid-column: 2;
     text-align: right;
+  }
+  // A note takes the place of the PP and needs the whole width
+  .grid2 .noted {
+    height: 60px;
+
+    .pp {
+      grid-column: 1 / -1;
+    }
+  }
+  .grid2 .note {
+    font-size: 11px;
   }
 }
 

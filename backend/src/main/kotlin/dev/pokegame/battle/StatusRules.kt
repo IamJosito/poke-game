@@ -25,6 +25,7 @@ internal fun BattleTurn.inflict(side: SideId, status: Status): Boolean {
         update(side) { it.copy(confusion = 2 + random.nextInt(4)) }
     } else {
         if (target.status != null || target.types.any { it in IMMUNE[status].orEmpty() }) return false
+        if (status == Status.SLEEP && uproaring()) return false
         // It wakes up on the last count, so it sleeps from 1 to 3 of its turns
         val turns = if (status == Status.SLEEP) 2 + random.nextInt(3) else 0
         update(side) { it.copy(status = status, statusTurns = turns) }
@@ -46,13 +47,23 @@ private fun BattleTurn.stopped(side: SideId, status: Status, key: MessageKey): B
     return false
 }
 
-/** What may happen before the active Pokémon of [side] uses a move; false when it cannot */
-internal fun BattleTurn.canAct(side: SideId): Boolean {
+/** Nobody falls asleep during an uproar */
+private fun BattleTurn.uproaring(): Boolean = SideId.entries.any { active(it).lock?.kind == LockKind.UPROAR }
+
+/** What may happen before the active Pokémon of [side] uses [move]; false when it cannot */
+internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
     when (active(side).status) {
         Status.SLEEP -> {
             update(side) { it.copy(statusTurns = it.statusTurns - 1) }
-            if (active(side).statusTurns > 0) return stopped(side, Status.SLEEP, MessageKey.ASLEEP)
-            cure(side)
+            if (active(side).statusTurns <= 0) {
+                cure(side)
+            } else if (move == "snore") {
+                // Snore only works asleep
+                emit(StatusActive(side, Status.SLEEP))
+                message(MessageKey.ASLEEP, side)
+            } else {
+                return stopped(side, Status.SLEEP, MessageKey.ASLEEP)
+            }
         }
         Status.FREEZE -> {
             if (!chance(BattleConfig.THAW_CHANCE)) return stopped(side, Status.FREEZE, MessageKey.FROZEN)

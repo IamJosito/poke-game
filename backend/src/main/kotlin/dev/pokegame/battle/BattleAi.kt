@@ -12,10 +12,15 @@ object BattleAi {
     fun action(state: BattleState, random: Random = Random.Default): Action {
         val self = state.rival.current
         val foe = state.player.current
-        val usable = self.moves.filter { it.pp > 0 }.map { Pokedex.move(it.id) }
-        if (usable.isEmpty()) {
+        self.lock?.let { return Action.UseMove(it.move) }
+        val all = state.rival.usableMoves.map { Pokedex.move(it.id) }
+        if (all.isEmpty()) {
             return Action.UseMove(BattleConfig.STRUGGLE)
         }
+        // It only faints itself to finish the foe or when it has little left
+        val usable = all.filter {
+            it.id !in BattleConfig.SELF_FAINTING || self.hp * 4 <= self.stats.hp || expected(it, self, foe) >= foe.hp
+        }.ifEmpty { all }
         val move = when (state.rules.difficulty) {
             Difficulty.EASY -> usable.random(random)
             Difficulty.NORMAL ->
@@ -42,6 +47,7 @@ object BattleAi {
     /** The damage [move] can be expected to do, counting how often it hits */
     private fun expected(move: Move, self: Combatant, foe: Combatant): Int {
         if (move.damageClass == "status" || effectiveness(move.type, foe.types) == 0.0) return 0
+        if (cannotWork(move, self, foe)) return 0
         val amount = when (move.id) {
             in BattleConfig.LEVEL_DAMAGE -> self.pokemon.level
             in BattleConfig.HALF_DAMAGE -> foe.hp / 2
@@ -90,6 +96,7 @@ object BattleAi {
     private fun betterMatchup(state: BattleState): Int? {
         val self = state.rival.current
         val foe = state.player.current
+        if (self.trapped) return null
         if (foe.types.none { effectiveness(it, self.types) > 1 }) return null
         val best = state.rival.bench.maxByOrNull { matchup(state.rival.members[it], foe) } ?: return null
         return best.takeIf { matchup(state.rival.members[it], foe) > matchup(self, foe) + 0.5 }

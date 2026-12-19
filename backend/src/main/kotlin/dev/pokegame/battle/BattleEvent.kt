@@ -1,6 +1,8 @@
 package dev.pokegame.battle
 
 import dev.pokegame.pokedex.StatBlock
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -17,12 +19,35 @@ enum class MessageKey {
     NO_EFFECT,
     FAILED,
     FLED,
+    /** It loses the turn after Hyper Beam */
+    RECHARGING,
+    CHARGING_SOLAR_BEAM,
+    CHARGING_SKY_ATTACK,
+    DUG_UNDERGROUND,
+    DIVED,
+    /** It comes back up without having attacked */
+    SURFACED,
+    /** It has stored power with Charge */
+    CHARGED,
+    TRAPPED,
+    TRAP_ENDED,
+    FREED_BY_SPIN,
+    LOST_FOCUS,
+    STATS_CLEARED,
+    /** Sent out by a move of the other side */
+    DRAGGED_OUT,
+    FUTURE_SIGHT_USED,
+    FUTURE_SIGHT_HIT,
+    /** A flying one brought down by Smack Down */
+    GROUNDED,
+    COINS,
 }
 
 @Serializable
-enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL }
+enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP }
 
 /** What happened in a turn, in the order the screen has to play it. [side] is who it happens to. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 sealed interface BattleEvent {
     @Serializable
@@ -75,7 +100,16 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("fainted")
-    data class Fainted(val side: SideId) : BattleEvent
+    data class Fainted(
+        val side: SideId,
+        /** The move of its own that knocked it out */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val cause: String? = null,
+    ) : BattleEvent
+
+    /** [side] now looks and fights like a Pokémon of [pokemonId] */
+    @Serializable
+    @SerialName("transform")
+    data class Transformed(val side: SideId, val pokemonId: Int, val shiny: Boolean) : BattleEvent
 
     @Serializable
     @SerialName("switch")

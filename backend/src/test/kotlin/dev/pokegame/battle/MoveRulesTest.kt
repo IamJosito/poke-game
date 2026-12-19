@@ -165,7 +165,8 @@ class MoveRulesTest {
     fun `every move somebody can use does something the engine knows`() {
         val playable = Pokedex.species.flatMap { Pokedex.learnableMovesUpTo(it.id, 100) }.toSet()
         val fixed = BattleConfig.LEVEL_DAMAGE + BattleConfig.HALF_DAMAGE
-        val without = playable.map(Pokedex::move).filter { it.id != "splash" }.filter {
+        val own = setOf("splash", BattleConfig.TRANSFORM, BattleConfig.TELEPORT)
+        val without = playable.map(Pokedex::move).filter { it.id !in own }.filter {
             if (it.damageClass == "status") {
                 it.effect.ailment == null && it.effect.healing == 0 && it.effect.statChanges.isEmpty()
             } else {

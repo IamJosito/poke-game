@@ -1,5 +1,15 @@
-import { Battle, BattleEvent, BattleMember, TurnResponse } from '../models/battle.model';
+import {
+  Battle,
+  BattleEvent,
+  BattleMember,
+  BattleMoveSlot,
+  TurnResponse,
+} from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
+
+export function moveOf(id: string, maxPp: number, pp = maxPp, disabled = pp <= 0): BattleMoveSlot {
+  return { id, pp, maxPp, disabled };
+}
 
 export function memberOf(changes: Partial<BattleMember> = {}): BattleMember {
   return {
@@ -12,11 +22,12 @@ export function memberOf(changes: Partial<BattleMember> = {}): BattleMember {
     hp: 41,
     maxHp: 41,
     confused: false,
+    trapped: false,
     moves: [
-      { id: 'scratch', pp: 35, maxPp: 35 },
-      { id: 'growl', pp: 40, maxPp: 40 },
-      { id: 'ember', pp: 25, maxPp: 25 },
-      { id: 'smokescreen', pp: 0, maxPp: 20 },
+      moveOf('scratch', 35),
+      moveOf('growl', 40),
+      moveOf('ember', 25),
+      moveOf('smokescreen', 20, 0),
     ],
     ...changes,
   };

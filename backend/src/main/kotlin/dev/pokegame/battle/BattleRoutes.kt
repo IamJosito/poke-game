@@ -27,6 +27,14 @@ data class StartBattleRequest(val mode: String)
 @Serializable
 data class TurnRequest(val version: Int, val action: Action)
 
+/** A move of a member of the player; [disabled] when it cannot be chosen */
+@Serializable
+data class MoveResponse(val id: String, val pp: Int, val maxPp: Int, val disabled: Boolean)
+
+/** What a transformed Pokémon looks like */
+@Serializable
+data class TransformedResponse(val pokemonId: Int, val shiny: Boolean)
+
 /** One member of a side; the moves of the rival are not told */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -42,7 +50,10 @@ data class CombatantResponse(
     val maxHp: Int,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val status: Status? = null,
     val confused: Boolean,
-    val moves: List<BattleMove>,
+    val moves: List<MoveResponse>,
+    /** Held by a move, so it cannot be switched */
+    val trapped: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val transformedInto: TransformedResponse? = null,
 )
 
 @Serializable
@@ -137,7 +148,7 @@ private fun Battle.toResponse() = BattleResponse(
 
 private fun Team.toResponse(showMoves: Boolean) = SideResponse(
     active,
-    members.map {
+    members.mapIndexed { index, it ->
         val pokemon = it.pokemon
         CombatantResponse(
             pokemon.pokemonId,
@@ -151,7 +162,13 @@ private fun Team.toResponse(showMoves: Boolean) = SideResponse(
             it.stats.hp,
             it.status,
             it.confusion > 0,
-            if (showMoves) it.moves else emptyList(),
+            if (showMoves) {
+                it.moves.map { move -> MoveResponse(move.id, move.pp, move.maxPp, !canUse(index, move)) }
+            } else {
+                emptyList()
+            },
+            it.trapped,
+            it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
         )
     },
 )

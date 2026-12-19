@@ -91,9 +91,15 @@
   }
   @case ('over') {
     <div class="cb-main">
-      <button type="button" class="cb-big fight" data-again (click)="again.emit()">
-        <span>{{ 'battle.again' | translate }}</span>
-      </button>
+      @if (ending() === 'arcade') {
+        <button type="button" class="cb-big fight" data-leave (click)="leave.emit()">
+          <span>{{ 'battle.backToArcade' | translate }}</span>
+        </button>
+      } @else {
+        <button type="button" class="cb-big fight" data-again (click)="again.emit()">
+          <span>{{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}</span>
+        </button>
+      }
     </div>
   }
 }

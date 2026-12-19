@@ -32,12 +32,15 @@ export class BattleMenuComponent {
   readonly phone = input(false);
   /** Only in Arcade, where a wild Pokémon can be left */
   readonly canFlee = input(false);
+  /** What the end of the battle offers: another one, the next of the series, or the Arcade */
+  readonly ending = input<'again' | 'next' | 'arcade'>('again');
   readonly fight = output<void>();
   readonly party = output<void>();
   readonly picked = output<string>();
   readonly back = output<void>();
   readonly flee = output<void>();
   readonly again = output<void>();
+  readonly leave = output<void>();
 
   protected readonly tiles = computed(() => {
     const moves = this.moves();

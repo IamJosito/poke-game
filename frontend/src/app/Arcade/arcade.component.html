@@ -107,8 +107,8 @@
                 <button
                   type="button"
                   class="flex w-full flex-col gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-1.5 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 md:p-2"
-                  [disabled]="encounter.searching()"
-                  (click)="encounter.play(game.id)"
+                  [disabled]="encounter.searching() || (game.id === 'battle' && !canBattle())"
+                  (click)="choose(game.id)"
                   [attr.data-game]="game.id"
                 >
                   <span
@@ -126,6 +126,14 @@
               </li>
             }
           </ul>
+          @if (!canBattle()) {
+            <p class="game-panel rounded-xl px-4 py-2 text-sm" data-battle-hint>
+              {{
+                (battleStore.loggedIn() ? 'battle.entryNeedsTeam' : 'battle.entryNeedsLogin')
+                  | translate
+              }}
+            </p>
+          }
         }
 
         <!-- Floats over the minigames where there is no room for the ranking beside them -->

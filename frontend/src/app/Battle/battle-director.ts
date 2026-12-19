@@ -640,6 +640,7 @@ export class BattleDirector {
       money: rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
+      ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
     };
     this.result.set(view);
     this.render();

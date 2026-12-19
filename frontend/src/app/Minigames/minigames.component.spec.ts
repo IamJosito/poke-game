@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
-import { CAPTURES_URL } from '../services/capture.service';
+import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
@@ -13,7 +13,7 @@ import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
-import { captureResultOf, capturesOf, flushEncounter } from '../testing/captures';
+import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../testing/captures';
 import { flushInventory } from '../testing/inventory';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
@@ -31,15 +31,36 @@ describe('MinigamesComponent', () => {
     });
   });
 
-  function setup(captured: number[] = []) {
+  function setup(captured: number[] = [], team = true) {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    http
+      .expectOne(COPIES_URL)
+      .flush({ copies: team ? [copyOf({ teamSlot: 0 })] : [], boxSize: 30, boxes: 40 });
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, http };
   }
+
+  it('leads to the story battle, which needs a team', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    element.querySelector<HTMLButtonElement>('[data-battle-story]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/battle'], { queryParams: { mode: 'story' } });
+    expect(snapshotHtml(element.querySelector('app-battle-entry')!)).toMatchSnapshot();
+  });
+
+  it('disables the story battle without a team', async () => {
+    const { fixture, element, http } = setup([], false);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLButtonElement>('[data-battle-story]')!.disabled).toBe(true);
+    expect(element.querySelector('[data-battle-hint]')).not.toBeNull();
+  });
 
   it('opens in the tall grass', async () => {
     const { fixture, element, http } = setup();
@@ -197,6 +218,7 @@ describe('MinigamesComponent', () => {
 
     TestBed.inject(CaptureStore).reload();
     TestBed.tick();
+    http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('captures');

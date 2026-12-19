@@ -1,17 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { WildEncounter } from '../Minigames/wild-encounter';
 import { Ranking } from '../models/arcade.model';
 import { ARCADE_URL } from '../services/arcade.service';
 import { AUTH_URL } from '../services/auth.service';
-import { CAPTURES_URL } from '../services/capture.service';
+import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { REPUTATION_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
-import { capturesOf } from '../testing/captures';
+import { capturesOf, copyOf } from '../testing/captures';
 import { flushEffects } from '../testing/effects';
 import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
@@ -79,6 +79,7 @@ describe('ArcadeComponent', () => {
       entries: [place(1, 'brock', 5), place(2, 'ash', 3)],
       me: place(2, 'ash', 3),
     },
+    team = true,
   ) {
     // The first Pokémon of the list shows up
     vi.spyOn(Math, 'random').mockReturnValue(0);
@@ -87,6 +88,9 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    http
+      .expectOne(COPIES_URL)
+      .flush({ copies: team ? [copyOf({ teamSlot: 0 })] : [], boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     http.expectOne(rankingUrl()).flush(ranking);
     await fixture.whenStable();
@@ -109,13 +113,33 @@ describe('ArcadeComponent', () => {
     return { fixture, element, http, play };
   }
 
+  it('goes to the battle of the arcade, which needs a team', async () => {
+    const { fixture, element } = await setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    element.querySelector<HTMLButtonElement>('[data-game="battle"]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/battle'], { queryParams: { mode: 'arcade' } });
+    expect(element.querySelector('[data-battle-hint]')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('disables the battle without a Pokémon in the team', async () => {
+    const { element } = await setup(undefined, [], undefined, false);
+    expect(element.querySelector<HTMLButtonElement>('[data-game="battle"]')!.disabled).toBe(true);
+    expect(element.querySelector('[data-battle-hint]')!.textContent).toContain('team');
+  });
+
   it('offers every minigame and says that nothing is kept', async () => {
     const { element } = await setup();
 
     const names = [...element.querySelectorAll('[data-game]')].map((game) =>
       game.querySelector('[data-game-title]')!.textContent!.trim(),
     );
-    expect(names).toEqual(['Shrinking circle', 'Memory sequence', 'Quick reflexes']);
+    expect(names).toEqual([
+      'Shrinking circle',
+      'Memory sequence',
+      'Quick reflexes',
+      'Pokémon Battle',
+    ]);
     expect(element.querySelector('[data-practice]')!.textContent).toContain(
       'does not stay with you',
     );
@@ -138,7 +162,7 @@ describe('ArcadeComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-change]')!.click();
     TestBed.tick();
     expect(element.querySelector(GAMES)).toBeNull();
-    expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
+    expect(element.querySelectorAll('[data-game]')).toHaveLength(4);
     http.expectOne(rankingUrl(game)).flush({ entries: [], me: null });
   });
 
@@ -196,6 +220,7 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -206,7 +231,7 @@ describe('ArcadeComponent', () => {
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
-    expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
+    expect(element.querySelectorAll('[data-game]')).toHaveLength(4);
   });
 
   it('shows the ranking with the place of the user', async () => {
@@ -300,6 +325,7 @@ describe('ArcadeComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
     http.expectOne(rankingUrl()).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
@@ -391,7 +417,7 @@ describe('ArcadeComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('app-game-over-dialog')).toBeNull();
-    expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
+    expect(element.querySelectorAll('[data-game]')).toHaveLength(4);
     await flushEffects(http);
     http.verify();
   });

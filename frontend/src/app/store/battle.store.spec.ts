@@ -43,6 +43,20 @@ describe('BattleStore', () => {
     expect(store.pending()).toBe(false);
   });
 
+  it('tells the story streak and the arcade series apart', async () => {
+    expect(store.streak()).toBeNull();
+    expect(store.runWins()).toBe(0);
+    await started();
+    expect(store.streak()).toBe(2);
+    expect(store.runWins()).toBe(0);
+
+    const start = store.start('arcade');
+    http.expectOne(BATTLES_URL).flush(battleOf({ mode: 'arcade', streak: 0, runWins: 4 }));
+    await start;
+    expect(store.streak()).toBeNull();
+    expect(store.runWins()).toBe(4);
+  });
+
   it('tells apart no team, a battle that is gone and a failure to retry', async () => {
     const start = store.start('story');
     http.expectOne(BATTLES_URL).flush({ code: 'NO_TEAM' }, { status: 409, statusText: 'Conflict' });

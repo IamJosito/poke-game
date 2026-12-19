@@ -47,7 +47,7 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `a story battle is against a youngster with up to three Pokémon and cannot be fled`() = withApi {
+    fun `a story battle is against a youngster with up to two Pokemon at first and cannot be fled`() = withApi {
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25, 1, 4, 7))
 
@@ -64,7 +64,8 @@ class BattleRoutesTest {
         assertEquals(0, battle.int("streak"))
         assertFalse("outcome" in battle)
         assertEquals(4, battle.members("player").size)
-        assertEquals(3, battle.members("rival").size)
+        assertEquals(2, battle.members("rival").size)
+        assertEquals(0, battle.int("runWins"))
         val own = battle.members("player").first()
         assertEquals(25, own.int("pokemonId"))
         assertEquals(5, own.int("level"))
@@ -81,13 +82,14 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `an arcade battle is against one wild Pokémon that can be fled, which pays nothing`() = withApi {
+    fun `an arcade battle is against one wild Pokemon that can be fled, which pays nothing`() = withApi {
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25))
         val battle = start(ash, "arcade").jsonObject()
 
         assertFalse("trainer" in battle)
         assertTrue(battle.bool("canFlee"))
+        assertEquals(0, battle.int("runWins"))
         assertEquals(1, battle.members("rival").size)
         assertTrue(battle.members("rival").single().int("level") in 3..7)
 
@@ -149,12 +151,12 @@ class BattleRoutesTest {
         assertEquals("WON", after.string("outcome"))
         assertEquals(2, after.int("version"))
         assertEquals(1, after.int("streak"))
-        // ceil((8 + 0.15 * 40) * 1.5) reputation and ceil(8 + 0.5 * 40) money
+        // ceil((8 + 0.15 * 40) * 1.5) reputation and ceil(10 + 0.5 * 40) money (a bug catcher)
         assertEquals(21, rewards.int("reputation"))
-        assertEquals(28, rewards.int("money"))
-        assertEquals(28L, (result["wallet"] as JsonObject).long("pokedollars"))
+        assertEquals(30, rewards.int("money"))
+        assertEquals(30L, (result["wallet"] as JsonObject).long("pokedollars"))
         assertEquals(21, (result["reputation"] as JsonObject).int("points"))
-        assertEquals(28L, client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
+        assertEquals(30L, client.get("/api/wallet") { bearerAuth(ash) }.jsonObject().long("pokedollars"))
 
         val saved = copies(ash).single()
         assertEquals(CHARMELEON, saved.int("pokemonId"))
@@ -198,7 +200,74 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `a fainted Pokémon is replaced before anything else, and a released copy is skipped`() = withApi { database ->
+    fun `a story rival grows with the reputation and the streak`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(25, 1, 4, 7))
+        database.run("INSERT INTO reputation (user_id, battle_streak) SELECT id, 15 FROM users")
+
+        val battle = start(ash, "story").jsonObject()
+
+        // Strength 5 + 15 = 20 is hard: a hiker with up to four Pokémon, 3 levels above
+        assertEquals("HIKER", battle.string("trainer"))
+        assertEquals(4, battle.members("rival").size)
+        battle.members("rival").forEach { assertEquals(8, it.int("level")) }
+    }
+
+    @Test
+    fun `an arcade series counts the battles won in a row and is ranked when it ends`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift'")
+        val won = """{"type":"move","move":"swift"}"""
+        var battle = start(ash, "arcade").jsonObject()
+
+        repeat(2) { round ->
+            database.rig { state ->
+                val rival = combatant(pokemon(RATTATA, 5, "tackle")).copy(hp = 1)
+                state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(rival)))
+            }
+            val after = turn(ash, battle, won).jsonObject()["battle"] as JsonObject
+            assertEquals("WON", after.string("outcome"))
+            assertEquals(round + 1, after.int("runWins"))
+            assertEquals(0, after.int("streak"))
+            battle = start(ash, "arcade").jsonObject()
+            assertEquals(round + 1, battle.int("runWins"))
+        }
+        assertEquals(emptyList(), ranking(ash))
+
+        val fled = turn(ash, battle, """{"type":"flee"}""").jsonObject()["battle"] as JsonObject
+
+        assertEquals(2, fled.int("runWins"))
+        assertEquals(listOf(2), ranking(ash))
+        assertEquals(0, start(ash, "arcade").jsonObject().int("runWins"))
+    }
+
+    @Test
+    fun `leaving a series for the story ranks it and only a better one replaces the record`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift'")
+        var battle = start(ash, "arcade").jsonObject()
+        database.rig { state ->
+            val rival = combatant(pokemon(RATTATA, 5, "tackle")).copy(hp = 1)
+            state.withPlayer { it.copy(stats = it.stats.copy(speed = 999)) }.copy(rival = Team(listOf(rival)))
+        }
+        turn(ash, battle, """{"type":"move","move":"swift"}""")
+
+        val story = start(ash, "story").jsonObject()
+
+        assertEquals(0, story.int("runWins"))
+        assertEquals(listOf(1), ranking(ash))
+
+        // A shorter series later does not lower it
+        battle = start(ash, "arcade").jsonObject()
+        turn(ash, battle, """{"type":"flee"}""")
+        start(ash, "arcade")
+        assertEquals(listOf(1), ranking(ash))
+    }
+
+    @Test
+    fun `a fainted Pokemon is replaced before anything else, and a released copy is skipped`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25, 1))
         val battle = start(ash, "arcade").jsonObject()
@@ -249,6 +318,11 @@ class BattleRoutesTest {
             contentType(ContentType.Application.Json)
             setBody("""{"copyIds":${ids.joinToString(",", "[", "]")}}""")
         }
+    }
+
+    private suspend fun ApplicationTestBuilder.ranking(token: String): List<Int> {
+        val response = client.get("/api/arcade/ranking?game=battle") { bearerAuth(token) }.jsonObject()
+        return (response["entries"] as JsonArray).map { (it as JsonObject).int("bestStreak") }
     }
 
     private suspend fun ApplicationTestBuilder.copies(token: String) =

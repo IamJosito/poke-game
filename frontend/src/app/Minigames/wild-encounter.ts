@@ -26,7 +26,7 @@ import { LEGENDARIES } from './CircleCatch/temper';
 import { GameActivity } from './game-activity';
 
 /** The minigames that can be played so far */
-export const MINIGAMES = ['circle', 'memory', 'reflex'] as const;
+export const MINIGAMES = ['circle', 'memory', 'reflex', 'battle'] as const;
 
 export type Minigame = (typeof MINIGAMES)[number];
 

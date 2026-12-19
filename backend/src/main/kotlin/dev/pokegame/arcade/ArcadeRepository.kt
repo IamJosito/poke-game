@@ -30,6 +30,7 @@ import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.core.CustomFunction
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -56,12 +57,38 @@ enum class ArcadeGame {
     CIRCLE,
     MEMORY,
     REFLEX,
+    BATTLE,
     ;
 
     val id = name.lowercase()
 
     companion object {
         fun of(id: String?): ArcadeGame? = entries.find { it.id == id }
+    }
+}
+
+/**
+ * A series of arcade battles ended with [wins] won in a row: it is the record of the user in the
+ * battle ranking if it beats the one there was. Inside a transaction only.
+ */
+fun saveBattleRun(userId: Long, wins: Int) {
+    val game = ArcadeGame.BATTLE.id
+    if (wins <= 0) {
+        return
+    }
+    val best = ArcadeGameScores.select(ArcadeGameScores.bestStreak)
+        .where { (ArcadeGameScores.userId eq userId) and (ArcadeGameScores.game eq game) }
+        .singleOrNull()?.get(ArcadeGameScores.bestStreak)
+    when {
+        best == null -> ArcadeGameScores.insert {
+            it[ArcadeGameScores.userId] = userId
+            it[ArcadeGameScores.game] = game
+            it[bestStreak] = wins
+        }
+
+        wins > best -> ArcadeGameScores.update({ (ArcadeGameScores.userId eq userId) and (ArcadeGameScores.game eq game) }) {
+            it[bestStreak] = wins
+        }
     }
 }
 

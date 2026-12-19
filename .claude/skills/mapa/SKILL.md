@@ -9,7 +9,7 @@ Foto a 2026-12-18 (Task-88). Si algo no coincide, manda el repo: comprueba con G
 
 ## Frontend (`frontend/src/app/`)
 
-Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · `pokedex` · `minigames` (modo historia) · `arcade` · `idle` (+ `idle/farm`, `idle/mine`) · `training` (zona de entrenamiento, con `canLeaveGuard`) · `shop` · `workshop` (Taller) · `bag` (Mochila) · `battle` (combate Pokémon, `?mode=story|arcade`, solo por URL y con cuenta) · `settings` · `admin` (con `admin.guard.ts`). Login y registro se abren como diálogo (`Auth/AuthDialog`).
+Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · `pokedex` · `minigames` (modo historia) · `arcade` · `idle` (+ `idle/farm`, `idle/mine`) · `training` (zona de entrenamiento, con `canLeaveGuard`) · `shop` · `workshop` (Taller) · `bag` (Mochila) · `battle` (combate Pokémon, `?mode=story|arcade`, con cuenta; entradas: tarjeta «Combate» del modo historia en `minigames` (`Battle/battle-entry`) y minijuego `battle` en `arcade`, ambas deshabilitadas sin equipo) · `settings` · `admin` (con `admin.guard.ts`). Login y registro se abren como diálogo (`Auth/AuthDialog`).
 
 | Carpeta | Qué hay |
 | --- | --- |
@@ -17,7 +17,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `Battle/` | Pantalla de combate: escena, cajas de PS, menús, modal de equipo, evolución y las secuencias (`battle-director.ts`); `store/battle.store.ts`, `services/battle.service.ts`, `models/battle.model.ts` |
 | `Pokedex/` | Pokédex, `PokemonDetail`, `SpriteViewer`, `ReleaseCaptcha`, `PokedexEntry` |
 | `Minigames/` | Encuentro salvaje (`wild-encounter.ts`, `wild-weights.ts`, `rarity.ts`, `species.json`) y los minijuegos `CircleCatch` (con `BallDialog`, `QuickShop` (tienda rápida sin Poké Balls), `balls`, `ball-inventory.service.ts`), `MemoryLights`, `ReflexCatch`; el final de ronda de los tres en `RoundEnd` (celebración por rareza, tarjeta de resultado, huida y avance al siguiente), `Hearts` (intentos de Memoria y Reflejos) y `minigame-fx.scss` (textos flotantes y efectos del toque) |
-| `Arcade/` | Modo arcade: píldoras de la partida, lista de minijuegos (`arcade-games.ts`), ranking por minijuego (`Ranking`, `RankingSheet`) y diálogo «Partida terminada» (`GameOverDialog`) |
+| `Arcade/` | Modo arcade: píldoras de la partida, lista de minijuegos (`arcade-games.ts`), ranking por minijuego (`Ranking`, `RankingSheet`; el combate es un minijuego más que navega a `/battle?mode=arcade`) y diálogo «Partida terminada» (`GameOverDialog`) |
 | `Training/` | Zona de entrenamiento: `training.component`, `training-draft.ts` (borrador y coste), `box-picker` (elegir de la Caja); solo con cuenta; llamada en `services/training.service.ts` |
 | `catalog/` | `pokedex-catalog.json` (nombres es/en, tipos, naturalezas, habilidades y movimientos con clase/potencia/precisión/PP/descripción, movimientos por nivel y habilidades de cada especie) y `pokedex-catalog.ts` (`loadCatalog`, `movesUpTo`); lo genera `scripts/pokedex-catalog.mjs` |
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
@@ -48,12 +48,12 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | Paquete | Rutas |
 | --- | --- |
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
-| `battle/` | `/api/battles` (+ `{id}/turn`; `BattleRoutes`, `BattleRepository`, `BattleRivals`) y motor de combate puro (`BattleEngine`: `start`, `playTurn`, `replace`; reglas en `MoveRules`, `StatusRules`, `Damage`, `TypeChart`; `BattleAi`, `BattleRewards`, `BattleConfig`). Movimientos deshabilitados en `resources/pokedex/disabled-moves.json` |
+| `battle/` | `/api/battles` (+ `{id}/turn`; `BattleRoutes`, `BattleRepository`, `BattleRivals`; `runWins` = serie arcade de victorias seguidas) y motor de combate puro (`BattleEngine`: `start`, `playTurn`, `replace`; reglas en `MoveRules`, `StatusRules`, `Damage`, `TypeChart`; `BattleAi`, `BattleRewards`, `BattleConfig`). Movimientos deshabilitados en `resources/pokedex/disabled-moves.json` |
 | `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `team`, `encounter/{encounterId}`, acepta `ball`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
 | `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout` (también efectos de lanzamiento, `kind:"effect"`), `/api/shop/effects`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt`, `BallEffects.kt` (38 efectos por nivel; espejo de `frontend/src/app/Shop/ball-effects.json`) |
 | `reputation/` | `/api/reputation`, `/api/reputation/streak/reset` (la reputación sube con las capturas de Historia y Arcade) |
-| `arcade/` | `/api/arcade/{games, captures (acepta `ball`), escapes, finish, ranking?game=}` |
+| `arcade/` | `/api/arcade/{games, captures (acepta `ball`), escapes, finish, ranking?game=}` (juego `battle`: ranking por mejor serie `bestStreak`, que se guarda sola al perder o huir) |
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
 | `workshop/` | `/api/workshop` (+ `craft`, `recipes/{ballId}/unlock`, `throws` GET/PUT: efecto de lanzamiento por Poké Ball) |
 | `effects/` | `/api/effects` (efectos ya vistos) |
@@ -66,7 +66,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V34__add_battles.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V35__add_battle_run_wins.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

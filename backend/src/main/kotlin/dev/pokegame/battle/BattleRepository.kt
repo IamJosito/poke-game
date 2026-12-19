@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.arcade.saveBattleRun
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.teamCopies
@@ -35,6 +36,7 @@ private object Battles : Table("battles") {
     val version = integer("version").default(1)
     val copyIds = varchar("copy_ids", 160)
     val state = text("state")
+    val runWins = integer("run_wins").default(0)
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -50,8 +52,18 @@ enum class BattleMode(val id: String) {
     }
 }
 
-/** A saved battle. [streak] counts the story battles won in a row, 0 in an arcade one. */
-data class Battle(val id: Long, val mode: BattleMode, val version: Int, val state: BattleState, val streak: Int)
+/**
+ * A saved battle. [streak] counts the story battles won in a row, 0 in an arcade one; [runWins]
+ * the arcade battles won in a row in its series, 0 in a story one.
+ */
+data class Battle(
+    val id: Long,
+    val mode: BattleMode,
+    val version: Int,
+    val state: BattleState,
+    val streak: Int,
+    val runWins: Int = 0,
+)
 
 /** What happened when a turn was asked for */
 sealed interface PlayResult {
@@ -97,7 +109,17 @@ class BattleRepository(private val database: Database, private val random: Rando
                 it.experience, it.nickname, it.statPoints,
             )
         }
-        val rival = rivalFor(mode, team, reputationOf(userId).level, random)
+        // A series goes on only from an arcade battle that was won; any other way out ends it
+        var runWins = 0
+        if (before != null && before[Battles.mode] == BattleMode.ARCADE.id) {
+            val won = before.state().outcome == Outcome.WON
+            if (mode == BattleMode.ARCADE && won) {
+                runWins = before[Battles.runWins]
+            } else {
+                saveBattleRun(userId, before[Battles.runWins])
+            }
+        }
+        val rival = rivalFor(mode, team, reputationOf(userId).level, streakOf(userId, mode), random)
         val state = BattleEngine.start(team, rival.team, rival.rules)
         dropBattle(userId)
         val id = Battles.insert {
@@ -105,8 +127,9 @@ class BattleRepository(private val database: Database, private val random: Rando
             it[Battles.mode] = mode.id
             it[copyIds] = copies.joinToString(",") { copy -> copy.id.toString() }
             it[Battles.state] = Json.encodeToString(state)
+            it[Battles.runWins] = runWins
         }[Battles.id]
-        Battle(id, mode, 1, state, streakOf(userId, mode))
+        Battle(id, mode, 1, state, streakOf(userId, mode), runWins)
     }
 
     /**
@@ -130,9 +153,15 @@ class BattleRepository(private val database: Database, private val random: Rando
         val result = turn(state, action) ?: return@query PlayResult.Invalid
 
         val mode = checkNotNull(BattleMode.of(row[Battles.mode]))
+        var runWins = row[Battles.runWins]
+        val ended = result.state.phase == Phase.ENDED
+        if (ended && mode == BattleMode.ARCADE && result.state.outcome == Outcome.WON) {
+            runWins++
+        }
         Battles.update({ Battles.id eq battleId }) {
             it[Battles.version] = version + 1
             it[Battles.state] = Json.encodeToString(result.state)
+            it[Battles.runWins] = runWins
         }
         var balance: Money? = null
         var reputation: ReputationState? = null
@@ -144,8 +173,12 @@ class BattleRepository(private val database: Database, private val random: Rando
             if (mode == BattleMode.STORY) {
                 if (result.state.outcome == Outcome.WON) raiseBattleStreak(userId) else resetBattleStreak(userId)
             }
+            // Losing or fleeing ends the series, which is then ranked
+            if (mode == BattleMode.ARCADE && result.state.outcome != Outcome.WON) {
+                saveBattleRun(userId, runWins)
+            }
         }
-        val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode))
+        val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
         PlayResult.Played(battle, result.events, balance, reputation)
     }
 

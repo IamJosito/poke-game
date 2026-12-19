@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
 import { BURSTS, CaptureAnimator, SMALLEST_RING, Stage } from './capture-animator';
+import { frameByFrame } from '../../testing/frame-by-frame';
 import { CONFETTI, VIBRATE } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { PLATFORM_ID } from '@angular/core';
@@ -42,26 +43,6 @@ describe('CaptureAnimator', () => {
   }
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
-
-  /**
-   * Plays an animation at 60 frames a second of its own clock, not of the real one: a busy
-   * machine draws fewer frames, and what happens every few frames might not happen at all
-   */
-  async function frameByFrame(animation: Promise<void>): Promise<void> {
-    let done = false;
-    let time = gsap.ticker.time;
-    gsap.ticker.remove(gsap.updateRoot);
-    try {
-      const finished = animation.finally(() => (done = true));
-      while (!done) {
-        gsap.updateRoot((time += 1 / 60));
-        await new Promise((resolve) => setTimeout(resolve));
-      }
-      await finished;
-    } finally {
-      gsap.ticker.add(gsap.updateRoot);
-    }
-  }
 
   it('vibrates in the browser where it can, and never on the server', () => {
     const vibrate = vi.fn(() => true);

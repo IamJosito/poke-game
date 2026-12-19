@@ -12,11 +12,20 @@ const INPUT = fileURLToPath(
     import.meta.url,
   ),
 );
+// Moves nobody learns, as the battles cannot play them
+const DISABLED = fileURLToPath(
+  new URL(
+    "../backend/src/main/resources/pokedex/disabled-moves.json",
+    import.meta.url,
+  ),
+);
 const OUTPUT = fileURLToPath(
   new URL("../frontend/src/app/catalog/pokedex-catalog.json", import.meta.url),
 );
 
 const pokedex = JSON.parse(await readFile(INPUT, "utf8"));
+
+const disabled = new Set(JSON.parse(await readFile(DISABLED, "utf8")));
 
 const catalog = {
   species: Object.fromEntries(
@@ -62,7 +71,9 @@ const catalog = {
   learnsets: Object.fromEntries(
     pokedex.species.map(({ id, moves }) => [
       id,
-      moves.map((move) => [move.id, move.level]),
+      moves
+        .filter((move) => !disabled.has(move.id))
+        .map((move) => [move.id, move.level]),
     ]),
   ),
 };

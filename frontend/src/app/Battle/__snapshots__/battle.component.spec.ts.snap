@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BattleComponent > asks a visitor to log in 1`] = `"<section data-guest="" class="bt-notice game-panel"><p>Log in to battle: experience and rewards are saved in your account.</p><button type="button" class="game-button"> Log in </button></section><!--container--><!--container--><!--container--><!--container--><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><!--container--><span aria-hidden="true" class="bt-anchor" data-bt="float0"></span><span aria-hidden="true" class="bt-anchor" data-bt="float1"></span><span aria-hidden="true" class="bt-anchor" data-bt="float2"></span><!--container-->"`;
+
+exports[`BattleComponent > asks who comes out after a fainted one, and sends it out without calling back 1`] = `
+[
+  "Go, #25!",
+  "What should #25 do?",
+]
+`;
+
+exports[`BattleComponent > brings a wild Pokémon in without a ball, grows without a level and lets the player flee 1`] = `
+[
+  "#4 gained 5 experience points!",
+  "Got away safely!",
+  "Got away safely!",
+]
+`;
+
+exports[`BattleComponent > brings out both Pokémon and waits for the player 1`] = `"<div class="cb-plat rival"></div><div class="cb-plat own"></div><div data-bt="foe" class="cb-mon foe"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/19.gif" alt="Rival #19" style="transform: translate(0, 0); filter: brightness(1);"></div><div data-bt="me" class="cb-mon me"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/4.gif" alt="#4, your Pokémon" style="transform: translate(0, 0); filter: brightness(1);"></div><app-hp-box data-bt="foebox" class="cb-box foebox" style="opacity: 1; transform: translate(0, 0);"><div class="cb-nm"><span class="cb-who"> #19 <span class="cb-g">♂</span><!--container--></span><span data-bt="level" class="cb-lv">Lv. 12</span></div><div class="cb-hpw"><span class="cb-ps">HP</span><div class="cb-track"><div class="cb-fill" style="width: 100%; background: rgb(60, 196, 106);"></div></div></div><!--container--></app-hp-box><app-hp-box data-bt="mebox" class="cb-box mebox" style="opacity: 1; transform: translate(0, 0);"><div class="cb-nm"><span class="cb-who"> #4 <span class="cb-g">♂</span><!--container--></span><span data-bt="level" class="cb-lv">Lv. 15</span></div><div class="cb-hpw"><span class="cb-ps">HP</span><div class="cb-track"><div class="cb-fill" style="width: 100%; background: rgb(60, 196, 106);"></div></div></div><div class="cb-num">41/41</div><div class="cb-exprow"><span>EXP</span><div class="cb-exp"><i style="width: 85%;"></i></div></div><!--container--></app-hp-box><span data-bt="beam" aria-hidden="true" class="cb-fx cb-beam"></span><!--container--><!--container--><img data-bt="ball" alt="" class="cb-fx cb-ball" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png" style="transform: translate(-13px, -13px) rotate(720deg) scale(1.6, 1.6); opacity: 0;"><div data-bt="wipeT" aria-hidden="true" class="cb-wipe" style="opacity: 1; transform: translate(0%, -100%);"></div><div data-bt="wipeB" aria-hidden="true" class="cb-wipe b" style="opacity: 1; transform: translate(0%, 100%);"></div><div data-bt="overlay" class="dp-ov"></div>"`;
+
+exports[`BattleComponent > calls back a Pokémon that can still fight, on both sides 1`] = `
+[
+  "#4, come back!",
+  "Go, #25!",
+  "YOUNGSTER JOEY withdrew #19.",
+  "YOUNGSTER JOEY sent out #16.",
+  "What should #25 do?",
+]
+`;
+
+exports[`BattleComponent > celebrates a win: experience, level, result and then the evolution 1`] = `
+[
+  "#19 fainted!",
+  "You defeated YOUNGSTER JOEY!",
+  "#4 gained 100 experience points!",
+  "#4 grew to level 16!",
+  "What? BULBASAUR is evolving!",
+  "Congratulations! Your BULBASAUR evolved into IVYSAUR.",
+]
+`;
+
+exports[`BattleComponent > celebrates a win: experience, level, result and then the evolution 2`] = `"<h2> IVYSAUR <!--container--></h2><p>Stats after evolving</p><!--container--><div class="rows"><div class="line"><span>HP</span><span class="values"><b>38 → 42</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><div class="line"><span>Attack</span><span class="values"><b>22 → 26</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><div class="line"><span>Defense</span><span class="values"><b>22 → 26</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><div class="line"><span>Sp. Atk</span><span class="values"><b>24 → 28</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><div class="line"><span>Sp. Def</span><span class="values"><b>22 → 26</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><div class="line"><span>Speed</span><span class="values"><b>26 → 30</b><span data-delta="" class="cb-delta" style="opacity: 1; transform: translate(0, 0);">+4</span></span></div><!--container--></div>"`;
+
+exports[`BattleComponent > leads to the Box without a team, and lets a failure be retried 1`] = `"<!--container--><section data-no-team="" class="bt-notice game-panel"><p>Your team has no Pokémon. Put some there from the Box to battle.</p><button type="button" class="game-button"> Open the Box </button></section><!--container--><!--container--><!--container--><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><span data-bt="coin" aria-hidden="true" class="dp-coin">₽</span><!--container--><span aria-hidden="true" class="bt-anchor" data-bt="float0"></span><span aria-hidden="true" class="bt-anchor" data-bt="float1"></span><span aria-hidden="true" class="bt-anchor" data-bt="float2"></span><!--container-->"`;
+
+exports[`BattleComponent > shows what a lost battle left and offers another one 1`] = `"<div data-bt="card" role="status" class="dp-card" style="transform: translate(0, 0); opacity: 1;"><h3>Battle lost!</h3><div class="dp-line big"><span>Experience</span><b>+0 EXP</b></div><!--container--><div class="dp-line"><span>Battle win streak</span><b data-bt="racha" class="racha">×0</b></div><!--container--></div>"`;
+
+exports[`BattleComponent > tells a turn in order and keeps the state the server says 1`] = `
+[
+  "#4 used SCRATCH!",
+  "A critical hit!",
+  "It’s super effective!",
+  "It’s not very effective…",
+  "#19 was burned!",
+  "#19 used TACKLE!",
+  "#19’s attack missed!",
+  "#19 used GROWL!",
+  "#19’s attack missed!",
+  "#4’s Attack fell!",
+  "#4’s Speed rose!",
+  "#4’s Defense won’t go any lower!",
+  "#19 is hurt by its burn.",
+  "#4 is confused.",
+  "It hurt itself in its confusion!",
+  "#4 was damaged by the recoil!",
+  "#4 regained health!",
+  "#4 is fast asleep.",
+  "#4 woke up!",
+  "What should #4 do?",
+]
+`;
+
+exports[`BattleComponent > writes letter by letter and stops with the screen 1`] = `
+[
+  "",
+  "Y",
+  "YO",
+  "YOU",
+]
+`;

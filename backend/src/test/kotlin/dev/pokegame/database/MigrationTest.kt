@@ -62,6 +62,12 @@ class MigrationTest {
                 batch_sets.limit_every integer null
                 batch_sets.limit_from date null
                 batch_sets.limit_to date null
+                battles.id bigint not null
+                battles.user_id bigint not null
+                battles.mode character varying not null
+                battles.version integer not null
+                battles.copy_ids character varying not null
+                battles.state text not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
@@ -145,6 +151,7 @@ class MigrationTest {
                 reputation.points integer not null
                 reputation.saved integer not null
                 reputation.story_streak integer not null
+                reputation.battle_streak integer not null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null

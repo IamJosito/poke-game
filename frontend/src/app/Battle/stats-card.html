@@ -1,0 +1,20 @@
+<h2>
+  {{ stats().title }}
+  @if (phone()) {
+    · {{ (stats().kind === 'level' ? 'battle.statsUpShort' : 'battle.statsNewShort') | translate }}
+  }
+</h2>
+@if (!phone()) {
+  <p>{{ (stats().kind === 'level' ? 'battle.statsUp' : 'battle.statsNew') | translate }}</p>
+}
+<div class="rows">
+  @for (row of stats().rows; track row.key) {
+    <div class="line">
+      <span>{{ statKey(row.key) | translate }}</span>
+      <span class="values">
+        <b>{{ phone() ? row.after : row.before + ' → ' + row.after }}</b>
+        <span class="cb-delta" data-delta>+{{ row.after - row.before }}</span>
+      </span>
+    </div>
+  }
+</div>

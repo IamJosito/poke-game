@@ -1,0 +1,263 @@
+.bt-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 16px;
+
+  &.cb-phone {
+    padding: 8px;
+  }
+  .bt-notice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 0 auto;
+    padding: 16px;
+    border-radius: 16px;
+    text-align: center;
+    font-weight: 700;
+    color: #1f2937;
+  }
+  .bt-fit {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .bt-arena {
+    position: relative;
+    flex-shrink: 0;
+    height: max-content;
+    transform-origin: 50% 0;
+  }
+  .bt-scene {
+    position: relative;
+    height: 624px;
+    overflow: hidden;
+    border: 4px solid #f7d94c;
+    border-radius: 24px;
+    box-shadow: 0 10px 15px rgb(0 0 0 / 0.2);
+    background: linear-gradient(#cfeaf7 0%, #eaf6e2 40%, #d8edb4 41%, #b4dc8c 100%);
+  }
+  .cb-plat {
+    position: absolute;
+    z-index: 1;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 38%, #c9e98f 0 52%, #93c35c 54% 100%);
+    box-shadow: 0 4px 0 rgb(40 80 20 / 0.25);
+  }
+  .cb-plat.rival {
+    left: 349px;
+    top: 205px;
+    width: 250px;
+    height: 62px;
+  }
+  .cb-plat.own {
+    left: 30px;
+    top: 423px;
+    width: 320px;
+    height: 74px;
+  }
+  .cb-mon {
+    position: absolute;
+    z-index: 3;
+  }
+  .cb-mon img {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    image-rendering: pixelated;
+    transform-origin: 50% 100%;
+  }
+  .foe {
+    left: 389px;
+    top: 82px;
+    width: 170px;
+    height: 170px;
+  }
+  .me {
+    left: 75px;
+    top: 240px;
+    width: 230px;
+    height: 230px;
+  }
+  .foebox {
+    left: 20px;
+    top: 24px;
+    width: 290px;
+  }
+  .mebox {
+    right: 20px;
+    top: 222px;
+    width: 300px;
+  }
+  .cb-fx {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 6;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cb-beam {
+    height: 6px;
+    border-radius: 9999px;
+    background: #ff5a5a;
+    box-shadow:
+      0 0 10px #ff2d2d,
+      0 0 3px #fff;
+    transform-origin: 0 50%;
+  }
+  .cb-ball {
+    z-index: 9;
+    width: 26px;
+    height: 26px;
+    image-rendering: pixelated;
+  }
+  .cb-wipe {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    z-index: 40;
+    height: 50%;
+    background: #0b1030;
+    pointer-events: none;
+    transform: translateY(-100%);
+  }
+  .cb-wipe.b {
+    top: auto;
+    bottom: 0;
+    transform: translateY(100%);
+  }
+  .dp-ov {
+    z-index: 41;
+  }
+  .cb-text {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 32;
+    width: 352px;
+    height: 116px;
+    padding: 12px 16px;
+    overflow: hidden;
+    background: #fff;
+    border: 4px solid #1f4f9e;
+    border-radius: 14px;
+    box-shadow:
+      inset 0 0 0 3px #cfe6f8,
+      0 4px 0 rgb(0 0 0 / 0.2);
+    color: #1f2937;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  app-battle-menu {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 9;
+    width: 268px;
+  }
+  .bt-anchor {
+    position: absolute;
+    z-index: 40;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+}
+
+.bt-root.cb-phone {
+  .bt-scene {
+    height: 304px;
+  }
+  .cb-plat.rival {
+    left: 190px;
+    top: 98px;
+    width: 168px;
+    height: 40px;
+  }
+  .cb-plat.own {
+    left: 4px;
+    top: 244px;
+    width: 200px;
+    height: 48px;
+  }
+  .foe {
+    left: 222px;
+    top: 22px;
+    width: 104px;
+    height: 104px;
+  }
+  .me {
+    left: 34px;
+    top: 130px;
+    width: 140px;
+    height: 140px;
+  }
+  .foebox {
+    left: 8px;
+    top: 8px;
+    width: 208px;
+  }
+  .mebox {
+    right: 8px;
+    top: 160px;
+    width: 196px;
+  }
+  .cb-ball {
+    width: 22px;
+    height: 22px;
+  }
+  .bt-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px;
+    border: 4px solid #f7d94c;
+    border-radius: 24px;
+    background: #ecf3fb;
+    box-shadow: 0 10px 15px rgb(0 0 0 / 0.2);
+  }
+  .bt-talk {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .cb-text {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 64px;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .cb-phone-back {
+    align-self: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: #1f4f9e;
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  app-battle-menu {
+    position: static;
+    width: auto;
+    min-height: 128px;
+  }
+}

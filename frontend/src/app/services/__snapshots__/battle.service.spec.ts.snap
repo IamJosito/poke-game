@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BattleService > names every species by its number 1`] = `
+[
+  [
+    1,
+    "Bulbasaur",
+  ],
+]
+`;
+
+exports[`BattleService > starts a battle and sends each turn with the version it answers 1`] = `
+[
+  {
+    "mode": "story",
+  },
+  {
+    "action": {
+      "move": "scratch",
+      "type": "move",
+    },
+    "version": 3,
+  },
+]
+`;

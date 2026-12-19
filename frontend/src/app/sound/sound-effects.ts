@@ -78,7 +78,9 @@ export type SoundEffect =
   | 'attackMiss'
   | 'exptick'
   | 'levelup'
-  | 'evomusic';
+  | 'evomusic'
+  | 'evo'
+  | 'defeat';
 
 /** The fanfare of a catch, which the one of an uncommon Pokémon builds on */
 const CAUGHT: readonly Tone[] = [
@@ -336,6 +338,14 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     note('E6', 0.32, 0.12, 'square', 0.22),
     note('G6', 0.44, 0.45, 'square', 0.24),
     ...arpeggio(['C3', 'G3', 'C4'], 0, 0.16, 'triangle', 0.35),
+  ],
+  /** The climb under the tune of an evolution */
+  evo: arpeggio(['C4', 'E4', 'G4', 'C5', 'E5', 'G5', 'C6', 'E6'], 0, 0.42, 'triangle', 0.16),
+  /** A battle is lost */
+  defeat: [
+    ...arpeggio(['G4', 'E4', 'C4'], 0, 0.22, 'square', 0.18),
+    note('A3', 0.66, 0.6, 'square', 0.18),
+    note('A2', 0.66, 0.7, 'triangle', 0.35),
   ],
   /** The tune of an evolution */
   evomusic: [

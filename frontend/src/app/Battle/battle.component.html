@@ -1,0 +1,139 @@
+<app-screen
+  #screen
+  [heading]="(phone ? 'battle.headingShort' : 'battle.heading') | translate"
+  backLink="/"
+>
+  <div #root class="bt-root" [class.cb-phone]="phone">
+    @if (!authStore.isLoggedIn()) {
+      <section class="bt-notice game-panel" data-guest>
+        <p>{{ 'battle.guest' | translate }}</p>
+        <button type="button" class="game-button" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (store.error() === 'noTeam') {
+      <section class="bt-notice game-panel" data-no-team>
+        <p>{{ 'battle.noTeam' | translate }}</p>
+        <button type="button" class="game-button" (click)="screen.openBox()">
+          {{ 'battle.openBox' | translate }}
+        </button>
+      </section>
+    } @else if (store.error(); as error) {
+      <section class="bt-notice game-panel" role="alert" data-error>
+        <p>{{ (error === 'gone' ? 'battleErrors.gone' : 'battleErrors.failed') | translate }}</p>
+        <button type="button" class="game-button" (click)="start()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </section>
+    } @else {
+      @if (view(); as view) {
+        <div #fit class="bt-fit">
+          <div
+            class="bt-arena"
+            [style.width.px]="size.width"
+            [style.transform]="'scale(' + scale() + ')'"
+          >
+            <section
+              class="bt-scene"
+              data-bt="scene"
+              [attr.aria-label]="'battle.heading' | translate"
+            >
+              <div class="cb-plat rival"></div>
+              <div class="cb-plat own"></div>
+              <div class="cb-mon foe" data-bt="foe">
+                <img
+                  [src]="view.rivalImage"
+                  [alt]="'battle.rivalImage' | translate: { name: director.name(view.rival) }"
+                />
+              </div>
+              <div class="cb-mon me" data-bt="me">
+                <img
+                  [src]="view.playerImage"
+                  [alt]="'battle.ownImage' | translate: { name: director.name(view.player) }"
+                />
+              </div>
+              <app-hp-box
+                class="foebox"
+                data-bt="foebox"
+                [member]="view.rival"
+                [name]="director.name(view.rival)"
+              />
+              <app-hp-box
+                class="mebox"
+                data-bt="mebox"
+                [own]="true"
+                [member]="view.player"
+                [name]="director.name(view.player)"
+                [exp]="director.exp()"
+              />
+              <span class="cb-fx cb-beam" data-bt="beam" aria-hidden="true"></span>
+              <img class="cb-fx cb-ball" data-bt="ball" [src]="ball" alt="" />
+              @if (director.result(); as result) {
+                <app-result-card [result]="result" />
+              }
+              @if (director.evolution(); as evolution) {
+                <app-evolution-layer [evolution]="evolution" />
+              }
+              <div class="cb-wipe" data-bt="wipeT" aria-hidden="true"></div>
+              <div class="cb-wipe b" data-bt="wipeB" aria-hidden="true"></div>
+              <div class="dp-ov" data-bt="overlay"></div>
+            </section>
+
+            <div class="bt-panel">
+              <div class="bt-talk">
+                <div class="cb-text" role="status" aria-live="polite" data-message>
+                  {{ director.message() }}
+                </div>
+                @if (phone && director.menu() === 'moves') {
+                  <button type="button" class="cb-phone-back" data-back (click)="director.back()">
+                    {{ 'common.back' | translate }}
+                  </button>
+                }
+              </div>
+              <app-battle-menu
+                [menu]="director.menu()"
+                [moves]="view.player.moves"
+                [catalog]="director.catalog()"
+                [language]="language.language()"
+                [disabled]="director.busy()"
+                [phone]="phone"
+                [canFlee]="view.battle.canFlee"
+                (fight)="director.openMoves()"
+                (party)="director.openParty()"
+                (back)="director.back()"
+                (picked)="act({ type: 'move', move: $event })"
+                (flee)="act({ type: 'flee' })"
+                (again)="start()"
+              />
+              @if (director.stats(); as stats) {
+                <app-stats-card [stats]="stats" [phone]="phone" />
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (director.party()) {
+          <app-team-dialog
+            [team]="view.battle.player"
+            [names]="teamNames()"
+            [disabled]="director.busy()"
+            [closable]="view.battle.phase !== 'REPLACING'"
+            (picked)="act({ type: 'switch', index: $event })"
+            (closed)="director.closeParty()"
+          />
+        }
+      } @else {
+        <p class="bt-notice game-panel" role="status" data-loading>
+          {{ 'battle.loading' | translate }}
+        </p>
+      }
+    }
+
+    @for (coin of coins; track coin) {
+      <span class="dp-coin" data-bt="coin" aria-hidden="true">₽</span>
+    }
+    @for (anchor of anchors; track anchor) {
+      <span class="bt-anchor" [attr.data-bt]="'float' + anchor" aria-hidden="true"></span>
+    }
+  </div>
+</app-screen>

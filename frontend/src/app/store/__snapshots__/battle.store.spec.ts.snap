@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`BattleStore > moves the wallet only once the battle is settled 1`] = `
+[
+  [
+    {
+      "wallet": undefined,
+    },
+  ],
+]
+`;
+
+exports[`BattleStore > tells apart no team, a battle that is gone and a failure to retry 1`] = `
+[
+  "noTeam",
+  "gone",
+  "gone",
+  "failed",
+  null,
+]
+`;

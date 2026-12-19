@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`battle view > tells the gender, the colours of a move and the stats that go up 1`] = `
+[
+  {
+    "bg": "#fbd3ad",
+    "icon": "#d2601a",
+  },
+  {
+    "bg": "color-mix(in srgb, #2980ef 35%, #fff)",
+    "icon": "#2980ef",
+  },
+  [
+    {
+      "after": 38,
+      "before": 36,
+      "key": "hp",
+    },
+    {
+      "after": 22,
+      "before": 20,
+      "key": "attack",
+    },
+    {
+      "after": 22,
+      "before": 20,
+      "key": "defense",
+    },
+    {
+      "after": 24,
+      "before": 22,
+      "key": "specialAttack",
+    },
+    {
+      "after": 22,
+      "before": 20,
+      "key": "specialDefense",
+    },
+    {
+      "after": 26,
+      "before": 24,
+      "key": "speed",
+    },
+  ],
+]
+`;
+
+exports[`battle view > uses the animated sprites of Black and White while they exist 1`] = `
+[
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/25.gif",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/25.gif",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/animated/back/shiny/25.gif",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/650.png",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/650.png",
+]
+`;

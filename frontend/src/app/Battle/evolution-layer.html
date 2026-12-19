@@ -1,0 +1,11 @@
+@let view = evolution();
+<div class="rays" data-bt="rays" aria-hidden="true"></div>
+<div class="mons">
+  <img data-bt="evoA" [src]="view.from" alt="" [style.opacity]="view.done ? 0 : 1" />
+  <img data-bt="evoB" [src]="view.to" [alt]="view.toName" [style.opacity]="view.done ? 1 : 0" />
+</div>
+<div class="row">
+  <div class="stamp" data-bt="stamp" aria-hidden="true" [style.opacity]="view.done ? 1 : 0">
+    {{ view.toName }}<small>{{ 'battle.hasEvolved' | translate }}</small>
+  </div>
+</div>

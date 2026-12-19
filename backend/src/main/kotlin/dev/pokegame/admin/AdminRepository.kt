@@ -1,5 +1,6 @@
 package dev.pokegame.admin
 
+import dev.pokegame.battle.dropBattle
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.PokemonDetails
 import dev.pokegame.captures.UNIQUE_POKEMON
@@ -429,6 +430,7 @@ class AdminRepository(
         dismissWorkers(target.id, clock.instant())
         resetMine(target.id)
         releaseAllCopies(target.id)
+        dropBattle(target.id)
         clearHoldings(target.id)
         lockAllRecipes(target.id)
         emptyWallet(target.id)

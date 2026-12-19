@@ -17,6 +17,8 @@ import dev.pokegame.auth.Registration
 import dev.pokegame.auth.VerificationCodes
 import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
+import dev.pokegame.battle.BattleRepository
+import dev.pokegame.battle.battleRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
@@ -85,7 +87,7 @@ fun Application.module() {
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
  * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
- * picks the wild Pokémon.
+ * picks the wild Pokémon and decides what happens in battles.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -125,6 +127,7 @@ fun Application.configureApi(
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
         reputationRoutes(ReputationRepository(database), sessions)
+        battleRoutes(BattleRepository(database, random), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

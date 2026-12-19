@@ -1,0 +1,57 @@
+<div class="cb-scrim">
+  <div class="cb-tc" role="dialog" aria-modal="true" [attr.aria-label]="'battle.team' | translate">
+    <h2>{{ 'battle.team' | translate }}</h2>
+    @if (closable()) {
+      <button
+        type="button"
+        class="close-button cb-close"
+        data-close
+        [attr.aria-label]="'common.close' | translate"
+        (click)="closed.emit()"
+      >
+        ✕
+      </button>
+    }
+    <div class="cb-slots">
+      @for (slot of slots(); track slot.index) {
+        <button
+          type="button"
+          class="cb-slot"
+          [class.cur]="slot.state === 'current'"
+          [class.dead]="slot.state === 'fainted'"
+          [attr.data-slot]="slot.index"
+          [attr.aria-label]="
+            slot.labelKey
+              | translate: { name: slot.name, hp: slot.member.hp, max: slot.member.maxHp }
+          "
+          [disabled]="slot.state !== 'ready' || disabled()"
+          (click)="picked.emit(slot.index)"
+        >
+          <img [src]="slot.icon" alt="" />
+          <span class="info">
+            <span class="top">
+              <span
+                >{{ slot.name }}
+                <span class="cb-g" [class.f]="slot.member.gender === 'female'">{{
+                  slot.gender
+                }}</span></span
+              >
+              <span>{{ 'battle.level' | translate: { level: slot.member.level } }}</span>
+            </span>
+            <span class="hpw">
+              <span class="ps">{{ 'battle.hp' | translate }}</span>
+              <span class="track"
+                ><span [style.width.%]="slot.percent" [style.background]="slot.color"></span
+              ></span>
+            </span>
+            <span class="bottom">
+              <span class="tag">{{ slot.noteKey | translate }}</span>
+              <span class="num">{{ slot.member.hp }}/{{ slot.member.maxHp }}</span>
+            </span>
+          </span>
+        </button>
+      }
+    </div>
+    <p>{{ 'battle.switchNote' | translate }}</p>
+  </div>
+</div>

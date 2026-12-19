@@ -16,6 +16,7 @@ private object Reputations : Table("reputation") {
     val points = integer("points")
     val saved = integer("saved")
     val storyStreak = integer("story_streak")
+    val battleStreak = integer("battle_streak")
 }
 
 private fun lock(userId: Long) = Reputations
@@ -66,6 +67,27 @@ fun raiseStoryStreak(userId: Long): Int {
 /** The story streak is lost. */
 fun resetStoryStreak(userId: Long) {
     Reputations.update({ Reputations.userId eq userId }) { it[storyStreak] = 0 }
+}
+
+/** Story battles won in a row. Runs inside the caller's transaction. */
+fun battleStreakOf(userId: Long): Int = Reputations
+    .select(Reputations.battleStreak)
+    .where { Reputations.userId eq userId }
+    .singleOrNull()
+    ?.get(Reputations.battleStreak) ?: 0
+
+/** One more story battle won in a row. */
+fun raiseBattleStreak(userId: Long) {
+    ensure(userId)
+    // Locked so two wins cannot count as one
+    lock(userId)
+    val streak = battleStreakOf(userId) + 1
+    Reputations.update({ Reputations.userId eq userId }) { it[battleStreak] = streak }
+}
+
+/** The battle streak is lost. */
+fun resetBattleStreak(userId: Long) {
+    Reputations.update({ Reputations.userId eq userId }) { it[battleStreak] = 0 }
 }
 
 private fun store(userId: Long, state: ReputationState) {

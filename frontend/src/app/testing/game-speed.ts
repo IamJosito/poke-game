@@ -10,3 +10,19 @@ export function setGameSpeed(scale: number): void {
   gsap.globalTimeline.timeScale(scale);
   gsap.updateRoot(gsap.ticker.time);
 }
+
+/**
+ * Waits for work that ends with an animation, moving every one to its end by hand: GSAP's clock
+ * is shared by the specs of a worker and may not be ticking.
+ */
+export async function finishAnimations<T>(work: Promise<T>): Promise<T> {
+  let settled = false;
+  const done = work.finally(() => (settled = true));
+  while (!settled) {
+    gsap.globalTimeline
+      .getChildren(false, true, true)
+      .forEach((animation) => animation.progress(1));
+    await new Promise((next) => setTimeout(next));
+  }
+  return done;
+}

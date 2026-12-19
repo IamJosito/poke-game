@@ -78,6 +78,10 @@ The styles follow a shared guide: theme colours as CSS variables, common buttons
 
 Items with a price are bought once in the shop, which keeps the purchases in the backend; the API refuses to wear one that was not bought.
 
+## Battle animations
+
+The battle animations (`frontend/src/app/shared/BattleAnimations/`) and their images (`frontend/public/assets/battle/fx/`) come from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown-client) and are mostly CC0 and MIT. The exceptions and their authors are in `showdown/LICENSE.md` and `fx/NOTICE.md`.
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`, with their own parts in `frontend/CLAUDE.md` and `backend/CLAUDE.md`, and settings in `.claude/settings.json` (Sonnet by default, heavy files blocked, no attribution in commits or pull requests, a status line from `.claude/statusline.mjs`).

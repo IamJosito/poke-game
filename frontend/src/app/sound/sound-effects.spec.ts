@@ -3,7 +3,10 @@ import { duration } from './tone';
 
 describe('SOUND_EFFECTS', () => {
   it('keeps every effect short and within volume', () => {
-    for (const tones of Object.values(SOUND_EFFECTS)) {
+    // The tune of an evolution lasts as long as the evolution does
+    const { evomusic, ...effects } = SOUND_EFFECTS;
+    expect(duration(evomusic)).toBeCloseTo(4.2);
+    for (const tones of Object.values(effects)) {
       expect(tones.length).toBeGreaterThan(0);
       // The longest is the jingle of a legendary Pokémon
       expect(duration(tones)).toBeLessThan(2.5);

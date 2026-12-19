@@ -1,0 +1,35 @@
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  output,
+  viewChild,
+} from '@angular/core';
+import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+
+/** Asks before going anywhere else in the middle of a battle */
+@Component({
+  selector: 'app-leave-dialog',
+  templateUrl: './leave-dialog.html',
+  styleUrl: './leave-dialog.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
+})
+export class LeaveDialogComponent {
+  readonly left = output<void>();
+  readonly stayed = output<void>();
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    // A modal dialog traps the focus, over everything. `showModal` is missing in the test DOM
+    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+  }
+
+  /** Escape keeps battling: the parent removes the dialog */
+  protected cancel(event: Event): void {
+    event.preventDefault();
+    this.stayed.emit();
+  }
+}

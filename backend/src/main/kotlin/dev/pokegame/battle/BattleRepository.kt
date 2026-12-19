@@ -132,6 +132,37 @@ class BattleRepository(private val database: Database, private val random: Rando
         Battle(id, mode, 1, state, streakOf(userId, mode), runWins)
     }
 
+    /** The battle of that mode the user has not finished, to go on with it; null when there is none */
+    suspend fun current(userId: Long, mode: BattleMode): Battle? = query {
+        val row = Battles.selectAll()
+            .where { (Battles.userId eq userId) and (Battles.mode eq mode.id) }
+            .singleOrNull() ?: return@query null
+        val state = row.state().takeIf { it.phase != Phase.ENDED } ?: return@query null
+        Battle(row[Battles.id], mode, row[Battles.version], state, streakOf(userId, mode), row[Battles.runWins])
+    }
+
+    /**
+     * Gives up that battle, which saves nothing of it: a story one ends the streak and an arcade
+     * one the series, which is then ranked. One that is over is left as it is. False when the user
+     * has no such battle.
+     */
+    suspend fun abandon(userId: Long, battleId: Long): Boolean = query {
+        lock(userId)
+        val row = Battles.selectAll()
+            .where { (Battles.id eq battleId) and (Battles.userId eq userId) }
+            .forUpdate()
+            .singleOrNull() ?: return@query false
+        if (row.state().phase != Phase.ENDED) {
+            if (row[Battles.mode] == BattleMode.STORY.id) {
+                resetBattleStreak(userId)
+            } else {
+                saveBattleRun(userId, row[Battles.runWins])
+            }
+            dropBattle(userId)
+        }
+        true
+    }
+
     /**
      * Plays [action] on that battle, which must be at [version]. When it ends, the experience,
      * levels and evolutions of the team, the money, the reputation and the streak are saved in the

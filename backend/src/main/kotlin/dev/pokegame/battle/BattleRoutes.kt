@@ -14,6 +14,8 @@ import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.EncodeDefault
@@ -99,6 +101,21 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
                 "NO_TEAM",
             )
             call.respond(HttpStatusCode.Created, battle.toResponse())
+        }
+
+        get("/current") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
+                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
+            val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
+            call.respond(battle.toResponse())
+        }
+
+        delete("/{id}") {
+            val userId = call.requireUserId(sessions) ?: return@delete
+            val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
+            if (!battles.abandon(userId, id)) return@delete call.respondNotFound()
+            call.respond(HttpStatusCode.NoContent)
         }
 
         post("/{id}/turn") {

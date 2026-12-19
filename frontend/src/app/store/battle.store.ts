@@ -1,9 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { computed, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { computed, inject, PLATFORM_ID } from '@angular/core';
 import {
   patchState,
   signalStore,
   withComputed,
+  withHooks,
   withMethods,
   withProps,
   withState,
@@ -19,14 +21,20 @@ import { WalletStore } from './wallet.store';
 /** `noTeam`: nobody to fight with; `gone`: this battle is over for the server; `failed`: retry */
 export type BattleError = 'noTeam' | 'gone' | 'failed';
 
+export const BATTLE_SPEED_KEY = 'pokegame.battleSpeed';
+export const BATTLE_SPEEDS = [1, 1.5, 2] as const;
+export type BattleSpeed = (typeof BATTLE_SPEEDS)[number];
+
 type BattleState = {
   /** The battle as the server last said it, which the screen reaches by playing the events */
   battle: Battle | null;
   error: BattleError | null;
   pending: boolean;
+  /** How fast the battles are played, saved in this browser */
+  speed: BattleSpeed;
 };
 
-const initialState: BattleState = { battle: null, error: null, pending: false };
+const initialState: BattleState = { battle: null, error: null, pending: false, speed: 1 };
 
 function errorOf(failure: unknown): BattleError {
   if (!(failure instanceof HttpErrorResponse)) {
@@ -48,6 +56,7 @@ export const BattleStore = signalStore(
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
     _auth: inject(AuthStore),
+    _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ battle, _captures, _auth }) => ({
     /** Story battles won in a row, as of the last battle seen; null before any */
@@ -80,6 +89,33 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
+      /** The unfinished battle the server keeps; null when there is none to go on with */
+      async resume(mode: BattleMode): Promise<Battle | null> {
+        patchState(store, { battle: null });
+        const battle = await ask(() => firstValueFrom(store._service.current(mode)));
+        patchState(store, { battle });
+        return battle;
+      },
+      /** Gives up the battle, which gives nothing; false when the server could not be told */
+      async abandon(): Promise<boolean> {
+        const battle = store.battle();
+        if (!battle) {
+          return true;
+        }
+        try {
+          await firstValueFrom(store._service.abandon(battle.id));
+        } catch {
+          return false;
+        }
+        patchState(store, { battle: null, error: null });
+        return true;
+      },
+      setSpeed(speed: BattleSpeed): void {
+        patchState(store, { speed });
+        if (store._browser) {
+          localStorage.setItem(BATTLE_SPEED_KEY, String(speed));
+        }
+      },
       /** Loads the copies, to know whether there is a team to battle with */
       loadTeam(): void {
         store._captures.loadCopies();
@@ -111,5 +147,17 @@ export const BattleStore = signalStore(
         store._captures.reloadCopies();
       },
     };
+  }),
+  withHooks({
+    onInit(store) {
+      if (!store._browser) {
+        return;
+      }
+      const stored = localStorage.getItem(BATTLE_SPEED_KEY);
+      const speed = BATTLE_SPEEDS.find((option) => String(option) === stored);
+      if (speed) {
+        patchState(store, { speed });
+      }
+    },
   }),
 );

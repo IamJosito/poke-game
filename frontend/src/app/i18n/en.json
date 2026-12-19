@@ -1709,6 +1709,11 @@
     "effect": "Throw effect"
   },
   "battle": {
+    "speed": "Battle speed",
+    "leaveHeading": "Leave the battle?",
+    "leaveText": "If you leave now, you won't get any rewards. In Story, leaving counts as a loss.",
+    "leave": "Leave",
+    "keepBattling": "Keep battling",
     "heading": "Pokémon Battle",
     "headingShort": "Battle",
     "loading": "Getting the battle ready…",

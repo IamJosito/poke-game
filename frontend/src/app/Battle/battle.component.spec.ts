@@ -1,9 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import { gsap } from 'gsap';
 import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { ScreenComponent } from '../shared/Screen/screen.component';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
@@ -12,7 +15,7 @@ import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { BattleComponent } from './battle.component';
+import { BattleComponent, ONGOING_KEY } from './battle.component';
 import { BattleDirector } from './battle-director';
 
 describe('BattleComponent', () => {
@@ -29,6 +32,7 @@ describe('BattleComponent', () => {
 
   afterEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -477,6 +481,112 @@ describe('BattleComponent', () => {
     await play(fixture, director);
 
     expect(director.menu()).toBe('main');
+  });
+
+  it('asks before leaving a battle, and goes on when the player stays', async () => {
+    const { fixture, element, http, click } = await started();
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    expect(fixture.componentInstance.canLeave()).toBe(answer);
+    await settle(fixture);
+    await click('[data-stay]');
+
+    expect(await answer).toBe(false);
+    expect(element.querySelector('app-leave-dialog')).toBeNull();
+    http.expectNone(`${BATTLES_URL}/7`);
+    expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
+  });
+
+  it('gives the battle up, and goes home once what was opened is closed', async () => {
+    const { fixture, http, click } = await started();
+    const home = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    await settle(fixture);
+    await click('[data-leave]');
+    const request = http.expectOne(`${BATTLES_URL}/7`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(await answer).toBe(true);
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+    fixture.debugElement
+      .query(By.directive(ScreenComponent))
+      .componentInstance.overlayClosed.emit();
+    expect(home).toHaveBeenCalledWith('/');
+  });
+
+  it('stays in the battle when giving it up cannot be sent', async () => {
+    const { fixture, http, click } = await started();
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    await settle(fixture);
+    await click('[data-leave]');
+    http.expectOne(`${BATTLES_URL}/7`).flush('', { status: 500, statusText: 'Server Error' });
+
+    expect(await answer).toBe(false);
+    expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
+  });
+
+  it('lets a battle that is over be left without asking', async () => {
+    const { turn, fixture } = await started();
+
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST' }),
+    );
+
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+  });
+
+  it('keeps the experience won, to go on with after a reload', async () => {
+    const { turn } = await started();
+
+    await turn([{ type: 'experience', index: 0, amount: 5, level: 15, experience: 90 }]);
+
+    expect(JSON.parse(sessionStorage.getItem(ONGOING_KEY)!)).toEqual({ mode: 'story', gained: 5 });
+  });
+
+  it('goes on with the battle after a reload, without the entrance', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 5 }));
+    const { fixture, http, element, director } = await setup();
+
+    http.expectOne(`${BATTLES_URL}/current?mode=story`).flush(battleOf({ version: 3 }));
+    answerNames(http);
+    await play(fixture, director);
+
+    http.expectNone(BATTLES_URL);
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('41/41');
+  });
+
+  it('goes home when the battle of before a reload cannot be had back', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const home = vi.fn().mockResolvedValue(true);
+    const { fixture, http } = await setup();
+    TestBed.inject(Router).navigateByUrl = home;
+
+    http
+      .expectOne(`${BATTLES_URL}/current?mode=story`)
+      .flush('', { status: 404, statusText: 'Not Found' });
+    answerNames(http);
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(home).toHaveBeenCalledWith('/');
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+  });
+
+  it('plays the battle at the chosen speed, until the screen is left', async () => {
+    const { fixture, click } = await started();
+
+    await click('[data-speed="2"]');
+    expect(gsap.globalTimeline.timeScale()).toBe(2);
+
+    fixture.destroy();
+    expect(gsap.globalTimeline.timeScale()).toBe(1);
   });
 
   it('writes letter by letter and stops with the screen', async () => {

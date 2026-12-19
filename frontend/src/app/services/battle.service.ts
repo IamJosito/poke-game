@@ -22,6 +22,15 @@ export class BattleService {
     return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
   }
 
+  /** The unfinished battle of that mode, to go on after a reload */
+  current(mode: BattleMode): Observable<Battle> {
+    return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
+  }
+
+  abandon(id: Battle['id']): Observable<void> {
+    return this.http.delete<void>(`${BATTLES_URL}/${id}`);
+  }
+
   /** The display name of each species by its number */
   names(): Observable<Map<number, string>> {
     return this.http

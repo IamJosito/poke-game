@@ -26,6 +26,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import { PageLeaveService } from '../can-leave.guard';
 import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -74,6 +75,7 @@ export class SidebarComponent {
   protected readonly icons = SIDEBAR_ICONS;
   protected readonly spriteUrl = computed(() => trainerSpriteUrl(this.trainerStore.spriteId()));
   private readonly url = inject(Router).url;
+  private readonly pageLeave = inject(PageLeaveService);
   /** Where things are got; open while one of its pages is on screen */
   protected readonly suppliesOpen = signal(/^\/(shop|workshop)/.test(this.url));
   protected readonly supplySections = [
@@ -108,7 +110,8 @@ export class SidebarComponent {
   }
 
   protected logOut(): void {
+    // Asked first: the drawer that holds this menu closes with `navigated`
+    this.pageLeave.leave(() => void this.authStore.logout());
     this.navigated.emit();
-    this.authStore.logout();
   }
 }

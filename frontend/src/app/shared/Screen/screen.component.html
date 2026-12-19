@@ -100,8 +100,8 @@
     @defer (on immediate) {
       <app-sidebar
         class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
-        (cardRequested)="cardOpen.set(true)"
-        (boxRequested)="boxOpen.set(true)"
+        (cardRequested)="openCard()"
+        (boxRequested)="openBox()"
       />
     } @placeholder {
       <div class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar md:flex"></div>
@@ -133,14 +133,14 @@
 <!-- Loaded when first opened, so it does not weigh on the first screen -->
 @if (boxOpen()) {
   @defer (on immediate) {
-    <app-box (closed)="boxOpen.set(false)" />
+    <app-box (closed)="closeBox()" />
   }
 }
 
 <!-- Loaded when first opened, so it does not weigh on the first screen -->
 @if (cardOpen()) {
   @defer (on immediate) {
-    <app-trainer-card (closed)="cardOpen.set(false)" />
+    <app-trainer-card (closed)="closeCard()" />
   }
 }
 

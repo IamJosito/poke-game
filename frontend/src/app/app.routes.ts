@@ -54,6 +54,7 @@ export const routes: Routes = [
   {
     path: 'battle',
     title: 'titles.battle',
+    canDeactivate: [canLeaveGuard],
     loadComponent: () => import('./Battle/battle.component').then((m) => m.BattleComponent),
   },
   {

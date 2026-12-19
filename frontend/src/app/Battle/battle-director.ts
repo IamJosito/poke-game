@@ -64,6 +64,8 @@ export class BattleDirector {
   readonly stats = signal<StatsView | null>(null);
   readonly result = signal<ResultView | null>(null);
   readonly evolution = signal<EvolutionView | null>(null);
+  /** What a healing move gives back, told over the box of HP while it fills */
+  readonly heal = signal<{ side: SideId; amount: number } | null>(null);
   readonly catalog = signal<PokedexCatalog | null>(null);
   names = new Map<number, string>();
 
@@ -71,6 +73,7 @@ export class BattleDirector {
   private render: () => void = () => undefined;
   private readonly abort = new AbortController();
   private typing: ReturnType<typeof setInterval> | undefined;
+  private typed: () => void = () => undefined;
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
@@ -117,13 +120,13 @@ export class BattleDirector {
   openParty(): void {
     if (!this.busy()) {
       this.party.set(true);
-      this.message.set(this.text('battle.choose'));
+      this.tellAtOnce(this.text('battle.choose'));
     }
   }
 
   closeParty(): void {
     this.party.set(false);
-    this.message.set(this.askForAction());
+    this.tellAtOnce(this.askForAction());
   }
 
   /** The two Pokémon come out, each with its ball, box and HP */
@@ -135,10 +138,11 @@ export class BattleDirector {
     this.result.set(null);
     this.stats.set(null);
     this.evolution.set(null);
+    this.heal.set(null);
     this.message.set('');
     const wild = !battle.trainer;
     const player = battle.player.members[battle.player.active];
-    this.shown.set(this.withMember(battle, 'PLAYER', battle.player.active, { hp: 0 }));
+    this.shown.set(battle);
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(wild ? 'wild' : 'trainer');
@@ -180,7 +184,7 @@ export class BattleDirector {
         await this.say('battle.challenge', { trainer });
         await this.sendOut('RIVAL', this.say('battle.sentOut', { trainer, name: rival }));
       }
-      await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }), player.hp);
+      await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
       await this.ready();
     });
   }
@@ -236,10 +240,10 @@ export class BattleDirector {
       return;
     }
     this.menu.set('main');
-    this.render();
-    await this.popMenu();
-    await this.type(asked ?? this.askForAction());
+    // The options can be used as soon as they are there, while the question is still being written
     this.busy.set(false);
+    this.render();
+    await Promise.all([this.popMenu(), this.type(asked ?? this.askForAction())]);
   }
 
   /** After a fainted one, or after Teleport, which leaves its moves behind the team */
@@ -282,9 +286,7 @@ export class BattleDirector {
         await this.damage(event, rest);
         return 0;
       case 'heal':
-        this.float(this.wrap(event.side), `+${event.amount}`, 'gold', 40);
-        await this.drain(event.side, event.hp);
-        await this.say('battle.healed', { name: this.sideName(event.side) });
+        await this.healed(event);
         return 0;
       case 'critical':
         this.float(this.el(this.boxOf(event.side)), this.text('battle.floatCritical'), 'red', 26);
@@ -401,6 +403,20 @@ export class BattleDirector {
     if (said) {
       await this.say(said, { name: this.sideName(side) });
     }
+  }
+
+  /** The bar fills up to the new HP, with what was given back over its box */
+  private async healed({ side, amount, hp }: EventOf<'heal'>): Promise<void> {
+    this.heal.set({ side, amount });
+    this.render();
+    await this.go(
+      gsap
+        .timeline()
+        .from(this.el('heal'), { y: 8, opacity: 0, duration: this.calm() ? 0.01 : 0.25 }),
+    );
+    await this.drain(side, hp);
+    await this.say('battle.healed', { name: this.sideName(side) });
+    this.heal.set(null);
   }
 
   private async statusApplied({ side, status }: EventOf<'statusApplied'>): Promise<void> {
@@ -561,8 +577,8 @@ export class BattleDirector {
     );
   }
 
-  /** The ball flies, opens, the Pokémon appears and its box slides in; [fill] fills its HP */
-  private async sendOut(side: SideId, said: Promise<void>, fill?: number): Promise<void> {
+  /** The ball flies, opens, the Pokémon appears and its box slides in */
+  private async sendOut(side: SideId, said: Promise<void>): Promise<void> {
     said.catch(ignoreStop);
     await this.throwBall(side);
     await this.appear(this.image(side));
@@ -570,9 +586,6 @@ export class BattleDirector {
       void this.slideBox('foebox', -340).catch(ignoreStop);
     } else {
       await this.slideBox('mebox', 340);
-      if (fill !== undefined) {
-        await this.drain(side, fill);
-      }
     }
     await said;
   }
@@ -1137,9 +1150,20 @@ export class BattleDirector {
     await this.type(this.text(key, params));
   }
 
+  /** Stops what was being written, whose sequence goes on */
+  private stopTyping(): void {
+    clearInterval(this.typing);
+    this.typed();
+  }
+
+  private tellAtOnce(text: string): void {
+    this.stopTyping();
+    this.message.set(text);
+  }
+
   /** Letter by letter, then time to read it */
   private async type(text: string): Promise<void> {
-    clearInterval(this.typing);
+    this.stopTyping();
     if (this.calm()) {
       this.message.set(text);
       return this.wait(450);
@@ -1147,6 +1171,7 @@ export class BattleDirector {
     let length = 0;
     this.message.set('');
     await new Promise<void>((resolve) => {
+      this.typed = resolve;
       this.typing = setInterval(() => {
         this.message.set(text.slice(0, ++length));
         if (length >= text.length) {

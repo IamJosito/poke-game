@@ -1766,7 +1766,7 @@
     "statsUp": "Stats que suben",
     "statsUpShort": "stats que suben",
     "statsNew": "Stats tras evolucionar",
-    "statsNewShort": "stats nuevas",
+    "statsNewShort": "Stats nuevas",
     "won": "¡Combate ganado!",
     "lost": "¡Combate perdido!",
     "experience": "Experiencia",
@@ -1895,7 +1895,7 @@
     "speed": "Velocidad"
   },
   "battleOver": {
-    "WON": "¡Combate ganado!",
+    "WON": "¡Has ganado el combate!",
     "LOST": "Te has quedado sin Pokémon…",
     "FLED": "¡Has escapado sin problemas!"
   }

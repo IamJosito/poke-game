@@ -8,6 +8,7 @@ import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
+import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -47,6 +48,7 @@ describe('BattleComponent', () => {
         { provide: CALM_MOTION, useValue: () => calm },
         { provide: NO_MOTION, useValue: () => calm },
         { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
       ],
     });
     const fixture = TestBed.createComponent(BattleComponent);
@@ -132,6 +134,64 @@ describe('BattleComponent', () => {
     expect(director.menu()).toBe('main');
     expect(element.querySelector('[data-message]')!.textContent).toContain('#4');
     expect(snapshotHtml(element.querySelector('[data-bt="scene"]')!)).toMatchSnapshot();
+  });
+
+  it('shows the HP they have from the start, with no filling', async () => {
+    const hurt = battleOf();
+    hurt.player.members[0] = memberOf({ hp: 20 });
+    const drained: number[] = [];
+    const { director, element } = await setup().then(async (screen) => {
+      const set = screen.director.shown.set.bind(screen.director.shown);
+      screen.director.shown.set = (battle) => {
+        if (battle) {
+          drained.push(battle.player.members[0].hp);
+        }
+        set(battle);
+      };
+      screen.http.expectOne(BATTLES_URL).flush(hurt);
+      answerNames(screen.http);
+      await play(screen.fixture, screen.director);
+      return screen;
+    });
+
+    expect(new Set(drained)).toEqual(new Set([20]));
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('20/41');
+  });
+
+  it('lets Fight and Pokémon be used while the question is still being written', async () => {
+    const { fixture, http, element, director } = await setup({ calm: false });
+    http.expectOne(BATTLES_URL).flush(battleOf());
+    answerNames(http);
+    await play(fixture, director);
+
+    expect(element.querySelector<HTMLButtonElement>('[data-fight]')!.disabled).toBe(false);
+    expect(element.querySelector<HTMLButtonElement>('[data-party]')!.disabled).toBe(false);
+
+    element.querySelector<HTMLElement>('[data-party]')!.click();
+    const asked = director.message();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // What was being written stops, and does not write over the new text
+    expect(director.message()).toBe(asked);
+    fixture.destroy();
+  });
+
+  it('tells what a healing move gives back over the box of HP', async () => {
+    const { turn, director, element } = await started();
+    const healed: (number | undefined)[] = [];
+    const set = director.heal.set.bind(director.heal);
+    director.heal.set = (value) => {
+      set(value);
+      healed.push(value?.amount);
+    };
+
+    await turn([
+      { type: 'heal', side: 'PLAYER', amount: 11, hp: 41 },
+      { type: 'heal', side: 'RIVAL', amount: 4, hp: 30 },
+    ]);
+
+    expect(healed).toEqual([11, undefined, 4, undefined]);
+    expect(element.querySelector('[data-bt="heal"]')).toBeNull();
   });
 
   it('tells a turn in order and keeps the state the server says', async () => {
@@ -357,6 +417,9 @@ describe('BattleComponent', () => {
     expect(messages).toMatchSnapshot();
     expect(director.menu()).toBe('over');
     expect(snapshotHtml(element.querySelector('app-stats-card')!)).toMatchSnapshot();
+    // Over the scene, so it covers neither the text nor the next battle
+    expect(element.querySelector('[data-bt="scene"] app-stats-card')).not.toBeNull();
+    expect(element.querySelector('[data-again]')).not.toBeNull();
     expect(element.querySelector('app-result-card')).toBeNull();
   });
 

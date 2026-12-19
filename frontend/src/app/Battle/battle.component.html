@@ -74,6 +74,21 @@
               @if (director.evolution(); as evolution) {
                 <app-evolution-layer [evolution]="evolution" />
               }
+              @if (director.heal(); as heal) {
+                <span
+                  class="cx-plus"
+                  [class.rival]="heal.side === 'RIVAL'"
+                  data-bt="heal"
+                  aria-hidden="true"
+                  >+{{ heal.amount }}</span
+                >
+              }
+              <!-- Over the scene, so that it leaves the menu free -->
+              @if (director.stats(); as stats) {
+                @if (stats.kind === 'evolution') {
+                  <app-stats-card [stats]="stats" [phone]="phone" />
+                }
+              }
               <div class="cb-wipe" data-bt="wipeT" aria-hidden="true"></div>
               <div class="cb-wipe b" data-bt="wipeB" aria-hidden="true"></div>
               <div class="dp-ov" data-bt="overlay"></div>
@@ -117,7 +132,9 @@
                 (leave)="leave()"
               />
               @if (director.stats(); as stats) {
-                <app-stats-card [stats]="stats" [phone]="phone" />
+                @if (stats.kind === 'level') {
+                  <app-stats-card [stats]="stats" [phone]="phone" />
+                }
               }
             </div>
           </div>

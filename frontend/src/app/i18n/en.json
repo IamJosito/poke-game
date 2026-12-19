@@ -1766,7 +1766,7 @@
     "statsUp": "Stats going up",
     "statsUpShort": "stats going up",
     "statsNew": "Stats after evolving",
-    "statsNewShort": "new stats",
+    "statsNewShort": "New stats",
     "won": "Battle won!",
     "lost": "Battle lost!",
     "experience": "Experience",
@@ -1895,7 +1895,7 @@
     "speed": "Speed"
   },
   "battleOver": {
-    "WON": "Battle won!",
+    "WON": "You won the battle!",
     "LOST": "You are out of Pokémon…",
     "FLED": "Got away safely!"
   }

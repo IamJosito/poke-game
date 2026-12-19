@@ -35,4 +35,10 @@ object ShopConfig {
     /** The most units of one ball a purchase takes, and the most lines a cart has */
     const val MAX_QUANTITY = 999
     const val MAX_CART_LINES = 50
+
+    /** What a throw effect costs by level (0 is free, "got" at no price), in pokédollars */
+    val EFFECT_PRICES: Map<Int, Long> = linkedMapOf(0 to 0L, 1 to 6_000L, 2 to 15_000L, 3 to 30_000L)
+
+    /** The percent of a capture's pay that a throw effect adds, by level */
+    val EFFECT_BONUS_PERCENT: Map<Int, Int> = linkedMapOf(0 to 0, 1 to 25, 2 to 50, 3 to 75)
 }

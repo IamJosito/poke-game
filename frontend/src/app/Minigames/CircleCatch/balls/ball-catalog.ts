@@ -265,20 +265,23 @@ export const BALLS: readonly BallDefinition[] = [
 
 export const DEFAULT_BALL = BALLS[0];
 
-/**
- * How every ball is thrown for now: in an arc leaving a trail, with a flash on impact and a
- * fountain of particles. The animation of each ball in the catalog is kept, to be sold in the shop
- * and fitted in the Workshop later on; until then it is only described, never played.
- */
+/** How the Poké Ball is thrown, which is how every ball is until it is given another effect */
 export const DEFAULT_THROW: BallAnimation = { ...DEFAULT_BALL.animation, trail: true };
 
 /**
- * The animation a throw of this ball plays: the default one for every ball, for now, in the
- * colours of the ball, so its trail and its particles look like it. Once the Workshop exists, it
- * will be the effects fitted to the ball.
+ * The animation a throw of this ball plays: the flight, impact and particles of the effect it is
+ * thrown with, which is the one of the Poké Ball unless the Workshop fits another, in the colours
+ * of the ball thrown so its trail and its particles look like it.
  */
-export function throwAnimation({ animation }: BallDefinition): BallAnimation {
-  return { ...DEFAULT_THROW, colors: animation.colors };
+export function throwAnimation(
+  { animation }: BallDefinition,
+  effect: BallDefinition = DEFAULT_BALL,
+): BallAnimation {
+  return {
+    ...effect.animation,
+    trail: effect.animation.trail || effect === DEFAULT_BALL,
+    colors: animation.colors,
+  };
 }
 
 export function ballSpriteUrl(ball: BallDefinition): string {

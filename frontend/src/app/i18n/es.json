@@ -708,7 +708,30 @@
     "spiral": "Remolino",
     "stars": "Estallido",
     "trail": "Estela",
-    "collected": "Por ahora todas las balls se lanzan igual: en parábola, con un destello y una fuente de partículas. Aquí se quedan todos los efectos que has visto, aunque ya no tengas la ball; el resto llegará a la tienda."
+    "collected": "Aquí se quedan todos los efectos que has visto, aunque ya no tengas la ball. Cada efecto se compra en la tienda y se pone a cada tipo de ball desde el Taller; sin ninguno, todas vuelan en parábola.",
+    "all": "Todos",
+    "levelN": "Nivel {level}",
+    "guest": "Los efectos de lanzamiento son para cuentas: inicia sesión para comprarlos y usarlos.",
+    "effectOf": "Efecto {ball}",
+    "flightLabel": "Vuelo",
+    "impactLabel": "Impacto",
+    "burstLabel": "Partículas",
+    "bonus": "+{percent} % de ₽ en cada captura con esta ball",
+    "bonusShort": "+{percent} % por captura",
+    "replayThrow": "Lanzar otra vez",
+    "filterLabel": "Nivel del efecto",
+    "get": "Conseguir",
+    "yours": "Tuyo",
+    "shopNote": "Se compra una vez y se usa sin límite: lo pones en cada tipo de Poké Ball que quieras desde el Taller, pestaña «Lanzamientos».",
+    "noRecipes": "Aún no tienes ninguna receta de Poké Ball desbloqueada.",
+    "throwsTab": "Lanzamientos",
+    "byDefault": "Parábola (por defecto)",
+    "optionOf": "Efecto {ball} · {flight}",
+    "chooseFailed": "No se pudo cambiar el lanzamiento. Inténtalo de nuevo.",
+    "pickTitle": "Elige el lanzamiento de cada Poké Ball",
+    "moreInShop": "Más efectos en la Tienda",
+    "workshopNote": "Solo salen las Poké Balls cuya receta tienes. Un efecto se compra una vez en la Tienda y vale para todos los tipos que quieras.",
+    "choose": "Lanzamiento de {name}"
   },
   "patch": {
     "heading": "Notas del parche",
@@ -909,7 +932,8 @@
     "pickaxeRejected": "Ahora no se puede comprar ese pico.",
     "pickaxeFailed": "No se pudo comprar. No se ha gastado nada.",
     "priceChanged": "Los precios han cambiado y no se ha cobrado nada. Revisa el total y vuelve a comprar.",
-    "pickaxePriceChanged": "El precio ha cambiado y no se ha cobrado nada. Revísalo y vuelve a comprar."
+    "pickaxePriceChanged": "El precio ha cambiado y no se ha cobrado nada. Revísalo y vuelve a comprar.",
+    "effects": "Efectos"
   },
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
@@ -1310,7 +1334,8 @@
     "pickHint": "Lo que pones en la mesa no se gasta hasta fabricar. Cada toque añade una unidad.",
     "pickNamed": "Añadir {name}, quedan {count}",
     "unusedRecipes": "Recetas sin usar",
-    "noUnusedRecipes": "No tienes recetas sin usar."
+    "noUnusedRecipes": "No tienes recetas sin usar.",
+    "tabs": "Secciones del Taller"
   },
   "idle": {
     "heading": "Modo recolección",
@@ -1597,7 +1622,8 @@
     "loading": "Cargando los precios…",
     "loadFailed": "No se han podido cargar los precios.",
     "none": "No hay nada con ese nombre.",
-    "training": "Entrenamiento"
+    "training": "Entrenamiento",
+    "effect": "Efectos"
   },
   "training": {
     "heading": "Zona de entrenamiento",
@@ -1677,6 +1703,7 @@
     "newEntry": "¡Nuevo en la Pokédex!",
     "copy": "Copia n.º {count} en tu Caja",
     "total": "Total",
-    "saving": "Guardando…"
+    "saving": "Guardando…",
+    "effect": "Efecto de lanzamiento"
   }
 }

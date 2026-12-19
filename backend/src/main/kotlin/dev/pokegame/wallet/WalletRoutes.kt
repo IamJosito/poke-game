@@ -29,6 +29,7 @@ data class EarningsResponse(
     val rarity: String? = null,
     val arcade: Boolean = false,
     val berryBonus: Long = 0,
+    val effectBonus: Long = 0,
 )
 
 /** The wallet a visitor earned money in, as the token this server signed. */
@@ -61,7 +62,7 @@ const val MAX_GUEST_ARCADE_CAPTURES = 1000
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
 fun Earnings.toResponse() =
-    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus)
+    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus, effectBonus)
 
 /**
  * The wallet of each user and of visitors without an account. The browser only says what happened;

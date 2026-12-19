@@ -28,6 +28,7 @@ import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
 import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../../testing/captures';
 import { CaptureStore } from '../../store/capture.store';
+import { flushEffects } from '../../testing/effects';
 import { flushInventory, inventoryOf, settle } from '../../testing/inventory';
 import { INVENTORY_URL } from '../../services/inventory.service';
 import { Inventory } from '../../models/inventory.model';
@@ -114,6 +115,12 @@ describe('CircleCatchComponent', () => {
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
+    // Visitors have no effects: the account's are asked for with the first throw
+    await flushEffects(
+      http,
+      ['poke-ball', 'master-ball'],
+      [{ ballType: 'great-ball', effectId: 'master-ball' }],
+    );
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     // The arcade spends no ball, so it does not ask for them
     if (mode === 'story') {
@@ -363,6 +370,30 @@ describe('CircleCatchComponent', () => {
     expect(animator.impact.mock.calls[0]).toContain(thrown);
     expect(animator.absorb.mock.calls[0]).toContain(thrown);
     expect(sprite()).toContain('poke-ball.png');
+  });
+
+  it('throws a ball with the effect the account fitted to its type', async () => {
+    const great = BALLS.find(({ name }) => name === 'great-ball')!;
+    localStorage.setItem(LAST_BALL_KEY, 'great-ball');
+    const { fixture, http, animator, meet, flick } = await setup([], undefined, 'story', 0, {
+      pokeballs: [{ id: 'great-ball', quantity: 2 }],
+    });
+    await meet();
+
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await flick();
+    http
+      .expectOne(`${INVENTORY_URL}/throws`)
+      .flush(inventoryOf({ pokeballs: [{ id: 'great-ball', quantity: 1 }] }));
+    await fixture.whenStable();
+
+    // The Master Ball effect, in the colours of the Great Ball
+    expect(animator.fly.mock.calls[0][1]).toMatchObject({
+      flight: 'corkscrew',
+      impact: 'implosion',
+      burst: 'spiral',
+      colors: great.animation.colors,
+    });
   });
 
   it('asks for a rescue ball when none is left, and sends to the arcade once they are spent', async () => {

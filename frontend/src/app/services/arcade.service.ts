@@ -16,9 +16,15 @@ export class ArcadeService {
     return this.http.post<ArcadeStart>(`${ARCADE_URL}/games`, { game });
   }
 
-  /** Counts a capture of the Pokémon `pokemonId`, which the server pays at once */
-  registerCapture(pokemonId: number): Observable<ArcadeCapture> {
-    return this.http.post<ArcadeCapture>(`${ARCADE_URL}/captures`, { pokemonId });
+  /**
+   * Counts a capture of the Pokémon `pokemonId`, which the server pays at once. `ball` is the type
+   * of Poké Ball thrown, whose effect adds a bonus.
+   */
+  registerCapture(pokemonId: number, ball?: string): Observable<ArcadeCapture> {
+    return this.http.post<ArcadeCapture>(
+      `${ARCADE_URL}/captures`,
+      ball ? { pokemonId, ball } : { pokemonId },
+    );
   }
 
   /** Ends the streak and the game */

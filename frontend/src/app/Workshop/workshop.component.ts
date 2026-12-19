@@ -32,6 +32,8 @@ import {
 import { MaterialPickerComponent } from './MaterialPicker/material-picker';
 import { RecipeBookComponent } from './RecipeBook/recipe-book';
 import { reportUnlock } from './unlock-recipe';
+import { ThrowShelfComponent } from './ThrowShelf/throw-shelf';
+import { SegmentedControlComponent } from '../shared/SegmentedControl/segmented-control';
 import { WorkshopSheetComponent } from './WorkshopSheet/workshop-sheet';
 import {
   ballName,
@@ -69,6 +71,8 @@ const BLOW_SECONDS = 0.2;
     MaterialPickerComponent,
     RecipeBookComponent,
     WorkshopSheetComponent,
+    ThrowShelfComponent,
+    SegmentedControlComponent,
   ],
 })
 export class WorkshopComponent {
@@ -82,6 +86,11 @@ export class WorkshopComponent {
   private readonly isPhone = inject(PHONE_SCREEN);
 
   protected readonly max = ITEM_MAX;
+  protected readonly tab = signal<'table' | 'throws'>('table');
+  protected readonly tabs = computed(() => [
+    { id: 'table', label: this.languageService.translate('workshop.table') },
+    { id: 'throws', label: this.languageService.translate('effects.throwsTab') },
+  ]);
   /** What was put on the table, which may be more than there is after a change elsewhere */
   private readonly placed = signal<Table>(EMPTY_TABLE);
   protected readonly table = computed(() => fitTable(this.placed(), this.workshop.materials()));

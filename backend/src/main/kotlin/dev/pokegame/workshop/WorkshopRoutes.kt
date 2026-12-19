@@ -10,6 +10,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
@@ -32,6 +33,10 @@ data class CraftResponse(val ballId: String, val crafts: Int, val units: Int, va
 /** The craft would go past [max] balls; there are [total] of them now. */
 @Serializable
 data class CraftLimitResponse(val max: Int, val total: Int)
+
+/** A ball and the effect it throws with; the body of the change and the rows of the list. */
+@Serializable
+data class BallThrowBody(val ballType: String, val effectId: String)
 
 @Serializable
 data class UnlockedRecipesResponse(val unlockedRecipes: List<String>)
@@ -69,6 +74,29 @@ fun Route.workshopRoutes(workshops: WorkshopRepository, sessions: SessionReposit
                     call.respond(HttpStatusCode.BadRequest, ErrorResponse("there are not that many materials"))
                 is CraftResult.ItemLimit ->
                     call.respond(HttpStatusCode.Conflict, CraftLimitResponse(Limits.MAX_ITEMS, result.total))
+            }
+        }
+
+        // The effect of each ball with an unlocked recipe
+        get("/throws") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            call.respond(workshops.throws(userId).map { BallThrowBody(it.ballType, it.effectId) })
+        }
+
+        // Puts an effect on a ball: 404 when either does not exist, 409 when the effect is not the
+        // user's or the recipe of the ball is locked
+        put("/throws") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val body = call.receive<BallThrowBody>()
+            when (val result = workshops.equip(userId, body.ballType, body.effectId)) {
+                is EquipResult.Equipped ->
+                    call.respond(BallThrowBody(result.throwOf.ballType, result.throwOf.effectId))
+                EquipResult.NotFound ->
+                    call.respond(HttpStatusCode.NotFound, ErrorResponse("there is no such ball or effect"))
+                EquipResult.NotOwned ->
+                    call.respond(HttpStatusCode.Conflict, ErrorResponse("that effect is not yours"))
+                EquipResult.RecipeLocked ->
+                    call.respond(HttpStatusCode.Conflict, ErrorResponse("the recipe of that ball is locked"))
             }
         }
 

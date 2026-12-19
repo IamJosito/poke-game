@@ -86,11 +86,11 @@ export class CaptureService {
   }
 
   /** Catches that encounter, which the server pays for */
-  capture(encounterId: string, wallet: string | null): Observable<CaptureResult> {
-    return this.http.put<CaptureResult>(
-      `${CAPTURES_URL}/encounter/${encounterId}`,
-      wallet ? { token: wallet } : {},
-    );
+  capture(encounterId: string, wallet: string | null, ball?: string): Observable<CaptureResult> {
+    return this.http.put<CaptureResult>(`${CAPTURES_URL}/encounter/${encounterId}`, {
+      ...(wallet ? { token: wallet } : {}),
+      ...(ball ? { ball } : {}),
+    });
   }
 
   /** Releases that copy only; the answer has the copies of its species left */

@@ -46,6 +46,9 @@ class MigrationTest {
                 arcade_scores.game_captures integer not null
                 arcade_scores.game character varying null
                 arcade_scores.game_new_record boolean not null
+                ball_throws.user_id bigint not null
+                ball_throws.ball_type character varying not null
+                ball_throws.effect_id character varying not null
                 batch_set_uses.set_id bigint not null
                 batch_set_uses.user_id bigint not null
                 batch_set_uses.used integer not null

@@ -34,6 +34,8 @@ enum class PriceKind(val id: String) {
             ItemKind.CARD_STYLE -> CARD_STYLE
             ItemKind.TRAINER_SPRITE -> TRAINER_SPRITE
             ItemKind.THEME -> THEME
+            // Effects have fixed prices by level: admins cannot change them
+            ItemKind.EFFECT -> throw IllegalArgumentException("effects have no admin price")
         }
     }
 }
@@ -83,7 +85,8 @@ class PriceList(private val overrides: Map<PriceKey, PriceOverride> = emptyMap()
     fun sell(key: PriceKey): Long? = overrides[key]?.sell
 
     /** As [Shop.price], with the changes of the admins */
-    fun shop(kind: ItemKind, id: String): Long? = buy(PriceKey(PriceKind.of(kind), id))
+    fun shop(kind: ItemKind, id: String): Long? =
+        if (kind == ItemKind.EFFECT) Shop.price(kind, id) else buy(PriceKey(PriceKind.of(kind), id))
 
     fun pickaxe(pickaxe: Pickaxe): Long = buy(PriceKey(PriceKind.PICKAXE, pickaxe.id)) ?: pickaxe.price
 

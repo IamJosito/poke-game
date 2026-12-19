@@ -16,6 +16,7 @@ enum class ItemKind {
     @SerialName("card-style") CARD_STYLE,
     @SerialName("trainer-sprite") TRAINER_SPRITE,
     @SerialName("theme") THEME,
+    @SerialName("effect") EFFECT,
     ;
 
     /** Balls and berries are bought by the unit and kept in the inventory; cosmetics once */
@@ -106,6 +107,7 @@ object Shop {
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]
         ItemKind.THEME -> CosmeticCatalog.THEME_PRICES[id]
+        ItemKind.EFFECT -> BallEffects.price(id)
     }
 
     /** Whether the cosmetic can be worn: free ones by anybody, the rest once bought */
@@ -169,7 +171,8 @@ object Shop {
         for (line in cart) {
             val price = prices(line.kind, line.id)
             when {
-                price == null || price <= 0 -> return "${line.id} is not sold"
+                // The effects of level 0 are got for nothing
+                price == null || (price <= 0 && line.kind != ItemKind.EFFECT) -> return "${line.id} is not sold"
                 line.kind.stacks && line.quantity !in 1..ShopConfig.MAX_QUANTITY ->
                     return "quantity must be between 1 and ${ShopConfig.MAX_QUANTITY}"
                 !line.kind.stacks && line.quantity != 1 -> return "a cosmetic is bought once"

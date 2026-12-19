@@ -18,6 +18,8 @@ export type Earnings = {
   firstCaptureBonus: number;
   /** What the berry working added to the capture */
   berryBonus?: number;
+  /** What the throw effect of the ball added to the capture, already in `pokedollars` */
+  effectBonus?: number;
   rarity?: Rarity | null;
   arcade?: boolean;
 };

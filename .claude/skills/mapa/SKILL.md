@@ -22,14 +22,14 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
 | `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `GivePokemon` (ruta `admin/give-pokemon`: dar un Pokémon con todos sus datos o añadirlo a un lote), `History`, `ConfirmPassword` |
 | `Box/` | Caja Pokémon con el equipo, `TrashBin` y el modal `PokemonData` (nombres de `catalog/`); reglas del equipo de invitado en `services/guest-team.ts` y sus llamadas en `services/team.service.ts`; aviso de cajas llenas en `Minigames/FullBoxes` |
-| `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`), `PickaxeShelf` |
-| `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); imágenes en `public/assets/items/` |
+| `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`, `ball-effects.json`), `PickaxeShelf`, `EffectShelf` (pestaña Efectos), `effect-catalog.ts` |
+| `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); pestaña Lanzamientos (`ThrowShelf`, efecto de lanzamiento por tipo de ball; estado en `store/effect.store.ts`); imágenes en `public/assets/items/` |
 | `Mochila/` | Inventario del jugador: pestañas, descripción, usar y tirar |
 | `Trainer/` | `TrainerCard` (+ `DesignSelect`, `designs`), `CharacterPicker`, `catalog/` (`card-styles.json`, `themes.json`, `trainer-sprites.json`) |
 | `Settings/` | Ajustes, `Account`, `Theme` |
 | `Auth/` | `AuthDialog`, `Login`, `Register`, `CodeStep`, `ForgotPassword`, `PasswordRules`, validadores |
 | `PatchNotes/` | Notas del parche (`releases.ts`) |
-| `shared/` | Componentes comunes: `Feedback` (hit-stop, temblor, destello, chispas, vibración y textos flotantes), `Card`, `ConfirmDialog`, `SetModal`, `MoveModal`, `NatureModal` (reutilizables, sin lógica de entrenamiento), `can-leave.guard.ts`, `Screen`, `Sidebar`, `NavDrawer`, `Wallet`, `Reputation` (barra de nivel, cabecera y `ReputationDialog`), `Toast`, `Notices`, `Tooltip`, `TypeLabel`, `PokeBall`, `SegmentedControl`, `QuantityStepper`, `SearchSelect`, `SelectMenu` (desplegable corto sin escribir), `EmptyState`, `TranslatePipe`, `LoadingScreen`...; `phone-screen.ts`, `reduced-motion.ts` |
+| `shared/` | Componentes comunes: `Feedback` (hit-stop, temblor, destello, chispas, vibración y textos flotantes), `Card`, `ConfirmDialog`, `SetModal`, `MoveModal`, `NatureModal` (reutilizables, sin lógica de entrenamiento), `can-leave.guard.ts`, `Screen`, `Sidebar`, `NavDrawer`, `Wallet`, `Reputation` (barra de nivel, cabecera y `ReputationDialog`), `Toast`, `Notices`, `Tooltip`, `TypeLabel`, `PokeBall`, `SegmentedControl`, `QuantityStepper`, `SearchSelect`, `SelectMenu` (desplegable corto sin escribir), `ThrowPreview` (vista previa de un lanzamiento), `EmptyState`, `TranslatePipe`, `LoadingScreen`...; `phone-screen.ts`, `reduced-motion.ts` |
 | `store/` | Signal stores: `auth`, `capture`, `pokemon`, `wallet`, `reputation`, `inventory`, `trainer`, `arcade`, `loading`, `workshop`, `admin`, `farm`, `mine`, `notice`, `price`, `motion` |
 | `services/` | HTTP y navegador: `auth`, `account`, `capture`, `wallet`, `reputation`, `inventory`, `workshop`, `trainer`, `arcade`, `pokemon`, `pokemon-detail`, `admin`, `farm`, `mine`, `notice`, `price`, `item-description`, `guest-progress`/`guest-box` (progreso sin cuenta), `image-cache`, `image-preloader`, `session-storage`, `language`, `request-queue` |
 | `theme/` | Temas (`preset.ts`, `theme.service.ts`, `with-theme.ts`, `prime-ng.ts`) |
@@ -46,13 +46,13 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | Paquete | Rutas |
 | --- | --- |
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
-| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `team`, `encounter/{encounterId}`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
+| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `team`, `encounter/{encounterId}`, acepta `ball`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
-| `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt` |
+| `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout` (también efectos de lanzamiento, `kind:"effect"`), `/api/shop/effects`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt`, `BallEffects.kt` (38 efectos por nivel; espejo de `frontend/src/app/Shop/ball-effects.json`) |
 | `reputation/` | `/api/reputation`, `/api/reputation/streak/reset` (la reputación sube con las capturas de Historia y Arcade) |
-| `arcade/` | `/api/arcade/{games, captures, escapes, finish, ranking?game=}` |
+| `arcade/` | `/api/arcade/{games, captures (acepta `ball`), escapes, finish, ranking?game=}` |
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
-| `workshop/` | `/api/workshop` (+ `craft`, `recipes/{ballId}/unlock`) |
+| `workshop/` | `/api/workshop` (+ `craft`, `recipes/{ballId}/unlock`, `throws` GET/PUT: efecto de lanzamiento por Poké Ball) |
 | `effects/` | `/api/effects` (efectos ya vistos) |
 | `idle/` | `/api/idle/farm` (+ `workers`, `trees/{slot}/collect`, `collect`), `/api/idle/mine` (+ `expedition`, `expedition/hits`, `pickaxe`, `pickaxes/{pickaxe}/buy`) |
 | `admin/` | `/api/admin` (+ `users`, `users/{id}/{money,items,pokemon,batch,reset,role}`, `history`, `confirm`, `me/...`), `/api/admin/sets`, `/api/admin/starting-batch`, `/api/tester/sets`, `/api/set-icons/{id}` |
@@ -63,7 +63,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V32__add_arcade_game_scores.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V33__add_ball_throws.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

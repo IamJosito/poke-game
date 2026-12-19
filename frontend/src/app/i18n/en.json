@@ -708,7 +708,30 @@
     "spiral": "Whirl",
     "stars": "Starburst",
     "trail": "Trail",
-    "collected": "For now every ball is thrown the same way: in an arc, with a flash and a fountain of particles. Every effect you have seen stays here, even without the ball; the rest will come to the shop."
+    "collected": "Every effect you have seen stays here, even once you no longer have the ball. Each effect is bought in the shop and set on each type of ball from the Workshop; with none, every ball flies in a parabola.",
+    "all": "All",
+    "levelN": "Level {level}",
+    "guest": "Throw effects are for accounts: log in to buy and use them.",
+    "effectOf": "{ball} effect",
+    "flightLabel": "Flight",
+    "impactLabel": "Impact",
+    "burstLabel": "Particles",
+    "bonus": "+{percent} % of ₽ on every capture with this ball",
+    "bonusShort": "+{percent} % per capture",
+    "replayThrow": "Throw again",
+    "filterLabel": "Effect level",
+    "get": "Get",
+    "yours": "Yours",
+    "shopNote": "Bought once and used without limit: you set it on each type of Poké Ball you want from the Workshop, \"Throws\" tab.",
+    "noRecipes": "You have no Poké Ball recipe unlocked yet.",
+    "throwsTab": "Throws",
+    "byDefault": "Parabola (default)",
+    "optionOf": "{ball} effect · {flight}",
+    "chooseFailed": "The throw could not be changed. Try again.",
+    "pickTitle": "Choose the throw of each Poké Ball",
+    "moreInShop": "More effects in the Shop",
+    "workshopNote": "Only the Poké Balls whose recipe you have are listed. An effect is bought once in the Shop and works for as many types as you like.",
+    "choose": "Throw of {name}"
   },
   "patch": {
     "heading": "Patch notes",
@@ -909,7 +932,8 @@
     "pickaxeRejected": "That pickaxe cannot be bought now.",
     "pickaxeFailed": "Could not buy it. Nothing was spent.",
     "priceChanged": "The prices have changed and nothing was charged. Check the total and buy again.",
-    "pickaxePriceChanged": "The price has changed and nothing was charged. Check it and buy again."
+    "pickaxePriceChanged": "The price has changed and nothing was charged. Check it and buy again.",
+    "effects": "Effects"
   },
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
@@ -1310,7 +1334,8 @@
     "pickHint": "What you put on the table is not spent until you craft. Each tap adds one unit.",
     "pickNamed": "Add {name}, {count} left",
     "unusedRecipes": "Unused recipes",
-    "noUnusedRecipes": "You have no unused recipes."
+    "noUnusedRecipes": "You have no unused recipes.",
+    "tabs": "Workshop sections"
   },
   "idle": {
     "heading": "Gathering mode",
@@ -1597,7 +1622,8 @@
     "loading": "Loading the prices…",
     "loadFailed": "The prices could not be loaded.",
     "none": "Nothing with that name.",
-    "training": "Training"
+    "training": "Training",
+    "effect": "Effects"
   },
   "training": {
     "heading": "Training zone",
@@ -1677,6 +1703,7 @@
     "newEntry": "New in the Pokédex!",
     "copy": "Copy no. {count} in your Box",
     "total": "Total",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "effect": "Throw effect"
   }
 }

@@ -139,7 +139,7 @@ export const ArcadeStore = signalStore(
        * Counts a capture of the arcade, which pays at once: the server works out what for an
        * account and for a visitor. If it fails that capture is just missed: nothing to tell.
        */
-      async registerCapture(pokemonId: number): Promise<Earnings | undefined> {
+      async registerCapture(pokemonId: number, ball?: string): Promise<Earnings | undefined> {
         const current = store._games.current;
         patchState(store, ({ gameCaptures }) => ({ gameCaptures: gameCaptures + 1 }));
         if (!store._session.token()) {
@@ -151,7 +151,7 @@ export const ArcadeStore = signalStore(
           return reward?.earned;
         }
         try {
-          const answer = await inOrder(() => store._service.registerCapture(pokemonId));
+          const answer = await inOrder(() => store._service.registerCapture(pokemonId, ball));
           store._wallet.receive(answer);
           store._reputation.receive(answer.reputation);
           if (store._games.current === current) {

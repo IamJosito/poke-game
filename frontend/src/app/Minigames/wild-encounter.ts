@@ -237,18 +237,18 @@ export class WildEncounter {
    * Catches the encounter in front in the story mode, which pays for it, a shiny one more; in the
    * arcade it only counts for the ranking and the pay of the game
    */
-  readonly capture = async (pokemonId: number): Promise<void> => {
+  readonly capture = async (pokemonId: number, ball?: string): Promise<void> => {
     this.ended.set(true);
     const met = this.met();
     if (this.mode === 'arcade') {
       if (met?.id !== pokemonId) {
-        void this.arcade.registerCapture(pokemonId);
+        void this.arcade.registerCapture(pokemonId, ball);
         return;
       }
       this.begin('won');
       this.won.set(true);
       const before = this.arcade.newRecord();
-      const earned = await this.arcade.registerCapture(pokemonId);
+      const earned = await this.arcade.registerCapture(pokemonId, ball);
       if (this.met() === met) {
         this.outcome.set({ earned, record: !before && this.arcade.newRecord(), copy: null });
         this.prepare();
@@ -259,7 +259,7 @@ export class WildEncounter {
       return;
     }
     this.begin('won');
-    const outcome = await this.captureStore.capture(met.encounter.encounterId, pokemonId);
+    const outcome = await this.captureStore.capture(met.encounter.encounterId, pokemonId, ball);
     if (this.met() !== met) {
       return;
     }

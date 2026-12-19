@@ -1,5 +1,6 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.workshop.effectBonusOf
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
 import dev.pokegame.shop.activeBerryOf
@@ -129,13 +130,20 @@ private fun balanceOf(userId: Long): Money = Wallets
  * could be added, so it never comes twice, not even after releasing every copy. The berry the
  * user has working at [now], as the server keeps it, can make it pay more. Inside a transaction only.
  */
-fun payStoryCapture(userId: Long, pokemonId: Int, shiny: Boolean, now: Instant): Pair<Earnings, Money> {
+fun payStoryCapture(
+    userId: Long,
+    pokemonId: Int,
+    shiny: Boolean,
+    now: Instant,
+    ball: String? = null,
+): Pair<Earnings, Money> {
     val first = FirstCaptureBonuses.insertIgnore {
         it[FirstCaptureBonuses.userId] = userId
         it[FirstCaptureBonuses.pokemonId] = pokemonId
     }.insertedCount > 0
     val berry = activeBerryOf(userId, now)?.berry
-    val earnings = Rewards.storyCapture(pokemonId, shiny, first, berry)
+    val base = Rewards.storyCapture(pokemonId, shiny, first, berry)
+    val earnings = base.withEffectBonus(effectBonusOf(userId, ball, base.total.pokedollars))
     return earnings to addToWallet(userId, earnings.total)
 }
 

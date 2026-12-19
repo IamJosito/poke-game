@@ -14,6 +14,7 @@ import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import { flushEffects } from '../testing/effects';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -447,6 +448,50 @@ describe('ShopComponent', () => {
       const cart = TestBed.inject(CartStore);
       expect(cart.quantity('ball', 'great-ball')).toBe(4);
       expect(cart.quantity('ball', 'poke-ball')).toBe(1);
+    });
+  });
+
+  describe('throw effects', () => {
+    it('sells effects by level from their own section, with the preview beside', async () => {
+      const { http, element, click, find, all } = await setup({}, 20000, { section: 'effects' });
+      await flushEffects(http, ['poke-ball']);
+
+      expect(find('[data-section="effects"]')!.getAttribute('aria-pressed')).toBe('true');
+      expect(all('[data-item]')).toHaveLength(38);
+      expect(find('[data-effect-title]')!.textContent).toContain('Poké Ball effect');
+
+      await click('[data-filter="2"]');
+      expect(all('[data-item]').map((item) => item.dataset['item'])).toContain('ultra-ball');
+      expect(element.querySelector('[data-item="poke-ball"]')).toBeNull();
+    });
+
+    it('buys an effect with the cart, once, and asks for the effects again', async () => {
+      const { fixture, http, click, text, lines } = await setup({}, 20000, { section: 'effects' });
+      await flushEffects(http, ['poke-ball']);
+
+      await click('[data-item="ultra-ball"] [data-state="add"]');
+      expect(lines()).toEqual(
+        expect.arrayContaining([expect.stringContaining('Ultra Ball effect')]),
+      );
+      expect(text('[data-total]')).toContain('15,000');
+      await click('[data-buy]');
+      const request = http.expectOne(CHECKOUT_URL);
+      expect(request.request.body).toEqual({
+        items: [{ kind: 'effect', id: 'ultra-ball', quantity: 1 }],
+        total: 15000,
+      });
+      request.flush({
+        charged: 15000,
+        gifts: [],
+        wallet: { pokedollars: 5000, shinyTokens: 0 },
+        inventory: inventoryOf(),
+      });
+      await settle();
+      await flushEffects(http, ['poke-ball', 'ultra-ball']);
+      await fixture.whenStable();
+
+      expect(lines()).toEqual([]);
+      expect(text('[data-item="ultra-ball"] [data-state]')).toBe('Yours ✓');
     });
   });
 

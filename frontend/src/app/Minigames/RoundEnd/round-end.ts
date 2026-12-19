@@ -91,7 +91,12 @@ export class RoundEndComponent {
   /** What the capture itself paid, without what comes on top */
   protected readonly base = computed(() => {
     const earned = this.encounter.result()?.earned;
-    return earned ? earned.pokedollars - earned.firstCaptureBonus - (earned.berryBonus ?? 0) : 0;
+    return earned
+      ? earned.pokedollars -
+          earned.firstCaptureBonus -
+          (earned.berryBonus ?? 0) -
+          (earned.effectBonus ?? 0)
+      : 0;
   });
 
   /** The celebration, or the leaving of the one that got away, is over */

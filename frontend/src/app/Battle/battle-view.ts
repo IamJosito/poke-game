@@ -44,10 +44,11 @@ export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: Bat
   CONFUSION: { bg: 'transparent', fg: 'inherit', anim: 'confused' },
 };
 
-/** The two types of the design keep its colours; the rest are made from the colour of the type */
+/** The types of the designs keep their colours; the rest are made from the colour of the type */
 const MOVE_COLORS: Partial<Record<PokemonType, { bg: string; icon: string }>> = {
   normal: { bg: '#ebe6cf', icon: '#8f8d6c' },
   fire: { bg: '#fbd3ad', icon: '#d2601a' },
+  psychic: { bg: '#f9cfe0', icon: '#d6457c' },
 };
 
 export function moveColors(type: PokemonType): { bg: string; icon: string } {

@@ -47,6 +47,71 @@ object BattleConfig {
     const val CONFUSION_HITS_OF_THREE = 1
     const val CONFUSION_POWER = 40
 
+    const val TELEPORT = "teleport"
+    const val TRANSFORM = "transform"
+    const val FUTURE_SIGHT = "future-sight"
+
+    /** The user faints, even if the move fails */
+    val SELF_FAINTING = setOf("self-destruct", "explosion")
+
+    /** The turn after hitting is lost */
+    val RECHARGING = setOf("hyper-beam", "giga-impact")
+
+    /** They take a turn before hitting; the message tells it */
+    val CHARGING = mapOf(
+        "solar-beam" to MessageKey.CHARGING_SOLAR_BEAM,
+        "sky-attack" to MessageKey.CHARGING_SKY_ATTACK,
+        "dig" to MessageKey.DUG_UNDERGROUND,
+        "dive" to MessageKey.DIVED,
+    )
+
+    /** Out of reach while charging, except for these moves, which then have double power */
+    val HIDING = mapOf("dig" to setOf("earthquake"), "dive" to setOf("surf", "whirlpool"))
+
+    /** They go on for 2 or 3 turns and leave the user confused */
+    val RAMPAGES = setOf("thrash", "outrage", "petal-dance")
+    const val UPROAR = "uproar"
+    const val UPROAR_TURNS = 3
+    const val ROLLOUT = "rollout"
+    const val ROLLOUT_TURNS = 5
+
+    val TRAPPING = setOf("bind", "wrap", "fire-spin", "whirlpool", "sand-tomb")
+    const val TRAP_REMOVER = "rapid-spin"
+
+    /** 4 or 5 of them hurt, as the count ends on the one that frees it */
+    const val MIN_TRAP_COUNT = 5
+
+    /** Part of its maximum HP a trapped Pokémon loses each turn */
+    const val TRAP_DAMAGE = 8
+
+    /** The user loses half its maximum HP when they do not hit */
+    val CRASHING = setOf("high-jump-kick", "axe-kick")
+
+    /** Chance out of 100 that Axe Kick confuses */
+    const val AXE_KICK_CONFUSION = 30
+
+    /** Percent of recoil of the moves PokeAPI gives none */
+    val EXTRA_RECOIL = mapOf("wave-crash" to 33)
+
+    /** Double power against a Pokémon that used Minimize */
+    val STOMPING = setOf("stomp", "body-slam", "dragon-rush")
+
+    val ALWAYS_CRITICAL = setOf("storm-throw")
+
+    /** Special moves that hit the Defense */
+    val HITS_DEFENSE = setOf("psyshock", "psystrike")
+
+    /** Belch needs a berry and there are no items */
+    val ALWAYS_FAILING = setOf("belch")
+
+    const val STOCKPILE_LIMIT = 3
+
+    /** Coins Pay Day drops by each level of the user */
+    const val PAY_DAY_COINS = 5
+
+    /** Turns chained in one answer at most, over the longest lock there is */
+    const val MAX_CHAINED_TURNS = 10
+
     const val STRUGGLE = "struggle"
     const val STRUGGLE_POWER = 50
 

@@ -35,6 +35,7 @@ const STOP = Symbol('stop');
 const TYPE_MS = 24;
 const READ_MS = 520;
 export const COINS = 7;
+const STRUGGLE = 'struggle';
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -92,8 +93,15 @@ export class BattleDirector {
     return (member.nickname || this.species(member.pokemonId)).toLocaleUpperCase();
   }
 
+  /** What the battle asks while it waits, which tells when Teleport has nobody to change to */
   askForAction(): string {
-    return this.text('battle.ask', { name: this.sideName('PLAYER') });
+    const { moves } = this.active('PLAYER');
+    const cornered =
+      moves.every(({ disabled }) => disabled) &&
+      moves.some(({ id, pp }) => id === 'teleport' && pp > 0);
+    return this.text(cornered ? 'battle.cornered' : 'battle.ask', {
+      name: this.sideName('PLAYER'),
+    });
   }
 
   openMoves(): void {
@@ -185,6 +193,7 @@ export class BattleDirector {
     await this.guard(async () => {
       const { events, battle } = answer;
       const evolutions: EventOf<'evolution'>[] = [];
+      let transformed: EventOf<'transform'> | null = null;
       let rewards: EventOf<'rewards'> | null = null;
       for (let index = 0; index < events.length; index++) {
         const event = events[index];
@@ -194,6 +203,9 @@ export class BattleDirector {
         } else if (event.type === 'rewards') {
           rewards = event;
         } else {
+          if (event.type === 'transform' && event.side === 'PLAYER') {
+            transformed = event;
+          }
           index += await this.tell(event, events.slice(index + 1), answer);
         }
       }
@@ -204,22 +216,42 @@ export class BattleDirector {
       }
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
-      if (battle.phase === 'REPLACING') {
-        this.party.set(true);
-        this.message.set(this.text('battle.choose'));
-        this.busy.set(false);
-        return;
-      }
-      await this.ready();
+      // It may have left the battle, or fainted, after transforming
+      const stillTransformed = transformed && this.active('PLAYER').transformedInto;
+      await this.ready(
+        stillTransformed
+          ? this.text('battle.transformedAsk', {
+              name: this.sideName('PLAYER'),
+              rival: this.species(transformed!.pokemonId).toLocaleUpperCase(),
+            })
+          : undefined,
+      );
     });
   }
 
-  /** The menu comes back and the battle waits for the player */
-  async ready(): Promise<void> {
+  /** The menu comes back and the battle waits for the player, or for who comes out */
+  async ready(asked?: string): Promise<void> {
+    if (this.shown()!.phase === 'REPLACING') {
+      this.askReplacement();
+      return;
+    }
     this.menu.set('main');
     this.render();
     await this.popMenu();
-    await this.type(this.askForAction());
+    await this.type(asked ?? this.askForAction());
+    this.busy.set(false);
+  }
+
+  /** After a fainted one, or after Teleport, which leaves its moves behind the team */
+  private askReplacement(): void {
+    const teleported = this.active('PLAYER').hp > 0;
+    this.menu.set(teleported ? 'moves' : 'none');
+    this.party.set(true);
+    this.message.set(
+      teleported
+        ? this.text('battle.teleported', { name: this.sideName('PLAYER') })
+        : this.text('battle.choose'),
+    );
     this.busy.set(false);
   }
 
@@ -229,6 +261,10 @@ export class BattleDirector {
   }
 
   private moveName(id: string): string {
+    // It is not in the catalog: no species learns it
+    if (id === STRUGGLE) {
+      return this.text('battle.struggle').toLocaleUpperCase();
+    }
     const move = this.catalog()?.moves[id];
     return (move?.[this.language.language()] ?? id.replaceAll('-', ' ')).toLocaleUpperCase();
   }
@@ -281,7 +317,10 @@ export class BattleDirector {
         await this.statChange(event);
         return 0;
       case 'fainted':
-        await this.fainted(event.side, rest, answer.battle);
+        await this.fainted(event, rest, answer.battle);
+        return 0;
+      case 'transform':
+        await this.transform(event);
         return 0;
       case 'switch':
         await this.switch(event);
@@ -335,6 +374,11 @@ export class BattleDirector {
 
   private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
     const { side, amount, hp, source } = event;
+    if (source === 'SELF_DESTRUCT') {
+      // The explosion has been seen with the move: only the HP goes
+      await this.drain(side, hp);
+      return;
+    }
     const critical = source === 'MOVE' && rest[0]?.type === 'critical';
     const next = rest.findIndex(({ type }) => type === 'move');
     const effective =
@@ -351,8 +395,11 @@ export class BattleDirector {
       this.feedback.flash(this.el('overlay'), '#ffffff', 0.7, 0.3);
     }
     await this.drain(side, hp);
-    if (source === 'RECOIL') {
-      await this.say('battle.recoil', { name: this.sideName(side) });
+    const said = (
+      { RECOIL: 'battle.recoil', CRASH: 'battle.crashed', TRAP: 'battle.trapHurts' } as const
+    )[source as 'RECOIL' | 'CRASH' | 'TRAP'];
+    if (said) {
+      await this.say(said, { name: this.sideName(side) });
     }
   }
 
@@ -429,7 +476,32 @@ export class BattleDirector {
     await this.say(`battle.${key}`, { name, stat: statName });
   }
 
-  private async fainted(side: SideId, rest: BattleEvent[], battle: Battle): Promise<void> {
+  /** Takes the look of the one in front; the box stays as it was */
+  private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
+    const name = this.sideName(side);
+    this.patch(side, { transformedInto: { pokemonId, shiny } });
+    this.render();
+    await this.go(
+      gsap
+        .timeline()
+        .fromTo(
+          this.image(side),
+          { filter: 'brightness(8)' },
+          { filter: 'brightness(1)', duration: this.calm() ? 0.01 : 0.4 },
+        ),
+    );
+    // The player is told when the menu comes back
+    if (side === 'RIVAL') {
+      const rival = this.species(pokemonId).toLocaleUpperCase();
+      await this.say('battle.transformed', { name, rival });
+    }
+  }
+
+  private async fainted(
+    { side, cause }: EventOf<'fainted'>,
+    rest: BattleEvent[],
+    battle: Battle,
+  ): Promise<void> {
     const name = this.sideName(side);
     this.patch(side, { hp: 0 });
     gsap.set(this.wrap(side), { overflow: 'hidden' });
@@ -441,8 +513,13 @@ export class BattleDirector {
         ease: 'power2.in',
       }),
     );
-    await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
-    await this.say('battle.fainted', { name });
+    if (cause) {
+      // Its box stays, at 0 HP
+      await this.say('battle.selfFainted', { name, move: this.moveName(cause) });
+    } else {
+      await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
+      await this.say('battle.fainted', { name });
+    }
     const lastOfThem =
       side === 'RIVAL' &&
       battle.outcome === 'WON' &&
@@ -463,6 +540,8 @@ export class BattleDirector {
       await this.recall(side);
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
+    // Whoever leaves the battle is itself again
+    this.patch(side, { transformedInto: undefined });
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });

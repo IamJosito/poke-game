@@ -142,7 +142,7 @@ class BattleRoutesTest {
 
         assertEquals(
             listOf("move", "damage", "fainted", "experience", "levelUp", "evolution", "rewards", "end"),
-            result.eventTypes().filter { it != "effectiveness" },
+            result.eventTypes().filter { it != "effectiveness" && it != "critical" },
         )
         val events = (result["events"] as JsonArray).map { it as JsonObject }
         val experience = events.single { it.string("type") == "experience" }
@@ -297,6 +297,35 @@ class BattleRoutesTest {
         val fled = turn(ash, choosing, """{"type":"flee"}""")
         assertEquals(HttpStatusCode.OK, fled.status)
         assertTrue(copies(ash).isEmpty())
+    }
+
+    @Test
+    fun `the response tells the disabled moves, the transformation and the forced switch`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(132, 25))
+        database.run("UPDATE pokemon_copies SET moves = 'transform' WHERE pokemon_id = 132")
+        val battle = start(ash, "arcade").jsonObject()
+        val first = battle.members("player").first()
+        assertFalse(first.bool("trapped"))
+        assertFalse("transformedInto" in first)
+        assertFalse(((first["moves"] as JsonArray).single() as JsonObject).bool("disabled"))
+        database.rig { state -> state.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 3, "splash"))))) }
+
+        val result = turn(ash, battle, """{"type":"move","move":"transform"}""").jsonObject()
+        val after = result["battle"] as JsonObject
+        val ditto = after.members("player").first()
+
+        assertEquals(19, (ditto["transformedInto"] as JsonObject).int("pokemonId"))
+        assertEquals(132, ditto.int("pokemonId"))
+        assertEquals(5, ((ditto["moves"] as JsonArray).single() as JsonObject).int("maxPp"))
+        val events = (result["events"] as JsonArray).map { it as JsonObject }
+        assertEquals(19, events.single { it.string("type") == "transform" }.int("pokemonId"))
+
+        database.rig { state -> state.withPlayer { it.copy(moves = listOf(BattleMove("teleport", 5, 5))) } }
+        val gone = turn(ash, after, """{"type":"move","move":"teleport"}""").jsonObject()["battle"] as JsonObject
+
+        assertEquals("REPLACING", gone.string("phase"))
+        assertTrue(gone.members("player").first().int("hp") > 0)
     }
 
     private suspend fun ApplicationTestBuilder.start(token: String, mode: String) =

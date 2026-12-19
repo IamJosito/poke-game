@@ -25,7 +25,8 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant): Int? {
 
 /**
  * The official formula. [roll] is the random factor out of 100, from 85. A critical hit leaves out
- * the stages that would make it weaker. A move of no [type] has no bonus nor weaknesses.
+ * the stages that would make it weaker. A move of no [type] has no bonus nor weaknesses. Some
+ * moves have a [multiplier] other than the one of the chart, or hit the other defense.
  */
 fun damage(
     attacker: Combatant,
@@ -35,17 +36,18 @@ fun damage(
     physical: Boolean,
     critical: Boolean = false,
     roll: Int = 100,
+    multiplier: Double = type?.let { effectiveness(it, defender.types) } ?: 1.0,
+    hitsDefense: Boolean = physical,
 ): Int {
-    val multiplier = type?.let { effectiveness(it, defender.types) } ?: 1.0
     if (multiplier == 0.0) {
         return 0
     }
     val attacking = if (physical) Stat.ATTACK else Stat.SPECIAL_ATTACK
-    val defending = if (physical) Stat.DEFENSE else Stat.SPECIAL_DEFENSE
+    val defending = if (hitsDefense) Stat.DEFENSE else Stat.SPECIAL_DEFENSE
     val attackStage = attacker.stage(attacking).let { if (critical) maxOf(it, 0) else it }
     val defenseStage = defender.stage(defending).let { if (critical) minOf(it, 0) else it }
     val attack = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
-    val defense = stagedBy(if (physical) defender.stats.defense else defender.stats.specialDefense, defenseStage, 2)
+    val defense = stagedBy(if (hitsDefense) defender.stats.defense else defender.stats.specialDefense, defenseStage, 2)
 
     var total = (2 * attacker.pokemon.level / 5 + 2) * power * attack / maxOf(defense, 1) / 50 + 2
     if (critical) total = (total * CRITICAL_BONUS).toInt()

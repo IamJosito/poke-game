@@ -18,7 +18,7 @@
         type="button"
         class="cb-big mon"
         data-party
-        [disabled]="disabled()"
+        [disabled]="disabled() || trapped()"
         (click)="party.emit()"
       >
         <span>{{ 'battle.pokemon' | translate }}</span>
@@ -48,18 +48,19 @@
         <button
           type="button"
           class="cb-move"
+          [class.noted]="move.note"
           data-silent
           [style.background]="move.bg"
           [attr.data-move]="move.id"
           [attr.aria-label]="
-            'battle.moveLabel'
+            (move.labelKey
               | translate
                 : {
                     name: move.name,
                     type: (move.typeKey | translate),
                     pp: move.pp,
-                    max: move.maxPp,
-                  }
+                    max: move.maxPp ?? 0,
+                  }) + (move.note ? '. ' + (move.note | translate: { name: name() }) : '')
           "
           [disabled]="move.off"
           (click)="picked.emit(move.id)"
@@ -76,8 +77,19 @@
               }
             </svg>
           </span>
-          <span class="mn">{{ move.name }}</span>
-          <span class="pp">{{ phone() ? 'PP ' : '' }}{{ move.pp }}/{{ move.maxPp }}</span>
+          <span class="mn"
+            >{{ move.name }}
+            @if (move.note && !phone()) {
+              <span class="note">{{ move.note | translate: { name: name() } }}</span>
+            }
+          </span>
+          <span class="pp">
+            @if (move.note && phone()) {
+              <span class="note">{{ move.note | translate: { name: name() } }}</span>
+            } @else {
+              {{ phone() ? 'PP ' : '' }}{{ move.count }}
+            }
+          </span>
         </button>
       }
       @if (!phone()) {

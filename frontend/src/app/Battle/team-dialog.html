@@ -52,6 +52,11 @@
         </button>
       }
     </div>
-    <p>{{ 'battle.switchNote' | translate }}</p>
+    <p>
+      {{
+        (teleporting() ? 'battle.teleportNote' : 'battle.switchNote')
+          | translate: { name: teleporting() ?? '' }
+      }}
+    </p>
   </div>
 </div>

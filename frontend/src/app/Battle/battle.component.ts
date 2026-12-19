@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BattleAction, BattleMode } from '../models/battle.model';
+import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -35,6 +35,12 @@ import { TeamDialogComponent } from './team-dialog';
 
 /** Size of the arena of the design, which shrinks to fit smaller screens */
 const SIZES = { desktop: { width: 652, height: 624 }, phone: { width: 374, height: 530 } };
+
+/** Transform only changes what is seen */
+function spriteOf(member: BattleMember, back = false): string {
+  const { pokemonId, shiny } = member.transformedInto ?? member;
+  return battleSprite(pokemonId, { back, shiny });
+}
 
 /** The battle screen, reached by URL: `/battle?mode=story|arcade` */
 @Component({
@@ -90,8 +96,8 @@ export class BattleComponent {
       ending,
       player,
       rival,
-      playerImage: battleSprite(player.pokemonId, { back: true, shiny: player.shiny }),
-      rivalImage: battleSprite(rival.pokemonId, { shiny: rival.shiny }),
+      playerImage: spriteOf(player, true),
+      rivalImage: spriteOf(rival),
     };
   });
 

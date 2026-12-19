@@ -6,7 +6,7 @@ import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
-import { battleOf, memberOf, statsOf, turnOf } from '../testing/battle';
+import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
 import { finishAnimations } from '../testing/game-speed';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -211,6 +211,120 @@ describe('BattleComponent', () => {
       ],
       after,
     );
+
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('turns into the rival with Transform, with its back sprite and moves', async () => {
+    const { turn, messages, element, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.members[0] = memberOf({
+      transformedInto: { pokemonId: 19, shiny: false },
+      moves: [moveOf('tackle', 5), moveOf('quick-attack', 5)],
+    });
+
+    await turn(
+      [
+        { type: 'move', side: 'PLAYER', move: 'transform' },
+        { type: 'transform', side: 'PLAYER', pokemonId: 19, shiny: false },
+        { type: 'move', side: 'RIVAL', move: 'tackle' },
+        { type: 'miss', side: 'RIVAL' },
+      ],
+      after,
+    );
+
+    expect(element.querySelector('[data-bt="me"] img')!.getAttribute('src')).toContain('back/19');
+    expect(director.message()).toContain('#4 transformed into #19');
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('tells a rival that transforms, and forgets it once it leaves', async () => {
+    const { turn, messages, element } = await started();
+    const after = battleOf({ version: 2 });
+    after.rival.active = 1;
+
+    await turn(
+      [
+        { type: 'transform', side: 'RIVAL', pokemonId: 4, shiny: false },
+        { type: 'switch', side: 'RIVAL', from: 0, to: 1 },
+        { type: 'message', side: 'RIVAL', key: 'DRAGGED_OUT' },
+      ],
+      after,
+    );
+
+    expect(element.querySelector('[data-bt="foe"] img')!.getAttribute('src')).toContain('/16.');
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('asks who comes out after Teleport, with the moves behind and no way to close', async () => {
+    const { turn, element, director } = await started({ phone: true });
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+
+    await turn([{ type: 'move', side: 'PLAYER', move: 'teleport' }], after);
+
+    expect(director.menu()).toBe('moves');
+    expect(director.message()).toContain('used TELEPORT. Choose a Pokémon.');
+    expect(element.querySelector('app-battle-menu')!.hasAttribute('inert')).toBe(true);
+    expect(element.querySelector('[data-close]')).toBeNull();
+    expect(snapshotHtml(element.querySelector('app-team-dialog')!)).toMatchSnapshot();
+  });
+
+  it('keeps asking who comes out when the switch cannot be sent', async () => {
+    const { turn, click, http, element, fixture, director } = await started();
+    await turn(
+      [{ type: 'move', side: 'PLAYER', move: 'teleport' }],
+      battleOf({ version: 2, phase: 'REPLACING' }),
+    );
+
+    await click('[data-slot="1"]');
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush('', { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await play(fixture, director);
+
+    expect(element.querySelector('app-team-dialog')).not.toBeNull();
+  });
+
+  it('says it can only Struggle when Teleport has nobody to change to', async () => {
+    const cornered = battleOf();
+    cornered.player.members[0] = memberOf({ moves: [moveOf('teleport', 20, 20, true)] });
+    const { director } = await started({}, cornered);
+
+    expect(director.message()).toContain('It can only use STRUGGLE.');
+  });
+
+  it('leaves the box of a Pokémon that faints from its Self-Destruct', async () => {
+    const { turn, messages, element } = await started();
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.members[0] = memberOf({ hp: 0 });
+
+    await turn(
+      [
+        { type: 'move', side: 'PLAYER', move: 'self-destruct' },
+        { type: 'miss', side: 'PLAYER' },
+        { type: 'damage', side: 'PLAYER', amount: 41, hp: 0, source: 'SELF_DESTRUCT' },
+        { type: 'fainted', side: 'PLAYER', cause: 'self-destruct' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(element.querySelector<HTMLElement>('[data-bt="mebox"]')!.style.opacity).not.toBe('0');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('0/41');
+    expect(element.querySelector('app-team-dialog')).not.toBeNull();
+  });
+
+  it('tells the new damages and messages of a chain of turns', async () => {
+    const { turn, messages } = await started();
+
+    await turn([
+      { type: 'message', side: 'PLAYER', key: 'RECHARGING' },
+      { type: 'move', side: 'RIVAL', move: 'high-jump-kick' },
+      { type: 'miss', side: 'RIVAL' },
+      { type: 'damage', side: 'RIVAL', amount: 16, hp: 16, source: 'CRASH' },
+      { type: 'message', side: 'PLAYER', key: 'TRAPPED' },
+      { type: 'damage', side: 'PLAYER', amount: 5, hp: 36, source: 'TRAP' },
+      { type: 'message', side: 'RIVAL', key: 'FUTURE_SIGHT_HIT' },
+    ]);
 
     expect(messages).toMatchSnapshot();
   });

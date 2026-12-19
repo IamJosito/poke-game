@@ -10,7 +10,19 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val flinched = mutableSetOf<SideId>()
 
     /** Sides whose active Pokémon has already been told to have fainted */
-    val fallen = mutableSetOf<SideId>()
+    val fallen = SideId.entries.filter { state.team(it).current.fainted }.toMutableSet()
+
+    /** What each side does in this turn */
+    var actions: Map<SideId, Action> = emptyMap()
+
+    /** Sides that have used a move, lost HP, been hit by a move or been sent out by force in this turn */
+    val moved = mutableSetOf<SideId>()
+    val damaged = mutableSetOf<SideId>()
+    val hit = mutableSetOf<SideId>()
+    val dragged = mutableSetOf<SideId>()
+
+    /** The move that made the user of a side faint */
+    val causes = mutableMapOf<SideId, String>()
 
     val ended: Boolean get() = state.phase == Phase.ENDED
 
@@ -37,11 +49,17 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     fun hurt(side: SideId, amount: Int, source: DamageSource): Int {
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
-            update(side) { it.copy(hp = it.hp - taken) }
+            val byMove = source == DamageSource.MOVE
+            update(side) { it.copy(hp = it.hp - taken, timesHit = if (byMove) it.timesHit + 1 else it.timesHit) }
+            damaged += side
+            if (byMove) hit += side
             emit(BattleEvent.Damage(side, taken, active(side).hp, source))
         }
         return taken
     }
+
+    /** Lets go a trapped Pokémon, without telling */
+    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0) }
 
     /** False when there was nothing to heal */
     fun heal(side: SideId, amount: Int): Boolean {
@@ -60,6 +78,12 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         setTeam(side, team.with(team.current.recalled()).copy(active = index))
         flinched -= side
         fallen -= side
+        moved -= side
+        damaged -= side
+        hit -= side
+        causes -= side
+        // Who trapped the other one has left
+        free(side.other)
         emit(BattleEvent.Switched(side, team.active, index))
     }
 }

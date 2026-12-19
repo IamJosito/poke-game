@@ -25,6 +25,8 @@ export class TeamDialogComponent {
   readonly disabled = input(false);
   /** Off when someone has to be chosen */
   readonly closable = input(true);
+  /** Name of the one leaving with Teleport */
+  readonly teleporting = input<string | null>(null);
   readonly picked = output<number>();
   readonly closed = output<void>();
 

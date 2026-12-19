@@ -166,7 +166,7 @@ class BattleRepository(private val database: Database, private val random: Rando
         var balance: Money? = null
         var reputation: ReputationState? = null
         if (result.state.phase == Phase.ENDED) {
-            saveTeam(userId, row[Battles.copyIds].split(',').map(String::toLong), result.state)
+            saveTeam(userId, row[Battles.copyIds].split(',').map(String::toLong), result)
             val rewards = result.events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
@@ -185,18 +185,21 @@ class BattleRepository(private val database: Database, private val random: Rando
     /** The turn, or the replacement of a fainted Pokémon; null when the action is not allowed */
     private fun turn(state: BattleState, action: Action): TurnResult? = try {
         if (state.phase == Phase.REPLACING) {
-            (action as? Action.Switch)?.let { BattleEngine.replace(state, it.index) }
+            (action as? Action.Switch)?.let { BattleEngine.replace(state, it.index, random) }
         } else {
-            BattleEngine.playTurn(state, action, BattleAi.action(state, random), random)
+            BattleEngine.playTurn(state, action, BattleAi.action(state, random), random) { BattleAi.action(it, random) }
         }
     } catch (_: IllegalArgumentException) {
         null
     }
 
-    private fun saveTeam(userId: Long, copyIds: List<Long>, state: BattleState) {
-        copyIds.zip(state.player.members).forEach { (copyId, member) ->
+    /** Evolving only happens on the last turn, so only then may the ability have changed */
+    private fun saveTeam(userId: Long, copyIds: List<Long>, last: TurnResult) {
+        val evolved = last.events.filterIsInstance<BattleEvent.Evolved>().map { it.index }.toSet()
+        copyIds.zip(last.state.player.members).forEachIndexed { index, (copyId, member) ->
             val pokemon = member.pokemon
-            saveBattleProgress(userId, copyId, pokemon.pokemonId, pokemon.level, pokemon.experience)
+            val ability = pokemon.ability.takeIf { index in evolved }
+            saveBattleProgress(userId, copyId, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
         }
     }
 

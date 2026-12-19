@@ -16,7 +16,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `Home/` | Menú principal y sus dibujos (`menu-artwork.ts`) |
 | `Pokedex/` | Pokédex, `PokemonDetail`, `SpriteViewer`, `ReleaseCaptcha`, `PokedexEntry` |
 | `Minigames/` | Encuentro salvaje (`wild-encounter.ts`, `wild-weights.ts`, `rarity.ts`, `species.json`) y los minijuegos `CircleCatch` (con `BallDialog`, `QuickShop` (tienda rápida sin Poké Balls), `balls`, `ball-inventory.service.ts`), `MemoryLights`, `ReflexCatch` |
-| `Arcade/` | Modo arcade y ranking |
+| `Arcade/` | Modo arcade: píldoras de la partida, lista de minijuegos (`arcade-games.ts`), ranking por minijuego (`Ranking`, `RankingSheet`) y diálogo «Partida terminada» (`GameOverDialog`) |
 | `Training/` | Zona de entrenamiento: `training.component`, `training-draft.ts` (borrador y coste), `box-picker` (elegir de la Caja); solo con cuenta; llamada en `services/training.service.ts` |
 | `catalog/` | `pokedex-catalog.json` (nombres es/en, tipos, naturalezas, habilidades y movimientos con clase/potencia/precisión/PP/descripción, movimientos por nivel y habilidades de cada especie) y `pokedex-catalog.ts` (`loadCatalog`, `movesUpTo`); lo genera `scripts/pokedex-catalog.mjs` |
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
@@ -50,7 +50,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
 | `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt` |
 | `reputation/` | `/api/reputation`, `/api/reputation/streak/reset` (la reputación sube con las capturas de Historia y Arcade) |
-| `arcade/` | `/api/arcade/{captures, escapes, finish, ranking}` |
+| `arcade/` | `/api/arcade/{games, captures, escapes, finish, ranking?game=}` |
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
 | `workshop/` | `/api/workshop` (+ `craft`, `recipes/{ballId}/unlock`) |
 | `effects/` | `/api/effects` (efectos ya vistos) |
@@ -63,7 +63,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V31__add_reputation.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V32__add_arcade_game_scores.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

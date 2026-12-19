@@ -135,6 +135,11 @@
       @apply border-2 border-white shadow-lg shadow-dex-ink/40 ring-2 ring-dex-ink;
     }
 
+    /* What the game being played in the arcade is at */
+    .arcade-pill {
+      @apply inline-flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-white px-3 text-sm font-bold text-white shadow;
+    }
+
     /* Option of a group where one is chosen */
     .chip {
       @apply relative rounded-full border-2 border-dex-ink bg-white px-3 py-0.5 text-sm font-bold text-dex-ink enabled:hover:bg-dex-cream disabled:cursor-not-allowed disabled:opacity-60 aria-pressed:bg-dex-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-dex-ink;

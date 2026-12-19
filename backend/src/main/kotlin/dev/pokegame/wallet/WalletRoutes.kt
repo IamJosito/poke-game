@@ -43,9 +43,17 @@ data class RewardResponse(val earned: EarningsResponse, val wallet: WalletRespon
 @Serializable
 data class GuestArcadeRequest(val captures: Int, val token: String? = null)
 
-/** The visitor's wallet after the reward, and the new token to keep it in their browser. */
+/**
+ * The visitor's wallet after the reward, the new token to keep it in their browser and what the
+ * next capture of the game pays.
+ */
 @Serializable
-data class GuestRewardResponse(val earned: EarningsResponse, val wallet: WalletResponse, val token: String)
+data class GuestRewardResponse(
+    val earned: EarningsResponse,
+    val wallet: WalletResponse,
+    val token: String,
+    val nextReward: Long,
+)
 
 /** The most captures a visitor's arcade game counts: far beyond the last one that pays. */
 const val MAX_GUEST_ARCADE_CAPTURES = 1000
@@ -105,7 +113,8 @@ fun Route.walletRoutes(
 
             val earned = Rewards.arcadeCapture(request.captures)
             val next = wallet.copy(money = wallet.money.plusCapped(earned.total))
-            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
+            val nextReward = Rewards.arcadeCapture(request.captures + 1).total.pokedollars
+            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next), nextReward))
         }
     }
 }

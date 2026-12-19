@@ -16,120 +16,173 @@
       {{ 'common.logIn' | translate }}
     </button>
   </p>
-} @else if (arcadeStore.error(); as error) {
-  <div class="flex flex-col items-center gap-2 text-center">
-    <p class="notice-error" role="alert">{{ error | translate }}</p>
-    <button
-      type="button"
-      class="screen-action text-sm"
-      (click)="arcadeStore.load()"
-      data-ranking-retry
-    >
-      {{ 'common.retry' | translate }}
-    </button>
+} @else {
+  <div
+    role="group"
+    [attr.aria-label]="'arcade.rankingGames' | translate"
+    class="flex shrink-0 gap-2 overflow-x-auto p-1 lg:flex-wrap lg:justify-center"
+  >
+    @for (game of games; track game.id) {
+      <button
+        type="button"
+        class="chip min-h-9 shrink-0 whitespace-nowrap"
+        [attr.aria-pressed]="arcadeStore.rankingGame() === game.id"
+        (click)="pick(game.id)"
+        [attr.data-ranking-game]="game.id"
+        data-silent
+      >
+        {{ game.nameKey | translate }}
+      </button>
+    }
   </div>
-} @else if (arcadeStore.ranking(); as ranking) {
-  <p class="text-center text-sm text-gray-700" aria-hidden="true">
-    {{ 'arcade.rankingCaption' | translate }}
-  </p>
-  @if (ranking.top.length) {
-    <div
-      class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl border-2 border-dex-ink/30 bg-white/60"
-    >
-      <!-- Fixed columns, so a long name wraps instead of widening the table -->
-      <table class="w-full table-fixed border-collapse text-sm" data-ranking-table>
-        <caption class="sr-only">
+
+  <div
+    class="flex min-h-0 flex-1 flex-col gap-2 transition-opacity"
+    [class]="fading() ? 'opacity-0 duration-[120ms]' : 'opacity-100 duration-200'"
+    data-ranking-content
+  >
+    @if (arcadeStore.error(); as error) {
+      <div class="flex flex-col items-center gap-2 text-center">
+        <p class="notice-error" role="alert">{{ error | translate }}</p>
+        <button
+          type="button"
+          class="screen-action text-sm"
+          (click)="arcadeStore.load()"
+          data-ranking-retry
+        >
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else if (arcadeStore.ranking(); as ranking) {
+      @if (ranking.me; as me) {
+        <p
+          class="rounded-xl bg-dex-cream px-3 py-2 text-center text-sm font-bold text-dex-ink"
+          data-my-record
+        >
           {{
-            'arcade.rankingCaption' | translate
-          }}
-        </caption>
-        <colgroup>
-          <col class="w-14" />
-          <col />
-          <col class="w-[5.5rem]" />
-        </colgroup>
-        <thead>
-          <tr class="text-[11px] uppercase text-gray-600">
-            <th scope="col" class="px-1 py-1 text-center">
-              {{ 'arcade.rankingRank' | translate }}
-            </th>
-            <th scope="col" class="px-1 py-1 text-left">
-              {{ 'arcade.rankingTrainer' | translate }}
-            </th>
-            <th scope="col" class="px-1 py-1 text-center">
-              {{ 'arcade.rankingCaptures' | translate }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (entry of ranking.top; track entry.rank) {
-            @let mine = entry.rank === ranking.me?.rank;
-            <tr [class]="mine ? 'bg-yellow-100 font-bold' : ''" [attr.data-rank]="entry.rank">
-              <td class="px-1 py-1 text-center tabular-nums">
-                <span
-                  class="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 font-bold"
-                  [class]="mine ? 'border-transparent' : medal(entry.rank)"
-                  >{{ entry.rank }}</span
-                >
-              </td>
-              <td class="px-1 py-1 text-left">
-                <span class="flex min-w-0 items-center gap-1.5">
-                  <img
-                    [src]="spriteUrl(entry.trainerSprite)"
-                    alt=""
-                    width="32"
-                    height="32"
-                    class="h-8 w-8 shrink-0 rounded-full border-2 bg-dex-cream object-contain"
-                    [class]="mine ? 'border-dex-red ring-2 ring-dex-red' : 'border-dex-ink'"
-                    [attr.data-you]="mine ? '' : null"
-                    loading="lazy"
-                  />
-                  <span class="min-w-0 break-words">{{ entry.username }}</span>
-                  @if (mine) {
-                    <span class="sr-only">({{ 'arcade.rankingYou' | translate }})</span>
+            'arcade.rankingRecord'
+              | translate
+                : {
+                    game: (gameName(arcadeStore.rankingGame()) | translate),
+                    best: me.bestStreak,
+                    position: me.position,
                   }
-                </span>
-              </td>
-              <td class="px-1 py-1 text-center tabular-nums">{{ entry.captures }}</td>
-            </tr>
+          }}
+          @if (arcadeStore.newRecord() && arcadeStore.game() === arcadeStore.rankingGame()) {
+            <span class="block text-dex-orange" data-ranking-new-record>{{
+              'arcade.rankingNewRecord' | translate
+            }}</span>
           }
-          @if (ranking.me; as me) {
-            @if (me.rank > ranking.top.length) {
-              <tr aria-hidden="true">
-                <td colspan="3" class="text-center text-gray-500">…</td>
+        </p>
+      }
+      <p class="text-center text-sm text-gray-700" aria-hidden="true">
+        {{ 'arcade.rankingCaption' | translate }}
+      </p>
+      @if (ranking.entries.length) {
+        <div
+          class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden rounded-xl border-2 border-dex-ink/30 bg-white/60"
+        >
+          <!-- Fixed columns, so a long name wraps instead of widening the table -->
+          <table class="w-full table-fixed border-collapse text-sm" data-ranking-table>
+            <caption class="sr-only">
+              {{
+                'arcade.rankingCaption' | translate
+              }}
+            </caption>
+            <colgroup>
+              <col class="w-14" />
+              <col />
+              <col class="w-[5.5rem]" />
+            </colgroup>
+            <thead>
+              <tr class="text-[11px] uppercase text-gray-600">
+                <th scope="col" class="px-1 py-1 text-center">
+                  {{ 'arcade.rankingRank' | translate }}
+                </th>
+                <th scope="col" class="px-1 py-1 text-left">
+                  {{ 'arcade.rankingTrainer' | translate }}
+                </th>
+                <th scope="col" class="px-1 py-1 text-center">
+                  {{ 'arcade.rankingStreak' | translate }}
+                </th>
               </tr>
-              <tr class="bg-yellow-100 font-bold" [attr.data-rank]="me.rank">
-                <td class="px-1 py-1 text-center tabular-nums">{{ me.rank }}</td>
-                <td class="px-1 py-1 text-left">
-                  <span class="flex min-w-0 items-center gap-1.5">
-                    <img
-                      [src]="spriteUrl(me.trainerSprite)"
-                      alt=""
-                      width="32"
-                      height="32"
-                      class="h-8 w-8 shrink-0 rounded-full border-2 border-dex-red bg-dex-cream object-contain ring-2 ring-dex-red"
-                      data-you
-                      loading="lazy"
-                    />
-                    <span class="min-w-0 break-words">{{ me.username }}</span>
-                    <span class="sr-only">({{ 'arcade.rankingYou' | translate }})</span>
-                  </span>
-                </td>
-                <td class="px-1 py-1 text-center tabular-nums">{{ me.captures }}</td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  } @else {
-    <p class="text-center text-sm" data-ranking-empty>{{ 'arcade.rankingEmpty' | translate }}</p>
-  }
-  @if (!ranking.me && ranking.top.length) {
-    <p class="text-center text-sm text-gray-700" data-ranking-join>
-      {{ 'arcade.rankingJoin' | translate }}
-    </p>
-  }
-} @else if (arcadeStore.loading()) {
-  <p class="text-center" role="status">{{ 'arcade.rankingLoading' | translate }}</p>
+            </thead>
+            <tbody>
+              @for (entry of ranking.entries; track entry.position) {
+                @let mine = entry.position === ranking.me?.position;
+                <tr
+                  [class]="mine ? 'bg-yellow-100 font-bold' : ''"
+                  [attr.data-rank]="entry.position"
+                >
+                  <td class="px-1 py-1 text-center tabular-nums">
+                    <span
+                      class="inline-flex h-6 min-w-6 items-center justify-center rounded-full border-2 font-bold"
+                      [class]="medal(entry.position)"
+                      >{{ entry.position }}</span
+                    >
+                  </td>
+                  <td class="px-1 py-1 text-left">
+                    <span class="flex min-w-0 items-center gap-1.5">
+                      <img
+                        [src]="spriteUrl(entry.trainerSprite)"
+                        alt=""
+                        width="32"
+                        height="32"
+                        class="h-8 w-8 shrink-0 rounded-full border-2 bg-dex-cream object-contain"
+                        [class]="mine ? 'border-dex-red ring-2 ring-dex-red' : 'border-dex-ink'"
+                        [attr.data-you]="mine ? '' : null"
+                        loading="lazy"
+                      />
+                      <span class="min-w-0 break-words">{{ entry.username }}</span>
+                      @if (mine) {
+                        <span class="sr-only">({{ 'arcade.rankingYou' | translate }})</span>
+                      }
+                    </span>
+                  </td>
+                  <td class="px-1 py-1 text-center tabular-nums">{{ entry.bestStreak }}</td>
+                </tr>
+              }
+              @if (ranking.me; as me) {
+                @if (me.position > ranking.entries.length) {
+                  <tr aria-hidden="true">
+                    <td colspan="3" class="text-center text-gray-500">…</td>
+                  </tr>
+                  <tr class="bg-yellow-100 font-bold" [attr.data-rank]="me.position">
+                    <td class="px-1 py-1 text-center tabular-nums">{{ me.position }}</td>
+                    <td class="px-1 py-1 text-left">
+                      <span class="flex min-w-0 items-center gap-1.5">
+                        <img
+                          [src]="spriteUrl(me.trainerSprite)"
+                          alt=""
+                          width="32"
+                          height="32"
+                          class="h-8 w-8 shrink-0 rounded-full border-2 border-dex-red bg-dex-cream object-contain ring-2 ring-dex-red"
+                          data-you
+                          loading="lazy"
+                        />
+                        <span class="min-w-0 break-words">{{ me.username }}</span>
+                        <span class="sr-only">({{ 'arcade.rankingYou' | translate }})</span>
+                      </span>
+                    </td>
+                    <td class="px-1 py-1 text-center tabular-nums">{{ me.bestStreak }}</td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="text-center text-sm" data-ranking-empty>
+          {{ 'arcade.rankingEmpty' | translate }}
+        </p>
+      }
+      @if (!ranking.me && ranking.entries.length) {
+        <p class="text-center text-sm text-gray-700" data-ranking-join>
+          {{ 'arcade.rankingJoin' | translate }}
+        </p>
+      }
+    } @else if (arcadeStore.loading()) {
+      <p class="text-center" role="status">{{ 'arcade.rankingLoading' | translate }}</p>
+    }
+  </div>
 }

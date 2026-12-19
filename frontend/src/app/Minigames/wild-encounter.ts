@@ -131,6 +131,7 @@ export class WildEncounter {
   /** Arcade only: starts playing a minigame with a new wild Pokémon */
   readonly play = (game: Minigame): void => {
     this.chosen.set(game);
+    void this.arcade.startGame(game);
     this.search();
   };
 

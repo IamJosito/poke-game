@@ -1,8 +1,9 @@
 import { isPlatformBrowser } from '@angular/common';
-import { effect, inject, PLATFORM_ID, untracked } from '@angular/core';
+import { computed, effect, inject, PLATFORM_ID, untracked } from '@angular/core';
 import {
   patchState,
   signalStore,
+  withComputed,
   withHooks,
   withMethods,
   withProps,
@@ -10,24 +11,55 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
-import { ArcadeResult, Ranking } from '../models/arcade.model';
+import type { Minigame } from '../Minigames/wild-encounter';
+import { ArcadeEnd, GameSummary, Ranking } from '../models/arcade.model';
 import { ArcadeService } from '../services/arcade.service';
+import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { REWARDS } from '../shared/Wallet/rewards';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
 type ArcadeState = {
-  ranking: Ranking | null;
+  /** The last ranking read of each minigame */
+  rankings: Partial<Record<Minigame, Ranking>>;
+  /** The minigame whose ranking is picked */
+  rankingGame: Minigame;
+  /** The minigames whose ranking is on its way */
+  asking: Minigame[];
+  error: TranslationKey | null;
+  /** The minigame of the last game started */
+  game: Minigame | null;
   /** Captures of the game being played; each one pays until the game reaches the most it pays */
   gameCaptures: number;
-  loading: boolean;
-  error: TranslationKey | null;
+  /** What the next capture pays; 0 once the game has paid its most */
+  nextReward: number;
+  /** Best streak of the account in the minigame being played; null when it is not known */
+  personalBest: number | null;
+  newRecord: boolean;
+  /** How the game that just ended went, until the next one starts or the player leaves */
+  summary: GameSummary | null;
 };
 
-const initialState: ArcadeState = { ranking: null, gameCaptures: 0, loading: false, error: null };
+const newGame = {
+  gameCaptures: 0,
+  nextReward: REWARDS.arcadePerCapture as number,
+  personalBest: null,
+  newRecord: false,
+  summary: null,
+};
+
+const initialState: ArcadeState = {
+  ...newGame,
+  rankings: {},
+  rankingGame: 'circle',
+  asking: [],
+  error: null,
+  game: null,
+};
 
 /**
- * The arcade ranking, which only exists for a logged in user and in the browser, and the games,
+ * The arcade rankings, which only exist for a logged in user and in the browser, and the games,
  * whose captures pay as they happen. A game ends when a Pokémon gets away or the player leaves.
  */
 export const ArcadeStore = signalStore(
@@ -39,34 +71,67 @@ export const ArcadeStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
+    _queue: inject(RequestQueue),
+    /** How many games have been started or left, to drop the answers about an earlier one */
+    _games: { current: 0 },
+  })),
+  withComputed(({ rankings, rankingGame, asking }) => ({
+    ranking: computed((): Ranking | null => rankings()[rankingGame()] ?? null),
+    loading: computed(() => asking().includes(rankingGame())),
   })),
   withMethods((store) => {
-    /** Ends the game, so the next one pays from its first capture; only an account tells the server */
-    async function endGame(send: () => Observable<ArcadeResult>): Promise<void> {
-      patchState(store, { gameCaptures: 0 });
-      if (store._session.token()) {
-        await firstValueFrom(send()).catch(() => undefined);
+    /** The server gets what happens in the games in order: a capture never before its game */
+    function inOrder<T>(request: () => Observable<T>): Promise<T> {
+      return store._queue.run(() => firstValueFrom(request()));
+    }
+
+    /** Asks for the ranking again, keeping the last one on screen until the new one arrives */
+    async function load(): Promise<void> {
+      const token = store._session.token();
+      const game = store.rankingGame();
+      if (!store._browser || !token || store.asking().includes(game)) {
+        return;
+      }
+
+      patchState(store, ({ asking }) => ({ asking: [...asking, game], error: null }));
+      try {
+        const ranking = await firstValueFrom(store._service.ranking(game));
+        if (store._session.token() === token) {
+          patchState(store, ({ rankings }) => ({ rankings: { ...rankings, [game]: ranking } }));
+        }
+      } catch {
+        // Nothing to tell about a minigame that is no longer picked
+        if (store.rankingGame() === game) {
+          patchState(store, { error: 'errors.loadRanking' });
+        }
+      } finally {
+        patchState(store, ({ asking }) => ({ asking: asking.filter((other) => other !== game) }));
       }
     }
 
     return {
-      /** Asks for the ranking again, keeping the last one on screen until the new one arrives */
-      async load(): Promise<void> {
-        const token = store._session.token();
-        if (!store._browser || !token || store.loading()) {
+      load,
+      /** Picks the minigame whose ranking is shown */
+      showRanking(game: Minigame): Promise<void> {
+        patchState(store, { rankingGame: game, error: null });
+        return load();
+      },
+      /** A new game of a minigame, which also becomes the one of the ranking */
+      async startGame(game: Minigame): Promise<void> {
+        const current = ++store._games.current;
+        patchState(store, { ...newGame, game, rankingGame: game, error: null });
+        if (!store._session.token()) {
           return;
         }
-
-        patchState(store, { loading: true, error: null });
         try {
-          const ranking = await firstValueFrom(store._service.ranking());
-          if (store._session.token() === token) {
-            patchState(store, { ranking });
+          const { nextReward, personalBest, newRecord } = await inOrder(() =>
+            store._service.startGame(game),
+          );
+          if (store._games.current === current) {
+            patchState(store, { nextReward, personalBest, newRecord });
           }
         } catch {
-          patchState(store, { error: 'errors.loadRanking' });
-        } finally {
-          patchState(store, { loading: false });
+          // Offline: the game is played all the same
         }
       },
       /**
@@ -74,29 +139,73 @@ export const ArcadeStore = signalStore(
        * account and for a visitor. If it fails that capture is just missed: nothing to tell.
        */
       async registerCapture(pokemonId: number): Promise<void> {
+        const current = store._games.current;
         patchState(store, ({ gameCaptures }) => ({ gameCaptures: gameCaptures + 1 }));
         if (!store._session.token()) {
-          await store._wallet.guestArcade(store.gameCaptures());
+          const nextReward = await store._wallet.guestArcade(store.gameCaptures());
+          if (nextReward !== undefined && store._games.current === current) {
+            patchState(store, { nextReward });
+          }
           return;
         }
         try {
-          const answer = await firstValueFrom(store._service.registerCapture(pokemonId));
+          const answer = await inOrder(() => store._service.registerCapture(pokemonId));
           store._wallet.receive(answer);
           store._reputation.receive(answer.reputation);
+          if (store._games.current === current) {
+            const { nextReward, personalBest, newRecord } = answer;
+            patchState(store, { nextReward, personalBest, newRecord });
+          }
         } catch {
           // Offline: this capture is not counted
         }
       },
-      /** A Pokémon got away, so the streak starts again and the game ends */
-      registerEscape(): Promise<void> {
-        return endGame(() => store._service.registerEscape());
+      /**
+       * A Pokémon got away, so the streak starts again and the game ends. Its summary shows at once
+       * with what is known here, and is completed with what the server says.
+       */
+      async registerEscape(): Promise<void> {
+        const current = store._games.current;
+        const captures = store.gameCaptures();
+        patchState(store, {
+          gameCaptures: 0,
+          nextReward: REWARDS.arcadePerCapture,
+          summary: {
+            captures,
+            earned: Math.min(captures * REWARDS.arcadePerCapture, REWARDS.arcadeMax),
+            cap: REWARDS.arcadeMax,
+            position: null,
+            personalBest: store.personalBest(),
+            newRecord: store.newRecord(),
+          },
+        });
+        if (!store._session.token()) {
+          return;
+        }
+        try {
+          const answer: ArcadeEnd = await inOrder(() => store._service.registerEscape());
+          store._wallet.receive({ wallet: answer.wallet });
+          if (store._games.current === current) {
+            const { captures, earned, cap, position, personalBest, newRecord } = answer;
+            patchState(store, {
+              personalBest,
+              newRecord,
+              summary: { captures, earned, cap, position, personalBest, newRecord },
+            });
+          }
+        } catch {
+          // Offline: the summary stays as this browser knows it
+        }
       },
       /** The player left the game; only worth telling when something was caught in it */
-      finishGame(): Promise<void> {
-        if (!store.gameCaptures()) {
-          return Promise.resolve();
+      async finishGame(): Promise<void> {
+        const captures = store.gameCaptures();
+        store._games.current++;
+        patchState(store, { gameCaptures: 0, summary: null });
+        if (!captures || !store._session.token()) {
+          return;
         }
-        return endGame(() => store._service.finish());
+        await inOrder(() => store._service.finish()).catch(() => undefined);
       },
     };
   }),

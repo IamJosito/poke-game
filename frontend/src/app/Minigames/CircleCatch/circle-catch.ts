@@ -50,6 +50,7 @@ import {
   throwQuality,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
+import { ArcadeStore } from '../../store/arcade.store';
 import { fleeChanceWith } from '../wild-weights';
 import { Rarity, RARITY_COLORS, rarityKey, rarityOf } from '../rarity';
 import { habitatGround, habitatImage, habitatOf } from './habitat';
@@ -134,6 +135,7 @@ export class CircleCatchComponent {
   private readonly cardElement = viewChild<ElementRef<HTMLElement>>('card');
 
   protected readonly encounter = inject(WildEncounter);
+  private readonly arcade = inject(ArcadeStore);
   /** In the arcade the balls are not spent */
   protected readonly free = this.encounter.mode === 'arcade';
   /** The balls that can be picked */
@@ -279,7 +281,8 @@ export class CircleCatchComponent {
     // The tune of the throws, more epic the longer the streak
     const releaseMusic = this.sound.holdMusic('throw');
     effect(() => {
-      const intensity = streakIntensity(this.streak());
+      // In the arcade the streak of the game counts, the one of the minigames without throws too
+      const intensity = streakIntensity(this.free ? this.arcade.gameCaptures() : this.streak());
       untracked(() => this.sound.setIntensity(intensity));
     });
     this.destroyRef.onDestroy(() => {

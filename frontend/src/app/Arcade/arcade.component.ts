@@ -3,12 +3,12 @@ import { IconComponent } from '../shared/Icon/icon';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
-import { TranslationKey } from '../i18n/translations';
 import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
 import { MemoryLightsComponent } from '../Minigames/MemoryLights/memory-lights';
 import { ReflexCatchComponent } from '../Minigames/ReflexCatch/reflex-catch';
@@ -17,14 +17,14 @@ import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ArcadeStore } from '../store/arcade.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { AuthStore } from '../store/auth.store';
+import { SoundService } from '../sound/sound.service';
+import { streakIntensity } from '../Minigames/CircleCatch/capture-rules';
+import { ARCADE_GAMES } from './arcade-games';
+import { GameOverDialogComponent } from './GameOverDialog/game-over-dialog';
 import { GameArtComponent } from './GameArt/game-art';
 import { ArcadeRankingComponent } from './Ranking/arcade-ranking';
 import { RankingSheetComponent } from './RankingSheet/ranking-sheet';
-
-type ArcadeGame = {
-  id: Minigame;
-  nameKey: TranslationKey;
-};
 
 /**
  * Every minigame to play for fun, with any of the 151 Pokémon. Nothing played here is kept:
@@ -40,6 +40,7 @@ type ArcadeGame = {
     GameArtComponent,
     ArcadeRankingComponent,
     RankingSheetComponent,
+    GameOverDialogComponent,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,
@@ -52,13 +53,11 @@ export class ArcadeComponent {
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcadeStore = inject(ArcadeStore);
+  protected readonly authStore = inject(AuthStore);
+  private readonly sound = inject(SoundService);
   /** The sheet of the ranking, on the screens without the ranking beside the minigames */
   protected readonly rankingOpen = signal(false);
-  protected readonly games: ArcadeGame[] = [
-    { id: 'circle', nameKey: 'capture.title' },
-    { id: 'memory', nameKey: 'memory.title' },
-    { id: 'reflex', nameKey: 'reflex.title' },
-  ];
+  protected readonly games = ARCADE_GAMES;
 
   constructor() {
     // The ranking is on the list of minigames: it is read again each time the list shows up
@@ -69,5 +68,17 @@ export class ArcadeComponent {
         this.rankingOpen.set(false);
       }
     });
+    // The music heats up with the streak of the game
+    effect(() => {
+      const intensity = streakIntensity(this.arcadeStore.gameCaptures());
+      untracked(() => this.sound.setIntensity(intensity));
+    });
+    inject(DestroyRef).onDestroy(() => this.sound.setIntensity(0));
+  }
+
+  /** The ranking of the minigame just played, over the summary of its game */
+  protected seeRanking(game: Minigame): void {
+    void this.arcadeStore.showRanking(game);
+    this.rankingOpen.set(true);
   }
 }

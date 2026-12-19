@@ -297,6 +297,7 @@ class AdminResourcesTest {
         assertEquals("""{"id":1,"createdAt":"<date>","adminName":"ash","targetName":"ash","action":"ALWAYS_SHINY_CHANGED","enabled":true}""", entries(history(ash, "")))
 
         val capture = catchWild(ash)
+        postJson("/api/arcade/games", """{"game":"circle"}""", ash)
         val arcade = client.post("/api/arcade/captures") { bearerAuth(ash) }.describe()
 
         // The story capture pays as usual
@@ -304,7 +305,7 @@ class AdminResourcesTest {
         assertEquals("true false", query(dataSource, "SELECT shiny || ' ' || counts_for_ranking FROM pokemon_copies"))
         // The arcade pays too, but neither the captures nor the streak go up
         assertEquals(true, arcade.startsWith("""201 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":50,"""), arcade)
-        assertEquals("""200 {"top":[],"me":null}""", client.get("/api/arcade/ranking") { bearerAuth(ash) }.describe())
+        assertEquals("""200 {"entries":[],"me":null}""", client.get("/api/arcade/ranking?game=circle") { bearerAuth(ash) }.describe())
 
         // Only an ADMIN catches always shiny: the flag means nothing for anybody else
         exec(dataSource, "UPDATE users SET role = 'USER' WHERE id = 1")

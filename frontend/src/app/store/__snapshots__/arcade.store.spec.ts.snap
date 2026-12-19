@@ -5,17 +5,16 @@ exports[`ArcadeStore > keeps the last ranking and says so when it cannot load th
   "error": "errors.loadRanking",
   "loading": false,
   "ranking": {
-    "me": null,
-    "top": [
+    "entries": [
       {
         "bestStreak": 2,
-        "captures": 2,
         "cardStyle": null,
-        "rank": 1,
+        "position": 1,
         "trainerSprite": "red",
         "username": "ash",
       },
     ],
+    "me": null,
   },
 }
 `;
@@ -25,17 +24,16 @@ exports[`ArcadeStore > loads the ranking of the logged in user 1`] = `
   "error": null,
   "loading": false,
   "ranking": {
-    "me": null,
-    "top": [
+    "entries": [
       {
         "bestStreak": 2,
-        "captures": 2,
         "cardStyle": null,
-        "rank": 1,
+        "position": 1,
         "trainerSprite": "red",
         "username": "ash",
       },
     ],
+    "me": null,
   },
 }
 `;

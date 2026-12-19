@@ -75,21 +75,25 @@ export const WalletStore = signalStore(
     }
 
     /** Keeps the visitor's new wallet. If the server cannot be reached, nothing is paid */
-    async function guestReward(request: () => Observable<GuestReward>): Promise<void> {
+    async function guestReward(
+      request: () => Observable<GuestReward>,
+    ): Promise<GuestReward | undefined> {
       if (!store._browser) {
         return;
       }
       try {
-        const earned = await store._queue.run(async () => {
+        const reward = await store._queue.run(async () => {
           const answer = await firstValueFrom(request());
           keepGuest(answer);
-          return answer.earned;
+          return answer;
         });
         if (!store._session.token()) {
-          announce(earned);
+          announce(reward.earned);
         }
+        return reward;
       } catch {
         // Offline: this one is not paid
+        return undefined;
       }
     }
 
@@ -135,11 +139,15 @@ export const WalletStore = signalStore(
           announce(reward.earned);
         }
       },
-      /** A visitor caught a Pokémon in the arcade, the `captures`-th of the game */
-      guestArcade(captures: number): Promise<void> {
-        return guestReward(() =>
+      /**
+       * A visitor caught a Pokémon in the arcade, the `captures`-th of the game; answers what the
+       * next one pays, when the server could be asked
+       */
+      async guestArcade(captures: number): Promise<number | undefined> {
+        const reward = await guestReward(() =>
           store._service.guestArcade(captures, store._guest.wallet()?.token ?? null),
         );
+        return reward?.nextReward;
       },
       /**
        * The money earned without an account goes to the account of [token], once: a wallet the

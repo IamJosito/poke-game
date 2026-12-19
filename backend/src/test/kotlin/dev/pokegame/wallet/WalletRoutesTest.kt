@@ -15,6 +15,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.Test
 
 class WalletRoutesTest {
@@ -35,16 +36,27 @@ class WalletRoutesTest {
         }
 
         assertEquals("""
-            finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
-            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":3,"next":100,"locked":false,"saved":0}}
-            escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
-            first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":6,"next":100,"locked":false,"saved":0}}
-            tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":5,"reputation":{"level":1,"points":45,"next":100,"locked":false,"saved":0}}
-            eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":6,"reputation":{"level":1,"points":51,"next":100,"locked":false,"saved":0}}
-            finish -> 200 {"score":{"captures":12,"streak":0,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
-            first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":1,"bestStreak":11},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":600,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":54,"next":100,"locked":false,"saved":0}}
+            finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"wallet":{"pokedollars":0,"shinyTokens":0},"captures":0,"earned":0,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":3,"next":100,"locked":false,"saved":0},"nextReward":50,"personalBest":0,"newRecord":false}
+            escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"wallet":{"pokedollars":50,"shinyTokens":0},"captures":1,"earned":50,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":6,"next":100,"locked":false,"saved":0},"nextReward":50,"personalBest":0,"newRecord":false}
+            tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":5,"reputation":{"level":1,"points":45,"next":100,"locked":false,"saved":0},"nextReward":0,"personalBest":0,"newRecord":false}
+            eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":6,"reputation":{"level":1,"points":51,"next":100,"locked":false,"saved":0},"nextReward":0,"personalBest":0,"newRecord":false}
+            finish -> 200 {"score":{"captures":12,"streak":0,"bestStreak":11},"wallet":{"pokedollars":550,"shinyTokens":0},"captures":11,"earned":500,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":1,"bestStreak":11},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":600,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":54,"next":100,"locked":false,"saved":0},"nextReward":50,"personalBest":0,"newRecord":false}
             wallet -> 200 {"pokedollars":600,"shinyTokens":0}
         """.trimIndent(), describe(exchanges))
+    }
+
+    @Test
+    fun `a visitor is told what the next capture of their game pays`() = withApi {
+        val first = postJson("/api/guest-wallet/arcade", """{"captures":1}""").bodyAsText()
+        val ninth = postJson("/api/guest-wallet/arcade", """{"captures":9}""").bodyAsText()
+        val tenth = postJson("/api/guest-wallet/arcade", """{"captures":10}""").bodyAsText()
+
+        assertTrue(first.endsWith(""","nextReward":50}"""), first)
+        assertTrue(ninth.endsWith(""","nextReward":50}"""), ninth)
+        assertTrue(tenth.endsWith(""","nextReward":0}"""), tenth)
     }
 
     @Test

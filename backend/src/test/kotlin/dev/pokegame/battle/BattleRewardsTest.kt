@@ -1,0 +1,111 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.Ended
+import dev.pokegame.battle.BattleEvent.Evolved
+import dev.pokegame.battle.BattleEvent.Experience
+import dev.pokegame.battle.BattleEvent.Fainted
+import dev.pokegame.battle.BattleEvent.LevelUp
+import dev.pokegame.battle.BattleEvent.Rewards
+import dev.pokegame.captures.NewPokemon
+import dev.pokegame.pokedex.Pokedex
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class BattleRewardsTest {
+    private val rattata = pokemon(RATTATA, 12, "tackle")
+
+    /** The player knocks the rival out, which is left with 1 HP */
+    private fun win(player: NewPokemon, rules: BattleRules = TRAINER) =
+        battle(player, rattata, rules).withRival { it.copy(hp = 1) }.turn()
+
+    @Test
+    fun `beating a Rattata of level 12 gives a Charmander of level 15 100 experience`() {
+        val result = win(pokemon(CHARMANDER, 15, "scratch"))
+
+        assertEquals(
+            listOf(
+                Fainted(SideId.RIVAL),
+                Experience(0, 100, 15, 100),
+                Rewards(15, 14),
+                Ended(Outcome.WON),
+            ),
+            result.events.drop(2),
+        )
+    }
+
+    @Test
+    fun `the formula of the topic, with its multipliers`() {
+        assertEquals(623, experienceFor(100, beatenLevel = 25, level = 20))
+        assertEquals(934, experienceFor(100, 25, 20, ExperienceMultipliers(trade = 1.5)))
+    }
+
+    @Test
+    fun `there is a curve for each of the six growth rates`() {
+        val curves = listOf("slow", "medium", "fast", "medium-slow", "slow-then-very-fast", "fast-then-very-slow")
+        val topLevel = listOf(1_250_000, 1_000_000, 800_000, 1_059_860, 600_000, 1_640_000)
+
+        assertEquals(topLevel, curves.map { Pokedex.growthRate(it).last() })
+    }
+
+    @Test
+    fun `a level up works the stats out again and keeps the damage`() {
+        val state = battle(pokemon(CHARMANDER, 14, "scratch"), rattata)
+        val almost = Pokedex.experienceToNext(CHARMANDER, 14, 0) - 1
+        val result = state
+            .withPlayer { it.copy(hp = it.hp - 5, pokemon = it.pokemon.copy(experience = almost)) }
+            .withRival { it.copy(hp = 1) }
+            .turn()
+
+        val levelUp = result.all<LevelUp>().single()
+        val after = result.state.player.current
+        assertEquals(15, levelUp.level)
+        assertEquals(state.player.current.stats, levelUp.before)
+        assertEquals(after.stats, levelUp.after)
+        assertEquals(after.stats.hp - 5, after.hp)
+    }
+
+    @Test
+    fun `it evolves after winning, once it has reached its level`() {
+        val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
+        val result = win(pokemon(CHARMANDER, 15, "scratch", experience = almost))
+
+        val evolution = result.all<Evolved>().single()
+        assertEquals(CHARMANDER to CHARMELEON, evolution.from to evolution.to)
+        assertEquals(CHARMELEON, result.state.player.current.pokemon.pokemonId)
+        assertEquals(result.state.player.current.stats, evolution.after)
+        assertTrue(result.events.indexOf(evolution) < result.events.indexOf(Ended(Outcome.WON)))
+    }
+
+    @Test
+    fun `nothing evolves after a lost battle`() {
+        val almost = Pokedex.experienceToNext(CHARMANDER, 15, 0) - 1
+        val state = BattleEngine.start(
+            listOf(pokemon(CHARMANDER, 15, "scratch", experience = almost)),
+            listOf(rattata, rattata),
+            TRAINER,
+        )
+        // Knocks one rival out and is knocked out by the next one
+        val next = state.withRival { it.copy(hp = 1) }.turn().state.withPlayer { it.copy(hp = 1) }
+
+        val result = next.turn()
+
+        assertEquals(Outcome.LOST, result.state.outcome)
+        assertTrue(result.all<Evolved>().isEmpty())
+        assertEquals(16, result.state.player.current.pokemon.level)
+    }
+
+    @Test
+    fun `at level 100 there is no experience left to get`() {
+        assertTrue(win(pokemon(CHARMANDER, 100, "scratch")).all<Experience>().isEmpty())
+    }
+
+    @Test
+    fun `money depends on the trainer and the difficulty, and wild Pokémon pay none`() {
+        val charmander = pokemon(CHARMANDER, 15, "scratch")
+        val champion = BattleRules(OpponentKind.LEADER, Difficulty.VERY_HARD, TrainerCategory.CHAMPION)
+
+        assertEquals(Rewards(25, 309), win(charmander, champion).all<Rewards>().single())
+        assertEquals(Rewards(10, 0), win(charmander, BattleRules(OpponentKind.WILD)).all<Rewards>().single())
+    }
+}

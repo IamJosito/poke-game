@@ -46,6 +46,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | Paquete | Rutas |
 | --- | --- |
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
+| `battle/` | Sin rutas: motor de combate puro (`BattleEngine`: `start`, `playTurn`, `replace`; reglas en `MoveRules`, `StatusRules`, `Damage`, `TypeChart`; `BattleAi`, `BattleRewards`, `BattleConfig`). Movimientos deshabilitados en `resources/pokedex/disabled-moves.json` |
 | `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `team`, `encounter/{encounterId}`, acepta `ball`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
 | `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout` (también efectos de lanzamiento, `kind:"effect"`), `/api/shop/effects`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt`, `BallEffects.kt` (38 efectos por nivel; espejo de `frontend/src/app/Shop/ball-effects.json`) |

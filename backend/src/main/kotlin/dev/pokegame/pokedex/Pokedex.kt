@@ -39,6 +39,7 @@ data class Species(
     val types: List<String>,
     val baseStats: StatBlock,
     val captureRate: Int,
+    val baseExperience: Int,
     val genderRate: Int,
     val growthRate: String,
     val evolution: Evolution? = null,
@@ -46,6 +47,27 @@ data class Species(
     val learnsetGame: String,
     /** In the order they are learnt */
     val moves: List<LearnedMove>,
+)
+
+@Serializable
+data class StatChange(val stat: String, val change: Int)
+
+/** What a move does besides its damage, as PokeAPI tells it; chances are out of 100 */
+@Serializable
+data class MoveEffect(
+    val category: String = "damage",
+    val ailment: String? = null,
+    val ailmentChance: Int = 0,
+    val critRate: Int = 0,
+    val minHits: Int? = null,
+    val maxHits: Int? = null,
+    /** Percent of the damage healed, or lost to recoil when negative */
+    val drain: Int = 0,
+    /** Percent of the maximum HP healed */
+    val healing: Int = 0,
+    val flinchChance: Int = 0,
+    val statChance: Int = 0,
+    val statChanges: List<StatChange> = emptyList(),
 )
 
 @Serializable
@@ -57,6 +79,9 @@ data class Move(
     val power: Int? = null,
     val accuracy: Int? = null,
     val pp: Int,
+    val priority: Int = 0,
+    val target: String = "selected-pokemon",
+    val effect: MoveEffect = MoveEffect(),
     val description: LocalizedText,
 )
 
@@ -99,6 +124,11 @@ object Pokedex {
         "pokedex.json is missing"
     }.use { Json.decodeFromString(it.readBytes().decodeToString()) }
 
+    /** Moves the battles cannot play, which nobody learns: `disabled-moves.json` */
+    val disabledMoves: Set<String> = checkNotNull(Pokedex::class.java.getResourceAsStream("/pokedex/disabled-moves.json")) {
+        "disabled-moves.json is missing"
+    }.use { Json.decodeFromString<Set<String>>(it.readBytes().decodeToString()) }
+
     val species: List<Species> = data.species
     val natures: List<Nature> = data.natures
     private val speciesById = data.species.associateBy { it.id }
@@ -131,7 +161,7 @@ object Pokedex {
         val evolvedAt = minLevel(id)
         return species(id).moves
             .map { if (it.level == 0) it.copy(level = evolvedAt) else it }
-            .filter { it.level <= level }
+            .filter { it.level <= level && it.id !in disabledMoves }
             .sortedBy { it.level }
             .asReversed()
             .map { it.id }
@@ -145,18 +175,23 @@ object Pokedex {
         val evolvedAt = minLevel(id)
         return species(id).moves
             .map { if (it.level == 0) it.copy(level = evolvedAt) else it }
-            .filter { it.level <= level }
+            .filter { it.level <= level && it.id !in disabledMoves }
             .sortedBy { it.level }
             .map { it.id }
             .distinct()
     }
+
+    /** The total experience of each level of a curve, from level 1 on */
+    fun growthRate(name: String): List<Int> = data.growthRates.getValue(name)
+
+    fun experienceTotals(id: Int): List<Int> = growthRate(species(id).growthRate)
 
     /** Experience still needed to leave [level] having [experience] in it; 0 at the last level. */
     fun experienceToNext(id: Int, level: Int, experience: Int): Int {
         if (level >= MAX_LEVEL) {
             return 0
         }
-        val totals = data.growthRates.getValue(species(id).growthRate)
+        val totals = experienceTotals(id)
         return (totals[level] - totals[level - 1] - experience).coerceAtLeast(0)
     }
 

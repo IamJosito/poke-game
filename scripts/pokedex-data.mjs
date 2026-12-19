@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const API = 'https://pokeapi.co/api/v2';
 const SPECIES = 151;
 const NATURES = 25;
+const GROWTH_RATES = 6;
 const PARALLEL = 8;
 const OUTPUT = fileURLToPath(
   new URL('../backend/src/main/resources/pokedex/pokedex.json', import.meta.url),
@@ -149,6 +150,7 @@ const species = await each(range(SPECIES), async (id) => {
       pokemon.stats.map(({ stat, base_stat: value }) => [camel(stat.name), value]),
     ),
     captureRate: info.capture_rate,
+    baseExperience: pokemon.base_experience,
     genderRate: info.gender_rate,
     growthRate: info.growth_rate.name,
     evolution: evolutionOf(chain, id),
@@ -159,6 +161,26 @@ const species = await each(range(SPECIES), async (id) => {
   };
 });
 console.log(`${species.length} species`);
+
+/** What a move does besides its damage; whatever it does not do is left out */
+function effectOf({ meta, stat_changes: changes }) {
+  const effect = {
+    category: meta?.category.name,
+    ailment: meta?.ailment.name === 'none' ? null : meta?.ailment.name,
+    ailmentChance: meta?.ailment_chance,
+    critRate: meta?.crit_rate,
+    minHits: meta?.min_hits,
+    maxHits: meta?.max_hits,
+    drain: meta?.drain,
+    healing: meta?.healing,
+    flinchChance: meta?.flinch_chance,
+    statChance: meta?.stat_chance,
+    statChanges: changes.map(({ stat, change }) => ({ stat: camel(stat.name), change })),
+  };
+  return Object.fromEntries(
+    Object.entries(effect).filter(([, value]) => (Array.isArray(value) ? value.length : value)),
+  );
+}
 
 const moveIds = [...new Set(species.flatMap(({ moves }) => moves.map((move) => move.id)))].sort();
 const moves = await each(moveIds, async (id) => {
@@ -171,6 +193,9 @@ const moves = await each(moveIds, async (id) => {
     power: move.power,
     accuracy: move.accuracy,
     pp: move.pp,
+    priority: move.priority,
+    target: move.target.name,
+    effect: effectOf(move),
     description: descriptions(move.flavor_text_entries),
   };
 });
@@ -202,8 +227,7 @@ const natures = await each(range(NATURES), async (number) => {
 
 /** The total experience each level needs, from level 1 to 100 */
 const growthRates = {};
-for (const name of [...new Set(species.map((entry) => entry.growthRate))].sort()) {
-  const { levels } = await get(`growth-rate/${name}`);
+for (const { name, levels } of await each(range(GROWTH_RATES), (id) => get(`growth-rate/${id}`))) {
   growthRates[name] = levels.sort((a, b) => a.level - b.level).map((level) => level.experience);
 }
 

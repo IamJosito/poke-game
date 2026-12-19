@@ -1,0 +1,136 @@
+import { TestBed } from '@angular/core/testing';
+import { Type } from '@angular/core';
+import { loadCatalog } from '../catalog/pokedex-catalog';
+import { memberOf, battleOf, statsOf } from '../testing/battle';
+import { snapshotHtml } from '../testing/html';
+import { BattleMenuComponent } from './battle-menu';
+import { statRows } from './battle-view';
+import { EvolutionLayerComponent } from './evolution-layer';
+import { HpBoxComponent } from './hp-box';
+import { ResultCardComponent } from './result-card';
+import { StatsCardComponent } from './stats-card';
+import { TeamDialogComponent } from './team-dialog';
+
+describe('parts of the battle screen', () => {
+  afterEach(() => localStorage.clear());
+
+  async function render<T>(component: Type<T>, inputs: Record<string, unknown>) {
+    const fixture = TestBed.createComponent(component);
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    await fixture.whenStable();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('shows the numbers and the experience only in the HP box of the player', async () => {
+    const own = await render(HpBoxComponent, {
+      member: memberOf({ hp: 5, status: 'BURN' }),
+      name: 'CHARMANDER',
+      own: true,
+      exp: 85,
+    });
+    expect(own.element.querySelector('.cb-fill.low')).not.toBeNull();
+    expect(snapshotHtml(own.element)).toMatchSnapshot();
+
+    const rival = await render(HpBoxComponent, { member: memberOf(), name: 'RATTATA' });
+    expect(rival.element.querySelector('.cb-num')).toBeNull();
+  });
+
+  it('offers to fight or change, then the four moves, and to flee only if it can', async () => {
+    const catalog = await loadCatalog();
+    const inputs = {
+      menu: 'main',
+      moves: memberOf().moves,
+      catalog,
+      language: 'en',
+      canFlee: true,
+    };
+    const { fixture, element } = await render(BattleMenuComponent, inputs);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('menu', 'moves');
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLButtonElement>('[data-move="smokescreen"]')!.disabled).toBe(
+      true,
+    );
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('phone', true);
+    fixture.componentRef.setInput(
+      'moves',
+      memberOf().moves.map((move) => ({ ...move, pp: 0 })),
+    );
+    await fixture.whenStable();
+    // Without PP anywhere it has to struggle, so any can be picked
+    expect(element.querySelector('[data-back]')).toBeNull();
+    expect(element.querySelector('button:disabled')).toBeNull();
+
+    fixture.componentRef.setInput('menu', 'over');
+    await fixture.whenStable();
+    expect(element.querySelector('[data-again]')).not.toBeNull();
+  });
+
+  it('lets only a Pokémon that can fight be sent out', async () => {
+    const { fixture, element } = await render(TeamDialogComponent, {
+      team: battleOf().player,
+      names: ['CHARMANDER', 'PIKACHU', 'BULBASAUR'],
+    });
+    const picked: number[] = [];
+    fixture.componentInstance.picked.subscribe((index) => picked.push(index));
+    element.querySelectorAll<HTMLButtonElement>('[data-slot]').forEach((slot) => slot.click());
+
+    expect(picked).toEqual([1]);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('closable', false);
+    await fixture.whenStable();
+    expect(element.querySelector('[data-close]')).toBeNull();
+  });
+
+  it('tells each stat from before to after, only the new one on phones', async () => {
+    const stats = { kind: 'level', title: 'Lv. 16', rows: statRows(statsOf(20), statsOf(22)) };
+    const { fixture, element } = await render(StatsCardComponent, { stats });
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('phone', true);
+    fixture.componentRef.setInput('stats', { ...stats, kind: 'evolution' });
+    await fixture.whenStable();
+    expect(element.classList.contains('evolution')).toBe(true);
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('gives money and streak only against a trainer', async () => {
+    const result = {
+      outcome: 'WON',
+      trainer: true,
+      experience: 100,
+      reputation: 15,
+      money: 14,
+      streak: 3,
+    };
+    const { fixture, element } = await render(ResultCardComponent, { result });
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('result', { ...result, outcome: 'LOST', trainer: false });
+    await fixture.whenStable();
+    expect(element.querySelector('[data-money]')).toBeNull();
+    expect(element.querySelector('[data-reputation]')).toBeNull();
+  });
+
+  it('shows the new species once revealed', async () => {
+    const evolution = {
+      from: 'from.gif',
+      to: 'to.gif',
+      done: false,
+      fromName: 'CHARMANDER',
+      toName: 'CHARMELEON',
+    };
+    const { fixture, element } = await render(EvolutionLayerComponent, { evolution });
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('evolution', { ...evolution, done: true });
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLElement>('[data-bt="evoB"]')!.style.opacity).toBe('1');
+  });
+});

@@ -1,0 +1,26 @@
+@let view = result();
+<div class="dp-card" data-bt="card" role="status">
+  <h3>{{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}</h3>
+  <div class="dp-line big">
+    <span>{{ 'battle.experience' | translate }}</span>
+    <b>+{{ view.experience }} EXP</b>
+  </div>
+  @if (view.outcome === 'WON') {
+    <div class="dp-line" data-reputation>
+      <span>{{ 'battle.reputation' | translate }}</span>
+      <b>+{{ view.reputation }}</b>
+    </div>
+    @if (view.trainer) {
+      <div class="dp-line" data-money>
+        <span>{{ 'battle.money' | translate }}</span>
+        <b>+₽{{ view.money }}</b>
+      </div>
+    }
+  }
+  @if (view.trainer) {
+    <div class="dp-line">
+      <span>{{ 'battle.streak' | translate }}</span>
+      <b class="racha" data-bt="racha">×{{ view.streak }}</b>
+    </div>
+  }
+</div>

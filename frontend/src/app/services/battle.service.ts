@@ -1,0 +1,36 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
+import { NamedApiResourceList } from '../models/pokeapi.model';
+import { toPokemonList } from '../transformer/pokemon.transformer';
+
+export const BATTLES_URL = '/api/battles';
+/** Every species, as a rival may be of any generation */
+export const ALL_POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon?limit=1025';
+
+/** The server plays the battle and saves what it gives; the browser only says what is chosen */
+@Injectable({ providedIn: 'root' })
+export class BattleService {
+  private readonly http = inject(HttpClient);
+
+  start(mode: BattleMode): Observable<Battle> {
+    return this.http.post<Battle>(BATTLES_URL, { mode });
+  }
+
+  turn(id: Battle['id'], version: number, action: BattleAction): Observable<TurnResponse> {
+    return this.http.post<TurnResponse>(`${BATTLES_URL}/${id}/turn`, { version, action });
+  }
+
+  /** The display name of each species by its number */
+  names(): Observable<Map<number, string>> {
+    return this.http
+      .get<NamedApiResourceList>(ALL_POKEMON_URL)
+      .pipe(
+        map(
+          (response) =>
+            new Map(toPokemonList(response).map(({ id, displayName }) => [id, displayName])),
+        ),
+      );
+  }
+}

@@ -1,0 +1,73 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { BATTLES_URL } from '../services/battle.service';
+import { battleOf, turnOf } from '../testing/battle';
+import { BattleError, BattleStore } from './battle.store';
+import { WalletStore } from './wallet.store';
+
+describe('BattleStore', () => {
+  let store: InstanceType<typeof BattleStore>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    store = TestBed.inject(BattleStore);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  async function started(): Promise<void> {
+    const start = store.start('story');
+    http.expectOne(BATTLES_URL).flush(battleOf());
+    await start;
+  }
+
+  async function failedTurn(status: number, code?: string): Promise<BattleError | null> {
+    const turn = store.turn({ type: 'flee' });
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush({ code }, { status, statusText: 'Error' });
+    await turn;
+    return store.error();
+  }
+
+  it('keeps the battle the server answers, one turn at a time', async () => {
+    await started();
+    const turn = store.turn({ type: 'move', move: 'scratch' });
+
+    expect(await store.turn({ type: 'flee' })).toBeNull();
+
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush(turnOf([], battleOf({ version: 2 })));
+    await turn;
+    expect(store.battle()?.version).toBe(2);
+    expect(store.pending()).toBe(false);
+  });
+
+  it('tells apart no team, a battle that is gone and a failure to retry', async () => {
+    const start = store.start('story');
+    http.expectOne(BATTLES_URL).flush({ code: 'NO_TEAM' }, { status: 409, statusText: 'Conflict' });
+    await start;
+    const errors = [store.error()];
+    await started();
+    errors.push(await failedTurn(404), await failedTurn(409, 'BATTLE_ENDED'));
+    errors.push(await failedTurn(500));
+    store.clearError();
+    errors.push(store.error());
+
+    expect(errors).toMatchSnapshot();
+  });
+
+  it('asks nothing for a turn without a battle', async () => {
+    expect(await store.turn({ type: 'flee' })).toBeNull();
+    http.expectNone(`${BATTLES_URL}/7/turn`);
+  });
+
+  it('moves the wallet only once the battle is settled', () => {
+    const wallet = TestBed.inject(WalletStore);
+    const receive = vi.spyOn(wallet, 'receive').mockImplementation(() => undefined);
+
+    store.settle(turnOf([]));
+
+    expect(receive.mock.calls).toMatchSnapshot();
+  });
+});

@@ -1,0 +1,38 @@
+<div class="cb-nm">
+  <span class="cb-who">
+    {{ name() }}
+    <span class="cb-g" [class.f]="member().gender === 'female'">{{ gender() }}</span>
+    @if (status(); as tag) {
+      <span
+        class="cb-st"
+        data-bt="status"
+        role="img"
+        [attr.aria-label]="tag.labelKey | translate"
+        [style.background]="tag.bg"
+        [style.color]="tag.fg"
+        >{{ tag.tagKey | translate }}</span
+      >
+    }
+  </span>
+  <span class="cb-lv" data-bt="level">{{
+    'battle.level' | translate: { level: member().level }
+  }}</span>
+</div>
+<div class="cb-hpw">
+  <span class="cb-ps">{{ 'battle.hp' | translate }}</span>
+  <div class="cb-track">
+    <div
+      class="cb-fill"
+      [class.low]="own() && ratio() <= 0.2 && member().hp > 0"
+      [style.width.%]="ratio() * 100"
+      [style.background]="color()"
+    ></div>
+  </div>
+</div>
+@if (own()) {
+  <div class="cb-num">{{ member().hp }}/{{ member().maxHp }}</div>
+  <div class="cb-exprow">
+    <span>EXP</span>
+    <div class="cb-exp"><i [style.width.%]="exp()"></i></div>
+  </div>
+}

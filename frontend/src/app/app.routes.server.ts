@@ -11,6 +11,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'training',
     renderMode: RenderMode.Client,
   },
+  // A battle is the one of the account, which only the browser knows
+  {
+    path: 'battle',
+    renderMode: RenderMode.Client,
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender,

@@ -1,11 +1,13 @@
 <h2>
   {{ stats().title }}
-  @if (phone()) {
-    · {{ (stats().kind === 'level' ? 'battle.statsUpShort' : 'battle.statsNewShort') | translate }}
+  @if (phone() && stats().kind === 'level') {
+    · {{ 'battle.statsUpShort' | translate }}
   }
 </h2>
 @if (!phone()) {
   <p>{{ (stats().kind === 'level' ? 'battle.statsUp' : 'battle.statsNew') | translate }}</p>
+} @else if (stats().kind === 'evolution') {
+  <p>{{ 'battle.statsNewShort' | translate }}</p>
 }
 <div class="rows">
   @for (row of stats().rows; track row.key) {

@@ -46,7 +46,11 @@ function spriteOf(member: BattleMember, back = false): string {
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
-  styleUrls: ['./battle.component.scss', '../Minigames/minigame-fx.scss'],
+  styleUrls: [
+    './battle.component.scss',
+    '../Minigames/RoundEnd/round-end.scss',
+    '../Minigames/minigame-fx.scss',
+  ],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BattleDirector],

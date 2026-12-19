@@ -744,6 +744,21 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
 /** The copies of the user among [ids]. Inside a transaction only. */
 fun copiesWithIds(userId: Long, ids: Collection<Long>): List<PokemonCopy> = copiesOf(userId, ids)
 
+/** The team of the user, in its order. Inside a transaction only. */
+fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.teamSlot != null }
+
+/**
+ * Keeps what a battle gave that copy: its level, the experience inside it and its species, which
+ * changes on evolving. Nothing happens when the user no longer has it. Inside a transaction only.
+ */
+fun saveBattleProgress(userId: Long, copyId: Long, pokemonId: Int, level: Int, experience: Int) {
+    PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+        it[PokemonCopies.pokemonId] = pokemonId
+        it[PokemonCopies.level] = level
+        it[PokemonCopies.experience] = experience
+    }
+}
+
 /** Releases every copy of the user, protected ones too. Inside a transaction only. */
 fun releaseAllCopies(userId: Long) {
     PokemonCopies.deleteWhere { PokemonCopies.userId eq userId }

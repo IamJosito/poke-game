@@ -118,7 +118,7 @@ class ArcadeRoutesTest {
             "ranking without game" to client.get("/api/arcade/ranking") { bearerAuth(ash) },
         )
 
-        val error = """400 {"error":"game must be one of circle, memory, reflex"}"""
+        val error = """400 {"error":"game must be one of circle, memory, reflex, battle"}"""
         assertEquals(
             exchanges.joinToString("\n") { "${it.first} -> $error" },
             describe(exchanges),

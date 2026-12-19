@@ -60,6 +60,7 @@ data class BattleResponse(
     val canFlee: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val trainer: TrainerCategory? = null,
     val streak: Int,
+    val runWins: Int,
     val player: SideResponse,
     val rival: SideResponse,
 )
@@ -129,6 +130,7 @@ private fun Battle.toResponse() = BattleResponse(
     state.rules.canFlee,
     state.rules.trainer,
     streak,
+    runWins,
     state.player.toResponse(showMoves = true),
     state.rival.toResponse(showMoves = false),
 )

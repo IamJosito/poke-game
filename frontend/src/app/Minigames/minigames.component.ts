@@ -4,6 +4,7 @@ import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry'
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { BattleEntryComponent } from '../Battle/battle-entry';
 import { CircleCatchComponent } from './CircleCatch/circle-catch';
 import { FullBoxesComponent } from './FullBoxes/full-boxes';
 import { habitatGround, habitatImage } from './CircleCatch/habitat';
@@ -24,6 +25,7 @@ import { WildEncounter } from './wild-encounter';
     ReflexCatchComponent,
     ActiveBerryComponent,
     FullBoxesComponent,
+    BattleEntryComponent,
   ],
   providers: [WildEncounter],
 })

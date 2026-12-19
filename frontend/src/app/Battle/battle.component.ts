@@ -12,7 +12,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BattleAction, BattleMode } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
@@ -63,6 +63,7 @@ export class BattleComponent {
   private readonly service = inject(BattleService);
   private readonly toasts = inject(ToastService);
   private readonly changes = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
 
   private readonly mode: BattleMode =
     inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'arcade' ? 'arcade' : 'story';
@@ -82,8 +83,11 @@ export class BattleComponent {
     }
     const player = battle.player.members[battle.player.active];
     const rival = battle.rival.members[battle.rival.active];
+    const ending: 'again' | 'next' | 'arcade' =
+      battle.mode !== 'arcade' ? 'again' : battle.outcome === 'WON' ? 'next' : 'arcade';
     return {
       battle,
+      ending,
       player,
       rival,
       playerImage: battleSprite(player.pokemonId, { back: true, shiny: player.shiny }),
@@ -138,6 +142,11 @@ export class BattleComponent {
     this.director.names = names;
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());
     await this.director.intro(battle);
+  }
+
+  /** A lost or fled Arcade series is over: back to the minigames, where its ranking is */
+  protected leave(): void {
+    void this.router.navigateByUrl('/arcade');
   }
 
   protected async act(action: BattleAction): Promise<void> {

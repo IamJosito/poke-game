@@ -32,6 +32,7 @@ export function battleOf(changes: Partial<Battle> = {}): Battle {
     canFlee: false,
     trainer: 'YOUNGSTER',
     streak: 2,
+    runWins: 0,
     player: {
       active: 0,
       members: [

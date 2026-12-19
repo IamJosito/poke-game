@@ -17,6 +17,12 @@
       </div>
     }
   }
+  @if (view.runWins !== undefined) {
+    <div class="dp-line" data-run>
+      <span>{{ 'battle.run' | translate }}</span>
+      <b class="racha">×{{ view.runWins }}</b>
+    </div>
+  }
   @if (view.trainer) {
     <div class="dp-line">
       <span>{{ 'battle.streak' | translate }}</span>

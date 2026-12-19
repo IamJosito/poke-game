@@ -50,6 +50,8 @@ export type Battle = {
   canFlee: boolean;
   trainer?: TrainerCategory | null;
   streak: number;
+  /** Arcade battles won in a row in the series; 0 in the story */
+  runWins: number;
   player: BattleTeam;
   rival: BattleTeam;
 };

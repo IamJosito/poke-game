@@ -100,6 +100,34 @@ describe('parts of the battle screen', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('shows the series of the Arcade, and ends it back to the Arcade', async () => {
+    const result = {
+      outcome: 'WON',
+      trainer: false,
+      experience: 100,
+      reputation: 15,
+      money: 0,
+      streak: 0,
+      runWins: 3,
+    };
+    const { element } = await render(ResultCardComponent, { result });
+    expect(element.querySelector('[data-run]')!.textContent).toContain('×3');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    const menu = await render(BattleMenuComponent, {
+      menu: 'over',
+      moves: [],
+      catalog: null,
+      language: 'en',
+      ending: 'next',
+    });
+    expect(menu.element.querySelector('[data-again]')!.textContent).toContain('Next battle');
+    menu.fixture.componentRef.setInput('ending', 'arcade');
+    await menu.fixture.whenStable();
+    expect(menu.element.querySelector('[data-again]')).toBeNull();
+    expect(menu.element.querySelector('[data-leave]')!.textContent).toContain('Back to Arcade');
+  });
+
   it('gives money and streak only against a trainer', async () => {
     const result = {
       outcome: 'WON',

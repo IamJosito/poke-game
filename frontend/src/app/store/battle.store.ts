@@ -1,9 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withProps, withState } from '@ngrx/signals';
+import { computed, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
+import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
@@ -39,6 +47,17 @@ export const BattleStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
+    _auth: inject(AuthStore),
+  })),
+  withComputed(({ battle, _captures, _auth }) => ({
+    /** Story battles won in a row, as of the last battle seen; null before any */
+    streak: computed(() => (battle()?.mode === 'story' ? battle()!.streak : null)),
+    /** Arcade battles won in a row in the series, as of the last battle seen */
+    runWins: computed(() => (battle()?.mode === 'arcade' ? battle()!.runWins : 0)),
+    /** The entries to a battle need a Pokémon in the team (the copies must be loaded) */
+    hasTeam: computed(() => _captures.copies().some((copy) => copy.teamSlot !== null)),
+    /** Battles need an account */
+    loggedIn: computed(() => _auth.isLoggedIn()),
   })),
   withMethods((store) => {
     async function ask<T>(request: () => Promise<T>): Promise<T | null> {
@@ -60,6 +79,10 @@ export const BattleStore = signalStore(
         const battle = await ask(() => firstValueFrom(store._service.start(mode)));
         patchState(store, { battle });
         return battle;
+      },
+      /** Loads the copies, to know whether there is a team to battle with */
+      loadTeam(): void {
+        store._captures.loadCopies();
       },
       /** The battle goes on after a turn that could not be sent */
       clearError(): void {

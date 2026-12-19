@@ -93,6 +93,8 @@ export type ResultView = {
   reputation: number;
   money: number;
   streak: number;
+  /** Wins in a row of the Arcade series; only there */
+  runWins?: number;
 };
 
 export type EvolutionView = {

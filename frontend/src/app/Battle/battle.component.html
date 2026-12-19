@@ -98,12 +98,14 @@
                 [disabled]="director.busy()"
                 [phone]="phone"
                 [canFlee]="view.battle.canFlee"
+                [ending]="view.ending"
                 (fight)="director.openMoves()"
                 (party)="director.openParty()"
                 (back)="director.back()"
                 (picked)="act({ type: 'move', move: $event })"
                 (flee)="act({ type: 'flee' })"
                 (again)="start()"
+                (leave)="leave()"
               />
               @if (director.stats(); as stats) {
                 <app-stats-card [stats]="stats" [phone]="phone" />

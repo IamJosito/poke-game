@@ -11,6 +11,7 @@ export const ARCADE_GAMES: readonly ArcadeGame[] = [
   { id: 'circle', nameKey: 'arcade.circle' },
   { id: 'memory', nameKey: 'memory.title' },
   { id: 'reflex', nameKey: 'reflex.title' },
+  { id: 'battle', nameKey: 'arcade.battle' },
 ];
 
 export function arcadeGameName(game: Minigame): TranslationKey {

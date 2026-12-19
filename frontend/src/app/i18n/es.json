@@ -360,7 +360,10 @@
     "wrong": "¡Has fallado! Prueba con un nuevo patrón.",
     "lights": "Luces",
     "light": "Luz {number}",
-    "attempts": "Intentos: {count}"
+    "attempts": "Intentos: {count}",
+    "nearOne": "¡Casi! Te faltaba 1 luz.",
+    "nearMany": "¡Casi! Te faltaban {count} luces.",
+    "almost": "¡Casi!"
   },
   "reflex": {
     "title": "Captura por reflejos",
@@ -369,13 +372,23 @@
     "wait": "Prepárate...",
     "now": "¡Ahora! ¡Púlsalo!",
     "hit": "¡Bien! Ahí vuelve...",
-    "escaped": "¡Demasiado lento! Se ha escabullido.",
+    "escaped": "¡Muy lento! Se ha escondido.",
     "early": "¡Antes de tiempo! Espera a verlo.",
     "goal": "Púlsalo cada vez que aparezca.",
     "keys": "O pulsa Espacio o Intro cuando lo veas.",
     "target": "Pulsar a {name}",
     "hits": "{hits} de {total} toques",
-    "attempts": "Intentos: {count}"
+    "attempts": "Intentos: {count}",
+    "almost": "¡Casi! Te faltaba un toque.",
+    "wise": "¡Bien visto!",
+    "careful": "¡Cuidado! Voltorb era un señuelo.",
+    "fooled": "¡Era un señuelo!",
+    "zap": "¡Rayo! {ms} ms",
+    "fast": "¡Rápido!",
+    "good": "¡Bien!",
+    "combo": "Combo ×{count}",
+    "decoyHint": "Señuelo: no toques a Voltorb",
+    "decoy": "Voltorb (señuelo)"
   },
   "rarity": {
     "common": "Común",

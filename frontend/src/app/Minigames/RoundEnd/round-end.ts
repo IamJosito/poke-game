@@ -48,7 +48,7 @@ const EXIT_MS = 250;
   selector: 'app-round-end',
   templateUrl: './round-end.html',
   // Global, as the beams and the coins are outside of it, but loaded with the minigames
-  styleUrl: './round-end.scss',
+  styleUrls: ['./round-end.scss', '../minigame-fx.scss'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, DecimalPipe],

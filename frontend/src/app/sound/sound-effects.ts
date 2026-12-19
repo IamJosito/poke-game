@@ -55,6 +55,8 @@ export type SoundEffect =
   | 'jLeg'
   | 'record'
   | 'casi'
+  | 'decoy'
+  | 'rayo'
   | 'whoosh'
   | 'pop';
 
@@ -265,6 +267,10 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   ],
   /** So close */
   casi: [slide(330, 247, 0, 0.18, 'triangle', 0.32), note('A3', 0.2, 0.26, 'triangle', 0.28)],
+  /** A decoy of the reflex minigame was tapped */
+  decoy: [noise(0, 0.06, 0.25), slide(150, 95, 0, 0.3, 'sawtooth', 0.22)],
+  /** A lightning fast tap */
+  rayo: arpeggio(['E6', 'B6', 'E7'], 0, 0.035, 'square', 0.13),
   /** The Pokémon caught leaves to make room for the next */
   whoosh: [slide(300, 900, 0, 0.22, 'sine', 0.12), noise(0, 0.18, 0.05)],
   /** A window pops up */

@@ -3,10 +3,16 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   signal,
+  viewChild,
+  viewChildren,
+  ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LanguageService } from '../../services/language.service';
+import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -14,9 +20,16 @@ import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { RoundEndComponent } from '../RoundEnd/round-end';
+import { HeartsComponent } from '../Hearts/hearts';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
-import { MEMORY_ATTEMPTS, MEMORY_LEVELS, randomPattern } from './memory-rules';
+import {
+  MEMORY_ATTEMPTS,
+  MEMORY_LEVELS,
+  nearMiss,
+  patternTiming,
+  randomPattern,
+} from './memory-rules';
 
 /**
  * `ready`: waiting for the player to ask for the pattern. `landed`: the pattern was
@@ -37,13 +50,26 @@ const LIGHTS: readonly Light[] = [
 
 /** How long a light stays on after the player presses it */
 export const PRESS_MS = 220;
+/** How long the light pressed by mistake stays red */
+export const MISTAKE_MS = 420;
+/** So the "so close" sound does not step on the one of the mistake */
+const NEAR_DELAY_S = 0.4;
 
 /** Capture minigame: the wild Pokémon flashes a pattern of lights, to be repeated in order */
 @Component({
   selector: 'app-memory-lights',
   templateUrl: './memory-lights.html',
+  // Global, as the floating words are added by hand
+  styleUrl: '../minigame-fx.scss',
+  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent, RoundEndComponent],
+  imports: [
+    TranslatePipe,
+    PokemonArtworkComponent,
+    TypeLabelComponent,
+    RoundEndComponent,
+    HeartsComponent,
+  ],
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown)': 'pressByKey($event)',
@@ -52,6 +78,15 @@ export const PRESS_MS = 220;
 export class MemoryLightsComponent {
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly languages = inject(LanguageService);
+
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly flash = viewChild<ElementRef<HTMLElement>>('flash');
+  private readonly hearts = viewChild('hearts', { read: ElementRef });
+  /** What wraps each light, in the order they are drawn */
+  private readonly wraps = viewChildren<ElementRef<HTMLElement>>('wrap');
+  private readonly marks = viewChildren<ElementRef<HTMLElement>>('mark');
 
   protected readonly encounter = inject(WildEncounter);
 
@@ -66,6 +101,11 @@ export class MemoryLightsComponent {
   private readonly repeated = signal(0);
   protected readonly attempts = signal(MEMORY_ATTEMPTS);
   protected readonly failed = signal(false);
+  /** Lights that were left, when the last mistake was close to the end */
+  protected readonly near = signal<number | null>(null);
+  /** The light just pressed by mistake */
+  protected readonly mistake = signal<number | null>(null);
+  protected readonly maxAttempts = MEMORY_ATTEMPTS;
 
   protected readonly rarity = computed(() => {
     const detail = this.encounter.detail();
@@ -96,6 +136,8 @@ export class MemoryLightsComponent {
     this.repeated.set(0);
     this.attempts.set(MEMORY_ATTEMPTS);
     this.failed.set(false);
+    this.near.set(null);
+    this.mistake.set(null);
     this.phase.set('ready');
   }
 
@@ -109,16 +151,19 @@ export class MemoryLightsComponent {
     this.pattern.set(randomPattern(level.length));
     this.repeated.set(0);
     this.failed.set(false);
+    this.near.set(null);
+    this.mistake.set(null);
     this.lit.set(null);
     this.phase.set('showing');
 
     let at = 0;
-    for (const index of this.pattern()) {
-      at += level.gapMs;
+    patternTiming(level).forEach(({ gapMs, litMs }, step) => {
+      const index = this.pattern()[step];
+      at += gapMs;
       this.later(at, () => this.light(index));
-      at += level.litMs;
+      at += litMs;
       this.later(at, () => this.lit.set(null));
-    }
+    });
     this.later(at, () => this.phase.set('repeating'));
   }
 
@@ -130,27 +175,81 @@ export class MemoryLightsComponent {
     this.clearTimers();
 
     if (this.pattern()[this.repeated()] !== index) {
-      this.lit.set(null);
-      this.repeated.set(0);
-      this.attempts.update((left) => left - 1);
-      const fled = this.attempts() === 0;
-      this.failed.set(!fled);
-      this.phase.set(fled ? 'fled' : 'ready');
-      if (fled) {
-        this.encounter.escape();
-      } else {
-        this.sound.play('wrong');
-      }
+      this.miss(index);
       return;
     }
 
     this.light(index);
     this.later(PRESS_MS, () => this.lit.set(null));
     this.repeated.update((count) => count + 1);
+    this.cheer(index);
     if (this.repeated() === this.pattern().length) {
       this.phase.set('landed');
       void this.encounter.capture(pokemon.id);
     }
+  }
+
+  /** A pattern got wrong: it starts over, or the Pokémon runs away */
+  private miss(index: number): void {
+    const near = nearMiss(this.pattern().length, this.repeated());
+    this.lit.set(null);
+    this.repeated.set(0);
+    this.attempts.update((left) => left - 1);
+    const fled = this.attempts() === 0;
+    this.failed.set(!fled);
+    this.near.set(near);
+    this.phase.set(fled ? 'fled' : 'ready');
+
+    this.mistake.set(index);
+    this.later(MISTAKE_MS, () => this.mistake.set(null));
+    const panel = this.panel()?.nativeElement;
+    const flash = this.flash()?.nativeElement;
+    const hearts = this.hearts()?.nativeElement;
+    if (panel) {
+      this.feedback.shake(panel, 9, 5);
+    }
+    if (flash) {
+      this.feedback.flash(flash, '#d6362f', 0.32);
+    }
+    if (hearts) {
+      this.feedback.pop(hearts);
+    }
+    this.feedback.vibrate([60, 40, 60]);
+    if (fled) {
+      this.encounter.escape();
+    } else {
+      this.sound.play('wrong');
+    }
+    if (near !== null) {
+      this.sound.play('casi', 0, NEAR_DELAY_S);
+      const wrap = this.wrapOf(index);
+      if (wrap) {
+        this.feedback.float(wrap, this.languages.translate('memory.almost'), 'red');
+      }
+    }
+  }
+
+  /** A light repeated: sparks of its colour, and the count from the second one */
+  private cheer(index: number): void {
+    const count = this.repeated();
+    const wrap = this.wrapOf(index);
+    if (wrap) {
+      this.feedback.sparks(wrap, [LIGHTS[index].color, '#ffffff'], 18 + 3 * count);
+      this.feedback.pop(wrap, 1.22);
+      if (count > 1) {
+        const last = count === this.pattern().length;
+        this.feedback.float(wrap, `×${count}`, last ? 'gold' : 'normal');
+      }
+    }
+    const mark = this.marks()[count - 1]?.nativeElement;
+    if (mark) {
+      this.feedback.pop(mark, 1.6);
+    }
+  }
+
+  private wrapOf(index: number): HTMLElement | undefined {
+    return this.wraps().find(({ nativeElement }) => nativeElement.dataset['wrap'] === `${index}`)
+      ?.nativeElement;
   }
 
   /** Keys 1 to 5 press the lights, in the order they are numbered */

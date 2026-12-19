@@ -10,6 +10,8 @@
     {{ 'memory.title' | translate }}
   </h2>
 
+  <div #flash class="pointer-events-none absolute inset-0 z-20 opacity-0" data-flash></div>
+
   @if (captureStore.loadError(); as error) {
     <div class="game-panel flex items-center gap-3 rounded-xl p-2">
       <p class="notice-error" role="alert">{{ error | translate }}</p>
@@ -55,6 +57,7 @@
       </div>
 
       <div
+        #panel
         role="group"
         [class.opacity-25]="!!encounter.closing()"
         [attr.aria-label]="'memory.lights' | translate"
@@ -63,27 +66,35 @@
         @for (column of columns; track $index) {
           <div class="flex flex-col items-center justify-center gap-2 sm:gap-3">
             @for (light of column; track light.index) {
-              <button
-                type="button"
-                class="flex h-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] w-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] touch-manipulation items-center justify-center rounded-full border-4 border-white/80 text-sm font-bold text-white transition duration-100 [text-shadow:0_1px_2px_black] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white enabled:active:scale-95 disabled:cursor-default"
-                [style.background-color]="light.color"
-                [class.brightness-50]="lit() !== light.index"
-                [class.scale-110]="lit() === light.index"
-                [style.box-shadow]="
-                  lit() === light.index ? '0 0 24px 8px ' + light.color : 'inset 0 -4px 8px #0006'
-                "
-                [attr.aria-label]="'memory.light' | translate: { number: light.index + 1 }"
-                [attr.aria-keyshortcuts]="light.index + 1"
-                [attr.data-lit]="lit() === light.index ? '' : null"
-                [attr.data-light]="light.index"
-                [disabled]="phase() !== 'repeating' || encounter.searching()"
-                (click)="press(light.index)"
-                data-silent
-              >
-                <span class="[@media(pointer:coarse)]:hidden" aria-hidden="true">
-                  {{ light.index + 1 }}
-                </span>
-              </button>
+              <div #wrap class="relative" [attr.data-wrap]="light.index">
+                <button
+                  type="button"
+                  class="flex h-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] w-[clamp(3.25rem,min(19cqw,9vh),5.5rem)] touch-manipulation items-center justify-center rounded-full border-4 border-white/80 text-sm font-bold text-white transition duration-100 [text-shadow:0_1px_2px_black] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white enabled:active:scale-95 disabled:cursor-default"
+                  [style.background-color]="mistake() === light.index ? '#d6362f' : light.color"
+                  [style.filter]="
+                    lit() === light.index || mistake() === light.index
+                      ? 'brightness(1.15)'
+                      : 'brightness(.5) saturate(.8)'
+                  "
+                  [class.scale-110]="lit() === light.index"
+                  [style.box-shadow]="
+                    lit() === light.index
+                      ? '0 0 0 6px rgba(255,255,255,.35), 0 0 28px 8px ' + light.color
+                      : '0 4px 0 rgba(0,0,0,.25)'
+                  "
+                  [attr.aria-label]="'memory.light' | translate: { number: light.index + 1 }"
+                  [attr.aria-keyshortcuts]="light.index + 1"
+                  [attr.data-lit]="lit() === light.index ? '' : null"
+                  [attr.data-light]="light.index"
+                  [disabled]="phase() !== 'repeating' || encounter.searching()"
+                  (click)="press(light.index)"
+                  data-silent
+                >
+                  <span class="[@media(pointer:coarse)]:hidden" aria-hidden="true">
+                    {{ light.index + 1 }}
+                  </span>
+                </button>
+              </div>
             }
           </div>
         }
@@ -123,7 +134,13 @@
             } @else if (phase() === 'landed') {
               {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
             } @else if (failed()) {
-              {{ 'memory.wrong' | translate }}
+              @if (near() === 1) {
+                {{ 'memory.nearOne' | translate }}
+              } @else if (near()) {
+                {{ 'memory.nearMany' | translate: { count: near()! } }}
+              } @else {
+                {{ 'memory.wrong' | translate }}
+              }
             } @else {
               @if (encounter.owned()) {
                 {{ 'capture.appearedNamed' | translate: { name: pokemon.displayName } }}
@@ -137,15 +154,19 @@
               <span class="flex gap-1" aria-hidden="true">
                 @for (done of progress(); track $index) {
                   <span
+                    #mark
                     class="h-2.5 w-2.5 rounded-full border-2 border-dex-ink"
                     [class.bg-dex-ink]="done"
                     data-mark
                   ></span>
                 }
               </span>
-              <span class="text-xs" data-attempts>{{
-                'memory.attempts' | translate: { count: attempts() }
-              }}</span>
+              <app-hearts
+                #hearts
+                [left]="attempts()"
+                [total]="maxAttempts"
+                label="memory.attempts"
+              />
             </div>
           }
           @if (encounter.detail(); as detail) {

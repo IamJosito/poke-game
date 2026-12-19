@@ -385,6 +385,23 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "wave": "square",
     },
   ],
+  "decoy": [
+    {
+      "at": 0,
+      "frequency": 0,
+      "length": 0.06,
+      "volume": 0.25,
+      "wave": "noise",
+    },
+    {
+      "at": 0,
+      "frequency": 150,
+      "length": 0.3,
+      "to": 95,
+      "volume": 0.22,
+      "wave": "sawtooth",
+    },
+  ],
   "digOver": [
     {
       "at": 0,
@@ -1277,6 +1294,29 @@ exports[`SOUND_EFFECTS > keeps each effect as it was made 1`] = `
       "length": 0.05,
       "volume": 0.2,
       "wave": "triangle",
+    },
+  ],
+  "rayo": [
+    {
+      "at": 0,
+      "frequency": 1318.51,
+      "length": 0.035,
+      "volume": 0.13,
+      "wave": "square",
+    },
+    {
+      "at": 0.035,
+      "frequency": 1975.53,
+      "length": 0.035,
+      "volume": 0.13,
+      "wave": "square",
+    },
+    {
+      "at": 0.07,
+      "frequency": 2637.02,
+      "length": 0.035,
+      "volume": 0.13,
+      "wave": "square",
     },
   ],
   "record": [

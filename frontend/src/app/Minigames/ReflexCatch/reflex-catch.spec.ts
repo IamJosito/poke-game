@@ -12,7 +12,7 @@ import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
 import { ReflexCatchComponent } from './reflex-catch';
-import { REFLEX_LEVELS, waitMs } from './reflex-rules';
+import { REFLEX_LEVELS, waitMs, DECOY_SHARE } from './reflex-rules';
 import { capturesOf, flushEncounter } from '../../testing/captures';
 
 describe('ReflexCatchComponent', () => {
@@ -202,5 +202,103 @@ describe('ReflexCatchComponent', () => {
     await owner.meet();
     expect(image(owner).classList.contains('brightness-0')).toBe(false);
     expect(owner.find('app-pokemon-artwork span')).toBeNull();
+  });
+
+  const floats = (element: HTMLElement) =>
+    [...element.querySelectorAll('.dp-float')].map((words) => words.textContent);
+  const fullHearts = (element: HTMLElement) =>
+    element.querySelectorAll('[data-heart="full"]').length;
+  type Game = Awaited<ReturnType<typeof setup>>;
+  const decoy = (game: Game) => game.find<HTMLButtonElement>('[data-decoy]')!;
+  const decoyInSight = (game: Game) => !decoy(game).classList.contains('invisible');
+  const tapDecoy = (game: Game) => {
+    decoy(game).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    TestBed.tick();
+  };
+
+  it('tells how quick each tap was, and keeps the combo', async () => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const game = await setup();
+    await game.meet();
+    game.start();
+    expect(game.element.querySelector('[data-hint]')!.textContent).toContain('tap Voltorb');
+
+    game.wait(WAIT);
+    now.mockReturnValue(1312);
+    game.pointer();
+    expect(floats(game.element)).toEqual(['Lightning! 312 ms']);
+    expect(game.sounds()).toContain('rayo');
+    expect(game.find('[data-squash]')).not.toBeNull();
+    expect(game.find('[data-combo]')).toBeNull();
+
+    now.mockReturnValue(2000);
+    game.wait(WAIT);
+    now.mockReturnValue(2400);
+    game.pointer();
+    expect(floats(game.element)).toEqual(['Fast!']);
+    expect(game.find('[data-combo]')!.textContent!.trim()).toBe('Combo ×2');
+    game.resume();
+  });
+
+  it('takes a heart and the combo from whoever taps the decoy', async () => {
+    const game = await setup();
+    await game.meet();
+    game.start();
+    game.catchIt();
+    game.wait(WAIT);
+    // The second time it comes with the decoy, far from it
+    expect(game.inSight()).toBe(true);
+    expect(decoyInSight(game)).toBe(true);
+    expect(decoy(game).style.left).not.toBe(game.find('[data-spot]')!.style.left);
+
+    tapDecoy(game);
+
+    expect(game.message()).toBe('Careful! Voltorb was a decoy.');
+    expect(floats(game.element)).toEqual(['It was a decoy!']);
+    expect(game.sounds()).toContain('decoy');
+    expect(fullHearts(game.element)).toBe(2);
+    expect(game.find('[data-combo]')).toBeNull();
+    expect(game.inSight()).toBe(false);
+    expect(decoyInSight(game)).toBe(false);
+    game.resume();
+  });
+
+  it('praises whoever leaves a lone decoy alone, and tells a near miss', async () => {
+    const game = await setup();
+    await game.meet();
+    vi.mocked(Math.random).mockReturnValueOnce(0.9).mockReturnValueOnce(0.9);
+    game.start();
+    game.catchIt(2);
+    game.wait(WAIT);
+    expect(decoyInSight(game)).toBe(true);
+    expect(game.inSight()).toBe(false);
+
+    game.wait(visibleMs * DECOY_SHARE);
+    expect(game.message()).toBe('Well spotted!');
+
+    game.wait(WAIT + visibleMs);
+    expect(game.message()).toBe('So close! You were one tap short.');
+    expect(fullHearts(game.element)).toBe(2);
+    game.resume();
+  });
+
+  it('counts a key pressed on a lone decoy, and lets the Pokémon flee with the last heart', async () => {
+    const game = await setup();
+    await game.meet();
+    vi.mocked(Math.random).mockReturnValueOnce(0.9).mockReturnValueOnce(0.9);
+    game.start();
+    game.wait(WAIT + visibleMs);
+    expect(game.message()).toBe('Too slow! It hid.');
+
+    game.catchIt(1);
+    game.wait(WAIT);
+    game.key('Enter');
+    expect(fullHearts(game.element)).toBe(1);
+
+    game.wait(WAIT);
+    decoy(game).click();
+    game.wait(visibleMs);
+    expect(game.message()).toBe('The wild Pokémon fled.');
+    game.resume();
   });
 });

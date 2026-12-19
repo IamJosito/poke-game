@@ -360,7 +360,10 @@
     "wrong": "Wrong light! Try a new pattern.",
     "lights": "Lights",
     "light": "Light {number}",
-    "attempts": "Attempts: {count}"
+    "attempts": "Attempts: {count}",
+    "nearOne": "So close! You were 1 light short.",
+    "nearMany": "So close! You were {count} lights short.",
+    "almost": "So close!"
   },
   "reflex": {
     "title": "Quick reflexes",
@@ -369,13 +372,23 @@
     "wait": "Get ready...",
     "now": "Now! Tap it!",
     "hit": "Got it! Here it comes again...",
-    "escaped": "Too slow! It got away.",
+    "escaped": "Too slow! It hid.",
     "early": "Too soon! Wait until you see it.",
     "goal": "Tap it every time it shows up.",
     "keys": "Or press Space or Enter when you see it.",
     "target": "Tap {name}",
     "hits": "{hits} of {total} taps",
-    "attempts": "Attempts: {count}"
+    "attempts": "Attempts: {count}",
+    "almost": "So close! You were one tap short.",
+    "wise": "Well spotted!",
+    "careful": "Careful! Voltorb was a decoy.",
+    "fooled": "It was a decoy!",
+    "zap": "Lightning! {ms} ms",
+    "fast": "Fast!",
+    "good": "Nice!",
+    "combo": "Combo ×{count}",
+    "decoyHint": "Decoy: don't tap Voltorb",
+    "decoy": "Voltorb (decoy)"
   },
   "rarity": {
     "common": "Common",

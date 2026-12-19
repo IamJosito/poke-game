@@ -13,6 +13,8 @@
     {{ 'reflex.title' | translate }}
   </h2>
 
+  <div #flash class="pointer-events-none absolute inset-0 z-20 opacity-0" data-flash></div>
+
   @if (captureStore.loadError(); as error) {
     <div class="game-panel flex items-center gap-3 rounded-xl p-2">
       <p class="notice-error" role="alert">{{ error | translate }}</p>
@@ -38,6 +40,32 @@
     <div
       class="relative min-h-40 w-full flex-1 select-none [@media(max-height:600px)]:min-h-28 [@media(orientation:landscape)_and_(max-height:600px)]:w-auto [@media(orientation:landscape)_and_(max-height:600px)]:self-stretch"
     >
+      <!-- Stays over the playfield while the Pokémon moves on -->
+      @if (level(); as kind) {
+        @for (effect of effects(); track effect.id) {
+          <div
+            #anchor
+            class="pointer-events-none absolute"
+            [style.width.px]="kind.size"
+            [style.height.px]="kind.size"
+            [style.left]="'calc((100% - ' + kind.size + 'px) * ' + effect.spot.x + ')'"
+            [style.top]="'calc((100% - ' + kind.size + 'px) * ' + effect.spot.y + ')'"
+            data-effect
+          >
+            @if (effect.combo !== null && !visible()) {
+              <img
+                class="reflex-squash"
+                [class.brightness-0]="!caught && !encounter.owned()"
+                [src]="pokemon.artworkUrl"
+                alt=""
+                data-squash
+              />
+              <span class="reflex-ring" data-ring></span>
+            }
+          </div>
+        }
+      }
+
       @if (phase() === 'playing') {
         @if (level(); as kind) {
           @if (spot(); as place) {
@@ -49,9 +77,6 @@
               [style.top]="'calc((100% - ' + kind.size + 'px) * ' + place.y + ')'"
               data-spot
             >
-              @if (burst()) {
-                <span class="reflex-burst pointer-events-none absolute inset-0" data-burst></span>
-              }
               <!-- Stays in the page while hidden, so the artwork is ready when it shows up -->
               <button
                 #target
@@ -73,6 +98,29 @@
               </button>
             </div>
           }
+          <!-- There from the start, so its artwork is ready too -->
+          <button
+            #decoy
+            type="button"
+            class="absolute touch-manipulation rounded-full focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
+            [class.invisible]="!decoyVisible()"
+            [class.reflex-pop]="decoyVisible()"
+            [style.width.px]="kind.size"
+            [style.height.px]="kind.size"
+            [style.left]="'calc((100% - ' + kind.size + 'px) * ' + (decoyAt()?.x ?? 0) + ')'"
+            [style.top]="'calc((100% - ' + kind.size + 'px) * ' + (decoyAt()?.y ?? 0) + ')'"
+            [attr.aria-label]="'reflex.decoy' | translate"
+            (pointerdown)="pressDecoy($event)"
+            (click)="activateDecoy($event)"
+            data-decoy
+            data-silent
+          >
+            <img
+              class="pointer-events-none h-full w-full object-contain"
+              [src]="decoyArtwork"
+              alt=""
+            />
+          </button>
         }
       } @else {
         <div class="absolute inset-0 flex items-center justify-center">
@@ -147,9 +195,12 @@
                   ></span>
                 }
               </span>
-              <span class="text-xs" data-attempts>{{
-                'reflex.attempts' | translate: { count: attempts() }
-              }}</span>
+              <app-hearts
+                #hearts
+                [left]="attempts()"
+                [total]="maxAttempts"
+                label="reflex.attempts"
+              />
             </div>
           }
           @if (encounter.detail(); as detail) {
@@ -158,6 +209,14 @@
             >
               @for (type of detail.types; track type) {
                 <app-type-label [type]="type" />
+              }
+              @if (combo() > 1 && phase() === 'playing') {
+                <span
+                  class="inline-flex h-[26px] items-center rounded-full border-2 border-white bg-[#ad5a00] px-2.5 text-xs font-bold text-white shadow"
+                  data-combo
+                >
+                  {{ 'reflex.combo' | translate: { count: combo() } }}
+                </span>
               }
               @if (!caught && phase() !== 'fled') {
                 @if (rarity(); as kind) {
@@ -177,6 +236,7 @@
         data-hint
       >
         <p>{{ 'reflex.goal' | translate }}</p>
+        <p class="font-bold">{{ 'reflex.decoyHint' | translate }}</p>
         <!-- Of no use on a touch screen -->
         <p class="[@media(pointer:coarse)]:hidden">{{ 'reflex.keys' | translate }}</p>
       </div>

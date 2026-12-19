@@ -6,26 +6,51 @@ exports[`reflex scenes > hides each Pokémon where its first type lives 1`] = `
     "ground": "#245c34",
     "habitat": "meadow",
     "image": "url("assets/backgrounds/reflex/meadow.svg")",
+    "sparks": [
+      "#8ed15c",
+      "#f6e58d",
+      "#ffffff",
+    ],
   },
   {
     "ground": "#221a2e",
     "habitat": "cave",
     "image": "url("assets/backgrounds/reflex/cave.svg")",
+    "sparks": [
+      "#c9b6e4",
+      "#9b8bb4",
+      "#ffffff",
+    ],
   },
   {
     "ground": "#241114",
     "habitat": "volcano",
     "image": "url("assets/backgrounds/reflex/volcano.svg")",
+    "sparks": [
+      "#ffb25c",
+      "#ff6b4a",
+      "#ffffff",
+    ],
   },
   {
     "ground": "#0a2f55",
     "habitat": "sea",
     "image": "url("assets/backgrounds/reflex/sea.svg")",
+    "sparks": [
+      "#bfe9ff",
+      "#ffffff",
+      "#7fd3ff",
+    ],
   },
   {
     "ground": "#cfe3f4",
     "habitat": "snow",
     "image": "url("assets/backgrounds/reflex/snow.svg")",
+    "sparks": [
+      "#bfe9ff",
+      "#e3f2ff",
+      "#ffffff",
+    ],
   },
 ]
 `;

@@ -1,4 +1,5 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -6,19 +7,37 @@ import {
   ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
+  ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslationKey } from '../../i18n/translations';
+import { LanguageService } from '../../services/language.service';
+import { FeedbackService, FloatTone } from '../../shared/Feedback/feedback.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
+import { artworkUrl } from '../../transformer/pokemon.transformer';
+import { HeartsComponent } from '../Hearts/hearts';
 import { RoundEndComponent } from '../RoundEnd/round-end';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
-import { nextSpot, REFLEX_ATTEMPTS, REFLEX_LEVELS, Spot, waitMs } from './reflex-rules';
+import {
+  Appearance,
+  DECOY_DELAY_MS,
+  DECOY_SHARE,
+  decoySpot,
+  nextSpot,
+  reactionGrade,
+  REFLEX_ATTEMPTS,
+  REFLEX_LEVELS,
+  reflexPlan,
+  Spot,
+  waitMs,
+} from './reflex-rules';
 import { reflexScene } from './reflex-scene';
 
 /**
@@ -28,14 +47,36 @@ import { reflexScene } from './reflex-scene';
 type Phase = 'ready' | 'playing' | 'landed' | 'fled';
 
 /** What happened to the last appearance, or to a key pressed with nothing in sight */
-type Feedback = 'hit' | 'escaped' | 'early';
+type Outcome = 'hit' | 'escaped' | 'almost' | 'early' | 'wise' | 'careful';
+
+/** What is drawn where something happened: words, and the squash and ring of a tap */
+type Effect = {
+  id: number;
+  spot: Spot;
+  words: string;
+  tone: FloatTone;
+  /** Taps in a row, on the effect of a tap */
+  combo: number | null;
+};
+
+/** Voltorb, which looks like a ball that could be tapped */
+const DECOY_ID = 100;
 
 /** Capture minigame: the wild Pokémon shows up here and there, to be tapped before it hides */
 @Component({
   selector: 'app-reflex-catch',
   templateUrl: './reflex-catch.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent, RoundEndComponent],
+  imports: [
+    TranslatePipe,
+    PokemonArtworkComponent,
+    TypeLabelComponent,
+    RoundEndComponent,
+    HeartsComponent,
+  ],
+  // Global, as the floating words are added by hand
+  styleUrl: '../minigame-fx.scss',
+  encapsulation: ViewEncapsulation.None,
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown.enter)': 'tapByKey($event)',
@@ -46,8 +87,15 @@ export class ReflexCatchComponent {
   protected readonly captureStore = inject(CaptureStore);
   protected readonly encounter = inject(WildEncounter);
   private readonly sound = inject(SoundService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly languages = inject(LanguageService);
 
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
+  private readonly decoy = viewChild<ElementRef<HTMLElement>>('decoy');
+  private readonly zone = viewChild<ElementRef<HTMLElement>>('zone');
+  private readonly flash = viewChild<ElementRef<HTMLElement>>('flash');
+  private readonly anchor = viewChild<ElementRef<HTMLElement>>('anchor');
+  private readonly hearts = viewChild('hearts', { read: ElementRef });
   private readonly mon = viewChild<ElementRef<HTMLElement>>('mon');
   private readonly rays = viewChild<ElementRef<HTMLElement>>('rays');
   protected readonly monElement = computed(() => this.mon()?.nativeElement ?? null);
@@ -58,9 +106,19 @@ export class ReflexCatchComponent {
   protected readonly spot = signal<Spot | null>(null);
   protected readonly hits = signal(0);
   protected readonly attempts = signal(REFLEX_ATTEMPTS);
-  private readonly feedback = signal<Feedback | null>(null);
-  /** The last appearance was tapped, which leaves a ring where it was */
-  protected readonly burst = computed(() => !this.visible() && this.feedback() === 'hit');
+  private readonly outcome = signal<Outcome | null>(null);
+  /** Where the decoy is, or was, and whether it is in sight */
+  protected readonly decoyAt = signal<Spot | null>(null);
+  protected readonly decoyVisible = signal(false);
+  protected readonly combo = signal(0);
+  private readonly effect = signal<Effect | null>(null);
+  /** A list, so each effect is a new element and its animations start over */
+  protected readonly effects = computed(() => {
+    const effect = this.effect();
+    return effect ? [effect] : [];
+  });
+  protected readonly maxAttempts = REFLEX_ATTEMPTS;
+  protected readonly decoyArtwork = artworkUrl(DECOY_ID);
 
   protected readonly scene = computed(() => reflexScene(this.encounter.detail()?.types ?? []));
   protected readonly rarity = computed(() => {
@@ -81,32 +139,52 @@ export class ReflexCatchComponent {
     if (this.visible()) {
       return 'reflex.now';
     }
-    const feedback = this.feedback();
-    return feedback ? `reflex.${feedback}` : 'reflex.wait';
+    const outcome = this.outcome();
+    return outcome && !this.decoyVisible() ? `reflex.${outcome}` : 'reflex.wait';
   });
 
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** For a decoy that joins the Pokémon late */
+  private decoyTimer: ReturnType<typeof setTimeout> | undefined;
+  private plan: Appearance[] = [];
+  private step = 0;
+  private shownAt = 0;
+  private effectId = 0;
 
   constructor() {
     inject(DestroyRef).onDestroy(this.sound.holdMusic('whack'));
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
+    inject(DestroyRef).onDestroy(() => this.clearTimers());
+    // The words and sparks start from the element, so they wait for it to be drawn
+    afterRenderEffect(() => {
+      const anchor = this.anchor()?.nativeElement;
+      if (anchor) {
+        untracked(() => this.celebrate(anchor));
+      }
+    });
   }
 
   private meet(): void {
-    clearTimeout(this.timer);
+    this.clearTimers();
     this.visible.set(false);
+    this.decoyVisible.set(false);
     this.spot.set(null);
+    this.decoyAt.set(null);
     this.hits.set(0);
+    this.combo.set(0);
     this.attempts.set(REFLEX_ATTEMPTS);
-    this.feedback.set(null);
+    this.outcome.set(null);
+    this.effect.set(null);
     this.phase.set('ready');
   }
 
   protected start(): void {
-    if (!this.level() || this.phase() !== 'ready' || this.encounter.searching()) {
+    const level = this.level();
+    if (!level || this.phase() !== 'ready' || this.encounter.searching()) {
       return;
     }
+    this.plan = reflexPlan(level.appearances, level.decoys);
+    this.step = 0;
     this.phase.set('playing');
     this.hide();
   }
@@ -117,18 +195,69 @@ export class ReflexCatchComponent {
     if (!pokemon || !level || !this.visible()) {
       return;
     }
+    const milliseconds = Math.round(performance.now() - this.shownAt);
+    const grade = reactionGrade(milliseconds);
     this.hits.update((count) => count + 1);
-    this.feedback.set('hit');
+    this.combo.update((count) => count + 1);
+    this.outcome.set('hit');
+
+    this.sound.play('hit', Math.min(this.combo() * 2, 12));
+    if (grade === 'zap') {
+      this.sound.play('rayo', 0, 0.06);
+    }
+    this.feedback.vibrate([30]);
+    const zone = this.zone()?.nativeElement;
+    if (zone) {
+      this.feedback.hitStop(zone);
+    }
+    this.mark(
+      this.spot()!,
+      this.languages.translate(`reflex.${grade}`, { ms: milliseconds }),
+      grade === 'zap' ? 'gold' : 'normal',
+      this.combo(),
+    );
+
     if (this.hits() < level.appearances) {
-      this.sound.play('hit');
       this.hide();
       return;
     }
-
-    clearTimeout(this.timer);
+    this.clearTimers();
     this.visible.set(false);
+    this.decoyVisible.set(false);
     this.phase.set('landed');
     void this.encounter.capture(pokemon.id);
+  }
+
+  /** The decoy was tapped: an attempt is lost, and the combo with it */
+  private tapDecoy(): void {
+    if (!this.decoyVisible()) {
+      return;
+    }
+    this.sound.play('decoy');
+    this.feedback.vibrate([80, 40, 80]);
+    const flash = this.flash()?.nativeElement;
+    const zone = this.zone()?.nativeElement;
+    if (flash) {
+      this.feedback.flash(flash, '#d6362f', 0.4);
+    }
+    if (zone) {
+      this.feedback.shake(zone, 10);
+    }
+    this.mark(this.decoyAt()!, this.languages.translate('reflex.fooled'), 'red');
+    this.lose('careful');
+  }
+
+  protected pressDecoy(event: PointerEvent): void {
+    if (event.button === 0) {
+      event.preventDefault();
+      this.tapDecoy();
+    }
+  }
+
+  protected activateDecoy(event: MouseEvent): void {
+    if (event.detail === 0) {
+      this.tapDecoy();
+    }
   }
 
   /** A finger or the main button of the mouse counts as soon as it goes down */
@@ -156,6 +285,7 @@ export class ReflexCatchComponent {
     const elsewhere =
       target instanceof Element &&
       !this.target()?.nativeElement.contains(target) &&
+      !this.decoy()?.nativeElement.contains(target) &&
       !!target.closest('a, button, input, select, textarea, summary, dialog, [tabindex]');
     if (elsewhere || this.phase() !== 'playing') {
       return;
@@ -165,17 +295,23 @@ export class ReflexCatchComponent {
     if ((event as KeyboardEvent).repeat) {
       return;
     }
-    if (this.visible()) {
+    // A key cannot aim: with the Pokémon in sight it goes to it, and alone to the decoy
+    const onDecoy = target instanceof Node && !!this.decoy()?.nativeElement.contains(target);
+    if (this.decoyVisible() && (onDecoy || !this.visible())) {
+      this.tapDecoy();
+    } else if (this.visible()) {
       this.tap();
     } else {
-      this.feedback.set('early');
+      this.outcome.set('early');
       this.hide();
     }
   }
 
-  /** Keeps the Pokémon out of sight for a while */
+  /** Keeps everything out of sight for a while */
   private hide(): void {
     this.visible.set(false);
+    this.decoyVisible.set(false);
+    clearTimeout(this.decoyTimer);
     this.later(waitMs(), () => this.appear());
   }
 
@@ -184,27 +320,87 @@ export class ReflexCatchComponent {
     if (!level) {
       return;
     }
-    this.spot.set(nextSpot(this.spot()));
-    this.visible.set(true);
+    // Once the plan is over, after some got away, only the Pokémon comes back
+    const kind = this.plan[this.step++] ?? 'target';
     this.sound.play('cursor');
+    if (kind === 'decoy') {
+      this.decoyAt.set(nextSpot(this.decoyAt() ?? this.spot()));
+      this.decoyVisible.set(true);
+      this.later(level.visibleMs * DECOY_SHARE, () => this.ignored());
+      return;
+    }
+    const spot = nextSpot(this.spot());
+    this.spot.set(spot);
+    this.visible.set(true);
+    this.shownAt = performance.now();
     this.later(level.visibleMs, () => this.escape());
+    if (kind === 'both') {
+      this.decoyAt.set(decoySpot(spot));
+      if (Math.random() < 0.5) {
+        this.decoyVisible.set(true);
+      } else {
+        this.decoyTimer = setTimeout(() => this.decoyVisible.set(true), DECOY_DELAY_MS);
+      }
+    }
+  }
+
+  /** A decoy left alone until it goes */
+  private ignored(): void {
+    this.outcome.set('wise');
+    this.mark(this.decoyAt()!, this.languages.translate('reflex.wise'), 'normal');
+    this.hide();
   }
 
   private escape(): void {
-    this.attempts.update((left) => left - 1);
-    if (this.attempts() > 0) {
-      this.feedback.set('escaped');
+    const almost = this.level()?.appearances === this.hits() + 1;
+    if (this.attempts() > 1) {
       this.sound.play('miss');
+    }
+    this.lose(almost ? 'almost' : 'escaped');
+  }
+
+  /** An attempt is gone: the game goes on, or the Pokémon runs away */
+  private lose(outcome: Outcome): void {
+    this.attempts.update((left) => left - 1);
+    this.combo.set(0);
+    const hearts = this.hearts()?.nativeElement;
+    if (hearts) {
+      this.feedback.pop(hearts);
+    }
+    if (this.attempts() > 0) {
+      this.outcome.set(outcome);
       this.hide();
       return;
     }
+    this.clearTimers();
     this.visible.set(false);
+    this.decoyVisible.set(false);
     this.phase.set('fled');
     this.encounter.escape();
+  }
+
+  private mark(spot: Spot, words: string, tone: FloatTone, combo: number | null = null): void {
+    this.effect.set({ id: ++this.effectId, spot, words, tone, combo });
+  }
+
+  private celebrate(anchor: HTMLElement): void {
+    const effect = this.effect();
+    if (!effect) {
+      return;
+    }
+    this.feedback.float(anchor, effect.words, effect.tone);
+    if (effect.combo !== null) {
+      this.feedback.sparks(anchor, this.scene().sparks, 16 + 4 * effect.combo);
+    }
   }
 
   private later(milliseconds: number, run: () => void): void {
     clearTimeout(this.timer);
     this.timer = setTimeout(run, milliseconds);
+  }
+
+  private clearTimers(): void {
+    clearTimeout(this.timer);
+    clearTimeout(this.decoyTimer);
   }
 }

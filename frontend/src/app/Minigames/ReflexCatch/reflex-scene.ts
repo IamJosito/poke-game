@@ -10,6 +10,15 @@ const GROUNDS: Record<Habitat, string> = {
   snow: '#cfe3f4',
 };
 
+/** Particles thrown by a tap in each habitat */
+const SPARKS: Record<Habitat, string[]> = {
+  meadow: ['#8ed15c', '#f6e58d', '#ffffff'],
+  cave: ['#c9b6e4', '#9b8bb4', '#ffffff'],
+  volcano: ['#ffb25c', '#ff6b4a', '#ffffff'],
+  sea: ['#bfe9ff', '#ffffff', '#7fd3ff'],
+  snow: ['#bfe9ff', '#e3f2ff', '#ffffff'],
+};
+
 function scenePath(habitat: Habitat): string {
   return `assets/backgrounds/reflex/${habitat}.svg`;
 }
@@ -20,5 +29,10 @@ export const REFLEX_IMAGES = (Object.keys(GROUNDS) as Habitat[]).map(scenePath);
 /** Where a Pokémon of these types hides: its drawing and the colour under it */
 export function reflexScene(types: readonly PokemonType[]) {
   const habitat = habitatOf(types);
-  return { habitat, image: `url("${scenePath(habitat)}")`, ground: GROUNDS[habitat] };
+  return {
+    habitat,
+    image: `url("${scenePath(habitat)}")`,
+    ground: GROUNDS[habitat],
+    sparks: SPARKS[habitat],
+  };
 }

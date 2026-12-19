@@ -12,8 +12,8 @@ import { storeSession } from '../../testing/session';
 import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
-import { MemoryLightsComponent } from './memory-lights';
-import { MEMORY_LEVELS } from './memory-rules';
+import { MemoryLightsComponent, MISTAKE_MS } from './memory-lights';
+import { MEMORY_LEVELS, patternTiming } from './memory-rules';
 import { capturesOf, flushEncounter } from '../../testing/captures';
 
 describe('MemoryLightsComponent', () => {
@@ -23,9 +23,11 @@ describe('MemoryLightsComponent', () => {
     vi.restoreAllMocks();
   });
 
-  const { length, litMs, gapMs } = MEMORY_LEVELS.common;
   /** Long enough to show the whole pattern of a common Pokémon */
-  const SHOWING = length * (litMs + gapMs);
+  const SHOWING = patternTiming(MEMORY_LEVELS.common).reduce(
+    (total, { gapMs, litMs }) => total + gapMs + litMs,
+    0,
+  );
 
   /** Only the timeouts of the game: the rest of the clock keeps going, so Angular does too */
   const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -185,5 +187,53 @@ describe('MemoryLightsComponent', () => {
     expect(image(owner).classList.contains('brightness-0')).toBe(false);
     expect(owner.find('app-pokemon-artwork span')).toBeNull();
     expect(owner.message()).toBe('A wild Bulbasaur appeared!');
+  });
+
+  const floats = (element: HTMLElement) =>
+    [...element.querySelectorAll('.dp-float')].map((words) => words.textContent);
+  const fullHearts = (element: HTMLElement) =>
+    element.querySelectorAll('[data-heart="full"]').length;
+
+  it('counts the lights in a row, with sparks of their colour', async () => {
+    const game = await setup();
+    await game.meet();
+    fakeTimers();
+    game.watch();
+
+    game.press(0);
+    expect(floats(game.element)).toEqual([]);
+    game.press(2, 4);
+
+    expect(floats(game.element)).toEqual(['×2', '×3']);
+    expect(game.element.querySelector('.dp-float--gold')!.textContent).toBe('×3');
+    expect(
+      game.confetti.fire.mock.calls.slice(0, 3).map(([options]) => options.particleCount),
+    ).toEqual([21, 24, 27]);
+    await game.resume();
+  });
+
+  it('says it was close when one light was left, and takes a heart', async () => {
+    const game = await setup();
+    await game.meet();
+    fakeTimers();
+    game.watch();
+    expect(fullHearts(game.element)).toBe(3);
+
+    game.press(0, 2, 1);
+
+    expect(game.message()).toBe('So close! You were 1 light short.');
+    expect(floats(game.element)).toContain('So close!');
+    expect(game.sounds()).toContain('casi');
+    expect(fullHearts(game.element)).toBe(2);
+    const red = game.find<HTMLButtonElement>('[data-light="1"]')!;
+    expect(red.style.filter).toBe('brightness(1.15)');
+    game.wait(MISTAKE_MS);
+    expect(red.style.filter).toContain('brightness(.5)');
+
+    // Far from the end, only that it was wrong
+    game.watch();
+    game.press(1);
+    expect(game.message()).toBe('Wrong light! Try a new pattern.');
+    await game.resume();
   });
 });

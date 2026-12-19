@@ -46,23 +46,3 @@
 .dp-coin {
   @apply pointer-events-none fixed left-0 top-0 z-[1200] flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[#b8860b] bg-[#ffd84a] text-[11px] font-bold text-[#5c4300] opacity-0;
 }
-
-.dp-float {
-  @apply pointer-events-none absolute left-1/2 top-1/2 z-40 -ml-[100px] -mt-3.5 w-[200px] whitespace-nowrap text-center text-[22px] font-bold text-white opacity-0;
-  text-shadow:
-    0 2px 0 #1f4f9e,
-    0 0 8px rgb(0 0 0 / 0.45);
-}
-
-.dp-float--gold {
-  color: #ffd84a;
-  text-shadow:
-    0 2px 0 #5c4300,
-    0 0 8px rgb(0 0 0 / 0.45);
-}
-
-.dp-float--red {
-  text-shadow:
-    0 2px 0 #8f1d16,
-    0 0 8px rgb(0 0 0 / 0.45);
-}

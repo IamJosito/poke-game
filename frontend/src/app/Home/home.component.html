@@ -23,27 +23,18 @@
                 [routerLink]="section.link"
                 class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:p-4"
               >
-                @if (section.stillUrl) {
-                  <picture class="shrink-0">
-                    <source [attr.media]="motion.stillMedia()" [srcset]="section.stillUrl" />
-                    <img
-                      [src]="section.imageUrl"
-                      alt=""
-                      width="144"
-                      height="144"
-                      class="h-24 w-24 object-contain [image-rendering:pixelated] sm:h-36 sm:w-36"
-                    />
-                  </picture>
-                } @else {
+                <picture class="shrink-0">
+                  <source [attr.media]="motion.stillMedia()" [srcset]="section.stillUrl" />
                   <img
-                    [ngSrc]="section.imageUrl"
+                    [src]="section.imageUrl"
                     alt=""
                     width="144"
                     height="144"
-                    class="h-24 w-24 shrink-0 object-contain sm:h-36 sm:w-36"
-                    priority
+                    fetchpriority="high"
+                    class="h-24 w-24 [image-rendering:pixelated] sm:h-36 sm:w-36"
+                    [class]="section.artClass"
                   />
-                }
+                </picture>
                 <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
                   <span
                     class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white sm:px-6 sm:text-2xl"

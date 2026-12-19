@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { SoundService } from '../../sound/sound.service';
 import { battleStage } from '../../testing/battle-stage';
-import { setGameSpeed } from '../../testing/game-speed';
+import { finishAnimations } from '../../testing/game-speed';
 import catalog from '../../catalog/pokedex-catalog.json';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
@@ -15,10 +15,7 @@ import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/a
 import { BattleMoveAnims } from './showdown/moves';
 
 describe('BattleAnimationsService', () => {
-  beforeEach(() => setGameSpeed(100));
-
   afterEach(() => {
-    setGameSpeed(1);
     gsap.globalTimeline.clear();
     document.body.innerHTML = '';
   });
@@ -45,9 +42,9 @@ describe('BattleAnimationsService', () => {
     const { service, sound } = setup();
     const stage = battleStage();
 
-    await service.playMove('scratch', stage);
-    await service.playMove('thunderbolt', stage);
-    await service.playMove('not-a-move', stage);
+    await finishAnimations(service.playMove('scratch', stage));
+    await finishAnimations(service.playMove('thunderbolt', stage));
+    await finishAnimations(service.playMove('not-a-move', stage));
 
     expect(sound.play.mock.calls).toEqual([['slash'], ['throw'], ['throw']]);
     expect(stage.root.querySelector('.bt-effects')).toBeNull();
@@ -67,7 +64,7 @@ describe('BattleAnimationsService', () => {
     ];
 
     for (const status of statuses) {
-      await service.playStatus(status, battleStage());
+      await finishAnimations(service.playStatus(status, battleStage()));
     }
 
     expect(sound.play.mock.calls.flat()).toEqual([
@@ -84,7 +81,6 @@ describe('BattleAnimationsService', () => {
 
   it('stops when aborted, before or while it plays', async () => {
     const { service, sound } = setup();
-    setGameSpeed(1);
     const stage = battleStage();
     await service.load();
 
@@ -116,7 +112,7 @@ describe('BattleAnimationsService', () => {
     const { service, feedback } = setup();
     const stage = battleStage();
 
-    await service.hit(stage.root, stage.defender, 2);
+    await finishAnimations(service.hit(stage.root, stage.defender, 2));
 
     expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
     expect(feedback.sparks).toHaveBeenCalledWith(stage.defender, expect.any(Array), 34, 'star');
@@ -126,10 +122,10 @@ describe('BattleAnimationsService', () => {
     const { service } = setup({ calm: true });
     const stage = battleStage();
 
-    await service.hit(stage.root, stage.defender);
+    await finishAnimations(service.hit(stage.root, stage.defender));
     const dropping = service.statDrop(stage.root, stage.defender);
     expect(stage.root.querySelector<HTMLElement>('.bt-arrows')!.style.left).toBe('306px');
-    await dropping;
+    await finishAnimations(dropping);
 
     expect(stage.root.querySelector('.bt-arrows')).toBeNull();
   });

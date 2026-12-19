@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { battleStage } from '../../testing/battle-stage';
+import { finishAnimations } from '../../testing/game-speed';
 import { ballisticDown, ballisticUp, curves, quadDown, quadUp } from './easing';
 import { ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
@@ -157,7 +158,7 @@ describe('ShowdownScene', () => {
   it('cleans the scene when it ends, played or cancelled', async () => {
     const { scene, stage } = setup();
     scene.showEffect('ball', {}, { time: 1 }, 'linear');
-    await scene.play().finished;
+    await finishAnimations(scene.play().finished);
     expect(stage.root.querySelector('.bt-effects')).toBeNull();
 
     const next = new ShowdownScene(stage, EFFECTS, { calm: false });

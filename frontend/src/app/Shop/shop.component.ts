@@ -14,6 +14,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -57,6 +58,9 @@ import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
 export type ShopSection =
   'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
+
+/** Chips of sections that fit a phone, beside the one that turns the page */
+const SECTIONS_PER_PAGE = 4;
 
 /** Line drawings of the chips that change section, on a 24 px grid */
 /** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
@@ -157,6 +161,11 @@ export class ShopComponent {
     'effects',
   ];
   protected readonly section = signal<ShopSection>('pokeballs');
+  /** On phones the chips are shown by pages; it follows the chosen section */
+  protected readonly sectionPage = linkedSignal(() =>
+    Math.floor(this.sections.indexOf(this.section()) / SECTIONS_PER_PAGE),
+  );
+  protected readonly sectionsPerPage = SECTIONS_PER_PAGE;
   /** Hides the designs, themes and characters already had; off at first */
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
@@ -379,6 +388,11 @@ export class ShopComponent {
       }
       this.status.set({ kind: outcome.status });
     }
+  }
+
+  protected nextSectionPage(): void {
+    const pages = Math.ceil(this.sections.length / SECTIONS_PER_PAGE);
+    this.sectionPage.update((page) => (page + 1) % pages);
   }
 
   protected sectionKey(section: ShopSection) {

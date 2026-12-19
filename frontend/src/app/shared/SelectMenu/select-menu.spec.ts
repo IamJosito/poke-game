@@ -75,4 +75,27 @@ describe('SelectMenuComponent', () => {
     await open();
     expect(list()).toBeNull();
   });
+
+  it('floats under its pill, or over it when there is more room there', async () => {
+    const { fixture, trigger, list, open } = await setup();
+    let top = 100;
+    trigger.getBoundingClientRect = () =>
+      ({ left: 900, width: 150, top, bottom: top + 40 }) as DOMRect;
+    const view = document.documentElement;
+    vi.spyOn(view, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(view, 'clientHeight', 'get').mockReturnValue(800);
+
+    await open();
+    expect(list()!.getAttribute('popover')).toBe('manual');
+    // Wider than the pill, and kept inside the window
+    expect(list()!.style.width).toBe('280px');
+    expect(list()!.style.left).toBe('712px');
+    expect(list()!.style.top).toBe('146px');
+
+    top = 740;
+    window.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(list()!.style.top).toBe('auto');
+    expect(list()!.style.bottom).toBe('66px');
+  });
 });

@@ -1,46 +1,51 @@
-<!-- On phones the wallet has a centered row of its own under the title; from md it is in the middle of one row, between two halves of the same width -->
+<!-- On phones the title, smaller the longer it is, is in the middle of the first row, between two sides of the same width when
+     there is room, and the wallet has a centered row of its own under it; from md the wallet is in
+     the middle of one row, between two halves of the same width -->
 <header
-  class="flex flex-wrap items-center gap-x-2 gap-y-1 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:px-4 sm:py-2 md:flex-nowrap md:items-start md:gap-3"
+  class="grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-1 gap-y-1 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:px-4 sm:py-2 md:flex md:items-start md:gap-3"
 >
-  <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-    @if (navigation()) {
-      <button
-        type="button"
-        class="icon-button md:hidden"
-        [attr.aria-label]="'nav.open' | translate"
-        [attr.aria-expanded]="drawerOpen()"
-        (click)="drawerOpen.set(true)"
-        data-testid="open-nav"
-      >
-        <app-icon [icon]="icons.menu" class="h-5 w-5" />
-      </button>
-    }
-    @if (backLink(); as link) {
-      <a
-        [routerLink]="link"
-        class="icon-button gap-1 sm:px-3"
-        [attr.aria-label]="'common.back' | translate"
-        data-sound="back"
-      >
-        <app-icon [icon]="icons.back" class="h-5 w-5" />
-        <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
-      </a>
-    }
+  <div class="contents min-w-0 flex-1 items-center gap-3 md:flex">
+    <div class="flex items-center gap-1 empty:md:hidden sm:gap-3">
+      @if (navigation()) {
+        <button
+          type="button"
+          class="icon-button md:hidden"
+          [attr.aria-label]="'nav.open' | translate"
+          [attr.aria-expanded]="drawerOpen()"
+          (click)="drawerOpen.set(true)"
+          data-testid="open-nav"
+        >
+          <app-icon [icon]="icons.menu" class="h-5 w-5" />
+        </button>
+      }
+      @if (backLink(); as link) {
+        <a
+          [routerLink]="link"
+          class="icon-button gap-1 sm:px-3"
+          [attr.aria-label]="'common.back' | translate"
+          data-sound="back"
+        >
+          <app-icon [icon]="icons.back" class="h-5 w-5" />
+          <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
+        </a>
+      }
+    </div>
     <div
-      class="flex min-w-0 items-center gap-2 rounded-full border-4 border-dex-ink bg-dex-pill px-3 py-0.5 shadow sm:gap-3 sm:py-1"
+      class="flex min-w-0 max-w-full items-center gap-1 justify-self-center rounded-full border-4 border-dex-ink bg-dex-pill px-2 py-0.5 shadow sm:gap-3 sm:px-3 sm:py-1 max-[389.98px]:[&>app-poke-ball]:hidden"
     >
       <ng-content select="[screenIcon]">
         <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
       </ng-content>
       <h1
-        class="text-xl font-bold leading-tight text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] md:text-2xl"
+        class="truncate text-[length:clamp(0.75rem,calc((100vw_-_15rem)/(var(--title-chars)*0.55)),1.25rem)] font-bold leading-tight text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] md:text-2xl"
+        [style.--title-chars]="heading().length"
       >
         {{ heading() }}
       </h1>
     </div>
   </div>
   <div
-    class="flex shrink-0 items-center gap-2 sm:gap-3 md:order-last md:mt-1 md:flex-1 md:justify-end"
+    class="flex shrink-0 items-center gap-1 justify-self-end sm:gap-3 md:order-last md:mt-1 md:flex-1 md:justify-end"
   >
     <!-- On phones it is in the menu instead -->
     @if (navigation()) {
@@ -52,7 +57,7 @@
     <ng-content select="[screenEnd]" />
   </div>
   <div
-    class="flex w-full flex-wrap items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-none"
+    class="col-span-full flex w-full flex-wrap max-md:w-0 max-md:min-w-full items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-none md:self-center"
     data-header-status
   >
     <!-- Its animations are loaded apart, so they do not weigh on the first screen -->

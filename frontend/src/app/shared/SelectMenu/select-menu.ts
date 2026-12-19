@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -17,10 +18,30 @@ import { SelectOption } from '../SearchSelect/search-select';
 
 let nextId = 0;
 
+/** Space kept between the list and the pill, and between the list and the edges of the window */
+const GAP = 6;
+const MARGIN = 8;
+/** The list is at least this wide, so the options are read whole */
+const MIN_WIDTH = 280;
+/** Roughly what an option takes, to tell whether the list fits under the pill */
+const OPTION_HEIGHT = 40;
+
+/** Where the list is drawn, in window coordinates */
+type Place = {
+  left: number;
+  width: number;
+  top: number | null;
+  bottom: number | null;
+  maxHeight: number;
+};
+
 /**
  * A short list to choose from, drawn by the app instead of a native `select`: a pill that opens
  * the options under it, with nothing to type. It follows the listbox pattern, so arrows, Home,
  * End, Enter, Space and Escape work from the keyboard. For long lists, see `SearchSelect`.
+ *
+ * The list floats in the top layer, over everything, so opening it neither moves nor scrolls the
+ * block the pill is in.
  */
 @Component({
   selector: 'app-select-menu',
@@ -65,17 +86,37 @@ export class SelectMenuComponent {
     }
   }
 
+  /** Null while closed */
+  protected readonly place = signal<Place | null>(null);
+  /** The list is fixed to the window, so it follows the pill when something scrolls */
+  private readonly follow = (): void => this.place.set(this.placeList());
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.unfollow());
+  }
+
   /** Opens the list on the chosen option, with the focus on it */
   protected show(): void {
     const index = this.options().findIndex((option) => option.id === this.value());
     this.active.set(Math.max(index, 0));
+    this.follow();
     this.open.set(true);
-    afterNextRender(() => this.list()?.nativeElement.focus(), { injector: this.injector });
+    window.addEventListener('scroll', this.follow, true);
+    window.addEventListener('resize', this.follow);
+    afterNextRender(
+      () => {
+        const list = this.list()?.nativeElement;
+        list?.showPopover?.();
+        list?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Closes the list; the focus goes back to the pill when it was inside */
   protected close(returnFocus = true): void {
     this.open.set(false);
+    this.unfollow();
     if (returnFocus) {
       this.trigger().nativeElement.focus();
     }
@@ -124,6 +165,31 @@ export class SelectMenuComponent {
     } else if (event.key === 'Tab') {
       this.close(false);
     }
+  }
+
+  private unfollow(): void {
+    window.removeEventListener('scroll', this.follow, true);
+    window.removeEventListener('resize', this.follow);
+  }
+
+  /** Under the pill, or over it when there is more room there; always inside the window */
+  private placeList(): Place {
+    const pill = this.trigger().nativeElement.getBoundingClientRect();
+    const view = document.documentElement;
+    const viewWidth = view.clientWidth || window.innerWidth;
+    const viewHeight = view.clientHeight || window.innerHeight;
+    const width = Math.min(Math.max(pill.width, MIN_WIDTH), viewWidth - 2 * MARGIN);
+    const left = Math.max(MARGIN, Math.min(pill.left, viewWidth - MARGIN - width));
+    const below = viewHeight - pill.bottom - GAP - MARGIN;
+    const above = pill.top - GAP - MARGIN;
+    const over = below < this.options().length * OPTION_HEIGHT && above > below;
+    return {
+      left,
+      width,
+      top: over ? null : pill.bottom + GAP,
+      bottom: over ? viewHeight - pill.top + GAP : null,
+      maxHeight: Math.max(over ? above : below, 0),
+    };
   }
 
   protected onOutside(event: Event): void {

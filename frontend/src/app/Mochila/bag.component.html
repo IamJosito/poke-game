@@ -105,83 +105,89 @@
         }
       </div>
 
-      <!-- Always as tall on phones, however long the text -->
+      <!-- From md it is beside the list; on phones the description is a card from the bottom -->
       <aside
-        class="flex h-[268px] shrink-0 flex-col gap-2 overflow-hidden rounded-xl border-2 border-dex-ink bg-dex-cream p-3 md:h-auto md:w-[340px]"
+        class="hidden shrink-0 flex-col gap-2 overflow-hidden rounded-xl border-2 border-dex-ink bg-dex-cream p-3 md:flex md:w-[340px]"
         [attr.aria-label]="'bag.description' | translate"
         aria-live="polite"
         data-detail
       >
         @if (selected(); as item) {
-          <div class="flex shrink-0 items-center gap-2.5">
-            <span
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-white p-1 md:h-16 md:w-16"
-            >
-              <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
-            </span>
-            <div class="flex min-w-0 flex-col items-start gap-0.5">
-              <h3 class="text-lg font-bold leading-tight text-dex-ink">{{ item.name }}</h3>
-              @if (item.quantity !== null) {
-                <span class="text-sm font-bold tabular-nums text-gray-700" data-owned>{{
-                  'bag.owned' | translate: { count: item.quantity }
-                }}</span>
-              }
-              @if (item.inUse) {
-                <span class="rounded-full bg-dex-ink px-2.5 text-xs font-bold text-white">{{
-                  'bag.inUse' | translate
-                }}</span>
-              }
-            </div>
-          </div>
-          <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm">
-            <p data-description>{{ description() }}</p>
-            @for (note of notes(); track note) {
-              <p class="text-gray-700" data-note>{{ note }}</p>
-            }
-          </div>
-          <div class="flex shrink-0 flex-wrap gap-2">
-            @if (item.kind !== 'ball' && item.kind !== 'material') {
-              <button
-                type="button"
-                class="game-button game-button--sm min-h-11"
-                [disabled]="item.inUse || isUnlocked(item) || using()"
-                [attr.aria-label]="'bag.useNamed' | translate: { name: item.name }"
-                (click)="use(item)"
-                data-use
-              >
-                {{ (item.inUse ? 'bag.inUse' : 'bag.use') | translate }}
-              </button>
-            }
-            @if (item.quantity !== null) {
-              <button
-                type="button"
-                class="danger-button min-h-11 gap-1.5 text-sm"
-                [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
-                (click)="askDrop(item)"
-                data-drop
-              >
-                <app-icon flush [icon]="icons.trash" class="h-4 w-4" />
-                {{ 'bag.drop' | translate }}
-              </button>
-            }
-          </div>
+          <ng-container *ngTemplateOutlet="detail; context: { $implicit: item }" />
         } @else {
-          <p class="hidden text-sm text-gray-700 md:block" data-choose>
+          <p class="text-sm text-gray-700" data-choose>
             {{
               (loading() || groups().length ? 'bag.chooseItem' : 'bag.chooseItemEmpty') | translate
             }}
           </p>
-          <div
-            class="flex flex-1 flex-col items-center justify-center gap-2 text-center text-gray-600 md:hidden"
-            data-choose-small
-          >
-            <app-icon [icon]="chooseIcon" class="h-12 w-12" />
-            <p class="text-sm">{{ 'bag.chooseItemSmall' | translate }}</p>
-          </div>
         }
       </aside>
     </section>
   </div>
+
+  @if (onPhone() && selected(); as item) {
+    <app-workshop-sheet [heading]="'bag.description' | translate" tall (closed)="deselect()">
+      <div class="flex flex-col gap-2 rounded-xl bg-dex-cream p-3 text-gray-900" data-detail-sheet>
+        <ng-container *ngTemplateOutlet="detail; context: { $implicit: item }" />
+      </div>
+    </app-workshop-sheet>
+  }
+
+  <!-- What is said of the chosen item, and what can be done with it -->
+  <ng-template #detail let-item>
+    <div class="flex shrink-0 items-center gap-2.5">
+      <span
+        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-white p-1 md:h-16 md:w-16"
+      >
+        <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
+      </span>
+      <div class="flex min-w-0 flex-col items-start gap-0.5">
+        <h3 class="text-lg font-bold leading-tight text-dex-ink">{{ item.name }}</h3>
+        @if (item.quantity !== null) {
+          <span class="text-sm font-bold tabular-nums text-gray-700" data-owned>{{
+            'bag.owned' | translate: { count: item.quantity }
+          }}</span>
+        }
+        @if (item.inUse) {
+          <span class="rounded-full bg-dex-ink px-2.5 text-xs font-bold text-white">{{
+            'bag.inUse' | translate
+          }}</span>
+        }
+      </div>
+    </div>
+    <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto text-sm">
+      <p data-description>{{ description() }}</p>
+      @for (note of notes(); track note) {
+        <p class="text-gray-700" data-note>{{ note }}</p>
+      }
+    </div>
+    <div class="flex shrink-0 flex-wrap gap-2">
+      @if (item.kind !== 'ball' && item.kind !== 'material') {
+        <button
+          type="button"
+          class="game-button game-button--sm min-h-11"
+          [disabled]="item.inUse || isUnlocked(item) || using()"
+          [attr.aria-label]="'bag.useNamed' | translate: { name: item.name }"
+          (click)="use(item)"
+          data-use
+        >
+          {{ (item.inUse ? 'bag.inUse' : 'bag.use') | translate }}
+        </button>
+      }
+      @if (item.quantity !== null) {
+        <button
+          type="button"
+          class="danger-button min-h-11 gap-1.5 text-sm"
+          [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
+          (click)="askDrop(item)"
+          data-drop
+        >
+          <app-icon flush [icon]="icons.trash" class="h-4 w-4" />
+          {{ 'bag.drop' | translate }}
+        </button>
+      }
+    </div>
+  </ng-template>
 
   @if (dropping(); as dropping) {
     <app-confirm-dialog

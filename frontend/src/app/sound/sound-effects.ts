@@ -58,7 +58,27 @@ export type SoundEffect =
   | 'decoy'
   | 'rayo'
   | 'whoosh'
-  | 'pop';
+  | 'pop'
+  | 'cry'
+  | 'faint'
+  | 'lowhp'
+  | 'beam'
+  | 'ballOpen'
+  | 'slash'
+  | 'ember'
+  | 'growl'
+  | 'smoke'
+  | 'poison'
+  | 'sleep'
+  | 'zap'
+  | 'freeze'
+  | 'confuse'
+  | 'statdown'
+  | 'statup'
+  | 'attackMiss'
+  | 'exptick'
+  | 'levelup'
+  | 'evomusic';
 
 /** The fanfare of a catch, which the one of an uncommon Pokémon builds on */
 const CAUGHT: readonly Tone[] = [
@@ -275,4 +295,79 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   whoosh: [slide(300, 900, 0, 0.22, 'sine', 0.12), noise(0, 0.18, 0.05)],
   /** A window pops up */
   pop: [slide(280, 840, 0, 0.09, 'sine', 0.3)],
+  /** A Pokémon cries as it comes out */
+  cry: [
+    slide(520, 880, 0, 0.12, 'sawtooth', 0.16),
+    slide(880, 420, 0.12, 0.24, 'sawtooth', 0.16),
+    noise(0, 0.3, 0.05),
+  ],
+  /** A Pokémon faints */
+  faint: [slide(640, 110, 0, 0.6, 'square', 0.16)],
+  /** The warning of little health left */
+  lowhp: [note('A5', 0, 0.08, 'square', 0.12), note('A5', 0.14, 0.08, 'square', 0.12)],
+  /** The red ray that takes a Pokémon back */
+  beam: [slide(1300, 300, 0, 0.35, 'sine', 0.2), noise(0, 0.3, 0.06)],
+  /** The Poké Ball of a battle opens */
+  ballOpen: [noise(0, 0.1, 0.25), slide(400, 1500, 0, 0.18, 'triangle', 0.22)],
+  slash: [noise(0, 0.06, 0.3), slide(2200, 400, 0, 0.12, 'sawtooth', 0.12)],
+  ember: [noise(0, 0.3, 0.18), slide(320, 120, 0, 0.3, 'sawtooth', 0.12)],
+  growl: [slide(180, 140, 0, 0.45, 'sawtooth', 0.2), slide(190, 130, 0.05, 0.45, 'square', 0.12)],
+  smoke: [noise(0, 0.55, 0.15)],
+  poison: [...arpeggio(['C4', 'Eb4', 'Gb4', 'A4'], 0, 0.08, 'sawtooth', 0.12), noise(0, 0.3, 0.06)],
+  /** Falling asleep */
+  sleep: [slide(420, 300, 0, 0.3, 'sine', 0.2), slide(360, 260, 0.35, 0.32, 'sine', 0.18)],
+  /** Paralysis */
+  zap: [
+    noise(0, 0.15, 0.2),
+    slide(1800, 600, 0, 0.1, 'square', 0.12),
+    slide(1600, 500, 0.12, 0.1, 'square', 0.12),
+  ],
+  freeze: [...arpeggio(['E7', 'B6', 'G6', 'E6'], 0, 0.05, 'triangle', 0.16), noise(0, 0.2, 0.08)],
+  confuse: arpeggio(['C6', 'E6', 'C6', 'E6'], 0, 0.08, 'sine', 0.14),
+  /** A stat goes down */
+  statdown: arpeggio(['E5', 'C5', 'A4', 'F4'], 0, 0.07, 'triangle', 0.22),
+  statup: arpeggio(['F4', 'A4', 'C5', 'E5'], 0, 0.07, 'triangle', 0.22),
+  /** An attack misses */
+  attackMiss: [slide(500, 900, 0, 0.12, 'sine', 0.15)],
+  /** Each step of the experience bar, played higher as it fills */
+  exptick: [note('A5', 0, 0.03, 'square', 0.08)],
+  levelup: [
+    ...arpeggio(['C5', 'E5', 'G5', 'C6'], 0, 0.08, 'square', 0.22),
+    note('E6', 0.32, 0.12, 'square', 0.22),
+    note('G6', 0.44, 0.45, 'square', 0.24),
+    ...arpeggio(['C3', 'G3', 'C4'], 0, 0.16, 'triangle', 0.35),
+  ],
+  /** The tune of an evolution */
+  evomusic: [
+    ...(
+      [
+        ['E5', 0],
+        ['G5', 0.225],
+        ['C6', 0.45],
+        ['B5', 0.675],
+        ['C6', 0.9],
+        ['A5', 1.125],
+        ['F5', 1.35],
+        ['A5', 1.575],
+        ['D6', 1.8],
+        ['C6', 2.025],
+        ['B5', 2.25],
+        ['G5', 2.475],
+        ['B5', 2.7],
+        ['D6', 2.925],
+        ['G6', 3.15],
+        ['F6', 3.375],
+      ] as const
+    ).map(([name, at]) => note(name, at, 0.2, 'square', 0.11)),
+    ...(
+      [
+        ['C3', 0],
+        ['A2', 0.9],
+        ['F2', 1.8],
+        ['G2', 2.7],
+      ] as const
+    ).map(([name, at]) => note(name, at, 0.85, 'triangle', 0.32)),
+    note('C6', 3.6, 0.6, 'square', 0.14),
+    note('C3', 3.6, 0.6, 'triangle', 0.32),
+  ],
 };

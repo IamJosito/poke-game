@@ -48,6 +48,8 @@ const FANFARES: readonly SoundEffect[] = [
   'mineralFound',
   'digOver',
   'reward',
+  'levelup',
+  'evomusic',
 ];
 /** Seconds of music scheduled ahead of time, so a busy page does not make it stutter */
 const LOOKAHEAD = 1;

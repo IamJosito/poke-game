@@ -1,0 +1,202 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { TestBed } from '@angular/core/testing';
+import { gsap } from 'gsap';
+import { SoundService } from '../../sound/sound.service';
+import { battleStage } from '../../testing/battle-stage';
+import { setGameSpeed } from '../../testing/game-speed';
+import catalog from '../../catalog/pokedex-catalog.json';
+import { FeedbackService } from '../Feedback/feedback.service';
+import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
+import { BattleAnimationsService, BattleStatus, showdownId } from './battle-animations.service';
+import { DESIGN_MOVE_ANIMS } from './design-anims';
+import { ShowdownScene } from './scene';
+import { AnimData, SpriteData } from './scene-types';
+import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/anims';
+import { BattleMoveAnims } from './showdown/moves';
+
+describe('BattleAnimationsService', () => {
+  beforeEach(() => setGameSpeed(100));
+
+  afterEach(() => {
+    setGameSpeed(1);
+    gsap.globalTimeline.clear();
+    document.body.innerHTML = '';
+  });
+
+  function setup({ calm = false, still = false } = {}) {
+    const sound = { play: vi.fn() };
+    const feedback = { vibrate: vi.fn(), sparks: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SoundService, useValue: sound },
+        { provide: FeedbackService, useValue: feedback },
+        { provide: CALM_MOTION, useValue: () => calm },
+        { provide: NO_MOTION, useValue: () => still },
+      ],
+    });
+    return { service: TestBed.inject(BattleAnimationsService), sound, feedback };
+  }
+
+  it('gives a move the id of Showdown', () => {
+    expect(showdownId('sand-attack')).toBe('sandattack');
+  });
+
+  it('plays a move with its sound and leaves the scene as it was', async () => {
+    const { service, sound } = setup();
+    const stage = battleStage();
+
+    await service.playMove('scratch', stage);
+    await service.playMove('thunderbolt', stage);
+    await service.playMove('not-a-move', stage);
+
+    expect(sound.play.mock.calls).toEqual([['slash'], ['throw'], ['throw']]);
+    expect(stage.root.querySelector('.bt-effects')).toBeNull();
+  });
+
+  it('plays what each status does', async () => {
+    const { service, sound } = setup();
+    const statuses: BattleStatus[] = [
+      'brn',
+      'psn',
+      'tox',
+      'slp',
+      'par',
+      'frz',
+      'confused',
+      'selfhit',
+    ];
+
+    for (const status of statuses) {
+      await service.playStatus(status, battleStage());
+    }
+
+    expect(sound.play.mock.calls.flat()).toEqual([
+      'ember',
+      'poison',
+      'poison',
+      'sleep',
+      'zap',
+      'freeze',
+      'confuse',
+      'hit',
+    ]);
+  });
+
+  it('stops when aborted, before or while it plays', async () => {
+    const { service, sound } = setup();
+    setGameSpeed(1);
+    const stage = battleStage();
+    await service.load();
+
+    await service.playMove('ember', stage, AbortSignal.abort());
+    const controller = new AbortController();
+    const playing = service.playMove('ember', stage, controller.signal);
+    await new Promise((done) => setTimeout(done));
+    controller.abort();
+    await playing;
+
+    expect(stage.root.querySelector('.bt-effects')).toBeNull();
+    expect(sound.play.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+
+  it('only sounds when nothing may move', async () => {
+    const { service, sound } = setup({ still: true });
+    const stage = battleStage();
+
+    await service.playMove('growl', stage);
+    await service.playStatus('brn', stage);
+    await service.hit(stage.root, stage.defender);
+    await service.statDrop(stage.root, stage.defender);
+
+    expect(sound.play.mock.calls.flat()).toEqual(['growl', 'ember', 'hit', 'statdown']);
+    expect(stage.root.querySelector('.bt-effects')).toBeNull();
+  });
+
+  it('blinks a Pokémon that is hit, with sparks and a buzz', async () => {
+    const { service, feedback } = setup();
+    const stage = battleStage();
+
+    await service.hit(stage.root, stage.defender, 2);
+
+    expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
+    expect(feedback.sparks).toHaveBeenCalledWith(stage.defender, expect.any(Array), 34, 'star');
+  });
+
+  it('runs arrows down over a Pokémon whose stat drops', async () => {
+    const { service } = setup({ calm: true });
+    const stage = battleStage();
+
+    await service.hit(stage.root, stage.defender);
+    const dropping = service.statDrop(stage.root, stage.defender);
+    expect(stage.root.querySelector<HTMLElement>('.bt-arrows')!.style.left).toBe('306px');
+    await dropping;
+
+    expect(stage.root.querySelector('.bt-arrows')).toBeNull();
+  });
+});
+
+describe('the animations copied from Showdown', () => {
+  afterEach(() => {
+    gsap.globalTimeline.clear();
+    document.body.innerHTML = '';
+  });
+
+  // Without playing them: building an animation already runs all of its steps
+  it.each([
+    ['moves', BattleMoveAnims],
+    ['shared', BattleOtherAnims],
+    ['statuses', BattleStatusAnims],
+  ] as [string, Record<string, AnimData>][])(
+    '%s all run on our scene, with effects that exist',
+    (_, table) => {
+      const unknown = new Set<string>();
+      const effects = new Proxy(BattleEffects, {
+        get(known, key: string) {
+          if (!(key in known)) {
+            unknown.add(key);
+          }
+          return known[key];
+        },
+      }) as Record<string, SpriteData>;
+      const stage = battleStage();
+      const failures: string[] = [];
+
+      for (const [id, animation] of Object.entries(table)) {
+        const scene = new ShowdownScene(stage, effects, { calm: false });
+        try {
+          scene.run(animation);
+        } catch (error) {
+          failures.push(`${id}: ${error}`);
+        }
+        scene.timeline.kill();
+        stage.root.querySelectorAll('.bt-effects, .bt-backgrounds').forEach((it) => it.remove());
+      }
+
+      expect(failures).toEqual([]);
+      expect([...unknown]).toEqual([]);
+    },
+    120_000,
+  );
+
+  it('have their pictures in the app', () => {
+    const missing = Object.values(BattleEffects)
+      .map(({ url }) => url)
+      .filter((url) => url && !existsSync(`public/${url}`));
+
+    expect(missing).toEqual([]);
+  });
+
+  it('cover every move of the game that can be learnt', () => {
+    const disabled: string[] = JSON.parse(
+      readFileSync('../backend/src/main/resources/pokedex/disabled-moves.json', 'utf8'),
+    );
+    const without = Object.keys(catalog.moves).filter(
+      (move) =>
+        !disabled.includes(move) &&
+        !(showdownId(move) in BattleMoveAnims) &&
+        !(showdownId(move) in DESIGN_MOVE_ANIMS),
+    );
+
+    expect(without).toEqual([]);
+  });
+});

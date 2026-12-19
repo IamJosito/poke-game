@@ -12,6 +12,7 @@ import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { REPUTATION_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf } from '../testing/captures';
+import { flushEffects } from '../testing/effects';
 import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -391,6 +392,7 @@ describe('ArcadeComponent', () => {
 
     expect(element.querySelector('app-game-over-dialog')).toBeNull();
     expect(element.querySelectorAll('[data-game]')).toHaveLength(3);
+    await flushEffects(http);
     http.verify();
   });
 

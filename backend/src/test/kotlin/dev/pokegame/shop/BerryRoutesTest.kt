@@ -137,7 +137,7 @@ class BerryRoutesTest {
                 use a berry not owned -> 409 {"error":"There is none of that berry left"}
                 buy two meloc -> 200 {"charged":2000,"gifts":[],"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":2}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
                 use one -> 200 {"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}},"token":"<wallet>"}
-                a minute later, import into ash -> 200 {"earned":{"pokedollars":1500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1500,"shinyTokens":0}}
+                a minute later, import into ash -> 200 {"earned":{"pokedollars":1500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1500,"shinyTokens":0}}
                 inventory of ash, with the berry still working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":120}}
             """.trimIndent(), describe(exchanges))
         }

@@ -30,9 +30,9 @@ import kotlinx.serialization.Serializable
 import java.time.Clock
 import java.util.UUID
 
-/** A visitor's wallet so far, if they have one. Users send nothing. */
+/** A visitor's wallet so far, if they have one. A user may say the [ball] thrown, for its effect. */
 @Serializable
-data class EncounterRequest(val token: String? = null)
+data class EncounterRequest(val token: String? = null, val ball: String? = null)
 
 /** The wild Pokémon in front. A visitor also gets the [token] the encounter belongs to. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -94,7 +94,9 @@ fun Route.encounterRoutes(
         if (call.hasSession()) {
             val userId = call.requireUserId(sessions) ?: return@put
             if (encounterId == null) return@put call.respondRefused(CatchResult.NotFound)
-            when (val result = encounters.catch(userId, encounterId)) {
+            // The body is optional for users: without it there is no effect bonus
+            val ball = runCatching { call.receive<EncounterRequest>().ball }.getOrNull()
+            when (val result = encounters.catch(userId, encounterId, ball)) {
                 is CatchResult.Caught -> {
                     val caught = result.value
                     call.respond(

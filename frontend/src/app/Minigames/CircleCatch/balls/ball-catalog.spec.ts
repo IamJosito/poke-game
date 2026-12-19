@@ -18,7 +18,7 @@ describe('ball catalog', () => {
     expect(new Set(animations).size).toBe(BALLS.length);
   });
 
-  it('throws every ball the same way for now, and keeps their own animations for later', () => {
+  it('throws every ball like the Poké Ball unless it has another effect', () => {
     expect(DEFAULT_THROW).toMatchObject({
       flight: 'arc',
       impact: 'flash',
@@ -34,5 +34,16 @@ describe('ball catalog', () => {
       flight: 'corkscrew',
       impact: 'implosion',
     });
+  });
+
+  it('throws with the flight, impact and particles of the effect, in the colours of the ball', () => {
+    const master = BALLS.find(({ name }) => name === 'master-ball')!;
+    const thrown = throwAnimation(BALLS[1], master);
+
+    expect(thrown).toMatchObject({ flight: 'corkscrew', impact: 'implosion', burst: 'spiral' });
+    expect(thrown.colors).toEqual(BALLS[1].animation.colors);
+    // The trail is the one of the effect, which the default throw always leaves
+    expect(thrown.trail).toBe(master.animation.trail);
+    expect(throwAnimation(master).trail).toBe(true);
   });
 });

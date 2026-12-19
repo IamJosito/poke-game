@@ -231,7 +231,7 @@ class ShopRoutesTest {
             buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
             ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
-            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
+            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
             ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
@@ -274,7 +274,7 @@ class ShopRoutesTest {
             buy without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
             buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             rescue while there are balls -> 409 {"error":"There are balls left"}
-            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
+            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
             inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}
             ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}

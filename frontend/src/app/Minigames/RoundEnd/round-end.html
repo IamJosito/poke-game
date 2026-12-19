@@ -77,6 +77,15 @@
               <b>+₽{{ bonus | number }}</b>
             </p>
           }
+          @if (earned.effectBonus; as amount) {
+            <p
+              class="flex items-center justify-between gap-3 tabular-nums text-sm"
+              data-line="effect"
+            >
+              <span>{{ 'roundEnd.effect' | translate }}</span>
+              <b>+₽{{ amount | number }}</b>
+            </p>
+          }
           @if (earned.firstCaptureBonus; as bonus) {
             <p
               class="flex items-center justify-between gap-3 tabular-nums text-sm font-bold text-green-800"

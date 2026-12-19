@@ -96,6 +96,17 @@ describe('RoundEndComponent', () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });
 
+  it('tells the bonus of the throw effect only when there is one', async () => {
+    const earned = { ...EARNED, effectBonus: 125 };
+    const bonus = await setup({ result: { earned, record: false, copy: 1 } });
+    expect(bonus.find('[data-line="effect"]')!.textContent).toContain('+₽125');
+    expect(bonus.find('[data-line="effect"]')!.textContent).toContain('Throw effect');
+
+    TestBed.resetTestingModule();
+    const none = await setup();
+    expect(none.find('[data-line="effect"]')).toBeNull();
+  });
+
   it('celebrates, tells what the catch earned and brings the next Pokémon by itself', async () => {
     const game = await setup();
     expect(game.animator.play).toHaveBeenCalled();

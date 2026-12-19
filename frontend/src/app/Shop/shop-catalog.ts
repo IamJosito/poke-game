@@ -5,6 +5,7 @@ import { BERRIES } from '../shared/Wallet/berries';
 import { CardStyle, Theme, TrainerSprite } from '../models/trainer.model';
 import { CARD_STYLES, THEMES, TRAINER_SPRITES } from '../Trainer/catalog/catalog';
 import prices from './ball-prices.json';
+import { EFFECTS } from './effect-catalog';
 
 /** One purchase gives a gift ball for each this many balls */
 export const BALLS_FOR_A_GIFT = prices.ballsForAGift;
@@ -33,6 +34,7 @@ const PRICES = new Map<string, number>([
   ...STYLES_ON_SALE.map(({ id, price }) => [`card-style:${id}`, price] as const),
   ...SPRITES_ON_SALE.map(({ id, price }) => [`trainer-sprite:${id}`, price] as const),
   ...THEMES_ON_SALE.map(({ id, price }) => [`theme:${id}`, price] as const),
+  ...EFFECTS.map(({ id, price }) => [`effect:${id}`, price] as const),
 ]);
 
 /** Price of one unit, or `null` for what is not on sale */

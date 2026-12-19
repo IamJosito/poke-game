@@ -251,8 +251,9 @@ export const CaptureStore = signalStore(
       token: string,
       encounterId: string,
       pokemonId: number,
+      ball?: string,
     ): Promise<CaptureOutcome> {
-      const answer = await firstValueFrom(store._service.capture(encounterId, null));
+      const answer = await firstValueFrom(store._service.capture(encounterId, null, ball));
       // A legendary Pokémon the trainer already has is not kept either, and pays nothing
       const owned = LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId);
       if (store._session.token() === token) {
@@ -302,7 +303,11 @@ export const CaptureStore = signalStore(
        * A Pokémon only counts as captured once the API has saved it. Copies pile up, except for the
        * legendary Pokémon, which are kept once. The server pays for it, with or without an account.
        */
-      async capture(encounterId: string, pokemonId: number): Promise<CaptureOutcome> {
+      async capture(
+        encounterId: string,
+        pokemonId: number,
+        ball?: string,
+      ): Promise<CaptureOutcome> {
         const token = store._session.token();
         if (store.savingIds().includes(pokemonId)) {
           return 'failed';
@@ -316,7 +321,7 @@ export const CaptureStore = signalStore(
 
         try {
           return token
-            ? await accountCapture(token, encounterId, pokemonId)
+            ? await accountCapture(token, encounterId, pokemonId, ball)
             : await guestCapture(encounterId, pokemonId);
         } catch (error) {
           const gone = error instanceof HttpErrorResponse && GONE.includes(error.status);

@@ -108,11 +108,11 @@ class EncounterRepository(
      * Keeps the Pokémon of that encounter, if there is room, and pays for it either way. A unique one
      * the user already has is neither kept nor paid.
      */
-    suspend fun catch(userId: Long, encounterId: UUID): CatchResult<AccountCatch> = query {
+    suspend fun catch(userId: Long, encounterId: UUID, ball: String? = null): CatchResult<AccountCatch> = query {
         use(encounterId, { it[Encounters.userId] == userId }) { pokemon, ranked ->
             val saved = addCopy(userId, pokemon, countsForRanking = ranked)
             val (earned, balance) = if (saved.added || saved.full) {
-                payStoryCapture(userId, pokemon.pokemonId, pokemon.shiny, clock.instant())
+                payStoryCapture(userId, pokemon.pokemonId, pokemon.shiny, clock.instant(), ball)
             } else {
                 Earnings.NONE to walletOf(userId)
             }

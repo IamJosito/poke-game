@@ -66,9 +66,12 @@ data class GameSummaryResponse(
     val newRecord: Boolean,
 )
 
-/** The species caught, so the reputation of the capture depends on how rare it is. */
+/**
+ * The species caught, so the reputation of the capture depends on how rare it is, and the [ball]
+ * thrown, whose effect can add to what the capture pays.
+ */
 @Serializable
-data class ArcadeCaptureRequest(val pokemonId: Int? = null)
+data class ArcadeCaptureRequest(val pokemonId: Int? = null, val ball: String? = null)
 
 /** A trainer in the ranking. It carries no id, so nobody can be told apart beyond their public name. */
 @Serializable
@@ -102,9 +105,9 @@ fun Route.arcadeRoutes(arcade: ArcadeRepository, sessions: SessionRepository) {
         // The optional body says which species it was; without it the capture is paid as a common one
         post("/captures") {
             val userId = call.requireUserId(sessions) ?: return@post
-            val pokemonId = runCatching { call.receive<ArcadeCaptureRequest>().pokemonId }.getOrNull()
-            val rarity = pokemonId?.let(::rarityOf) ?: Rarity.COMMON
-            call.respond(HttpStatusCode.Created, arcade.registerCapture(userId, rarity).toResponse())
+            val body = runCatching { call.receive<ArcadeCaptureRequest>() }.getOrNull()
+            val rarity = body?.pokemonId?.let(::rarityOf) ?: Rarity.COMMON
+            call.respond(HttpStatusCode.Created, arcade.registerCapture(userId, rarity, body?.ball).toResponse())
         }
 
         // A Pokémon got away, which ends the streak and the game

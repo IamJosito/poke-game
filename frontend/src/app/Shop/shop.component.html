@@ -24,14 +24,14 @@
     class="mx-auto flex h-full min-h-[36rem] max-w-6xl flex-col gap-2 p-2 md:min-h-[26rem] md:p-3"
   >
     <div
-      class="grid shrink-0 grid-cols-6 gap-1 md:flex md:gap-2"
+      class="flex shrink-0 gap-1 overflow-x-auto md:gap-2"
       role="group"
       [attr.aria-label]="'shop.sections' | translate"
     >
       @for (option of sections; track option) {
         <button
           type="button"
-          class="chip section-chip"
+          class="chip section-chip max-md:min-w-[4.5rem] max-md:flex-1"
           [attr.aria-pressed]="section() === option"
           (click)="section.set(option)"
           [attr.data-section]="option"
@@ -151,6 +151,8 @@
 
         @if (section() === 'pickaxes') {
           <app-pickaxe-shelf />
+        } @else if (section() === 'effects') {
+          <app-effect-shelf />
         } @else if (!shelf().length) {
           <app-empty-state
             [heading]="'shop.allOwnedTitle' | translate"

@@ -122,6 +122,10 @@ data class GuestCheckoutResponse(
     val token: String,
 )
 
+/** A throw effect: [id] is the id of its [ball]; [owned] is whether the user can use it. */
+@Serializable
+data class EffectResponse(val id: String, val ball: String, val level: Int, val price: Long, val owned: Boolean)
+
 /** Ids of balls and berries; the keys of cosmetics, such as `theme:league`, do not match */
 private val itemIdPattern = Regex("[a-z0-9-]{1,32}")
 
@@ -215,6 +219,17 @@ fun Route.shopRoutes(
         }
     }
 
+    // The 38 throw effects with their price and whether the user can use them
+    get("/api/shop/effects") {
+        val userId = call.requireUserId(sessions) ?: return@get
+        val owned = inventories.cosmetics(userId)
+        call.respond(
+            BallEffects.LEVELS.map { (id, level) ->
+                EffectResponse(id, id, level, ShopConfig.EFFECT_PRICES.getValue(level), BallEffects.usable(id, owned))
+            },
+        )
+    }
+
     // Buys the whole cart or nothing: 400 for a cart that makes no sense, 409 for a cosmetic
     // already bought or a total that is no longer the price, 402 when the money is not enough
     post("/api/shop/checkout") {
@@ -301,6 +316,9 @@ fun Route.shopRoutes(
 
         post("/checkout") {
             val request = call.receive<CheckoutRequest>()
+            if (request.items.any { it.kind == ItemKind.EFFECT }) {
+                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("throw effects need an account"))
+            }
             val wallet = call.readGuest(request.token, signer) ?: return@post
             val holdings = Holdings(wallet.money.pokedollars, wallet.items, wallet.cosmetics)
             when (val result = Shop.checkout(holdings, request.items, prices.current()::shop, request.total)) {

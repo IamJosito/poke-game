@@ -1,5 +1,6 @@
 package dev.pokegame.arcade
 
+import dev.pokegame.workshop.effectBonusOf
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.arcadePoints
 import dev.pokegame.reputation.awardReputation
@@ -125,7 +126,7 @@ class ArcadeRepository(private val database: Database) {
      * "always shiny" on is paid the same, but the capture counts for neither the captures nor the
      * streak, so the rankings stay as they were.
      */
-    suspend fun registerCapture(userId: Long, rarity: Rarity = Rarity.COMMON): ArcadeResult = query {
+    suspend fun registerCapture(userId: Long, rarity: Rarity = Rarity.COMMON, ball: String? = null): ArcadeResult = query {
         val counts = !catchesAlwaysShiny(userId)
         // Playing the arcade ends the streak of the story mode
         resetStoryStreak(userId)
@@ -143,7 +144,9 @@ class ArcadeRepository(private val database: Database) {
         val nth = row[ArcadeScores.gameCaptures]
         val game = row[ArcadeScores.game]
         var newRecord = row[ArcadeScores.gameNewRecord]
-        val earned = Rewards.arcadeCapture(nth)
+        val base = Rewards.arcadeCapture(nth)
+        // The effect adds to the pay of this capture only: the cap and the next reward ignore it
+        val earned = base.withEffectBonus(effectBonusOf(userId, ball, base.total.pokedollars))
         val score = checkNotNull(scoreOf(userId))
         var best = game?.let { bestOf(userId, it) } ?: 0
         // Without a game started there is no minigame to hold the record of

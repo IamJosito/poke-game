@@ -249,7 +249,7 @@ internal fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
     .associate { it[InventoryItems.itemId] to it[InventoryItems.quantity] }
     .toSortedMap()
 
-private fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
+fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
     .select(OwnedCosmetics.cosmeticId)
     .where { OwnedCosmetics.userId eq userId }
     .map { it[OwnedCosmetics.cosmeticId] }

@@ -32,7 +32,7 @@ export const EMPTY_INVENTORY: Inventory = {
   starterPack: 0,
 };
 
-export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite' | 'theme';
+export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite' | 'theme' | 'effect';
 
 /** What is bought only once and then kept */
 export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry'>;

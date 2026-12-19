@@ -24,6 +24,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore, RescueOutcome } from '../../store/inventory.store';
+import { EffectStore } from '../../store/effect.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { QuickShopComponent } from './QuickShop/quick-shop';
 import { BallInventoryService } from './ball-inventory.service';
@@ -125,6 +126,7 @@ export class CircleCatchComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
   private readonly inventoryStore = inject(InventoryStore);
+  private readonly effects = inject(EffectStore);
   private readonly sound = inject(SoundService);
   private readonly shinyOdds = inject(SHINY_ODDS);
   private readonly session = inject(SessionStorageService);
@@ -274,6 +276,7 @@ export class CircleCatchComponent {
   private destroyed = false;
 
   constructor() {
+    this.effects.show();
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
     // The tune of the throws, more epic the longer the streak
     const releaseMusic = this.sound.holdMusic('throw');
@@ -465,7 +468,7 @@ export class CircleCatchComponent {
     }
 
     const ball = this.ball();
-    const animation = throwAnimation(ball);
+    const animation = throwAnimation(ball, this.effects.effectFor(ball.name));
     this.thrown.set(ball);
     const toAnchor = this.animator.offset(stage.ball, anchor);
     const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
@@ -544,7 +547,7 @@ export class CircleCatchComponent {
       this.animator.reset(stage);
       this.animator.rest(stage.mover);
       this.phase.set('landed');
-      void this.encounter.capture(pokemon.id);
+      void this.encounter.capture(pokemon.id, ball.name);
       if (this.shiny() && !this.destroyed) {
         this.sound.play('shiny');
         void this.animator.sparkle(stage);

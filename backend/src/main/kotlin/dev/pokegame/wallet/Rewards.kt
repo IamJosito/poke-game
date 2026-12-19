@@ -15,7 +15,12 @@ data class Earnings(
     val rarity: Rarity? = null,
     val arcade: Boolean = false,
     val berryBonus: Long = 0,
+    val effectBonus: Long = 0,
 ) {
+    /** The same earnings plus what a throw effect adds, which counts in the [total] */
+    fun withEffectBonus(bonus: Long) =
+        if (bonus <= 0) this else copy(total = total.copy(pokedollars = total.pokedollars + bonus), effectBonus = bonus)
+
     companion object {
         val NONE = Earnings(Money())
     }

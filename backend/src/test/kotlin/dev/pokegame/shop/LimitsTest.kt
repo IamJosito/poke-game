@@ -80,7 +80,7 @@ class LimitsTest {
             GuestWallet(UUID.randomUUID(), Money(5_000, 3), emptySet(), mapOf("poke-ball" to 20, "oran-berry" to 2)),
         )
         assertEquals(
-            """200 {"earned":{"pokedollars":999,"shinyTokens":3,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":999999,"shinyTokens":3}}""",
+            """200 {"earned":{"pokedollars":999,"shinyTokens":3,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":999999,"shinyTokens":3}}""",
             postJson("/api/wallet/import", """{"token":"$wallet"}""", ash).describe(),
         )
         assertEquals("oran-berry 2, poke-ball 999", query(dataSource, "SELECT item_id || ' ' || quantity FROM inventory_items ORDER BY item_id"))

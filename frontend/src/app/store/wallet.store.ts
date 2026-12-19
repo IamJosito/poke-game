@@ -143,11 +143,10 @@ export const WalletStore = signalStore(
        * A visitor caught a Pokémon in the arcade, the `captures`-th of the game; answers what the
        * next one pays, when the server could be asked
        */
-      async guestArcade(captures: number): Promise<number | undefined> {
-        const reward = await guestReward(() =>
+      guestArcade(captures: number): Promise<GuestReward | undefined> {
+        return guestReward(() =>
           store._service.guestArcade(captures, store._guest.wallet()?.token ?? null),
         );
-        return reward?.nextReward;
       },
       /**
        * The money earned without an account goes to the account of [token], once: a wallet the

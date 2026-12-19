@@ -29,6 +29,7 @@ import { LanguageService } from '../services/language.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
 import { ToastService } from '../shared/Toast/toast.service';
+import { Earnings } from '../models/wallet.model';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
@@ -58,6 +59,8 @@ type CaptureState = {
   moveError: TranslationKey | null;
   /** The last Pokémon caught that did not fit in the full Boxes, with what the capture paid */
   fullBoxes: FullBoxes | null;
+  /** What the server paid for the last capture it answered */
+  lastEarned: Earnings | null;
 };
 
 const initialState: CaptureState = {
@@ -70,6 +73,7 @@ const initialState: CaptureState = {
   pendingMoves: 0,
   moveError: null,
   fullBoxes: null,
+  lastEarned: null,
 };
 
 /** The API answers 409 when what was going to be released is protected or working */
@@ -224,6 +228,7 @@ export const CaptureStore = signalStore(
         const result = await firstValueFrom(
           store._service.capture(encounterId, store._guest.wallet()?.token ?? null),
         );
+        patchState(store, { lastEarned: result.earned });
         store._wallet.receiveGuest({ ...result, token: result.token! });
         return result;
       });
@@ -260,6 +265,7 @@ export const CaptureStore = signalStore(
         if (answer.saved) {
           refreshCopies(store);
         }
+        patchState(store, { lastEarned: answer.earned });
         store._wallet.receive(answer);
         store._reputation.receive(answer.reputation);
       }
@@ -305,6 +311,7 @@ export const CaptureStore = signalStore(
         patchState(store, ({ savingIds }) => ({
           savingIds: [...savingIds, pokemonId],
           saveError: null,
+          lastEarned: null,
         }));
 
         try {

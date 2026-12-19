@@ -1,14 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
-import {
-  BURSTS,
-  CaptureAnimator,
-  CONFETTI,
-  SMALLEST_RING,
-  Stage,
-  VIBRATE,
-} from './capture-animator';
+import { BURSTS, CaptureAnimator, SMALLEST_RING, Stage } from './capture-animator';
+import { CONFETTI, VIBRATE } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { PLATFORM_ID } from '@angular/core';
 
@@ -196,8 +190,6 @@ describe('CaptureAnimator', () => {
       animator.reset(stage);
       expect(stage.target.style.opacity).toBe('');
       expect(stage.ball.style.transform).toBe('');
-      await animator.appear(stage);
-      expect(stage.target.style.opacity).toBe('1');
     },
     SLOW_TEST,
   );
@@ -248,7 +240,7 @@ describe('CaptureAnimator', () => {
     expect(stage.overlay.style.opacity).toBe('');
   });
 
-  it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
+  it('drops a ball that misses, and lets a pokemon break out', async () => {
     const { animator, stage } = setup();
     gsap.globalTimeline.timeScale(20);
 
@@ -257,8 +249,6 @@ describe('CaptureAnimator', () => {
     await animator.absorb(stage, DEFAULT_BALL.animation, TO);
     await animator.breakOut(stage);
     expect(stage.target.style.opacity).toBe('1');
-    await animator.flee(stage);
-    expect(stage.target.style.opacity).toBe('0');
   });
 
   it('draws the waves of an impact around the ball, never moving the overlay', async () => {
@@ -292,10 +282,9 @@ describe('CaptureAnimator', () => {
         await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
         await animator.absorb(stage, animation, TO);
         await animator.shake(stage, animation, 3);
-        await animator.celebrate(stage, animation, 'legendary');
+        await animator.celebrate(stage, animation);
         await animator.sparkle(stage);
         await animator.breakOut(stage);
-        await animator.flee(stage);
       }
 
       expect(confetti.fire).not.toHaveBeenCalled();
@@ -318,23 +307,15 @@ describe('CaptureAnimator', () => {
   });
 
   it(
-    'celebrates rarer pokemon with more particles, light and confetti',
+    'bursts into the particles of the ball as it shuts',
     async () => {
       const { animator, confetti, stage } = setup();
       gsap.globalTimeline.timeScale(20);
-      const counts: Record<string, number[]> = {};
 
-      for (const rarity of ['common', 'uncommon', 'rare', 'legendary'] as const) {
-        confetti.fire.mockClear();
-        animator.reset(stage);
-        await animator.celebrate(stage, DEFAULT_BALL.animation, rarity);
-        counts[rarity] = confetti.fire.mock.calls.map(([options]) => options.particleCount);
-        expect(stage.overlay.style.opacity).toBe('0');
-      }
+      await animator.celebrate(stage, DEFAULT_BALL.animation);
 
-      expect(counts).toMatchSnapshot();
-      // The glow of a legendary ball does not stay
-      expect(stage.ball.style.filter).toBe('');
+      expect(confetti.fire.mock.calls.map(([options]) => options.particleCount)).toEqual([80]);
+      expect(stage.overlay.style.opacity).toBe('0');
     },
     SLOW_TEST,
   );
@@ -348,16 +329,6 @@ describe('CaptureAnimator', () => {
     expect(confetti.fire).toHaveBeenCalledTimes(2);
     expect(confetti.fire.mock.calls[0][0].shapes).toEqual(['star']);
     expect(stage.target.style.filter).toBe('');
-  });
-
-  it('slides a card into place', async () => {
-    const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
-
-    await animator.slideIn(stage.target);
-
-    expect(stage.target.style.opacity).toBe('1');
-    expect(gsap.getProperty(stage.target, 'y')).toBe(0);
   });
 
   it('draws each text particle once', async () => {

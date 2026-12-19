@@ -13,6 +13,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
 import type { Minigame } from '../Minigames/wild-encounter';
 import { ArcadeEnd, GameSummary, Ranking } from '../models/arcade.model';
+import { Earnings } from '../models/wallet.model';
 import { ArcadeService } from '../services/arcade.service';
 import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
@@ -138,15 +139,16 @@ export const ArcadeStore = signalStore(
        * Counts a capture of the arcade, which pays at once: the server works out what for an
        * account and for a visitor. If it fails that capture is just missed: nothing to tell.
        */
-      async registerCapture(pokemonId: number): Promise<void> {
+      async registerCapture(pokemonId: number): Promise<Earnings | undefined> {
         const current = store._games.current;
         patchState(store, ({ gameCaptures }) => ({ gameCaptures: gameCaptures + 1 }));
         if (!store._session.token()) {
-          const nextReward = await store._wallet.guestArcade(store.gameCaptures());
+          const reward = await store._wallet.guestArcade(store.gameCaptures());
+          const nextReward = reward?.nextReward;
           if (nextReward !== undefined && store._games.current === current) {
             patchState(store, { nextReward });
           }
-          return;
+          return reward?.earned;
         }
         try {
           const answer = await inOrder(() => store._service.registerCapture(pokemonId));
@@ -156,8 +158,10 @@ export const ArcadeStore = signalStore(
             const { nextReward, personalBest, newRecord } = answer;
             patchState(store, { nextReward, personalBest, newRecord });
           }
+          return answer.earned;
         } catch {
           // Offline: this capture is not counted
+          return undefined;
         }
       },
       /**

@@ -1,6 +1,5 @@
-import { isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, InjectionToken, PLATFORM_ID } from '@angular/core';
-import confetti, { Options, Shape } from 'canvas-confetti';
+import { inject, Injectable } from '@angular/core';
+import { Options, Shape } from 'canvas-confetti';
 import { gsap } from 'gsap';
 import { BallAnimation, BurstStyle, ImpactStyle } from './balls/ball.model';
 import { Rarity, RARITY_COLORS } from '../rarity';
@@ -8,52 +7,10 @@ import { THROW_FEEDBACK, ThrowQuality } from './capture-rules';
 import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
+import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 
 /** A hit that neither shakes, flashes nor throws sparks */
 const CALM_FEEDBACK = { shake: 0, flash: 0, particles: 0 };
-
-export const CONFETTI = new InjectionToken('CONFETTI', {
-  providedIn: 'root',
-  factory: () => {
-    const cannons = new Map<HTMLCanvasElement, ReturnType<typeof confetti.create>>();
-    return {
-      /** Over the whole page, or only inside a canvas */
-      fire: (options: Options, canvas?: HTMLCanvasElement) => {
-        if (!canvas) {
-          void confetti(options);
-          return;
-        }
-        const cannon = cannons.get(canvas) ?? confetti.create(canvas, { resize: true });
-        cannons.set(canvas, cannon);
-        void cannon(options);
-      },
-      clear: (canvas: HTMLCanvasElement) => {
-        cannons.get(canvas)?.reset();
-        cannons.delete(canvas);
-      },
-      textShape: (text: string, color: string): Shape =>
-        confetti.shapeFromText({ text, color, scalar: 2 }),
-    };
-  },
-});
-
-// In a file of its own so the title bar can use it without loading the animations
-
-/**
- * Buzzes the phone with a pattern of milliseconds. It does nothing on the server, nor where
- * the browser cannot vibrate, as on iOS Safari.
- */
-export const VIBRATE = new InjectionToken<(pattern: readonly number[]) => void>('VIBRATE', {
-  providedIn: 'root',
-  factory: () => {
-    const browser = isPlatformBrowser(inject(PLATFORM_ID));
-    return (pattern) => {
-      if (browser && pattern.length && typeof navigator.vibrate === 'function') {
-        navigator.vibrate([...pattern]);
-      }
-    };
-  },
-});
 
 /** Size of the ring when it is about to start again */
 export const SMALLEST_RING = 0.12;
@@ -81,17 +38,6 @@ export const TENSION_SECONDS = LAST_SHAKE_PAUSE + 0.44 + RESULT_PAUSE;
 
 /** Seconds of the white flash when the ball clicks shut */
 const SHUT_FLASH = 0.15;
-/** Seconds a result card takes to slide into place */
-const CARD_SLIDE = 0.6;
-
-/** The rarer the Pokémon, the more particles fly when it is caught */
-const CELEBRATION_PARTICLES: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 1.6,
-  rare: 1.6,
-  legendary: 2,
-};
-
 /** The sparkles of a shiny Pokémon */
 const SHINY_COLORS = ['#fff6b0', '#ffd54a', '#ffffff', '#b8f2ff'];
 
@@ -191,7 +137,7 @@ function reach({ scene }: Stage): number {
  * Grows or shrinks a circle drawn on the overlay. The overlay itself stays still: scaling it
  * would show its corners as a coloured box moving over the scene.
  */
-function spread(
+export function spread(
   timeline: gsap.core.Timeline,
   overlay: HTMLElement,
   background: (radius: number) => string,
@@ -405,7 +351,7 @@ export class CaptureAnimator {
         timeline
           .call(onTension)
           .set(overlay, { background: 'radial-gradient(circle, transparent 30%, #05010f 90%)' })
-          .to(overlay, { opacity: 0.6, duration: LAST_SHAKE_PAUSE, ease: 'power1.in' })
+          .to(overlay, { opacity: 0.35, duration: LAST_SHAKE_PAUSE, ease: 'power1.in' })
           .call(onShake);
       } else {
         timeline.call(onShake, undefined, `+=${SHAKE_PAUSE}`);
@@ -421,54 +367,16 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
-  /**
-   * The ball clicks shut with a flash and bursts into its own particles, more of them the
-   * rarer the Pokémon. A rare one sends out a ring of light, and a legendary one first tints
-   * the scene gold while the ball glows and trembles, and ends with confetti from the sides.
-   */
-  async celebrate(
-    stage: Stage,
-    animation: BallAnimation,
-    rarity: Rarity = 'common',
-  ): Promise<void> {
+  /** The ball clicks shut with a flash and bursts into its own particles */
+  async celebrate(stage: Stage, animation: BallAnimation): Promise<void> {
     const { ball, overlay } = stage;
-    const legendary = rarity === 'legendary';
-    const timeline = gsap.timeline();
-    if (legendary) {
-      const gold = RARITY_COLORS.legendary;
-      timeline
-        .set(overlay, {
-          background: `radial-gradient(circle at ${hitPoint(stage)}, ${gold}, #3d2a00)`,
-        })
-        .to(overlay, { opacity: 0.55, duration: 0.4 })
-        .to(
-          ball,
-          {
-            filter: `brightness(1.8) drop-shadow(0 0 14px ${gold})`,
-            duration: 0.3,
-            yoyo: true,
-            repeat: 3,
-          },
-          '<',
-        )
-        .to(ball, { x: '+=3', duration: 0.05, repeat: 9, yoyo: true });
-    }
-    timeline
-      .call(() => this.burst(stage, animation, rarity))
+    const timeline = gsap
+      .timeline()
+      .call(() => this.burst(stage, animation))
       .set(overlay, { background: '#ffffff' })
       .to(overlay, { opacity: 0.7, duration: SHUT_FLASH / 3 })
       .to(overlay, { opacity: 0, duration: (SHUT_FLASH * 2) / 3 })
       .to(ball, { scale: 1.35, duration: 0.15, yoyo: true, repeat: 1 }, '<');
-    if (rarity === 'rare' || legendary) {
-      const color = RARITY_COLORS[rarity];
-      const at = hitPoint(stage);
-      const ring = (radius: number) =>
-        `radial-gradient(circle at ${at}, transparent ${radius * 0.8}px, ${color} ${radius}px, #ffffff ${radius + 4}px, transparent ${radius * 1.2 + 8}px)`;
-      timeline.set(overlay, { opacity: 0.9 });
-      spread(timeline, overlay, ring, [10, reach(stage)], 0.6);
-      timeline.to(overlay, { opacity: 0, duration: 0.25 }, '-=0.25');
-    }
-    timeline.to({}, { duration: legendary ? 1.2 : 0.9 }).set(ball, { clearProps: 'filter' });
     await this.play(timeline);
   }
 
@@ -488,34 +396,12 @@ export class CaptureAnimator {
     await this.play(timeline);
   }
 
-  /** A result card slides up into place, slowing down as it arrives */
-  async slideIn(card: Element): Promise<void> {
-    const hidden = { y: 40, opacity: 0 };
-    const shown = { y: 0, opacity: 1, duration: CARD_SLIDE, ease: 'power3.out' };
-    await this.play(gsap.timeline().fromTo(card, hidden, shown));
-  }
-
   /** The ball opens and the Pokémon comes out again */
   async breakOut({ ball, target }: Stage): Promise<void> {
     const timeline = gsap
       .timeline()
       .to(ball, { scale: 1.8, opacity: 0, duration: 0.25 })
       .to(target, { scale: 1, opacity: 1, y: 0, duration: 0.4, ease: 'back.out' }, '<');
-    await this.play(timeline);
-  }
-
-  /** The Pokémon shows up again, growing instead of popping into place */
-  async appear({ target }: Stage): Promise<void> {
-    const hidden = { scale: 0.3, opacity: 0 };
-    const shown = { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out' };
-    await this.play(gsap.timeline().fromTo(target, hidden, shown));
-  }
-
-  async flee({ target }: Stage): Promise<void> {
-    const timeline = gsap
-      .timeline()
-      .to(target, { y: -30, duration: 0.15, yoyo: true, repeat: 1 })
-      .to(target, { x: 400, opacity: 0, duration: 0.5, ease: 'power2.in' });
     await this.play(timeline);
   }
 
@@ -549,23 +435,15 @@ export class CaptureAnimator {
     }
   }
 
-  /** The particles of the ball, and confetti from the sides for a legendary Pokémon */
-  private burst({ scene, ball, canvas }: Stage, animation: BallAnimation, rarity: Rarity): void {
+  /** The particles of the ball */
+  private burst({ scene, ball, canvas }: Stage, animation: BallAnimation): void {
     if (this.calmMotion()) {
       return;
     }
     // A canvas is the whole game; over the page, the game is only where the scene is
     const sides = canvas ? undefined : sidesOf(scene);
-    const origin = particleOrigin(ball, canvas);
-    const amount = CELEBRATION_PARTICLES[rarity];
-    for (const burst of BURSTS[animation.burst](origin, sides)) {
-      const particleCount = Math.round((burst.particleCount ?? 50) * amount);
-      this.fire({ ...burst, particleCount, ...this.look(animation) }, canvas);
-    }
-    if (rarity === 'legendary') {
-      for (const burst of BURSTS.sides(origin, sides)) {
-        this.fire({ ...burst, colors: [RARITY_COLORS.legendary, '#ffffff'], zIndex: 2000 }, canvas);
-      }
+    for (const burst of BURSTS[animation.burst](particleOrigin(ball, canvas), sides)) {
+      this.fire({ ...burst, ...this.look(animation) }, canvas);
     }
   }
 

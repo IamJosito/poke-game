@@ -47,7 +47,29 @@ export type SoundEffect =
   | 'bagDrop'
   | 'reward'
   | 'energyBack'
-  | 'train';
+  | 'train'
+  | 'tin'
+  | 'stamp'
+  | 'jPoco'
+  | 'jRaro'
+  | 'jLeg'
+  | 'record'
+  | 'casi'
+  | 'whoosh'
+  | 'pop';
+
+/** The fanfare of a catch, which the one of an uncommon Pokémon builds on */
+const CAUGHT: readonly Tone[] = [
+  note('C7', 0, 0.03, 'square', 0.2),
+  noise(0, 0.04, 0.2),
+  ...arpeggio(['G4', 'C5', 'E5'], 0.25, 0.11, 'square', 0.22),
+  note('G5', 0.58, 0.22, 'square', 0.22),
+  note('E5', 0.8, 0.11, 'square', 0.22),
+  note('G5', 0.91, 0.11, 'square', 0.22),
+  note('C6', 1.02, 0.55, 'square', 0.24),
+  ...arpeggio(['C3', 'G3', 'C4', 'E3'], 0.25, 0.22, 'triangle', 0.35),
+  note('C3', 1.02, 0.55, 'triangle', 0.35),
+];
 
 export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
   /** A button or a link */
@@ -87,17 +109,7 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     slide(65, 40, at + 0.17, 0.14, 'sine', 0.55),
   ]),
   /** The ball clicks shut and a short fanfare plays */
-  caught: [
-    note('C7', 0, 0.03, 'square', 0.2),
-    noise(0, 0.04, 0.2),
-    ...arpeggio(['G4', 'C5', 'E5'], 0.25, 0.11, 'square', 0.22),
-    note('G5', 0.58, 0.22, 'square', 0.22),
-    note('E5', 0.8, 0.11, 'square', 0.22),
-    note('G5', 0.91, 0.11, 'square', 0.22),
-    note('C6', 1.02, 0.55, 'square', 0.24),
-    ...arpeggio(['C3', 'G3', 'C4', 'E3'], 0.25, 0.22, 'triangle', 0.35),
-    note('C3', 1.02, 0.55, 'triangle', 0.35),
-  ],
+  caught: CAUGHT,
   /** A shiny Pokémon shows its colours: a quick sparkle up high */
   shiny: [
     ...arpeggio(['E6', 'G#6', 'B6', 'E7'], 0, 0.06, 'triangle', 0.22),
@@ -217,4 +229,44 @@ export const SOUND_EFFECTS: Record<SoundEffect, readonly Tone[]> = {
     ...arpeggio(['C5', 'E5', 'G5', 'C6', 'E6'], 0.12, 0.06, 'square', 0.16),
     note('G6', 0.45, 0.25, 'triangle', 0.22),
   ],
+  /** A coin of a celebration reaches the wallet, each one a semitone higher */
+  tin: [note('B6', 0, 0.04, 'square', 0.11), note('E7', 0.035, 0.08, 'square', 0.09)],
+  /** The name of the Pokémon is stamped */
+  stamp: [noise(0, 0.05, 0.32), slide(170, 70, 0, 0.14, 'square', 0.3)],
+  /** An uncommon Pokémon is caught */
+  jPoco: [...CAUGHT, ...arpeggio(['E6', 'G6', 'C7'], 1.1, 0.06, 'triangle', 0.2)],
+  /** A rare Pokémon is caught */
+  jRaro: [
+    ...arpeggio(['C5', 'E5', 'G5', 'C6', 'E6', 'G6'], 0, 0.06, 'square', 0.2),
+    note('C7', 0.36, 0.5, 'square', 0.2),
+    note('C3', 0.36, 0.5, 'triangle', 0.35),
+    note('G3', 0.86, 0.3, 'triangle', 0.3),
+    ...arpeggio(['E6', 'G6', 'C7', 'E7'], 0.9, 0.06, 'sine', 0.16),
+    note('C6', 1.2, 0.6, 'square', 0.22),
+    note('C3', 1.2, 0.6, 'triangle', 0.35),
+  ],
+  /** A legendary Pokémon is caught */
+  jLeg: [
+    ...arpeggio(['G4', 'C5', 'E5', 'G5'], 0, 0.1, 'square', 0.2),
+    note('C6', 0.4, 0.35, 'square', 0.24),
+    note('B5', 0.75, 0.12, 'square', 0.22),
+    note('C6', 0.87, 0.12, 'square', 0.22),
+    note('E6', 0.99, 0.12, 'square', 0.22),
+    note('G6', 1.11, 0.9, 'square', 0.24),
+    ...arpeggio(['C3', 'G3', 'C4', 'G3', 'C3', 'E3'], 0, 0.2, 'triangle', 0.38),
+    note('C3', 1.2, 0.9, 'triangle', 0.4),
+    ...arpeggio(['E6', 'G#6', 'B6', 'E7'], 1.6, 0.06, 'triangle', 0.18),
+    ...arpeggio(['B6', 'E7'], 1.9, 0.08, 'sine', 0.16),
+  ],
+  /** A new record of the arcade */
+  record: [
+    ...arpeggio(['C6', 'E6', 'G6', 'C7'], 0, 0.05, 'sine', 0.2),
+    note('E7', 0.2, 0.25, 'triangle', 0.18),
+  ],
+  /** So close */
+  casi: [slide(330, 247, 0, 0.18, 'triangle', 0.32), note('A3', 0.2, 0.26, 'triangle', 0.28)],
+  /** The Pokémon caught leaves to make room for the next */
+  whoosh: [slide(300, 900, 0, 0.22, 'sine', 0.12), noise(0, 0.18, 0.05)],
+  /** A window pops up */
+  pop: [slide(280, 840, 0, 0.09, 'sine', 0.3)],
 };

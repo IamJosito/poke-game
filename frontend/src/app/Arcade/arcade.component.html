@@ -153,7 +153,11 @@
     </div>
   }
 
-  @if (arcadeStore.summary(); as summary) {
+  <!-- Waits for the Pokémon that got away to leave -->
+  @if (
+    encounter.acting() && encounter.closing() === 'fled' ? null : arcadeStore.summary();
+    as summary
+  ) {
     @if (encounter.picked(); as picked) {
       <app-game-over-dialog
         [summary]="summary"

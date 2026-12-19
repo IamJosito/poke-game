@@ -9,7 +9,7 @@ import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
-import { CONFETTI } from '../CircleCatch/capture-animator';
+import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { WildEncounter } from '../wild-encounter';
 import { MemoryLightsComponent } from './memory-lights';

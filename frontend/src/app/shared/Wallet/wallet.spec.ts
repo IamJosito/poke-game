@@ -228,6 +228,42 @@ describe('WalletComponent', () => {
     expect(words(receipt.querySelector('[data-receipt-total]')!)).toBe('Total₽50');
   });
 
+  it('counts coin by coin while a celebration holds it, with no coins nor breakdown', async () => {
+    const { fixture, http, store, earn, shown } = await setup(true);
+    TestBed.tick();
+    http.expectOne(WALLET_URL).flush({ pokedollars: 1000, shinyTokens: 0 });
+    await vi.waitFor(() => expect(store.wallet().pokedollars).toBe(1000));
+    fixture.detectChanges();
+    const money = TestBed.inject(MoneyEffectsService);
+    const hold = money.hold();
+    store.receive({
+      earned: { pokedollars: 500, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
+      wallet: { pokedollars: 1500, shinyTokens: 0 },
+    });
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(shown().pokedollars).toBe('1,000');
+    expect(earn).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('app-earnings-receipt')).toBeNull();
+
+    hold.step(0, 5);
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(shown().pokedollars).toBe('1,100');
+
+    hold.release();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(shown().pokedollars).toBe('1,500');
+
+    // A hold taken over by a newer one does nothing
+    const newer = money.hold();
+    hold.release();
+    expect(money.held()).toBe(0);
+    newer.release();
+    expect(money.held()).toBeNull();
+  });
+
   it('lets go of the title bar when it leaves', async () => {
     const { fixture, element, detach } = await setup();
     TestBed.tick();

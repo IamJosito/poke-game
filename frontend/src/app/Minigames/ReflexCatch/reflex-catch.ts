@@ -15,8 +15,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
-import { CONFETTI } from '../CircleCatch/capture-animator';
-import { CALM_MOTION } from '../../shared/reduced-motion';
+import { RoundEndComponent } from '../RoundEnd/round-end';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { nextSpot, REFLEX_ATTEMPTS, REFLEX_LEVELS, Spot, waitMs } from './reflex-rules';
@@ -36,7 +35,7 @@ type Feedback = 'hit' | 'escaped' | 'early';
   selector: 'app-reflex-catch',
   templateUrl: './reflex-catch.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent],
+  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent, RoundEndComponent],
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown.enter)': 'tapByKey($event)',
@@ -47,10 +46,12 @@ export class ReflexCatchComponent {
   protected readonly captureStore = inject(CaptureStore);
   protected readonly encounter = inject(WildEncounter);
   private readonly sound = inject(SoundService);
-  private readonly confetti = inject(CONFETTI);
-  private readonly calmMotion = inject(CALM_MOTION);
 
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
+  private readonly mon = viewChild<ElementRef<HTMLElement>>('mon');
+  private readonly rays = viewChild<ElementRef<HTMLElement>>('rays');
+  protected readonly monElement = computed(() => this.mon()?.nativeElement ?? null);
+  protected readonly raysElement = computed(() => this.rays()?.nativeElement ?? null);
 
   protected readonly phase = signal<Phase>('ready');
   protected readonly visible = signal(false);
@@ -127,10 +128,6 @@ export class ReflexCatchComponent {
     clearTimeout(this.timer);
     this.visible.set(false);
     this.phase.set('landed');
-    this.sound.play('caught');
-    if (!this.calmMotion()) {
-      this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
-    }
     void this.encounter.capture(pokemon.id);
   }
 
@@ -203,7 +200,6 @@ export class ReflexCatchComponent {
     }
     this.visible.set(false);
     this.phase.set('fled');
-    this.sound.play('fled');
     this.encounter.escape();
   }
 

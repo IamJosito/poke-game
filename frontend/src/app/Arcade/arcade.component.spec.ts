@@ -20,6 +20,7 @@ import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
 import { storeSession } from '../testing/session';
 import { ArcadeComponent } from './arcade.component';
+import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FADE_OUT_MS } from './Ranking/arcade-ranking';
 
 const place = (position: number, username: string, bestStreak: number) => ({
@@ -61,7 +62,12 @@ describe('ArcadeComponent', () => {
   beforeEach(() => {
     storeSession();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
+      ],
     });
   });
 
@@ -142,7 +148,6 @@ describe('ArcadeComponent', () => {
     expect(encounter.caught()).toBe(false);
 
     const capture = encounter.capture(1);
-    await capture;
 
     expect(encounter.caught()).toBe(true);
     http.expectNone(`${CAPTURES_URL}/1`);
@@ -150,6 +155,9 @@ describe('ArcadeComponent', () => {
     http
       .expectOne({ method: 'POST', url: `${ARCADE_URL}/captures` })
       .flush({ ...paid(50), ...standing(50, 4) });
+    await capture;
+    // The next one is asked for ahead of time, and nothing else
+    http.match((request) => !request.url.startsWith(ARCADE_URL));
     http.verify();
   });
 
@@ -361,6 +369,10 @@ describe('ArcadeComponent', () => {
       personalBest: 8,
       newRecord: true,
     });
+    await fixture.whenStable();
+    // The summary waits for the Pokémon to leave, which a tap skips
+    expect(context.element.querySelector('app-game-over-dialog')).toBeNull();
+    context.element.querySelector<HTMLElement>('app-round-end')!.click();
     await fixture.whenStable();
     TestBed.tick();
     return { ...context, encounter };

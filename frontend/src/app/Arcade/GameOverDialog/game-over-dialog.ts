@@ -4,13 +4,16 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
 import type { Minigame } from '../../Minigames/wild-encounter';
 import { GameSummary } from '../../models/arcade.model';
+import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { SoundService } from '../../sound/sound.service';
 import { arcadeGameName } from '../arcade-games';
 
 /** How a game of the arcade went, as soon as its first Pokémon gets away */
@@ -34,10 +37,20 @@ export class GameOverDialogComponent {
   protected readonly gameKey = computed(() => arcadeGameName(this.game()));
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly record = viewChild<ElementRef<HTMLElement>>('record');
+  private readonly sound = inject(SoundService);
+  private readonly feedback = inject(FeedbackService);
 
   constructor() {
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
-    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+    afterNextRender(() => {
+      this.dialog().nativeElement.showModal?.();
+      const record = this.record()?.nativeElement;
+      if (record) {
+        this.sound.play('record');
+        this.feedback.pop(record);
+      }
+    });
   }
 
   /** Escape: the parent removes the dialog */

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
+import { setGameSpeed } from '../../testing/game-speed';
 import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { SoundService } from '../../sound/sound.service';

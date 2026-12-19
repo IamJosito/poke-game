@@ -6,7 +6,7 @@
 } @else {
   @let info = detail()!;
   <section
-    class="game-panel flex min-w-0 flex-col gap-2 rounded-2xl p-3 text-gray-900 md:w-80 md:shrink-0"
+    class="game-panel flex min-w-0 flex-col gap-2 rounded-2xl p-3 text-gray-900 max-md:sticky max-md:top-0 max-md:z-10 md:w-80 md:shrink-0"
     data-preview-panel
   >
     <app-throw-preview [ball]="current.ball" [effect]="current.effect.ball" [replay]="replay()" />
@@ -39,7 +39,10 @@
     <h2 class="detail-heading mb-0">{{ 'effects.pickTitle' | translate }}</h2>
     <ul class="flex flex-col gap-2 md:overflow-y-auto">
       @for (row of rows(); track row.ball.name) {
-        <li class="shop-item !flex-row !items-center gap-2" [attr.data-row]="row.ball.name">
+        <li
+          class="shop-item !flex-row flex-wrap !items-center gap-2"
+          [attr.data-row]="row.ball.name"
+        >
           <img
             [ngSrc]="spriteUrl(row.ball)"
             alt=""
@@ -56,7 +59,7 @@
             }
           </span>
           <app-select-menu
-            class="w-44 shrink-0 max-sm:w-36"
+            class="w-64 shrink-0 max-sm:order-last max-sm:w-full"
             [options]="row.options"
             [value]="row.effect.id"
             [label]="'effects.choose' | translate: { name: row.name }"

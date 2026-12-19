@@ -20,7 +20,14 @@
       #list
       role="listbox"
       tabindex="-1"
-      class="design-select-menu !w-full"
+      popover="manual"
+      class="design-select-menu !fixed !z-50 m-0 max-w-none overflow-y-auto"
+      [style.left.px]="place()!.left"
+      [style.width.px]="place()!.width"
+      [style.top]="place()!.top === null ? 'auto' : place()!.top + 'px'"
+      [style.bottom]="place()!.bottom === null ? 'auto' : place()!.bottom + 'px'"
+      [style.right]="'auto'"
+      [style.max-height.px]="place()!.maxHeight"
       [id]="listId"
       [attr.aria-label]="label()"
       [attr.aria-activedescendant]="optionId(active())"
@@ -38,7 +45,7 @@
           (click)="choose(index)"
           (pointerenter)="active.set(index)"
         >
-          <span class="truncate">{{ option.label }}</span>
+          <span class="min-w-0">{{ option.label }}</span>
         </li>
       }
     </ul>

@@ -84,6 +84,20 @@ describe('ShopComponent', () => {
     return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
   }
 
+  it('turns the pages of the sections that do not fit a phone', async () => {
+    const { click, find } = await setup({}, 20000, { section: 'themes' });
+    const hidden = (section: string) =>
+      find(`[data-section="${section}"]`)!.classList.contains('max-md:hidden');
+    // It starts on the page of the open section
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+
+    await click('[data-more-sections]');
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([false, true]);
+
+    await click('[data-more-sections]');
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+  });
+
   it('opens on the section a link asks for, and ignores the unknown ones', async () => {
     const card = await setup({}, 20000, { section: 'card' });
     expect(card.find('[data-section="card"]')!.getAttribute('aria-pressed')).toBe('true');

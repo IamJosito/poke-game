@@ -24,14 +24,18 @@
     class="mx-auto flex h-full min-h-[36rem] max-w-6xl flex-col gap-2 p-2 md:min-h-[26rem] md:p-3"
   >
     <div
-      class="flex shrink-0 gap-1 overflow-x-auto md:gap-2"
+      class="grid shrink-0 grid-cols-5 gap-1 md:flex md:gap-2 md:overflow-x-auto"
       role="group"
       [attr.aria-label]="'shop.sections' | translate"
     >
-      @for (option of sections; track option) {
+      @for (option of sections; track option; let index = $index) {
         <button
           type="button"
-          class="chip section-chip max-md:min-w-[4.5rem] max-md:flex-1"
+          class="chip section-chip"
+          [class.max-md:hidden]="
+            index < sectionPage() * sectionsPerPage ||
+            index >= (sectionPage() + 1) * sectionsPerPage
+          "
           [attr.aria-pressed]="section() === option"
           (click)="section.set(option)"
           [attr.data-section]="option"
@@ -52,6 +56,17 @@
           <span>{{ sectionKey(option) | translate }}</span>
         </button>
       }
+      <!-- Always last on phones, even on a page with fewer sections -->
+      <button
+        type="button"
+        class="chip section-chip col-start-5 row-start-1 md:hidden"
+        [attr.aria-label]="'shop.moreSections' | translate"
+        (click)="nextSectionPage()"
+        data-more-sections
+      >
+        <span class="section-chip-icon text-center font-bold" aria-hidden="true">›</span>
+        <span>{{ 'shop.moreSectionsShort' | translate }}</span>
+      </button>
     </div>
 
     <div class="game-panel flex min-h-0 flex-1 gap-3 rounded-2xl p-3 text-gray-900">

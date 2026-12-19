@@ -154,7 +154,7 @@
 
         <!-- The Pokémon under the pointer, or the last one chosen -->
         <aside
-          class="chosen-panel game-panel flex shrink-0 gap-2 rounded-2xl border-4 border-dex-frame p-2 text-dex-ink md:flex-col"
+          class="chosen-panel game-panel flex shrink-0 max-md:h-[14.5rem] max-md:overflow-hidden gap-2 rounded-2xl border-4 border-dex-frame p-2 text-dex-ink md:flex-col"
           [attr.aria-label]="'box.preview' | translate"
           data-testid="preview"
         >
@@ -201,15 +201,15 @@
               }
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-1 md:gap-2" data-testid="preview-info">
-              <div class="flex flex-wrap items-center justify-center gap-1.5">
+              <div class="flex items-center justify-center gap-1.5 md:flex-wrap">
                 <p
-                  class="preview-name game-title max-w-full truncate rounded-full bg-dex-red px-4 py-0.5 text-[15px] font-bold text-white"
+                  class="preview-name game-title min-w-0 max-w-full truncate rounded-full bg-dex-red px-4 py-0.5 text-[15px] font-bold text-white"
                   data-testid="preview-name"
                 >
                   {{ shown.copy.nickname ?? shown.pokemon.displayName }}
                 </p>
                 @if (shown.copy.shiny) {
-                  <span class="shiny-star text-[13px] font-bold"
+                  <span class="shiny-star shrink-0 text-[13px] font-bold"
                     >✦ {{ 'detail.shiny' | translate }}</span
                   >
                 }
@@ -264,7 +264,8 @@
               <div class="flex flex-wrap gap-1.5 md:mt-auto md:flex-col">
                 <button
                   type="button"
-                  class="preview-action screen-action flex-1 px-4 text-[15px]"
+                  class="preview-action screen-action px-4 text-[15px] md:flex-1"
+                  [class.flex-1]="shown.copy.teamSlot === null"
                   (click)="openDetail(shown.copy)"
                   data-silent
                   data-testid="preview-data"

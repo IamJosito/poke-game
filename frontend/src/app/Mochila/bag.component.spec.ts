@@ -18,6 +18,7 @@ import { flushMine, mineOf } from '../testing/mine';
 import { MINE_URL } from '../services/mine.service';
 import { itemResponse } from '../testing/item';
 import { ASH_SESSION, storeSession } from '../testing/session';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { BagComponent } from './bag.component';
 
 const CONFIRM = 'app-confirm-dialog [data-confirm]';
@@ -72,6 +73,24 @@ describe('BagComponent', () => {
     return { fixture, http, element, find, text, click, pick, rows, answer, toasts, main };
   }
 
+  it('describes the chosen item on a phone in a card from the bottom, until it is closed', async () => {
+    TestBed.overrideProvider(PHONE_SCREEN, { useValue: () => true });
+    const { pick, find, click, text } = await setup({
+      pokeballs: [{ id: 'poke-ball', quantity: 2 }],
+    });
+    await click('[data-section="balls"]');
+    expect(find('app-workshop-sheet')).toBeNull();
+
+    await pick('poke-ball');
+    expect(text('app-workshop-sheet h2')).toBe('Item description');
+    expect(text('[data-detail-sheet] h3')).toBe('Poké Ball');
+    expect(find('[data-detail-sheet] [data-description]')).not.toBeNull();
+
+    await click('app-workshop-sheet [data-close-x]');
+    expect(find('app-workshop-sheet')).toBeNull();
+    expect(find('[data-item="poke-ball"] [aria-pressed="true"]')).toBeNull();
+  });
+
   it('starts on the materials, empty without any', async () => {
     const { find, text, rows, main } = await setup();
 
@@ -82,7 +101,6 @@ describe('BagComponent', () => {
     expect(text('[data-choose]')).toBe(
       'When you have something here, its description will show in this panel.',
     );
-    expect(text('[data-choose-small]')).toBe('Select an item to see its description.');
     expect(snapshotHtml(main())).toMatchSnapshot();
   });
 

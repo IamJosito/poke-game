@@ -3,6 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ARCADE_URL } from '../services/arcade.service';
+import { CAPTURES_URL } from '../services/capture.service';
+import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { capturesOf, captureResultOf, copyOf, flushEncounter } from '../testing/captures';
+import { pokemonListResponse } from '../testing/pokemon';
+import { flushPokemonDetail } from '../testing/pokemon-detail';
+import { settle } from '../testing/inventory';
 import { REPUTATION_URL } from '../services/reputation.service';
 import { storeSession } from '../testing/session';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
@@ -50,6 +56,38 @@ describe('WildEncounter', () => {
 
     http.expectOne(`${ARCADE_URL}/escapes`).flush({});
     http.expectNone(reset);
+  });
+
+  it('asks for the next Pokémon once a catch is answered, and brings it when told', async () => {
+    const { encounter, http } = setup('story');
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await settle();
+    encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
+    flushPokemonDetail(http, 1);
+    await settle();
+
+    const capture = encounter.capture(1);
+    expect(encounter.closing()).toBe('won');
+    expect(encounter.acting()).toBe(true);
+    expect(encounter.result()).toBeNull();
+    // A new encounter would replace the one being caught
+    http.expectNone((request) => request.url.endsWith('/encounters'));
+
+    http
+      .expectOne((request) => request.url.includes('/encounter/'))
+      .flush(captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }));
+    await capture;
+    expect(encounter.result()!.copy).toBe(1);
+    await flushEncounter(http, { pokemonId: 2 });
+    flushPokemonDetail(http, 2);
+
+    encounter.advance();
+    await settle();
+    expect(encounter.wild()!.id).toBe(2);
+    expect(encounter.closing()).toBeNull();
   });
 
   it('asks for nothing without an account', () => {

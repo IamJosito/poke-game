@@ -55,8 +55,10 @@
     </dl>
 
     @if (loggedIn() && result.newRecord) {
-      <p class="text-center font-bold text-[var(--card-accent)]" data-new-record>
+      <p #record class="text-center font-bold text-[var(--card-accent)]" data-new-record>
+        <span class="inline-block motion-safe:animate-ping" aria-hidden="true">✦</span>
         {{ 'arcade.overNewRecord' | translate }}
+        <span class="inline-block motion-safe:animate-ping" aria-hidden="true">✦</span>
       </p>
     }
     @if (!loggedIn()) {

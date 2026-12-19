@@ -347,7 +347,9 @@
     "level": "Nv. {level}",
     "boxesFull": "Las cajas están llenas: has cobrado la captura, pero el Pokémon no se ha guardado.",
     "legendaryOwned": "Ya tienes este Pokémon legendario: no se ha guardado otra copia.",
-    "importLeftOut": "{count} Pokémon no se han guardado en tu cuenta (cajas llenas o legendario repetido): siguen en este navegador."
+    "importLeftOut": "{count} Pokémon no se han guardado en tu cuenta (cajas llenas o legendario repetido): siguen en este navegador.",
+    "almost": "¡Casi! Se ha escapado tras 3 sacudidas. Era un {name}.",
+    "almostShout": "¡Casi!"
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -1644,5 +1646,24 @@
   "natureModal": {
     "title": "Elige una naturaleza",
     "help": "Las filas suben una estadística (▲) y las columnas bajan una (▼). Las naturalezas grises no cambian nada."
+  },
+  "roundEnd": {
+    "skip": "Toca para saltar",
+    "next": "Siguiente Pokémon…",
+    "nextSkip": "Siguiente Pokémon… · toca para saltar",
+    "cleared": "¡{name} superado!",
+    "yours": "¡{name} es tuyo!",
+    "record": "★ ¡Nuevo récord!",
+    "earned": "Has ganado",
+    "capped": "Esta partida ya ha cobrado el máximo (₽{cap}). Sigue contando para el ranking.",
+    "streak": "Racha de la partida",
+    "nextReward": "Siguiente captura",
+    "capture": "Captura ({rarity})",
+    "berry": "Baya Meloc (+{percent} %)",
+    "shinyTokens": "Pokémon shiny",
+    "newEntry": "¡Nuevo en la Pokédex!",
+    "copy": "Copia n.º {count} en tu Caja",
+    "total": "Total",
+    "saving": "Guardando…"
   }
 }

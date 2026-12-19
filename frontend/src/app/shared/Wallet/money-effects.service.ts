@@ -1,9 +1,16 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { inject, Injectable, PLATFORM_ID } from '@angular/core';
+import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { CALM_MOTION } from '../reduced-motion';
 import { SoundService } from '../../sound/sound.service';
 
 type Point = { x: number; y: number };
+
+/** Keeps the wallet from counting, so a celebration pays it coin by coin */
+export type WalletHold = {
+  /** The coin [coin] of [coins] arrived, counted from 0 */
+  step(coin: number, coins: number): void;
+  release(): void;
+};
 
 /** The most coins in the air for one payment, so a big one does not flood the screen */
 const MAX_COINS = 10;
@@ -39,6 +46,35 @@ export class MoneyEffectsService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   /** Where the coins go and come from: the wallet on screen */
   private wallet: Element | null = null;
+
+  private readonly share = signal<number | null>(null);
+  /** While held, the part of what was paid that the wallet shows; otherwise `null` */
+  readonly held = this.share.asReadonly();
+  private holds = 0;
+
+  hold(): WalletHold {
+    const own = ++this.holds;
+    this.share.set(0);
+    // A hold taken over by a newer one does nothing
+    const current = () => own === this.holds;
+    return {
+      step: (coin, coins) => {
+        if (current() && this.share() !== null) {
+          this.share.set((coin + 1) / coins);
+        }
+      },
+      release: () => {
+        if (current()) {
+          this.share.set(null);
+        }
+      },
+    };
+  }
+
+  /** The wallet element on screen, where the coins of a celebration go */
+  target(): Element | null {
+    return this.wallet;
+  }
 
   /** The wallet on screen; each page has its own title bar, so it changes with the page */
   attach(wallet: Element): void {

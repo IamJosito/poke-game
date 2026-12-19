@@ -13,6 +13,9 @@ import { TranslationKey } from '../i18n/translations';
 import { Encounter } from '../models/capture.model';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
+import { ImagePreloaderService } from '../services/image-preloader.service';
+import { Earnings } from '../models/wallet.model';
+import { MoneyEffectsService, WalletHold } from '../shared/Wallet/money-effects.service';
 import { SoundService } from '../sound/sound.service';
 import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
@@ -40,6 +43,16 @@ export const ENCOUNTER_MODE = new InjectionToken<EncounterMode>('ENCOUNTER_MODE'
 /** The minigame of the story mode, until it is reworked */
 export const STORY_MINIGAME: Minigame = 'circle';
 
+/** What the card of a won round tells, once the server has answered */
+export type RoundResult = {
+  /** Nothing when the server could not be asked */
+  earned?: Earnings;
+  /** This capture beat the record of the minigame */
+  record: boolean;
+  /** Which copy of its species it is; `null` when it was not kept */
+  copy: number | null;
+};
+
 /**
  * The wild Pokémon in front of the trainer and the minigame it is met with. Provided by
  * whoever holds the minigames, with the mode they are played in.
@@ -53,6 +66,8 @@ export class WildEncounter {
   private readonly reputation = inject(ReputationStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
+  private readonly preloader = inject(ImagePreloaderService);
+  private readonly money = inject(MoneyEffectsService);
   readonly mode = inject(ENCOUNTER_MODE);
   /** What a minigame says when it is won: in the arcade the Pokémon is not kept, so it is not caught */
   readonly wonKey: TranslationKey = this.mode === 'arcade' ? 'arcade.cleared' : 'capture.caught';
@@ -80,6 +95,23 @@ export class WildEncounter {
   private readonly ended = signal(false);
   private readonly arrivals = new Subject<void>();
   private lookup: Subscription | null = null;
+  private readonly end = signal<'won' | 'fled' | null>(null);
+  private readonly running = signal(false);
+  private readonly uncovered = signal(false);
+  private readonly outcome = signal<RoundResult | null>(null);
+  /** The Pokémon that comes next, asked for while the round is being closed */
+  private upcoming: { id?: number; encounter?: Promise<Encounter | null> } | null = null;
+  private wallet: WalletHold | null = null;
+
+  /** How the round that is being closed ended, until the next Pokémon shows up */
+  readonly closing = this.end.asReadonly();
+  /** The celebration, or the escape, is being acted out */
+  readonly acting = this.running.asReadonly();
+  readonly result = this.outcome.asReadonly();
+  /** Whether the Pokémon in front is shown, not as a silhouette */
+  readonly shown = computed(
+    () => this.uncovered() || this.owned() || (this.won() && !this.running()),
+  );
 
   readonly wild = computed(
     () => this.pokemonStore.pokemons().find(({ id }) => id === this.met()?.id) ?? null,
@@ -142,12 +174,13 @@ export class WildEncounter {
     }
     // Leaving the arcade ends the game being played, which pays it; leaving the story loses its streak
     this.destroyRef.onDestroy(() => {
+      this.payAll();
       this.endArcadeGame();
       this.loseStoryStreak();
     });
     // Nothing pops up over a round being played
     const activity = inject(GameActivity);
-    effect(() => activity.set(this.game() !== null && !this.ended()));
+    effect(() => activity.set(this.game() !== null && (!this.ended() || this.running())));
     this.destroyRef.onDestroy(() => activity.set(false));
   }
 
@@ -162,7 +195,43 @@ export class WildEncounter {
     this.next = null;
     this.won.set(false);
     this.ended.set(false);
+    this.upcoming = null;
+    this.close();
   };
+
+  readonly reveal = (): void => this.uncovered.set(true);
+
+  /** The celebration, or the escape, is over */
+  readonly settle = (): void => this.running.set(false);
+
+  /** A coin of the celebration reaches the wallet, which counts that much more */
+  readonly payCoin = (coin: number, coins: number): void => this.wallet?.step(coin, coins);
+
+  /** The wallet goes back to showing the balance as it is */
+  readonly payAll = (): void => {
+    this.wallet?.release();
+    this.wallet = null;
+  };
+
+  /** Leaves the end of the round behind */
+  private readonly close = (): void => {
+    this.payAll();
+    this.end.set(null);
+    this.running.set(false);
+    this.uncovered.set(false);
+    this.outcome.set(null);
+  };
+
+  private begin(end: 'won' | 'fled'): void {
+    this.close();
+    this.end.set(end);
+    this.running.set(true);
+    if (end === 'won') {
+      this.wallet = this.money.hold();
+    } else {
+      this.uncovered.set(true);
+    }
+  }
 
   /**
    * Catches the encounter in front in the story mode, which pays for it, a shiny one more; in the
@@ -172,23 +241,40 @@ export class WildEncounter {
     this.ended.set(true);
     const met = this.met();
     if (this.mode === 'arcade') {
-      void this.arcade.registerCapture(pokemonId);
-      if (met?.id === pokemonId) {
-        this.won.set(true);
+      if (met?.id !== pokemonId) {
+        void this.arcade.registerCapture(pokemonId);
+        return;
+      }
+      this.begin('won');
+      this.won.set(true);
+      const before = this.arcade.newRecord();
+      const earned = await this.arcade.registerCapture(pokemonId);
+      if (this.met() === met) {
+        this.outcome.set({ earned, record: !before && this.arcade.newRecord(), copy: null });
+        this.prepare();
       }
       return;
     }
     if (!met?.encounter || met.id !== pokemonId) {
       return;
     }
+    this.begin('won');
     const outcome = await this.captureStore.capture(met.encounter.encounterId, pokemonId);
     if (this.met() !== met) {
       return;
     }
     if (outcome === 'kept' || outcome === 'notKept') {
+      const copy = this.captureStore.capturedCounts().get(pokemonId) ?? null;
       this.unkept.set(outcome === 'notKept');
       this.won.set(true);
+      this.outcome.set({
+        earned: this.captureStore.lastEarned() ?? undefined,
+        record: false,
+        copy: outcome === 'kept' ? copy : null,
+      });
+      this.prepare();
     } else {
+      this.close();
       this.gone.set(outcome === 'gone');
     }
   };
@@ -196,6 +282,7 @@ export class WildEncounter {
   /** The Pokémon got away, which ends the streak: the one of the ranking, or the reputation's */
   readonly escape = (): void => {
     this.ended.set(true);
+    this.begin('fled');
     if (this.mode === 'arcade') {
       void this.arcade.registerEscape();
     } else {
@@ -208,6 +295,63 @@ export class WildEncounter {
     if (this.mode === 'story') {
       void this.reputation.resetStreak();
     }
+  }
+
+  /**
+   * Asks for the next Pokémon ahead of time. In the story mode only once the capture is answered,
+   * as a new encounter replaces the one before
+   */
+  private prepare(): void {
+    if (this.mode === 'arcade') {
+      const id = this.pick();
+      this.upcoming = id === undefined ? null : { id };
+      if (id !== undefined) {
+        this.fetch(id);
+      }
+      return;
+    }
+    const encounter = this.captureStore.encounter().then(
+      (next) => {
+        this.fetch(next.pokemonId);
+        return next;
+      },
+      () => null,
+    );
+    this.upcoming = { encounter };
+  }
+
+  private fetch(id: number): void {
+    const url = this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.artworkUrl;
+    if (url) {
+      void this.preloader.preload([url], { concurrency: 1 });
+    }
+    // Kept by the service, so the arrival does not wait for it
+    this.details
+      .detail(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => undefined });
+  }
+
+  /** Brings the Pokémon that was asked for ahead of time, or looks for one */
+  readonly advance = (): void => {
+    const upcoming = this.upcoming;
+    this.upcoming = null;
+    if (upcoming?.id !== undefined) {
+      this.lookFor(upcoming.id);
+    } else if (upcoming?.encounter) {
+      this.askForEncounter(
+        upcoming.encounter.then((encounter) => encounter ?? this.captureStore.encounter()),
+      );
+    } else {
+      this.search();
+    }
+  };
+
+  /** Another one than the one in front if possible, all as likely */
+  private pick(): number | undefined {
+    const others = this.available().filter(({ id }) => id !== this.met()?.id);
+    const pool = others.length ? others : this.available();
+    return pool[Math.floor(Math.random() * pool.length)]?.id;
   }
 
   private endArcadeGame(): void {
@@ -225,11 +369,9 @@ export class WildEncounter {
       this.askForEncounter();
       return;
     }
-    const others = this.available().filter(({ id }) => id !== this.met()?.id);
-    const pool = others.length ? others : this.available();
-    const next = pool[Math.floor(Math.random() * pool.length)];
-    if (next) {
-      this.lookFor(next.id);
+    const next = this.pick();
+    if (next !== undefined) {
+      this.lookFor(next);
     }
   };
 
@@ -242,6 +384,7 @@ export class WildEncounter {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (detail) => {
+          this.close();
           this.arrivals.next();
           this.chosen.update((game) => game ?? STORY_MINIGAME);
           this.won.set(false);
@@ -254,15 +397,16 @@ export class WildEncounter {
           this.sound.play('appear');
         },
         error: () => {
+          this.close();
           this.pending.set(false);
           this.failure.set(id);
         },
       });
   };
 
-  private askForEncounter(): void {
+  private askForEncounter(request?: Promise<Encounter>): void {
     this.startLooking();
-    this.lookup = from(this.captureStore.encounter())
+    this.lookup = from(request ?? this.captureStore.encounter())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (encounter) => {
@@ -270,6 +414,7 @@ export class WildEncounter {
           this.lookFor(encounter.pokemonId);
         },
         error: () => {
+          this.close();
           this.pending.set(false);
           this.noEncounter.set(true);
         },

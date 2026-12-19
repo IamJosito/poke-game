@@ -21,7 +21,8 @@ import { SessionStorageService } from '../../services/session-storage.service';
 import { SoundService } from '../../sound/sound.service';
 import { LAST_BALL_KEY } from './ball-inventory.service';
 import { BALLS, DEFAULT_THROW } from './balls/ball-catalog';
-import { CaptureAnimator, VIBRATE } from './capture-animator';
+import { CaptureAnimator } from './capture-animator';
+import { CONFETTI, VIBRATE } from '../../shared/Feedback/effects-tokens';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from '../wild-encounter';
 import { CircleCatchComponent, SHINY_ODDS } from './circle-catch';
 import { Point } from './throw-physics';
@@ -77,11 +78,8 @@ describe('CircleCatchComponent', () => {
         },
       ),
       celebrate: move(),
-      slideIn: move(),
       sparkle: move(),
       breakOut: move(),
-      flee: move(),
-      appear: move(),
       rest: vi.fn(),
       reset: vi.fn(),
     };
@@ -109,6 +107,7 @@ describe('CircleCatchComponent', () => {
         { provide: ENCOUNTER_MODE, useValue: mode },
         { provide: SHINY_ODDS, useValue: shinyOdds },
         { provide: VIBRATE, useValue: vibrate },
+        { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
       ],
     });
     const fixture = TestBed.createComponent(CircleCatchComponent);
@@ -477,7 +476,6 @@ describe('CircleCatchComponent', () => {
 
     await until('Oh no! It broke free from the ball.');
     expect(animator.breakOut).toHaveBeenCalled();
-    expect(animator.flee).not.toHaveBeenCalled();
     expect(animator.motion.resume).toHaveBeenCalled();
     expect(sounds()).toEqual(['appear', 'throw', 'hit', 'breakOut']);
     expect(find('[data-quality]')).toBeNull();
@@ -593,9 +591,10 @@ describe('CircleCatchComponent', () => {
     ]);
   });
 
-  it('loses a pokemon that flees, and looks for another', async () => {
-    const { animator, ball, find, button, meet, message, flick, pointer, until, sounds } =
-      await setup();
+  it('loses a pokemon that flees, and the next one comes by itself', async () => {
+    const game = await setup();
+    const { fixture, http, animator, ball, find, button, meet, message } = game;
+    const { flick, pointer, until, sounds } = game;
     const random = vi.mocked(Math.random);
     await meet();
     // The first check of the ball fails, and then it runs away
@@ -604,8 +603,9 @@ describe('CircleCatchComponent', () => {
     await flick();
 
     await until('The wild Pokémon fled.');
-    expect(animator.flee).toHaveBeenCalled();
+    await vi.waitFor(() => expect(sounds()).toContain('fled'), { timeout: 5000 });
     expect(sounds()).toEqual(['appear', 'throw', 'hit', 'goodThrow', 'breakOut', 'fled']);
+    expect(find('[data-another]')).toBeNull();
     expect(ball().disabled).toBe(true);
     expect(find('[data-change-ball]')).toBeNull();
     pointer('pointerdown', 500, 0);
@@ -614,7 +614,14 @@ describe('CircleCatchComponent', () => {
     expect(animator.fly).toHaveBeenCalledTimes(1);
 
     random.mockReturnValue(0);
-    await meet('Look for another', 2);
+    // A tap ends the escape, and another one brings the next Pokémon
+    find<HTMLElement>('app-round-end')!.click();
+    await fixture.whenStable();
+    find<HTMLElement>('app-round-end')!.click();
+    await flushEncounter(http, { pokemonId: 2 });
+    flushPokemonDetail(http, 2);
+    await fixture.whenStable();
+    expect(find('app-round-end')).toBeNull();
     expect(message()).toBe('A wild ??? appeared!');
     expect(button('Look for another')).toBeDefined();
   });

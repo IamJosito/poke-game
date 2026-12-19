@@ -13,8 +13,7 @@ import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
-import { CONFETTI } from '../CircleCatch/capture-animator';
-import { CALM_MOTION } from '../../shared/reduced-motion';
+import { RoundEndComponent } from '../RoundEnd/round-end';
 import { rarityKey, rarityOf } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { MEMORY_ATTEMPTS, MEMORY_LEVELS, randomPattern } from './memory-rules';
@@ -44,7 +43,7 @@ export const PRESS_MS = 220;
   selector: 'app-memory-lights',
   templateUrl: './memory-lights.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent],
+  imports: [TranslatePipe, PokemonArtworkComponent, TypeLabelComponent, RoundEndComponent],
   host: {
     class: 'flex min-w-0 flex-col',
     '(document:keydown)': 'pressByKey($event)',
@@ -53,8 +52,6 @@ export const PRESS_MS = 220;
 export class MemoryLightsComponent {
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
-  private readonly confetti = inject(CONFETTI);
-  private readonly calmMotion = inject(CALM_MOTION);
 
   protected readonly encounter = inject(WildEncounter);
 
@@ -139,9 +136,10 @@ export class MemoryLightsComponent {
       const fled = this.attempts() === 0;
       this.failed.set(!fled);
       this.phase.set(fled ? 'fled' : 'ready');
-      this.sound.play(fled ? 'fled' : 'wrong');
       if (fled) {
         this.encounter.escape();
+      } else {
+        this.sound.play('wrong');
       }
       return;
     }
@@ -151,10 +149,6 @@ export class MemoryLightsComponent {
     this.repeated.update((count) => count + 1);
     if (this.repeated() === this.pattern().length) {
       this.phase.set('landed');
-      this.sound.play('caught');
-      if (!this.calmMotion()) {
-        this.confetti.fire({ particleCount: 90, spread: 75, origin: { y: 0.55 } });
-      }
       void this.encounter.capture(pokemon.id);
     }
   }

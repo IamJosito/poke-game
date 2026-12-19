@@ -1,4 +1,5 @@
 <section
+  #zone
   aria-labelledby="memory-title"
   class="memory-room relative isolate flex flex-1 flex-col items-center gap-2 overflow-clip rounded-3xl border-4 border-dex-pill p-2 text-center shadow-lg [container-type:inline-size] sm:gap-3 sm:p-4"
 >
@@ -39,22 +40,23 @@
         class="flex min-h-32 w-full flex-1 items-center justify-center self-stretch [@media(max-height:600px)]:min-h-20 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:600px)]:row-start-1"
       >
         <div
+          #mon
           class="relative h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:600px)]:h-20 [@media(max-height:600px)]:w-20"
         >
           <!-- Light behind the Pokémon, whose silhouette would be lost in the dark -->
           <div class="memory-halo pointer-events-none absolute -inset-6 -z-10"></div>
-          @if (phase() !== 'fled') {
-            <app-pokemon-artwork
-              class="h-full"
-              [pokemon]="pokemon"
-              [discovered]="caught || encounter.owned()"
-            />
-          }
+          <div class="dp-rays" #rays></div>
+          <app-pokemon-artwork
+            class="h-full"
+            [pokemon]="pokemon"
+            [discovered]="encounter.shown()"
+          />
         </div>
       </div>
 
       <div
         role="group"
+        [class.opacity-25]="!!encounter.closing()"
         [attr.aria-label]="'memory.lights' | translate"
         class="grid shrink-0 select-none grid-cols-3 [@media(orientation:landscape)_and_(max-height:600px)]:gap-2 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:600px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:600px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:600px)]:self-center [@media(orientation:landscape)_and_(max-height:600px)]:px-2 gap-[clamp(0.5rem,4cqw,1.5rem)] rounded-3xl border-4 border-white bg-dex-ink/90 px-4 py-2 shadow-lg sm:py-3"
       >
@@ -89,6 +91,7 @@
 
       <!-- What changes below the scene keeps its room, so the card never grows or shrinks -->
       <div
+        [class.opacity-25]="!!encounter.closing()"
         class="game-panel flex h-20 w-full max-w-md shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-2 sm:h-24 sm:px-4 [@media(orientation:landscape)_and_(max-height:600px)]:!px-1 [@media(max-height:600px)]:h-[4.75rem] [@media(max-height:600px)]:gap-0.5 [@media(orientation:landscape)_and_(max-height:600px)]:col-start-1"
         aria-live="polite"
       >
@@ -183,7 +186,12 @@
             {{ 'capture.saveAgain' | translate }}
           </button>
         }
-        @if (encounter.available().length && !playing) {
+        @if (
+          encounter.mode === 'story' &&
+          !encounter.closing() &&
+          encounter.available().length &&
+          !playing
+        ) {
           <button
             type="button"
             class="screen-action shrink-0 text-sm"
@@ -196,5 +204,15 @@
         }
       </div>
     </div>
+
+    @if (encounter.closing()) {
+      <app-round-end
+        [scene]="zone"
+        [mon]="mon"
+        [rays]="rays"
+        [name]="pokemon.displayName"
+        [rarity]="rarity() ?? 'common'"
+      />
+    }
   }
 </section>

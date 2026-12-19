@@ -1,0 +1,139 @@
+<div #overlay class="dp-ov"></div>
+
+@let result = encounter.result();
+
+@if (won) {
+  <div #stampRow class="pointer-events-none absolute inset-x-0 flex justify-center">
+    <div #stamp class="dp-stamp" [style.background-color]="color()" data-stamp>
+      <span>{{ name() }}</span>
+      <small>{{ rarityKey() | translate }}</small>
+    </div>
+  </div>
+  <div class="absolute inset-x-0 bottom-2.5 flex justify-center px-2">
+    <div #card class="dp-card" role="status" data-card>
+      <h3 class="flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-dex-ink">
+        <span>{{
+          (arcadeMode ? 'roundEnd.cleared' : 'roundEnd.yours') | translate: { name: name() }
+        }}</span>
+        @if (shiny()) {
+          <span class="rounded-full bg-dex-ink px-2 text-xs text-yellow-200" data-shiny
+            >✨ {{ 'capture.shiny' | translate }}</span
+          >
+        }
+        @if (result?.record) {
+          <span
+            #record
+            class="rounded-full border-2 border-[#b8860b] bg-[#ffd84a] px-2.5 text-[13px] text-[#5c4300]"
+            data-record
+            >{{ 'roundEnd.record' | translate }}</span
+          >
+        }
+      </h3>
+
+      @if (!result) {
+        <p class="text-sm text-gray-600" data-saving>{{ 'roundEnd.saving' | translate }}</p>
+      } @else if (arcadeMode) {
+        @if (result.earned; as earned) {
+          <p
+            class="flex items-center justify-between gap-3 tabular-nums text-xl font-bold text-green-800"
+            data-earned
+          >
+            <span>{{ 'roundEnd.earned' | translate }}</span>
+            <b>+₽{{ earned.pokedollars | number }}</b>
+          </p>
+          @if (!earned.pokedollars) {
+            <p class="text-xs text-gray-600" data-capped>
+              {{ 'roundEnd.capped' | translate: { cap } }}
+            </p>
+          }
+        }
+        <p
+          #streak
+          class="flex items-center justify-between gap-3 tabular-nums text-sm font-bold text-dex-orange"
+          data-streak
+        >
+          <span>{{ 'roundEnd.streak' | translate }}</span>
+          <b>×{{ arcade.gameCaptures() }}</b>
+        </p>
+        <p class="flex items-center justify-between gap-3 tabular-nums text-sm" data-next-reward>
+          <span>{{ 'roundEnd.nextReward' | translate }}</span>
+          <b>₽{{ arcade.nextReward() | number }}</b>
+        </p>
+      } @else {
+        @if (result.earned; as earned) {
+          <p
+            class="flex items-center justify-between gap-3 tabular-nums text-sm"
+            data-line="capture"
+          >
+            <span>{{ 'roundEnd.capture' | translate: { rarity: (rarityKey() | translate) } }}</span>
+            <b>+₽{{ base() | number }}</b>
+          </p>
+          @if (earned.berryBonus; as bonus) {
+            <p
+              class="flex items-center justify-between gap-3 tabular-nums text-sm"
+              data-line="berry"
+            >
+              <span>{{ 'roundEnd.berry' | translate: { percent: berryPercent } }}</span>
+              <b>+₽{{ bonus | number }}</b>
+            </p>
+          }
+          @if (earned.firstCaptureBonus; as bonus) {
+            <p
+              class="flex items-center justify-between gap-3 tabular-nums text-sm font-bold text-green-800"
+              data-line="first"
+            >
+              <span>{{ 'roundEnd.newEntry' | translate }}</span>
+              <b>+₽{{ bonus | number }}</b>
+            </p>
+          } @else if (result.copy !== null) {
+            <p
+              class="flex items-center justify-between gap-3 tabular-nums text-sm"
+              data-line="copy"
+            >
+              <span>{{ 'roundEnd.copy' | translate: { count: result.copy } }}</span>
+              <b>—</b>
+            </p>
+          }
+          @if (earned.shinyTokens; as tokens) {
+            <p
+              class="flex items-center justify-between gap-3 tabular-nums text-sm"
+              data-line="shiny"
+            >
+              <span>{{ 'roundEnd.shinyTokens' | translate }}</span>
+              <b>+{{ tokens }} ✦</b>
+            </p>
+          }
+          <p
+            class="flex items-center justify-between gap-3 tabular-nums text-xl font-bold text-green-800"
+            data-total
+          >
+            <span>{{ 'roundEnd.total' | translate }}</span>
+            <b>+₽{{ earned.pokedollars | number }}</b>
+          </p>
+        }
+      }
+
+      <p class="text-center text-xs text-gray-600">{{ 'roundEnd.nextSkip' | translate }}</p>
+      <div class="dp-next" aria-hidden="true">
+        @if (waiting(); as ms) {
+          <i [style.animation-duration.ms]="ms" data-bar></i>
+        }
+      </div>
+    </div>
+  </div>
+} @else if (!arcadeMode && waiting(); as ms) {
+  <div class="absolute inset-x-0 bottom-2.5 flex justify-center px-2">
+    <div #card class="dp-card !opacity-100" role="status" data-next>
+      <p class="text-center text-sm font-bold">{{ 'roundEnd.next' | translate }}</p>
+      <div class="dp-next" aria-hidden="true">
+        <i [style.animation-duration.ms]="ms" data-bar></i>
+      </div>
+    </div>
+  </div>
+}
+
+@if (!played()) {
+  <button type="button" class="dp-skip" data-skip data-silent>
+    {{ 'roundEnd.skip' | translate }}
+  </button>
+}

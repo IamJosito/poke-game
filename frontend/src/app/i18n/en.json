@@ -347,7 +347,9 @@
     "level": "Lv. {level}",
     "boxesFull": "Your Boxes are full: the capture was paid, but the Pokémon was not kept.",
     "legendaryOwned": "You already have this legendary Pokémon: no other copy was kept.",
-    "importLeftOut": "{count} Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser."
+    "importLeftOut": "{count} Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser.",
+    "almost": "So close! It escaped after 3 shakes. It was {name}.",
+    "almostShout": "So close!"
   },
   "memory": {
     "title": "Memory sequence",
@@ -1644,5 +1646,24 @@
   "natureModal": {
     "title": "Choose a nature",
     "help": "Rows raise a stat (▲) and columns lower one (▼). Grey natures change nothing."
+  },
+  "roundEnd": {
+    "skip": "Tap to skip",
+    "next": "Next Pokémon…",
+    "nextSkip": "Next Pokémon… · tap to skip",
+    "cleared": "{name} cleared!",
+    "yours": "{name} is yours!",
+    "record": "★ New record!",
+    "earned": "You earned",
+    "capped": "This game has already paid its most (₽{cap}). It still counts for the ranking.",
+    "streak": "Game streak",
+    "nextReward": "Next catch",
+    "capture": "Catch ({rarity})",
+    "berry": "Meloc Berry (+{percent}%)",
+    "shinyTokens": "Shiny Pokémon",
+    "newEntry": "New in the Pokédex!",
+    "copy": "Copy no. {count} in your Box",
+    "total": "Total",
+    "saving": "Saving…"
   }
 }

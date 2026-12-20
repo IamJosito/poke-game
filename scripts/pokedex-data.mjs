@@ -1,6 +1,6 @@
 // Downloads from PokeAPI what the backend needs to know about the first generation and writes it to
 // backend/src/main/resources/pokedex/pokedex.json. Run it with `node scripts/pokedex-data.mjs`.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,6 +13,10 @@ const OUTPUT = fileURLToPath(
   new URL('../backend/src/main/resources/pokedex/pokedex.json', import.meta.url),
 );
 const PREFERRED_GAME = 'scarlet-violet';
+// PokeAPI has no detailed effect in Spanish, so those are our own translations of the English ones
+const SPANISH_EFFECTS = JSON.parse(
+  await readFile(new URL('./ability-effects.es.json', import.meta.url), 'utf8'),
+);
 // Text PokeAPI repeats for the moves a game left out, which describes nothing
 const MISSING_TEXT = /can.?t be used|no se puede (usar|utilizar)|no puede usarse/i;
 
@@ -75,6 +79,25 @@ function descriptions(entries) {
       .filter((text) => text && !MISSING_TEXT.test(text))
       .at(-1) ?? null;
   return { es: of('es'), en: of('en') };
+}
+
+/**
+ * What the ability does, in both languages, one paragraph per line. What it does outside battle is
+ * left out, and the only table PokeAPI has (Forewarn) becomes one line per row.
+ */
+function effects(entries, id) {
+  const en = entries
+    .find((entry) => entry.language.name === 'en')
+    ?.effect.split(/\n+/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line && !/^(overworld:|power \||-+:)/i.test(line))
+    .map((line) => line.replace(/^(\d+) \| /, '$1: '))
+    .join('\n');
+  const es = SPANISH_EFFECTS[id];
+  if (!en || !es) {
+    throw new Error(`No effect for the ability ${id}`);
+  }
+  return { es, en };
 }
 
 /** How the species evolves from another one of the first generation, or null */
@@ -210,6 +233,7 @@ const abilities = await each(abilityIds, async (id) => {
     id,
     name: names(ability.names, id),
     description: descriptions(ability.flavor_text_entries),
+    effect: effects(ability.effect_entries, id),
   };
 });
 console.log(`${abilities.length} abilities`);

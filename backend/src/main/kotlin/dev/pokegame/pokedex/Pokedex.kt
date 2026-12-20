@@ -86,7 +86,12 @@ data class Move(
 )
 
 @Serializable
-data class Ability(val id: String, val name: LocalizedText, val description: LocalizedText)
+data class Ability(
+    val id: String,
+    val name: LocalizedText,
+    val description: LocalizedText,
+    val effect: LocalizedText,
+)
 
 /** [increased] and [decreased] name a stat of [StatBlock], both null for a neutral nature. */
 @Serializable

@@ -201,7 +201,7 @@ describe('ArcadeStore', () => {
     expect(request.request.body).toEqual({ pokemonId: 25 });
     request.flush({
       reputationGained: 10,
-      reputation: { level: 1, points: 10, next: 100, locked: false, saved: 0 },
+      reputation: { level: 1, points: 10, next: 100 },
       score: { captures: 1, streak: 1, bestStreak: 1 },
       earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
       wallet: { pokedollars: 50, shinyTokens: 0 },

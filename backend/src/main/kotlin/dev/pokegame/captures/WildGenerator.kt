@@ -3,14 +3,15 @@ package dev.pokegame.captures
 import dev.pokegame.pokedex.MIN_WILD_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.Species
+import dev.pokegame.reputation.ReputationConfig
 import dev.pokegame.wallet.Berry
 import dev.pokegame.wallet.BerryEffect
 import dev.pokegame.wallet.Rarity
 import dev.pokegame.wallet.rarityOf
 import kotlin.random.Random
 
-/** What the medals of a trainer allow: how likely each rarity is, out of 100, and the level cap. */
-data class MedalTier(val common: Int, val uncommon: Int, val rare: Int, val legendary: Int, val levelCap: Int) {
+/** How likely each rarity is, out of 100 */
+data class RarityTier(val common: Int, val uncommon: Int, val rare: Int, val legendary: Int) {
     fun weight(rarity: Rarity): Int = when (rarity) {
         Rarity.COMMON -> common
         Rarity.UNCOMMON -> uncommon
@@ -19,21 +20,40 @@ data class MedalTier(val common: Int, val uncommon: Int, val rare: Int, val lege
     }
 }
 
-/** From 0 to 8 medals */
-val MEDAL_TIERS = listOf(
-    MedalTier(78, 20, 2, 0, 10),
-    MedalTier(75, 20, 5, 0, 20),
-    MedalTier(70, 23, 7, 0, 30),
-    MedalTier(65, 25, 10, 0, 40),
-    MedalTier(60, 28, 10, 2, 50),
-    MedalTier(55, 28, 13, 4, 60),
-    MedalTier(50, 28, 16, 6, 70),
-    MedalTier(45, 28, 19, 8, 80),
-    MedalTier(40, 30, 20, 10, 100),
+/** One every [LEVELS_PER_TIER] levels of reputation */
+val RARITY_TIERS = listOf(
+    RarityTier(78, 20, 2, 0),
+    RarityTier(75, 20, 5, 0),
+    RarityTier(70, 23, 7, 0),
+    RarityTier(65, 25, 10, 0),
+    RarityTier(60, 28, 10, 2),
+    RarityTier(55, 28, 13, 4),
+    RarityTier(50, 28, 16, 6),
+    RarityTier(45, 28, 19, 8),
+    RarityTier(40, 30, 20, 10),
 )
 
-/** Wild Pokémon never show up above this level, whatever the medals */
+private const val LEVELS_PER_TIER = 11
+
+/** Wild Pokémon never show up above this level, whatever the reputation */
 const val MAX_WILD_LEVEL = 75
+
+private const val MIN_WILD_CAP = 5
+private const val GUEST_WILD_CAP = 10
+
+/** What a trainer can meet: the rarity odds and the highest level */
+data class WildLimits(val tier: RarityTier, val levelCap: Int)
+
+/** Visitors have no reputation */
+val GUEST_WILD_LIMITS = WildLimits(RARITY_TIERS.first(), GUEST_WILD_CAP)
+
+/** The limits of an account: the cap goes from 5 at level 1 to [MAX_WILD_LEVEL] at the last one. */
+fun wildLimits(reputationLevel: Int): WildLimits {
+    val gained = reputationLevel - 1
+    val tier = RARITY_TIERS[minOf(RARITY_TIERS.lastIndex, gained / LEVELS_PER_TIER)]
+    val cap = MIN_WILD_CAP + gained * (MAX_WILD_LEVEL - MIN_WILD_CAP) / (ReputationConfig.MAX_LEVEL - 1)
+    return WildLimits(tier, minOf(MAX_WILD_LEVEL, cap))
+}
 
 private const val SHINY_CHANCE = 0.01
 
@@ -44,19 +64,18 @@ private const val BERRY_RARE_WEIGHT = 3
 private const val BERRY_TYPE_WEIGHT = 4
 
 /**
- * A wild Pokémon for a trainer with [medals], never one of [excluded]. The medals pick the rarity,
+ * A wild Pokémon within the [limits] of a trainer, never one of [excluded]. The limits pick the rarity,
  * a rarity [berry] makes uncommon and rare ones likelier and a type berry favours its type inside
  * the rarity. [alwaysShiny] skips the roll.
  */
 fun generateWild(
-    medals: Int,
+    limits: WildLimits,
     berry: Berry?,
     excluded: Set<Int> = emptySet(),
     alwaysShiny: Boolean = false,
     random: Random = Random.Default,
 ): NewPokemon {
-    val tier = MEDAL_TIERS[medals]
-    val cap = minOf(tier.levelCap, MAX_WILD_LEVEL)
+    val (tier, cap) = limits
     val byRarity = Pokedex.species
         .filter { it.id !in excluded && Pokedex.minLevel(it.id) <= cap }
         .groupBy { rarityOf(it.id) }

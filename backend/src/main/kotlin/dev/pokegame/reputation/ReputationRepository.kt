@@ -14,13 +14,12 @@ private object Reputations : Table("reputation") {
     val userId = long("user_id")
     val level = integer("level")
     val points = integer("points")
-    val saved = integer("saved")
     val storyStreak = integer("story_streak")
     val battleStreak = integer("battle_streak")
 }
 
 private fun lock(userId: Long) = Reputations
-    .select(Reputations.level, Reputations.points, Reputations.saved, Reputations.storyStreak)
+    .select(Reputations.level, Reputations.points, Reputations.storyStreak)
     .where { Reputations.userId eq userId }
     .forUpdate()
     .single()
@@ -32,26 +31,17 @@ private fun ensure(userId: Long) {
 /** The reputation of a user, level 1 with nothing for who has none yet. Runs inside the caller's transaction. */
 fun reputationOf(userId: Long): ReputationState {
     val row = Reputations
-        .select(Reputations.level, Reputations.points, Reputations.saved)
+        .select(Reputations.level, Reputations.points)
         .where { Reputations.userId eq userId }
-        .singleOrNull() ?: return stateOf(1, 0, 0, MEDALS)
-    return stateOf(row[Reputations.level], row[Reputations.points], row[Reputations.saved], MEDALS)
+        .singleOrNull() ?: return ReputationState(1, 0)
+    return ReputationState(row[Reputations.level], row[Reputations.points])
 }
 
 /** Adds [gained] points to the user and returns where they stand. Runs inside the caller's transaction. */
 fun awardReputation(userId: Long, gained: Int): ReputationState {
     ensure(userId)
     val row = lock(userId)
-    val after = addPoints(stateOf(row[Reputations.level], row[Reputations.points], row[Reputations.saved], MEDALS), gained, MEDALS)
-    store(userId, after)
-    return after
-}
-
-/** Spends the saved points; to call when the user wins a medal. Nothing calls it yet. */
-fun applySavedReputation(userId: Long): ReputationState {
-    ensure(userId)
-    val row = lock(userId)
-    val after = applySaved(stateOf(row[Reputations.level], row[Reputations.points], row[Reputations.saved], MEDALS), MEDALS)
+    val after = addPoints(ReputationState(row[Reputations.level], row[Reputations.points]), gained)
     store(userId, after)
     return after
 }
@@ -94,7 +84,6 @@ private fun store(userId: Long, state: ReputationState) {
     Reputations.update({ Reputations.userId eq userId }) {
         it[level] = state.level
         it[points] = state.points
-        it[saved] = state.saved
     }
 }
 

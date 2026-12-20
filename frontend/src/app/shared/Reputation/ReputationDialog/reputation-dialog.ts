@@ -16,7 +16,7 @@ const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
 /**
  * Modal opened from the reputation in the title bar: the level, how far the next one is, and how
- * points are earned. A locked reputation says so.
+ * points are earned.
  */
 @Component({
   selector: 'app-reputation-dialog',

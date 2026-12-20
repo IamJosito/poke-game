@@ -6,7 +6,6 @@
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
-  [attr.data-locked]="reputation().locked"
   data-reputation
 >
   <div class="flex flex-col gap-3">
@@ -43,21 +42,7 @@
       } @else {
         <p class="text-sm text-white/80" data-next>{{ 'reputation.maxInfo' | translate }}</p>
       }
-      @if (reputation().saved > 0) {
-        <p class="text-sm text-white/80" data-saved>
-          {{ 'reputation.saved' | translate: { points: reputation().saved } }}
-        </p>
-      }
     </section>
-
-    @if (reputation().locked) {
-      <section class="card-section gap-1" role="status" data-locked-info>
-        <h3 class="font-bold text-[var(--card-accent)]">
-          {{ 'reputation.lockedTitle' | translate }}
-        </h3>
-        <p class="text-sm text-white/80">{{ 'reputation.lockedInfo' | translate }}</p>
-      </section>
-    }
 
     <section class="card-section" data-earn="capture">
       <h3 class="font-bold text-[var(--card-accent)]">

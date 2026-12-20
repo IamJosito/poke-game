@@ -10,11 +10,11 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
-/** Where the user stands: [points] inside [level], [next] needed to pass it, [saved] waiting for a medal. */
+/** Where the user stands: [points] inside [level], [next] needed to pass it. */
 @Serializable
-data class ReputationResponse(val level: Int, val points: Int, val next: Int, val locked: Boolean, val saved: Int)
+data class ReputationResponse(val level: Int, val points: Int, val next: Int)
 
-fun ReputationState.toResponse() = ReputationResponse(level, points, next, locked, saved)
+fun ReputationState.toResponse() = ReputationResponse(level, points, next)
 
 /** The reputation of an account; visitors have none. */
 fun Route.reputationRoutes(reputation: ReputationRepository, sessions: SessionRepository) {

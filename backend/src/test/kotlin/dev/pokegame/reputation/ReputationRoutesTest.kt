@@ -1,6 +1,5 @@
 package dev.pokegame.reputation
 
-import dev.pokegame.support.bool
 import dev.pokegame.support.describe
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
@@ -22,9 +21,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import javax.sql.DataSource
 
 class ReputationRoutesTest {
     @Test
@@ -32,11 +31,22 @@ class ReputationRoutesTest {
         val ash = registerAndGetToken("ash")
 
         assertEquals(
-            """200 {"level":1,"points":0,"next":100,"locked":false,"saved":0}""",
+            """200 {"level":1,"points":0,"next":100}""",
             client.get("/api/reputation") { bearerAuth(ash) }.describe(),
         )
         assertEquals("""401 {"error":"login required"}""", client.get("/api/reputation").describe())
         assertEquals("""401 {"error":"login required"}""", client.post("/api/reputation/streak/reset").describe())
+    }
+
+    @Test
+    fun `the level goes past 12`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        database.execute("INSERT INTO reputation (user_id, level, points) SELECT id, 12, 209 FROM users")
+
+        val caught = client.post("/api/arcade/captures") { bearerAuth(ash) }.jsonObject()
+
+        // 3 points: one passes level 12 and two are left inside level 13
+        assertEquals("""{"level":13,"points":2,"next":220}""", caught["reputation"].toString())
     }
 
     @Test
@@ -85,7 +95,6 @@ class ReputationRoutesTest {
         client.post("/api/arcade/captures") { bearerAuth(ash) }
         val afterArcade = catch(ash)
         assertEquals(expected(afterArcade, 1), afterArcade.int("reputationGained"))
-        assertFalse((afterArcade["reputation"] as JsonObject).bool("locked"))
     }
 
     @Test
@@ -98,6 +107,10 @@ class ReputationRoutesTest {
 
         assertNull(caught["reputationGained"])
         assertNull(caught["reputation"])
+    }
+
+    private fun DataSource.execute(sql: String) {
+        connection.use { connection -> connection.createStatement().use { it.executeUpdate(sql) } }
     }
 
     private suspend fun ApplicationTestBuilder.postJsonPut(path: String, body: String): HttpResponse =

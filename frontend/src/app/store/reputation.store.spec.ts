@@ -8,7 +8,7 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { storeSession } from '../testing/session';
 import { ReputationStore } from './reputation.store';
 
-const REPUTATION: Reputation = { level: 3, points: 40, next: 120, locked: false, saved: 15 };
+const REPUTATION: Reputation = { level: 3, points: 40, next: 120 };
 
 describe('ReputationStore', () => {
   afterEach(() => localStorage.clear());

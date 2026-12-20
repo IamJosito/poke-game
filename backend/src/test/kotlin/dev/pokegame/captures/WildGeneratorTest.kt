@@ -1,0 +1,49 @@
+package dev.pokegame.captures
+
+import dev.pokegame.wallet.Rarity
+import dev.pokegame.wallet.rarityOf
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class WildGeneratorTest {
+    @Test
+    fun `the level cap grows with the reputation, from 5 to 75`() {
+        val caps = listOf(1, 10, 11, 50, 99, 100).associateWith { wildLimits(it).levelCap }
+
+        assertEquals(mapOf(1 to 5, 10 to 11, 11 to 12, 50 to 39, 99 to 74, 100 to 75), caps)
+    }
+
+    @Test
+    fun `the rarity changes every 11 levels of reputation`() {
+        val tiers = listOf(1, 11, 12, 44, 45, 88, 89, 100).associateWith { RARITY_TIERS.indexOf(wildLimits(it).tier) }
+
+        assertEquals(mapOf(1 to 0, 11 to 0, 12 to 1, 44 to 3, 45 to 4, 88 to 7, 89 to 8, 100 to 8), tiers)
+    }
+
+    @Test
+    fun `legendaries only show up from level 45 of reputation`() {
+        assertEquals((1..44).map { 0 }, (1..44).map { wildLimits(it).tier.legendary })
+        assertTrue((45..100).all { wildLimits(it).tier.legendary > 0 })
+    }
+
+    @Test
+    fun `visitors have the first rarities and level 10`() {
+        assertEquals(WildLimits(RARITY_TIERS.first(), 10), GUEST_WILD_LIMITS)
+    }
+
+    @Test
+    fun `a wild Pokémon stays within the limits`() {
+        val random = Random(1)
+        for (reputationLevel in listOf(1, 50, 100)) {
+            val limits = wildLimits(reputationLevel)
+            repeat(300) {
+                val wild = generateWild(limits, berry = null, random = random)
+
+                assertTrue(wild.level in 2..limits.levelCap, "level ${wild.level} at reputation $reputationLevel")
+                if (limits.tier.legendary == 0) assertTrue(rarityOf(wild.pokemonId) != Rarity.LEGENDARY)
+            }
+        }
+    }
+}

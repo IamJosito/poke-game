@@ -22,9 +22,7 @@ describe('ReputationComponent', () => {
 
   it('shows the level of the account and opens the explanation when pressed', async () => {
     const { fixture, http, element } = setup();
-    http
-      .expectOne(REPUTATION_URL)
-      .flush({ level: 3, points: 40, next: 120, locked: false, saved: 0 });
+    http.expectOne(REPUTATION_URL).flush({ level: 3, points: 40, next: 120 });
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -39,18 +37,6 @@ describe('ReputationComponent', () => {
     element.querySelector<HTMLElement>('[data-close]')!.click();
     fixture.detectChanges();
     expect(element.querySelector('[data-reputation]')).toBeNull();
-  });
-
-  it('shows the locked state', async () => {
-    const { fixture, http, element } = setup();
-    http
-      .expectOne(REPUTATION_URL)
-      .flush({ level: 3, points: 40, next: 120, locked: true, saved: 0 });
-    await fixture.whenStable();
-    fixture.detectChanges();
-
-    expect(element.querySelector('[data-locked="true"]')).not.toBeNull();
-    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('shows nothing and asks for nothing without an account', () => {

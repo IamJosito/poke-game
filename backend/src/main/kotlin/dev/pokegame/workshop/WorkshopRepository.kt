@@ -1,23 +1,51 @@
 package dev.pokegame.workshop
 
+import dev.pokegame.shop.BallCatalog
+import dev.pokegame.shop.BallEffects
+import dev.pokegame.shop.cosmeticsOf
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
 import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.upsert
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 private object UnlockedRecipes : Table("unlocked_recipes") {
     val userId = long("user_id")
     val ballId = varchar("ball_id", 32)
     override val primaryKey = PrimaryKey(userId, ballId)
+}
+
+private object BallThrows : Table("ball_throws") {
+    val userId = long("user_id")
+    val ballType = varchar("ball_type", 32)
+    val effectId = varchar("effect_id", 32)
+    override val primaryKey = PrimaryKey(userId, ballType)
+}
+
+/** The effect put on [ball], the default one without a choice. Inside a transaction only. */
+fun equippedEffectOf(userId: Long, ball: String): String = BallThrows
+    .select(BallThrows.effectId)
+    .where { (BallThrows.userId eq userId) and (BallThrows.ballType eq ball) }
+    .singleOrNull()?.get(BallThrows.effectId) ?: BallEffects.DEFAULT
+
+/**
+ * What the effect put on [ball] adds to a capture that paid [base] pokédollars: 0 without a ball, an
+ * effect or its level, or when the effect is no longer the user's. Inside a transaction only.
+ */
+fun effectBonusOf(userId: Long, ball: String?, base: Long): Long {
+    if (ball == null || !BallEffects.exists(ball)) return 0
+    val effect = equippedEffectOf(userId, ball)
+    return if (BallEffects.usable(effect, cosmeticsOf(userId))) BallEffects.bonus(effect, base) else 0
 }
 
 /**
@@ -50,6 +78,17 @@ fun lockAllRecipes(userId: Long) {
 /** The quantity of every item of the user, and the recipes they can craft. */
 data class WorkshopHoldings(val items: Map<String, Int>, val unlockedRecipes: List<String>)
 
+/** One ball and the effect it throws with. */
+data class BallThrow(val ballType: String, val effectId: String)
+
+/** What happened when a user put an effect on a ball. Nothing changes unless it is [Equipped]. */
+sealed interface EquipResult {
+    data class Equipped(val throwOf: BallThrow) : EquipResult
+    data object NotFound : EquipResult
+    data object NotOwned : EquipResult
+    data object RecipeLocked : EquipResult
+}
+
 /** What happened when a user used a recipe item. Nothing changes unless it is [Unlocked]. */
 sealed interface UnlockResult {
     data class Unlocked(val unlockedRecipes: List<String>) : UnlockResult
@@ -64,6 +103,31 @@ sealed interface UnlockResult {
 class WorkshopRepository(private val database: Database) {
     suspend fun holdings(userId: Long): WorkshopHoldings = query(userId) {
         WorkshopHoldings(itemsOf(userId), unlockedRecipesOf(userId))
+    }
+
+    /** The effect of each ball whose recipe is unlocked, in the order of the recipes. */
+    suspend fun throws(userId: Long): List<BallThrow> = query(userId) {
+        val chosen = BallThrows.select(BallThrows.ballType, BallThrows.effectId)
+            .where { BallThrows.userId eq userId }
+            .associate { it[BallThrows.ballType] to it[BallThrows.effectId] }
+        unlockedRecipesOf(userId).map { BallThrow(it, chosen[it] ?: BallEffects.DEFAULT) }
+    }
+
+    /** Puts the effect on the ball: both must exist, the effect be the user's and the recipe unlocked. */
+    suspend fun equip(userId: Long, ball: String, effect: String): EquipResult = query(userId) {
+        when {
+            ball !in BallCatalog.BALLS || !BallEffects.exists(effect) -> EquipResult.NotFound
+            !BallEffects.usable(effect, cosmeticsOf(userId)) -> EquipResult.NotOwned
+            ball !in unlockedRecipesOf(userId) -> EquipResult.RecipeLocked
+            else -> {
+                BallThrows.upsert {
+                    it[BallThrows.userId] = userId
+                    it[ballType] = ball
+                    it[effectId] = effect
+                }
+                EquipResult.Equipped(BallThrow(ball, effect))
+            }
+        }
     }
 
     /** Spends the recipe item of [ball] to unlock its recipe. */

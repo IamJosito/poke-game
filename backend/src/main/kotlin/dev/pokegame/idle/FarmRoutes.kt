@@ -55,7 +55,7 @@ fun Route.farmRoutes(farms: FarmRepository, sessions: SessionRepository) {
             call.respond(farms.farm(userId).toResponse())
         }
 
-        // 409 when a copy is not the user's or already works, or there would be too many workers
+        // 409 when a copy is not the user's, already works or is in the team, or there would be too many workers
         post("/workers") {
             val userId = call.requireUserId(sessions) ?: return@post
             val copyIds = call.receive<HireRequest>().copyIds
@@ -71,6 +71,7 @@ fun Route.farmRoutes(farms: FarmRepository, sessions: SessionRepository) {
                 is HireResult.Hired -> return@post call.respond(result.farm.toResponse())
                 HireResult.NotOwned -> "That copy does not exist"
                 HireResult.AlreadyWorking -> "That copy already works on the farm"
+                HireResult.InTeam -> "A Pokémon of the team cannot work on the farm"
                 HireResult.TooMany -> "The farm has room for ${Farm.MAX_WORKERS} workers"
             }
             call.respond(HttpStatusCode.Conflict, ErrorResponse(error))

@@ -1,5 +1,6 @@
 {
   "titles": {
+    "battle": "Battle",
     "home": "PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Story mode | PokeGame",
@@ -9,13 +10,15 @@
     "bag": "Bag | PokeGame",
     "adminUsers": "Manage users | PokeGame",
     "adminResources": "Manage resources | PokeGame",
+    "adminGivePokemon": "Give Pokémon | PokeGame",
     "adminPrices": "Prices | PokeGame",
     "adminHistory": "Change history | PokeGame",
     "workshop": "Workshop | PokeGame",
     "idle": "Gathering mode | PokeGame",
     "farm": "Apricorn farm | PokeGame",
     "mine": "Mine | PokeGame",
-    "adminSets": "Saved batches | PokeGame"
+    "adminSets": "Saved batches | PokeGame",
+    "training": "Training | PokeGame"
   },
   "loading": {
     "heading": "Loading",

@@ -1,0 +1,32 @@
+/* The points of a stat, as the training zone and the Pokémon given by an admin show them */
+.training-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 3px solid transparent;
+  background: rgb(var(--dex-cream));
+  padding: 0.25rem 0.5rem;
+}
+
+.training-stat--changed {
+  border-color: rgb(var(--dex-orange));
+}
+
+/* One of the 32 points of a stat */
+.segment {
+  border-radius: 2px;
+  background: #d1d5db;
+
+  &[data-segment='kept'] {
+    background: rgb(var(--dex-ink));
+  }
+
+  &[data-segment='added'] {
+    background: rgb(var(--dex-orange));
+  }
+
+  &[data-segment='removed'] {
+    background: rgb(var(--dex-red) / 0.45);
+  }
+}

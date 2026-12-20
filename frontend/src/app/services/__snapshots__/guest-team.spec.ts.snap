@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`guest team > takes copies out of the Boxes in the order given, the first ones fighting first 1`] = `
+[
+  {
+    "box": null,
+    "id": 3,
+    "slot": null,
+    "teamSlot": 0,
+  },
+  {
+    "box": null,
+    "id": 1,
+    "slot": null,
+    "teamSlot": 1,
+  },
+  {
+    "box": 1,
+    "id": 2,
+    "slot": 1,
+    "teamSlot": null,
+  },
+]
+`;

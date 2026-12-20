@@ -1,5 +1,6 @@
 package dev.pokegame.shop
 
+import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
@@ -108,41 +109,13 @@ class BerryRoutesTest {
     }
 
     @Test
-    fun `meloc pays half again for each story capture while it works`() {
-        val clock = TestClock()
-        withApi(clock) { dataSource ->
-            val ash = registerAndGetToken("ash")
-            inventory(ash)
-            pay(dataSource, 1_000)
-            checkout(ash, """[{"kind":"berry","id":"pecha-berry","quantity":1}]""")
-            val exchanges = buildList {
-                add("pidgey without a berry" to capture(ash, 16))
-                add("use meloc" to useBerry(ash, "pecha-berry"))
-                // 300 for a common one, 150 more from the berry and the bonus of the first capture apart
-                add("rattata, first of its species, with meloc" to capture(ash, 19))
-                add("mewtwo, shiny, with meloc" to capture(ash, 150, shiny = true))
-                clock.advance(Duration.ofMinutes(3))
-                add("pidgey once meloc is over" to capture(ash, 16))
-            }
-
-            assertEquals("""
-                pidgey without a berry -> 201 {"pokemonId":16,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
-                use meloc -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}}
-                rattata, first of its species, with meloc -> 201 {"pokemonId":19,"quantity":1,"earned":{"pokedollars":950,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":150},"wallet":{"pokedollars":1750,"shinyTokens":0}}
-                mewtwo, shiny, with meloc -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":5000,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":1500},"wallet":{"pokedollars":6750,"shinyTokens":1}}
-                pidgey once meloc is over -> 201 {"pokemonId":16,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":7050,"shinyTokens":1}}
-            """.trimIndent(), describe(exchanges))
-        }
-    }
-
-    @Test
     fun `a visitor keeps berries in the signed wallet and takes the working one to the account`() {
         val clock = TestClock()
         withApi(clock) {
             var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
             val none = postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"$token"}""")
-            // Mewtwo pays 3,000 and the first capture bonus 500
-            token = tokenOf(postJson("/api/guest-wallet/captures", """{"pokemonId":150,"token":"$token"}"""))
+            // What catching Mewtwo would pay
+            token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
             val bought = postJson(
                 "/api/guest-wallet/checkout",
                 """{"items":[{"kind":"berry","id":"pecha-berry","quantity":2}],"token":"$token"}""",
@@ -150,15 +123,12 @@ class BerryRoutesTest {
             token = tokenOf(bought)
             val used = postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"$token"}""")
             token = tokenOf(used)
-            val caught = postJson("/api/guest-wallet/captures", """{"pokemonId":16,"token":"$token"}""")
-            token = tokenOf(caught)
             clock.advance(Duration.ofMinutes(1))
             val ash = registerAndGetToken("ash")
             val exchanges = listOf(
                 "use a berry not owned" to none,
                 "buy two meloc" to bought,
                 "use one" to used,
-                "pidgey with meloc" to caught,
                 "a minute later, import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
                 "inventory of ash, with the berry still working" to inventory(ash),
             )
@@ -167,8 +137,7 @@ class BerryRoutesTest {
                 use a berry not owned -> 409 {"error":"There is none of that berry left"}
                 buy two meloc -> 200 {"charged":2000,"gifts":[],"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":2}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
                 use one -> 200 {"wallet":{"pokedollars":1500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":180}},"token":"<wallet>"}
-                pidgey with meloc -> 200 {"earned":{"pokedollars":950,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":150},"wallet":{"pokedollars":2450,"shinyTokens":0},"token":"<wallet>"}
-                a minute later, import into ash -> 200 {"earned":{"pokedollars":2450,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":2450,"shinyTokens":0}}
+                a minute later, import into ash -> 200 {"earned":{"pokedollars":1500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1500,"shinyTokens":0}}
                 inventory of ash, with the berry still working -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"pecha-berry","quantity":1}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":{"id":"pecha-berry","endsAt":"2026-12-07T10:03:00Z","secondsLeft":120}}
             """.trimIndent(), describe(exchanges))
         }
@@ -179,7 +148,7 @@ class BerryRoutesTest {
         val clock = TestClock()
         withApi(clock) {
             var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-            token = tokenOf(postJson("/api/guest-wallet/captures", """{"pokemonId":150,"token":"$token"}"""))
+            token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
             token = tokenOf(
                 postJson("/api/guest-wallet/checkout", """{"items":[{"kind":"berry","id":"pecha-berry","quantity":1}],"token":"$token"}"""),
             )
@@ -187,13 +156,11 @@ class BerryRoutesTest {
             clock.advance(Duration.ofMinutes(3))
             val exchanges = listOf(
                 "inventory at three minutes" to postJson("/api/guest-wallet/inventory", """{"token":"$token"}"""),
-                "pidgey without meloc" to postJson("/api/guest-wallet/captures", """{"pokemonId":16,"token":"$token"}"""),
                 "a berry with a made up token" to postJson("/api/guest-wallet/berries", """{"berry":"pecha-berry","token":"x.y"}"""),
             )
 
             assertEquals("""
                 inventory at three minutes -> 200 {"wallet":{"pokedollars":2500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
-                pidgey without meloc -> 200 {"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3300,"shinyTokens":0},"token":"<wallet>"}
                 a berry with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
             """.trimIndent(), describe(exchanges))
         }
@@ -222,9 +189,6 @@ class BerryRoutesTest {
 
     private suspend fun ApplicationTestBuilder.useBerry(token: String, berry: String) =
         postJson("/api/inventory/berries", """{"berry":"$berry"}""", token)
-
-    private suspend fun ApplicationTestBuilder.capture(token: String, pokemonId: Int, shiny: Boolean = false) =
-        client.put("/api/captures/$pokemonId" + if (shiny) "?shiny=true" else "") { bearerAuth(token) }
 
     private suspend fun tokenOf(response: HttpResponse) =
         checkNotNull(guestTokenPattern.find(response.bodyAsText())).groupValues[1]

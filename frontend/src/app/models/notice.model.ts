@@ -16,6 +16,7 @@ export type Notice = {
   quantity?: number | null;
   pokemonId?: number | null;
   shiny?: boolean | null;
+  level?: number | null;
   resources?: AdminResource[] | null;
 };
 

@@ -40,6 +40,34 @@ export type AdminResource = {
   pokemonId?: number | null;
   /** Only with a Pokémon */
   shiny?: boolean | null;
+  /** Only with a Pokémon that is given, 2 to 100; lines with another level are other lines */
+  level?: number | null;
+  quantity: number;
+} & Partial<PokemonDetails>;
+
+/**
+ * What an admin chooses of a Pokémon to give besides its species, shininess and level; whatever is
+ * missing is left as the game would generate it. It is only there with a Pokémon that is given.
+ */
+export type PokemonDetails = {
+  /** Experience in the level, 0 up to what is missing to level up */
+  experience: number | null;
+  gender: 'male' | 'female' | null;
+  nickname: string | null;
+  /** Id of the nature, in lowercase English */
+  nature: string | null;
+  ability: string | null;
+  /** 4 places with a move id or `null`, at least one of them a move */
+  moves: (string | null)[] | null;
+  /** Stat points in the order hp, attack, defense, specialAttack, specialDefense, speed */
+  points: number[] | null;
+};
+
+/** Body of `POST /api/admin/users/{id}/pokemon`: a Pokémon, or `quantity` copies of it */
+export type GivePokemonRequest = Partial<PokemonDetails> & {
+  pokemonId: number;
+  shiny: boolean;
+  level: number;
   quantity: number;
 };
 
@@ -100,6 +128,7 @@ export type AdminHistoryEntry = {
   quantity?: number | null;
   pokemonId?: number | null;
   shiny?: boolean | null;
+  level?: number | null;
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;

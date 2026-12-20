@@ -1,0 +1,350 @@
+package dev.pokegame.battle
+
+import dev.pokegame.pokedex.Move
+import dev.pokegame.pokedex.Pokedex
+
+private const val CHARM_CHANCE = 30
+private const val CURSE_CHANCE = 30
+private const val POISON_TOUCH_CHANCE = 30
+private const val RAIN_DISH_HEAL = 16
+private const val DRY_SKIN_PART = 8
+private const val SOLAR_POWER_PART = 8
+
+/** Turns a move stays disabled, counting the end of the one it is disabled in */
+private const val DISABLED_TURNS = 5
+
+internal fun moveOf(id: String): Move = Pokedex.move(id)
+
+/** Tells that the ability of the active Pokémon of [side] goes off */
+internal fun BattleTurn.announce(side: SideId) {
+    val holder = active(side)
+    emit(BattleEvent.Ability(side, holder.pokemon.pokemonId, holder.ability))
+}
+
+/** The entry abilities of both sides at the start, the gas first and then the faster one */
+internal fun BattleTurn.enterAll() {
+    val order = bySpeed().sortedByDescending { active(it).ability == "neutralizing-gas" }
+    order.forEach(::runEntry)
+    order.forEach(::announceTrap)
+}
+
+/** What happens once the Pokémon of [side] has come out */
+internal fun BattleTurn.sentOut(side: SideId) {
+    val other = side.other
+    if (!active(other).fainted && active(other).ability == "neutralizing-gas" &&
+        active(side).baseAbility != "neutralizing-gas"
+    ) {
+        update(side) { it.copy(suppressed = true) }
+    }
+    runEntry(side)
+    if (active(other).entryPending) runEntry(other)
+    announceTrap(side)
+    announceTrap(other)
+}
+
+/** The entry ability of [side], which may have been waiting for somebody to be in front */
+internal fun BattleTurn.runEntry(side: SideId) {
+    val holder = active(side)
+    if (holder.fainted) return
+    val rules = holder.rules
+    val waits = rules?.needsFoe == true && active(side.other).fainted
+    update(side) { it.copy(entryPending = waits) }
+    if (!waits) rules?.entry?.invoke(this, side)
+}
+
+private fun BattleTurn.announceTrap(side: SideId) {
+    if (!active(side).fainted && !active(side.other).fainted && state.trappedByAbility(side.other)) {
+        announce(side)
+        message(MessageKey.TRAPPED, side.other)
+    }
+}
+
+/** What happens as the Pokémon of [side] leaves or faints */
+internal fun BattleTurn.leaving(side: SideId) {
+    val holder = active(side)
+    val other = side.other
+    if (!holder.fainted) {
+        if (holder.ability == "natural-cure" && holder.status != null) {
+            announce(side)
+            cure(side)
+        }
+        if (holder.ability == "regenerator") {
+            // Nobody sees it leave, so it is not told
+            update(side) { it.copy(hp = minOf(it.stats.hp, it.hp + it.stats.hp / 3)) }
+        }
+    }
+    settleWeather(leaving = side)
+    if (holder.ability == "neutralizing-gas" && active(other).suppressed) {
+        update(other) { it.copy(suppressed = false, entryPending = true) }
+        message(MessageKey.GAS_ENDED, side)
+    }
+}
+
+internal fun BattleTurn.releaseGas(side: SideId) {
+    announce(side)
+    message(MessageKey.NEUTRALIZING_GAS, side)
+    val other = side.other
+    if (active(other).baseAbility != "neutralizing-gas") {
+        update(other) { it.copy(suppressed = true, entryPending = false) }
+        settleWeather()
+    }
+}
+
+/** What the abilities that live off the weather do at the end of a turn */
+internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
+    val holder = active(side)
+    if (holder.fainted) return
+    val max = holder.stats.hp
+    fun recover(amount: Int) {
+        if (active(side).hp == max) return
+        announce(side)
+        heal(side, maxOf(amount, 1))
+    }
+    fun suffer(amount: Int) {
+        announce(side)
+        hurt(side, maxOf(amount, 1), DamageSource.ABILITY)
+    }
+    when (holder.ability) {
+        "rain-dish" -> if (weather.rainy) recover(max / RAIN_DISH_HEAL)
+        "ice-body" -> if (weather == Weather.SNOW) recover(max / RAIN_DISH_HEAL)
+        "dry-skin" -> if (weather.rainy) {
+            recover(max / DRY_SKIN_PART)
+        } else if (weather.sunny) {
+            suffer(max / DRY_SKIN_PART)
+        }
+        "solar-power" -> if (weather.sunny) suffer(max / SOLAR_POWER_PART)
+        "hydration" -> if (weather.rainy && holder.status != null) {
+            announce(side)
+            cure(side)
+        }
+    }
+}
+
+/**
+ * Moves the stats of [side] on behalf of [from]. The drops made by the other side may be blocked,
+ * which is not told for the [secondary] effects of a move.
+ */
+internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from: SideId, secondary: Boolean = false) {
+    if (active(side).fainted) return
+    val foe = from != side
+    var blocked = false
+    var lowered = false
+    for ((stat, delta) in changes) {
+        val target = active(side)
+        val ability = if (foe) target.abilityAgainst(active(from)) else target.ability
+        if (foe && delta < 0 && stat in ABILITIES[ability]?.blocksDrops.orEmpty()) {
+            blocked = true
+            continue
+        }
+        val before = target.stage(stat)
+        val after = (before + delta).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
+        update(side) { it.copy(stages = it.stages + (stat to after)) }
+        emit(BattleEvent.StatChanged(side, stat, after - before, after))
+        if (after < before) lowered = true
+    }
+    if (blocked && !secondary) {
+        announce(side)
+        message(MessageKey.STAT_NOT_LOWERED, side)
+    }
+    if (foe && lowered) {
+        when (active(side).ability) {
+            "defiant" -> trigger(side, Stat.ATTACK, 2)
+            "competitive" -> trigger(side, Stat.SPECIAL_ATTACK, 2)
+        }
+    }
+}
+
+/** The ability of [side] raises one of its stats; silent when it is already at its limit */
+internal fun BattleTurn.trigger(side: SideId, stat: Stat, delta: Int) {
+    if (active(side).fainted || active(side).stage(stat) >= BattleConfig.MAX_STAGE) return
+    announce(side)
+    boost(side, listOf(stat to delta), side)
+}
+
+/** The ability of [holder] gives [status] to [target], when it can take it */
+internal fun BattleTurn.afflict(holder: SideId, target: SideId, status: Status) {
+    if (!canTake(target, status, holder)) return
+    announce(holder)
+    inflict(target, status, holder)
+}
+
+internal fun BattleTurn.spores(side: SideId, hit: Hit) {
+    val attacker = active(hit.attacker)
+    val immune = "grass" in attacker.types || attacker.ability == "overcoat"
+    if (!MoveFlags.makesContact(hit.move) || immune) return
+    val roll = random.nextInt(100)
+    val status = when {
+        roll < 11 -> Status.SLEEP
+        roll < 21 -> Status.PARALYSIS
+        roll < 30 -> Status.POISON
+        else -> return
+    }
+    afflict(side, hit.attacker, status)
+}
+
+private fun opposite(one: Combatant, other: Combatant): Boolean =
+    setOf(one.pokemon.gender, other.pokemon.gender) == setOf("male", "female")
+
+internal fun BattleTurn.charm(side: SideId, hit: Hit) {
+    val attacker = active(hit.attacker)
+    if (!MoveFlags.makesContact(hit.move) || attacker.fainted || attacker.infatuated) return
+    if (attacker.ability == "oblivious" || !opposite(active(side), attacker) || !chance(CHARM_CHANCE)) return
+    announce(side)
+    update(hit.attacker) { it.copy(infatuated = true) }
+    message(MessageKey.INFATUATED, hit.attacker)
+}
+
+/** Cursed Body disables the move that hit it */
+internal fun BattleTurn.curse(side: SideId, hit: Hit) {
+    val attacker = active(hit.attacker)
+    if (attacker.fainted || attacker.disabled != null || attacker.moves.none { it.id == hit.move }) return
+    if (!chance(CURSE_CHANCE)) return
+    announce(side)
+    update(hit.attacker) { it.copy(disabled = Disabled(hit.move, DISABLED_TURNS)) }
+    emit(BattleEvent.Message(MessageKey.DISABLED, hit.attacker, move = hit.move))
+}
+
+/** At the end of a turn, a disabled move gets closer to coming back */
+internal fun BattleTurn.wearOffDisable(side: SideId) {
+    val disabled = active(side).disabled ?: return
+    val left = disabled.turns - 1
+    update(side) { it.copy(disabled = if (left > 0) disabled.copy(turns = left) else null) }
+    if (left == 0) emit(BattleEvent.Message(MessageKey.DISABLE_ENDED, side, move = disabled.move))
+}
+
+internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
+    val attacker = active(hit.attacker)
+    if (!active(side).fainted || attacker.fainted || !MoveFlags.makesContact(hit.move)) return
+    if (attacker.ability == "damp" || attacker.ability == "magic-guard") return
+    announce(side)
+    hurt(hit.attacker, maxOf(attacker.stats.hp / 4, 1), DamageSource.ABILITY)
+}
+
+internal fun BattleTurn.intimidate(side: SideId) {
+    val other = side.other
+    announce(side)
+    if (active(other).rules?.blocksIntimidate == true) {
+        announce(other)
+        message(MessageKey.STAT_NOT_LOWERED, other)
+        return
+    }
+    boost(other, listOf(Stat.ATTACK to -1), side)
+    if (active(other).ability == "rattled") trigger(other, Stat.SPEED, 1)
+}
+
+internal fun BattleTurn.download(side: SideId) {
+    val foe = active(side.other)
+    fun staged(value: Int, stat: Stat) = value * (2 + maxOf(foe.stage(stat), 0)) / (2 + maxOf(-foe.stage(stat), 0))
+    val weakerSpecial = staged(foe.stats.defense, Stat.DEFENSE) >=
+        staged(foe.stats.specialDefense, Stat.SPECIAL_DEFENSE)
+    trigger(side, if (weakerSpecial) Stat.SPECIAL_ATTACK else Stat.ATTACK, 1)
+}
+
+private val UNTRACEABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
+
+internal fun BattleTurn.trace(side: SideId) {
+    val ability = active(side.other).ability
+    if (ability in UNTRACEABLE || ability !in ABILITIES) return
+    announce(side)
+    update(side) { it.copy(abilityOverride = ability) }
+    emit(BattleEvent.Message(MessageKey.TRACED, side, ability = ability))
+    cureImmune(side)
+    runEntry(side)
+}
+
+/** A copied ability also gets rid of what it does not allow */
+private fun BattleTurn.cureImmune(side: SideId) {
+    val blocked = active(side).rules?.blocksStatus.orEmpty()
+    if (active(side).status in blocked) {
+        announce(side)
+        cure(side)
+    }
+}
+
+/** How strong Forewarn thinks a move is */
+private fun threat(move: Move): Int = when {
+    move.id == "counter" || move.id == "mirror-coat" || move.id == "metal-burst" -> 120
+    MoveFlags.has(move.id, "ohko") -> 150
+    move.damageClass == "status" -> 0
+    else -> move.power ?: 80
+}
+
+internal fun BattleTurn.forewarn(side: SideId) {
+    val moves = active(side.other).moves.map { moveOf(it.id) }.filter { threat(it) > 0 }
+    val strongest = moves.maxOfOrNull(::threat) ?: return
+    val warned = moves.filter { threat(it) == strongest }
+    val move = if (warned.size == 1) warned.first() else warned[random.nextInt(warned.size)]
+    announce(side)
+    emit(BattleEvent.Message(MessageKey.FOREWARNED, side, move = move.id))
+}
+
+internal fun BattleTurn.anticipate(side: SideId) {
+    val self = active(side)
+    val dangerous = active(side.other).moves.map { moveOf(it.id) }.any {
+        it.damageClass != "status" && (effectiveness(it.type, self.types) > 1 || MoveFlags.has(it.id, "ohko"))
+    }
+    if (!dangerous) return
+    announce(side)
+    message(MessageKey.ANTICIPATES, side)
+}
+
+internal fun BattleTurn.impersonate(side: SideId) {
+    if (active(side).transformed != null || active(side.other).transformed != null) return
+    announce(side)
+    transform(side)
+}
+
+/** Flash Fire takes the flames of a move */
+internal fun BattleTurn.kindle(side: SideId) {
+    if (active(side).flashFired) {
+        message(MessageKey.NO_EFFECT, side)
+        return
+    }
+    update(side) { it.copy(flashFired = true) }
+    emit(BattleEvent.Boost(side, "fire"))
+}
+
+/** Blaze and the like tell of themselves the first time they power up a move since coming out */
+internal fun BattleTurn.announcePinch(side: SideId, move: Move) {
+    val user = active(side)
+    val type = user.rules?.pinch ?: return
+    if (user.pinchAnnounced || move.type != type || move.damageClass == "status" || !user.pinched) return
+    announce(side)
+    update(side) { it.copy(pinchAnnounced = true) }
+    emit(BattleEvent.Boost(side, type))
+}
+
+/** Whether the other side has already done what it was going to do */
+internal fun BattleTurn.movesLast(side: SideId): Boolean =
+    side.other in moved || actions[side.other] !is Action.UseMove
+
+internal fun rivalry(user: Combatant, target: Combatant): Double {
+    val gender = user.pokemon.gender ?: return 1.0
+    return when {
+        target.pokemon.gender == gender -> 1.25
+        opposite(user, target) -> 0.75
+        else -> 1.0
+    }
+}
+
+/** The side whose Damp keeps [side] from blowing up, if any */
+internal fun BattleTurn.dampSide(side: SideId): SideId? {
+    val user = active(side)
+    return when {
+        user.ability == "damp" -> side
+        !active(side.other).fainted && active(side.other).abilityAgainst(user) == "damp" -> side.other
+        else -> null
+    }
+}
+
+/** What the ability of the target, and the Poison Touch of the attacker, do about a hit */
+internal fun BattleTurn.afterHit(side: SideId, hit: Hit) {
+    active(side).rules?.damaged?.invoke(this, side, hit)
+    val target = active(side)
+    val attacker = active(hit.attacker)
+    if (attacker.ability == "poison-touch" && !target.fainted && MoveFlags.makesContact(hit.move) &&
+        target.abilityAgainst(attacker) != "shield-dust" && chance(POISON_TOUCH_CHANCE)
+    ) {
+        afflict(hit.attacker, side, Status.POISON)
+    }
+}

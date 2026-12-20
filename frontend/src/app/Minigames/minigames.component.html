@@ -70,6 +70,11 @@
               </div>
             } @else if (encounter.available().length) {
               <p class="game-panel rounded-xl px-4 py-2">{{ 'capture.intro' | translate }}</p>
+              @if (encounter.searchFailed()) {
+                <p class="game-panel rounded-xl px-4 py-2 notice-error" role="alert">
+                  {{ 'errors.encounter' | translate }}
+                </p>
+              }
               @if (encounter.failedId(); as failedId) {
                 <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
                   <p class="notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
@@ -97,9 +102,20 @@
                 {{ 'capture.allCaught' | translate }}
               </p>
             }
+            <app-battle-entry />
           </div>
         </section>
       }
     }
   </div>
+
+  <!-- A capture that did not fit in the full Boxes; it leads to the Box to make room -->
+  @if (!encounter.acting() && captureStore.fullBoxes(); as full) {
+    <app-full-boxes
+      [capture]="full"
+      [boxes]="captureStore.boxes()"
+      (closed)="captureStore.closeFullBoxes()"
+      (boxRequested)="openBox()"
+    />
+  }
 </app-screen>

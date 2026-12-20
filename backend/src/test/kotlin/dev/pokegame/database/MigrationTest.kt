@@ -36,11 +36,19 @@ class MigrationTest {
                 admin_audit_log.action character varying not null
                 admin_audit_log.details text not null
                 admin_audit_log.created_at timestamp with time zone not null
+                arcade_game_scores.user_id bigint not null
+                arcade_game_scores.game character varying not null
+                arcade_game_scores.best_streak integer not null
                 arcade_scores.user_id bigint not null
                 arcade_scores.captures integer not null
                 arcade_scores.streak integer not null
                 arcade_scores.best_streak integer not null
                 arcade_scores.game_captures integer not null
+                arcade_scores.game character varying null
+                arcade_scores.game_new_record boolean not null
+                ball_throws.user_id bigint not null
+                ball_throws.ball_type character varying not null
+                ball_throws.effect_id character varying not null
                 batch_set_uses.set_id bigint not null
                 batch_set_uses.user_id bigint not null
                 batch_set_uses.used integer not null
@@ -54,10 +62,24 @@ class MigrationTest {
                 batch_sets.limit_every integer null
                 batch_sets.limit_from date null
                 batch_sets.limit_to date null
+                battles.id bigint not null
+                battles.user_id bigint not null
+                battles.mode character varying not null
+                battles.version integer not null
+                battles.copy_ids character varying not null
+                battles.state text not null
+                battles.run_wins integer not null
                 email_sends.id bigint not null
                 email_sends.email_hash character varying not null
                 email_sends.purpose character varying not null
                 email_sends.sent_at timestamp with time zone not null
+                encounters.id uuid not null
+                encounters.user_id bigint null
+                encounters.guest_id uuid null
+                encounters.pokemon text not null
+                encounters.ranked boolean not null
+                encounters.created_at timestamp with time zone not null
+                encounters.used_at timestamp with time zone null
                 farm_trees.user_id bigint not null
                 farm_trees.slot integer not null
                 farm_trees.ready_at timestamp with time zone not null
@@ -70,6 +92,8 @@ class MigrationTest {
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
+                guest_wallet_claims.starter_copies boolean not null
+                imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
                 inventory_items.quantity integer not null
@@ -102,11 +126,36 @@ class MigrationTest {
                 pokemon_copies.user_id bigint not null
                 pokemon_copies.pokemon_id integer not null
                 pokemon_copies.captured_at timestamp with time zone not null
-                pokemon_copies.box_number integer not null
-                pokemon_copies.box_slot integer not null
+                pokemon_copies.box_number integer null
+                pokemon_copies.box_slot integer null
                 pokemon_copies.protected boolean not null
                 pokemon_copies.shiny boolean not null
                 pokemon_copies.counts_for_ranking boolean not null
+                pokemon_copies.level integer not null
+                pokemon_copies.experience integer not null
+                pokemon_copies.nickname character varying null
+                pokemon_copies.nature character varying not null
+                pokemon_copies.ability character varying not null
+                pokemon_copies.gender character varying null
+                pokemon_copies.hp_points integer not null
+                pokemon_copies.attack_points integer not null
+                pokemon_copies.defense_points integer not null
+                pokemon_copies.special_attack_points integer not null
+                pokemon_copies.special_defense_points integer not null
+                pokemon_copies.speed_points integer not null
+                pokemon_copies.moves character varying not null
+                pokemon_copies.original_trainer character varying null
+                pokemon_copies.from_admin boolean not null
+                pokemon_copies.team_slot integer null
+                pokemon_copies.from_reward boolean not null
+                reputation.user_id bigint not null
+                reputation.level integer not null
+                reputation.points integer not null
+                reputation.story_streak integer not null
+                reputation.battle_streak integer not null
+                reputation_reward_claims.user_id bigint not null
+                reputation_reward_claims.level integer not null
+                reputation_reward_claims.claimed_at timestamp with time zone not null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null
@@ -288,6 +337,32 @@ class MigrationTest {
             assertEquals(
                 listOf("guest:00000000-0000-0000-0000-000000000001"),
                 database.queryRows("SELECT subject FROM rescue_balls"),
+            )
+        }
+    }
+
+    @Test
+    fun `the points saved while waiting for a medal are applied`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("35").load().migrate()
+            listOf("Ash", "Misty", "Brock").forEach { database.insertUser(it, "$it-hash") }
+            val insert = "INSERT INTO reputation (user_id, level, points, saved) SELECT id,"
+            database.execute(
+                "$insert 12, 0, 450 FROM users WHERE username = 'Ash'",
+                "$insert 12, 0, 0 FROM users WHERE username = 'Misty'",
+                "$insert 99, 0, 100000 FROM users WHERE username = 'Brock'",
+            )
+
+            migrate(database)
+
+            // Ash: 450 - 210 (level 12) - 220 (level 13) leaves 20 inside level 14
+            assertEquals(
+                listOf("Ash 14 20", "Brock 100 0", "Misty 12 0"),
+                database.queryRows(
+                    "SELECT username || ' ' || level || ' ' || points " +
+                        "FROM reputation JOIN users ON users.id = user_id ORDER BY username",
+                ),
             )
         }
     }

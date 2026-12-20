@@ -18,6 +18,8 @@ export type Earnings = {
   firstCaptureBonus: number;
   /** What the berry working added to the capture */
   berryBonus?: number;
+  /** What the throw effect of the ball added to the capture, already in `pokedollars` */
+  effectBonus?: number;
   rarity?: Rarity | null;
   arcade?: boolean;
 };
@@ -31,6 +33,8 @@ export type Reward = {
 /** A reward for a visitor without an account, with the signed wallet their browser keeps */
 export type GuestReward = Reward & {
   token: string;
+  /** Only the arcade says it: what the next capture of the game pays */
+  nextReward?: number;
 };
 
 /** A visitor's wallet as this browser keeps it; only `token` counts for the server */

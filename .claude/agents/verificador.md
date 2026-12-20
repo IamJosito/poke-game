@@ -12,6 +12,7 @@ Qué ejecutar (según lo que te pidan; si no lo dicen, mira `git status --short`
 
 - Frontend: en `frontend/`, `npm run check` (formato, tests con cobertura y build).
   - Si solo piden tests: `npm run test:ci`.
+  - Si piden una carpeta o spec: `npm run test:some -- --include=<ruta>`.
 - Backend: en `backend/`, `./gradlew check`.
   - Si piden un dominio: `./gradlew test --tests "dev.pokegame.<paquete>.*"`.
 - Scripts de la raíz (solo si se tocó `scripts/`): `node --test "scripts/*.spec.mjs"`.

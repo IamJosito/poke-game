@@ -67,24 +67,33 @@ export const WalletStore = signalStore(
       }
     }
 
+    /** Keeps the new signed wallet of a visitor, unless they have logged in since */
+    function keepGuest({ wallet, token }: GuestReward): void {
+      if (!store._session.token()) {
+        store._guest.setWallet({ ...wallet, token });
+      }
+    }
+
     /** Keeps the visitor's new wallet. If the server cannot be reached, nothing is paid */
-    async function guestReward(request: () => Observable<GuestReward>): Promise<void> {
+    async function guestReward(
+      request: () => Observable<GuestReward>,
+    ): Promise<GuestReward | undefined> {
       if (!store._browser) {
         return;
       }
       try {
-        const earned = await store._queue.run(async () => {
-          const { earned, wallet, token } = await firstValueFrom(request());
-          if (!store._session.token()) {
-            store._guest.setWallet({ ...wallet, token });
-          }
-          return earned;
+        const reward = await store._queue.run(async () => {
+          const answer = await firstValueFrom(request());
+          keepGuest(answer);
+          return answer;
         });
         if (!store._session.token()) {
-          announce(earned);
+          announce(reward.earned);
         }
+        return reward;
       } catch {
         // Offline: this one is not paid
+        return undefined;
       }
     }
 
@@ -123,14 +132,18 @@ export const WalletStore = signalStore(
           announce(earned);
         }
       },
-      /** A visitor caught a Pokémon in the story mode */
-      guestCapture(pokemonId: number, shiny: boolean): Promise<void> {
-        return guestReward(() =>
-          store._service.guestCapture(pokemonId, shiny, store._guest.wallet()?.token ?? null),
-        );
+      /** What the server paid a visitor for a capture of the story mode, with their new wallet */
+      receiveGuest(reward: GuestReward): void {
+        keepGuest(reward);
+        if (!store._session.token()) {
+          announce(reward.earned);
+        }
       },
-      /** A visitor caught a Pokémon in the arcade, the `captures`-th of the game */
-      guestArcade(captures: number): Promise<void> {
+      /**
+       * A visitor caught a Pokémon in the arcade, the `captures`-th of the game; answers what the
+       * next one pays, when the server could be asked
+       */
+      guestArcade(captures: number): Promise<GuestReward | undefined> {
         return guestReward(() =>
           store._service.guestArcade(captures, store._guest.wallet()?.token ?? null),
         );

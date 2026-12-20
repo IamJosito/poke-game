@@ -7,7 +7,7 @@ Kotlin, Ktor, Exposed, Flyway y PostgreSQL. Paquete `dev.pokegame`, una carpeta 
 - `./gradlew runLocal`: API con PostgreSQL embebido (sin Docker), datos en `backend/.local-db`
 - `./gradlew run`: API en http://localhost:8080 contra el Postgres de `docker compose up -d` (en la raíz, requiere `.env`)
 - `./gradlew check`: tests y cobertura mínima del 80% (no necesita Docker)
-- `./gradlew test --tests "dev.pokegame.<paquete>.*"`: solo los tests de un dominio
+- `./gradlew test --tests "dev.pokegame.<paquete>.*"`: solo los tests de un dominio (lo normal mientras trabajas; el `check` completo, al final)
 
 ## Convenciones
 

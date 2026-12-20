@@ -111,6 +111,21 @@ describe('WorkshopComponent', () => {
     };
   }
 
+  it('has a second tab with the throws of the balls, and goes back to the table', async () => {
+    const { http, find, click } = await setup();
+
+    await click('[data-segment="throws"]');
+    http.match('/api/shop/effects').forEach((request) => request.flush([]));
+    http.match('/api/workshop/throws').forEach((request) => request.flush([]));
+    await settle();
+    expect(find('app-throw-shelf')).not.toBeNull();
+    expect(find('[data-slot="0"]')).toBeNull();
+
+    await click('[data-segment="table"]');
+    expect(find('app-throw-shelf')).toBeNull();
+    expect(find('[data-slot="0"]')).not.toBeNull();
+  });
+
   it('shows an empty table and the materials there are', async () => {
     const { left, craftButton, find, main } = await setup();
 

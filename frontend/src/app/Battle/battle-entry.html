@@ -1,0 +1,28 @@
+<section
+  class="game-panel flex flex-col items-center gap-2 rounded-xl px-4 py-3 text-center"
+  aria-labelledby="battle-entry-title"
+  data-battle-entry
+>
+  <h3 id="battle-entry-title" class="font-bold">{{ 'battle.entryTitle' | translate }}</h3>
+  <p class="text-sm">
+    @if (store.streak(); as streak) {
+      {{ 'battle.entryStreak' | translate: { count: streak } }}
+    } @else {
+      {{ 'battle.entryStory' | translate }}
+    }
+  </p>
+  <button
+    type="button"
+    class="game-button"
+    [disabled]="!store.loggedIn() || !store.hasTeam()"
+    (click)="go()"
+    data-battle-story
+  >
+    {{ 'battle.entryTitle' | translate }}
+  </button>
+  @if (!store.loggedIn()) {
+    <p class="text-sm" data-battle-hint>{{ 'battle.entryNeedsLogin' | translate }}</p>
+  } @else if (!store.hasTeam()) {
+    <p class="text-sm" data-battle-hint>{{ 'battle.entryNeedsTeam' | translate }}</p>
+  }
+</section>

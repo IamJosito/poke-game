@@ -11,6 +11,7 @@ import { WALLET_URL } from '../../services/wallet.service';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { AuthStore } from '../../store/auth.store';
+import { copyOf } from '../../testing/captures';
 import { farmOf, flushFarm } from '../../testing/farm';
 import { snapshotHtml } from '../../testing/html';
 import { inventoryOf, settle } from '../../testing/inventory';
@@ -33,16 +34,8 @@ describe('FarmComponent', () => {
     vi.useRealTimers();
   });
 
-  const copy = (id: number, box: number, slot: number, working = false) => ({
-    id,
-    pokemonId: 1,
-    capturedAt: '2026-01-02T03:04:05Z',
-    box,
-    slot,
-    protected: false,
-    working,
-    shiny: id === 2,
-  });
+  const copy = (id: number, box: number, slot: number, working = false) =>
+    copyOf({ id, pokemonId: 1, box, slot, working, shiny: id === 2 });
 
   async function setup({ farm = {} as Partial<Farm>, loggedIn = true, reducedMotion = true } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
@@ -273,6 +266,7 @@ describe('FarmComponent', () => {
       http.expectOne(COPIES_URL).flush({
         copies: [copy(1, 1, 0, true), copy(2, 1, 1), copy(3, 1, 2), copy(4, 1, 3), copy(5, 2, 0)],
         boxSize: 30,
+        boxes: 40,
       });
       await new Promise((resolve) => setTimeout(resolve));
       await render();

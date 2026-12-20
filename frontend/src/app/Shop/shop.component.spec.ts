@@ -14,6 +14,7 @@ import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import { flushEffects } from '../testing/effects';
 import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -82,6 +83,20 @@ describe('ShopComponent', () => {
       all('[data-line]').map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
     return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
   }
+
+  it('turns the pages of the sections that do not fit a phone', async () => {
+    const { click, find } = await setup({}, 20000, { section: 'themes' });
+    const hidden = (section: string) =>
+      find(`[data-section="${section}"]`)!.classList.contains('max-md:hidden');
+    // It starts on the page of the open section
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+
+    await click('[data-more-sections]');
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([false, true]);
+
+    await click('[data-more-sections]');
+    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+  });
 
   it('opens on the section a link asks for, and ignores the unknown ones', async () => {
     const card = await setup({}, 20000, { section: 'card' });
@@ -450,6 +465,50 @@ describe('ShopComponent', () => {
     });
   });
 
+  describe('throw effects', () => {
+    it('sells effects by level from their own section, with the preview beside', async () => {
+      const { http, element, click, find, all } = await setup({}, 20000, { section: 'effects' });
+      await flushEffects(http, ['poke-ball']);
+
+      expect(find('[data-section="effects"]')!.getAttribute('aria-pressed')).toBe('true');
+      expect(all('[data-item]')).toHaveLength(38);
+      expect(find('[data-effect-title]')!.textContent).toContain('Poké Ball effect');
+
+      await click('[data-filter="2"]');
+      expect(all('[data-item]').map((item) => item.dataset['item'])).toContain('ultra-ball');
+      expect(element.querySelector('[data-item="poke-ball"]')).toBeNull();
+    });
+
+    it('buys an effect with the cart, once, and asks for the effects again', async () => {
+      const { fixture, http, click, text, lines } = await setup({}, 20000, { section: 'effects' });
+      await flushEffects(http, ['poke-ball']);
+
+      await click('[data-item="ultra-ball"] [data-state="add"]');
+      expect(lines()).toEqual(
+        expect.arrayContaining([expect.stringContaining('Ultra Ball effect')]),
+      );
+      expect(text('[data-total]')).toContain('15,000');
+      await click('[data-buy]');
+      const request = http.expectOne(CHECKOUT_URL);
+      expect(request.request.body).toEqual({
+        items: [{ kind: 'effect', id: 'ultra-ball', quantity: 1 }],
+        total: 15000,
+      });
+      request.flush({
+        charged: 15000,
+        gifts: [],
+        wallet: { pokedollars: 5000, shinyTokens: 0 },
+        inventory: inventoryOf(),
+      });
+      await settle();
+      await flushEffects(http, ['poke-ball', 'ultra-ball']);
+      await fixture.whenStable();
+
+      expect(lines()).toEqual([]);
+      expect(text('[data-item="ultra-ball"] [data-state]')).toBe('Yours ✓');
+    });
+  });
+
   describe('card designs', () => {
     afterEach(() => document.body.replaceChildren());
 
@@ -512,7 +571,7 @@ describe('ShopComponent', () => {
       // The card asks for the dates of the captures, once
       find('[data-see-card]')!.click();
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30 });
+      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
       await fixture.whenStable();
       expect(find('app-trainer-card [data-style="pixel"]')).not.toBeNull();
       expect(find('app-trainer-card [data-shop-action]')).toBeNull();

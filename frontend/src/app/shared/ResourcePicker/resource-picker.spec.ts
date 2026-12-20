@@ -62,7 +62,7 @@ describe('ResourcePickerComponent', () => {
     expect(added).toHaveBeenCalledWith([
       { itemId: 'great-ball', quantity: 10 },
       { currency: 'pokedollars', quantity: 10 },
-      { pokemonId: 1, shiny: true, quantity: 10 },
+      { pokemonId: 1, shiny: true, level: 5, quantity: 10 },
     ]);
   });
 

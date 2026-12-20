@@ -1,0 +1,350 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.Effectiveness
+import dev.pokegame.battle.BattleEvent.Transformed
+import dev.pokegame.pokedex.Move
+import dev.pokegame.pokedex.Pokedex
+
+/** The PP of each move copied by Transform */
+private const val TRANSFORMED_PP = 5
+private const val FELL_STINGER_STAGES = 3
+private const val FUTURE_SIGHT_TURNS = 3
+private const val MAX_RAGE_HITS = 6
+private const val MAX_ECHO_POWER = 200
+
+/** Grassy Terrain softens them against those it reaches */
+private val GROUND_SHAKING = setOf("earthquake", "bulldoze", "magnitude")
+
+/** Whether [move] can never work as things are, which the AI also counts on */
+internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTurn: Boolean = !user.acted): Boolean =
+    when (move.id) {
+        in BattleConfig.ALWAYS_FAILING -> true
+        "fake-out" -> !firstTurn
+        "dream-eater" -> target.status != Status.SLEEP
+        "snore" -> user.status != Status.SLEEP
+        // It needs every other move used since it came out
+        "last-resort" -> user.moves.size < 2 || user.moves.any { it.id != move.id && it.id !in user.usedMoves }
+        else -> false
+    }
+
+/** [cannotWork], and Sucker Punch unless the target is about to attack */
+internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): Boolean {
+    if (move.id != "sucker-punch") {
+        return cannotWork(move, active(side), active(side.other), firstTurn)
+    }
+    val other = side.other
+    val action = actions[other] as? Action.UseMove ?: return true
+    if (other in moved || active(other).lock?.kind == LockKind.RECHARGE) return true
+    return action.move != BattleConfig.STRUGGLE &&
+        state.team(other).usableMoves.isNotEmpty() &&
+        Pokedex.move(action.move).damageClass == "status"
+}
+
+/** The move of [target] that keeps it out of reach, if it is hiding underground or under water */
+private fun hidingMove(target: Combatant): String? =
+    target.lock?.takeIf { it.kind == LockKind.CHARGE && it.move in BattleConfig.HIDING }?.move
+
+/** Underground or under water, where neither sand nor terrain reach */
+internal fun hidden(target: Combatant): Boolean = hidingMove(target) != null
+
+internal fun reaches(move: Move, target: Combatant): Boolean =
+    hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } ?: true
+
+/** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
+internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
+    val grounded = move.type == "ground" && Volatile.GROUNDED in target.volatiles
+    val types = if (grounded) target.types.filter { it != "flying" } else target.types
+    val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
+    // It is super effective against Water, which resists the rest of Ice
+    return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
+}
+
+/** The power of [move] as things are, for those that do not always have the same */
+internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
+    val user = active(side)
+    val target = active(side.other)
+    val power = checkNotNull(move.power)
+    fun doubled(condition: Boolean) = if (condition) power * 2 else power
+    val base = when (move.id) {
+        "hex" -> doubled(target.status != null)
+        "venoshock" -> doubled(target.status == Status.POISON || target.status == Status.BAD_POISON)
+        "brine" -> doubled(target.hp * 2 <= target.stats.hp)
+        "payback" -> doubled(side.other in moved)
+        "revenge" -> doubled(side in hit)
+        "assurance" -> doubled(side.other in damaged)
+        "retaliate" -> doubled(state.faintTurns[side] == state.turn - 1)
+        "stomping-tantrum" -> doubled(user.lastFailed)
+        "stored-power" -> power * (1 + user.stages.values.filter { it > 0 }.sum())
+        "rage-fist" -> power * (1 + minOf(user.timesHit, MAX_RAGE_HITS))
+        "echoed-voice" -> echoedPower(power)
+        "fury-cutter" -> power shl minOf(user.furyCutter, 2)
+        BattleConfig.ROLLOUT -> {
+            val landed = user.lock?.let { BattleConfig.ROLLOUT_TURNS - it.turns } ?: 0
+            (power shl landed) * if (Volatile.CURLED in user.volatiles) 2 else 1
+        }
+        in BattleConfig.STOMPING -> doubled(Volatile.MINIMIZED in target.volatiles)
+        else -> doubled(hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true)
+    }
+    val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
+    val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
+    return (charged * ability * fieldPower(move, target)).toInt()
+}
+
+/** Solar Beam loses half its power in any weather that hides the sun */
+private fun BattleTurn.fieldPower(move: Move, target: Combatant): Double {
+    val weather = conditions.weather
+    val dimmed = move.id == "solar-beam" && weather != null && !weather.sunny && weather != Weather.STRONG_WINDS
+    val softened = conditions.terrain == Terrain.GRASSY && move.id in GROUND_SHAKING && target.grounded
+    return (if (dimmed) 0.5 else 1.0) * (if (softened) 0.5 else 1.0)
+}
+
+/** It grows each turn in a row somebody uses it */
+private fun BattleTurn.echoedPower(power: Int): Int {
+    val echo = when (state.echoTurn) {
+        state.turn -> state.echo
+        state.turn - 1 -> state.echo + 1
+        else -> 0
+    }
+    state = state.copy(echo = echo, echoTurn = state.turn)
+    return minOf(power * (echo + 1), MAX_ECHO_POWER)
+}
+
+/** The first turn of the moves that need two; false for the rest */
+internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
+    val key = BattleConfig.CHARGING[id] ?: return false
+    // The sun charges Solar Beam at once
+    if (id == "solar-beam" && conditions.weather?.sunny == true) return false
+    update(side) { it.copy(lock = Lock(LockKind.CHARGE, id), usedMoves = it.usedMoves + id) }
+    message(key, side)
+    return true
+}
+
+/** It could not move, so whatever it was doing is over */
+internal fun BattleTurn.interrupt(side: SideId) {
+    if (hidingMove(active(side)) != null) message(MessageKey.SURFACED, side)
+    update(side) { it.copy(lock = null, furyCutter = 0, lastFailed = true) }
+}
+
+/** What follows any move, whether it worked or not */
+internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, lock: Lock?) {
+    // The rival that used it has already left, and nothing of it goes to the one coming in
+    if (worked && move.id == BattleConfig.TELEPORT) return
+    val spendsCharge = move.type == "electric" && move.damageClass != "status"
+    update(side) {
+        it.copy(
+            usedMoves = it.usedMoves + move.id,
+            lastFailed = !worked,
+            furyCutter = if (worked && move.id == "fury-cutter") it.furyCutter + 1 else 0,
+            volatiles = if (spendsCharge) it.volatiles - Volatile.CHARGED else it.volatiles,
+        )
+    }
+    if (move.id in BattleConfig.SELF_FAINTING && !active(side).fainted && dampSide(side) == null) {
+        causes[side] = move.id
+        hurt(side, active(side).hp, DamageSource.SELF_DESTRUCT)
+    }
+    if (worked && move.id in BattleConfig.RECHARGING) {
+        update(side) { it.copy(lock = Lock(LockKind.RECHARGE, move.id)) }
+    }
+    when (move.id) {
+        in BattleConfig.RAMPAGES -> goOn(side, LockKind.RAMPAGE, move.id, worked, lock) { 2 + random.nextInt(2) }
+        BattleConfig.UPROAR -> goOn(side, LockKind.UPROAR, move.id, worked, lock) { BattleConfig.UPROAR_TURNS }
+        BattleConfig.ROLLOUT -> goOn(side, LockKind.ROLLOUT, move.id, worked, lock) { BattleConfig.ROLLOUT_TURNS }
+    }
+}
+
+/** Starts or carries on a move that repeats itself; one that fails stops it */
+private fun BattleTurn.goOn(side: SideId, kind: LockKind, move: String, worked: Boolean, lock: Lock?, turns: () -> Int) {
+    if (!worked || active(side).fainted) {
+        update(side) { it.copy(lock = null) }
+        return
+    }
+    val left = (lock?.turns ?: turns()) - 1
+    update(side) { it.copy(lock = if (left > 0) Lock(kind, move, left) else null) }
+    if (kind == LockKind.UPROAR && lock == null) {
+        SideId.entries.filter { active(it).status == Status.SLEEP }.forEach(::cure)
+    }
+    if (kind == LockKind.RAMPAGE && left == 0) {
+        inflict(side, Status.CONFUSION, from = side)
+    }
+}
+
+/** The user of a jump kick that does not hit hurts itself */
+internal fun BattleTurn.crash(side: SideId, move: Move) {
+    if (move.id in BattleConfig.CRASHING) {
+        hurt(side, maxOf(active(side).stats.hp / 2, 1), DamageSource.CRASH)
+    }
+}
+
+/** Turns [side] into the Pokémon in front, except for its HP, level and name */
+internal fun BattleTurn.transform(side: SideId): Boolean {
+    val user = active(side)
+    val target = active(side.other)
+    if (user.transformed != null || target.transformed != null) {
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    val into = Transformation(
+        target.pokemon.pokemonId,
+        target.pokemon.shiny,
+        target.baseAbility,
+        user.moves,
+        user.stats,
+    )
+    update(side) {
+        it.copy(
+            transformed = into,
+            stats = target.stats.copy(hp = it.stats.hp),
+            stages = target.stages,
+            moves = target.moves.map { move ->
+                val pp = minOf(move.maxPp, TRANSFORMED_PP)
+                BattleMove(move.id, pp, pp)
+            },
+            usedMoves = emptySet(),
+            abilityOverride = null,
+        )
+    }
+    emit(Transformed(side, into.pokemonId, into.shiny))
+    settleWeather()
+    // The copied ability goes off as if it had just come out
+    if (active(side).ability != "imposter") runEntry(side)
+    return true
+}
+
+/** The player then chooses who comes out; the rival does it at once */
+internal fun BattleTurn.teleport(side: SideId): Boolean {
+    if (state.team(side).bench.isEmpty()) {
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    if (side == SideId.PLAYER) {
+        state = state.copy(phase = Phase.REPLACING)
+    } else {
+        switchTo(side, BattleAi.replacement(state))
+    }
+    return true
+}
+
+/** False when it cannot store any more power */
+internal fun BattleTurn.stockpiled(side: SideId): Boolean {
+    if (active(side).stockpile >= BattleConfig.STOCKPILE_LIMIT) {
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    update(side) { it.copy(stockpile = it.stockpile + 1) }
+    return true
+}
+
+/** What the status moves that matter later leave on the user */
+internal fun BattleTurn.leaveMark(side: SideId, move: Move) {
+    val mark = when (move.id) {
+        "minimize" -> Volatile.MINIMIZED
+        "defense-curl" -> Volatile.CURLED
+        "charge" -> Volatile.CHARGED
+        "roost" -> Volatile.ROOSTING
+        else -> return
+    }
+    update(side) { it.copy(volatiles = it.volatiles + mark) }
+    if (mark == Volatile.CHARGED) message(MessageKey.CHARGED, side)
+}
+
+/** What some damaging moves do besides what PokeAPI says of them */
+internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
+    val target = side.other
+    val user = active(side)
+    // Sheer Force gives up the additional effects and Shield Dust stops them
+    val additional = user.ability != "sheer-force" && active(target).abilityAgainst(user) != "shield-dust"
+    val grace = if (user.ability == "serene-grace") 2 else 1
+    when (move.id) {
+        in BattleConfig.TRAPPING -> trap(target)
+        BattleConfig.TRAP_REMOVER -> if (active(side).trapTurns > 0) {
+            free(side)
+            message(MessageKey.FREED_BY_SPIN, side)
+        }
+        "axe-kick" -> if (additional && chance(BattleConfig.AXE_KICK_CONFUSION * grace)) {
+            inflict(target, Status.CONFUSION)
+        }
+        "tri-attack" -> if (additional && chance(move.effect.ailmentChance * grace)) {
+            inflict(target, listOf(Status.BURN, Status.PARALYSIS, Status.FREEZE)[random.nextInt(3)])
+        }
+        "clear-smog" -> if (!active(target).fainted && active(target).stages.isNotEmpty()) {
+            update(target) { it.copy(stages = emptyMap()) }
+            message(MessageKey.STATS_CLEARED, target)
+        }
+        "fell-stinger" -> if (active(target).fainted) raiseAttack(side)
+        "smack-down" -> if (!active(target).fainted && "flying" in active(target).types) {
+            update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED) }
+            message(MessageKey.GROUNDED, target)
+        }
+        "dragon-tail" -> dragOut(target)
+        "pay-day" -> if (side == SideId.PLAYER && dealt > 0) {
+            state = state.copy(coins = state.coins + BattleConfig.PAY_DAY_COINS * active(side).pokemon.level)
+            message(MessageKey.COINS, side)
+        }
+    }
+}
+
+private fun BattleTurn.trap(side: SideId) {
+    if (active(side).fainted || active(side).trapTurns > 0) return
+    val turns = BattleConfig.MIN_TRAP_COUNT + random.nextInt(2)
+    update(side) { it.copy(trapTurns = turns) }
+    message(MessageKey.TRAPPED, side)
+}
+
+private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTACK to FELL_STINGER_STAGES), side)
+
+/** Another one, at random, takes the place of the Pokémon of [side] */
+private fun BattleTurn.dragOut(side: SideId) {
+    val bench = state.team(side).bench
+    if (active(side).fainted || bench.isEmpty()) return
+    switchTo(side, bench[random.nextInt(bench.size)])
+    dragged += side
+    message(MessageKey.DRAGGED_OUT, side)
+}
+
+/** Leaves a Future Sight that strikes the other side two turns later */
+internal fun BattleTurn.foresee(side: SideId): Boolean {
+    if (side.other in state.futures) {
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    val future = FutureSight(FUTURE_SIGHT_TURNS, state.team(side).active)
+    state = state.copy(futures = state.futures + (side.other to future))
+    message(MessageKey.FUTURE_SIGHT_USED, side)
+    return true
+}
+
+/** At the end of a turn, the Future Sight on its way to [side] gets closer or strikes */
+internal fun BattleTurn.futureSight(side: SideId) {
+    val future = state.futures[side] ?: return
+    if (future.turns > 1) {
+        state = state.copy(futures = state.futures + (side to future.copy(turns = future.turns - 1)))
+        return
+    }
+    state = state.copy(futures = state.futures - side)
+    val target = active(side)
+    if (target.fainted) return
+    val move = Pokedex.move(BattleConfig.FUTURE_SIGHT)
+    message(MessageKey.FUTURE_SIGHT_HIT, side)
+    val multiplier = effectiveness(move.type, target.types)
+    if (multiplier == 0.0) {
+        message(MessageKey.NO_EFFECT, side)
+        return
+    }
+    val user = state.team(side.other).members[future.user]
+    val power = checkNotNull(move.power)
+    val amount = damage(user, target, power, move.type, false, roll = damageRoll(random), conditions = conditions)
+    hurt(side, amount, DamageSource.MOVE)
+    if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
+}
+
+/** A trapped Pokémon loses HP at the end of each turn until it gets free */
+internal fun BattleTurn.trapDamage(side: SideId) {
+    val target = active(side)
+    if (target.fainted || target.trapTurns == 0) return
+    update(side) { it.copy(trapTurns = it.trapTurns - 1) }
+    if (active(side).trapTurns == 0) {
+        message(MessageKey.TRAP_ENDED, side)
+    } else {
+        hurt(side, maxOf(target.stats.hp / BattleConfig.TRAP_DAMAGE, 1), DamageSource.TRAP)
+    }
+}

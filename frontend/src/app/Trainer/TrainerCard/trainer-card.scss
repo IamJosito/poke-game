@@ -37,15 +37,18 @@
   padding: 12px 0;
 }
 
-// The same size for every design: wide on a big window, tall below 940 px
+// The same width for every design, and at least the same height: wide on a big window, tall below 940 px
 .controls,
 .frame {
   width: 940px;
   max-width: 100%;
 }
 
+// A grid, so the design fills it and it grows with what does not fit
 .frame {
-  height: 620px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 620px;
   flex: none;
 }
 
@@ -93,7 +96,7 @@
   }
 
   .frame {
-    height: 940px;
+    min-height: 940px;
   }
 
   .buy-long {

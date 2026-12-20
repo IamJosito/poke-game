@@ -1,14 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
+import { setGameSpeed } from '../../testing/game-speed';
 import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
-import {
-  BURSTS,
-  CaptureAnimator,
-  CONFETTI,
-  SMALLEST_RING,
-  Stage,
-  VIBRATE,
-} from './capture-animator';
+import { BURSTS, CaptureAnimator, SMALLEST_RING, Stage } from './capture-animator';
+import { frameByFrame } from '../../testing/frame-by-frame';
+import { CONFETTI, VIBRATE } from '../../shared/Feedback/effects-tokens';
 import { NO_MOTION } from '../../shared/reduced-motion';
 import { PLATFORM_ID } from '@angular/core';
 
@@ -20,7 +16,7 @@ const SLOW_TEST = 20_000;
 
 describe('CaptureAnimator', () => {
   afterEach(() => {
-    gsap.globalTimeline.timeScale(1);
+    setGameSpeed(1);
     document.body.innerHTML = '';
   });
 
@@ -48,26 +44,6 @@ describe('CaptureAnimator', () => {
   }
 
   const pause = () => new Promise((resolve) => setTimeout(resolve, 60));
-
-  /**
-   * Plays an animation at 60 frames a second of its own clock, not of the real one: a busy
-   * machine draws fewer frames, and what happens every few frames might not happen at all
-   */
-  async function frameByFrame(animation: Promise<void>): Promise<void> {
-    let done = false;
-    let time = gsap.ticker.time;
-    gsap.ticker.remove(gsap.updateRoot);
-    try {
-      const finished = animation.finally(() => (done = true));
-      while (!done) {
-        gsap.updateRoot((time += 1 / 60));
-        await new Promise((resolve) => setTimeout(resolve));
-      }
-      await finished;
-    } finally {
-      gsap.ticker.add(gsap.updateRoot);
-    }
-  }
 
   it('vibrates in the browser where it can, and never on the server', () => {
     const vibrate = vi.fn(() => true);
@@ -99,7 +75,7 @@ describe('CaptureAnimator', () => {
 
   it('closes the ring until it is stopped', async () => {
     const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
 
     const ring = animator.startRing(stage.target, 2);
     expect(ring.size()).toBe(1);
@@ -115,7 +91,7 @@ describe('CaptureAnimator', () => {
     'moves the pokemon until it is paused or stopped',
     async () => {
       const { animator, stage } = setup();
-      gsap.globalTimeline.timeScale(10);
+      setGameSpeed(10);
       Object.defineProperty(stage.scene, 'clientWidth', { value: 500 });
 
       const motion = animator.startMovement(stage.scene, stage.mover, 'wild', 90);
@@ -147,7 +123,7 @@ describe('CaptureAnimator', () => {
 
   it('follows the finger, and springs back', async () => {
     const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(10);
+    setGameSpeed(10);
 
     animator.drag(stage.ball, { x: 15, y: -40 });
     expect(stage.ball.style.transform).toContain('15px');
@@ -159,14 +135,14 @@ describe('CaptureAnimator', () => {
     'acts out a whole capture, with trail and particles',
     async () => {
       const { animator, confetti, stage } = setup();
-      gsap.globalTimeline.timeScale(3);
+      setGameSpeed(3);
       const ultra = BALLS.find(({ name }) => name === 'ultra-ball')!.animation;
 
       // The trail leaves a puff every few frames, so the frames must not depend on the machine
       await frameByFrame(animator.fly(stage, ultra, FROM, TO));
       expect(stage.ball.style.transform).toContain('30px');
       expect(confetti.fire).toHaveBeenCalled();
-      gsap.globalTimeline.timeScale(20);
+      setGameSpeed(20);
       await animator.absorb(stage, ultra, TO);
       expect(stage.target.style.opacity).toBe('0');
       const onShake = vi.fn();
@@ -196,8 +172,6 @@ describe('CaptureAnimator', () => {
       animator.reset(stage);
       expect(stage.target.style.opacity).toBe('');
       expect(stage.ball.style.transform).toBe('');
-      await animator.appear(stage);
-      expect(stage.target.style.opacity).toBe('1');
     },
     SLOW_TEST,
   );
@@ -206,7 +180,7 @@ describe('CaptureAnimator', () => {
     'freezes on impact, and shakes, flashes and sparks more the better the throw',
     async () => {
       const { animator, confetti, stage } = setup();
-      gsap.globalTimeline.timeScale(20);
+      setGameSpeed(20);
       const moves = vi.spyOn(gsap.core.Timeline.prototype, 'to');
       const effects: Record<string, { flash: boolean; shake: boolean }> = {};
 
@@ -248,17 +222,15 @@ describe('CaptureAnimator', () => {
     expect(stage.overlay.style.opacity).toBe('');
   });
 
-  it('drops a ball that misses, and lets a pokemon break out and flee', async () => {
+  it('drops a ball that misses, and lets a pokemon break out', async () => {
     const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
 
     await animator.miss(stage, TO);
     expect(stage.ball.style.opacity).toBe('0');
     await animator.absorb(stage, DEFAULT_BALL.animation, TO);
     await animator.breakOut(stage);
     expect(stage.target.style.opacity).toBe('1');
-    await animator.flee(stage);
-    expect(stage.target.style.opacity).toBe('0');
   });
 
   it('draws the waves of an impact around the ball, never moving the overlay', async () => {
@@ -292,10 +264,9 @@ describe('CaptureAnimator', () => {
         await animator.fly(stage, { ...animation, trail: true }, FROM, TO);
         await animator.absorb(stage, animation, TO);
         await animator.shake(stage, animation, 3);
-        await animator.celebrate(stage, animation, 'legendary');
+        await animator.celebrate(stage, animation);
         await animator.sparkle(stage);
         await animator.breakOut(stage);
-        await animator.flee(stage);
       }
 
       expect(confetti.fire).not.toHaveBeenCalled();
@@ -305,7 +276,7 @@ describe('CaptureAnimator', () => {
 
   it('bursts from the sides of the game, not from the edges of the page', async () => {
     const { animator, confetti, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
     vi.spyOn(stage.scene, 'getBoundingClientRect').mockReturnValue({
       left: window.innerWidth * 0.25,
       right: window.innerWidth * 0.5,
@@ -318,30 +289,22 @@ describe('CaptureAnimator', () => {
   });
 
   it(
-    'celebrates rarer pokemon with more particles, light and confetti',
+    'bursts into the particles of the ball as it shuts',
     async () => {
       const { animator, confetti, stage } = setup();
-      gsap.globalTimeline.timeScale(20);
-      const counts: Record<string, number[]> = {};
+      setGameSpeed(20);
 
-      for (const rarity of ['common', 'uncommon', 'rare', 'legendary'] as const) {
-        confetti.fire.mockClear();
-        animator.reset(stage);
-        await animator.celebrate(stage, DEFAULT_BALL.animation, rarity);
-        counts[rarity] = confetti.fire.mock.calls.map(([options]) => options.particleCount);
-        expect(stage.overlay.style.opacity).toBe('0');
-      }
+      await animator.celebrate(stage, DEFAULT_BALL.animation);
 
-      expect(counts).toMatchSnapshot();
-      // The glow of a legendary ball does not stay
-      expect(stage.ball.style.filter).toBe('');
+      expect(confetti.fire.mock.calls.map(([options]) => options.particleCount)).toEqual([80]);
+      expect(stage.overlay.style.opacity).toBe('0');
     },
     SLOW_TEST,
   );
 
   it('makes a shiny pokemon sparkle, without particles when asked for less motion', async () => {
     const { animator, confetti, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
 
     await animator.sparkle(stage);
 
@@ -350,19 +313,9 @@ describe('CaptureAnimator', () => {
     expect(stage.target.style.filter).toBe('');
   });
 
-  it('slides a card into place', async () => {
-    const { animator, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
-
-    await animator.slideIn(stage.target);
-
-    expect(stage.target.style.opacity).toBe('1');
-    expect(gsap.getProperty(stage.target, 'y')).toBe(0);
-  });
-
   it('draws each text particle once', async () => {
     const { animator, confetti, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
     const love = BALLS.find(({ name }) => name === 'love-ball')!.animation;
 
     await animator.celebrate(stage, love);
@@ -373,7 +326,7 @@ describe('CaptureAnimator', () => {
 
   it('keeps the particles inside a canvas when the stage has one', async () => {
     const { animator, confetti, stage } = setup();
-    gsap.globalTimeline.timeScale(20);
+    setGameSpeed(20);
     const canvas = document.body.appendChild(document.createElement('canvas'));
     vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
       left: 100,

@@ -69,7 +69,8 @@ class PriceRoutesTest {
 
         val expected = BallCatalog.BALLS.size + BerryConfig.BERRIES.size + WorkshopCatalog.MATERIALS.size +
             WorkshopCatalog.RECIPE_ITEMS.size + CosmeticCatalog.CARD_STYLE_PRICES.size +
-            CosmeticCatalog.TRAINER_SPRITE_PRICES.size + CosmeticCatalog.THEME_PRICES.size + Mine.PICKAXES.size - 1
+            CosmeticCatalog.TRAINER_SPRITE_PRICES.size + CosmeticCatalog.THEME_PRICES.size + Mine.PICKAXES.size - 1 +
+            TrainingPrices.DEFAULTS.size
         assertEquals(expected, Regex(""""kind":""").findAll(answer).count())
         assertContains(answer, """200 {"items":[{"kind":"ball","id":"poke-ball","buy":200,"sell":null}""")
         assertContains(answer, """{"kind":"ball","id":"master-ball","buy":null,"sell":null}""")

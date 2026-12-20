@@ -2,6 +2,7 @@ import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping
 import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
 import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
 import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
+import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons/faWandMagicSparkles';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { IconComponent } from '../shared/Icon/icon';
 import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
@@ -13,6 +14,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -40,6 +42,9 @@ import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
 import { PickaxeShelfComponent } from './PickaxeShelf/pickaxe-shelf';
+import { EffectShelfComponent } from './EffectShelf/effect-shelf';
+import { effectOf } from './effect-catalog';
+import { EffectStore } from '../store/effect.store';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
 import {
   BALLS_FOR_A_GIFT,
@@ -51,7 +56,11 @@ import {
 } from './shop-catalog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
-export type ShopSection = 'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters';
+export type ShopSection =
+  'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
+
+/** Chips of sections that fit a phone, beside the one that turns the page */
+const SECTIONS_PER_PAGE = 4;
 
 /** Line drawings of the chips that change section, on a 24 px grid */
 /** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
@@ -64,6 +73,7 @@ const SECTION_ICONS: Partial<Record<ShopSection, IconDefinition>> = {
   card: faIdCard,
   themes: faPalette,
   characters: faUser,
+  effects: faWandMagicSparkles,
 };
 
 /** What the button of a design or a theme does: in the cart or not, worn or not */
@@ -121,6 +131,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     CardThumbnailComponent,
     TrainerCardComponent,
     PickaxeShelfComponent,
+    EffectShelfComponent,
   ],
 })
 export class ShopComponent {
@@ -129,6 +140,7 @@ export class ShopComponent {
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
   private readonly prices = inject(PriceStore);
+  private readonly effects = inject(EffectStore);
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
   protected readonly cardData = inject(TrainerCardDataService).data;
@@ -146,8 +158,14 @@ export class ShopComponent {
     'card',
     'themes',
     'characters',
+    'effects',
   ];
   protected readonly section = signal<ShopSection>('pokeballs');
+  /** On phones the chips are shown by pages; it follows the chosen section */
+  protected readonly sectionPage = linkedSignal(() =>
+    Math.floor(this.sections.indexOf(this.section()) / SECTIONS_PER_PAGE),
+  );
+  protected readonly sectionsPerPage = SECTIONS_PER_PAGE;
   /** Hides the designs, themes and characters already had; off at first */
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
@@ -358,6 +376,9 @@ export class ShopComponent {
       const cosmetics = this.cart
         .lines()
         .some(({ kind }) => kind === 'card-style' || kind === 'theme');
+      if (this.cart.lines().some(({ kind }) => kind === 'effect')) {
+        void this.effects.load();
+      }
       this.cart.clear();
       this.status.set({ kind: 'bought', charged: outcome.charged, gifts, cosmetics });
       effect.play(outcome.charged);
@@ -367,6 +388,11 @@ export class ShopComponent {
       }
       this.status.set({ kind: outcome.status });
     }
+  }
+
+  protected nextSectionPage(): void {
+    const pages = Math.ceil(this.sections.length / SECTIONS_PER_PAGE);
+    this.sectionPage.update((page) => (page + 1) % pages);
   }
 
   protected sectionKey(section: ShopSection) {
@@ -430,6 +456,20 @@ export class ShopComponent {
         image: null,
         detail: null,
         layout: style.layout,
+      };
+    }
+    if (kind === 'effect') {
+      const ball = effectOf(id)?.ball;
+      return {
+        kind,
+        id,
+        name: this.languageService.translate('effects.effectOf', {
+          ball: ball?.label[this.language()] ?? id,
+        }),
+        price,
+        image: ball ? ballSpriteUrl(ball) : null,
+        detail: null,
+        layout: null,
       };
     }
     if (kind === 'theme') {

@@ -55,6 +55,24 @@ class CatalogTest {
     }
 
     @Test
+    fun `throw effects, their prices and bonuses are the ones of the frontend`() {
+        val json = Json.parseToJsonElement(File("../frontend/src/app/Shop/ball-effects.json").readText()).jsonObject
+        val effects = json.getValue("effects").jsonArray.map { it.jsonObject }
+
+        // One effect per ball, in the order of the balls, and each one its ball's id
+        assertEquals(BallCatalog.BALLS, effects.map { it.getValue("id").jsonPrimitive.content })
+        assertEquals(BallCatalog.BALLS, effects.map { it.getValue("ball").jsonPrimitive.content })
+        assertEquals(
+            BallEffects.LEVELS.values.toList(),
+            effects.map { it.getValue("level").jsonPrimitive.int },
+        )
+        fun byLevel(field: String) = json.getValue(field).jsonObject.map { (level, value) -> level.toInt() to value.jsonPrimitive.int }
+        assertEquals(ShopConfig.EFFECT_PRICES.map { (level, price) -> level to price.toInt() }, byLevel("prices"))
+        assertEquals(ShopConfig.EFFECT_BONUS_PERCENT.toList(), byLevel("bonus"))
+        assertEquals(listOf(0, 6_000, 15_000, 30_000), byLevel("prices").map { it.second })
+    }
+
+    @Test
     fun `the server knows the 38 balls of the frontend catalog, in its order`() {
         val source = File("../frontend/src/app/Minigames/CircleCatch/balls/ball-catalog.ts").readText()
         val balls = Regex("""\bball\(\s*\d+,\s*'([a-z0-9-]+)'""").findAll(source).map { it.groupValues[1] }.toList()

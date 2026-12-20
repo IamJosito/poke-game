@@ -40,7 +40,17 @@ const MUSIC_LEVEL = 0.45;
 /** How much of the music is left while a fanfare plays */
 const DUCKED = 0.15;
 /** Effects with a tune of their own, which the music makes room for */
-const FANFARES: readonly SoundEffect[] = ['caught', 'mineralFound', 'digOver', 'reward'];
+const FANFARES: readonly SoundEffect[] = [
+  'caught',
+  'jPoco',
+  'jRaro',
+  'jLeg',
+  'mineralFound',
+  'digOver',
+  'reward',
+  'levelup',
+  'evomusic',
+];
 /** Seconds of music scheduled ahead of time, so a busy page does not make it stutter */
 const LOOKAHEAD = 1;
 /** Seconds a tune takes to leave, before the next one comes in over as long */

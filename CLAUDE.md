@@ -9,17 +9,27 @@ Las instrucciones propias de cada parte están en `frontend/CLAUDE.md` y `backen
 - Antes de proponer una solución, mira cómo está hecho en el repo. Para saber dónde está cada cosa, usa la skill `mapa` antes de explorar.
 - Cada tarea pedida en un chat nuevo que cambie archivos termina en una PR, sin que lo pida:
   1. Antes de editar, crea la rama `Task-N` (el siguiente número libre) desde `origin/dev`. Si la carpeta tiene cambios sin commit de otra tarea, trabaja en un worktree aparte.
-  2. Al terminar, ejecuta las comprobaciones de la parte tocada. Si fallan, no subas nada y avísame.
+  2. Mientras trabajas, ejecuta solo los tests de lo que tocas (`npm run test:some -- --include=<carpeta o spec>` en el frontend, `./gradlew test --tests "dev.pokegame.<paquete>.*"` en el backend). Al terminar, una sola vez, el `check` completo de cada parte tocada con el subagente `verificador`. Si falla, arréglalo (como mucho dos rondas); si sigue fallando, no subas nada y avísame.
   3. Haz commit solo de los archivos de la tarea, push y abre la PR a `dev` siguiendo la plantilla. Si `gh` no está disponible, ábrela desde el navegador.
   4. Los cambios posteriores del mismo chat van a la misma rama y PR. Nunca hagas el merge.
 - Fuera de ese flujo, no hagas commit ni push sin que lo pida. No añadas dependencias sin que lo pida.
 - Tests con cobertura mínima del 80%. Snapshots solo en el frontend; en el backend, aserciones explícitas y nunca snapshots.
 
+## Hecho cuando (repásalo antes de la PR)
+
+- Lo nuevo tiene tests (spec con snapshot en el frontend, aserciones explícitas en el backend) y los tests de lo que has borrado o renombrado están quitados o ajustados.
+- Reutilizas lo que ya existe en `shared/`, `store/` y `services/` antes de crear algo nuevo, y sigues el patrón del componente o la ruta más parecida.
+- Textos en `es.json` y `en.json`, colores del tema y pantallas nuevas probadas también en móvil (390 × 844).
+- Si añades una pantalla, ruta, paquete del backend o migración, actualiza la skill `mapa` en la misma PR.
+- La PR lleva un "How I tested it" corto: qué se ejecutó y qué hay que mirar a mano.
+
 ## Ahorro de tokens (importante: plan Pro)
 
 - Busca con Grep/Glob antes de leer. Lee solo los trozos que necesites, no archivos enteros grandes.
+- No vuelvas a leer un archivo que ya has leído en esta conversación si no ha cambiado. Lanza a la vez las búsquedas y lecturas que no dependan entre sí.
+- Edita con cambios puntuales; no reescribas un archivo entero para cambiar unas líneas.
 - No leas `package-lock.json`, `dist/`, `build/`, `node_modules/`, fuentes ni imágenes. Los `.snap` y los JSON de catálogo (`species.json`, `i18n/*.json`) solo con Grep.
-- Para comprobar (tests, build, check), delega en el subagente `verificador`: solo vuelve el resumen de fallos.
+- Para el `check` final (o cualquier comprobación con salida larga), delega en el subagente `verificador`: solo vuelve el resumen de fallos. Los tests puntuales de lo que tocas puedes lanzarlos tú, redirigiendo la salida a un archivo y mirando solo el final o los errores.
 - Tareas pequeñas o de una sola parte: hazlas tú, sin subagentes. Usa `frontend-dev` y `backend-dev` solo si la tarea toca las dos partes (ver skill `orquestar`).
 - No repitas en la respuesta el código que ya has escrito en los archivos. Resume en 2-4 líneas qué cambió.
 - Si una duda se resuelve con un dato, pregúntamelo en vez de investigar a lo grande.

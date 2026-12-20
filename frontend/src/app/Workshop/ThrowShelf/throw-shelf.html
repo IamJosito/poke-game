@@ -1,0 +1,82 @@
+@let current = shown();
+@if (!current) {
+  <p class="game-panel w-full rounded-2xl p-4 text-center font-bold text-dex-ink" data-no-recipes>
+    {{ 'effects.noRecipes' | translate }}
+  </p>
+} @else {
+  @let info = detail()!;
+  <section
+    class="game-panel flex min-w-0 flex-col gap-2 rounded-2xl p-3 text-gray-900 max-md:sticky max-md:top-0 max-md:z-10 md:w-80 md:shrink-0"
+    data-preview-panel
+  >
+    <app-throw-preview [ball]="current.ball" [effect]="current.effect.ball" [replay]="replay()" />
+    <h2 class="detail-heading mb-0" data-throw-title>{{ current.name }}</h2>
+    <p class="text-sm font-bold text-dex-ink" data-throw-effect>{{ info.title }}</p>
+    <p class="text-sm text-gray-700">
+      {{ 'effects.flightLabel' | translate }}: {{ info.flight }} ·
+      {{ 'effects.impactLabel' | translate }}: {{ info.impact }} ·
+      {{ 'effects.burstLabel' | translate }}: {{ info.burst }}
+    </p>
+    <button
+      type="button"
+      class="screen-action px-3 text-sm"
+      (click)="replay.set(replay() + 1)"
+      data-replay
+    >
+      {{ 'effects.replayThrow' | translate }}
+    </button>
+    <a
+      routerLink="/shop"
+      [queryParams]="{ section: 'effects' }"
+      class="text-sm font-bold underline"
+      data-more
+    >
+      {{ 'effects.moreInShop' | translate }}
+    </a>
+  </section>
+
+  <section class="game-panel flex min-w-0 flex-1 flex-col gap-2 rounded-2xl p-3 text-gray-900">
+    <h2 class="detail-heading mb-0">{{ 'effects.pickTitle' | translate }}</h2>
+    <ul class="flex flex-col gap-2 md:overflow-y-auto">
+      @for (row of rows(); track row.ball.name) {
+        <li
+          class="shop-item !flex-row flex-wrap !items-center gap-2"
+          [attr.data-row]="row.ball.name"
+        >
+          <img
+            [ngSrc]="spriteUrl(row.ball)"
+            alt=""
+            width="40"
+            height="40"
+            class="h-10 w-10 shrink-0 object-contain [image-rendering:pixelated]"
+          />
+          <span class="flex min-w-0 flex-1 flex-col text-left">
+            <span class="truncate font-bold">{{ row.name }}</span>
+            @if (row.effect.bonus) {
+              <span class="text-xs font-bold text-green-800" data-bonus>
+                {{ 'effects.bonusShort' | translate: { percent: row.effect.bonus } }}
+              </span>
+            }
+          </span>
+          <app-select-menu
+            class="w-64 shrink-0 max-sm:order-last max-sm:w-full"
+            [options]="row.options"
+            [value]="row.effect.id"
+            [label]="'effects.choose' | translate: { name: row.name }"
+            (selected)="choose(row.ball, $event)"
+          />
+          <button
+            type="button"
+            class="screen-action px-2 text-sm"
+            [attr.aria-label]="'shop.tryNamed' | translate: { name: row.name }"
+            (click)="preview(row.ball)"
+            data-try
+          >
+            {{ 'shop.try' | translate }}
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="text-xs text-gray-700" data-foot>{{ 'effects.workshopNote' | translate }}</p>
+  </section>
+}

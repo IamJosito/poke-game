@@ -161,7 +161,7 @@ describe('AdminResourcesComponent', () => {
     }
 
     // Adding it again keeps the quantity it had
-    await addToBatch(['balls', 'item:great-ball'], ['pokemon', 'pokemon:3:false']);
+    await addToBatch(['balls', 'item:great-ball'], ['coins', 'currency:pokedollars']);
     expect(element.querySelectorAll('[data-line]')).toHaveLength(3);
     expect(quantity('item:great-ball')).toBe('1');
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -184,7 +184,7 @@ describe('AdminResourcesComponent', () => {
     const { element, http, find, click, addToBatch, send, lastToast, settle } = await setup({
       user: '3',
     });
-    await addToBatch(['balls', 'item:great-ball'], ['pokemon', 'pokemon:1:false']);
+    await addToBatch(['balls', 'item:great-ball'], ['coins', 'currency:pokedollars']);
 
     await click('[data-review]');
     expect(find('[data-review-target]').textContent!.trim()).toBe('brock');
@@ -199,13 +199,13 @@ describe('AdminResourcesComponent', () => {
       operation: 'give',
       resources: [
         { itemId: 'great-ball', quantity: 10 },
-        { pokemonId: 1, shiny: false, quantity: 10 },
+        { currency: 'pokedollars', quantity: 10 },
       ],
     });
     batch.flush({
       resources: [
         { itemId: 'great-ball', quantity: 10, applied: 4 },
-        { pokemonId: 1, shiny: false, quantity: 10, applied: 10 },
+        { currency: 'pokedollars', quantity: 10, applied: 10 },
       ],
     });
     await vi.waitFor(() =>
@@ -278,20 +278,20 @@ describe('AdminResourcesComponent', () => {
   });
 
   it('does not let more Pokémon than a batch takes be sent', async () => {
-    const { element, find, addToBatch, settle } = await setup();
-    await addToBatch(
-      ['pokemon', 'pokemon:1:false'],
-      ['pokemon', 'pokemon:2:false'],
-      ['pokemon', 'pokemon:3:false'],
+    const { element, find } = await setup({}, () =>
+      TestBed.inject(AdminStore).loadIntoBatch(
+        [1, 2, 3].map((pokemonId) => ({ pokemonId, level: 5, quantity: 999 })),
+      ),
     );
-    for (const id of [1, 2, 3]) {
-      const field = find<HTMLInputElement>(`[data-line="pokemon:${id}:false"] [data-quantity]`);
-      field.value = '999';
-      field.dispatchEvent(new Event('change'));
-      await settle();
-    }
     expect(element.querySelector('[data-too-many]')).not.toBeNull();
     expect(find<HTMLButtonElement>('[data-review]').disabled).toBe(true);
+  });
+
+  it('does not offer Pokémon in the selector of resources', async () => {
+    const { element, click } = await setup();
+    await click('[data-add-resources]');
+    expect(element.querySelector('[data-filter="pokemon"]')).toBeNull();
+    expect(element.querySelector('[data-filter="balls"]')).not.toBeNull();
   });
 
   it('resets another account after the modal says yes', async () => {

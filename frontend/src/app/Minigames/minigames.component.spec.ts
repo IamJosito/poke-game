@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
-import { CAPTURES_URL } from '../services/capture.service';
+import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
@@ -13,7 +13,7 @@ import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
 import { MinigamesComponent } from './minigames.component';
-import { capturesOf } from '../testing/captures';
+import { captureResultOf, capturesOf, copyOf, flushEncounter } from '../testing/captures';
 import { flushInventory } from '../testing/inventory';
 
 const GAMES = 'app-circle-catch, app-memory-lights, app-reflex-catch';
@@ -31,15 +31,36 @@ describe('MinigamesComponent', () => {
     });
   });
 
-  function setup(captured: number[] = []) {
+  function setup(captured: number[] = [], team = true) {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
+    http
+      .expectOne(COPIES_URL)
+      .flush({ copies: team ? [copyOf({ teamSlot: 0 })] : [], boxSize: 30, boxes: 40 });
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, http };
   }
+
+  it('leads to the story battle, which needs a team', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    element.querySelector<HTMLButtonElement>('[data-battle-story]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/battle'], { queryParams: { mode: 'story' } });
+    expect(snapshotHtml(element.querySelector('app-battle-entry')!)).toMatchSnapshot();
+  });
+
+  it('disables the story battle without a team', async () => {
+    const { fixture, element, http } = setup([], false);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    expect(element.querySelector<HTMLButtonElement>('[data-battle-story]')!.disabled).toBe(true);
+    expect(element.querySelector('[data-battle-hint]')).not.toBeNull();
+  });
 
   it('opens in the tall grass', async () => {
     const { fixture, element, http } = setup();
@@ -52,6 +73,40 @@ describe('MinigamesComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('warns that the Boxes are full with what the capture paid, and leads to the Box', async () => {
+    const { fixture, element, http } = setup();
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    const catchOne = async () => {
+      const catching = TestBed.inject(CaptureStore).capture('encounter-1', 1);
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          saved: false,
+          copy: null,
+          quantity: 0,
+          earned: { pokedollars: 1200, shinyTokens: 1, firstCaptureBonus: 0 },
+        }),
+      );
+      await catching;
+      TestBed.tick();
+    };
+
+    await catchOne();
+    expect(snapshotHtml(element.querySelector('app-full-boxes')!)).toMatchSnapshot();
+    element.querySelector<HTMLButtonElement>('[data-testid="keep-playing"]')!.click();
+    TestBed.tick();
+    expect(element.querySelector('app-full-boxes')).toBeNull();
+    expect(element.querySelector('app-box')).toBeNull();
+
+    await catchOne();
+    element.querySelector<HTMLButtonElement>('[data-testid="to-box"]')!.click();
+    TestBed.tick();
+    // The Box is loaded on demand
+    await vi.waitFor(() => expect(element.querySelector('app-box')).not.toBeNull());
+    expect(element.querySelector('app-full-boxes')).toBeNull();
+    expect(element.querySelector('app-box')).not.toBeNull();
+  });
+
   it('always brings the capture minigame, whatever the draw says', async () => {
     const { fixture, element, http } = setup();
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
@@ -60,6 +115,7 @@ describe('MinigamesComponent', () => {
     const meet = async (selector: string, id: number) => {
       element.querySelector<HTMLButtonElement>(selector)!.click();
       TestBed.tick();
+      await flushEncounter(http, { pokemonId: id });
       flushPokemonDetail(http, id);
       await fixture.whenStable();
     };
@@ -86,10 +142,10 @@ describe('MinigamesComponent', () => {
       '1:35',
     );
 
-    // Without the berry, half way would be Venusaur; with Caoca, Charmander weighs four times more
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    // The server weighs the berry working when it makes the encounter
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 4, types: ['fire'] });
 
     flushPokemonDetail(http, 4);
   });
@@ -104,6 +160,8 @@ describe('MinigamesComponent', () => {
     search().click();
     TestBed.tick();
     expect(search().disabled).toBe(true);
+    await flushEncounter(http, { pokemonId: 1 });
+    TestBed.tick();
     http.expectOne(`${SPECIES_URL}/1`);
     http.expectOne(`${POKEMON_URL}/1`).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
@@ -125,6 +183,7 @@ describe('MinigamesComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 149 });
     flushPokemonDetail(http, 149);
     await fixture.whenStable();
 
@@ -139,6 +198,7 @@ describe('MinigamesComponent', () => {
     expect(element.textContent).not.toContain('caught them all');
     element.querySelector<HTMLButtonElement>('[data-search]')!.click();
     TestBed.tick();
+    await flushEncounter(http, { pokemonId: 1 });
     flushPokemonDetail(http, 1);
     await fixture.whenStable();
     expect(element.querySelector('app-circle-catch')).not.toBeNull();
@@ -158,6 +218,7 @@ describe('MinigamesComponent', () => {
 
     TestBed.inject(CaptureStore).reload();
     TestBed.tick();
+    http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
     http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('captures');

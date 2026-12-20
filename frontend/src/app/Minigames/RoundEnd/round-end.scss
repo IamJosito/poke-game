@@ -1,0 +1,48 @@
+/* End of a round of a minigame: flashes, beams, stamp, coins and the card of the result */
+.dp-ov {
+  @apply pointer-events-none absolute inset-0 opacity-0;
+}
+
+.dp-rays {
+  @apply pointer-events-none absolute left-1/2 top-1/2 -z-[1] -ml-44 -mt-44 rounded-full opacity-0;
+  width: 22rem;
+  height: 22rem;
+  color: #ffd84a;
+  background: repeating-conic-gradient(currentColor 0deg 9deg, transparent 9deg 24deg);
+  mask: radial-gradient(circle, #000 18%, transparent 68%);
+}
+
+.dp-stamp {
+  @apply flex flex-col items-center whitespace-nowrap rounded-xl border-4 border-white px-4 py-1 font-bold uppercase leading-tight tracking-wide text-white opacity-0 shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.6)];
+}
+
+.dp-card {
+  @apply pointer-events-auto flex w-full max-w-[26.25rem] flex-col gap-1.5 overflow-y-auto rounded-xl border-2 border-dex-ink bg-white px-3.5 py-2.5 text-left text-gray-800 opacity-0 shadow-xl;
+  max-height: 22rem;
+}
+
+.dp-next {
+  @apply h-2 shrink-0 overflow-hidden rounded-full bg-gray-200;
+}
+
+.dp-next i {
+  @apply block h-full rounded-full bg-dex-orange;
+  animation: dp-next linear forwards;
+}
+
+@keyframes dp-next {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.dp-skip {
+  @apply absolute bottom-2.5 right-2.5 rounded-full border-2 border-white bg-dex-ink px-2.5 py-0.5 text-xs font-bold text-white shadow;
+}
+
+.dp-coin {
+  @apply pointer-events-none fixed left-0 top-0 z-[1200] flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-[#b8860b] bg-[#ffd84a] text-[11px] font-bold text-[#5c4300] opacity-0;
+}

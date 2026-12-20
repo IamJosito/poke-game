@@ -1,5 +1,36 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`AdminService > gives a Pokémon line with no level the level the batch shows, respecting the one given 1`] = `
+{
+  "operation": "give",
+  "resources": [
+    {
+      "level": 5,
+      "pokemonId": 25,
+      "quantity": 3,
+    },
+    {
+      "level": 12,
+      "pokemonId": 4,
+      "quantity": 1,
+    },
+    {
+      "level": 5,
+      "pokemonId": 7,
+      "quantity": 1,
+    },
+    {
+      "itemId": "master-ball",
+      "quantity": 3,
+    },
+    {
+      "currency": "pokedollars",
+      "quantity": 500,
+    },
+  ],
+}
+`;
+
 exports[`AdminService > sends each change of the resources to its route 1`] = `
 [
   {

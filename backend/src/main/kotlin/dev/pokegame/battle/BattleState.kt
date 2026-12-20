@@ -1,0 +1,254 @@
+package dev.pokegame.battle
+
+import dev.pokegame.captures.NewPokemon
+import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.pokedex.StatBlock
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class SideId {
+    PLAYER,
+    RIVAL,
+    ;
+
+    val other: SideId get() = if (this == PLAYER) RIVAL else PLAYER
+}
+
+/** [CONFUSION] is kept apart from the others, as it goes on top of any of them */
+@Serializable
+enum class Status { BURN, PARALYSIS, SLEEP, POISON, BAD_POISON, FREEZE, CONFUSION }
+
+/** The stats a move may raise or lower, named as in PokeAPI */
+@Serializable
+enum class Stat(val id: String) {
+    ATTACK("attack"),
+    DEFENSE("defense"),
+    SPECIAL_ATTACK("specialAttack"),
+    SPECIAL_DEFENSE("specialDefense"),
+    SPEED("speed"),
+    ACCURACY("accuracy"),
+    EVASION("evasion"),
+}
+
+@Serializable
+data class BattleMove(val id: String, val pp: Int, val maxPp: Int)
+
+/** Why the next turn of a Pokémon is already decided */
+@Serializable
+enum class LockKind { RECHARGE, CHARGE, RAMPAGE, UPROAR, ROLLOUT }
+
+/** [turns] are the ones left after the current one, for the moves that go on by themselves */
+@Serializable
+data class Lock(val kind: LockKind, val move: String, val turns: Int = 0)
+
+/** Small things a move leaves on who is out */
+@Serializable
+enum class Volatile { MINIMIZED, CURLED, CHARGED, GROUNDED, ROOSTING }
+
+/** What Transform took over from a Pokémon of [pokemonId]; [moves] and [stats] are its own, to get them back */
+@Serializable
+data class Transformation(
+    val pokemonId: Int,
+    val shiny: Boolean,
+    val ability: String,
+    val moves: List<BattleMove>,
+    val stats: StatBlock,
+)
+
+/** A move Cursed Body keeps from being chosen for [turns] more */
+@Serializable
+data class Disabled(val move: String, val turns: Int)
+
+/** A Pokémon in a battle. [pokemon] is the copy as it is now: level, experience and species. */
+@Serializable
+data class Combatant(
+    val pokemon: NewPokemon,
+    val stats: StatBlock,
+    val hp: Int,
+    val moves: List<BattleMove>,
+    val status: Status? = null,
+    /** Turns left asleep, or turns badly poisoned */
+    val statusTurns: Int = 0,
+    /** Turns left confused; 0 when it is not */
+    val confusion: Int = 0,
+    val stages: Map<Stat, Int> = emptyMap(),
+    val transformed: Transformation? = null,
+    val lock: Lock? = null,
+    /** Turns left trapped by a move such as Wrap */
+    val trapTurns: Int = 0,
+    /** Whether it has had a turn since it came out, and the moves it has used since */
+    val acted: Boolean = false,
+    val usedMoves: Set<String> = emptySet(),
+    /** Its last move missed or failed */
+    val lastFailed: Boolean = false,
+    /** Times a move has hit it in this battle, which stays when it leaves */
+    val timesHit: Int = 0,
+    /** Fury Cutters landed in a row */
+    val furyCutter: Int = 0,
+    val stockpile: Int = 0,
+    val volatiles: Set<Volatile> = emptySet(),
+    /** The ability copied by Trace */
+    val abilityOverride: String? = null,
+    /** Neutralizing Gas keeps its ability from doing anything */
+    val suppressed: Boolean = false,
+    /** Its entry ability waits for somebody to be in front */
+    val entryPending: Boolean = false,
+    /** Flash Fire has taken a Fire move since it came out */
+    val flashFired: Boolean = false,
+    /** Blaze and the like have already told of themselves since it came out */
+    val pinchAnnounced: Boolean = false,
+    val disabled: Disabled? = null,
+    val infatuated: Boolean = false,
+) {
+    /** The one it has now, also when it cannot work */
+    val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
+
+    /** The one that works */
+    val ability: String get() = if (suppressed) NO_ABILITY else baseAbility
+
+    val types: List<String>
+        get() {
+            val types = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
+            return if (Volatile.ROOSTING in volatiles) {
+                types.filter { it != "flying" }.ifEmpty { listOf("normal") }
+            } else {
+                types
+            }
+        }
+    val fainted: Boolean get() = hp <= 0
+
+    /** Ghosts may always leave */
+    val trapped: Boolean get() = trapTurns > 0 && "ghost" !in types
+
+    /** The stats it has by itself, also while transformed */
+    val ownStats: StatBlock get() = transformed?.stats ?: stats
+
+    fun stage(stat: Stat): Int = stages[stat] ?: 0
+
+    /** Without anything that only lasts while it is out */
+    fun recalled(): Combatant = copy(
+        stats = ownStats,
+        moves = transformed?.moves ?: moves,
+        transformed = null,
+        lock = null,
+        trapTurns = 0,
+        acted = false,
+        usedMoves = emptySet(),
+        lastFailed = false,
+        furyCutter = 0,
+        stockpile = 0,
+        volatiles = emptySet(),
+        confusion = 0,
+        stages = emptyMap(),
+        statusTurns = if (status == Status.BAD_POISON) 0 else statusTurns,
+        abilityOverride = null,
+        suppressed = false,
+        entryPending = false,
+        flashFired = false,
+        pinchAnnounced = false,
+        disabled = null,
+        infatuated = false,
+    )
+}
+
+/** A Pokémon ready to fight, with its HP and PP full and without the moves the battles cannot play */
+fun combatant(pokemon: NewPokemon): Combatant {
+    val moves = pokemon.moves.filter { it !in Pokedex.disabledMoves }
+        .ifEmpty { Pokedex.movesAt(pokemon.pokemonId, pokemon.level) }
+    val stats = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
+    return Combatant(pokemon, stats, stats.hp, moves.map { BattleMove(it, Pokedex.move(it).pp, Pokedex.move(it).pp) })
+}
+
+@Serializable
+data class Team(val members: List<Combatant>, val active: Int = 0) {
+    val current: Combatant get() = members[active]
+    val beaten: Boolean get() = members.all { it.fainted }
+
+    /** The members that may come out instead of the one fighting */
+    val bench: List<Int> get() = members.indices.filter { it != active && !members[it].fainted }
+
+    /** Whether the member at [index] may use [move]: with PP left and, to Teleport, somebody to switch to */
+    fun canUse(index: Int, move: BattleMove): Boolean = move.pp > 0 && members[index].disabled?.move != move.id &&
+        (move.id != BattleConfig.TELEPORT || members.indices.any { it != index && !members[it].fainted })
+
+    /** The moves the one fighting may use; with none it Struggles */
+    val usableMoves: List<BattleMove> get() = current.moves.filter { canUse(active, it) }
+
+    fun with(combatant: Combatant): Team =
+        copy(members = members.mapIndexed { index, member -> if (index == active) combatant else member })
+}
+
+/** What multiplies the experience besides the formula: trade, lucky egg, not evolving, friendship, others */
+@Serializable
+data class ExperienceMultipliers(
+    val trade: Double = 1.0,
+    val luckyEgg: Double = 1.0,
+    val notEvolving: Double = 1.0,
+    val friendship: Double = 1.0,
+    val other: Double = 1.0,
+) {
+    val total: Double get() = trade * luckyEgg * notEvolving * friendship * other
+}
+
+@Serializable
+data class BattleRules(
+    val opponent: OpponentKind,
+    val difficulty: Difficulty = Difficulty.NORMAL,
+    /** Only trainers pay, so it is null against a wild Pokémon */
+    val trainer: TrainerCategory? = null,
+    val canFlee: Boolean = false,
+    val experience: ExperienceMultipliers = ExperienceMultipliers(),
+)
+
+/** A Future Sight on its way, thrown by the member at [user] of the other side */
+@Serializable
+data class FutureSight(val turns: Int, val user: Int)
+
+/** [REPLACING] waits for the player to choose who comes out, after a fainted one or a Teleport */
+@Serializable
+enum class Phase { CHOOSING, REPLACING, ENDED }
+
+@Serializable
+enum class Outcome { WON, LOST, FLED }
+
+@Serializable
+data class BattleState(
+    val player: Team,
+    val rival: Team,
+    val rules: BattleRules,
+    val turn: Int = 1,
+    val phase: Phase = Phase.CHOOSING,
+    val outcome: Outcome? = null,
+    /** Members of the player that went up a level, and so may evolve at the end */
+    val levelledUp: Set<Int> = emptySet(),
+    /** Money of the Pay Days of the player, paid on winning */
+    val coins: Int = 0,
+    /** By the side they are going to hit */
+    val futures: Map<SideId, FutureSight> = emptyMap(),
+    /** How many turns in a row Echoed Voice has been used, and the last one it was */
+    val echo: Int = 0,
+    val echoTurn: Int = 0,
+    /** The last turn each side had a Pokémon faint */
+    val faintTurns: Map<SideId, Int> = emptyMap(),
+    val weather: WeatherState? = null,
+    val terrain: TerrainState? = null,
+) {
+    fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
+}
+
+/** What one side does in a turn */
+@Serializable
+sealed interface Action {
+    @Serializable
+    @SerialName("move")
+    data class UseMove(val move: String) : Action
+
+    @Serializable
+    @SerialName("switch")
+    data class Switch(val index: Int) : Action
+
+    @Serializable
+    @SerialName("flee")
+    data object Flee : Action
+}

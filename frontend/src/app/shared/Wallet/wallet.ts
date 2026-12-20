@@ -61,12 +61,23 @@ export class WalletComponent {
     const stops: Array<() => void> = [];
     const stopAll = () => stops.splice(0).forEach((stop) => stop());
 
+    /** What was on screen when a celebration took hold of the wallet */
+    let base: { pokedollars: number; shinyTokens: number } | null = null;
     effect(() => {
       const { pokedollars, shinyTokens } = this.store.wallet();
+      const share = this.effects.held();
       untracked(() => {
         stopAll();
-        this.follow(this.pokedollars, pokedollars, stops);
-        this.follow(this.shinyTokens, shinyTokens, stops);
+        if (share === null) {
+          base = null;
+          this.follow(this.pokedollars, pokedollars, stops);
+          this.follow(this.shinyTokens, shinyTokens, stops);
+          return;
+        }
+        base ??= { pokedollars: this.pokedollars(), shinyTokens: this.shinyTokens() };
+        const part = (from: number, to: number) => Math.round(from + (to - from) * share);
+        this.follow(this.pokedollars, part(base.pokedollars, pokedollars), stops);
+        this.follow(this.shinyTokens, part(base.shinyTokens, shinyTokens), stops);
       });
     });
 
@@ -128,11 +139,14 @@ export class WalletComponent {
 
   private celebrate(earned: Earnings): void {
     const { pokedollars, shinyTokens } = earned;
-    this.effects.earn(pokedollars, shinyTokens);
-    // Only a capture has a breakdown: the rest pays a single amount
-    if (earned.rarity || earned.arcade) {
-      this.receipt.set(earned);
-      this.releaseReceipt();
+    // A celebration brings its own coins and its own breakdown
+    if (this.effects.held() === null) {
+      this.effects.earn(pokedollars, shinyTokens);
+      // Only a capture has a breakdown: the rest pays a single amount
+      if (earned.rarity || earned.arcade) {
+        this.receipt.set(earned);
+        this.releaseReceipt();
+      }
     }
     const parts = [];
     if (pokedollars > 0) {

@@ -57,17 +57,19 @@ describe('SidebarComponent', () => {
       'Pokédex',
       'Supplies',
       'Bag',
+      'Training',
       'Pokémon Box',
       'Trainer card',
       'Settings',
       'Mute sound',
       'Log out',
     ]);
-    expect(element.querySelectorAll('svg path')).toHaveLength(10);
+    expect(element.querySelectorAll('svg path')).toHaveLength(11);
     expect([...element.querySelectorAll('a')].map((link) => link.getAttribute('href'))).toEqual([
       '/',
       '/pokedex',
       '/bag',
+      '/training',
       '/settings',
     ]);
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -84,6 +86,7 @@ describe('SidebarComponent', () => {
       'Pokédex',
       'Supplies',
       'Bag',
+      'Training',
       'Pokémon Box',
       'Trainer card',
       'Settings',
@@ -200,6 +203,7 @@ describe('SidebarComponent for an admin', () => {
     expect(sections()).toEqual([
       ['Manage users', '/admin/users'],
       ['Manage resources', '/admin/resources'],
+      ['Give Pokémon', '/admin/give-pokemon'],
       ['Saved batches', '/admin/sets'],
       ['Prices', '/admin/prices'],
       ['Change history', '/admin/history'],
@@ -228,7 +232,7 @@ describe('SidebarComponent for an admin', () => {
     const { panel, sections } = await setup('/admin/users');
 
     expect(panel.getAttribute('aria-expanded')).toBe('true');
-    expect(sections()).toHaveLength(5);
+    expect(sections()).toHaveLength(6);
   });
   it('opens the shop and the workshop under Supplies', async () => {
     const { fixture, element, navigated } = await setup();

@@ -1,0 +1,126 @@
+@if (!auth.isLoggedIn()) {
+  <p class="game-panel w-full rounded-xl p-4 text-center font-bold text-dex-ink" data-guest>
+    {{ 'effects.guest' | translate }}
+  </p>
+} @else {
+  @let current = detail();
+  <!-- The preview stays on top on a phone and beside the shelf from md -->
+  <section
+    class="sticky -top-2 z-10 -mx-2 flex min-w-0 flex-col gap-2 bg-white px-2 py-2 md:top-0 md:m-0 md:w-80 md:shrink-0 md:p-0"
+    data-preview-panel
+  >
+    <app-throw-preview
+      [ball]="current.effect.ball"
+      [effect]="current.effect.ball"
+      [replay]="replay()"
+    />
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-lg font-bold text-dex-ink" data-effect-title>
+        {{ 'effects.effectOf' | translate: { ball: current.ballName } }}
+      </h2>
+      <span
+        class="rounded-full px-2 py-0.5 text-xs font-bold text-white"
+        [class]="tints[current.effect.level]"
+        data-level
+      >
+        {{ 'effects.levelN' | translate: { level: current.effect.level } }}
+      </span>
+    </div>
+    <p class="text-sm text-gray-700" data-effect-detail>
+      {{ 'effects.flightLabel' | translate }}: {{ current.flight }} ·
+      {{ 'effects.impactLabel' | translate }}: {{ current.impact }} ·
+      {{ 'effects.burstLabel' | translate }}: {{ current.burst }}
+    </p>
+    <p class="text-sm font-bold text-green-800" data-effect-bonus>
+      {{ 'effects.bonus' | translate: { percent: current.effect.bonus } }}
+    </p>
+    <button
+      type="button"
+      class="screen-action px-3 text-sm"
+      (click)="replay.set(replay() + 1)"
+      data-replay
+    >
+      {{ 'effects.replayThrow' | translate }}
+    </button>
+  </section>
+
+  <section class="flex min-w-0 flex-1 flex-col gap-3">
+    <app-filter-chips
+      [options]="filters()"
+      [selected]="filter()"
+      [label]="'effects.filterLabel' | translate"
+      (chosen)="filter.set($event)"
+    />
+    <ul class="grid grid-cols-2 gap-2 lg:grid-cols-3">
+      @for (item of items(); track item.effect.id) {
+        <li
+          class="shop-item min-w-0 justify-start"
+          [class.shop-item--in-cart]="item.state === 'inCart'"
+          [attr.data-item]="item.effect.id"
+        >
+          <img
+            [ngSrc]="spriteUrl(item.effect.ball)"
+            alt=""
+            width="48"
+            height="48"
+            class="h-12 w-12 object-contain [image-rendering:pixelated]"
+          />
+          <span class="font-bold">{{
+            'effects.effectOf' | translate: { ball: item.ballName }
+          }}</span>
+          <span class="text-xs leading-tight">{{ item.flight }} · {{ item.impact }}</span>
+          <span
+            class="rounded-full px-2 text-xs font-bold text-white"
+            [class]="tints[item.effect.level]"
+          >
+            {{ 'effects.levelN' | translate: { level: item.effect.level } }}
+          </span>
+          <span class="tabular-nums" data-price>₽{{ item.price | number }}</span>
+          @if (item.effect.bonus) {
+            <span class="text-xs font-bold text-green-800" data-bonus>
+              {{ 'effects.bonusShort' | translate: { percent: item.effect.bonus } }}
+            </span>
+          }
+          <span class="mt-auto flex flex-wrap justify-center gap-1 pt-1">
+            <button
+              type="button"
+              class="screen-action px-2 text-sm sm:px-3"
+              [attr.aria-label]="'shop.tryNamed' | translate: { name: item.ballName }"
+              (click)="select(item.effect)"
+              data-try
+            >
+              {{ 'shop.try' | translate }}
+            </button>
+            <button
+              type="button"
+              class="screen-action px-2 text-sm sm:px-3"
+              [attr.aria-pressed]="item.state === 'inCart' ? true : null"
+              [disabled]="item.state === 'owned' || item.state === 'inUse'"
+              (click)="press(item.effect)"
+              [attr.data-state]="item.state"
+            >
+              @switch (item.state) {
+                @case ('add') {
+                  {{ 'shop.add' | translate }}
+                }
+                @case ('get') {
+                  {{ 'effects.get' | translate }}
+                }
+                @case ('inCart') {
+                  {{ 'shop.inCart' | translate }} ✓
+                }
+                @case ('owned') {
+                  {{ 'effects.yours' | translate }} ✓
+                }
+                @default {
+                  {{ 'shop.inUse' | translate }} ✓
+                }
+              }
+            </button>
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="text-sm text-gray-700" data-effect-note>{{ 'effects.shopNote' | translate }}</p>
+  </section>
+}

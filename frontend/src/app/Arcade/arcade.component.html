@@ -3,24 +3,46 @@
     <div
       class="mx-auto flex h-full max-w-3xl flex-col gap-4 p-2 sm:p-4 md:h-auto md:min-h-full md:justify-center"
     >
-      <!-- Needs the whole width to fit a wide scene, as the reflex game does in the story -->
-      @switch (game) {
-        @case ('circle') {
-          <app-circle-catch
-            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0"
-          />
+      <!-- The pills and the game share one screen, so they add no scroll on a phone -->
+      <div
+        class="flex min-h-full shrink-0 flex-col gap-2 md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+      >
+        <div class="flex flex-wrap justify-center gap-2" data-pills>
+          <span class="arcade-pill bg-dex-orange" data-pill="streak">
+            {{ 'arcade.pillStreak' | translate: { count: arcadeStore.gameCaptures() } }}
+          </span>
+          <span class="arcade-pill bg-dex-ink" data-pill="next">
+            @if (arcadeStore.nextReward(); as amount) {
+              {{ 'arcade.pillNext' | translate: { amount } }}
+            } @else {
+              {{ 'arcade.pillCapped' | translate }}
+            }
+          </span>
+          @if (authStore.isLoggedIn() && arcadeStore.personalBest() !== null) {
+            <span class="arcade-pill bg-dex-ink" data-pill="record">
+              {{ 'arcade.pillRecord' | translate: { best: arcadeStore.personalBest()! } }}
+            </span>
+          }
+        </div>
+        <!-- Needs the whole width to fit a wide scene, as the reflex game does in the story -->
+        @switch (game) {
+          @case ('circle') {
+            <app-circle-catch
+              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0"
+            />
+          }
+          @case ('memory') {
+            <app-memory-lights
+              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(14rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+            />
+          }
+          @case ('reflex') {
+            <app-reflex-catch
+              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(13.5rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
+            />
+          }
         }
-        @case ('memory') {
-          <app-memory-lights
-            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(14rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
-          />
-        }
-        @case ('reflex') {
-          <app-reflex-catch
-            class="min-h-full shrink-0 md:h-[clamp(38.25rem,calc(100vh_-_11rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(13.5rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
-          />
-        }
-      }
+      </div>
       <div class="flex justify-center pb-2">
         <button type="button" class="screen-action text-sm" (click)="encounter.stop()" data-change>
           {{ 'arcade.change' | translate }}
@@ -85,8 +107,8 @@
                 <button
                   type="button"
                   class="flex w-full flex-col gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-1.5 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 md:p-2"
-                  [disabled]="encounter.searching()"
-                  (click)="encounter.play(game.id)"
+                  [disabled]="encounter.searching() || (game.id === 'battle' && !canBattle())"
+                  (click)="choose(game.id)"
                   [attr.data-game]="game.id"
                 >
                   <span
@@ -104,6 +126,14 @@
               </li>
             }
           </ul>
+          @if (!canBattle()) {
+            <p class="game-panel rounded-xl px-4 py-2 text-sm" data-battle-hint>
+              {{
+                (battleStore.loggedIn() ? 'battle.entryNeedsTeam' : 'battle.entryNeedsLogin')
+                  | translate
+              }}
+            </p>
+          }
         }
 
         <!-- Floats over the minigames where there is no room for the ranking beside them -->
@@ -129,9 +159,27 @@
         <app-arcade-ranking headingId="ranking-title" />
       </aside>
     </div>
+  }
 
-    @if (rankingOpen()) {
-      <app-ranking-sheet (closed)="rankingOpen.set(false)" />
+  <!-- Waits for the Pokémon that got away to leave -->
+  @if (
+    encounter.acting() && encounter.closing() === 'fled' ? null : arcadeStore.summary();
+    as summary
+  ) {
+    @if (encounter.picked(); as picked) {
+      <app-game-over-dialog
+        [summary]="summary"
+        [game]="picked"
+        [pokemonName]="encounter.wild()?.displayName ?? ''"
+        [loggedIn]="authStore.isLoggedIn()"
+        (rankingRequested)="seeRanking(picked)"
+        (playAgain)="encounter.play(picked)"
+        (closed)="encounter.stop()"
+      />
     }
+  }
+  <!-- After the summary, so it opens over it -->
+  @if (rankingOpen()) {
+    <app-ranking-sheet (closed)="rankingOpen.set(false)" />
   }
 </app-screen>

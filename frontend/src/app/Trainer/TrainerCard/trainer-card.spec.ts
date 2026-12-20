@@ -10,7 +10,7 @@ import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { TRAINER_URL } from '../../services/trainer.service';
 import { WALLET_URL } from '../../services/wallet.service';
-import { capturesOf } from '../../testing/captures';
+import { capturesOf, copyOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { flushInventory, settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -27,14 +27,15 @@ const ASH: User = {
 
 /** One copy of each Pokémon, caught on the day of its place in the list */
 function copiesOf(caught: { pokemonId: number; day: number }[]): PokemonCopy[] {
-  return caught.map(({ pokemonId, day }, index) => ({
-    id: index + 1,
-    pokemonId,
-    capturedAt: `2026-12-0${day}T10:00:00Z`,
-    box: 1,
-    slot: index,
-    protected: false,
-  }));
+  return caught.map(({ pokemonId, day }, index) =>
+    copyOf({
+      id: index + 1,
+      pokemonId,
+      capturedAt: `2026-12-0${day}T10:00:00Z`,
+      box: 1,
+      slot: index,
+    }),
+  );
 }
 
 describe('TrainerCardComponent', () => {
@@ -80,7 +81,7 @@ describe('TrainerCardComponent', () => {
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
-    http.expectOne(COPIES_URL).flush({ copies, boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
     await flushInventory(http, { cosmetics });
     await settle();

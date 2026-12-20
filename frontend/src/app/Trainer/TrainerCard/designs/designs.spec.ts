@@ -69,6 +69,20 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 
 describe('trainer card designs', () => {
   describe.each(DESIGNS)('%s', (layout, design) => {
+    it('draws the reputation of an account and leaves it out for a visitor', () => {
+      const account = render(design, {
+        ...VETERAN,
+        reputation: { level: 4, points: 20, next: 80 },
+      });
+      expect(account.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
+        'Lv. 4',
+      );
+      expect(snapshotHtml(account.element)).toMatchSnapshot();
+
+      TestBed.resetTestingModule();
+      expect(render(design, NEWCOMER).element.querySelector('[data-reputation]')).toBeNull();
+    });
+
     it('draws a trainer with money, Pokémon and an artist to credit', () => {
       const { element } = render(design, VETERAN);
 

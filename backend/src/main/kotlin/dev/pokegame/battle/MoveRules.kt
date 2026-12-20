@@ -1,0 +1,356 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.Critical
+import dev.pokegame.battle.BattleEvent.Effectiveness
+import dev.pokegame.battle.BattleEvent.Missed
+import dev.pokegame.battle.BattleEvent.MoveUsed
+import dev.pokegame.pokedex.Move
+import dev.pokegame.pokedex.Pokedex
+
+private val SELF_TARGETS = setOf("user", "user-and-allies", "users-field", "user-or-ally")
+
+private val AILMENTS = mapOf(
+    "burn" to Status.BURN,
+    "paralysis" to Status.PARALYSIS,
+    "sleep" to Status.SLEEP,
+    "poison" to Status.POISON,
+    "freeze" to Status.FREEZE,
+    "confusion" to Status.CONFUSION,
+)
+
+/** The active Pokémon of [side] uses the move of [chosen], or Struggles when it has none to use */
+internal fun BattleTurn.useMove(side: SideId, chosen: String) {
+    val lock = active(side).lock
+    if (lock?.kind == LockKind.RECHARGE) {
+        update(side) { it.copy(lock = null) }
+        message(MessageKey.RECHARGING, side)
+        return
+    }
+    val firstTurn = !active(side).acted
+    val id = lock?.move ?: chosen
+    update(side) { it.copy(acted = true) }
+    if (!canAct(side, id)) {
+        interrupt(side)
+        return
+    }
+    if (lock == null && state.team(side).usableMoves.isEmpty()) {
+        struggle(side)
+        return
+    }
+    moved += side
+    if (lock == null) {
+        val cost = ppCost(side, Pokedex.move(id))
+        update(side) { user ->
+            user.copy(moves = user.moves.map { if (it.id == id) it.copy(pp = maxOf(it.pp - cost, 0)) else it })
+        }
+        if (startCharging(side, id)) return
+    } else if (lock.kind == LockKind.CHARGE) {
+        update(side) { it.copy(lock = null) }
+    }
+    val move = Pokedex.move(id)
+    announcePinch(side, move)
+    emit(MoveUsed(side, id))
+    afterMove(side, move, perform(side, move, firstTurn), lock)
+}
+
+private fun targetsSelf(move: Move) = move.damageClass == "status" && move.target in SELF_TARGETS
+
+/** Pressure makes the moves against it cost twice as much */
+private fun BattleTurn.ppCost(side: SideId, move: Move): Int {
+    val pressed = !targetsSelf(move) && !active(side.other).fainted && active(side.other).ability == "pressure"
+    return if (pressed) 2 else 1
+}
+
+/** True when the ability of the target takes the move instead of it */
+private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
+    val target = side.other
+    val defender = active(target)
+    val rules = ABILITIES[defender.abilityAgainst(active(side))] ?: return false
+    if (rules.immuneTo?.invoke(move, defender) != true) return false
+    announce(target)
+    rules.absorbed(this, target)
+    return true
+}
+
+/** False when the move missed or failed */
+private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Boolean {
+    val self = targetsSelf(move)
+    val targetSide = if (self) side else side.other
+    if (move.id == "focus-punch" && side in hit) {
+        message(MessageKey.LOST_FOCUS, side)
+        return false
+    }
+    if (failsNow(side, move, firstTurn)) {
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    val damp = if (move.id in BattleConfig.SELF_FAINTING) dampSide(side) else null
+    if (damp != null) {
+        announce(damp)
+        message(MessageKey.FAILED, side)
+        return false
+    }
+    if (move.id == BattleConfig.FUTURE_SIGHT) {
+        return foresee(side)
+    }
+    if (isFieldMove(move)) {
+        return useFieldMove(move).also { if (!it) message(MessageKey.FAILED, side) }
+    }
+    if (!self) {
+        if (active(targetSide).fainted || conditions.stops(move, active(targetSide))) {
+            message(MessageKey.FAILED, side)
+            return false
+        }
+        val guarded = active(side).ability == "no-guard" || active(targetSide).ability == "no-guard"
+        val reached = guarded || reaches(move, active(targetSide))
+        if (reached && absorbed(side, move)) {
+            return false
+        }
+        val accuracy = hitChance(move, active(side), active(targetSide), conditions)
+        if (!reached || (accuracy != null && !chance(accuracy))) {
+            emit(Missed(side))
+            crash(side, move)
+            return false
+        }
+    }
+    return if (move.damageClass == "status") useStatusMove(side, targetSide, move) else attack(side, move)
+}
+
+/** It has no type, cannot miss and costs a quarter of the HP */
+private fun BattleTurn.struggle(side: SideId) {
+    moved += side
+    // Being left without a Teleport to use is not running out of PP
+    if (active(side).moves.all { it.pp == 0 }) message(MessageKey.NO_PP, side)
+    emit(MoveUsed(side, BattleConfig.STRUGGLE))
+    val user = active(side)
+    val amount = damage(
+        user,
+        active(side.other),
+        BattleConfig.STRUGGLE_POWER,
+        type = null,
+        physical = true,
+        roll = damageRoll(random),
+        conditions = conditions,
+    )
+    hurt(side.other, endured(side, side.other, amount), DamageSource.MOVE)
+    afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
+    hurt(side, maxOf(user.stats.hp * BattleConfig.STRUGGLE_RECOIL / 100, 1), DamageSource.RECOIL, direct = true)
+}
+
+/** Sturdy leaves at 1 HP the one a single hit would take from full to nothing */
+private fun BattleTurn.endured(side: SideId, target: SideId, amount: Int): Int {
+    val defender = active(target)
+    if (defender.abilityAgainst(active(side)) != "sturdy" || defender.hp < defender.stats.hp || amount < defender.hp) {
+        return amount
+    }
+    announce(target)
+    message(MessageKey.ENDURED, target)
+    return defender.hp - 1
+}
+
+private fun statusOf(move: Move): Status? =
+    if (move.id in BattleConfig.BADLY_POISONING) Status.BAD_POISON else AILMENTS[move.effect.ailment]
+
+/** False when it did nothing */
+private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Move): Boolean {
+    when (move.id) {
+        BattleConfig.TRANSFORM -> return transform(side)
+        BattleConfig.TELEPORT -> return teleport(side)
+        "stockpile" -> if (!stockpiled(side)) return false
+    }
+    val effect = move.effect
+    val status = statusOf(move)
+    // Thunder Wave is an Electric move, so it does nothing to Ground types
+    if (move.type == "electric" && targetSide != side && effectiveness(move.type, active(targetSide).types) == 0.0) {
+        message(MessageKey.NO_EFFECT, targetSide)
+        return false
+    }
+    var done = false
+    if (effect.healing > 0) {
+        done = heal(targetSide, healingOf(move, active(targetSide)))
+    }
+    if (effect.statChanges.isNotEmpty()) {
+        changeStats(targetSide, move, side)
+        done = true
+    }
+    var blocked = false
+    if (status != null) {
+        if (abilityBlocks(targetSide, status, side)) {
+            announce(targetSide)
+            message(MessageKey.NO_EFFECT, targetSide)
+            blocked = true
+        } else {
+            done = inflict(targetSide, status, side) || done
+        }
+    }
+    // Splash never does anything
+    if (done) {
+        leaveMark(side, move)
+    } else if (!blocked) {
+        message(MessageKey.FAILED, side)
+    }
+    return done
+}
+
+/** Those that recover more in the sun and less in any other weather but strong winds */
+private val SUNLIT_HEALING = setOf("synthesis", "moonlight", "morning-sun")
+
+private fun BattleTurn.healingOf(move: Move, target: Combatant): Int {
+    val max = target.stats.hp
+    val weather = conditions.weather
+    return when {
+        move.id !in SUNLIT_HEALING || weather == null || weather == Weather.STRONG_WINDS ->
+            max * move.effect.healing / 100
+        weather.sunny -> max * 2 / 3
+        else -> max / 4
+    }
+}
+
+private fun BattleTurn.changeStats(side: SideId, move: Move, from: SideId, secondary: Boolean = false) {
+    // Growth raises twice as much in the sun
+    val times = if (move.id == "growth" && conditions.weather?.sunny == true) 2 else 1
+    val changes = move.effect.statChanges.map { change ->
+        Stat.entries.first { it.id == change.stat } to change.change * times
+    }
+    boost(side, changes, from, secondary)
+}
+
+private fun BattleTurn.hits(move: Move, skillLink: Boolean): Int {
+    val min = move.effect.minHits ?: return 1
+    val max = move.effect.maxHits ?: min
+    if (skillLink) {
+        return max
+    }
+    if (min == max) {
+        return min
+    }
+    // 2 and 3 hits 35 % of the time each, 4 and 5 hits 15 %
+    val roll = random.nextInt(100)
+    return when {
+        roll < 35 -> 2
+        roll < 70 -> 3
+        roll < 85 -> 4
+        else -> 5
+    }
+}
+
+/** False when the target is immune */
+private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
+    val target = side.other
+    val multiplier = multiplierOf(move, active(side), active(target), conditions.weather)
+    if (multiplier == 0.0) {
+        message(MessageKey.NO_EFFECT, target)
+        crash(side, move)
+        return false
+    }
+    val fixed = when (move.id) {
+        in BattleConfig.LEVEL_DAMAGE -> active(side).pokemon.level
+        in BattleConfig.HALF_DAMAGE -> maxOf(active(target).hp / 2, 1)
+        else -> null
+    }
+    val landed = if (fixed != null) {
+        Landed(hurt(target, endured(side, target, fixed), DamageSource.MOVE), listOf(false))
+    } else {
+        strike(side, move, multiplier).also {
+            if (multiplier != 1.0) emit(Effectiveness(target, multiplier))
+        }
+    }
+    afterDamage(side, move, landed)
+    return true
+}
+
+/** The HP a move took and, for each of its hits, whether it was critical */
+private data class Landed(val dealt: Int, val criticals: List<Boolean>)
+
+/** Every hit of a move with power */
+private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Landed {
+    val target = side.other
+    val odds = BattleConfig.CRITICAL_ODDS[minOf(move.effect.critRate, BattleConfig.CRITICAL_ODDS.lastIndex)]
+    val power = powerOf(side, move)
+    val physical = move.damageClass == "physical"
+    var dealt = 0
+    val criticals = mutableListOf<Boolean>()
+    var left = hits(move, active(side).ability == "skill-link")
+    val armor = active(target).abilityAgainst(active(side))
+    val armored = armor == "battle-armor" || armor == "shell-armor"
+    while (left-- > 0 && !active(target).fainted) {
+        val critical = !armored && (random.nextInt(odds) == 0 || move.id in BattleConfig.ALWAYS_CRITICAL)
+        val amount = damage(
+            active(side),
+            active(target),
+            power,
+            move.type,
+            physical,
+            critical,
+            damageRoll(random),
+            conditions,
+            multiplier,
+            hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
+        )
+        // False Swipe leaves at least 1 HP
+        val limit = if (move.id == "false-swipe") active(target).hp - 1 else amount
+        dealt += hurt(target, endured(side, target, minOf(amount, limit)), DamageSource.MOVE)
+        if (critical) emit(Critical(target))
+        criticals += critical
+    }
+    return Landed(dealt, criticals)
+}
+
+private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed) {
+    val target = side.other
+    val dealt = landed.dealt
+    val effect = move.effect
+    landed.criticals.forEach { afterHit(target, Hit(side, move.id, it)) }
+    if (move.type == "fire" && active(target).status == Status.FREEZE && !active(target).fainted) {
+        cure(target)
+    }
+    recoil(side, move, dealt)
+    val user = active(side)
+    val sheer = user.ability == "sheer-force" && MoveFlags.has(move.id, "secondary")
+    val dust = active(target).abilityAgainst(user) == "shield-dust"
+    val grace = if (user.ability == "serene-grace") 2 else 1
+    val raises = effect.category == "damage-raise"
+    if (effect.statChanges.isNotEmpty() && !sheer && (raises || !dust) &&
+        chance(if (effect.statChance == 0) 100 else effect.statChance * grace)
+    ) {
+        changeStats(if (raises) side else target, move, side, secondary = true)
+    }
+    val status = statusOf(move)
+    if (status != null && !sheer && !dust && effect.ailmentChance > 0 && chance(effect.ailmentChance * grace)) {
+        inflict(target, status, side)
+    }
+    flinch(side, move, sheer || dust, grace)
+    specialEffect(side, move, dealt)
+}
+
+/** What a hit gives back to its user, or takes from it */
+private fun BattleTurn.recoil(side: SideId, move: Move, dealt: Int) {
+    val drain = move.effect.drain
+    val recoil = BattleConfig.EXTRA_RECOIL[move.id] ?: -drain
+    if (drain > 0) {
+        val amount = maxOf(dealt * drain / 100, 1)
+        if (active(side.other).ability == "liquid-ooze") {
+            announce(side.other)
+            hurt(side, amount, DamageSource.ABILITY)
+        } else {
+            heal(side, amount)
+        }
+    } else if (recoil > 0 && active(side).ability != "rock-head") {
+        hurt(side, maxOf(dealt * recoil / 100, 1), DamageSource.RECOIL)
+    }
+}
+
+/** Stench adds its own to the moves that have none */
+private fun BattleTurn.flinch(side: SideId, move: Move, stopped: Boolean, grace: Int) {
+    val target = side.other
+    val defender = active(target).abilityAgainst(active(side))
+    val stench = active(side).ability == "stench" && move.effect.flinchChance == 0 && defender != "shield-dust"
+    val odds = when {
+        stench -> BattleConfig.STENCH_CHANCE
+        stopped -> 0
+        else -> move.effect.flinchChance * grace
+    }
+    if (odds > 0 && chance(odds) && defender != "inner-focus") {
+        flinched += target
+    }
+}

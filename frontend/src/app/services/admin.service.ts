@@ -10,6 +10,7 @@ import {
   AdminSentBatches,
   AdminUsersPage,
   AssignableRole,
+  GivePokemonRequest,
   BatchSet,
   BatchSetDraft,
   BatchSets,
@@ -17,6 +18,7 @@ import {
   TesterApplyResult,
   TesterSets,
 } from '../models/admin.model';
+import { withLevels } from '../shared/resources/resource-view';
 
 export const ADMIN_URL = '/api/admin';
 
@@ -58,7 +60,15 @@ export class AdminService {
 
   /** Gives or takes everything at once: one line of the history and one gift for the account */
   sendBatch(userId: number, batch: AdminBatch): Observable<AdminBatchResult> {
-    return this.http.post<AdminBatchResult>(`${ADMIN_URL}/users/${userId}/batch`, batch);
+    return this.http.post<AdminBatchResult>(
+      `${ADMIN_URL}/users/${userId}/batch`,
+      batch.operation === 'give' ? { ...batch, resources: withLevels(batch.resources) } : batch,
+    );
+  }
+
+  /** Gives copies of a Pokémon with all the data the admin chose; the API answers 201 */
+  givePokemon(userId: number, request: GivePokemonRequest): Observable<void> {
+    return this.http.post<void>(`${ADMIN_URL}/users/${userId}/pokemon`, request);
   }
 
   /** The last batch of each account */
@@ -71,11 +81,17 @@ export class AdminService {
   }
 
   createSet(draft: BatchSetDraft): Observable<BatchSet> {
-    return this.http.post<BatchSet>(`${ADMIN_URL}/sets`, draft);
+    return this.http.post<BatchSet>(`${ADMIN_URL}/sets`, {
+      ...draft,
+      resources: withLevels(draft.resources),
+    });
   }
 
   updateSet(id: number, draft: BatchSetDraft): Observable<BatchSet> {
-    return this.http.put<BatchSet>(`${ADMIN_URL}/sets/${id}`, draft);
+    return this.http.put<BatchSet>(`${ADMIN_URL}/sets/${id}`, {
+      ...draft,
+      resources: withLevels(draft.resources),
+    });
   }
 
   deleteSet(id: number): Observable<void> {
@@ -102,7 +118,10 @@ export class AdminService {
   }
 
   saveStartingBatch(batch: StartingBatch): Observable<StartingBatch> {
-    return this.http.put<StartingBatch>(`${ADMIN_URL}/starting-batch`, batch);
+    return this.http.put<StartingBatch>(`${ADMIN_URL}/starting-batch`, {
+      ...batch,
+      resources: withLevels(batch.resources),
+    });
   }
 
   /** Locks everything again and empties the inventory, the wallet and the Box of another account */

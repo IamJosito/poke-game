@@ -13,4 +13,4 @@ Cambio pedido: $ARGUMENTS
 - Haz solo ese cambio, sin refactorizar nada más. Si es un texto, cámbialo en `i18n/es.json` y `i18n/en.json`.
 - Si el cambio resulta ser más grande de lo que parece (varios archivos de lógica, tests nuevos, backend), para y dime que lo haga sin `/rapido`.
 - Si es parte de una tarea con rama abierta, sigue en ella; si no, sigue el flujo de `CLAUDE.md`.
-- Comprueba solo lo afectado (por ejemplo, el spec del componente tocado) y responde en 1-3 líneas.
+- Comprueba solo lo afectado (`npm run test:some -- --include=<spec del componente tocado>`) y responde en 1-3 líneas.

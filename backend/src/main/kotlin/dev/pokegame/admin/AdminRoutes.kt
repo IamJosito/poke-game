@@ -5,6 +5,9 @@ import dev.pokegame.ErrorResponse
 import dev.pokegame.auth.LoginLimiter
 import dev.pokegame.auth.PasswordHasher
 import dev.pokegame.auth.respondLimit
+import dev.pokegame.captures.PokemonDetails
+import dev.pokegame.captures.errorCode
+import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.sessions.ADMIN_CONFIRMATION
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireAdmin
@@ -171,7 +174,8 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, currency.max)) }
         }
 
-        // Adds a first generation Pokémon in the first free slot, without paying anything
+        // Adds a first generation Pokémon at a level in the first free slot, without paying anything;
+        // 409 when it is unique and already owned or the Boxes are full
         post("/users/{id}/pokemon") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<PokemonRequest>()
@@ -179,7 +183,24 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_ADMIN_POKEMON_ID"))
                 return@post
             }
-            val outcome = call.targetId()?.let { admins.addPokemon(admin.userId, it, request.pokemonId, request.shiny) }
+            val level = request.level
+            if (level == null || level !in MIN_ADMIN_LEVEL..MAX_LEVEL) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("level must be between $MIN_ADMIN_LEVEL and $MAX_LEVEL"))
+                return@post
+            }
+            if (request.quantity !in 1..Limits.MAX_ITEMS) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("quantity must be between 1 and ${Limits.MAX_ITEMS}"))
+                return@post
+            }
+            val details = request.details()
+            val code = details.errorCode(request.pokemonId, level)
+            if (code != null) {
+                call.respond(HttpStatusCode.BadRequest, CodedErrorResponse("the Pokémon data is not valid: $code", code))
+                return@post
+            }
+            val outcome = call.targetId()?.let {
+                admins.addPokemon(admin.userId, it, request.pokemonId, level, request.shiny, request.quantity.toInt(), details)
+            }
             call.respondOutcome(outcome) { call.respond(HttpStatusCode.Created) }
         }
 
@@ -188,7 +209,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<BatchRequest>()
             val give = call.requireOperation(request.operation) ?: return@post
-            val resources = request.resources.map { it.toResource() }
+            val resources = request.resources.map { it.toResource(give) }
             val error = batchError(resources)
             if (error != null) {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse(error))
@@ -257,9 +278,26 @@ data class ItemRequest(val itemId: String, val quantity: Int, val operation: Str
 data class MoneyRequest(val currency: String, val quantity: Long, val operation: String)
 
 @Serializable
-data class PokemonRequest(val pokemonId: Int, val shiny: Boolean = false)
+data class PokemonRequest(
+    val pokemonId: Int,
+    val shiny: Boolean = false,
+    val level: Int? = null,
+    val quantity: Long = 1,
+    val experience: Int? = null,
+    val gender: String? = null,
+    val nickname: String? = null,
+    val nature: String? = null,
+    val ability: String? = null,
+    val moves: List<String?>? = null,
+    val points: List<Int>? = null,
+) {
+    fun details() = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+}
 
-/** One of [itemId], [currency] or [pokemonId] says what the line is; [shiny] only goes with a Pokémon. */
+/**
+ * One of [itemId], [currency] or [pokemonId] says what the line is; [shiny] and [level] only go with
+ * a Pokémon, and [level] only counts when it is given.
+ */
 @Serializable
 data class BatchResourceRequest(
     val itemId: String? = null,
@@ -267,6 +305,14 @@ data class BatchResourceRequest(
     val pokemonId: Int? = null,
     val shiny: Boolean = false,
     val quantity: Long,
+    val level: Int? = null,
+    val experience: Int? = null,
+    val gender: String? = null,
+    val nickname: String? = null,
+    val nature: String? = null,
+    val ability: String? = null,
+    val moves: List<String?>? = null,
+    val points: List<Int>? = null,
 )
 
 @Serializable
@@ -290,8 +336,11 @@ fun List<BatchLine>.toResponse() = BatchResponse(
     map { JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied))) },
 )
 
-/** The line asked for, or null when it names nothing that exists or its quantity is not valid. */
-internal fun BatchResourceRequest.toResource(): BatchResource? {
+/**
+ * The line asked for, or null when it names nothing that exists or its quantity is not valid, or
+ * when a Pokémon to give has no valid level.
+ */
+internal fun BatchResourceRequest.toResource(giving: Boolean = true): BatchResource? {
     if (listOfNotNull(itemId, currency, pokemonId).size != 1) return null
     return when {
         itemId != null -> BatchResource.Item(itemId, quantity).takeIf {
@@ -301,8 +350,13 @@ internal fun BatchResourceRequest.toResource(): BatchResource? {
         currency != null -> Currency.of(currency)?.let { found ->
             BatchResource.Money(found, quantity).takeIf { quantity in 1..found.max }
         }
-        else -> BatchResource.Pokemon(pokemonId!!, shiny, quantity).takeIf {
-            pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS
+        else -> {
+            val details = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+                .takeIf { giving } ?: PokemonDetails()
+            BatchResource.Pokemon(pokemonId!!, shiny, level.takeIf { giving }, quantity, details).takeIf {
+                pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS &&
+                    (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL && details.errorCode(pokemonId, level!!) == null)
+            }
         }
     }
 }
@@ -343,6 +397,9 @@ private const val DEFAULT_HISTORY_PAGE = 20
 /** The admin panel adds first generation Pokémon only. */
 private const val MAX_ADMIN_POKEMON_ID = 151
 
+/** The lowest level an admin may give */
+private const val MIN_ADMIN_LEVEL = 2
+
 private const val USERNAME_MAX_LENGTH = 30
 
 private fun HistoryEntry.toJson() = buildJsonObject {
@@ -376,5 +433,7 @@ internal suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, d
             respond(HttpStatusCode.Conflict, CodedErrorResponse("another admin cannot be changed", "TARGET_IS_ADMIN"))
         AdminOutcome.AlreadyOwned ->
             respond(HttpStatusCode.Conflict, CodedErrorResponse("that Pokémon is unique and already owned", "ALREADY_OWNED"))
+        AdminOutcome.BoxesFull ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("there is no room left in the Boxes", "BOXES_FULL"))
     }
 }

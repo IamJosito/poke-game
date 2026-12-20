@@ -1,10 +1,8 @@
 package dev.pokegame.wallet
 
 import dev.pokegame.ErrorResponse
-import dev.pokegame.captures.MAX_POKEMON_ID
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import dev.pokegame.shop.Berries
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -13,7 +11,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
-import java.time.Clock
 
 /** The balance of a wallet. */
 @Serializable
@@ -32,6 +29,7 @@ data class EarningsResponse(
     val rarity: String? = null,
     val arcade: Boolean = false,
     val berryBonus: Long = 0,
+    val effectBonus: Long = 0,
 )
 
 /** The wallet a visitor earned money in, as the token this server signed. */
@@ -42,17 +40,21 @@ data class ImportWalletRequest(val token: String)
 @Serializable
 data class RewardResponse(val earned: EarningsResponse, val wallet: WalletResponse)
 
-/** A visitor caught a Pokémon in the story mode. [token] is their wallet so far, if they have one. */
-@Serializable
-data class GuestCaptureRequest(val pokemonId: Int, val shiny: Boolean = false, val token: String? = null)
-
 /** A visitor caught a Pokémon in the arcade: the [captures] of the game so far, this one included. */
 @Serializable
 data class GuestArcadeRequest(val captures: Int, val token: String? = null)
 
-/** The visitor's wallet after the reward, and the new token to keep it in their browser. */
+/**
+ * The visitor's wallet after the reward, the new token to keep it in their browser and what the
+ * next capture of the game pays.
+ */
 @Serializable
-data class GuestRewardResponse(val earned: EarningsResponse, val wallet: WalletResponse, val token: String)
+data class GuestRewardResponse(
+    val earned: EarningsResponse,
+    val wallet: WalletResponse,
+    val token: String,
+    val nextReward: Long,
+)
 
 /** The most captures a visitor's arcade game counts: far beyond the last one that pays. */
 const val MAX_GUEST_ARCADE_CAPTURES = 1000
@@ -60,7 +62,7 @@ const val MAX_GUEST_ARCADE_CAPTURES = 1000
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
 fun Earnings.toResponse() =
-    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus)
+    EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus, effectBonus)
 
 /**
  * The wallet of each user and of visitors without an account. The browser only says what happened;
@@ -70,7 +72,6 @@ fun Route.walletRoutes(
     wallets: WalletRepository,
     sessions: SessionRepository,
     signer: GuestWalletSigner,
-    clock: Clock = Clock.systemUTC(),
 ) {
     route("/api/wallet") {
         get {
@@ -97,24 +98,6 @@ fun Route.walletRoutes(
 
     // Visitors have no account to keep money in: the server works out the reward and signs the result
     route("/api/guest-wallet") {
-        post("/captures") {
-            val request = call.receive<GuestCaptureRequest>()
-            if (request.pokemonId !in 1..MAX_POKEMON_ID) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("pokemonId must be between 1 and $MAX_POKEMON_ID"))
-                return@post
-            }
-            val wallet = readOrStart(request.token, signer) ?: return@post call.respond(
-                HttpStatusCode.BadRequest,
-                ErrorResponse(INVALID_TOKEN),
-            )
-
-            val first = request.pokemonId !in wallet.bonusSpecies
-            val berry = Berries.working(wallet.activeBerry, clock.instant())
-            val earned = Rewards.storyCapture(request.pokemonId, request.shiny, first, berry)
-            val next = wallet.copy(money = wallet.money.plusCapped(earned.total), bonusSpecies = wallet.bonusSpecies + request.pokemonId)
-            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
-        }
-
         post("/arcade") {
             val request = call.receive<GuestArcadeRequest>()
             if (request.captures !in 1..MAX_GUEST_ARCADE_CAPTURES) {
@@ -131,7 +114,8 @@ fun Route.walletRoutes(
 
             val earned = Rewards.arcadeCapture(request.captures)
             val next = wallet.copy(money = wallet.money.plusCapped(earned.total))
-            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next)))
+            val nextReward = Rewards.arcadeCapture(request.captures + 1).total.pokedollars
+            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next), nextReward))
         }
     }
 }

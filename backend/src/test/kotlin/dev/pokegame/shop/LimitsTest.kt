@@ -1,5 +1,6 @@
 package dev.pokegame.shop
 
+import dev.pokegame.support.catchWild
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -71,15 +72,15 @@ class LimitsTest {
         exec(dataSource, "INSERT INTO wallets (user_id, pokedollars, shiny_tokens) VALUES (1, 999990, 999)")
         exec(dataSource, "INSERT INTO inventory_items (user_id, item_id, quantity) VALUES (1, 'poke-ball', 990)")
 
-        val capture = client.put("/api/captures/1?shiny=true") { bearerAuth(ash) }.bodyAsText()
-        assertTrue(capture.endsWith(""""wallet":{"pokedollars":999999,"shinyTokens":999}}"""), capture)
+        val capture = catchWild(ash).substringAfter(" ")
+        assertTrue(capture.contains(""""wallet":{"pokedollars":999999,"shinyTokens":999}"""), capture)
 
         exec(dataSource, "UPDATE wallets SET pokedollars = 999000, shiny_tokens = 0")
         val wallet = testGuestWallets.sign(
             GuestWallet(UUID.randomUUID(), Money(5_000, 3), emptySet(), mapOf("poke-ball" to 20, "oran-berry" to 2)),
         )
         assertEquals(
-            """200 {"earned":{"pokedollars":999,"shinyTokens":3,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":999999,"shinyTokens":3}}""",
+            """200 {"earned":{"pokedollars":999,"shinyTokens":3,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":999999,"shinyTokens":3}}""",
             postJson("/api/wallet/import", """{"token":"$wallet"}""", ash).describe(),
         )
         assertEquals("oran-berry 2, poke-ball 999", query(dataSource, "SELECT item_id || ' ' || quantity FROM inventory_items ORDER BY item_id"))

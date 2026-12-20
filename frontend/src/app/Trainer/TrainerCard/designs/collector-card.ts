@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
+import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 
 /** Collector: a rare card with a rainbow foil frame and the trainer over rays of light */
 @Component({
@@ -9,6 +10,6 @@ import { CardDesign } from './card-design';
   templateUrl: './collector-card.html',
   styleUrl: './collector-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, TranslatePipe],
+  imports: [NgOptimizedImage, TranslatePipe, ReputationBarComponent],
 })
 export class CollectorCardComponent extends CardDesign {}

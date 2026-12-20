@@ -1,0 +1,29 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  role="alertdialog"
+  aria-labelledby="leave-battle-title"
+  aria-describedby="leave-battle-text"
+  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(440px,calc(100vw-2rem))] overflow-y-auto backdrop:bg-black/60 max-md:w-[min(358px,calc(100vw-1rem))]"
+  (cancel)="cancel($event)"
+>
+  <h2 id="leave-battle-title" class="card-title">{{ 'battle.leaveHeading' | translate }}</h2>
+  <button
+    type="button"
+    class="close-button"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="stayed.emit()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <p id="leave-battle-text">{{ 'battle.leaveText' | translate }}</p>
+  <div class="actions">
+    <button type="button" class="danger-button" (click)="left.emit()" data-leave>
+      {{ 'battle.leave' | translate }}
+    </button>
+    <button type="button" class="game-button" (click)="stayed.emit()" data-stay>
+      {{ 'battle.keepBattling' | translate }}
+    </button>
+  </div>
+</dialog>

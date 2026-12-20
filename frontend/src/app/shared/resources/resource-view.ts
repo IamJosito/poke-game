@@ -5,6 +5,7 @@ import { PickaxeId } from '../../models/mine.model';
 import { Pokemon } from '../../models/pokemon.model';
 import { PriceKind } from '../../models/price.model';
 import { CardLayout, ThemeId } from '../../models/trainer.model';
+import { TrainingPriceId } from '../../models/training.model';
 import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
 import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
@@ -27,11 +28,23 @@ export type ResourceView = {
   shiny: boolean;
 };
 
-export function resourceKey({ itemId, currency, pokemonId, shiny }: ResourceRef): string {
+export function resourceKey(resource: ResourceRef): string {
+  const { itemId, currency, pokemonId, shiny, level } = resource;
   if (itemId) {
     return `item:${itemId}`;
   }
-  return currency ? `currency:${currency}` : `pokemon:${pokemonId}:${!!shiny}`;
+  if (currency) {
+    return `currency:${currency}`;
+  }
+  return `pokemon:${pokemonId}:${!!shiny}${level ? `:${level}` : ''}${detailsKey(resource)}`;
+}
+
+/** Two copies with other data are other lines, so what is chosen of them is part of the key */
+function detailsKey({ experience, gender, nickname, nature, ability, moves, points }: ResourceRef) {
+  const chosen = [experience, gender, nickname, nature, ability, moves, points];
+  return chosen.some((detail) => detail !== undefined && detail !== null)
+    ? `:${JSON.stringify(chosen)}`
+    : '';
 }
 
 /** The most of a resource a batch line takes, which is also the most an account has of items */
@@ -51,6 +64,42 @@ export function mergeResources(
   return [...current, ...added.filter((resource) => !keys.has(resourceKey(resource)))];
 }
 
+/** The levels a Pokémon can be given at */
+export const LEVEL_MIN = 2;
+export const LEVEL_MAX = 100;
+/** The level a Pokémon added to a batch starts with */
+export const PICKED_LEVEL = 5;
+
+/** Puts together the lines of the same thing, adding their quantities */
+export function joinResources(resources: readonly AdminResource[]): AdminResource[] {
+  const lines = new Map<string, AdminResource>();
+  for (const resource of resources) {
+    const key = resourceKey(resource);
+    const same = lines.get(key);
+    lines.set(
+      key,
+      same
+        ? { ...same, quantity: Math.min(resourceMax(same), same.quantity + resource.quantity) }
+        : resource,
+    );
+  }
+  return [...lines.values()];
+}
+
+/** A Pokémon line with no level is sent with the one the batch shows for it */
+export function withLevels(resources: readonly AdminResource[]): AdminResource[] {
+  return joinResources(
+    resources.map((resource) =>
+      resource.pokemonId ? { ...resource, level: resource.level ?? PICKED_LEVEL } : resource,
+    ),
+  );
+}
+
+/** A batch that takes Pokémon away says no level */
+export function withoutLevels(resources: readonly AdminResource[]): AdminResource[] {
+  return joinResources(resources.map(({ level: _level, ...resource }) => resource));
+}
+
 /** How many Pokémon copies a batch gives */
 export function pokemonCount(resources: readonly AdminResource[]): number {
   return resources.reduce((sum, { pokemonId, quantity }) => sum + (pokemonId ? quantity : 0), 0);
@@ -62,7 +111,7 @@ export function resourceView(
   language: LanguageService,
   pokemons: readonly Pokemon[],
 ): ResourceView | null {
-  const { itemId, currency, pokemonId, shiny } = resource;
+  const { itemId, currency, pokemonId, shiny, level } = resource;
   const key = resourceKey(resource);
   if (itemId) {
     const ball = BALLS.find(({ name }) => name === itemId);
@@ -97,9 +146,10 @@ export function resourceView(
   }
   if (pokemonId) {
     const pokemon = pokemons.find(({ id }) => id === pokemonId);
+    const name = pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`;
     return {
       key,
-      name: pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`,
+      name: level ? language.translate('adminResources.atLevel', { name, level }) : name,
       sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
       symbol: null,
       shiny: !!shiny,
@@ -117,6 +167,13 @@ export type PriceItemView = {
   theme: ThemeId | null;
   pickaxe: PickaxeId | null;
 };
+
+const PRICE_NAMES = {
+  point: 'training.pricePoint',
+  move: 'training.priceMove',
+  nature: 'training.priceNature',
+  ability: 'training.priceAbility',
+} as const;
 
 export function priceItemView(
   kind: PriceKind,
@@ -141,6 +198,8 @@ export function priceItemView(
         name: language.translate(`pickaxes.${id as PickaxeId}`),
         pickaxe: id as PickaxeId,
       };
+    case 'training':
+      return { ...view, name: language.translate(PRICE_NAMES[id as TrainingPriceId]) };
     default: {
       const item = resourceView({ itemId: id }, language, [])!;
       return { ...view, name: item.name, sprite: item.sprite };

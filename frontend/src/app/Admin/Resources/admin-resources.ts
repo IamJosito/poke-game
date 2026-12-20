@@ -21,7 +21,12 @@ import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialo
 import { ResourcePickerComponent } from '../../shared/ResourcePicker/resource-picker';
 import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
-import { mergeResources, pokemonCount, resourceView } from '../../shared/resources/resource-view';
+import {
+  mergeResources,
+  pokemonCount,
+  resourceView,
+  withoutLevels,
+} from '../../shared/resources/resource-view';
 import { SetModalComponent } from '../../shared/SetModal/set-modal';
 import { SearchSelectComponent, SelectOption } from '../../shared/SearchSelect/search-select';
 import { ToastService } from '../../shared/Toast/toast.service';
@@ -114,9 +119,13 @@ export class AdminResourcesComponent {
   /** What the whole batch does when it is sent */
   protected readonly operation = signal<AdminOperation>('give');
   protected readonly batch = signal<readonly AdminResource[]>([]);
+  /** What would be sent: taking Pokémon away says no level */
+  private readonly outgoing = computed(() =>
+    this.operation() === 'give' ? [...this.batch()] : withoutLevels(this.batch()),
+  );
   /** The batch with the name and picture of each line */
   protected readonly lines = computed(() =>
-    this.batch().map((resource) => ({
+    this.outgoing().map((resource) => ({
       ...resourceView(resource, this.languageService, this.pokemonStore.pokemons())!,
       quantity: resource.quantity,
     })),
@@ -195,7 +204,7 @@ export class AdminResourcesComponent {
   protected async sendBatch(): Promise<void> {
     const target = this.target();
     const operation = this.operation();
-    const resources = [...this.batch()];
+    const resources = this.outgoing();
     this.reviewing.set(false);
     if (!target || !resources.length || this.sending()) {
       return;

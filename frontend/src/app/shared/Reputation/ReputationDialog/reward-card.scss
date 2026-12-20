@@ -1,0 +1,181 @@
+.card {
+  display: flex;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden auto;
+  border: 8px solid #000;
+  border-radius: 24px;
+  background: rgb(var(--dex-card));
+  color: #fff;
+  padding: 18px 22px;
+  text-align: center;
+  box-shadow: 0 25px 50px rgb(0 0 0 / 50%);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 60%);
+  }
+}
+h2 {
+  position: relative;
+  padding: 0 40px;
+  color: rgb(var(--dex-card-accent));
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  &:focus {
+    outline: none;
+  }
+}
+.cross {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+}
+// The spinning rays are bigger than the card, which scrolls: clip them so they add no scroll
+.rays-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rays {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    rgb(var(--dex-card-accent) / 18%) 0 10deg,
+    transparent 10deg 24deg
+  );
+  pointer-events: none;
+  animation: spin 12s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.items {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: pop 2.6s ease-out infinite;
+
+  &:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  18% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  30%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.icon {
+  display: flex;
+  width: 84px;
+  height: 84px;
+  align-items: center;
+  justify-content: center;
+  border: 4px solid rgb(var(--dex-card-accent));
+  border-radius: 18px;
+  background: #12122a;
+
+  img {
+    width: 64px;
+    height: 64px;
+    image-rendering: pixelated;
+  }
+
+  .coin {
+    width: 58px;
+    height: 58px;
+    font-size: 32px;
+  }
+}
+b {
+  font-size: 16px;
+}
+.many {
+  gap: 10px;
+
+  .item {
+    width: 92px;
+  }
+
+  .icon {
+    width: 64px;
+    height: 64px;
+
+    img,
+    .coin {
+      width: 48px;
+      height: 48px;
+    }
+  }
+
+  b {
+    font-size: 13px;
+  }
+}
+.legends {
+  display: flex;
+  gap: 2px;
+
+  img {
+    width: 60px;
+    height: 60px;
+    image-rendering: pixelated;
+  }
+}
+p {
+  position: relative;
+  color: #e5e7eb;
+  font-size: 14px;
+}
+.main {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  flex-shrink: 0;
+  border: 2px solid #fff;
+}
+@media (max-width: 767.98px) {
+  .card {
+    width: min(340px, calc(100vw - 24px));
+  }
+
+  .legends img {
+    width: 52px;
+    height: 52px;
+  }
+}

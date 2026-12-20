@@ -1,5 +1,6 @@
 package dev.pokegame.shop
 
+import dev.pokegame.support.testGuestWallets
 import dev.pokegame.support.describe
 import dev.pokegame.support.postJson
 import dev.pokegame.support.registerAndGetToken
@@ -206,8 +207,8 @@ class ShopRoutesTest {
     @Test
     fun `a theme a visitor bought goes to the account and can be worn there`() = withApi {
         var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
-        // Mewtwo pays 3,000 and the first capture bonus 500
-        token = tokenOf(postJson("/api/guest-wallet/captures", """{"pokemonId":150,"token":"$token"}"""))
+        // What catching Mewtwo would pay
+        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
         val bought = postJson(
             "/api/guest-wallet/checkout",
             """{"items":[{"kind":"theme","id":"forest","quantity":1}],"token":"$token"}""",
@@ -230,7 +231,7 @@ class ShopRoutesTest {
             buy forest -> 200 {"charged":3000,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":["theme:forest"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
             ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
-            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
+            import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
             ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
@@ -244,9 +245,8 @@ class ShopRoutesTest {
         val thrown = postJson("/api/guest-wallet/throws", """{"ball":"poke-ball","token":"$token"}""")
         token = tokenOf(thrown)
         val poor = postJson("/api/guest-wallet/checkout", """{"items":[{"kind":"ball","id":"poke-ball","quantity":1}],"token":"$token"}""")
-        // Mewtwo pays 3,000 and the first capture bonus 500
-        val caught = postJson("/api/guest-wallet/captures", """{"pokemonId":150,"token":"$token"}""")
-        token = tokenOf(caught)
+        // What catching Mewtwo would pay
+        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(3_500)))
         val bought = postJson(
             "/api/guest-wallet/checkout",
             """{"items":[{"kind":"ball","id":"poke-ball","quantity":10},{"kind":"trainer-sprite","id":"brock","quantity":1}],"token":"$token"}""",
@@ -259,7 +259,6 @@ class ShopRoutesTest {
             "start again, without a second pack" to again,
             "throw" to thrown,
             "buy without money" to poor,
-            "catch mewtwo" to caught,
             "buy ten balls and a sprite" to bought,
             "rescue while there are balls" to rescueWithBalls,
             "import into ash" to postJson("/api/wallet/import", """{"token":"$token"}""", ash),
@@ -273,10 +272,9 @@ class ShopRoutesTest {
             start again, without a second pack -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             throw -> 200 {"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":9}],"berries":[],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             buy without money -> 402 {"error":"The cart costs 200 pokédollars, more than there is"}
-            catch mewtwo -> 200 {"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3500,"shinyTokens":0},"token":"<wallet>"}
             buy ten balls and a sprite -> 200 {"charged":2500,"gifts":[{"id":"premier-ball","quantity":1}],"wallet":{"pokedollars":1000,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null},"token":"<wallet>"}
             rescue while there are balls -> 409 {"error":"There are balls left"}
-            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
+            import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
             inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}
             ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
             throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}

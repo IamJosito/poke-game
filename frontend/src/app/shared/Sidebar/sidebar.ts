@@ -4,6 +4,7 @@ import { faBagShopping } from '@fortawesome/free-solid-svg-icons/faBagShopping';
 import { faBox } from '@fortawesome/free-solid-svg-icons/faBox';
 import { faBoxArchive } from '@fortawesome/free-solid-svg-icons/faBoxArchive';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
+import { faDumbbell } from '@fortawesome/free-solid-svg-icons/faDumbbell';
 import { faGear } from '@fortawesome/free-solid-svg-icons/faGear';
 import { faHammer } from '@fortawesome/free-solid-svg-icons/faHammer';
 import { faHouse } from '@fortawesome/free-solid-svg-icons/faHouse';
@@ -25,6 +26,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../../store/auth.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import { PageLeaveService } from '../can-leave.guard';
 import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -38,6 +40,7 @@ export const SIDEBAR_ICONS = {
   // A parcel, for the shop and the workshop
   supplies: faBox,
   bag: faBagShopping,
+  training: faDumbbell,
   card: faIdCard,
   settings: faGear,
   // A shield, for the admin panel
@@ -72,6 +75,7 @@ export class SidebarComponent {
   protected readonly icons = SIDEBAR_ICONS;
   protected readonly spriteUrl = computed(() => trainerSpriteUrl(this.trainerStore.spriteId()));
   private readonly url = inject(Router).url;
+  private readonly pageLeave = inject(PageLeaveService);
   /** Where things are got; open while one of its pages is on screen */
   protected readonly suppliesOpen = signal(/^\/(shop|workshop)/.test(this.url));
   protected readonly supplySections = [
@@ -83,6 +87,7 @@ export class SidebarComponent {
   private readonly allSections = [
     { path: '/admin/users', label: 'adminUsers.heading' },
     { path: '/admin/resources', label: 'admin.resources' },
+    { path: '/admin/give-pokemon', label: 'admin.givePokemon' },
     { path: '/admin/sets', label: 'admin.sets' },
     { path: '/admin/prices', label: 'admin.prices' },
     { path: '/admin/history', label: 'admin.history' },
@@ -105,7 +110,8 @@ export class SidebarComponent {
   }
 
   protected logOut(): void {
+    // Asked first: the drawer that holds this menu closes with `navigated`
+    this.pageLeave.leave(() => void this.authStore.logout());
     this.navigated.emit();
-    this.authStore.logout();
   }
 }

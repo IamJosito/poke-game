@@ -1,0 +1,201 @@
+package dev.pokegame.battle
+
+import dev.pokegame.CodedErrorResponse
+import dev.pokegame.ErrorResponse
+import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.reputation.ReputationResponse
+import dev.pokegame.reputation.toResponse
+import dev.pokegame.sessions.SessionRepository
+import dev.pokegame.sessions.requireUserId
+import dev.pokegame.wallet.WalletResponse
+import dev.pokegame.wallet.toResponse
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class StartBattleRequest(val mode: String)
+
+/** [version] is the one of the battle the action was chosen in */
+@Serializable
+data class TurnRequest(val version: Int, val action: Action)
+
+/** A move of a member of the player; [disabled] when it cannot be chosen */
+@Serializable
+data class MoveResponse(val id: String, val pp: Int, val maxPp: Int, val disabled: Boolean)
+
+/** What a transformed Pokémon looks like */
+@Serializable
+data class TransformedResponse(val pokemonId: Int, val shiny: Boolean)
+
+/** One member of a side; the moves of the rival are not told */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class CombatantResponse(
+    val pokemonId: Int,
+    val shiny: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val nickname: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val gender: String? = null,
+    val level: Int,
+    val experience: Int,
+    val experienceToNext: Int,
+    val hp: Int,
+    val maxHp: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val status: Status? = null,
+    val confused: Boolean,
+    val moves: List<MoveResponse>,
+    /** Held by a move, so it cannot be switched */
+    val trapped: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val transformedInto: TransformedResponse? = null,
+    /** Only those that are not 0 */
+    val stages: Map<Stat, Int>,
+)
+
+@Serializable
+data class SideResponse(val active: Int, val members: List<CombatantResponse>)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class BattleResponse(
+    val id: Long,
+    val mode: String,
+    val version: Int,
+    val turn: Int,
+    val phase: Phase,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val outcome: Outcome? = null,
+    val canFlee: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val trainer: TrainerCategory? = null,
+    val streak: Int,
+    val runWins: Int,
+    val player: SideResponse,
+    val rival: SideResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
+    /** What the entry abilities did, only when the battle has just started */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
+)
+
+/** What a turn did; [wallet] and [reputation] only come with the one that ends the battle */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class TurnResponse(
+    val events: List<BattleEvent>,
+    val battle: BattleResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val wallet: WalletResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
+)
+
+/** The battles of an account, played on the server: the browser only says what the player does. */
+fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
+    route("/api/battles") {
+        post {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val mode = runCatching { call.receive<StartBattleRequest>().mode }.getOrNull()?.let(BattleMode::of)
+                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
+            val battle = battles.start(userId, mode) ?: return@post call.respondCoded(
+                HttpStatusCode.Conflict,
+                "You need a team to battle",
+                "NO_TEAM",
+            )
+            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events))
+        }
+
+        get("/current") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
+                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
+            val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
+            call.respond(battle.toResponse())
+        }
+
+        delete("/{id}") {
+            val userId = call.requireUserId(sessions) ?: return@delete
+            val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
+            if (!battles.abandon(userId, id)) return@delete call.respondNotFound()
+            call.respond(HttpStatusCode.NoContent)
+        }
+
+        post("/{id}/turn") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val id = call.parameters["id"]?.toLongOrNull() ?: return@post call.respondNotFound()
+            val request = runCatching { call.receive<TurnRequest>() }.getOrNull()
+                ?: return@post call.respondInvalidAction()
+            when (val result = battles.play(userId, id, request.version, request.action)) {
+                is PlayResult.Played -> call.respond(result.toResponse())
+                PlayResult.NotFound -> call.respondNotFound()
+                PlayResult.Ended ->
+                    call.respondCoded(HttpStatusCode.Conflict, "That battle is over", "BATTLE_ENDED")
+                PlayResult.Stale ->
+                    call.respondCoded(HttpStatusCode.Conflict, "That battle has moved on", "STALE_VERSION")
+                PlayResult.Invalid -> call.respondInvalidAction()
+            }
+        }
+    }
+}
+
+private suspend fun ApplicationCall.respondCoded(status: HttpStatusCode, error: String, code: String) =
+    respond(status, CodedErrorResponse(error, code))
+
+private suspend fun ApplicationCall.respondNotFound() =
+    respond(HttpStatusCode.NotFound, ErrorResponse("That battle does not exist"))
+
+private suspend fun ApplicationCall.respondInvalidAction() =
+    respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
+
+private fun PlayResult.Played.toResponse() =
+    TurnResponse(events, battle.toResponse(), balance?.toResponse(), reputation?.toResponse())
+
+private fun Battle.toResponse(): BattleResponse = BattleResponse(
+    id,
+    mode.id,
+    version,
+    state.turn,
+    state.phase,
+    state.outcome,
+    state.rules.canFlee && !state.fleeBlocked(),
+    state.rules.trainer,
+    streak,
+    runWins,
+    state.player.toResponse(state, SideId.PLAYER),
+    state.rival.toResponse(state, SideId.RIVAL),
+    state.weather,
+    state.terrain,
+)
+
+private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
+    active,
+    members.mapIndexed { index, it ->
+        val showMoves = side == SideId.PLAYER
+        val pokemon = it.pokemon
+        CombatantResponse(
+            pokemon.pokemonId,
+            pokemon.shiny,
+            pokemon.nickname,
+            pokemon.gender,
+            pokemon.level,
+            pokemon.experience,
+            Pokedex.experienceToNext(pokemon.pokemonId, pokemon.level, pokemon.experience),
+            it.hp,
+            it.stats.hp,
+            it.status,
+            it.confusion > 0,
+            if (showMoves) {
+                it.moves.map { move -> MoveResponse(move.id, move.pp, move.maxPp, !canUse(index, move)) }
+            } else {
+                emptyList()
+            },
+            if (index == active) state.trapped(side) else it.trapped,
+            it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
+            it.stages.filterValues { stage -> stage != 0 },
+        )
+    },
+)

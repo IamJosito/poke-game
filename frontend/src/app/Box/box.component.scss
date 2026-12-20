@@ -1,0 +1,147 @@
+/* The sizes of the design of the Box, here so they stay out of the styles of the first screen */
+$wide: 768px;
+
+.box-frame {
+  max-width: 65rem;
+}
+
+/* A member of the team and the empty places, in a row on phones and a column on wide screens */
+.team-place {
+  height: 60px;
+}
+
+.team-member[aria-pressed='true'] {
+  border-color: #fff;
+}
+
+.team-sprite {
+  width: 50px;
+  height: 50px;
+}
+
+.team-level {
+  bottom: -4px;
+  right: -2px;
+}
+
+.shiny-star {
+  color: rgb(var(--dex-orange));
+}
+
+.slot-star {
+  text-shadow: 0 0 3px rgb(var(--dex-ink));
+}
+
+.preview-art {
+  width: 100px;
+}
+
+.preview-action {
+  min-height: 34px;
+}
+
+.box-title {
+  font-size: 22px;
+}
+
+.slot-cell {
+  height: 42px;
+}
+
+.slot-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.slot-chosen {
+  border-color: #fff !important;
+}
+
+.trash-open {
+  background-color: rgb(var(--dex-orange)) !important;
+}
+
+/* Rows of the panel of the chosen Pokémon */
+.preview-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+}
+
+.data-row.experience-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.experience-numbers {
+  font-size: 10px;
+}
+
+@media (min-width: $wide) {
+  .box-frame {
+    border-width: 8px;
+    padding: 14px;
+  }
+
+  .team-place {
+    width: 84px;
+    height: 76px;
+  }
+
+  .team-sprite {
+    width: 62px;
+    height: 62px;
+  }
+
+  .team-menu-start,
+  .team-menu-end {
+    top: 0;
+    left: 100%;
+    right: auto;
+  }
+
+  .chosen-panel {
+    width: 232px;
+    border-width: 6px;
+  }
+
+  .preview-art {
+    width: auto;
+    height: 168px;
+  }
+
+  .preview-action {
+    min-height: 44px;
+  }
+
+  .preview-name {
+    font-size: 18px;
+  }
+
+  .preview-rows {
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 3px dashed rgb(var(--dex-ink));
+    font-size: 14px;
+  }
+
+  .experience-numbers {
+    font-size: 12px;
+  }
+
+  .box-title {
+    font-size: 26px;
+  }
+
+  .slot-cell {
+    height: 82px;
+  }
+
+  .slot-icon {
+    width: 72px;
+    height: 72px;
+  }
+}

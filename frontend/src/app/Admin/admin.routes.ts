@@ -23,6 +23,13 @@ export const ADMIN_ROUTES: Routes = [
           import('./Resources/admin-resources').then((m) => m.AdminResourcesComponent),
       },
       {
+        path: 'give-pokemon',
+        canMatch: [adminSectionGuard],
+        title: 'titles.adminGivePokemon',
+        loadComponent: () =>
+          import('./GivePokemon/give-pokemon').then((m) => m.GivePokemonComponent),
+      },
+      {
         path: 'sets',
         canMatch: [adminOnlyMatch],
         title: 'titles.adminSets',

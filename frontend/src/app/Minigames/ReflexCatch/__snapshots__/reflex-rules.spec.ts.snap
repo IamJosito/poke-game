@@ -4,21 +4,25 @@ exports[`reflex rules > makes rarer Pokémon quicker and smaller, and asks for m
 {
   "common": {
     "appearances": 3,
+    "decoys": 1,
     "size": 112,
     "visibleMs": 1600,
   },
   "legendary": {
     "appearances": 7,
+    "decoys": 4,
     "size": 64,
     "visibleMs": 750,
   },
   "rare": {
     "appearances": 5,
+    "decoys": 3,
     "size": 80,
     "visibleMs": 1000,
   },
   "uncommon": {
     "appearances": 4,
+    "decoys": 2,
     "size": 96,
     "visibleMs": 1300,
   },

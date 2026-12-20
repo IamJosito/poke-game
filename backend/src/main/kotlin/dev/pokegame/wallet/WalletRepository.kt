@@ -1,5 +1,6 @@
 package dev.pokegame.wallet
 
+import dev.pokegame.workshop.effectBonusOf
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
 import dev.pokegame.shop.activeBerryOf
@@ -18,7 +19,9 @@ import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.util.UUID
 import java.time.Clock
+import java.time.Instant
 
 private object Wallets : Table("wallets") {
     val userId = long("user_id")
@@ -34,6 +37,7 @@ private object FirstCaptureBonuses : Table("first_capture_bonuses") {
 private object GuestWalletClaims : Table("guest_wallet_claims") {
     val walletId = javaUUID("wallet_id")
     val userId = long("user_id")
+    val starterCopies = bool("starter_copies")
 }
 
 /** What happened when a visitor's wallet was added to an account. */
@@ -122,6 +126,41 @@ private fun balanceOf(userId: Long): Money = Wallets
     ?: Money()
 
 /**
+ * Pays a story capture. The bonus of the first capture of a species is paid only when its row
+ * could be added, so it never comes twice, not even after releasing every copy. The berry the
+ * user has working at [now], as the server keeps it, can make it pay more. Inside a transaction only.
+ */
+fun payStoryCapture(
+    userId: Long,
+    pokemonId: Int,
+    shiny: Boolean,
+    now: Instant,
+    ball: String? = null,
+): Pair<Earnings, Money> {
+    val first = FirstCaptureBonuses.insertIgnore {
+        it[FirstCaptureBonuses.userId] = userId
+        it[FirstCaptureBonuses.pokemonId] = pokemonId
+    }.insertedCount > 0
+    val berry = activeBerryOf(userId, now)?.berry
+    val base = Rewards.storyCapture(pokemonId, shiny, first, berry)
+    val earnings = base.withEffectBonus(effectBonusOf(userId, ball, base.total.pokedollars))
+    return earnings to addToWallet(userId, earnings.total)
+}
+
+/**
+ * Whether the user gets the Pokémon of the starting batch of that wallet, which follow its items and
+ * money: null while the wallet is not claimed. Inside a transaction only.
+ */
+fun starterCopiesOwed(userId: Long, walletId: UUID): Boolean? = GuestWalletClaims
+    .select(GuestWalletClaims.userId, GuestWalletClaims.starterCopies)
+    .where { GuestWalletClaims.walletId eq walletId }
+    .singleOrNull()
+    ?.let { it[GuestWalletClaims.userId] == userId && it[GuestWalletClaims.starterCopies] }
+
+/** The balance of the user, 0 of each when they never earned anything. Inside a transaction only. */
+fun walletOf(userId: Long): Money = balanceOf(userId)
+
+/**
  * Every balance change happens here, on the server, from what happened in the game. [clock] says
  * whether a berry still works.
  */
@@ -131,21 +170,6 @@ class WalletRepository(private val database: Database, private val clock: Clock 
 
     /** Pays [earnings] and returns the new balance. */
     suspend fun credit(userId: Long, earnings: Earnings): Money = query { addToWallet(userId, earnings.total) }
-
-    /**
-     * Pays a story capture. The bonus of the first capture of a species is paid only when its row
-     * could be added, so it never comes twice, not even after releasing every copy. The berry the
-     * user has working right now, as the server keeps it, can make it pay more.
-     */
-    suspend fun payStoryCapture(userId: Long, pokemonId: Int, shiny: Boolean): Pair<Earnings, Money> = query {
-        val first = FirstCaptureBonuses.insertIgnore {
-            it[FirstCaptureBonuses.userId] = userId
-            it[FirstCaptureBonuses.pokemonId] = pokemonId
-        }.insertedCount > 0
-        val berry = activeBerryOf(userId, clock.instant())?.berry
-        val earnings = Rewards.storyCapture(pokemonId, shiny, first, berry)
-        earnings to addToWallet(userId, earnings.total)
-    }
 
     /**
      * Adds what a visitor earned before having an account, once per guest wallet. The first capture
@@ -160,6 +184,7 @@ class WalletRepository(private val database: Database, private val clock: Clock 
         val claimed = GuestWalletClaims.insertIgnore {
             it[walletId] = wallet.id
             it[GuestWalletClaims.userId] = userId
+            it[starterCopies] = wallet.starterGiven && !given
         }.insertedCount > 0
         if (!claimed) {
             return@query ClaimResult.AlreadyClaimed

@@ -1,3 +1,6 @@
+import { Rarity } from '../Minigames/rarity';
+import { PokemonType } from './pokemon-detail.model';
+import { ReputationReward } from './reputation.model';
 import { Reward } from './wallet.model';
 
 /** How many copies of a Pokémon the trainer has; the answer of `DELETE /api/captures/:id` */
@@ -7,12 +10,44 @@ export type Capture = {
   quantity: number;
 };
 
-/** A capture of the story mode, with what the server paid for it; the answer of `PUT /api/captures/:id` */
-export type CaptureReward = Capture & Reward;
+/** The wild Pokémon the server made for the story mode; the answer of `POST /api/encounters` */
+export type Encounter = {
+  encounterId: string;
+  pokemonId: number;
+  level: number;
+  shiny: boolean;
+  rarity: Rarity;
+  types: PokemonType[];
+  /** The signed wallet of a visitor */
+  token?: string;
+};
+
+/**
+ * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. It is paid even
+ * when it is not saved, because the Boxes are full.
+ */
+export type CaptureResult = Reward &
+  ReputationReward & {
+    saved: boolean;
+    copy: PokemonCopy | null;
+    /** Copies of its species the account has; `null` without one */
+    quantity: number | null;
+    /** The new signed wallet of a visitor */
+    token?: string;
+  };
 
 /** Response of `GET /api/captures` */
 export type CaptureList = {
   captures: Capture[];
+};
+
+export type StatValues = {
+  hp: number;
+  attack: number;
+  defense: number;
+  specialAttack: number;
+  specialDefense: number;
+  speed: number;
 };
 
 /** One copy of a Pokémon and its slot in the Boxes, as `GET /api/captures/copies` lists it */
@@ -22,21 +57,55 @@ export type PokemonCopy = {
   pokemonId: number;
   /** ISO date of the capture */
   capturedAt: string;
-  /** Box number, starting at 1 */
-  box: number;
-  /** Slot inside the box, starting at 0 and counting rows from the top left */
-  slot: number;
+  /** Box number, starting at 1; null while it is in the team */
+  box: number | null;
+  /** Slot inside the box, starting at 0 and counting rows from the top left; null in the team */
+  slot: number | null;
+  /** Place in the team, 0 to 5, where the first ones fight first; null while it is in the Boxes */
+  teamSlot: number | null;
   /** A protected copy cannot be released until the protection is taken off */
   protected: boolean;
-  /** Missing in copies caught before shiny ones were kept, which are not shiny */
   shiny?: boolean;
   /** Working in the farm, so it cannot be released or moved; only accounts have it */
   working?: boolean;
+  level: number;
+  experience: number;
+  experienceToNext: number;
+  nickname: string | null;
+  /** Slug, as PokeAPI names it, like the ability and the moves */
+  nature: string;
+  ability: string;
+  gender: 'male' | 'female' | null;
+  statPoints: StatValues;
+  freeStatPoints: number;
+  stats: StatValues & { total: number };
+  moves: { id: string; pp: number }[];
+  originalTrainer: string | null;
+  fromAdmin: boolean;
+  currentTrainer: string | null;
+  /** Signature of the server, only in the copies of a visitor, which is what they import */
+  seal?: string;
 };
 
-/** Response of `GET /api/captures/copies`, in the order of the Boxes */
+/** The most Pokémon a team holds */
+export const TEAM_SIZE = 6;
+
+/** The longest nickname of a copy */
+export const NICKNAME_MAX = 20;
+
+/** Response of `GET /api/captures/copies`: the team in its order, then the order of the Boxes */
 export type CopyList = {
   copies: PokemonCopy[];
   /** How many slots a box has */
   boxSize: number;
+  /** How many boxes there are */
+  boxes: number;
+};
+
+/** Response of `POST /api/captures/import` */
+export type ImportResult = CopyList & {
+  /** Copies left out because the Boxes are full */
+  notStored: number;
+  /** Seals of the ones not stored, which stay in the browser */
+  notStoredSeals: string[];
 };

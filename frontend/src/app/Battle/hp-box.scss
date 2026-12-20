@@ -1,0 +1,145 @@
+.cb-box {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 12px 8px;
+  background: #f8f6e0;
+  border: 3px solid #34404f;
+  border-radius: 16px 4px 16px 4px;
+  color: #1c1c2e;
+  // Fixed, as the place of the box of the player counts on its height
+  line-height: 1.5;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
+
+  .cb-nm {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .cb-who,
+  .cb-hpw {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cb-lv {
+    display: inline-block;
+  }
+  .cb-g {
+    color: #1f4f9e;
+  }
+  .cb-g.f {
+    color: #b0243f;
+  }
+  .cb-ps {
+    font-size: 11px;
+    font-weight: 800;
+    background: #f0a030;
+    color: #3a1f00;
+    border-radius: 4px;
+    padding: 0 5px;
+    line-height: 16px;
+  }
+  .cb-track {
+    flex: 1;
+    height: 12px;
+    background: #34404f;
+    border-radius: 9999px;
+    padding: 2px;
+  }
+  .cb-fill {
+    height: 100%;
+    border-radius: 9999px;
+  }
+  .cb-fill.low {
+    animation: cb-low calc(0.5s / var(--bt-speed, 1)) steps(2) infinite;
+  }
+  .cb-st {
+    display: inline-block;
+    border-radius: 6px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    border: 1px solid rgb(0 0 0 / 0.25);
+  }
+  .cb-num {
+    font-size: 17px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    // The HP stays at the right by its own margin
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cb-hpn {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  // The stats that changed, which wrap to more rows when they do not fit. Beside the HP, the chips
+  // and the number share the rows, so that they use the whole width
+  .cb-mods {
+    display: contents;
+  }
+  .cb-mods.under {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .cb-exprow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #1f4f9e;
+  }
+  .cb-exp {
+    flex: 1;
+    height: 7px;
+    background: #34404f;
+    border-radius: 9999px;
+    padding: 1px;
+  }
+  .cb-exp i {
+    display: block;
+    height: 100%;
+    background: #3aa0f0;
+    border-radius: 9999px;
+  }
+}
+
+@keyframes cb-low {
+  50% {
+    filter: brightness(1.5);
+  }
+}
+
+.cb-phone .cb-box {
+  .cb-nm {
+    font-size: 13px;
+  }
+  .cb-track {
+    height: 10px;
+  }
+  .cb-num {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-box .cb-fill.low {
+    animation: none;
+  }
+}

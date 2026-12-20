@@ -1,7 +1,7 @@
 import { ItemKind } from './inventory.model';
 
 /** What has a price: what the shop sells and what can only be sold back */
-export type PriceKind = ItemKind | 'material' | 'recipe' | 'pickaxe';
+export type PriceKind = ItemKind | 'material' | 'recipe' | 'pickaxe' | 'training';
 
 export type PriceType = 'buy' | 'sell';
 

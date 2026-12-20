@@ -1,0 +1,102 @@
+package dev.pokegame.battle
+
+import dev.pokegame.pokedex.MAX_LEVEL
+import dev.pokegame.pokedex.Pokedex
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/**
+ * The official formula for the experience a Pokémon of [level] gets for beating one of [beatenLevel]
+ * whose species gives [baseExperience]. It is never shared, so s is always 1.
+ */
+fun experienceFor(
+    baseExperience: Int,
+    beatenLevel: Int,
+    level: Int,
+    multipliers: ExperienceMultipliers = ExperienceMultipliers(),
+): Int {
+    val ratio = (2.0 * beatenLevel + 10) / (beatenLevel + level + 10)
+    return ((baseExperience * beatenLevel / 5.0 * ratio.pow(2.5) + 1) * multipliers.total).roundToInt()
+}
+
+/** The stats of [this] worked out again, keeping the damage it had taken */
+private fun Combatant.restated(): Combatant {
+    val own = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
+    val left = if (fainted) 0 else hp + own.hp - stats.hp
+    // While transformed it keeps the copied stats, and only its HP grows
+    val copied = transformed ?: return copy(stats = own, hp = left)
+    return copy(stats = stats.copy(hp = own.hp), hp = left, transformed = copied.copy(stats = own))
+}
+
+/** The ability of [ability] in [from] once it is a [to]: the same one, or else the one in its slot */
+internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
+    val after = Pokedex.species(to).abilities
+    if (after.any { it.id == ability }) return ability
+    val before = Pokedex.species(from).abilities
+    val hidden = before.any { it.id == ability && it.hidden }
+    val index = before.filter { !it.hidden }.indexOfFirst { it.id == ability }
+    val slots = after.filter { it.hidden == hidden }
+    return (slots.getOrNull(index) ?: slots.firstOrNull() ?: after.first()).id
+}
+
+/** Gives the Pokémon fighting the experience of the rival that has just fainted */
+internal fun BattleTurn.awardExperience() {
+    val index = state.player.active
+    val member = state.player.current
+    val pokemon = member.pokemon
+    if (member.fainted || pokemon.level >= MAX_LEVEL) {
+        return
+    }
+    val beaten = active(SideId.RIVAL).pokemon
+    val amount = experienceFor(
+        Pokedex.species(beaten.pokemonId).baseExperience,
+        beaten.level,
+        pokemon.level,
+        state.rules.experience,
+    )
+    val totals = Pokedex.experienceTotals(pokemon.pokemonId)
+    val total = totals[pokemon.level - 1] + pokemon.experience + amount
+    var level = pokemon.level
+    while (level < MAX_LEVEL && total >= totals[level]) level++
+    val experience = if (level >= MAX_LEVEL) 0 else total - totals[level - 1]
+    val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
+    update(SideId.PLAYER) { grown }
+    emit(BattleEvent.Experience(index, amount, level, experience))
+    if (level > pokemon.level) {
+        state = state.copy(levelledUp = state.levelledUp + index)
+        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats))
+    }
+}
+
+/** Those that went up a level and have reached the one of their evolution, one step per battle */
+internal fun BattleTurn.evolve() {
+    for (index in state.levelledUp.sorted()) {
+        val member = state.player.members[index]
+        val from = member.pokemon.pokemonId
+        val to = Pokedex.species.firstOrNull {
+            val evolution = it.evolution
+            evolution?.from == from && evolution.trigger == "level" &&
+                checkNotNull(evolution.level) <= member.pokemon.level
+        } ?: continue
+        val ability = evolvedAbility(member.pokemon.ability, from, to.id)
+        val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability)).restated()
+        val members = state.player.members.mapIndexed { i, other -> if (i == index) evolved else other }
+        setTeam(SideId.PLAYER, state.player.copy(members = members))
+        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats))
+    }
+}
+
+/**
+ * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
+ * of the rival. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
+ */
+fun rewards(state: BattleState): BattleEvent.Rewards {
+    val levels = state.rival.members.sumOf { it.pokemon.level }
+    val count = state.rival.members.size
+    fun ceil(value: Int, divisor: Int) = (value + divisor - 1) / divisor
+    val reputation = ceil((800 * count + 15 * levels) * state.rules.opponent.reputation, 1000 * count)
+    val money = state.rules.trainer?.let {
+        ceil((2 * it.money * count + levels) * state.rules.difficulty.money, 200 * count)
+    }
+    return BattleEvent.Rewards(reputation, (money ?: 0) + state.coins)
+}

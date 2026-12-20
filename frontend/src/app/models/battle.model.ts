@@ -1,0 +1,174 @@
+import { StatValues } from './capture.model';
+import { PokemonType } from './pokemon-detail.model';
+import { Reputation } from './reputation.model';
+import { Wallet } from './wallet.model';
+
+export type WeatherId =
+  'rain' | 'sun' | 'sandstorm' | 'snow' | 'heavyRain' | 'extremeSun' | 'strongWinds';
+export type TerrainId = 'electric' | 'grassy' | 'misty' | 'psychic';
+/** A weather or terrain in play; the extreme weathers count no turns */
+export type FieldState<T extends string> = { id: T; turns?: number };
+export type FieldPhase = 'start' | 'turn' | 'end';
+
+export type BattleMode = 'story' | 'arcade';
+export type SideId = 'PLAYER' | 'RIVAL';
+export type BattlePhase = 'CHOOSING' | 'REPLACING' | 'ENDED';
+export type BattleOutcome = 'WON' | 'LOST' | 'FLED';
+export type StatusId =
+  'BURN' | 'PARALYSIS' | 'SLEEP' | 'POISON' | 'BAD_POISON' | 'FREEZE' | 'CONFUSION';
+export type BattleStat =
+  'ATTACK' | 'DEFENSE' | 'SPECIAL_ATTACK' | 'SPECIAL_DEFENSE' | 'SPEED' | 'ACCURACY' | 'EVASION';
+export type TrainerCategory =
+  | 'YOUNGSTER'
+  | 'BUG_CATCHER'
+  | 'HIKER'
+  | 'VETERAN'
+  | 'RIVAL'
+  | 'GYM_LEADER'
+  | 'ELITE_FOUR'
+  | 'CHAMPION';
+
+/** `disabled` when it cannot be picked: no PP, or Teleport with nobody to change to */
+export type BattleMoveSlot = { id: string; pp: number; maxPp: number; disabled: boolean };
+
+export type BattleMember = {
+  pokemonId: number;
+  shiny: boolean;
+  nickname?: string | null;
+  gender?: 'male' | 'female' | null;
+  level: number;
+  experience: number;
+  experienceToNext: number;
+  hp: number;
+  maxHp: number;
+  status?: StatusId | null;
+  confused: boolean;
+  /** It cannot be changed, though Teleport still works */
+  trapped: boolean;
+  /** Who it has turned into with Transform; only the sprite changes */
+  transformedInto?: { pokemonId: number; shiny: boolean } | null;
+  /** Only those that are not 0, from -6 to 6 */
+  stages?: Partial<Record<BattleStat, number>>;
+  /** Empty in the rival. The copied ones while transformed */
+  moves: BattleMoveSlot[];
+};
+
+export type BattleTeam = { active: number; members: BattleMember[] };
+
+export type Battle = {
+  id: number | string;
+  mode: BattleMode;
+  version: number;
+  turn: number;
+  phase: BattlePhase;
+  outcome?: BattleOutcome | null;
+  canFlee: boolean;
+  trainer?: TrainerCategory | null;
+  streak: number;
+  /** Arcade battles won in a row in the series; 0 in the story */
+  runWins: number;
+  player: BattleTeam;
+  rival: BattleTeam;
+  weather?: FieldState<WeatherId> | null;
+  terrain?: FieldState<TerrainId> | null;
+  /** Only when it is created: what the abilities did on the way in, already counted above */
+  events?: BattleEvent[];
+};
+
+export type BattleAction =
+  { type: 'move'; move: string } | { type: 'switch'; index: number } | { type: 'flee' };
+
+export type MessageKey =
+  | 'ASLEEP'
+  | 'FROZEN'
+  | 'PARALYZED'
+  | 'FLINCHED'
+  | 'HURT_ITSELF'
+  | 'NO_PP'
+  | 'NO_EFFECT'
+  | 'FAILED'
+  | 'FLED'
+  | 'RECHARGING'
+  | 'CHARGING_SOLAR_BEAM'
+  | 'CHARGING_SKY_ATTACK'
+  | 'DUG_UNDERGROUND'
+  | 'DIVED'
+  | 'SURFACED'
+  | 'CHARGED'
+  | 'TRAPPED'
+  | 'TRAP_ENDED'
+  | 'FREED_BY_SPIN'
+  | 'LOST_FOCUS'
+  | 'STATS_CLEARED'
+  | 'DRAGGED_OUT'
+  | 'FUTURE_SIGHT_USED'
+  | 'FUTURE_SIGHT_HIT'
+  | 'GROUNDED'
+  | 'COINS'
+  | 'STAT_NOT_LOWERED'
+  | 'ENDURED'
+  | 'ANTICIPATES'
+  | 'FOREWARNED'
+  | 'TRACED'
+  | 'MOLD_BREAKER'
+  | 'PRESSURE'
+  | 'NEUTRALIZING_GAS'
+  | 'GAS_ENDED'
+  | 'DISABLED'
+  | 'DISABLE_ENDED'
+  | 'INFATUATED'
+  | 'IN_LOVE'
+  | 'IMMOBILIZED_BY_LOVE';
+
+export type DamageSource =
+  | 'MOVE'
+  | 'CONFUSION'
+  | 'BURN'
+  | 'POISON'
+  | 'RECOIL'
+  | 'SELF_DESTRUCT'
+  | 'CRASH'
+  | 'TRAP'
+  | 'ABILITY'
+  | 'SANDSTORM';
+
+/** What happened in a turn, in the order the screen has to play it */
+export type BattleEvent =
+  | { type: 'message'; key: MessageKey; side: SideId; move?: string; ability?: string }
+  | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
+  | { type: 'boost'; side: SideId; moveType: PokemonType }
+  | { type: 'move'; side: SideId; move: string }
+  | { type: 'damage'; side: SideId; amount: number; hp: number; source: DamageSource }
+  | { type: 'heal'; side: SideId; amount: number; hp: number; source?: 'GRASSY_TERRAIN' }
+  | { type: 'weather'; phase: FieldPhase; id: WeatherId; turns?: number }
+  | { type: 'terrain'; phase: FieldPhase; id: TerrainId; turns?: number }
+  | { type: 'miss'; side: SideId }
+  | { type: 'critical'; side: SideId }
+  | { type: 'effectiveness'; side: SideId; multiplier: number }
+  | { type: 'statusApplied'; side: SideId; status: StatusId }
+  | { type: 'statusActive'; side: SideId; status: StatusId }
+  | { type: 'statusCured'; side: SideId; status: StatusId }
+  | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
+  | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
+  | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }
+  | { type: 'switch'; side: SideId; from: number; to: number }
+  | { type: 'experience'; index: number; amount: number; level: number; experience: number }
+  | { type: 'levelUp'; index: number; level: number; before: StatValues; after: StatValues }
+  | {
+      type: 'evolution';
+      index: number;
+      from: number;
+      to: number;
+      before: StatValues;
+      after: StatValues;
+    }
+  | { type: 'rewards'; reputation: number; money: number }
+  | { type: 'end'; outcome: BattleOutcome };
+
+/** The answer of a turn; the wallet and the reputation only come when the battle ends */
+export type TurnResponse = {
+  events: BattleEvent[];
+  battle: Battle;
+  wallet?: Wallet;
+  reputation?: Reputation;
+};

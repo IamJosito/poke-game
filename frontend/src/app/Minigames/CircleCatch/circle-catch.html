@@ -47,11 +47,12 @@
           data-backdrop
         ></div>
         <div #mover class="relative h-40 w-40">
+          <div class="dp-rays" #rays></div>
           <div #target class="flex h-full items-center justify-center">
             <app-pokemon-artwork
               class="h-full"
               [pokemon]="drawn() ?? pokemon"
-              [discovered]="caught() || owned()"
+              [discovered]="encounter.shown()"
             />
           </div>
           @if (!caught() && wildNow) {
@@ -74,7 +75,7 @@
         <div
           #ballElement
           class="relative h-16 w-16"
-          [class.invisible]="caught() || phase() === 'fled'"
+          [class.invisible]="caught() || phase() === 'fled' || !!encounter.closing()"
         >
           <button
             #ballButton
@@ -101,49 +102,11 @@
           </button>
         </div>
       </div>
-      @if (caught() && phase() === 'landed' && rarity(); as kind) {
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-4">
-          <div
-            #card
-            class="game-panel w-full max-w-xs rounded-xl border-4 px-3 py-1.5 shadow-xl"
-            [style.border-color]="rarityColors[kind]"
-            role="status"
-            data-card
-          >
-            <p class="flex items-center justify-center gap-2 text-xs font-bold">
-              <span
-                class="rounded-full px-2 text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
-                [style.background-color]="rarityColors[kind]"
-                data-rarity
-                >{{ rarityKey(kind) | translate }}</span
-              >
-              <span class="text-dex-ink">#{{ pokemon.id }} {{ pokemon.displayName }}</span>
-              @if (shiny()) {
-                <span class="rounded-full bg-dex-ink px-2 text-yellow-200" data-shiny
-                  >✨ {{ 'capture.shiny' | translate }}</span
-                >
-              }
-            </p>
-            @if (copyNumber(); as copy) {
-              <p class="text-sm font-bold" data-copy>
-                @if (copy > 1) {
-                  {{ 'capture.copy' | translate: { count: copy } }}
-                } @else if (kind === 'legendary') {
-                  {{ 'capture.legendaryEntry' | translate }}
-                } @else {
-                  {{ 'capture.newEntry' | translate }}
-                }
-              </p>
-            }
-            <!-- Room for what a catch earns, once there is money and resources to earn -->
-            <div data-rewards></div>
-          </div>
-        </div>
-      }
     </div>
 
     <!-- What changes below the scene keeps its room, so the card never grows or shrinks -->
     <div
+      [class.opacity-25]="!!encounter.closing()"
       class="game-panel relative flex h-24 w-full max-w-md shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-2 sm:h-28 sm:px-4"
       aria-live="polite"
     >
@@ -170,6 +133,11 @@
         <button type="button" class="screen-action text-sm" (click)="lookFor(failed)" data-retry>
           {{ 'common.retry' | translate }}
         </button>
+      } @else if (encounter.searchFailed()) {
+        <p class="text-sm notice-error" role="alert">{{ 'errors.encounter' | translate }}</p>
+        <button type="button" class="screen-action text-sm" (click)="search()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
       } @else {
         <p class="text-sm font-bold leading-tight sm:text-lg" data-message>
           @if (searching()) {
@@ -179,7 +147,11 @@
           } @else if (phase() === 'flying' || phase() === 'catching') {
             {{ 'capture.throwing' | translate }}
           } @else if (phase() === 'fled') {
-            {{ 'capture.fled' | translate }}
+            @if (almost()) {
+              {{ 'capture.almost' | translate: { name: pokemon.displayName } }}
+            } @else {
+              {{ 'capture.fled' | translate }}
+            }
           } @else if (phase() === 'landed') {
             {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
           } @else if (feedback(); as result) {
@@ -196,6 +168,11 @@
           <div
             class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm"
           >
+            @if (encounter.level(); as level) {
+              <span class="font-bold text-dex-ink" data-level>{{
+                'capture.level' | translate: { level }
+              }}</span>
+            }
             @for (type of detail.types; track type) {
               <app-type-label [type]="type" />
             }
@@ -248,16 +225,22 @@
           </span>
         </button>
       }
-      @if (!caught() && !saving && phase() === 'landed') {
+      @if (!caught() && !saving && !encounter.lost() && phase() === 'landed') {
         <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
           {{ 'capture.saveAgain' | translate }}
         </button>
       }
-      @if (available().length && phase() !== 'flying' && phase() !== 'catching') {
+      @if (
+        !free &&
+        !encounter.closing() &&
+        available().length &&
+        phase() !== 'flying' &&
+        phase() !== 'catching'
+      ) {
         <button
           type="button"
           class="screen-action shrink-0 text-sm"
-          [disabled]="searching()"
+          [disabled]="searching() || saving"
           (click)="search()"
           data-another
         >
@@ -279,6 +262,14 @@
         } @else if (notice === 'spent') {
           <p class="font-bold">{{ 'capture.noBallsLeft' | translate }}</p>
           <div class="mt-2 flex flex-wrap justify-center gap-2">
+            <button
+              type="button"
+              class="game-button inline-flex items-center justify-center text-center"
+              (click)="shopping.set(true)"
+              data-quick-buy
+            >
+              {{ 'quickShop.open' | translate }}
+            </button>
             <a
               routerLink="/arcade"
               class="game-button inline-flex items-center justify-center text-center"
@@ -304,6 +295,21 @@
           </button>
         }
       </div>
+    }
+
+    @if (encounter.closing()) {
+      <app-round-end
+        [scene]="zone"
+        [mon]="target"
+        [rays]="rays"
+        [name]="pokemon.displayName"
+        [rarity]="rarity() ?? 'common'"
+        [shiny]="shiny()"
+      />
+    }
+
+    @if (shopping()) {
+      <app-quick-shop (closed)="shopping.set(false)" />
     }
 
     @if (choosing()) {

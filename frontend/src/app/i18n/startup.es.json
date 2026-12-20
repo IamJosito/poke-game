@@ -1,5 +1,6 @@
 {
   "titles": {
+    "battle": "Combate",
     "home": "PokeGame",
     "pokedex": "Pokédex | PokeGame",
     "minigames": "Modo historia | PokeGame",
@@ -9,13 +10,15 @@
     "bag": "Mochila | PokeGame",
     "adminUsers": "Administrar usuarios | PokeGame",
     "adminResources": "Administrar recursos | PokeGame",
+    "adminGivePokemon": "Dar Pokémon | PokeGame",
     "adminPrices": "Precios | PokeGame",
     "adminHistory": "Historial de cambios | PokeGame",
     "workshop": "Taller | PokeGame",
     "idle": "Modo recolección | PokeGame",
     "farm": "Granja de bonguris | PokeGame",
     "mine": "Mina | PokeGame",
-    "adminSets": "Lotes guardados | PokeGame"
+    "adminSets": "Lotes guardados | PokeGame",
+    "training": "Entrenamiento | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

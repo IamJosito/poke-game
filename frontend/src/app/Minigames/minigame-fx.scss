@@ -1,0 +1,78 @@
+/* Effects of the minigames. Global, but loaded with them, so the first bundle does not grow */
+
+/* Words that rise from where something happened */
+.dp-float {
+  @apply pointer-events-none absolute left-1/2 top-1/2 z-40 -ml-[100px] -mt-3.5 w-[200px] whitespace-nowrap text-center text-[22px] font-bold text-white opacity-0;
+  text-shadow:
+    0 2px 0 #1f4f9e,
+    0 0 8px rgb(0 0 0 / 0.45);
+}
+
+.dp-float--gold {
+  color: #ffd84a;
+  text-shadow:
+    0 2px 0 #5c4300,
+    0 0 8px rgb(0 0 0 / 0.45);
+}
+
+.dp-float--red {
+  text-shadow:
+    0 2px 0 #8f1d16,
+    0 0 8px rgb(0 0 0 / 0.45);
+}
+
+/* Ring left where the Pokémon was tapped, which grows and fades */
+.reflex-ring {
+  @apply pointer-events-none absolute left-1/2 top-1/2 -ml-[45px] -mt-[45px] h-[90px] w-[90px] rounded-full border-[6px] border-white;
+  animation: reflex-ring 0.4s ease-out forwards;
+}
+
+@keyframes reflex-ring {
+  from {
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* The Pokémon squashed by the tap */
+.reflex-squash {
+  @apply pointer-events-none h-full w-full origin-bottom object-contain;
+  animation: reflex-squash 0.45s ease-out forwards;
+}
+
+@keyframes reflex-squash {
+  0% {
+    transform: scale(1, 1);
+  }
+  20% {
+    transform: scale(1.35, 0.55);
+  }
+  45% {
+    transform: scale(0.85, 1.15);
+  }
+  65% {
+    transform: scale(1.08, 0.93);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without moving, the ring still shows where the tap landed */
+:root[data-motion='reduced'] .reflex-ring,
+:root[data-motion='none'] .reflex-ring {
+  animation: none !important;
+  opacity: 0.6;
+}
+
+:root[data-motion='reduced'] .reflex-squash,
+:root[data-motion='none'] .reflex-squash {
+  display: none;
+}

@@ -1,4 +1,4 @@
-import { LIGHT_COUNT, MEMORY_LEVELS, randomPattern } from './memory-rules';
+import { LIGHT_COUNT, MEMORY_LEVELS, randomPattern, nearMiss, patternTiming } from './memory-rules';
 
 describe('memory rules', () => {
   it('makes longer and faster patterns for rarer Pokémon', () => {
@@ -18,5 +18,19 @@ describe('memory rules', () => {
     const pattern = randomPattern(rolls.length, () => rolls.shift()!);
 
     expect(pattern).toEqual([0, 1, 2, 3, LIGHT_COUNT - 1]);
+  });
+
+  it('pauses and hurries inside a pattern, with one short light of every three', () => {
+    const timing = patternTiming(MEMORY_LEVELS.common, 9);
+    expect(timing.map(({ gapMs }) => gapMs)).toEqual([280, 280, 644, 154, 154, 476, 224, 280, 280]);
+    expect(timing.map(({ litMs }) => litMs)).toEqual([600, 600, 420, 600, 600, 420, 600, 600, 420]);
+    expect(patternTiming(MEMORY_LEVELS.rare)).toHaveLength(7);
+  });
+
+  it('calls a mistake close with one light left, or two on a long pattern', () => {
+    expect(nearMiss(3, 2)).toBe(1);
+    expect(nearMiss(3, 1)).toBeNull();
+    expect(nearMiss(5, 3)).toBe(2);
+    expect(nearMiss(5, 2)).toBeNull();
   });
 });

@@ -1,0 +1,781 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
+import { gsap } from 'gsap';
+import { BattleEvent } from '../models/battle.model';
+import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { ScreenComponent } from '../shared/Screen/screen.component';
+import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
+import { finishAnimations } from '../testing/game-speed';
+import { CONFETTI } from '../shared/Feedback/effects-tokens';
+import { snapshotHtml } from '../testing/html';
+import { pokemonListResponse } from '../testing/pokemon';
+import { ASH_SESSION, storeSession } from '../testing/session';
+import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleDirector } from './battle-director';
+
+describe('BattleComponent', () => {
+  // The pauses of a battle add up to seconds: every timeout fires on the next tick instead
+  beforeEach(() => {
+    const later = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((done: () => void) =>
+      later(done)) as typeof setTimeout);
+    // GSAP reads computed styles, which jsdom takes tens of milliseconds to cascade
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) => (element as HTMLElement).style,
+    );
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  /** Not `whenStable`: the header asks for things these specs never answer */
+  async function settle(fixture: ComponentFixture<BattleComponent>) {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  }
+
+  async function setup({ loggedIn = true, phone = false, calm = true } = {}) {
+    storeSession(loggedIn ? ASH_SESSION : null);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: CALM_MOTION, useValue: () => calm },
+        { provide: NO_MOTION, useValue: () => calm },
+        { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(BattleComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    const director = fixture.debugElement.injector.get(BattleDirector);
+    return { fixture, http, element, director };
+  }
+
+  function answerNames(http: HttpTestingController) {
+    http.expectOne(ALL_POKEMON_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+  }
+
+  /** Runs every animation and wait until the screen is waiting for the player, or done */
+  async function play(fixture: ComponentFixture<BattleComponent>, director: BattleDirector) {
+    await finishAnimations(
+      (async () => {
+        do {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        } while (director.busy());
+      })(),
+    );
+    await settle(fixture);
+  }
+
+  async function started(options: Parameters<typeof setup>[0] = {}, battle = battleOf()) {
+    const screen = await setup(options);
+    screen.http.expectOne(BATTLES_URL).flush(battle);
+    answerNames(screen.http);
+    await play(screen.fixture, screen.director);
+    const click = async (selector: string) => {
+      screen.element.querySelector<HTMLElement>(selector)!.click();
+      await settle(screen.fixture);
+    };
+    const messages: string[] = [];
+    const set = screen.director.message.set.bind(screen.director.message);
+    screen.director.message.set = (text: string) => {
+      if (text) {
+        messages.push(text);
+      }
+      set(text);
+    };
+    const turn = async (events: BattleEvent[], after = battleOf({ version: 2 })) => {
+      await click('[data-fight]');
+      await click('[data-move="scratch"]');
+      const request = screen.http.expectOne(`${BATTLES_URL}/7/turn`);
+      request.flush({
+        ...turnOf(events, after),
+        ...(after.phase === 'ENDED' ? { wallet: { pokedollars: 14, shinyTokens: 0 } } : {}),
+      });
+      await play(screen.fixture, screen.director);
+    };
+    return { ...screen, click, turn, messages };
+  }
+
+  const main = (element: HTMLElement) => element.querySelector<HTMLElement>('.bt-root')!;
+
+  it('asks a visitor to log in', async () => {
+    const { element, http } = await setup({ loggedIn: false });
+
+    http.expectNone(BATTLES_URL);
+    expect(element.querySelector('[data-guest]')).not.toBeNull();
+    expect(snapshotHtml(main(element))).toMatchSnapshot();
+  });
+
+  it('leads to the Box without a team, and lets a failure be retried', async () => {
+    const { fixture, element, http } = await setup();
+    http
+      .expectOne(BATTLES_URL)
+      .flush({ error: 'no', code: 'NO_TEAM' }, { status: 409, statusText: 'Conflict' });
+    answerNames(http);
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(element.querySelector('[data-no-team]')).not.toBeNull();
+    expect(snapshotHtml(main(element))).toMatchSnapshot();
+  });
+
+  it('brings out both Pokémon and waits for the player', async () => {
+    const { element, director } = await started();
+
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('[data-message]')!.textContent).toContain('#4');
+    expect(snapshotHtml(element.querySelector('[data-bt="scene"]')!)).toMatchSnapshot();
+  });
+
+  it('grows on a big desktop screen and only shrinks on a phone', async () => {
+    let resize: ResizeObserverCallback = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resize = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const room = (width: number, height: number) =>
+      resize([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
+
+    for (const [phone, big, small] of [
+      [false, 'scale(1.25)', 'scale(0.5)'],
+      [true, 'scale(1)', 'scale(0.5)'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, element } = await started({ phone });
+      const arena = element.querySelector<HTMLElement>('.bt-arena')!;
+
+      room(2000, 2000);
+      await settle(fixture);
+      expect(arena.style.transform).toBe(big);
+
+      room(phone ? 187 : 326, 2000);
+      await settle(fixture);
+      expect(arena.style.transform).toBe(small);
+    }
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the HP they have from the start, with no filling', async () => {
+    const hurt = battleOf();
+    hurt.player.members[0] = memberOf({ hp: 20 });
+    const drained: number[] = [];
+    const { director, element } = await setup().then(async (screen) => {
+      const set = screen.director.shown.set.bind(screen.director.shown);
+      screen.director.shown.set = (battle) => {
+        if (battle) {
+          drained.push(battle.player.members[0].hp);
+        }
+        set(battle);
+      };
+      screen.http.expectOne(BATTLES_URL).flush(hurt);
+      answerNames(screen.http);
+      await play(screen.fixture, screen.director);
+      return screen;
+    });
+
+    expect(new Set(drained)).toEqual(new Set([20]));
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('20/41');
+  });
+
+  it('lets Fight and Pokémon be used while the question is still being written', async () => {
+    const { fixture, http, element, director } = await setup({ calm: false });
+    http.expectOne(BATTLES_URL).flush(battleOf());
+    answerNames(http);
+    await play(fixture, director);
+
+    expect(element.querySelector<HTMLButtonElement>('[data-fight]')!.disabled).toBe(false);
+    expect(element.querySelector<HTMLButtonElement>('[data-party]')!.disabled).toBe(false);
+
+    element.querySelector<HTMLElement>('[data-party]')!.click();
+    const asked = director.message();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // What was being written stops, and does not write over the new text
+    expect(director.message()).toBe(asked);
+    fixture.destroy();
+  });
+
+  it('tells what a healing move gives back over the box of HP', async () => {
+    const { turn, director, element } = await started();
+    const healed: (number | undefined)[] = [];
+    const set = director.heal.set.bind(director.heal);
+    director.heal.set = (value) => {
+      set(value);
+      healed.push(value?.amount);
+    };
+
+    await turn([
+      { type: 'heal', side: 'PLAYER', amount: 11, hp: 41 },
+      { type: 'heal', side: 'RIVAL', amount: 4, hp: 30 },
+    ]);
+
+    expect(healed).toEqual([11, undefined, 4, undefined]);
+    expect(element.querySelector('[data-bt="heal"]')).toBeNull();
+  });
+
+  it('tells a turn in order and keeps the state the server says', async () => {
+    const { turn, messages, element, click, director } = await started({ phone: true });
+
+    await click('[data-party]');
+    await click('[data-close]');
+    await click('[data-fight]');
+    await click('[data-back]');
+    messages.length = 0;
+
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'scratch' },
+      { type: 'damage', side: 'RIVAL', amount: 9, hp: 23, source: 'MOVE' },
+      { type: 'critical', side: 'RIVAL' },
+      { type: 'effectiveness', side: 'RIVAL', multiplier: 2 },
+      { type: 'effectiveness', side: 'RIVAL', multiplier: 0.5 },
+      { type: 'statusApplied', side: 'RIVAL', status: 'BURN' },
+      { type: 'move', side: 'RIVAL', move: 'tackle' },
+      { type: 'miss', side: 'RIVAL' },
+      { type: 'move', side: 'RIVAL', move: 'growl' },
+      { type: 'miss', side: 'RIVAL' },
+      { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+      { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 1 },
+      { type: 'statChange', side: 'PLAYER', stat: 'DEFENSE', change: 0, stage: -6 },
+      { type: 'statusActive', side: 'RIVAL', status: 'BURN' },
+      { type: 'damage', side: 'RIVAL', amount: 2, hp: 21, source: 'BURN' },
+      { type: 'statusActive', side: 'PLAYER', status: 'CONFUSION' },
+      { type: 'message', side: 'PLAYER', key: 'HURT_ITSELF' },
+      { type: 'damage', side: 'PLAYER', amount: 35, hp: 6, source: 'CONFUSION' },
+      { type: 'damage', side: 'PLAYER', amount: 1, hp: 5, source: 'RECOIL' },
+      { type: 'heal', side: 'PLAYER', amount: 10, hp: 15 },
+      { type: 'statusActive', side: 'PLAYER', status: 'SLEEP' },
+      { type: 'message', side: 'PLAYER', key: 'ASLEEP' },
+      { type: 'statusCured', side: 'PLAYER', status: 'SLEEP' },
+    ]);
+
+    expect(messages).toMatchSnapshot();
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('app-team-dialog')).toBeNull();
+  });
+
+  /** Every banner shown from now on */
+  function bannersOf(director: BattleDirector) {
+    const banners: string[] = [];
+    const update = director.banners.update.bind(director.banners);
+    director.banners.update = (change) => {
+      update(change);
+      for (const { side, name, ability } of director.banners()) {
+        const banner = `${side} ${name} ${ability}`;
+        if (!banners.includes(banner)) {
+          banners.push(banner);
+        }
+      }
+    };
+    return banners;
+  }
+
+  it('announces the abilities and tells what they do', async () => {
+    const { turn, messages, element, director } = await started();
+    const banners = bannersOf(director);
+    messages.length = 0;
+
+    const after = battleOf({ version: 2 });
+    after.player.members[0] = memberOf({ status: 'PARALYSIS', stages: { ATTACK: -1 } });
+    await turn(
+      [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'intimidate' },
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'static' },
+        { type: 'statusApplied', side: 'PLAYER', status: 'PARALYSIS' },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'flame-body' },
+        { type: 'statusApplied', side: 'PLAYER', status: 'BURN' },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'blaze' },
+        { type: 'boost', side: 'PLAYER', moveType: 'fire' },
+        { type: 'boost', side: 'PLAYER', moveType: 'water' },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'speed-boost' },
+        { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 1 },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'rough-skin' },
+        { type: 'damage', side: 'PLAYER', amount: 5, hp: 36, source: 'ABILITY' },
+        { type: 'message', side: 'PLAYER', key: 'DISABLED', move: 'scratch' },
+        { type: 'message', side: 'RIVAL', key: 'TRACED', ability: 'blaze' },
+        { type: 'message', side: 'RIVAL', key: 'STATS_CLEARED' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(banners).toMatchSnapshot();
+    expect(element.querySelector('.mebox .hb-sc')!.getAttribute('aria-label')).toBe('Attack −1');
+  });
+
+  it('tells the weather and the terrain, and keeps what the server says', async () => {
+    const { turn, messages, element, director } = await started();
+    const banners = bannersOf(director);
+    const weathers: unknown[] = [];
+    const set = director.weather.set.bind(director.weather);
+    director.weather.set = (value) => {
+      weathers.push(value);
+      set(value);
+    };
+    messages.length = 0;
+
+    await turn(
+      [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'drizzle' },
+        { type: 'weather', phase: 'start', id: 'rain', turns: 5 },
+        { type: 'move', side: 'PLAYER', move: 'electric-terrain' },
+        { type: 'terrain', phase: 'start', id: 'electric', turns: 5 },
+        { type: 'damage', side: 'PLAYER', amount: 2, hp: 39, source: 'SANDSTORM' },
+        { type: 'heal', side: 'PLAYER', amount: 2, hp: 41, source: 'GRASSY_TERRAIN' },
+        { type: 'weather', phase: 'turn', id: 'rain', turns: 1 },
+        { type: 'weather', phase: 'end', id: 'rain' },
+        { type: 'terrain', phase: 'turn', id: 'electric', turns: 4 },
+      ],
+      battleOf({ version: 2, terrain: { id: 'electric', turns: 4 } }),
+    );
+
+    expect(banners).toEqual(['RIVAL #19 DRIZZLE']);
+    expect(messages).toMatchSnapshot();
+    expect(weathers.slice(0, 3)).toEqual([
+      { id: 'rain', turns: 5 },
+      { id: 'rain', turns: 1 },
+      { id: 'rain', turns: 1, ending: true },
+    ]);
+    // Faded away by now
+    expect(director.weather()).toBeNull();
+    expect(director.terrain()).toEqual({ id: 'electric', turns: 4 });
+    expect(element.querySelector('.hb-ind')!.getAttribute('aria-label')).toBe(
+      'Electric Terrain, 4 turns',
+    );
+  });
+
+  it('shows the weather a battle has when it goes on after a reload', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const screen = await setup();
+    screen.http
+      .expectOne(`${BATTLES_URL}/current?mode=story`)
+      .flush(battleOf({ weather: { id: 'strongWinds' } }));
+    answerNames(screen.http);
+    await play(screen.fixture, screen.director);
+
+    expect(screen.director.weather()).toEqual({ id: 'strongWinds' });
+    expect(screen.element.querySelector('.hb-ind')!.getAttribute('aria-label')).toBe(
+      'Strong winds',
+    );
+  });
+
+  it('plays the entry abilities after both come out, from unchanged stats', async () => {
+    const battle = battleOf({
+      events: [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'intimidate' },
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'imposter' },
+        { type: 'transform', side: 'PLAYER', pokemonId: 19, shiny: false },
+      ],
+    });
+    battle.player.members[0] = memberOf({
+      stages: { ATTACK: -1 },
+      transformedInto: { pokemonId: 19, shiny: false },
+    });
+    const screen = await setup();
+    const shown: unknown[] = [];
+    const banners = bannersOf(screen.director);
+    const set = screen.director.shown.set.bind(screen.director.shown);
+    screen.director.shown.set = (next) => {
+      shown.push(next?.player.members[0].stages);
+      set(next);
+    };
+    screen.http.expectOne(BATTLES_URL).flush(battle);
+    answerNames(screen.http);
+    await play(screen.fixture, screen.director);
+
+    expect(shown.find((stages) => stages !== undefined)).toEqual({});
+    expect(banners).toHaveLength(2);
+    expect(screen.director.shown()!.player.members[0].stages).toEqual({ ATTACK: -1 });
+    expect(screen.director.message()).toContain('transformed');
+  });
+
+  it('asks who comes out after a fainted one, and sends it out without calling back', async () => {
+    const { turn, messages, element, click, http, director, fixture } = await started();
+    const fallen = battleOf({ phase: 'REPLACING', version: 2 });
+    fallen.player.members[0] = memberOf({ hp: 0 });
+
+    await turn([{ type: 'fainted', side: 'PLAYER' }], fallen);
+    expect(element.querySelector('app-team-dialog')).not.toBeNull();
+    expect(element.querySelector('[data-close]')).toBeNull();
+
+    messages.length = 0;
+    await click('[data-slot="1"]');
+    const request = http.expectOne(`${BATTLES_URL}/7/turn`);
+    expect(request.request.body).toEqual({ version: 2, action: { type: 'switch', index: 1 } });
+    const after = {
+      ...fallen,
+      phase: 'CHOOSING' as const,
+      player: { ...fallen.player, active: 1 },
+    };
+    request.flush(turnOf([{ type: 'switch', side: 'PLAYER', from: 0, to: 1 }], after));
+    await play(fixture, director);
+
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('calls back a Pokémon that can still fight, on both sides', async () => {
+    const { turn, messages } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.active = 1;
+    after.rival.active = 1;
+
+    await turn(
+      [
+        { type: 'switch', side: 'PLAYER', from: 0, to: 1 },
+        { type: 'switch', side: 'RIVAL', from: 0, to: 1 },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('turns into the rival with Transform, with its back sprite and moves', async () => {
+    const { turn, messages, element, director } = await started();
+    const after = battleOf({ version: 2 });
+    after.player.members[0] = memberOf({
+      transformedInto: { pokemonId: 19, shiny: false },
+      moves: [moveOf('tackle', 5), moveOf('quick-attack', 5)],
+    });
+
+    await turn(
+      [
+        { type: 'move', side: 'PLAYER', move: 'transform' },
+        { type: 'transform', side: 'PLAYER', pokemonId: 19, shiny: false },
+        { type: 'move', side: 'RIVAL', move: 'tackle' },
+        { type: 'miss', side: 'RIVAL' },
+      ],
+      after,
+    );
+
+    expect(element.querySelector('[data-bt="me"] img')!.getAttribute('src')).toContain('back/19');
+    expect(director.message()).toContain('#4 transformed into #19');
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('tells a rival that transforms, and forgets it once it leaves', async () => {
+    const { turn, messages, element } = await started();
+    const after = battleOf({ version: 2 });
+    after.rival.active = 1;
+
+    await turn(
+      [
+        { type: 'transform', side: 'RIVAL', pokemonId: 4, shiny: false },
+        { type: 'switch', side: 'RIVAL', from: 0, to: 1 },
+        { type: 'message', side: 'RIVAL', key: 'DRAGGED_OUT' },
+      ],
+      after,
+    );
+
+    expect(element.querySelector('[data-bt="foe"] img')!.getAttribute('src')).toContain('/16.');
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('asks who comes out after Teleport, with the moves behind and no way to close', async () => {
+    const { turn, element, director } = await started({ phone: true });
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+
+    await turn([{ type: 'move', side: 'PLAYER', move: 'teleport' }], after);
+
+    expect(director.menu()).toBe('moves');
+    expect(director.message()).toContain('used TELEPORT. Choose a Pokémon.');
+    expect(element.querySelector('app-battle-menu')!.hasAttribute('inert')).toBe(true);
+    expect(element.querySelector('[data-close]')).toBeNull();
+    expect(snapshotHtml(element.querySelector('app-team-dialog')!)).toMatchSnapshot();
+  });
+
+  it('keeps asking who comes out when the switch cannot be sent', async () => {
+    const { turn, click, http, element, fixture, director } = await started();
+    await turn(
+      [{ type: 'move', side: 'PLAYER', move: 'teleport' }],
+      battleOf({ version: 2, phase: 'REPLACING' }),
+    );
+
+    await click('[data-slot="1"]');
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush('', { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await play(fixture, director);
+
+    expect(element.querySelector('app-team-dialog')).not.toBeNull();
+  });
+
+  it('says it can only Struggle when Teleport has nobody to change to', async () => {
+    const cornered = battleOf();
+    cornered.player.members[0] = memberOf({ moves: [moveOf('teleport', 20, 20, true)] });
+    const { director } = await started({}, cornered);
+
+    expect(director.message()).toContain('It can only use STRUGGLE.');
+  });
+
+  it('leaves the box of a Pokémon that faints from its Self-Destruct', async () => {
+    const { turn, messages, element } = await started();
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.members[0] = memberOf({ hp: 0 });
+
+    await turn(
+      [
+        { type: 'move', side: 'PLAYER', move: 'self-destruct' },
+        { type: 'miss', side: 'PLAYER' },
+        { type: 'damage', side: 'PLAYER', amount: 41, hp: 0, source: 'SELF_DESTRUCT' },
+        { type: 'fainted', side: 'PLAYER', cause: 'self-destruct' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(element.querySelector<HTMLElement>('[data-bt="mebox"]')!.style.opacity).not.toBe('0');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('0/41');
+    expect(element.querySelector('app-team-dialog')).not.toBeNull();
+  });
+
+  it('tells the new damages and messages of a chain of turns', async () => {
+    const { turn, messages } = await started();
+
+    await turn([
+      { type: 'message', side: 'PLAYER', key: 'RECHARGING' },
+      { type: 'move', side: 'RIVAL', move: 'high-jump-kick' },
+      { type: 'miss', side: 'RIVAL' },
+      { type: 'damage', side: 'RIVAL', amount: 16, hp: 16, source: 'CRASH' },
+      { type: 'message', side: 'PLAYER', key: 'TRAPPED' },
+      { type: 'damage', side: 'PLAYER', amount: 5, hp: 36, source: 'TRAP' },
+      { type: 'message', side: 'RIVAL', key: 'FUTURE_SIGHT_HIT' },
+    ]);
+
+    expect(messages).toMatchSnapshot();
+  });
+
+  it('celebrates a win: experience, level, result and then the evolution', async () => {
+    const { turn, messages, element, director } = await started();
+    const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'WON', streak: 3 });
+    after.player.members[0] = memberOf({
+      pokemonId: 2,
+      level: 16,
+      experience: 4,
+      experienceToNext: 96,
+      maxHp: 43,
+      hp: 43,
+    });
+    after.rival.members.forEach((member) => (member.hp = 0));
+
+    await turn(
+      [
+        { type: 'fainted', side: 'RIVAL' },
+        { type: 'experience', index: 0, amount: 100, level: 16, experience: 4 },
+        { type: 'levelUp', index: 0, level: 16, before: statsOf(20), after: statsOf(22) },
+        { type: 'evolution', index: 0, from: 1, to: 2, before: statsOf(22), after: statsOf(26) },
+        { type: 'rewards', reputation: 15, money: 14 },
+        { type: 'end', outcome: 'WON' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(director.menu()).toBe('over');
+    expect(snapshotHtml(element.querySelector('app-stats-card')!)).toMatchSnapshot();
+    // Over the scene, so it covers neither the text nor the next battle
+    expect(element.querySelector('[data-bt="scene"] app-stats-card')).not.toBeNull();
+    expect(element.querySelector('[data-again]')).not.toBeNull();
+    expect(element.querySelector('app-result-card')).toBeNull();
+  });
+
+  it('shows what a lost battle left and offers another one', async () => {
+    const { turn, element, click, http } = await started();
+    const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 0 });
+
+    await turn([{ type: 'end', outcome: 'LOST' }], after);
+    expect(snapshotHtml(element.querySelector('app-result-card')!)).toMatchSnapshot();
+
+    await click('[data-again]');
+    http.expectOne(BATTLES_URL);
+  });
+
+  it('brings a wild Pokémon in without a ball, grows without a level and lets the player flee', async () => {
+    const wild = battleOf({ mode: 'arcade', trainer: undefined, canFlee: true });
+    const { turn, messages, element } = await started({}, wild);
+    expect(element.querySelector('[data-flee]')).not.toBeNull();
+
+    await turn(
+      [
+        { type: 'experience', index: 0, amount: 5, level: 15, experience: 90 },
+        { type: 'message', side: 'PLAYER', key: 'FLED' },
+        { type: 'end', outcome: 'FLED' },
+      ],
+      battleOf({ ...wild, version: 2, phase: 'ENDED', outcome: 'FLED' }),
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(element.querySelector('app-result-card')).toBeNull();
+  });
+
+  it('offers to start again when the battle is over for the server', async () => {
+    const { click, http, element, fixture } = await started();
+
+    await click('[data-fight]');
+    await click('[data-move="scratch"]');
+    http
+      .expectOne(`${BATTLES_URL}/7/turn`)
+      .flush({ error: 'old', code: 'STALE_VERSION' }, { status: 409, statusText: 'Conflict' });
+    await settle(fixture);
+    await click('[data-error] button');
+
+    http.expectOne(BATTLES_URL);
+    expect(element.querySelector('[data-error]')).toBeNull();
+  });
+
+  it('keeps the battle when a turn cannot be sent, so it can be tried again', async () => {
+    const { click, http, fixture, director } = await started();
+
+    await click('[data-fight]');
+    await click('[data-move="scratch"]');
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush('', { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await play(fixture, director);
+
+    expect(director.menu()).toBe('main');
+  });
+
+  it('asks before leaving a battle, and goes on when the player stays', async () => {
+    const { fixture, element, http, click } = await started();
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    expect(fixture.componentInstance.canLeave()).toBe(answer);
+    await settle(fixture);
+    await click('[data-stay]');
+
+    expect(await answer).toBe(false);
+    expect(element.querySelector('app-leave-dialog')).toBeNull();
+    http.expectNone(`${BATTLES_URL}/7`);
+    expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
+  });
+
+  it('gives the battle up, and goes home once what was opened is closed', async () => {
+    const { fixture, http, click } = await started();
+    const home = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    await settle(fixture);
+    await click('[data-leave]');
+    const request = http.expectOne(`${BATTLES_URL}/7`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(await answer).toBe(true);
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+    fixture.debugElement
+      .query(By.directive(ScreenComponent))
+      .componentInstance.overlayClosed.emit();
+    expect(home).toHaveBeenCalledWith('/');
+  });
+
+  it('stays in the battle when giving it up cannot be sent', async () => {
+    const { fixture, http, click } = await started();
+
+    const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
+    await settle(fixture);
+    await click('[data-leave]');
+    http.expectOne(`${BATTLES_URL}/7`).flush('', { status: 500, statusText: 'Server Error' });
+
+    expect(await answer).toBe(false);
+    expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
+  });
+
+  it('lets a battle that is over be left without asking', async () => {
+    const { turn, fixture } = await started();
+
+    await turn(
+      [{ type: 'end', outcome: 'LOST' }],
+      battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST' }),
+    );
+
+    expect(fixture.componentInstance.canLeave()).toBe(true);
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+  });
+
+  it('keeps the experience won, to go on with after a reload', async () => {
+    const { turn } = await started();
+
+    await turn([{ type: 'experience', index: 0, amount: 5, level: 15, experience: 90 }]);
+
+    expect(JSON.parse(sessionStorage.getItem(ONGOING_KEY)!)).toEqual({ mode: 'story', gained: 5 });
+  });
+
+  it('goes on with the battle after a reload, without the entrance', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 5 }));
+    const { fixture, http, element, director } = await setup();
+
+    http.expectOne(`${BATTLES_URL}/current?mode=story`).flush(battleOf({ version: 3 }));
+    answerNames(http);
+    await play(fixture, director);
+
+    http.expectNone(BATTLES_URL);
+    expect(director.menu()).toBe('main');
+    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('41/41');
+  });
+
+  it('goes home when the battle of before a reload cannot be had back', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const home = vi.fn().mockResolvedValue(true);
+    const { fixture, http } = await setup();
+    TestBed.inject(Router).navigateByUrl = home;
+
+    http
+      .expectOne(`${BATTLES_URL}/current?mode=story`)
+      .flush('', { status: 404, statusText: 'Not Found' });
+    answerNames(http);
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle(fixture);
+
+    expect(home).toHaveBeenCalledWith('/');
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+  });
+
+  it('plays the battle at the chosen speed, until the screen is left', async () => {
+    const { fixture, click } = await started();
+
+    await click('[data-speed="2"]');
+    expect(gsap.globalTimeline.timeScale()).toBe(2);
+
+    fixture.destroy();
+    expect(gsap.globalTimeline.timeScale()).toBe(1);
+  });
+
+  it('writes letter by letter and stops with the screen', async () => {
+    const { fixture, http, director } = await setup({ calm: false });
+    http.expectOne(BATTLES_URL).flush(battleOf());
+    answerNames(http);
+    const written = new Set<string>();
+    await finishAnimations(
+      (async () => {
+        while (written.size < 4) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+          written.add(director.message());
+        }
+      })(),
+    );
+
+    fixture.destroy();
+    expect([...written].slice(0, 4)).toMatchSnapshot();
+  });
+});

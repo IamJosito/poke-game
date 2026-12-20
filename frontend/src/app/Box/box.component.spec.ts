@@ -9,9 +9,9 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
+import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
-import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { ARROW_HOVER_MS, BoxComponent } from './box.component';
 
@@ -24,14 +24,8 @@ describe('BoxComponent', () => {
     Reflect.deleteProperty(document, 'elementFromPoint');
   });
 
-  const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy => ({
-    id,
-    pokemonId,
-    capturedAt: '2026-01-02T03:04:05Z',
-    box,
-    slot,
-    protected: false,
-  });
+  const copy = (id: number, pokemonId: number, box: number, slot: number): PokemonCopy =>
+    copyOf({ id, pokemonId, box, slot });
 
   /** Two Bulbasaur and an Ivysaur in the first box, and one more Bulbasaur in the second */
   const COPIES = [copy(1, 1, 1, 0), copy(2, 2, 1, 1), copy(3, 1, 1, 7), copy(4, 1, 2, 0)];
@@ -55,7 +49,7 @@ describe('BoxComponent', () => {
 
     const load = async (copies: PokemonCopy[] = COPIES) => {
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
-      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30 });
+      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
       http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
       await fixture.whenStable();
     };
@@ -112,10 +106,10 @@ describe('BoxComponent', () => {
 
     await load();
 
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     expect(element.querySelectorAll('[data-testid="slots"] > li')).toHaveLength(30);
     expect(filled()).toEqual([0, 1, 7]);
-    expect(element.querySelector('[data-testid="copy-count"]')?.textContent).toContain('4');
+    expect(element.querySelector('[data-testid="team"] h3')?.textContent?.trim()).toBe('Team 0/6');
     expect(
       element.querySelector('button[aria-label^="Bulbasaur"]')?.getAttribute('aria-label'),
     ).toBe('Bulbasaur, No. 001, slot 1');
@@ -192,39 +186,39 @@ describe('BoxComponent', () => {
 
     // From the first box to the last one, and from the last one to the first
     await click('Previous box');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('40 / 40');
     expect(snapshotHtml(element)).toMatchSnapshot();
     await click('Next box');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     await click('Next box');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
 
     await press('ArrowRight');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('3 / 40');
     await press('ArrowLeft');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
     await press('a');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     await press('D');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
     await press('A');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     await press('d');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
     await press('Enter');
     await press('d', { ctrlKey: true });
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
     expect(play.mock.calls.flat()).toEqual(Array(9).fill('cursor'));
   });
 
-  it('has nowhere else to go with a single box', async () => {
+  it('always has the forty boxes to go round', async () => {
     const { load, button, boxName, press } = setup();
     await load([copy(1, 1, 1, 0)]);
 
-    expect((button('Previous box') as HTMLButtonElement).disabled).toBe(true);
-    expect((button('Next box') as HTMLButtonElement).disabled).toBe(true);
+    expect((button('Previous box') as HTMLButtonElement).disabled).toBe(false);
+    expect((button('Next box') as HTMLButtonElement).disabled).toBe(false);
     await press('ArrowRight');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('2 / 40');
   });
 
   it('opens a menu on a click and closes it on a second click, outside or with Escape', async () => {
@@ -236,6 +230,7 @@ describe('BoxComponent', () => {
     expect(menu()?.getAttribute('aria-label')).toBe('Actions for Ivysaur');
     expect([...menu()!.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
       'Data',
+      'To the team',
       'Protect',
       'Select several',
       'Release',
@@ -285,51 +280,38 @@ describe('BoxComponent', () => {
     expect(closed).toHaveBeenCalledTimes(3);
   });
 
-  it('keeps the close button beside the bin on phones, and the preview always as tall', async () => {
-    const { element, closed, load, choose } = setup();
-    const closeRow = () => element.querySelector('[data-testid="close-row"]')!;
-    // While it loads there is no bin, so the close button stays in its own row
-    expect(closeRow().classList).not.toContain('max-md:hidden');
-
+  it('has a single close button, at the top, also on phones', async () => {
+    const { element, load } = setup();
     await load();
-    expect(closeRow().classList).toContain('max-md:hidden');
-    const beside = element.querySelector<HTMLButtonElement>('[data-testid="close-beside-trash"]')!;
-    expect(beside.parentElement!.querySelector('[data-trash]')).not.toBeNull();
-    expect(beside.classList).toContain('md:hidden');
-    beside.click();
-    expect(closed).toHaveBeenCalledTimes(1);
 
-    const info = element.querySelector('[data-testid="preview-info"]')!;
-    expect(info.classList).toContain('h-44');
-    await choose(0);
-    expect(element.querySelector('[data-testid="preview-info"]')!.classList).toContain('h-44');
+    expect(element.querySelectorAll('[data-close-x]')).toHaveLength(1);
+    expect(
+      [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Close'),
+    ).toHaveLength(0);
   });
 
-  it('opens the data of a copy from the menu and closes it again', async () => {
+  it('opens the data of a copy from the menu, plays its cry and closes it again', async () => {
     const context = setup();
-    const { fixture, element, http, load, button, choose, press, boxName } = context;
+    const { fixture, element, load, choose, press, boxName } = context;
     await load();
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const cry = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
 
     await choose(1);
-    // The page is not stable until the details are answered
-    button('Data')!.click();
-    TestBed.tick();
-    flushPokemonDetail(http, 2);
+    element.querySelector<HTMLButtonElement>('[data-menu] button')!.click();
     await fixture.whenStable();
     expect(element.querySelector('[data-menu]')).toBeNull();
-    expect(element.querySelector('app-pokemon-detail')).not.toBeNull();
-    expect(element.querySelector('app-pokemon-detail')?.textContent).toContain('Ivysaur');
+    const data = () => element.querySelector('app-pokemon-data');
+    expect(data()?.textContent).toContain('Ivysaur');
+    expect(cry).toHaveBeenCalledTimes(1);
 
-    // The keys of the details are not the keys of the box
+    // The keys of the data are not the keys of the box
     await press('d');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
 
-    element
-      .querySelector<HTMLButtonElement>('app-pokemon-detail button[aria-label="Close"]')!
-      .click();
+    data()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
     await fixture.whenStable();
-    expect(element.querySelector('app-pokemon-detail')).toBeNull();
+    expect(data()).toBeNull();
     expect(
       play.mock.calls
         .map(([effect]) => effect)
@@ -360,7 +342,7 @@ describe('BoxComponent', () => {
     expect(element.querySelector('[data-menu]')).toBeNull();
     expect(element.querySelector('app-release-captcha')).not.toBeNull();
     await press('d');
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     await click('Cancel');
     expect(element.querySelector('app-release-captcha')).toBeNull();
     expect(filled()).toEqual([0, 1, 7]);
@@ -372,7 +354,9 @@ describe('BoxComponent', () => {
     request.flush({ pokemonId: 1, quantity: 2 });
     await vi.waitFor(() => {
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30 });
+      http
+        .expectOne(COPIES_URL)
+        .flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30, boxes: 40 });
     });
     await fixture.whenStable();
 
@@ -412,6 +396,7 @@ describe('BoxComponent', () => {
     request.flush({
       copies: COPIES.map((each) => ({ ...each, protected: each.id === 2 })),
       boxSize: 30,
+      boxes: 40,
     });
     await fixture.whenStable();
 
@@ -419,9 +404,9 @@ describe('BoxComponent', () => {
       'Ivysaur, No. 002, slot 2, protected',
     );
     await choose(1);
-    expect(element.querySelector('[data-testid="preview-protected"]')?.textContent).toContain(
-      'Protected',
-    );
+    expect(
+      element.querySelector('[data-testid="preview-protected"]')?.getAttribute('aria-label'),
+    ).toContain('Protected');
     const release = [...element.querySelectorAll<HTMLButtonElement>('[data-menu] button')].at(-1)!;
     expect(release.disabled).toBe(true);
     expect(release.title).toBe('Take the protection off to release it');
@@ -448,7 +433,6 @@ describe('BoxComponent', () => {
     expect(count()).toBe('2 selected');
     expect(pressed()).toEqual(['true', 'false', 'true']);
     expect(element.querySelector('[data-menu]')).toBeNull();
-    expect(element.textContent).toContain('Tap Pokémon to pick them');
     expect(button('Sort box')).toBeUndefined();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
@@ -466,21 +450,21 @@ describe('BoxComponent', () => {
     expect(button('Sort box')).toBeDefined();
   });
 
-  it('goes back to the last box when the one on screen disappears', async () => {
+  it('stays on its box when its last copy is released', async () => {
     const { fixture, element, http, load, click, boxName } = setup();
     await load();
     await click('Next box');
-    expect(boxName()).toBe('Box 2');
+    expect(boxName()).toBe('2 / 40');
 
     const release = TestBed.inject(CaptureStore).releaseCopy(COPIES[3]);
     http.expectOne(`${COPIES_URL}/4`).flush({ pokemonId: 1, quantity: 2 });
     await release;
     TestBed.tick();
-    http.expectOne(COPIES_URL).flush({ copies: COPIES.slice(0, 3), boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: COPIES.slice(0, 3), boxSize: 30, boxes: 40 });
     await fixture.whenStable();
 
-    expect(boxName()).toBe('Box 1');
-    expect(element.querySelector('[data-testid="slots"] button')).not.toBeNull();
+    expect(boxName()).toBe('2 / 40');
+    expect(element.querySelector('[data-testid="slots"] button')).toBeNull();
   });
 
   it('shows an empty box without any notice', async () => {
@@ -488,7 +472,7 @@ describe('BoxComponent', () => {
 
     await load([]);
 
-    expect(boxName()).toBe('Box 1');
+    expect(boxName()).toBe('1 / 40');
     expect(filled()).toEqual([]);
     expect(element.querySelector('app-empty-state')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -506,7 +490,7 @@ describe('BoxComponent', () => {
 
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(COPIES_URL).flush({ copies: [copy(1, 1, 1, 0)], boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: [copy(1, 1, 1, 0)], boxSize: 30, boxes: 40 });
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).toBeNull();
@@ -516,7 +500,7 @@ describe('BoxComponent', () => {
   it('lets the trainer retry when the pokemon list cannot be loaded', async () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
-    http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+    http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
     http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
@@ -566,10 +550,10 @@ describe('BoxComponent', () => {
       expect(request.request.body).toEqual({ box: 2 });
       expect(snapshotHtml(element)).toMatchSnapshot();
 
-      request.flush({ copies: sorted, boxSize: 30 });
+      request.flush({ copies: sorted, boxSize: 30, boxes: 40 });
       await vi.waitFor(() => expect(saving().textContent?.trim()).toBe(''));
       await fixture.whenStable();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('2 / 40');
     });
 
     it('warns before sorting every box, and does nothing when the trainer cancels', async () => {
@@ -581,7 +565,7 @@ describe('BoxComponent', () => {
       expect(snapshotHtml(element)).toMatchSnapshot();
       // The keys of the warning are not the keys of the box
       await press('d');
-      expect(boxName()).toBe('Box 1');
+      expect(boxName()).toBe('1 / 40');
 
       element.querySelector<HTMLButtonElement>('app-confirm-dialog button')!.click();
       await fixture.whenStable();
@@ -596,7 +580,7 @@ describe('BoxComponent', () => {
       const request = await sortRequest(http);
       expect(request.request.body).toEqual({});
       expect(element.querySelector('app-confirm-dialog')).toBeNull();
-      request.flush({ copies: sorted, boxSize: 30 });
+      request.flush({ copies: sorted, boxSize: 30, boxes: 40 });
       await fixture.whenStable();
     });
 
@@ -608,7 +592,7 @@ describe('BoxComponent', () => {
       (await sortRequest(http)).flush('boom', { status: 500, statusText: 'Error' });
       await vi.waitFor(() => {
         TestBed.tick();
-        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       });
       await fixture.whenStable();
 
@@ -669,7 +653,7 @@ describe('BoxComponent', () => {
       const { element, load, slot } = context;
       await load([{ ...copy(1, 1, 1, 0), shiny: true, protected: true }, copy(2, 2, 1, 1)]);
 
-      expect(slot(0).querySelector('[data-testid="shiny-mark"]')?.textContent?.trim()).toBe('✨');
+      expect(slot(0).querySelector('[data-testid="shiny-mark"]')?.textContent?.trim()).toBe('✦');
       expect(slot(0).querySelector('[data-testid="lock"]')).not.toBeNull();
       expect(slot(1).querySelector('[data-testid="shiny-mark"]')).toBeNull();
 
@@ -710,6 +694,7 @@ describe('BoxComponent', () => {
       request.flush({
         copies: [copy(2, 2, 1, 1), copy(1, 1, 1, 5), copy(3, 1, 1, 7), COPIES[3]],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
 
@@ -730,7 +715,7 @@ describe('BoxComponent', () => {
         element.querySelector('[data-testid="slots"] > li:nth-child(2) img')?.getAttribute('src'),
       ).toContain('/animated/1.png');
       expect(element.querySelector('[data-menu]')).toBeNull();
-      request.flush({ copies: COPIES, boxSize: 30 });
+      request.flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       await fixture.whenStable();
     });
 
@@ -743,7 +728,7 @@ describe('BoxComponent', () => {
       (await sent(http, 1)).flush('boom', { status: 500, statusText: 'Error' });
       await vi.waitFor(() => {
         TestBed.tick();
-        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30 });
+        http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
       });
       await fixture.whenStable();
 
@@ -808,25 +793,25 @@ describe('BoxComponent', () => {
       fire('pointerdown', source, 10, 10);
       under(button('Next box')!);
       fire('pointermove', document, 40, 40);
-      expect(boxName()).toBe('Box 1');
+      expect(boxName()).toBe('1 / 40');
       // Still over the arrow: the next box comes up after the delay, and the one after it
       vi.advanceTimersByTime(ARROW_HOVER_MS);
       TestBed.tick();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('2 / 40');
       fire('pointermove', document, 41, 41);
       vi.advanceTimersByTime(ARROW_HOVER_MS);
       TestBed.tick();
-      expect(boxName()).toBe('Box 1');
+      expect(boxName()).toBe('3 / 40');
       vi.advanceTimersByTime(ARROW_HOVER_MS);
       TestBed.tick();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('4 / 40');
 
       // Leaving the arrow stops it
       under(slot(3));
       fire('pointermove', document, 60, 60);
       vi.advanceTimersByTime(ARROW_HOVER_MS * 3);
       TestBed.tick();
-      expect(boxName()).toBe('Box 2');
+      expect(boxName()).toBe('4 / 40');
       fire('pointerup', document, 60, 60);
       vi.useRealTimers();
       await fixture.whenStable();
@@ -835,12 +820,13 @@ describe('BoxComponent', () => {
         [...element.querySelectorAll('[data-testid="slots"] > li')].flatMap((item, index) =>
           item.querySelector('button') ? [index] : [],
         ),
-      ).toEqual([0, 3]);
+      ).toEqual([3]);
       const request = await sent(http, 1);
-      expect(request.request.body).toEqual({ box: 2, slot: 3 });
+      expect(request.request.body).toEqual({ box: 4, slot: 3 });
       request.flush({
-        copies: [COPIES[1], COPIES[2], copy(4, 1, 2, 0), copy(1, 1, 2, 3)],
+        copies: [COPIES[1], COPIES[2], copy(4, 1, 2, 0), copy(1, 1, 4, 3)],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
     });
@@ -876,6 +862,7 @@ describe('BoxComponent', () => {
       request.flush({
         copies: [copy(3, 1, 1, 7), copy(1, 1, 1, 10), copy(2, 2, 1, 11), COPIES[3]],
         boxSize: 30,
+        boxes: 40,
       });
       await fixture.whenStable();
       expect(filled()).toEqual([7, 10, 11]);
@@ -912,7 +899,7 @@ describe('BoxComponent', () => {
       await click('Release');
       const request = http.expectOne(`${COPIES_URL}/release`);
       expect(request.request.body).toEqual({ copyIds: [3] });
-      request.flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30 });
+      request.flush({ copies: [COPIES[0], COPIES[1], COPIES[3]], boxSize: 30, boxes: 40 });
       await vi.waitFor(async () => {
         await fixture.whenStable();
         expect(filled()).toEqual([0, 1]);
@@ -980,7 +967,7 @@ describe('BoxComponent', () => {
         .querySelector('dialog')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true }));
       await fixture.whenStable();
-      expect(context.boxName()).toBe('Box 1');
+      expect(context.boxName()).toBe('1 / 40');
     });
 
     it('stops listening to the pointer when the box closes', async () => {
@@ -1014,5 +1001,190 @@ describe('BoxComponent', () => {
     TestBed.tick();
 
     TestBed.inject(HttpTestingController).expectNone(COPIES_URL);
+  });
+
+  describe('team', () => {
+    const TEAM_URL = `${CAPTURES_URL}/team`;
+    const member = (id: number, pokemonId: number, teamSlot: number, level = 12): PokemonCopy =>
+      copyOf({ id, pokemonId, box: null, slot: null, teamSlot, level });
+
+    const fire = (type: string, target: EventTarget, x: number, y: number) =>
+      target.dispatchEvent(
+        new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }),
+      );
+
+    /** Drags a button over [to] and lets it go there */
+    async function drop(context: Context, source: HTMLElement, to: Element | null) {
+      fire('pointerdown', source, 10, 10);
+      Object.defineProperty(document, 'elementFromPoint', { value: () => to, configurable: true });
+      fire('pointermove', document, 40, 40);
+      await context.fixture.whenStable();
+      fire('pointerup', document, 40, 40);
+      await context.fixture.whenStable();
+    }
+
+    const places = (element: HTMLElement) =>
+      [...element.querySelectorAll('[data-team-slot]')].map(
+        (place) => place.querySelector('button')?.getAttribute('aria-label') ?? null,
+      );
+
+    /** The team that was sent, answered with [answer] */
+    async function sentTeam(http: HttpTestingController, answer: PokemonCopy[]) {
+      let request!: ReturnType<HttpTestingController['expectOne']>;
+      await vi.waitFor(() => {
+        request = http.expectOne(TEAM_URL);
+      });
+      request.flush({ copies: answer, boxSize: 30, boxes: 40 });
+      return request.request.body;
+    }
+
+    it('shows the team in its order, out of the Boxes, with static sprites and levels', async () => {
+      const context = setup();
+      const { element, load, filled } = context;
+      await load([
+        member(5, 2, 0, 60),
+        { ...member(6, 1, 1, 20), shiny: true, nickname: 'Leafy' },
+        copy(1, 1, 1, 0),
+      ]);
+
+      expect(element.querySelector('[data-testid="team"] h3')?.textContent?.trim()).toBe(
+        'Team 2/6',
+      );
+      expect(places(element)).toEqual([
+        'Ivysaur, level 60',
+        'Leafy, level 20',
+        null,
+        null,
+        null,
+        null,
+      ]);
+      const members = element.querySelectorAll('[data-testid="team-member"]');
+      expect(members[0].querySelector('img')?.getAttribute('src')).toContain('/pokemon/2.png');
+      expect(members[1].querySelector('img')?.getAttribute('src')).toContain('/shiny/1.png');
+      expect(members[1].querySelector('[data-testid="team-level"]')?.textContent?.trim()).toBe(
+        'Lv.20',
+      );
+      expect(filled()).toEqual([0]);
+      expect(
+        snapshotHtml(element.querySelector<HTMLElement>('[data-testid="team"]')!),
+      ).toMatchSnapshot();
+
+      // Its panel says where it is and lets it go back to the Boxes
+      (members[1] as HTMLButtonElement).click();
+      await context.fixture.whenStable();
+      const preview = element.querySelector('[data-testid="preview"]')!;
+      expect(element.querySelector('[data-testid="preview-name"]')?.textContent?.trim()).toBe(
+        'Leafy',
+      );
+      expect(preview.textContent).toContain('Team, place 2');
+      expect(preview.textContent).toContain('Bulbasaur');
+      expect(
+        element.querySelector('[data-testid="preview-sprite"]')?.getAttribute('src'),
+      ).toContain('/shiny/1.png');
+      expect(snapshotHtml(preview as HTMLElement)).toMatchSnapshot();
+    });
+
+    it('puts a copy last in the team from its menu and takes it out from its panel', async () => {
+      const context = setup();
+      const { element, http, load, choose, filled } = context;
+      await load([member(5, 2, 0), copy(1, 1, 1, 0), copy(2, 1, 1, 3)]);
+
+      await choose(3);
+      element.querySelector<HTMLButtonElement>('[data-testid="menu-join-team"]')!.click();
+      await context.fixture.whenStable();
+      // The Box shows it before the API answers
+      expect(filled()).toEqual([0]);
+      expect(places(element).slice(0, 2)).toEqual(['Ivysaur, level 12', 'Bulbasaur, level 5']);
+      expect(await sentTeam(http, [member(5, 2, 0), member(2, 1, 1), copy(1, 1, 1, 0)])).toEqual({
+        copyIds: [5, 2],
+      });
+
+      element.querySelector<HTMLButtonElement>('[data-testid="preview-leave-team"]')!.click();
+      await context.fixture.whenStable();
+      // It goes to the first free slot
+      expect(filled()).toEqual([0, 1]);
+      expect(await sentTeam(http, [member(5, 2, 0), copy(1, 1, 1, 0), copy(2, 1, 1, 1)])).toEqual({
+        copyIds: [5],
+      });
+      http.verify();
+    });
+
+    it('takes no Pokémon that works in the farm, and no seventh one from the menu', async () => {
+      const context = setup();
+      const { element, http, load, choose } = context;
+      const full = [0, 1, 2, 3, 4, 5].map((place) => member(10 + place, 1, place));
+      await load([...full, copy(1, 1, 1, 0), { ...copy(2, 2, 1, 1), working: true }]);
+
+      await choose(0);
+      const join = element.querySelector<HTMLButtonElement>('[data-testid="menu-join-team"]')!;
+      expect(join.disabled).toBe(true);
+      expect(join.title).toContain('already has 6');
+
+      await drop(context, context.slot(1).querySelector('button')!, null);
+      await drop(
+        context,
+        element.querySelector<HTMLElement>('[data-testid="team-member"]')!,
+        context.slot(1),
+      );
+      expect(element.textContent).toContain('cannot join the team');
+      http.expectNone(TEAM_URL);
+    });
+
+    it('drags copies into the team, reorders it and sends a member to a slot of the box', async () => {
+      const context = setup();
+      const { element, http, load, slot, filled } = context;
+      await load([member(5, 2, 0), member(6, 1, 1), copy(1, 1, 1, 0), copy(2, 2, 1, 4)]);
+      const team = (index: number) =>
+        element.querySelector<HTMLElement>(`[data-team-slot="${index}"]`)!;
+
+      // On an empty place it goes last
+      await drop(context, slot(0).querySelector('button')!, team(4));
+      expect(
+        await sentTeam(http, [member(5, 2, 0), member(6, 1, 1), member(1, 1, 2), copy(2, 2, 1, 4)]),
+      ).toEqual({
+        copyIds: [5, 6, 1],
+      });
+
+      // A member dropped on another place changes places with the ones between
+      await drop(context, team(2).querySelector('button')!, team(0));
+      expect(
+        (
+          await sentTeam(http, [
+            member(1, 1, 0),
+            member(5, 2, 1),
+            member(6, 1, 2),
+            copy(2, 2, 1, 4),
+          ])
+        ).copyIds,
+      ).toEqual([1, 5, 6]);
+
+      // On a copy of the box they swap: the copy takes its place in the team
+      await drop(context, team(0).querySelector('button')!, slot(4));
+      expect(filled()).toEqual([4]);
+      expect(
+        await sentTeam(http, [member(2, 2, 0), member(5, 2, 1), member(6, 1, 2), copy(1, 1, 1, 4)]),
+      ).toEqual({ copyIds: [2, 5, 6], to: { box: 1, slot: 4 } });
+      http.verify();
+    });
+
+    it('releases a member dropped in the bin after the warning', async () => {
+      const context = setup();
+      const { element, http, load } = context;
+      await load([member(5, 2, 0), copy(1, 1, 1, 0)]);
+
+      await drop(
+        context,
+        element.querySelector<HTMLElement>('[data-testid="team-member"]')!,
+        element.querySelector('[data-trash]'),
+      );
+      await context.click('Release');
+      const request = http.expectOne(`${COPIES_URL}/release`);
+      expect(request.request.body).toEqual({ copyIds: [5] });
+      request.flush({ copies: [copy(1, 1, 1, 0)], boxSize: 30, boxes: 40 });
+      await vi.waitFor(() => {
+        context.fixture.detectChanges();
+        expect(element.querySelector('[data-testid="team-member"]')).toBeNull();
+      });
+    });
   });
 });

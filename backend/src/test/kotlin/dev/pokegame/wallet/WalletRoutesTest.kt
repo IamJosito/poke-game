@@ -15,63 +15,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.server.testing.ApplicationTestBuilder
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.Test
 
 class WalletRoutesTest {
-    @Test
-    fun `story captures pay by rarity, with tokens for a shiny one`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val exchanges = listOf(
-            "wallet before playing" to wallet(ash),
-            "capture pikachu, common" to capture(ash, 25),
-            "capture metapod, uncommon" to capture(ash, 11),
-            "capture bulbasaur, rare" to capture(ash, 1),
-            "capture mewtwo, legendary" to capture(ash, 150),
-            "capture mewtwo again, which is not kept" to capture(ash, 150),
-            "capture a shiny pikachu" to capture(ash, 25, shiny = true),
-            "wallet" to wallet(ash),
-        )
-
-        assertEquals("""
-            wallet before playing -> 200 {"pokedollars":0,"shinyTokens":0}
-            capture pikachu, common -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
-            capture metapod, uncommon -> 201 {"pokemonId":11,"quantity":1,"earned":{"pokedollars":1400,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"uncommon","arcade":false,"berryBonus":0},"wallet":{"pokedollars":2200,"shinyTokens":0}}
-            capture bulbasaur, rare -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":4500,"shinyTokens":0}}
-            capture mewtwo, legendary -> 201 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":3500,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"legendary","arcade":false,"berryBonus":0},"wallet":{"pokedollars":8000,"shinyTokens":0}}
-            capture mewtwo again, which is not kept -> 200 {"pokemonId":150,"quantity":1,"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":8000,"shinyTokens":0}}
-            capture a shiny pikachu -> 201 {"pokemonId":25,"quantity":2,"earned":{"pokedollars":300,"shinyTokens":1,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":8300,"shinyTokens":1}}
-            wallet -> 200 {"pokedollars":8300,"shinyTokens":1}
-        """.trimIndent(), describe(exchanges))
-    }
-
-    @Test
-    fun `the first capture bonus is paid once, even after releasing and catching again`() = withApi {
-        val ash = registerAndGetToken("ash")
-        val first = capture(ash, 25).describe()
-        val copyId = Regex(""""id":(\d+)""").find(client.get("/api/captures/copies") { bearerAuth(ash) }.bodyAsText())!!
-            .groupValues[1]
-        val exchanges = listOf(
-            "first capture of pikachu" to null,
-            "release that copy" to client.delete("/api/captures/copies/$copyId") { bearerAuth(ash) },
-            "wallet after releasing, which pays nothing" to wallet(ash),
-            "capture pikachu again" to capture(ash, 25),
-            "release by species" to client.delete("/api/captures/25") { bearerAuth(ash) },
-            "capture pikachu a third time" to capture(ash, 25),
-            "wallet" to wallet(ash),
-        )
-
-        val described = exchanges.map { (name, response) -> "$name -> ${response?.describe() ?: first}" }
-        assertEquals("""
-            first capture of pikachu -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":800,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":0}}
-            release that copy -> 200 {"pokemonId":25,"quantity":0}
-            wallet after releasing, which pays nothing -> 200 {"pokedollars":800,"shinyTokens":0}
-            capture pikachu again -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":0}}
-            release by species -> 200 {"pokemonId":25,"quantity":0}
-            capture pikachu a third time -> 201 {"pokemonId":25,"quantity":1,"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1400,"shinyTokens":0}}
-            wallet -> 200 {"pokedollars":1400,"shinyTokens":0}
-        """.trimIndent(), described.joinToString("\n"))
-    }
-
     @Test
     fun `each arcade capture pays at once, up to the most a game pays`() = withApi {
         val ash = registerAndGetToken("ash")
@@ -89,56 +36,27 @@ class WalletRoutesTest {
         }
 
         assertEquals("""
-            finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":0,"shinyTokens":0}}
-            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
-            escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0}}
-            first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0}}
-            tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
-            eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
-            finish -> 200 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0}}
-            first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":12,"bestStreak":12},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":600,"shinyTokens":0}}
+            finish without captures -> 200 {"score":{"captures":0,"streak":0,"bestStreak":0},"wallet":{"pokedollars":0,"shinyTokens":0},"captures":0,"earned":0,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            capture -> 201 {"score":{"captures":1,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":50,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":3,"next":100},"nextReward":50,"personalBest":0,"newRecord":false}
+            escape after one capture -> 200 {"score":{"captures":1,"streak":0,"bestStreak":1},"wallet":{"pokedollars":50,"shinyTokens":0},"captures":1,"earned":50,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            first capture of the next game -> 201 {"score":{"captures":2,"streak":1,"bestStreak":1},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":100,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":6,"next":100},"nextReward":50,"personalBest":0,"newRecord":false}
+            tenth capture of the game, the last that pays -> 201 {"score":{"captures":11,"streak":10,"bestStreak":10},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":5,"reputation":{"level":1,"points":45,"next":100},"nextReward":0,"personalBest":0,"newRecord":false}
+            eleventh capture, which pays nothing -> 201 {"score":{"captures":12,"streak":11,"bestStreak":11},"earned":{"pokedollars":0,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":550,"shinyTokens":0},"reputationGained":6,"reputation":{"level":1,"points":51,"next":100},"nextReward":0,"personalBest":0,"newRecord":false}
+            finish -> 200 {"score":{"captures":12,"streak":0,"bestStreak":11},"wallet":{"pokedollars":550,"shinyTokens":0},"captures":11,"earned":500,"cap":500,"position":null,"personalBest":0,"newRecord":false}
+            first capture after leaving, which pays again -> 201 {"score":{"captures":13,"streak":1,"bestStreak":11},"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":600,"shinyTokens":0},"reputationGained":3,"reputation":{"level":1,"points":54,"next":100},"nextReward":50,"personalBest":0,"newRecord":false}
             wallet -> 200 {"pokedollars":600,"shinyTokens":0}
         """.trimIndent(), describe(exchanges))
     }
 
     @Test
-    fun `a visitor's wallet is added to the account once`() = withApi {
-        val ash = registerAndGetToken("ash")
-        // Ash already got the bonus of Pikachu, which the visitor's wallet paid too
-        capture(ash, 25)
+    fun `a visitor is told what the next capture of their game pays`() = withApi {
+        val first = postJson("/api/guest-wallet/arcade", """{"captures":1}""").bodyAsText()
+        val ninth = postJson("/api/guest-wallet/arcade", """{"captures":9}""").bodyAsText()
+        val tenth = postJson("/api/guest-wallet/arcade", """{"captures":10}""").bodyAsText()
 
-        val first = guestCapture(25, shiny = true, token = null)
-        val second = guestCapture(25, shiny = false, token = tokenOf(first))
-        val third = guestCapture(1, shiny = false, token = tokenOf(second))
-        val arcade = guestArcade(3, tokenOf(third))
-        val token = tokenOf(arcade)
-        val tampered = token.replaceFirst(token.first(), if (token.first() == 'e') 'f' else 'e')
-
-        val exchanges = listOf(
-            "guest captures a shiny pikachu" to first,
-            "guest captures pikachu again" to second,
-            "guest captures bulbasaur" to third,
-            "guest catches the third Pokémon of an arcade game" to arcade,
-            "wallet of ash before" to wallet(ash),
-            "import a changed wallet" to import(ash, tampered),
-            "import" to import(ash, token),
-            "import the same wallet again" to import(ash, token),
-            "wallet of ash after" to wallet(ash),
-            "ash captures bulbasaur, whose bonus came with the wallet" to capture(ash, 1),
-        )
-
-        assertEquals("""
-            guest captures a shiny pikachu -> 200 {"earned":{"pokedollars":800,"shinyTokens":1,"firstCaptureBonus":500,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":800,"shinyTokens":1},"token":"<wallet>"}
-            guest captures pikachu again -> 200 {"earned":{"pokedollars":300,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"common","arcade":false,"berryBonus":0},"wallet":{"pokedollars":1100,"shinyTokens":1},"token":"<wallet>"}
-            guest captures bulbasaur -> 200 {"earned":{"pokedollars":2300,"shinyTokens":0,"firstCaptureBonus":500,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":3400,"shinyTokens":1},"token":"<wallet>"}
-            guest catches the third Pokémon of an arcade game -> 200 {"earned":{"pokedollars":50,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":true,"berryBonus":0},"wallet":{"pokedollars":3450,"shinyTokens":1},"token":"<wallet>"}
-            wallet of ash before -> 200 {"pokedollars":800,"shinyTokens":0}
-            import a changed wallet -> 400 {"error":"token is not a wallet signed by this server"}
-            import -> 200 {"earned":{"pokedollars":2950,"shinyTokens":1,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0},"wallet":{"pokedollars":3750,"shinyTokens":1}}
-            import the same wallet again -> 409 {"error":"That wallet was already added to an account"}
-            wallet of ash after -> 200 {"pokedollars":3750,"shinyTokens":1}
-            ash captures bulbasaur, whose bonus came with the wallet -> 201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":1800,"shinyTokens":0,"firstCaptureBonus":0,"rarity":"rare","arcade":false,"berryBonus":0},"wallet":{"pokedollars":5550,"shinyTokens":1}}
-        """.trimIndent(), describe(exchanges))
+        assertTrue(first.endsWith(""","nextReward":50}"""), first)
+        assertTrue(ninth.endsWith(""","nextReward":50}"""), ninth)
+        assertTrue(tenth.endsWith(""","nextReward":0}"""), tenth)
     }
 
     @Test
@@ -146,16 +64,12 @@ class WalletRoutesTest {
         val forged = testGuestWallets.sign(GuestWallet(UUID.randomUUID(), Money(1_000_000), emptySet()))
             .substringBefore('.') + ".c2lnbmF0dXJl"
         val exchanges = listOf(
-            "capture with a made up token" to postJson("/api/guest-wallet/captures", """{"pokemonId":25,"token":"$forged"}"""),
-            "capture with an unknown species" to postJson("/api/guest-wallet/captures", """{"pokemonId":0}"""),
             "arcade with a made up token" to postJson("/api/guest-wallet/arcade", """{"captures":1,"token":"not-a-token"}"""),
             "arcade with too many captures" to postJson("/api/guest-wallet/arcade", """{"captures":1001}"""),
             "arcade with no captures" to postJson("/api/guest-wallet/arcade", """{"captures":0}"""),
         )
 
         assertEquals("""
-            capture with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
-            capture with an unknown species -> 400 {"error":"pokemonId must be between 1 and 1025"}
             arcade with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
             arcade with too many captures -> 400 {"error":"captures must be between 1 and 1000"}
             arcade with no captures -> 400 {"error":"captures must be between 1 and 1000"}
@@ -182,9 +96,6 @@ class WalletRoutesTest {
     private suspend fun ApplicationTestBuilder.wallet(token: String) =
         client.get("/api/wallet") { bearerAuth(token) }
 
-    private suspend fun ApplicationTestBuilder.capture(token: String, pokemonId: Int, shiny: Boolean = false) =
-        client.put("/api/captures/$pokemonId" + if (shiny) "?shiny=true" else "") { bearerAuth(token) }
-
     private suspend fun ApplicationTestBuilder.arcadeCapture(token: String) =
         client.post("/api/arcade/captures") { bearerAuth(token) }
 
@@ -196,12 +107,6 @@ class WalletRoutesTest {
 
     private suspend fun ApplicationTestBuilder.import(token: String, wallet: String) =
         postJson("/api/wallet/import", """{"token":"$wallet"}""", token)
-
-    private suspend fun ApplicationTestBuilder.guestCapture(pokemonId: Int, shiny: Boolean, token: String?) =
-        postJson(
-            "/api/guest-wallet/captures",
-            """{"pokemonId":$pokemonId,"shiny":$shiny${token?.let { ""","token":"$it"""" } ?: ""}}""",
-        )
 
     private suspend fun ApplicationTestBuilder.guestArcade(captures: Int, token: String) =
         postJson("/api/guest-wallet/arcade", """{"captures":$captures,"token":"$token"}""")

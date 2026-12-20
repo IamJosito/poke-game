@@ -1,0 +1,1571 @@
+import { inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { gsap } from 'gsap';
+import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { TranslationKey, TranslationParams } from '../i18n/translations';
+import {
+  Battle,
+  BattleEvent,
+  BattleMember,
+  BattleStat,
+  FieldState,
+  SideId,
+  TerrainId,
+  TurnResponse,
+  WeatherId,
+} from '../models/battle.model';
+import { PokemonType } from '../models/pokemon-detail.model';
+import { LanguageService } from '../services/language.service';
+import {
+  BattleAnimationsService,
+  BattleStatus,
+} from '../shared/BattleAnimations/battle-animations.service';
+import { Stage } from '../shared/BattleAnimations/scene';
+import { typeColor } from '../shared/TypeLabel/type-style';
+import { CONFETTI } from '../shared/Feedback/effects-tokens';
+import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
+import { CALM_MOTION } from '../shared/reduced-motion';
+import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import { SoundEffect } from '../sound/sound-effects';
+import { SoundService } from '../sound/sound.service';
+import { BattleStore } from '../store/battle.store';
+import { AbilityBanner } from './ability-banner';
+import {
+  battleSprite,
+  EvolutionView,
+  expPercent,
+  ResultView,
+  STAT_NAMES,
+  statRows,
+  StatsView,
+  STATUS_STYLES,
+} from './battle-view';
+
+export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
+
+/** Thrown to drop a sequence when the screen is gone */
+const STOP = Symbol('stop');
+const TYPE_MS = 24;
+const READ_MS = 520;
+export const COINS = 7;
+const STRUGGLE = 'struggle';
+/** How long the banner of an ability stays, at x1 */
+const BANNER_MS = 3000;
+/** How long a weather or a terrain takes to fade away, at x1 */
+const FADE_MS = 3000;
+/** Abilities no species has yet, so the catalog does not name them */
+const UNCATALOGED = [
+  'drizzle',
+  'sand-stream',
+  'snow-warning',
+  'primordial-sea',
+  'desolate-land',
+  'delta-stream',
+  'electric-surge',
+  'grassy-surge',
+  'misty-surge',
+  'psychic-surge',
+];
+
+/** A weather or terrain on screen, which is `ending` while it fades away */
+export type FieldView<T extends string> = FieldState<T> & { ending?: boolean };
+
+type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
+
+/**
+ * Plays the battle on screen: it holds what is shown, which only changes as the events of the
+ * server are told one by one, with the sequences of the design. Nothing can be skipped.
+ */
+@Injectable()
+export class BattleDirector {
+  private readonly document = inject(DOCUMENT);
+  private readonly language = inject(LanguageService);
+  private readonly animations = inject(BattleAnimationsService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly money = inject(MoneyEffectsService);
+  private readonly sound = inject(SoundService);
+  private readonly confetti = inject(CONFETTI);
+  private readonly calm = inject(CALM_MOTION);
+  private readonly store = inject(BattleStore);
+
+  readonly shown = signal<Battle | null>(null);
+  readonly message = signal('');
+  readonly menu = signal<BattleMenu>('none');
+  readonly party = signal(false);
+  readonly busy = signal(true);
+  readonly exp = signal(0);
+  readonly stats = signal<StatsView | null>(null);
+  readonly result = signal<ResultView | null>(null);
+  readonly evolution = signal<EvolutionView | null>(null);
+  /** What a healing move gives back, told over the box of HP while it fills */
+  readonly heal = signal<{ side: SideId; amount: number } | null>(null);
+  readonly catalog = signal<PokedexCatalog | null>(null);
+  /** The abilities being announced, one per side at most */
+  readonly banners = signal<AbilityBanner[]>([]);
+  readonly weather = signal<FieldView<WeatherId> | null>(null);
+  readonly terrain = signal<FieldView<TerrainId> | null>(null);
+  names = new Map<number, string>();
+
+  private root!: HTMLElement;
+  private render: () => void = () => undefined;
+  private readonly abort = new AbortController();
+  private typing: ReturnType<typeof setInterval> | undefined;
+  private typed: () => void = () => undefined;
+  private floats = 0;
+  private gained = 0;
+  private releaseMusic: (() => void) | null = null;
+  private bannerId = 0;
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+
+  attach(root: HTMLElement, render: () => void): void {
+    this.root = root;
+    this.render = render;
+  }
+
+  destroy(): void {
+    this.abort.abort();
+    clearInterval(this.typing);
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.stopMusic();
+    if (this.root) {
+      gsap.killTweensOf(this.root.querySelectorAll('*'));
+    }
+  }
+
+  name(member: BattleMember): string {
+    return (member.nickname || this.species(member.pokemonId)).toLocaleUpperCase();
+  }
+
+  /** What the battle asks while it waits, which tells when Teleport has nobody to change to */
+  askForAction(): string {
+    const { moves } = this.active('PLAYER');
+    const cornered =
+      moves.every(({ disabled }) => disabled) &&
+      moves.some(({ id, pp }) => id === 'teleport' && pp > 0);
+    return this.text(cornered ? 'battle.cornered' : 'battle.ask', {
+      name: this.sideName('PLAYER'),
+    });
+  }
+
+  openMoves(): void {
+    if (!this.busy()) {
+      this.menu.set('moves');
+    }
+  }
+
+  back(): void {
+    this.menu.set('main');
+  }
+
+  openParty(): void {
+    if (!this.busy()) {
+      this.party.set(true);
+      this.tellAtOnce(this.text('battle.choose'));
+    }
+  }
+
+  closeParty(): void {
+    this.party.set(false);
+    this.tellAtOnce(this.askForAction());
+  }
+
+  /** The two Pokémon come out, each with its ball, box and HP */
+  async intro(battle: Battle): Promise<void> {
+    this.gained = 0;
+    this.busy.set(true);
+    this.menu.set('none');
+    this.party.set(false);
+    this.result.set(null);
+    this.stats.set(null);
+    this.evolution.set(null);
+    this.heal.set(null);
+    this.banners.set([]);
+    this.weather.set(null);
+    this.terrain.set(null);
+    this.message.set('');
+    const wild = !battle.trainer;
+    const player = battle.player.members[battle.player.active];
+    // What the entry abilities changed is shown as their events are told
+    this.shown.set(beforeEntry(battle));
+    this.exp.set(expPercent(player.experience, player.experienceToNext));
+    this.stopMusic();
+    this.releaseMusic = this.sound.holdMusic(wild ? 'wild' : 'trainer');
+    await this.guard(async () => {
+      this.catalog.set(await loadCatalog());
+      this.check();
+      this.render();
+      this.resetSide('PLAYER');
+      this.resetSide('RIVAL');
+      this.hide(['foe', 'me', 'foebox', 'mebox']);
+      const top = this.el('wipeT');
+      const bottom = this.el('wipeB');
+      this.play('whoosh');
+      await this.go(
+        gsap
+          .timeline()
+          .set([top, bottom], { y: 0, yPercent: 0, opacity: 1 })
+          .to(top, { yPercent: -100, duration: 0.5, ease: 'power3.inOut' }, 0.15)
+          .to(bottom, { yPercent: 100, duration: 0.5, ease: 'power3.inOut' }, 0.15),
+      );
+      const rival = this.sideName('RIVAL');
+      if (wild) {
+        const image = this.image('RIVAL');
+        gsap.set(image, { scale: 1, x: 380, filter: 'brightness(0.15)' });
+        await this.go(
+          gsap
+            .timeline()
+            .to(image, { x: 0, duration: this.calm() ? 0.01 : 0.6, ease: 'power2.out' })
+            .to(image, { filter: 'brightness(1)', duration: 0.35 })
+            .call(() => {
+              this.feedback.sparks(image, ['#ffffff', '#fff6a0'], 22, 'star');
+              this.play('appear');
+            }),
+        );
+        void this.slideBox('foebox', -340).catch(ignoreStop);
+        await this.say('battle.wild', { name: rival });
+      } else {
+        const trainer = this.trainerName();
+        await this.say('battle.challenge', { trainer });
+        await this.sendOut('RIVAL', this.say('battle.sentOut', { trainer, name: rival }));
+      }
+      await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
+      const asked = await this.tellAll({ events: battle.events ?? [], battle });
+      this.shown.set(battle);
+      this.syncField(battle);
+      await this.ready(asked);
+    });
+  }
+
+  /** A battle gone on with after a reload: as it was, with no entrance */
+  async resume(battle: Battle, gained: number): Promise<void> {
+    this.gained = gained;
+    this.busy.set(true);
+    const player = battle.player.members[battle.player.active];
+    this.shown.set(battle);
+    this.syncField(battle);
+    this.exp.set(expPercent(player.experience, player.experienceToNext));
+    this.stopMusic();
+    this.releaseMusic = this.sound.holdMusic(battle.trainer ? 'trainer' : 'wild');
+    await this.guard(async () => {
+      this.catalog.set(await loadCatalog());
+      this.check();
+      this.render();
+      await this.ready();
+    });
+  }
+
+  /** Tells the events of a turn over what is shown */
+  async playTurn(answer: TurnResponse): Promise<void> {
+    this.busy.set(true);
+    this.menu.set('none');
+    this.party.set(false);
+    await this.guard(async () => {
+      const { events, battle } = answer;
+      // The evolutions are told after the result, as in the games
+      const evolutions = events.filter((event) => event.type === 'evolution');
+      const rewards = events.find((event) => event.type === 'rewards') ?? null;
+      const asked = await this.tellAll(answer);
+      if (battle.phase === 'ENDED') {
+        this.stopMusic();
+        await this.finish(answer, rewards, evolutions);
+        return;
+      }
+      // The server is what counts: whatever the events did not tell is taken from it
+      this.shown.set(battle);
+      this.syncField(battle);
+      await this.ready(asked);
+    });
+  }
+
+  /**
+   * Tells the events one by one, leaving the evolutions and the rewards for the end of the battle.
+   * Gives what to ask next when the Pokémon of the player transformed
+   */
+  private async tellAll(answer: TurnResponse): Promise<string | undefined> {
+    const { events, battle } = answer;
+    let transformed: EventOf<'transform'> | null = null;
+    for (let index = 0; index < events.length; index++) {
+      const event = events[index];
+      if (event.type !== 'evolution' && event.type !== 'rewards') {
+        if (event.type === 'transform' && event.side === 'PLAYER') {
+          transformed = event;
+        }
+        index += await this.tell(event, events.slice(index + 1), answer);
+      }
+    }
+    // It may have left the battle, or fainted, after transforming
+    if (!transformed || !battle.player.members[battle.player.active].transformedInto) {
+      return undefined;
+    }
+    return this.text('battle.transformedAsk', {
+      name: this.name(battle.player.members[battle.player.active]),
+      rival: this.species(transformed.pokemonId).toLocaleUpperCase(),
+    });
+  }
+
+  /** The menu comes back and the battle waits for the player, or for who comes out */
+  async ready(asked?: string): Promise<void> {
+    if (this.shown()!.phase === 'REPLACING') {
+      this.askReplacement();
+      return;
+    }
+    this.menu.set('main');
+    // The options can be used as soon as they are there, while the question is still being written
+    this.busy.set(false);
+    this.render();
+    await Promise.all([this.popMenu(), this.type(asked ?? this.askForAction())]);
+  }
+
+  /** After a fainted one, or after Teleport, which leaves its moves behind the team */
+  private askReplacement(): void {
+    const teleported = this.active('PLAYER').hp > 0;
+    this.menu.set(teleported ? 'moves' : 'none');
+    this.party.set(true);
+    this.message.set(
+      teleported
+        ? this.text('battle.teleported', { name: this.sideName('PLAYER') })
+        : this.text('battle.choose'),
+    );
+    this.busy.set(false);
+  }
+
+  private trainerName(): string {
+    const trainer = this.shown()?.trainer;
+    return trainer ? this.text(`battleTrainers.${trainer}`) : '';
+  }
+
+  private moveName(id: string): string {
+    // It is not in the catalog: no species learns it
+    if (id === STRUGGLE) {
+      return this.text('battle.struggle').toLocaleUpperCase();
+    }
+    const move = this.catalog()?.moves[id];
+    return (move?.[this.language.language()] ?? id.replaceAll('-', ' ')).toLocaleUpperCase();
+  }
+
+  /** Plays one event, and tells how many of the following ones it also told */
+  private async tell(
+    event: BattleEvent,
+    rest: BattleEvent[],
+    answer: TurnResponse,
+  ): Promise<number> {
+    switch (event.type) {
+      case 'move':
+        return this.useMove(event, rest);
+      case 'ability':
+        return this.useAbility(event, rest);
+      case 'weather':
+        await this.field(this.weather, event);
+        return 0;
+      case 'terrain':
+        await this.field(this.terrain, event);
+        return 0;
+      case 'boost':
+        await this.glow(event.side, event.moveType);
+        return 0;
+      case 'damage':
+        await this.damage(event, rest);
+        return 0;
+      case 'heal':
+        await this.healed(event);
+        return 0;
+      case 'critical':
+        this.float(this.el(this.boxOf(event.side)), this.text('battle.floatCritical'), 'red', 26);
+        await this.say('battle.critical');
+        return 0;
+      case 'effectiveness':
+        if (event.multiplier > 1) {
+          this.play('rayo');
+          await this.say('battle.superEffective');
+        } else {
+          await this.say('battle.notVeryEffective');
+        }
+        return 0;
+      case 'statusApplied':
+        await this.statusApplied(event);
+        return 0;
+      case 'statusActive':
+        return this.statusActive(event, rest);
+      case 'statusCured':
+        this.patch(
+          event.side,
+          event.status === 'CONFUSION' ? { confused: false } : { status: null },
+        );
+        this.play('statup');
+        await this.say(`battleStatusOff.${event.status}`, { name: this.sideName(event.side) });
+        return 0;
+      case 'message':
+        return this.tellMessage(event, rest);
+      case 'statChange':
+        await this.statChange(event);
+        return 0;
+      case 'fainted':
+        await this.fainted(event, rest, answer.battle);
+        return 0;
+      case 'transform':
+        await this.transform(event);
+        return 0;
+      case 'switch':
+        await this.switch(event);
+        return 0;
+      case 'experience':
+        await this.experience(event, rest, answer.battle);
+        return 0;
+      case 'levelUp':
+        await this.levelUp(event, answer.battle);
+        return 0;
+      default:
+        return 0;
+    }
+  }
+
+  private async useMove(event: EventOf<'move'>, rest: BattleEvent[]): Promise<number> {
+    const { side, move } = event;
+    const user = this.active(side);
+    this.patch(side, {
+      moves: user.moves.map((slot) =>
+        slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
+      ),
+    });
+    await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
+    if (rest[0]?.type !== 'miss') {
+      await this.playMove(side, move);
+      return 0;
+    }
+    if (this.catalog()?.moves[move]?.cls === 'status') {
+      await this.playMove(side, move);
+    } else {
+      await this.wait(200);
+    }
+    const target = this.other(side);
+    await this.go(
+      gsap
+        .timeline()
+        .to(this.image(target), {
+          x: target === 'RIVAL' ? 34 : -34,
+          duration: 0.12,
+          yoyo: true,
+          repeat: 1,
+          ease: 'power2.out',
+        })
+        .call(() => this.play('attackMiss'), [], 0),
+    );
+    this.float(this.wrap(target), this.text('battle.floatMissed'), 'normal', 30);
+    await this.say('battle.missed', { name: this.name(user) });
+    return 1;
+  }
+
+  /**
+   * The banner of the ability. What it does to the other side is told along with it, in one
+   * sentence; the rest is told by its own events
+   */
+  private async useAbility(
+    { side, ability }: EventOf<'ability'>,
+    rest: BattleEvent[],
+  ): Promise<number> {
+    const name = this.sideName(side);
+    const abilityName = this.abilityName(ability);
+    this.announce(side, name, abilityName);
+    await this.wait(350);
+    const next = rest[0];
+    const foe = this.other(side);
+    if (next?.type === 'weather' && next.phase === 'start') {
+      this.startField(this.weather, next);
+      await this.say(`battleFieldByAbility.${next.id}`, { ability: abilityName, name });
+      return 1;
+    }
+    if (next?.type === 'statChange' && next.side === foe && next.change < 0) {
+      await this.showStat(next);
+      await this.say('battle.abilityStatDown', {
+        ability: abilityName,
+        name,
+        stat: this.text(`battleStatThe.${STAT_NAMES[next.stat]}` as TranslationKey),
+        target: this.sideName(foe),
+      });
+      return 1;
+    }
+    if (next?.type === 'statusApplied' && next.side === foe) {
+      if (next.status === 'PARALYSIS') {
+        await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
+      } else {
+        await this.playStatus(foe, STATUS_STYLES[next.status].anim);
+      }
+      this.showStatus(next);
+      await this.say(`battleAbilityStatus.${next.status}`, {
+        ability: abilityName,
+        name,
+        target: this.sideName(foe),
+      });
+      return 1;
+    }
+    if (next?.type === 'boost' && next.side === side) {
+      await this.glow(side, next.moveType);
+      await this.say('battle.abilityBoost', {
+        ability: abilityName,
+        name,
+        type: this.text(`types.${next.moveType}`),
+      });
+      return 1;
+    }
+    return 0;
+  }
+
+  private announce(side: SideId, name: string, ability: string): void {
+    const id = ++this.bannerId;
+    this.banners.update((banners) => [
+      ...banners.filter((banner) => banner.side !== side),
+      { id, side, name, ability },
+    ]);
+    this.later(BANNER_MS, () =>
+      this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
+    );
+  }
+
+  /** Something that goes on by itself, at the speed of the battle */
+  private later(ms: number, done: () => void): void {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      done();
+    }, ms / this.store.speed());
+    this.timers.add(timer);
+  }
+
+  /** A weather or a terrain starts, loses a turn or fades away */
+  private async field<T extends WeatherId | TerrainId>(
+    shown: WritableSignal<FieldView<T> | null>,
+    event: { phase: 'start' | 'turn' | 'end'; id: T; turns?: number },
+  ): Promise<void> {
+    if (event.phase === 'turn') {
+      shown.set({ id: event.id, turns: event.turns });
+    } else if (event.phase === 'start') {
+      this.startField(shown, event);
+      await this.say(`battleFieldStart.${event.id}`);
+    } else {
+      this.endField(shown);
+      await this.say(`battleFieldEnd.${event.id}`);
+    }
+  }
+
+  private startField<T extends string>(
+    shown: WritableSignal<FieldView<T> | null>,
+    { id, turns }: FieldState<T>,
+  ): void {
+    shown.set({ id, turns });
+    this.play('whoosh');
+  }
+
+  private endField<T extends string>(shown: WritableSignal<FieldView<T> | null>): void {
+    const current = shown();
+    if (!current) {
+      return;
+    }
+    const ending = { ...current, ending: true };
+    shown.set(ending);
+    this.later(this.calm() ? 120 : FADE_MS, () => {
+      // Unless another one has taken its place meanwhile
+      if (shown() === ending) {
+        shown.set(null);
+      }
+    });
+  }
+
+  /** What the events did not tell is taken from the server, without cutting a fade short */
+  private syncField({ weather, terrain }: Battle): void {
+    if (weather || !this.weather()?.ending) {
+      this.weather.set(weather ?? null);
+    }
+    if (terrain || !this.terrain()?.ending) {
+      this.terrain.set(terrain ?? null);
+    }
+  }
+
+  private glow(side: SideId, type: PokemonType): Promise<void> {
+    const color = type === 'fire' ? undefined : typeColor(type);
+    return this.hold(this.animations.glow(this.el('scene'), this.wrap(side), color));
+  }
+
+  private abilityName(id: string): string {
+    const ability = this.catalog()?.abilities[id];
+    const name = UNCATALOGED.includes(id)
+      ? this.text(`battleAbilityNames.${id}` as TranslationKey)
+      : (ability?.[this.language.language()] ?? id.replaceAll('-', ' '));
+    return name.toLocaleUpperCase();
+  }
+
+  private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
+    const { side, amount, hp, source } = event;
+    if (source === 'SELF_DESTRUCT') {
+      // The explosion has been seen with the move: only the HP goes
+      await this.drain(side, hp);
+      return;
+    }
+    const critical = source === 'MOVE' && rest[0]?.type === 'critical';
+    const next = rest.findIndex(({ type }) => type === 'move');
+    const effective =
+      source === 'MOVE' &&
+      rest
+        .slice(0, next < 0 ? rest.length : next)
+        .some((other) => other.type === 'effectiveness' && other.multiplier > 1);
+    await this.hold(
+      this.animations.hit(this.el('scene'), this.image(side), critical || effective ? 2 : 1),
+    );
+    this.float(this.wrap(side), `−${amount}`, effective ? 'gold' : 'normal', 40);
+    if (critical) {
+      this.feedback.shake(this.el('scene'), 6, 5);
+      this.feedback.flash(this.el('overlay'), '#ffffff', 0.7, 0.3);
+    }
+    await this.drain(side, hp);
+    const said = (
+      {
+        RECOIL: 'battle.recoil',
+        CRASH: 'battle.crashed',
+        TRAP: 'battle.trapHurts',
+        ABILITY: 'battle.abilityHurts',
+        SANDSTORM: 'battle.sandstormHurts',
+      } as const
+    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM'];
+    if (said) {
+      await this.say(said, { name: this.sideName(side) });
+    }
+  }
+
+  /** The bar fills up to the new HP, with what was given back over its box */
+  private async healed({ side, amount, hp, source }: EventOf<'heal'>): Promise<void> {
+    this.heal.set({ side, amount });
+    this.render();
+    await this.go(
+      gsap
+        .timeline()
+        .from(this.el('heal'), { y: 8, opacity: 0, duration: this.calm() ? 0.01 : 0.25 }),
+    );
+    await this.drain(side, hp);
+    const said = source === 'GRASSY_TERRAIN' ? 'battle.grassyHealed' : 'battle.healed';
+    await this.say(said, { name: this.sideName(side) });
+    this.heal.set(null);
+  }
+
+  private async statusApplied(event: EventOf<'statusApplied'>): Promise<void> {
+    const { side, status } = event;
+    await this.playStatus(side, STATUS_STYLES[status].anim);
+    this.showStatus(event);
+    await this.say(`battleStatusOn.${status}`, { name: this.sideName(side) });
+  }
+
+  /** The tag of the status appears in the box */
+  private showStatus({ side, status }: EventOf<'statusApplied'>): void {
+    this.patch(side, status === 'CONFUSION' ? { confused: true } : { status });
+    this.render();
+    const tag = this.el(this.boxOf(side)).querySelector('[data-bt="status"]');
+    if (tag && status !== 'CONFUSION') {
+      this.feedback.pop(tag, 1.6);
+    }
+  }
+
+  private async statusActive(
+    { side, status }: EventOf<'statusActive'>,
+    rest: BattleEvent[],
+  ): Promise<number> {
+    const name = this.sideName(side);
+    await this.playStatus(side, STATUS_STYLES[status].anim);
+    if (status === 'CONFUSION') {
+      await this.say('battle.isConfused', { name });
+      return 0;
+    }
+    const next = rest[0];
+    if (next?.type !== 'damage' || (next.source !== 'BURN' && next.source !== 'POISON')) {
+      return 0;
+    }
+    await this.go(
+      gsap.timeline().to(this.image(side), { opacity: 0, duration: 0.07, yoyo: true, repeat: 3 }),
+    );
+    this.float(this.wrap(side), `−${next.amount}`, 'normal', 40);
+    await this.drain(side, next.hp);
+    await this.say(next.source === 'BURN' ? 'battle.burnHurts' : 'battle.poisonHurts', { name });
+    return 1;
+  }
+
+  private async tellMessage(
+    { side, key, move, ability }: EventOf<'message'>,
+    rest: BattleEvent[],
+  ): Promise<number> {
+    const name = this.sideName(side);
+    const next = rest[0];
+    let told = 0;
+    if (key === 'HURT_ITSELF') {
+      await this.playStatus(side, 'selfhit');
+      if (next?.type === 'damage' && next.source === 'CONFUSION') {
+        await this.damage(next, []);
+        told = 1;
+      }
+    }
+    if (key === 'STATS_CLEARED') {
+      this.patch('PLAYER', { stages: {} });
+      this.patch('RIVAL', { stages: {} });
+    }
+    await this.say(`battleMessages.${key}`, {
+      name,
+      rival: this.sideName(this.other(side)),
+      move: move ? this.moveName(move) : '',
+      ability: ability ? this.abilityName(ability) : '',
+    });
+    return told;
+  }
+
+  private async statChange(event: EventOf<'statChange'>): Promise<void> {
+    const { side, stat, change, stage } = event;
+    const name = this.sideName(side);
+    const statName = this.statName(stat);
+    const down = change < 0 || (change === 0 && stage < 0);
+    await this.showStat(event);
+    const key = change === 0 ? (down ? 'statLowest' : 'statHighest') : down ? 'statDown' : 'statUp';
+    await this.say(`battle.${key}`, { name, stat: statName });
+  }
+
+  private statName(stat: BattleStat): string {
+    return this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
+  }
+
+  /** The arrows and the label over the Pokémon, and then the chip in its box */
+  private async showStat({ side, stat, change, stage }: EventOf<'statChange'>): Promise<void> {
+    if (change !== 0) {
+      const down = change < 0;
+      const label = `${this.statName(stat).toLocaleUpperCase()} ${down ? '↓' : '↑'}`;
+      await this.hold(this.animations.statArrows(this.el('scene'), this.wrap(side), label, down));
+    }
+    const stages = { ...this.active(side).stages };
+    if (stage) {
+      stages[stat] = stage;
+    } else {
+      delete stages[stat];
+    }
+    this.patch(side, { stages });
+  }
+
+  /** Takes the look of the one in front; the box stays as it was */
+  private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
+    const name = this.sideName(side);
+    this.patch(side, { transformedInto: { pokemonId, shiny } });
+    this.render();
+    await this.go(
+      gsap
+        .timeline()
+        .fromTo(
+          this.image(side),
+          { filter: 'brightness(8)' },
+          { filter: 'brightness(1)', duration: this.calm() ? 0.01 : 0.4 },
+        ),
+    );
+    // The player is told when the menu comes back
+    if (side === 'RIVAL') {
+      const rival = this.species(pokemonId).toLocaleUpperCase();
+      await this.say('battle.transformed', { name, rival });
+    }
+  }
+
+  private async fainted(
+    { side, cause }: EventOf<'fainted'>,
+    rest: BattleEvent[],
+    battle: Battle,
+  ): Promise<void> {
+    const name = this.sideName(side);
+    this.patch(side, { hp: 0, stages: {} });
+    gsap.set(this.wrap(side), { overflow: 'hidden' });
+    this.play('faint');
+    await this.go(
+      gsap.timeline().to(this.image(side), {
+        yPercent: 110,
+        duration: this.calm() ? 0.01 : 0.45,
+        ease: 'power2.in',
+      }),
+    );
+    if (cause) {
+      // Its box stays, at 0 HP
+      await this.say('battle.selfFainted', { name, move: this.moveName(cause) });
+    } else {
+      await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
+      await this.say('battle.fainted', { name });
+    }
+    const lastOfThem =
+      side === 'RIVAL' &&
+      battle.outcome === 'WON' &&
+      !rest.some((next) => next.type === 'fainted' && next.side === 'RIVAL');
+    if (lastOfThem && battle.trainer) {
+      this.play('jRaro');
+      await this.say('battle.beaten', { trainer: this.trainerName() });
+    }
+  }
+
+  private async switch({ side, to }: EventOf<'switch'>): Promise<void> {
+    const old = this.active(side);
+    const trainer = this.trainerName();
+    if (old.hp > 0) {
+      await (side === 'PLAYER'
+        ? this.say('battle.comeBack', { name: this.name(old) })
+        : this.say('battle.withdraws', { trainer, name: this.name(old) }));
+      await this.recall(side);
+      await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
+    }
+    // Whoever leaves the battle is itself again
+    this.patch(side, { transformedInto: undefined, stages: {} });
+    const battle = this.shown()!;
+    const team = side === 'PLAYER' ? 'player' : 'rival';
+    this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
+    const member = this.active(side);
+    if (side === 'PLAYER') {
+      this.exp.set(expPercent(member.experience, member.experienceToNext));
+    }
+    this.render();
+    this.resetSide(side);
+    this.hide(side === 'PLAYER' ? ['me', 'mebox'] : ['foe', 'foebox']);
+    const name = this.name(member);
+    await this.sendOut(
+      side,
+      side === 'PLAYER'
+        ? this.say('battle.go', { name })
+        : this.say('battle.sentOut', { trainer, name }),
+    );
+  }
+
+  /** The ball flies, opens, the Pokémon appears and its box slides in */
+  private async sendOut(side: SideId, said: Promise<void>): Promise<void> {
+    said.catch(ignoreStop);
+    await this.throwBall(side);
+    await this.appear(this.image(side));
+    if (side === 'RIVAL') {
+      void this.slideBox('foebox', -340).catch(ignoreStop);
+    } else {
+      await this.slideBox('mebox', 340);
+    }
+    await said;
+  }
+
+  private async experience(
+    event: EventOf<'experience'>,
+    rest: BattleEvent[],
+    after: Battle,
+  ): Promise<void> {
+    const member = this.shown()!.player.members[event.index];
+    const levels = rest.some((next) => next.type === 'levelUp' && next.index === event.index);
+    this.gained += event.amount;
+    this.float(this.el('mebox'), `+${event.amount} EXP`, 'gold', 36);
+    const said = this.say('battle.gained', { name: this.name(member), amount: event.amount });
+    said.catch(ignoreStop);
+    const bar = { v: this.exp() };
+    const total = member.experience + member.experienceToNext;
+    const target = levels ? 100 : expPercent(event.experience, total - event.experience);
+    let last = 0;
+    await this.go(
+      gsap.timeline().to(bar, {
+        v: target,
+        duration: this.calm() ? 0.01 : 1.1,
+        ease: 'power1.in',
+        onUpdate: () => {
+          this.exp.set(Math.round(bar.v * 10) / 10);
+          const step = Math.floor(bar.v / 2.5);
+          if (step !== last) {
+            last = step;
+            this.play('exptick', Math.min(24, step - 34));
+          }
+        },
+      }),
+    );
+    if (!levels) {
+      this.patchMember(event.index, {
+        experience: event.experience,
+        experienceToNext: after.player.members[event.index].experienceToNext,
+      });
+    }
+    await said;
+  }
+
+  private async levelUp(event: EventOf<'levelUp'>, answer: Battle): Promise<void> {
+    const { index, level, before, after } = event;
+    const member = this.shown()!.player.members[index];
+    const final = answer.player.members[index];
+    const experience = final.level === level ? final.experience : 0;
+    this.play('levelup');
+    this.feedback.vibrate([20, 40, 20]);
+    this.patchMember(index, {
+      level,
+      experience,
+      experienceToNext: final.experienceToNext,
+      maxHp: after.hp,
+      hp: member.hp > 0 ? member.hp + after.hp - before.hp : 0,
+    });
+    this.exp.set(0);
+    this.render();
+    const box = this.el('mebox');
+    const timeline = gsap
+      .timeline()
+      .fromTo(
+        box,
+        { boxShadow: '0 0 0 0 rgba(255,216,74,0)' },
+        { boxShadow: '0 0 0 8px rgba(255,216,74,.95)', duration: 0.18, yoyo: true, repeat: 3 },
+      )
+      .call(
+        () => {
+          const badge = box.querySelector('[data-bt="level"]');
+          if (badge) {
+            this.feedback.pop(badge, 1.8);
+          }
+          this.burst(box, 'stars', ['#ffd84a', '#ffffff', '#f2b942'], 0.7);
+        },
+        [],
+        0,
+      );
+    if (!this.calm()) {
+      timeline.to(
+        this.image('PLAYER'),
+        { y: -16, duration: 0.15, yoyo: true, repeat: 1, ease: 'power2.out' },
+        0,
+      );
+    }
+    await this.go(timeline);
+    this.float(box, this.text('battle.floatLevel', { level }), 'gold', 40);
+    await this.say('battle.levelUp', { name: this.name(member), level });
+    await this.showStats({
+      kind: 'level',
+      title: this.text('battle.level', { level }),
+      rows: statRows(before, after),
+    });
+    const bar = { v: 0 };
+    const target = expPercent(experience, final.experienceToNext);
+    await this.go(
+      gsap.timeline().to(bar, { v: target, duration: 0.4, onUpdate: () => this.exp.set(bar.v) }),
+    );
+    this.exp.set(target);
+    await this.wait(1600);
+    this.stats.set(null);
+  }
+
+  private async finish(
+    answer: TurnResponse,
+    rewards: EventOf<'rewards'> | null,
+    evolutions: EventOf<'evolution'>[],
+  ): Promise<void> {
+    const { battle } = answer;
+    const outcome = battle.outcome ?? 'FLED';
+    if (outcome === 'WON') {
+      await this.showResult(answer, rewards);
+    } else {
+      if (outcome === 'LOST') {
+        this.play('defeat');
+        await this.showResult(answer, null);
+      }
+      this.store.settle(answer);
+    }
+    for (const evolution of evolutions) {
+      this.result.set(null);
+      await this.evolve(evolution);
+    }
+    this.shown.set(battle);
+    this.menu.set('over');
+    this.busy.set(false);
+    if (!evolutions.length) {
+      this.message.set(this.text(`battleOver.${outcome}`));
+    }
+  }
+
+  private async showResult(
+    answer: TurnResponse,
+    rewards: EventOf<'rewards'> | null,
+  ): Promise<void> {
+    const { battle } = answer;
+    const won = battle.outcome === 'WON';
+    const trainer = !!battle.trainer;
+    const view: ResultView = {
+      outcome: won ? 'WON' : 'LOST',
+      trainer,
+      experience: this.gained,
+      reputation: rewards?.reputation ?? 0,
+      money: rewards?.money ?? 0,
+      // The streak starts as it was and jumps once the coins are in
+      streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
+      ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
+    };
+    this.result.set(view);
+    this.render();
+    const card = this.el('card');
+    await this.go(
+      gsap
+        .timeline()
+        .fromTo(
+          card,
+          { opacity: 0, y: 40 },
+          { opacity: 1, y: 0, duration: 0.3, ease: 'back.out(1.8)' },
+        ),
+    );
+    this.play('stamp');
+    if (won) {
+      await this.pay(answer, card, view.money);
+      if (trainer) {
+        this.result.set({ ...view, streak: battle.streak });
+        this.render();
+        this.feedback.pop(this.el('racha'), 1.5);
+        this.play('record');
+      }
+    }
+    await this.wait(1200);
+  }
+
+  /** The coins fly to the wallet of the title bar, which counts them as they land */
+  private async pay(answer: TurnResponse, from: HTMLElement, money: number): Promise<void> {
+    const wallet = this.money.target();
+    if (!money || !wallet) {
+      this.store.settle(answer);
+      return;
+    }
+    const hold = this.money.hold();
+    this.store.settle(answer);
+    const centre = (element: Element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    };
+    const start = centre(from);
+    const end = centre(wallet);
+    const timeline = gsap.timeline();
+    this.document.querySelectorAll('[data-bt="coin"]').forEach((coin, index) => {
+      const middle = {
+        x: (start.x + end.x) / 2 + (Math.random() - 0.5) * 90,
+        y: Math.min(start.y, end.y) - 60 - Math.random() * 50,
+      };
+      const flight = { p: 0 };
+      timeline.set(
+        coin,
+        { x: start.x - 11, y: start.y - 11, opacity: 1, scale: 0.4 },
+        index * 0.07,
+      );
+      timeline.to(
+        flight,
+        {
+          p: 1,
+          duration: this.calm() ? 0.01 : 0.55,
+          ease: 'power2.in',
+          onUpdate: () => {
+            const p = flight.p;
+            const u = 1 - p;
+            gsap.set(coin, {
+              x: u * u * start.x + 2 * u * p * middle.x + p * p * end.x - 11,
+              y: u * u * start.y + 2 * u * p * middle.y + p * p * end.y - 11,
+              scale: 0.4 + 0.8 * Math.sin(p * Math.PI) + 0.3 * p,
+              rotation: p * 540,
+            });
+          },
+          onComplete: () => {
+            gsap.set(coin, { opacity: 0 });
+            this.play('tin', index);
+            hold.step(index, COINS);
+            if (!this.calm()) {
+              gsap.fromTo(
+                wallet,
+                { scale: 1 },
+                { scale: 1.18, duration: 0.06, yoyo: true, repeat: 1 },
+              );
+            }
+          },
+        },
+        index * 0.07,
+      );
+    });
+    try {
+      await this.go(timeline);
+    } finally {
+      hold.release();
+    }
+  }
+
+  /** The silhouettes take turns ever faster, and the new species is revealed. It cannot be stopped */
+  private async evolve(event: EventOf<'evolution'>): Promise<void> {
+    const member = this.shown()!.player.members[event.index];
+    const view: EvolutionView = {
+      from: battleSprite(event.from, { shiny: member.shiny }),
+      to: battleSprite(event.to, { shiny: member.shiny }),
+      done: false,
+      fromName: (member.nickname || this.species(event.from)).toLocaleUpperCase(),
+      toName: this.species(event.to).toLocaleUpperCase(),
+    };
+    this.stats.set(null);
+    this.evolution.set(view);
+    this.message.set('');
+    this.render();
+    const before = this.el('evoA');
+    const after = this.el('evoB');
+    const rays = this.el('rays');
+    gsap.set(after, { opacity: 0 });
+    gsap.set(this.el('stamp'), { opacity: 0 });
+    await this.go(
+      gsap.timeline().fromTo(this.el('evolayer'), { opacity: 0 }, { opacity: 1, duration: 0.4 }),
+    );
+    await this.say('battle.evolving', { name: view.fromName });
+    gsap.set([before, after], { filter: 'brightness(0) invert(1)' });
+    gsap.to(rays, { opacity: 0.8, scale: 1.2, rotation: 180, duration: 4, ease: 'none' });
+    const timeline = gsap.timeline();
+    for (let time = 0, length = 0.5, step = 0; time < 3.6; step++) {
+      const [out, into] = step % 2 ? [before, after] : [after, before];
+      const tick = step;
+      timeline
+        .to(out, { opacity: 0, scale: 0.85, duration: length * 0.45 }, time)
+        .to(into, { opacity: 1, scale: 1, duration: length * 0.45 }, time)
+        .call(
+          () => {
+            this.play('exptick', Math.min(24, tick));
+            if (tick % 3 === 0) {
+              this.feedback.sparks(before, ['#ffffff', '#9ad8ff', '#ffd84a'], 10, 'star');
+            }
+          },
+          [],
+          time,
+        );
+      time += length;
+      length = Math.max(0.07, length * 0.8);
+    }
+    this.releaseMusic = this.sound.holdMusic('evolution');
+    this.play('evo');
+    if (this.calm()) {
+      timeline.timeScale(20);
+    }
+    await this.go(timeline);
+    this.stopMusic();
+    this.feedback.flash(this.el('overlay'), '#ffffff', 1, 0.6);
+    this.evolution.set({ ...view, done: true });
+    this.patchMember(event.index, { pokemonId: event.to, maxHp: event.after.hp });
+    this.render();
+    const colors = ['#ff7a1a', '#ffd84a', '#ffffff'];
+    await this.go(
+      gsap
+        .timeline()
+        .set(before, { opacity: 0 })
+        .set(after, { opacity: 1, scale: 1 })
+        .to(after, { filter: 'brightness(1) invert(0)', duration: 0.5 }, 0.1)
+        .call(
+          () => {
+            this.play('jLeg');
+            this.play('cry', -3);
+            this.feedback.vibrate([30, 40, 60]);
+            this.burst(after, 'stars', colors, 1.4);
+            this.burst(after, 'sides', colors, 1);
+          },
+          [],
+          0.1,
+        )
+        .fromTo(
+          this.el('stamp'),
+          { opacity: 0, scale: 2.4, rotation: -14 },
+          { opacity: 1, scale: 1, rotation: -6, duration: 0.22, ease: 'back.out(2.2)' },
+          0.5,
+        )
+        .call(() => this.play('stamp'), [], 0.62),
+    );
+    await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
+    await this.showStats({
+      kind: 'evolution',
+      title: view.toName,
+      rows: statRows(event.before, event.after),
+    });
+    gsap.to(rays, { opacity: 0, duration: 0.6 });
+  }
+
+  private async showStats(stats: StatsView): Promise<void> {
+    this.stats.set(stats);
+    this.render();
+    const timeline = gsap.timeline().from(this.el('statcard'), {
+      scale: 0.7,
+      opacity: 0,
+      duration: this.calm() ? 0.01 : 0.25,
+      ease: 'back.out(2)',
+    });
+    this.root.querySelectorAll('[data-delta]').forEach((row, index) => {
+      const at = 0.25 + index * 0.12;
+      timeline.from(row, { scale: 0, opacity: 0, duration: 0.18, ease: 'back.out(3)' }, at);
+      timeline.call(() => this.play('tin', index * 2), [], at);
+    });
+    await this.go(timeline);
+  }
+
+  private popMenu(): Promise<void> {
+    this.play('select');
+    return this.go(
+      gsap.timeline().from(this.root.querySelectorAll('[data-menu] button'), {
+        x: 40,
+        opacity: 0,
+        duration: this.calm() ? 0.01 : 0.25,
+        stagger: 0.06,
+        ease: 'back.out(2)',
+      }),
+    );
+  }
+
+  /** Comes out of the ball with a white flash */
+  private appear(image: HTMLElement): Promise<void> {
+    return this.go(
+      gsap
+        .timeline()
+        .fromTo(
+          image,
+          { scale: 0, filter: 'brightness(8)' },
+          { scale: 1, duration: this.calm() ? 0.01 : 0.35, ease: 'back.out(2)' },
+        )
+        .to(image, { filter: 'brightness(1)', duration: 0.3 })
+        .call(() => this.play('cry'), [], 0.25),
+    );
+  }
+
+  private throwBall(side: SideId): Promise<void> {
+    const rival = side === 'RIVAL';
+    const ball = this.el('ball');
+    const scene = this.el('scene');
+    const target = this.rel(this.wrap(side), scene);
+    const size = ball.offsetWidth || 26;
+    const from = rival
+      ? { x: scene.clientWidth + 20, y: -10 }
+      : { x: -30, y: scene.clientHeight * 0.62 };
+    const to = { x: target.x, y: target.y + target.h * 0.32 };
+    const flight = { p: 0 };
+    return this.go(
+      gsap
+        .timeline()
+        .call(() => this.play('throw'))
+        .set(ball, {
+          opacity: 1,
+          x: from.x - size / 2,
+          y: from.y - size / 2,
+          rotation: 0,
+          scale: 1,
+        })
+        .to(flight, {
+          p: 1,
+          duration: this.calm() ? 0.01 : 0.55,
+          ease: 'none',
+          onUpdate: () => {
+            const p = flight.p;
+            const x = from.x + (to.x - from.x) * p;
+            const y = from.y + (to.y - from.y) * p - 4 * (rival ? 60 : 150) * p * (1 - p);
+            gsap.set(ball, { x: x - size / 2, y: y - size / 2, rotation: 720 * p });
+          },
+        })
+        .to(ball, { y: '-=18', duration: 0.12, ease: 'power1.out' })
+        .to(ball, { y: '+=18', duration: 0.14, ease: 'bounce.out' })
+        .call(() => {
+          this.play('ballOpen');
+          this.feedback.flash(this.el('overlay'), '#ffffff', 0.55, 0.22);
+          this.burst(ball, 'stars', ['#ffffff', '#ffd84a', '#9ad8ff'], 0.5);
+        })
+        .to(ball, { opacity: 0, scale: 1.6, duration: 0.15 }),
+    );
+  }
+
+  /** The red ray that takes a Pokémon back */
+  private recall(side: SideId): Promise<void> {
+    const scene = this.el('scene');
+    const image = this.image(side);
+    const beam = this.el('beam');
+    const at = this.rel(this.wrap(side), scene);
+    const rival = side === 'RIVAL';
+    const x = rival ? scene.clientWidth + 10 : -10;
+    const y = rival ? -10 : scene.clientHeight * 0.62;
+    return this.go(
+      gsap
+        .timeline()
+        .call(() => this.play('beam'))
+        .set(beam, {
+          x: at.x,
+          y: at.y,
+          width: Math.hypot(x - at.x, y - at.y),
+          rotation: (Math.atan2(y - at.y, x - at.x) * 180) / Math.PI,
+          scaleX: 0,
+          opacity: 1,
+        })
+        .to(beam, { scaleX: 1, duration: 0.18, ease: 'power2.out' })
+        .to(
+          image,
+          {
+            filter: 'brightness(0) sepia(1) saturate(6) hue-rotate(-40deg) brightness(1.4)',
+            duration: 0.15,
+          },
+          0.05,
+        )
+        .to(image, { scale: 0, opacity: 0, duration: 0.3, ease: 'power2.in' }, 0.25)
+        .to(beam, { opacity: 0, duration: 0.2 }),
+    );
+  }
+
+  private slideBox(name: string, from: number, out = false): Promise<void> {
+    const box = this.el(name);
+    const timeline = gsap.timeline();
+    if (out) {
+      timeline.to(box, { x: from, opacity: 0, duration: 0.3, ease: 'power2.in' });
+    } else {
+      timeline.fromTo(
+        box,
+        { x: from, opacity: 0 },
+        { x: 0, opacity: 1, duration: this.calm() ? 0.01 : 0.35, ease: 'back.out(1.4)' },
+      );
+    }
+    return this.go(timeline);
+  }
+
+  private async drain(side: SideId, to: number): Promise<void> {
+    const bar = { v: this.active(side).hp };
+    await this.go(
+      gsap.timeline().to(bar, {
+        v: to,
+        duration: Math.min(1.1, 0.04 * Math.abs(bar.v - to) + 0.25),
+        ease: 'none',
+        onUpdate: () => this.patch(side, { hp: Math.round(bar.v) }),
+      }),
+    );
+    this.patch(side, { hp: to });
+    if (side === 'PLAYER' && to > 0 && to / this.active(side).maxHp <= 0.2) {
+      this.play('lowhp');
+      this.sound.play('lowhp', 0, 0.32);
+    }
+  }
+
+  private playMove(side: SideId, move: string): Promise<void> {
+    return this.hold(this.animations.playMove(move, this.stage(side), this.abort.signal));
+  }
+
+  private playStatus(side: SideId, status: BattleStatus): Promise<void> {
+    return this.hold(this.animations.playStatus(status, this.stage(side), this.abort.signal));
+  }
+
+  private stage(attacker: SideId): Stage {
+    return {
+      root: this.el('scene'),
+      attacker: this.image(attacker),
+      defender: this.image(this.other(attacker)),
+      attackerIsRival: attacker === 'RIVAL',
+    };
+  }
+
+  private burst(
+    element: Element,
+    style: 'stars' | 'sides',
+    colors: string[],
+    amount: number,
+  ): void {
+    if (this.calm()) {
+      return;
+    }
+    const origin = screenOrigin(element);
+    const shots =
+      style === 'stars'
+        ? [
+            { origin, particleCount: 35, spread: 360, startVelocity: 15, gravity: 0, ticks: 70 },
+            { origin, particleCount: 20, spread: 360, startVelocity: 7, gravity: 0, ticks: 110 },
+          ]
+        : [0, 1].map((x) => ({
+            origin: { x, y: origin.y },
+            particleCount: 50,
+            angle: x ? 125 : 55,
+            spread: 55,
+            startVelocity: 22.5,
+          }));
+    for (const shot of shots) {
+      this.confetti.fire({
+        ...shot,
+        particleCount: Math.round(shot.particleCount * amount),
+        colors,
+        shapes: [style === 'stars' ? 'star' : 'circle'],
+        zIndex: 2000,
+      });
+    }
+  }
+
+  /** Words rising from the top of an element */
+  private float(element: Element, text: string, tone: FloatTone, rise: number): void {
+    this.floats = (this.floats + 1) % 3;
+    const anchor = this.el(`float${this.floats}`);
+    const at = this.rel(element, this.root);
+    anchor.style.left = `${at.x}px`;
+    anchor.style.top = `${at.y - at.h / 2}px`;
+    anchor.replaceChildren();
+    this.feedback.float(anchor, text, tone, rise);
+  }
+
+  private rel(element: Element, to: HTMLElement): { x: number; y: number; w: number; h: number } {
+    const base = to.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    const zoom = base.width / (to.offsetWidth || base.width) || 1;
+    return {
+      x: (box.left + box.width / 2 - base.left) / zoom,
+      y: (box.top + box.height / 2 - base.top) / zoom,
+      w: box.width / zoom,
+      h: box.height / zoom,
+    };
+  }
+
+  private async say(key: TranslationKey, params?: TranslationParams): Promise<void> {
+    await this.type(this.text(key, params));
+  }
+
+  /** Stops what was being written, whose sequence goes on */
+  private stopTyping(): void {
+    clearInterval(this.typing);
+    this.typed();
+  }
+
+  private tellAtOnce(text: string): void {
+    this.stopTyping();
+    this.message.set(text);
+  }
+
+  /** Letter by letter, then time to read it */
+  private async type(text: string): Promise<void> {
+    this.stopTyping();
+    if (this.calm()) {
+      this.message.set(text);
+      return this.wait(450);
+    }
+    let length = 0;
+    this.message.set('');
+    await new Promise<void>((resolve) => {
+      this.typed = resolve;
+      this.typing = setInterval(() => {
+        this.message.set(text.slice(0, ++length));
+        if (length >= text.length) {
+          clearInterval(this.typing);
+          resolve();
+        }
+      }, TYPE_MS / this.store.speed());
+    });
+    this.check();
+    await this.wait(READ_MS);
+  }
+
+  private async wait(ms: number): Promise<void> {
+    const pause = (this.calm() ? Math.min(ms, 120) : ms) / this.store.speed();
+    await new Promise((resolve) => setTimeout(resolve, pause));
+    this.check();
+  }
+
+  private go(timeline: gsap.core.Timeline): Promise<void> {
+    return this.hold(
+      new Promise<void>((resolve) => void timeline.eventCallback('onComplete', () => resolve())),
+    );
+  }
+
+  private async hold(work: Promise<void>): Promise<void> {
+    await work;
+    this.check();
+  }
+
+  private check(): void {
+    if (this.abort.signal.aborted) {
+      throw STOP;
+    }
+  }
+
+  private async guard(sequence: () => Promise<void>): Promise<void> {
+    try {
+      await sequence();
+    } catch (error) {
+      ignoreStop(error);
+    }
+  }
+
+  private text(key: TranslationKey, params?: TranslationParams): string {
+    return this.language.translate(key, params);
+  }
+
+  private play(effect: SoundEffect, semitones = 0): void {
+    this.sound.play(effect, semitones);
+  }
+
+  private stopMusic(): void {
+    this.releaseMusic?.();
+    this.releaseMusic = null;
+  }
+
+  private species(id: number): string {
+    return this.names.get(id) ?? `#${id}`;
+  }
+
+  private active(side: SideId): BattleMember {
+    const battle = this.shown()!;
+    const team = side === 'PLAYER' ? battle.player : battle.rival;
+    return team.members[team.active];
+  }
+
+  private sideName(side: SideId): string {
+    return this.name(this.active(side));
+  }
+
+  private other(side: SideId): SideId {
+    return side === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+  }
+
+  private withMember(
+    battle: Battle,
+    side: SideId,
+    index: number,
+    changes: Partial<BattleMember>,
+  ): Battle {
+    const team = side === 'PLAYER' ? 'player' : 'rival';
+    const members = battle[team].members.map((member, i) =>
+      i === index ? { ...member, ...changes } : member,
+    );
+    return { ...battle, [team]: { ...battle[team], members } };
+  }
+
+  private patch(side: SideId, changes: Partial<BattleMember>): void {
+    const battle = this.shown()!;
+    const index = (side === 'PLAYER' ? battle.player : battle.rival).active;
+    this.shown.set(this.withMember(battle, side, index, changes));
+  }
+
+  private patchMember(index: number, changes: Partial<BattleMember>): void {
+    this.shown.set(this.withMember(this.shown()!, 'PLAYER', index, changes));
+  }
+
+  private el(name: string): HTMLElement {
+    return this.root.querySelector<HTMLElement>(`[data-bt="${name}"]`)!;
+  }
+
+  private wrap(side: SideId): HTMLElement {
+    return this.el(side === 'PLAYER' ? 'me' : 'foe');
+  }
+
+  private boxOf(side: SideId): string {
+    return side === 'PLAYER' ? 'mebox' : 'foebox';
+  }
+
+  private image(side: SideId): HTMLImageElement {
+    return this.wrap(side).querySelector('img')!;
+  }
+
+  private hide(names: string[]): void {
+    for (const name of names) {
+      if (name === 'foe' || name === 'me') {
+        gsap.set(this.el(name).querySelector('img'), { scale: 0 });
+      } else {
+        gsap.set(this.el(name), { opacity: 0 });
+      }
+    }
+  }
+
+  private resetSide(side: SideId): void {
+    gsap.set(this.wrap(side), { clearProps: 'overflow' });
+    gsap.set(this.image(side), { clearProps: 'transform,opacity,filter,transformOrigin' });
+    gsap.set(this.el(this.boxOf(side)), { clearProps: 'transform,opacity,boxShadow' });
+  }
+}
+
+/** The battle without what the entry abilities show on screen */
+function beforeEntry(battle: Battle): Battle {
+  const clean = (team: Battle['player']) => ({
+    ...team,
+    members: team.members.map((member) => ({
+      ...member,
+      stages: {},
+      transformedInto: undefined,
+    })),
+  });
+  return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };
+}
+
+function ignoreStop(error: unknown): void {
+  if (error !== STOP) {
+    throw error;
+  }
+}

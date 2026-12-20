@@ -18,9 +18,9 @@ Coordina sin hacer tú el trabajo pesado. Pasos:
    Si hay una decisión de producto abierta, pregúntamela antes de seguir.
 4. **Backend primero**: lanza `backend-dev` con el contrato y los archivos de referencia.
 5. **Frontend después**: lanza `frontend-dev` con el contrato y lo que devolvió `backend-dev`. Si las partes no dependen entre sí, lánzalos a la vez.
-6. **Verificar**: lanza `verificador` para las dos partes. Si falla, devuelve el fallo concreto al subagente que corresponda (como mucho dos rondas; después, para y cuéntamelo).
+6. **Verificar**: lanza `verificador` una sola vez para las dos partes (`check` completo); no repitas las comprobaciones que ya hicieron los subagentes. Si falla, devuelve el fallo concreto al subagente que corresponda (como mucho dos rondas; después, para y cuéntamelo).
 7. **PR**: commit, push y PR a `dev` según `CLAUDE.md`.
 
-Mensajes a los subagentes: cortos y concretos (qué hacer, contrato, archivos de referencia). No les pegues contenidos de archivos: que los lean ellos.
+Mensajes a los subagentes: cortos y concretos (qué hacer, contrato, archivos de referencia). No les pegues contenidos de archivos: que los lean ellos. Fíate de su resumen: no vuelvas a leer lo que han tocado salvo que algo falle.
 
 Respuesta final: enlace de la PR, 3-5 líneas de qué cambió y lo pendiente.

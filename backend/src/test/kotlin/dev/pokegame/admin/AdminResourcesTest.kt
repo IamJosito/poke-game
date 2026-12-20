@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.promoteLocalAdmins
+import dev.pokegame.support.catchWild
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
 import dev.pokegame.support.describe
@@ -20,6 +21,13 @@ import java.time.Duration
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class AdminResourcesTest {
     private val clock = TestClock()
@@ -153,6 +161,10 @@ class AdminResourcesTest {
         assertEquals(moneyError, money(ash, 2, "gold", 1, "give"))
         assertEquals("""400 {"error":"operation must be give or remove"}""", money(ash, 2, "pokedollars", 1, "x"))
         assertEquals("""400 {"error":"pokemonId must be between 1 and 151"}""", pokemon(ash, 2, 152, false))
+        val levelError = """400 {"error":"level must be between 2 and 100"}"""
+        assertEquals(levelError, pokemon(ash, 2, 25, false, level = null))
+        assertEquals(levelError, pokemon(ash, 2, 25, false, level = 1))
+        assertEquals(levelError, pokemon(ash, 2, 25, false, level = 101))
         assertEquals("""404 {"error":"user not found"}""", items(ash, 99, "poke-ball", 1, "give"))
         assertEquals("""404 {"error":"user not found"}""", money(ash, 99, "pokedollars", 1, "give"))
         assertEquals("""404 {"error":"user not found"}""", pokemon(ash, 99, 1, false))
@@ -203,21 +215,36 @@ class AdminResourcesTest {
         val brock = registerAndGetToken("brock")
 
         assertEquals("201", pokemon(ash, 2, 25, true))
-        assertEquals("201", pokemon(ash, 2, 150, false))
+        assertEquals("201", pokemon(ash, 2, 150, false, level = 70))
         assertEquals(
             """409 {"error":"that Pokémon is unique and already owned","code":"ALREADY_OWNED"}""",
             pokemon(ash, 2, 150, true),
         )
-        assertEquals(
-            """{"id":1,"pokemonId":25,"capturedAt":"<date>","box":1,"slot":0,"protected":false,"shiny":true,"working":false},""" +
-                """{"id":2,"pokemonId":150,"capturedAt":"<date>","box":1,"slot":1,"protected":false,"shiny":false,"working":false}""",
-            Regex("""\[(.*)]""").find(client.get("/api/captures/copies") { bearerAuth(brock) }.describe())!!.groupValues[1],
-        )
+        val copies = Json.parseToJsonElement(
+            client.get("/api/captures/copies") { bearerAuth(brock) }.bodyAsText(),
+        ).jsonObject
+        assertEquals(30, copies["boxSize"]!!.jsonPrimitive.int)
+        assertEquals(40, copies["boxes"]!!.jsonPrimitive.int)
+        val given = copies["copies"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(listOf(1, 2), given.map { it["id"]!!.jsonPrimitive.int })
+        assertEquals(listOf(25, 150), given.map { it["pokemonId"]!!.jsonPrimitive.int })
+        assertEquals(listOf(5, 70), given.map { it["level"]!!.jsonPrimitive.int })
+        assertEquals(listOf(true, false), given.map { it["shiny"]!!.jsonPrimitive.boolean })
+        assertEquals(listOf(0, 1), given.map { it["slot"]!!.jsonPrimitive.int })
+        assertTrue(given.all { it["box"]!!.jsonPrimitive.int == 1 })
+        assertTrue(given.all { !it["protected"]!!.jsonPrimitive.boolean })
+        assertTrue(given.all { !it["working"]!!.jsonPrimitive.boolean })
+        assertTrue(given.all { it["fromAdmin"]!!.jsonPrimitive.boolean })
+        assertTrue(given.all { it["freeStatPoints"]!!.jsonPrimitive.int == 66 })
+        assertTrue(given.all { it["stats"]!!.jsonObject["total"]!!.jsonPrimitive.int > 0 })
+        assertTrue(given.all { it["moves"]!!.jsonArray.isNotEmpty() })
+        assertTrue(given.all { it["nature"]!!.jsonPrimitive.content.isNotEmpty() })
+        assertTrue(given.all { it["ability"]!!.jsonPrimitive.content.isNotEmpty() })
         // Nothing paid, and they count for the rankings
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
         assertEquals("true, true", query(dataSource, "SELECT counts_for_ranking::text FROM pokemon_copies ORDER BY id"))
         assertEquals(
-            """{"id":2,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"POKEMON_ADDED","pokemonId":150,"shiny":false}""",
+            """{"id":2,"createdAt":"<date>","adminName":"ash","targetName":"brock","action":"POKEMON_ADDED","pokemonId":150,"shiny":false,"level":70,"quantity":1}""",
             entries(history(ash, "?limit=1")),
         )
     }
@@ -226,7 +253,7 @@ class AdminResourcesTest {
     fun `lock-all and reset leave the account empty but keep the arcade and the bonuses`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         val brock = registerAndGetToken("brock")
-        client.put("/api/captures/1") { bearerAuth(brock) }
+        catchWild(brock)
         client.post("/api/arcade/captures") { bearerAuth(brock) }
         assertEquals("""200 {"applied":5,"total":5,"max":999}""", items(ash, 2, "pecha-berry", 5, "give"))
         postJson("/api/inventory/berries", """{"berry":"pecha-berry"}""", brock)
@@ -269,20 +296,21 @@ class AdminResourcesTest {
         assertEquals("204", alwaysShiny(ash, true))
         assertEquals("""{"id":1,"createdAt":"<date>","adminName":"ash","targetName":"ash","action":"ALWAYS_SHINY_CHANGED","enabled":true}""", entries(history(ash, "")))
 
-        val capture = client.put("/api/captures/1") { bearerAuth(ash) }.describe()
+        val capture = catchWild(ash)
+        postJson("/api/arcade/games", """{"game":"circle"}""", ash)
         val arcade = client.post("/api/arcade/captures") { bearerAuth(ash) }.describe()
 
-        // The story capture pays as usual, not shiny since the browser did not say so
-        assertEquals(true, capture.startsWith("""201 {"pokemonId":1,"quantity":1,"earned":{"pokedollars":"""), capture)
+        // The story capture pays as usual
+        assertEquals(true, capture.startsWith("""201 {"saved":true,"""), capture)
         assertEquals("true false", query(dataSource, "SELECT shiny || ' ' || counts_for_ranking FROM pokemon_copies"))
         // The arcade pays too, but neither the captures nor the streak go up
         assertEquals(true, arcade.startsWith("""201 {"score":{"captures":0,"streak":0,"bestStreak":0},"earned":{"pokedollars":50,"""), arcade)
-        assertEquals("""200 {"top":[],"me":null}""", client.get("/api/arcade/ranking") { bearerAuth(ash) }.describe())
+        assertEquals("""200 {"entries":[],"me":null}""", client.get("/api/arcade/ranking?game=circle") { bearerAuth(ash) }.describe())
 
         // Only an ADMIN catches always shiny: the flag means nothing for anybody else
         exec(dataSource, "UPDATE users SET role = 'USER' WHERE id = 1")
-        client.put("/api/captures/4?shiny=true") { bearerAuth(ash) }
-        assertEquals("true false, true true", query(dataSource, "SELECT shiny || ' ' || counts_for_ranking FROM pokemon_copies ORDER BY id"))
+        catchWild(ash)
+        assertEquals("false, true", query(dataSource, "SELECT counts_for_ranking::text FROM pokemon_copies ORDER BY id"))
     }
 
     @Test
@@ -336,8 +364,17 @@ class AdminResourcesTest {
     private suspend fun ApplicationTestBuilder.money(token: String?, id: Long, currency: String, quantity: Long, operation: String) =
         postJson("/api/admin/users/$id/money", """{"currency":"$currency","quantity":$quantity,"operation":"$operation"}""", token).describe()
 
-    private suspend fun ApplicationTestBuilder.pokemon(token: String?, id: Long, pokemonId: Int, shiny: Boolean) =
-        postJson("/api/admin/users/$id/pokemon", """{"pokemonId":$pokemonId,"shiny":$shiny}""", token).describe()
+    private suspend fun ApplicationTestBuilder.pokemon(
+        token: String?,
+        id: Long,
+        pokemonId: Int,
+        shiny: Boolean,
+        level: Int? = 5,
+    ) = postJson(
+        "/api/admin/users/$id/pokemon",
+        """{"pokemonId":$pokemonId,"shiny":$shiny${level?.let { ",\"level\":$it" } ?: ""}}""",
+        token,
+    ).describe()
 
     private suspend fun ApplicationTestBuilder.alwaysShiny(token: String?, enabled: Boolean) =
         client.put("/api/admin/me/always-shiny") {

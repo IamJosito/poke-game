@@ -1,0 +1,131 @@
+app-stats-card {
+  position: absolute;
+  z-index: 35;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 300px;
+  padding: 16px;
+  border-radius: 24px;
+  border: 8px solid #000;
+  background: #242440;
+  color: #fff;
+  box-shadow: 0 25px 50px rgb(0 0 0 / 0.5);
+
+  &.evolution {
+    left: 300px;
+    top: 64px;
+    z-index: 16;
+    gap: 8px;
+    width: 270px;
+    padding: 12px 14px;
+    border-width: 6px;
+
+    h2 {
+      font-size: 18px;
+    }
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #f2b942;
+  }
+  p {
+    font-size: 12px;
+    color: #e5e7eb;
+    margin-top: -6px;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 10px;
+    background: #c9c9d1;
+    color: #1c1c2e;
+    border-radius: 4px;
+    border-bottom: 4px solid #fff;
+    font-size: 13px;
+  }
+  .values {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cb-delta {
+    display: inline-block;
+    min-width: 34px;
+    text-align: center;
+    border-radius: 9999px;
+    background: #dcfce7;
+    color: #14532d;
+    border: 2px solid #166534;
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 18px;
+  }
+}
+
+.cb-phone app-stats-card {
+  inset: 8px;
+  width: auto;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-width: 6px;
+
+  h2 {
+    font-size: 15px;
+  }
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+  .line {
+    gap: 4px;
+    padding: 4px 8px;
+  }
+  .values {
+    gap: 4px;
+  }
+  .cb-delta {
+    min-width: 28px;
+    font-size: 12px;
+  }
+}
+
+.cb-phone app-stats-card.evolution {
+  inset: 12px 8px auto auto;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 186px;
+  padding: 8px 10px;
+  border-width: 5px;
+  border-radius: 16px;
+
+  h2 {
+    font-size: 14px;
+  }
+  p {
+    font-size: 11px;
+    margin-top: -4px;
+  }
+  .rows {
+    display: block;
+  }
+  .line {
+    gap: 4px;
+    padding: 2px 6px;
+    border-bottom-width: 3px;
+    font-size: 12px;
+  }
+  .cb-delta {
+    min-width: 26px;
+    font-size: 11px;
+    line-height: 15px;
+  }
+}

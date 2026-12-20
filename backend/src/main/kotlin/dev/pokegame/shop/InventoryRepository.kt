@@ -3,7 +3,6 @@ package dev.pokegame.shop
 import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
-import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.addCopies
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
@@ -183,7 +182,7 @@ private fun addItems(userId: Long, items: Map<String, Int>) {
 private fun giveStartingBatch(userId: Long): List<BatchLine> {
     val batch = startingBatch()
     val pokemon = batch.filterIsInstance<BatchResource.Pokemon>()
-    val added = addCopies(userId, pokemon.map { NewCopies(it.pokemonId, it.shiny, it.quantity.toInt()) })
+    val added = addCopies(userId, pokemon.map { it.toNewCopies() })
     val copies = pokemon.zip(added).toMap()
     return batch.map { resource ->
         val applied = when (resource) {
@@ -250,7 +249,7 @@ internal fun itemsOf(userId: Long): Map<String, Int> = InventoryItems
     .associate { it[InventoryItems.itemId] to it[InventoryItems.quantity] }
     .toSortedMap()
 
-private fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
+fun cosmeticsOf(userId: Long): Set<String> = OwnedCosmetics
     .select(OwnedCosmetics.cosmeticId)
     .where { OwnedCosmetics.userId eq userId }
     .map { it[OwnedCosmetics.cosmeticId] }

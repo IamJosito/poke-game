@@ -3,13 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Capture, PokemonCopy } from '../models/capture.model';
-import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { GUEST_WALLET_URL } from '../services/wallet.service';
-import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
+import { CAPTURES_URL, COPIES_URL, ENCOUNTERS_URL } from '../services/capture.service';
+import { GUEST_PROGRESS_KEY, GuestProgressService } from '../services/guest-progress.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { SessionStorageService } from '../services/session-storage.service';
-import { settle } from '../testing/inventory';
+import { TeamService } from '../services/team.service';
+import { captureResultOf, copyOf, encounterOf } from '../testing/captures';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { CaptureStore } from './capture.store';
+import { ReputationStore } from './reputation.store';
 
 describe('CaptureStore', () => {
   afterEach(() => localStorage.clear());
@@ -34,7 +36,6 @@ describe('CaptureStore', () => {
       savingIds: store.savingIds(),
       loadError: store.loadError(),
       saveError: store.saveError(),
-      releasingIds: store.releasingIds(),
       releaseError: store.releaseError(),
       moveError: store.moveError(),
       pendingMoves: store.pendingMoves(),
@@ -59,109 +60,6 @@ describe('CaptureStore', () => {
     return context;
   }
 
-  it('captures a pokemon once the API has saved it', async () => {
-    const { store, http, state } = await setupLoaded(owned(1));
-
-    const capture = store.capture(25);
-    store.capture(25);
-    const another = store.capture(1);
-    expect(state()).toMatchSnapshot('saving');
-
-    const request = http.expectOne(`${CAPTURES_URL}/25`);
-    expect(request.request.method).toBe('PUT');
-    request.flush({ pokemonId: 25, quantity: 1 }, { status: 201, statusText: 'Created' });
-    await capture;
-    http.expectOne(`${CAPTURES_URL}/1`).flush({ pokemonId: 1, quantity: 2 });
-    await another;
-
-    expect(state()).toMatchSnapshot('saved');
-    http.verify();
-  });
-
-  it('keeps several copies of a pokemon and releases them one at a time', async () => {
-    const { store, http, state } = await setupLoaded({
-      captures: [{ pokemonId: 25, quantity: 2 }],
-    });
-
-    const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 3 });
-    expect(await capture).toBe(true);
-    expect(state()).toMatchSnapshot('three copies');
-
-    const release = store.release(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 2 });
-    await release;
-    expect(state()).toMatchSnapshot('two copies');
-    http.verify();
-  });
-
-  it('does not ask for a second copy of a legendary Pokémon', async () => {
-    const { store, http, state } = await setupLoaded(owned(150));
-
-    expect(await store.capture(150)).toBe(false);
-    http.expectNone(`${CAPTURES_URL}/150`);
-
-    const capture = store.capture(151);
-    http.expectOne(`${CAPTURES_URL}/151`).flush({ pokemonId: 151, quantity: 1 });
-    expect(await capture).toBe(true);
-    expect(state()).toMatchSnapshot();
-  });
-
-  it('keeps the pokemon uncaptured when saving fails', async () => {
-    const { store, http, state } = await setupLoaded();
-
-    const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush('boom', { status: 500, statusText: 'Error' });
-    await capture;
-
-    expect(state()).toMatchSnapshot();
-    http.verify();
-  });
-
-  it('releases a pokemon once the API has deleted it, and can capture it again', async () => {
-    const { store, http, state } = await setupLoaded(owned(1, 25));
-
-    const release = store.release(25);
-    store.release(25);
-    store.release(4);
-    expect(state()).toMatchSnapshot('releasing');
-
-    const request = http.expectOne(`${CAPTURES_URL}/25`);
-    expect(request.request.method).toBe('DELETE');
-    request.flush({ pokemonId: 25, quantity: 0 });
-    await release;
-    expect(state()).toMatchSnapshot('released');
-
-    const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
-    await capture;
-    expect([...store.capturedIds()]).toEqual([1, 25]);
-    http.verify();
-  });
-
-  it('keeps the pokemon captured when releasing fails', async () => {
-    const { store, http, state } = await setupLoaded(owned(25));
-
-    const release = store.release(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush('boom', { status: 500, statusText: 'Error' });
-    await release;
-
-    expect(state()).toMatchSnapshot();
-    http.verify();
-  });
-
-  it('ignores a release that finishes after the session changed', async () => {
-    const { store, http, settle, session } = await setupLoaded(owned(25));
-
-    const release = store.release(25);
-    session.clear();
-    await settle();
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 0 });
-    await release;
-
-    expect(store.confirmedCounts()).toEqual({});
-  });
-
   it('exposes a load error and recovers on reload', async () => {
     const { store, http, settle, state } = setup();
     http.expectOne(CAPTURES_URL).flush('boom', { status: 500, statusText: 'Error' });
@@ -184,59 +82,13 @@ describe('CaptureStore', () => {
     http.expectNone(CAPTURES_URL);
   });
 
-  it('does not request or save captures without a session', async () => {
-    const { store, http } = setup('browser', false);
-
-    await store.capture(25);
-    await store.release(25);
-
-    http.expectNone(CAPTURES_URL);
-    http.expectNone(`${CAPTURES_URL}/25`);
-  });
-
-  it('loads the captures of each new session and forgets the previous ones', async () => {
-    const { store, http, settle, session, state } = await setupLoaded(owned(1));
-    const capture = store.capture(25);
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
-    await capture;
-
-    session.clear();
-    await settle();
-    expect(state()).toMatchSnapshot('logged out');
-
-    session.save({ token: 'misty-token', user: { id: 2, username: 'misty' } });
-    TestBed.tick();
-    const request = http.expectOne(CAPTURES_URL);
-    expect(request.request.headers.get('Authorization')).toBe('Bearer misty-token');
-    request.flush(owned(120));
-    await settle();
-
-    expect(state()).toMatchSnapshot('new session');
-    http.verify();
-  });
-
-  it('ignores a save that finishes after the session changed', async () => {
-    const { store, http, settle, session } = await setupLoaded();
-
-    const capture = store.capture(25);
-    session.clear();
-    await settle();
-    http.expectOne(`${CAPTURES_URL}/25`).flush({ pokemonId: 25, quantity: 1 });
-    await capture;
-
-    expect(store.confirmedCounts()).toEqual({});
-  });
-
   describe('copies', () => {
-    const copy = (id: number, pokemonId: number, slot: number) => ({
-      id,
-      pokemonId,
-      capturedAt: '2026-01-02T03:04:05Z',
-      box: 1,
-      slot,
-      protected: false,
-    });
-    const twoPikachu = { copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)], boxSize: 30 };
+    const copy = (id: number, pokemonId: number, slot: number) => copyOf({ id, pokemonId, slot });
+    const twoPikachu = {
+      copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)],
+      boxSize: 30,
+      boxes: 40,
+    };
 
     async function setupWithCopies() {
       const context = await setupLoaded({
@@ -279,7 +131,9 @@ describe('CaptureStore', () => {
       request.flush({ pokemonId: 25, quantity: 1 });
       await release;
       TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: twoPikachu.copies.slice(0, 2), boxSize: 30 });
+      http
+        .expectOne(COPIES_URL)
+        .flush({ copies: twoPikachu.copies.slice(0, 2), boxSize: 30, boxes: 40 });
       await settle();
 
       expect(state()).toMatchSnapshot();
@@ -332,13 +186,6 @@ describe('CaptureStore', () => {
         .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
       await release;
       expect(store.releaseError()).toBe('errors.releaseBlocked');
-
-      const species = store.release(25);
-      http
-        .expectOne(`${CAPTURES_URL}/25`)
-        .flush({ error: 'protected' }, { status: 409, statusText: 'Conflict' });
-      await species;
-      expect(store.releaseError()).toBe('errors.releaseBlocked');
       http.verify();
     });
 
@@ -360,7 +207,7 @@ describe('CaptureStore', () => {
       expect(store.moveError()).toBe('errors.moveWorking');
       await store.moveCopy(working, 2, 0);
       // Swapping would move the working one too
-      await store.moveCopy(free, working.box, working.slot);
+      await store.moveCopy(free, working.box!, working.slot!);
       http.verify();
 
       // The server knows of one that the Box does not yet
@@ -380,7 +227,7 @@ describe('CaptureStore', () => {
       const request = http.expectOne(`${COPIES_URL}/release`);
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ copyIds: [1, 3] });
-      request.flush({ copies: [pikachu], boxSize: 30 });
+      request.flush({ copies: [pikachu], boxSize: 30, boxes: 40 });
       await release;
       await settle();
 
@@ -433,6 +280,7 @@ describe('CaptureStore', () => {
       http.expectOne(COPIES_URL).flush({
         copies: [...full, { ...copy(99, 4, 0), box: 2 }, { ...copy(100, 7, 1), box: 2 }],
         boxSize: 30,
+        boxes: 40,
       });
       await settle();
       await store.moveCopies(store.copies().slice(-2), 1, 0);
@@ -447,40 +295,6 @@ describe('CaptureStore', () => {
       await store.moveCopies([copy(1, 1, 0)], 1, 4);
       await store.protectCopy(copy(1, 1, 0), true);
 
-      http.verify();
-    });
-
-    it('loads the copies again after a capture or a release of a species', async () => {
-      const { store, http, settle } = await setupWithCopies();
-
-      const capture = store.capture(4);
-      http.expectOne(`${CAPTURES_URL}/4`).flush({ pokemonId: 4, quantity: 1 });
-      await capture;
-      TestBed.tick();
-      http
-        .expectOne(COPIES_URL)
-        .flush({ ...twoPikachu, copies: [...twoPikachu.copies, copy(4, 4, 3)] });
-      await settle();
-      expect(store.copies()).toHaveLength(4);
-
-      const release = store.release(4);
-      http.expectOne(`${CAPTURES_URL}/4`).flush({ pokemonId: 4, quantity: 0 });
-      await release;
-      TestBed.tick();
-      http.expectOne(COPIES_URL).flush(twoPikachu);
-      await settle();
-      expect(store.copies()).toHaveLength(3);
-
-      store.reloadCopies();
-      TestBed.tick();
-      http.expectOne(COPIES_URL).flush(twoPikachu);
-      await settle();
-
-      store.reload();
-      TestBed.tick();
-      http.expectOne(CAPTURES_URL).flush(owned(1, 25));
-      http.expectOne(COPIES_URL).flush(twoPikachu);
-      await settle();
       http.verify();
     });
 
@@ -530,7 +344,11 @@ describe('CaptureStore', () => {
         const request = await sent(http, 1);
         expect(request.request.method).toBe('PUT');
         expect(request.request.body).toEqual({ box: 1, slot: 10 });
-        request.flush({ copies: [copy(2, 25, 1), copy(3, 25, 2), copy(1, 1, 10)], boxSize: 30 });
+        request.flush({
+          copies: [copy(2, 25, 1), copy(3, 25, 2), copy(1, 1, 10)],
+          boxSize: 30,
+          boxes: 40,
+        });
         await move;
         await settle();
 
@@ -562,7 +380,7 @@ describe('CaptureStore', () => {
 
         const first = store.moveCopy(store.copies()[0], 1, 10);
         const second = store.moveCopy(store.copies()[0], 1, 11);
-        (await sent(http, 1)).flush({ copies: [], boxSize: 30 });
+        (await sent(http, 1)).flush({ copies: [], boxSize: 30, boxes: 40 });
         await first;
         // The answer of the first move would undo the second one, which is still on its way
         expect(store.copies()).toHaveLength(3);
@@ -591,7 +409,11 @@ describe('CaptureStore', () => {
 
       it('sorts one box or every box and keeps what the API answers', async () => {
         const { store, http, settle, state } = await setupWithCopies();
-        const sorted = { copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)], boxSize: 30 };
+        const sorted = {
+          copies: [copy(1, 1, 0), copy(2, 25, 1), copy(3, 25, 2)],
+          boxSize: 30,
+          boxes: 40,
+        };
         const sortSent = () => vi.waitFor(() => http.expectOne(`${COPIES_URL}/sort`));
 
         const sortBox = store.sortCopies(1);
@@ -669,16 +491,203 @@ describe('CaptureStore', () => {
     it('does not release copies without a session', async () => {
       const { store, http } = setup('browser', false);
 
-      await store.releaseCopy({
-        id: 1,
-        pokemonId: 25,
-        capturedAt: '',
-        box: 1,
-        slot: 0,
-        protected: false,
-      });
+      await store.releaseCopy(copyOf({ capturedAt: '' }));
 
       http.expectNone(`${COPIES_URL}/1`);
+    });
+  });
+
+  describe('encounters', () => {
+    it('asks the server for a wild Pokémon and catches the encounter it made', async () => {
+      const { store, http } = await setupLoaded();
+
+      const asked = store.encounter();
+      const encounter = http.expectOne(ENCOUNTERS_URL);
+      expect(encounter.request.method).toBe('POST');
+      expect(encounter.request.body).toEqual({});
+      encounter.flush(encounterOf({ level: 7, shiny: true }));
+      expect(await asked).toEqual(encounterOf({ level: 7, shiny: true }));
+
+      const catching = store.capture('encounter-1', 1);
+      const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
+      expect(request.request.method).toBe('PUT');
+      request.flush({
+        ...captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }),
+        reputationGained: 25,
+        reputation: { level: 1, points: 25, next: 100 },
+      });
+      expect(await catching).toBe('kept');
+      expect(store.capturedCounts().get(1)).toBe(1);
+      expect(TestBed.inject(ReputationStore).reputation()?.points).toBe(25);
+      http.verify();
+    });
+
+    it('says a catch was paid but not kept when the Boxes are full', async () => {
+      const { store, http } = await setupLoaded(owned(1));
+
+      const catching = store.capture('encounter-1', 1);
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          saved: false,
+          copy: null,
+          quantity: 1,
+          earned: { pokedollars: 250, shinyTokens: 2, firstCaptureBonus: 0 },
+        }),
+      );
+
+      expect(await catching).toBe('notKept');
+      // The capture warns with what it paid, until the warning is read
+      expect(store.fullBoxes()).toEqual({ pokemonId: 1, pokedollars: 250, shinyTokens: 2 });
+      store.closeFullBoxes();
+      expect(store.fullBoxes()).toBeNull();
+    });
+
+    it('shows a change of the team right away and keeps what the API answers', async () => {
+      const { store, http, settle } = await setupLoaded();
+      store.loadCopies();
+      TestBed.tick();
+      const copies = [copyOf({ id: 1 }), copyOf({ id: 2, slot: 1 })];
+      http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
+      await settle();
+
+      const team = [
+        { ...copies[0], box: null, slot: null, teamSlot: 0 },
+        copies[1],
+      ] satisfies PokemonCopy[];
+      const saving = store.changeCopies(
+        team,
+        () => TestBed.inject(TeamService).setTeam([1]),
+        'errors.team',
+        'errors.teamBoxesFull',
+      );
+      expect(store.copies()).toEqual(team);
+      await settle();
+      const request = http.expectOne(`${CAPTURES_URL}/team`);
+      expect(request.request.body).toEqual({ copyIds: [1] });
+      request.flush({ copies: team, boxSize: 30, boxes: 40 });
+      expect(await saving).toBe(true);
+
+      // A 409 means the Boxes had no room, and the copies are asked for again
+      const failing = store.changeCopies(
+        copies,
+        () => TestBed.inject(TeamService).setTeam([]),
+        'errors.team',
+        'errors.teamBoxesFull',
+      );
+      await settle();
+      http.expectOne(`${CAPTURES_URL}/team`).flush('full', { status: 409, statusText: 'Conflict' });
+      expect(await failing).toBe(false);
+      expect(store.moveError()).toBe('errors.teamBoxesFull');
+      TestBed.tick();
+      http.expectOne(COPIES_URL).flush({ copies: team, boxSize: 30, boxes: 40 });
+
+      store.refuseChange('errors.teamWorking');
+      expect(store.moveError()).toBe('errors.teamWorking');
+      http.verify();
+    });
+
+    it('says the encounter is gone when the server no longer has it', async () => {
+      const { store, http } = await setupLoaded();
+
+      const catching = store.capture('encounter-1', 1);
+      http
+        .expectOne(`${CAPTURES_URL}/encounter/encounter-1`)
+        .flush('gone', { status: 410, statusText: 'Gone' });
+
+      expect(await catching).toBe('gone');
+      expect(store.saveError()).toBe('errors.encounterGone');
+    });
+
+    it('gives a visitor a signed wallet with their first encounter and keeps their catch sealed', async () => {
+      const { store, http, settle } = setup('browser', false);
+      const guest = TestBed.inject(GuestProgressService);
+
+      const asked = store.encounter();
+      await settle();
+      const encounter = http.expectOne(ENCOUNTERS_URL);
+      expect(encounter.request.body).toEqual({});
+      encounter.flush(encounterOf({ token: 'first-wallet' }));
+      await asked;
+      expect(guest.wallet()?.token).toBe('first-wallet');
+
+      const catching = store.capture('encounter-1', 1);
+      await settle();
+      const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
+      expect(request.request.body).toEqual({ token: 'first-wallet' });
+      request.flush(
+        captureResultOf({
+          copy: copyOf({ pokemonId: 1, seal: 'seal-1' }),
+          quantity: null,
+          token: 'next-wallet',
+        }),
+      );
+
+      expect(await catching).toBe('kept');
+      expect(
+        guest.copies().map(({ pokemonId, box, slot, seal }) => [pokemonId, box, slot, seal]),
+      ).toEqual([[1, 1, 0, 'seal-1']]);
+      expect(guest.wallet()?.token).toBe('next-wallet');
+    });
+
+    /** A visitor who already keeps one copy in this browser, with a signed wallet */
+    function setupGuestWith(pokemonId: number) {
+      localStorage.setItem(
+        GUEST_PROGRESS_KEY,
+        JSON.stringify({
+          copies: [copyOf({ id: 1, pokemonId, slot: 0, seal: 'seal-kept' })],
+          trainer: {},
+          wallet: { pokedollars: 100, shinyTokens: 0, token: 'guest-wallet' },
+        }),
+      );
+      return setup('browser', false);
+    }
+
+    it('does not keep a legendary Pokémon a visitor already has, and says so', async () => {
+      const { store, http, settle } = setupGuestWith(150);
+      const guest = TestBed.inject(GuestProgressService);
+
+      const catching = store.capture('encounter-1', 150);
+      await settle();
+      const request = http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`);
+      expect(request.request.body).toEqual({ token: 'guest-wallet' });
+      request.flush(
+        captureResultOf({
+          copy: copyOf({ id: 2, pokemonId: 150, seal: 'seal-new' }),
+          quantity: null,
+          token: 'next-wallet',
+        }),
+      );
+
+      expect(await catching).toBe('notKept');
+      expect(guest.copies().map(({ pokemonId, seal }) => [pokemonId, seal])).toEqual([
+        [150, 'seal-kept'],
+      ]);
+      expect(
+        TestBed.inject(ToastService)
+          .toasts()
+          .map(({ ok, message }) => ({ ok, message })),
+      ).toMatchSnapshot();
+      http.verify();
+    });
+
+    it('keeps another copy of a Pokémon that is not legendary for a visitor', async () => {
+      const { store, http, settle } = setupGuestWith(25);
+      const guest = TestBed.inject(GuestProgressService);
+
+      const catching = store.capture('encounter-1', 25);
+      await settle();
+      http.expectOne(`${CAPTURES_URL}/encounter/encounter-1`).flush(
+        captureResultOf({
+          copy: copyOf({ id: 2, pokemonId: 25, seal: 'seal-new' }),
+          quantity: null,
+          token: 'next-wallet',
+        }),
+      );
+
+      expect(await catching).toBe('kept');
+      expect(guest.copies().map(({ seal }) => seal)).toEqual(['seal-kept', 'seal-new']);
+      expect(TestBed.inject(ToastService).toasts()).toEqual([]);
+      http.verify();
     });
   });
 
@@ -687,113 +696,12 @@ describe('CaptureStore', () => {
       copies(): { id: number; pokemonId: number; box: number; slot: number }[];
     }) => store.copies().map(({ id, pokemonId, box, slot }) => ({ id, pokemonId, box, slot }));
 
-    it('keeps every capture as a copy in the Boxes of this browser, with the wallet paid by the server but no capture sent to it', async () => {
-      const { store, http, state } = setup('browser', false);
-
-      expect(await store.capture(25)).toBe(true);
-      expect(await store.capture(25)).toBe(true);
-      expect(await store.capture(150)).toBe(true);
-      // Legendary Pokémon are kept once
-      expect(await store.capture(150)).toBe(false);
-
-      expect(state()).toMatchSnapshot('captured');
-      expect(places(store)).toMatchSnapshot('copies');
-      expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toContain('"pokemonId":150');
-      // One after the other, each with the wallet the last one signed
-      const paid = [];
-      for (const token of ['first', 'second', 'third']) {
-        const [pay] = http.match(`${GUEST_WALLET_URL}/captures`);
-        paid.push(pay.request.body);
-        pay.flush({
-          earned: { pokedollars: 300, shinyTokens: 0, firstCaptureBonus: 0 },
-          wallet: { pokedollars: 300, shinyTokens: 0 },
-          token,
-        });
-        await settle();
-      }
-      expect(paid).toEqual([
-        { pokemonId: 25, shiny: false },
-        { pokemonId: 25, shiny: false, token: 'first' },
-        { pokemonId: 150, shiny: false, token: 'second' },
-      ]);
-      http.verify();
-    });
-
-    it('releases the copy captured last, or the one it is told to', async () => {
-      const { store, http } = setup('browser', false);
-      await store.capture(25);
-      await store.capture(25);
-      await store.capture(4);
-
-      await store.release(25);
-      expect(places(store).map(({ id }) => id)).toEqual([1, 3]);
-      await store.release(7);
-      expect(places(store)).toHaveLength(2);
-
-      await store.releaseCopy(store.copies()[0]);
-      expect(places(store).map(({ id }) => id)).toEqual([3]);
-      expect([...store.capturedIds()]).toEqual([4]);
-      // What each capture pays is not what these tests look at
-      http.match(`${GUEST_WALLET_URL}/captures`);
-      http.verify();
-    });
-
-    it('protects, releases and moves several copies in the browser', async () => {
-      const { store, http } = setup('browser', false);
-      await store.capture(25);
-      await store.capture(25);
-      await store.capture(4);
-
-      await store.protectCopy(store.copies()[0], true);
-      await store.release(25);
-      expect(places(store).map(({ id }) => id)).toEqual([1, 3]);
-      await store.release(25);
-      expect(store.releaseError()).toBe('errors.releaseProtected');
-
-      await store.moveCopies(store.copies(), 1, 10);
-      expect(places(store)).toMatchSnapshot('moved together');
-      await store.releaseCopies(store.copies());
-      expect(places(store).map(({ id }) => id)).toEqual([1]);
-      expect(store.copies()[0].protected).toBe(true);
-      // What each capture pays is not what these tests look at
-      http.match(`${GUEST_WALLET_URL}/captures`);
-      http.verify();
-    });
-
-    it('moves and sorts the copies in the browser', async () => {
-      const { store, http } = setup('browser', false);
-      await store.capture(25);
-      await store.capture(4);
-      await store.capture(1);
-      store.loadCopies();
-
-      await store.moveCopy(store.copies()[0], 1, 7);
-      expect(places(store)).toMatchSnapshot('moved');
-      await store.sortCopies(null);
-      expect(places(store)).toMatchSnapshot('sorted');
-      expect(store.boxSize()).toBe(30);
-      expect(store.copiesLoading()).toBe(false);
-      // What each capture pays is not what these tests look at
-      http.match(`${GUEST_WALLET_URL}/captures`);
-      http.verify();
-    });
-
     it('does nothing to sort without copies', async () => {
       const { store } = setup('browser', false);
 
       await store.sortCopies(null);
 
       expect(store.copies()).toEqual([]);
-    });
-
-    it('remembers its captures after a reload', async () => {
-      const first = setup('browser', false);
-      await first.store.capture(25);
-      TestBed.resetTestingModule();
-
-      const second = setup('browser', false);
-
-      expect([...second.store.capturedIds()]).toEqual([25]);
     });
   });
 });

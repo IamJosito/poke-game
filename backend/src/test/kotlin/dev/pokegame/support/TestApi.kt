@@ -2,12 +2,15 @@ package dev.pokegame.support
 
 import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.IconUnavailableException
+import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
 import dev.pokegame.idle.Farm
+import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
@@ -16,7 +19,13 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.time.Clock
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The mailbox of the API that is running, read by [registerAndGetToken]. */
 private var currentMailbox = TestMailbox()
@@ -82,4 +91,44 @@ suspend fun ApplicationTestBuilder.registerAndGetToken(username: String): String
         """{"registrationToken":"$registrationToken","code":"${currentMailbox.lastCode(email)}"}""",
     ).bodyAsText()
     return valueOf("token", session)
+}
+
+private val sealedAt = AtomicLong()
+
+/** The body that imports a visitor's copies of those species, in order */
+fun importBody(pokemonIds: List<Int>): String = pokemonIds.joinToString(",", """{"copies":[""", "]}") {
+    val copy = SealedCopy.of(newPokemon(it, false, 5), Instant.ofEpochMilli(sealedAt.incrementAndGet()), false)
+    """{"seal":"${testGuestWallets.seal(copy)}"}"""
+}
+
+/** Meets a wild Pokémon and catches it: the status and body of the capture */
+suspend fun ApplicationTestBuilder.catchWild(token: String): String {
+    val met = postJson("/api/encounters", "{}", token).bodyAsText()
+    val id = checkNotNull(Regex(""""encounterId":"([^"]+)"""").find(met)) { met }.groupValues[1]
+    return client.put("/api/captures/encounter/$id") { bearerAuth(token) }.describe()
+}
+
+/** The body of an answer, parsed: copy stats are random, so tests assert fields, not whole JSON. */
+suspend fun HttpResponse.jsonObject(): JsonObject =
+    Json.parseToJsonElement(bodyAsText()) as JsonObject
+
+fun JsonObject.int(field: String): Int =
+    (this[field]!! as JsonPrimitive).content.toInt()
+
+fun JsonObject.long(field: String): Long =
+    (this[field]!! as JsonPrimitive).content.toLong()
+
+fun JsonObject.bool(field: String): Boolean =
+    (this[field]!! as JsonPrimitive).content.toBoolean()
+
+fun JsonObject.string(field: String): String =
+    (this[field]!! as JsonPrimitive).content
+
+/** The copies of a copies answer, in the order of the Boxes. */
+fun JsonObject.copies(): List<JsonObject> =
+    (this["copies"]!! as JsonArray).map { it as JsonObject }
+
+/** Where each copy of a copies answer is, as "id:pokemonId:box:slot", in the order of the Boxes. */
+fun JsonObject.placements(): List<String> = copies().map {
+    "${it.long("id")}:${it.int("pokemonId")}:${it.int("box")}:${it.int("slot")}"
 }

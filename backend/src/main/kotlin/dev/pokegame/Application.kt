@@ -17,8 +17,12 @@ import dev.pokegame.auth.Registration
 import dev.pokegame.auth.VerificationCodes
 import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
+import dev.pokegame.battle.BattleRepository
+import dev.pokegame.battle.battleRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
+import dev.pokegame.captures.EncounterRepository
+import dev.pokegame.captures.encounterRoutes
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.database.createDataSource
 import dev.pokegame.database.migrate
@@ -39,6 +43,10 @@ import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.prices.priceRoutes
+import dev.pokegame.reputation.ReputationRepository
+import dev.pokegame.reputation.ReputationRewardRepository
+import dev.pokegame.reputation.RewardTable
+import dev.pokegame.reputation.reputationRoutes
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.shop.InventoryRepository
 import dev.pokegame.shop.shopRoutes
@@ -59,6 +67,7 @@ import io.ktor.server.routing.routing
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Clock
 import javax.sql.DataSource
+import kotlin.random.Random
 
 fun Application.module() {
     // Read before opening the database, so a missing or short key fails right away
@@ -79,7 +88,8 @@ fun Application.module() {
 /**
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
- * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches.
+ * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
+ * picks the wild Pokémon and decides what happens in battles.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -90,6 +100,7 @@ fun Application.configureApi(
     clock: Clock = Clock.systemUTC(),
     harvest: () -> Int = { Farm.HARVEST.random() },
     icons: IconDownloader = GithubIconDownloader(),
+    random: Random = Random.Default,
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -112,14 +123,22 @@ fun Application.configureApi(
     )
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions, wallets)
+        captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets, prices)
+        encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, clock)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
+        reputationRoutes(
+            ReputationRepository(database),
+            ReputationRewardRepository(database, clock, random),
+            RewardTable.load(),
+            sessions,
+        )
+        battleRoutes(BattleRepository(database, random), sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
-        walletRoutes(wallets, sessions, guestWallets, clock)
+        walletRoutes(wallets, sessions, guestWallets)
         shopRoutes(inventories, sessions, guestWallets, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)

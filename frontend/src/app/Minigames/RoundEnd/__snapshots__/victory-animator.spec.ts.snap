@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`VictoryAnimator > lasts longer and pays more coins the rarer the Pokémon 1`] = `
+{
+  "common": {
+    "coins": 5,
+    "jingle": "caught",
+    "particles": 1,
+    "seconds": 1.6,
+  },
+  "legendary": {
+    "coins": 16,
+    "jingle": "jLeg",
+    "particles": 2,
+    "seconds": 3,
+  },
+  "rare": {
+    "coins": 12,
+    "jingle": "jRaro",
+    "particles": 1.6,
+    "seconds": 2.5,
+  },
+  "uncommon": {
+    "coins": 8,
+    "jingle": "jPoco",
+    "particles": 1.6,
+    "seconds": 2,
+  },
+}
+`;

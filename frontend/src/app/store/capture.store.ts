@@ -12,11 +12,11 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CopyList, PokemonCopy } from '../models/capture.model';
+import { CaptureResult, CopyList, Encounter, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
-  lastCopyOf,
+  inBoxOrder,
   moveCopies,
   moveCopy,
   protectCopy,
@@ -25,15 +25,31 @@ import {
   sortCopies,
 } from '../services/guest-box';
 import { GuestProgressService } from '../services/guest-progress.service';
+import { LanguageService } from '../services/language.service';
+import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
+import { ToastService } from '../shared/Toast/toast.service';
+import { Earnings } from '../models/wallet.model';
+import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
+
+/**
+ * What catching an encounter came to: `kept`; `notKept`, paid but with no room for it; `gone`, the
+ * encounter cannot be caught any more; or `failed`, which can be tried again.
+ */
+export type CaptureOutcome = 'kept' | 'notKept' | 'gone' | 'failed';
+
+/** The API answers these when an encounter is someone else's, replaced, used or expired */
+const GONE = [404, 409, 410];
+
+/** A capture that was paid but not kept, because every Box is full */
+export type FullBoxes = { pokemonId: number; pokedollars: number; shinyTokens: number };
 
 type CaptureState = {
   /** Copies left after each capture or release the API confirmed during this session */
   confirmedCounts: Record<number, number>;
   savingIds: number[];
   saveError: TranslationKey | null;
-  releasingIds: number[];
   releaseError: TranslationKey | null;
   /** The copies are only requested once a screen asks for them */
   copiesRequested: boolean;
@@ -41,18 +57,23 @@ type CaptureState = {
   /** Changes of the places (a move or a sort) sent to the API whose answer has not arrived yet */
   pendingMoves: number;
   moveError: TranslationKey | null;
+  /** The last Pokémon caught that did not fit in the full Boxes, with what the capture paid */
+  fullBoxes: FullBoxes | null;
+  /** What the server paid for the last capture it answered */
+  lastEarned: Earnings | null;
 };
 
 const initialState: CaptureState = {
   confirmedCounts: {},
   savingIds: [],
   saveError: null,
-  releasingIds: [],
   releaseError: null,
   copiesRequested: false,
   releasingCopyIds: [],
   pendingMoves: 0,
   moveError: null,
+  fullBoxes: null,
+  lastEarned: null,
 };
 
 /** The API answers 409 when what was going to be released is protected or working */
@@ -80,6 +101,10 @@ export const CaptureStore = signalStore(
     const _session = inject(SessionStorageService);
     const _guest = inject(GuestProgressService);
     const _wallet = inject(WalletStore);
+    const _reputation = inject(ReputationStore);
+    const _queue = inject(RequestQueue);
+    const _toasts = inject(ToastService);
+    const _language = inject(LanguageService);
     const _copiesRequested = signal(false);
     // Moves reach the API one after another, in the order they were made
     const _moves = { last: Promise.resolve() };
@@ -89,6 +114,10 @@ export const CaptureStore = signalStore(
       _session,
       _guest,
       _wallet,
+      _reputation,
+      _queue,
+      _toasts,
+      _language,
       _copiesRequested,
       _resource: _service.capturedResource(_session.token),
       _copiesResource: _service.copiesResource(_session.token, _copiesRequested),
@@ -108,6 +137,9 @@ export const CaptureStore = signalStore(
     }),
     boxSize: computed(() =>
       _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
+    ),
+    boxes: computed(() =>
+      _copiesResource.hasValue() ? _copiesResource.value().boxes : EMPTY_COPIES.boxes,
     ),
     copiesLoading: computed(() => _copiesResource.isLoading()),
     copiesError: computed((): TranslationKey | null =>
@@ -152,7 +184,9 @@ export const CaptureStore = signalStore(
       token: string,
       send: () => Observable<CopyList>,
       error: TranslationKey,
-    ): Promise<void> {
+      // The API answers 409 for a copy that works in the farm
+      conflict: TranslationKey = error === 'errors.move' ? 'errors.moveWorking' : error,
+    ): Promise<boolean> {
       patchState(store, ({ pendingMoves }) => ({
         pendingMoves: pendingMoves + 1,
         moveError: null,
@@ -163,108 +197,151 @@ export const CaptureStore = signalStore(
         try {
           answer = await firstValueFrom(send());
         } catch (failure) {
-          // A copy that works in the farm cannot be moved
-          const working =
-            error === 'errors.move' &&
-            failure instanceof HttpErrorResponse &&
-            failure.status === 409;
-          patchState(store, { moveError: working ? 'errors.moveWorking' : error });
+          const blocked = failure instanceof HttpErrorResponse && failure.status === 409;
+          patchState(store, { moveError: blocked ? conflict : error });
         }
         patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
-        if (store._session.token() !== token || store.pendingMoves() > 0) {
-          return;
+        if (store._session.token() === token && store.pendingMoves() === 0) {
+          if (answer) {
+            store._copiesResource.set(answer);
+          } else {
+            store._copiesResource.reload();
+          }
         }
-        if (answer) {
-          store._copiesResource.set(answer);
-        } else {
-          store._copiesResource.reload();
-        }
+        return answer !== null;
       });
-      store._moves.last = request;
-      await request;
+      store._moves.last = request.then(() => undefined);
+      return request;
+    }
+
+    function fullBoxes(pokemonId: number, { earned }: CaptureResult): FullBoxes {
+      return { pokemonId, pokedollars: earned.pokedollars, shinyTokens: earned.shinyTokens };
+    }
+
+    function warn(key: TranslationKey): void {
+      store._toasts.error(store._language.translate(key));
+    }
+
+    /** A visitor keeps what they catch in this browser, with the wallet the server signs */
+    async function guestCapture(encounterId: string, pokemonId: number): Promise<CaptureOutcome> {
+      const answer = await store._queue.run(async () => {
+        const result = await firstValueFrom(
+          store._service.capture(encounterId, store._guest.wallet()?.token ?? null),
+        );
+        patchState(store, { lastEarned: result.earned });
+        store._wallet.receiveGuest({ ...result, token: result.token! });
+        return result;
+      });
+      // As with an account, a legendary Pokémon the visitor already has is not kept
+      const id = answer.copy?.pokemonId;
+      if (id && LEGENDARIES.includes(id) && store._guest.copies().some((c) => c.pokemonId === id)) {
+        warn('capture.legendaryOwned');
+        return 'notKept';
+      }
+      const copies = answer.copy && addCopy(store._guest.copies(), answer.copy);
+      if (!copies) {
+        patchState(store, { fullBoxes: fullBoxes(pokemonId, answer) });
+        return 'notKept';
+      }
+      store._guest.setCopies(copies);
+      return 'kept';
+    }
+
+    async function accountCapture(
+      token: string,
+      encounterId: string,
+      pokemonId: number,
+      ball?: string,
+    ): Promise<CaptureOutcome> {
+      const answer = await firstValueFrom(store._service.capture(encounterId, null, ball));
+      // A legendary Pokémon the trainer already has is not kept either, and pays nothing
+      const owned = LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId);
+      if (store._session.token() === token) {
+        const { quantity } = answer;
+        if (quantity !== null) {
+          patchState(store, ({ confirmedCounts }) => ({
+            confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
+          }));
+        }
+        if (answer.saved) {
+          refreshCopies(store);
+        }
+        patchState(store, { lastEarned: answer.earned });
+        store._wallet.receive(answer);
+        store._reputation.receive(answer.reputation);
+      }
+      if (answer.saved) {
+        return 'kept';
+      }
+      if (owned) {
+        warn('capture.legendaryOwned');
+      } else {
+        patchState(store, { fullBoxes: fullBoxes(pokemonId, answer) });
+      }
+      return 'notKept';
     }
 
     return {
       /**
-       * A Pokémon only counts as captured once the API has saved it, and then the answer is true.
-       * Copies pile up, except for the legendary Pokémon, which are kept once. The server pays for
-       * it, with or without an account.
+       * Asks the server for a wild Pokémon, which replaces the one before. A visitor without a
+       * wallet gets one with it.
        */
-      async capture(pokemonId: number, shiny = false): Promise<boolean> {
-        const token = store._session.token();
-        if (
-          store.savingIds().includes(pokemonId) ||
-          (LEGENDARIES.includes(pokemonId) && store.capturedIds().has(pokemonId))
-        ) {
-          return false;
+      async encounter(): Promise<Encounter> {
+        if (store._session.token()) {
+          return firstValueFrom(store._service.encounter(null));
         }
-        if (!token) {
-          store._guest.setCopies(addCopy(store._guest.copies(), pokemonId, new Date(), shiny));
-          void store._wallet.guestCapture(pokemonId, shiny);
-          return true;
+        return store._queue.run(async () => {
+          const wallet = store._guest.wallet();
+          const made = await firstValueFrom(store._service.encounter(wallet?.token ?? null));
+          if (!wallet && made.token && !store._session.token()) {
+            store._guest.setWallet({ pokedollars: 0, shinyTokens: 0, token: made.token });
+          }
+          return made;
+        });
+      },
+      /**
+       * A Pokémon only counts as captured once the API has saved it. Copies pile up, except for the
+       * legendary Pokémon, which are kept once. The server pays for it, with or without an account.
+       */
+      async capture(
+        encounterId: string,
+        pokemonId: number,
+        ball?: string,
+      ): Promise<CaptureOutcome> {
+        const token = store._session.token();
+        if (store.savingIds().includes(pokemonId)) {
+          return 'failed';
         }
 
         patchState(store, ({ savingIds }) => ({
           savingIds: [...savingIds, pokemonId],
           saveError: null,
+          lastEarned: null,
         }));
 
         try {
-          const saved = await firstValueFrom(store._service.save(pokemonId, shiny));
-          if (store._session.token() === token) {
-            patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: saved.quantity },
-            }));
-            refreshCopies(store);
-            store._wallet.receive(saved);
-          }
-          return true;
-        } catch {
-          patchState(store, { saveError: 'errors.saveCapture' });
-          return false;
+          return token
+            ? await accountCapture(token, encounterId, pokemonId, ball)
+            : await guestCapture(encounterId, pokemonId);
+        } catch (error) {
+          const gone = error instanceof HttpErrorResponse && GONE.includes(error.status);
+          patchState(store, {
+            saveError: gone ? 'errors.encounterGone' : 'errors.saveCapture',
+          });
+          return gone ? 'gone' : 'failed';
         } finally {
           patchState(store, ({ savingIds }) => ({
             savingIds: savingIds.filter((id) => id !== pokemonId),
           }));
         }
       },
-      /** Releases one copy, which stays until the API has released it */
-      async release(pokemonId: number): Promise<void> {
-        const token = store._session.token();
-        if (!store.capturedIds().has(pokemonId) || store.releasingIds().includes(pokemonId)) {
-          return;
-        }
-        if (!token) {
-          const last = lastCopyOf(store._guest.copies(), pokemonId);
-          if (last) {
-            store._guest.setCopies(removeCopy(store._guest.copies(), last.id));
-          } else {
-            patchState(store, { releaseError: 'errors.releaseProtected' });
-          }
-          return;
-        }
-
-        patchState(store, ({ releasingIds }) => ({
-          releasingIds: [...releasingIds, pokemonId],
-          releaseError: null,
-        }));
-
-        try {
-          const { quantity } = await firstValueFrom(store._service.release(pokemonId));
-          if (store._session.token() === token) {
-            patchState(store, ({ confirmedCounts }) => ({
-              confirmedCounts: { ...confirmedCounts, [pokemonId]: quantity },
-            }));
-            refreshCopies(store);
-          }
-        } catch (error) {
-          patchState(store, { releaseError: releaseError(error) });
-          refreshCopies(store);
-        } finally {
-          patchState(store, ({ releasingIds }) => ({
-            releasingIds: releasingIds.filter((id) => id !== pokemonId),
-          }));
-        }
+      /** The warning of the full Boxes was read */
+      closeFullBoxes(): void {
+        patchState(store, { fullBoxes: null });
+      },
+      /** A new wild Pokémon leaves behind what went wrong with the one before */
+      clearSaveError(): void {
+        patchState(store, { saveError: null });
       },
       /** Starts requesting the copies with their slots, which the Box screen shows */
       loadCopies(): void {
@@ -410,7 +487,11 @@ export const CaptureStore = signalStore(
           store._guest.setCopies(moved);
           return;
         }
-        store._copiesResource.set({ boxSize: store.boxSize(), copies: moved });
+        store._copiesResource.set({
+          boxSize: store.boxSize(),
+          boxes: store.boxes(),
+          copies: moved,
+        });
         await change(token, () => store._service.moveCopies(ids, box, slot), 'errors.move');
       },
       /**
@@ -428,7 +509,8 @@ export const CaptureStore = signalStore(
         }
         const before = store._copiesResource.value();
         const current = before.copies.find(({ id }) => id === copy.id);
-        if (!current || (current.box === box && current.slot === slot)) {
+        // A copy of the team leaves it through the team, not through the slots
+        if (!current || current.box === null || (current.box === box && current.slot === slot)) {
           return;
         }
 
@@ -438,16 +520,16 @@ export const CaptureStore = signalStore(
           patchState(store, { moveError: 'errors.moveWorking' });
           return;
         }
-        const moved = before.copies
-          .map((other) => {
+        const moved = inBoxOrder(
+          before.copies.map((other) => {
             if (other.id === copy.id) {
               return { ...other, box, slot };
             }
             return other.id === occupant?.id
               ? { ...other, box: current.box, slot: current.slot }
               : other;
-          })
-          .sort((a, b) => a.box - b.box || a.slot - b.slot);
+          }),
+        );
         store._copiesResource.set({ ...before, copies: moved });
         await change(token, () => store._service.moveCopy(copy.id, box, slot), 'errors.move');
       },
@@ -465,6 +547,43 @@ export const CaptureStore = signalStore(
           return;
         }
         await change(token, () => store._service.sortCopies(box), 'errors.sort');
+      },
+      /**
+       * A change of the copies decided elsewhere, like the team or a nickname: the Box shows
+       * [changed] right away and goes back to what the API says if it fails. True once it is saved.
+       */
+      async changeCopies(
+        changed: PokemonCopy[],
+        send: () => Observable<CopyList>,
+        error: TranslationKey,
+        conflict?: TranslationKey,
+      ): Promise<boolean> {
+        const token = store._session.token();
+        patchState(store, { moveError: null });
+        if (!token) {
+          store._guest.setCopies(changed);
+          return true;
+        }
+        if (!store._copiesResource.hasValue()) {
+          return false;
+        }
+        store._copiesResource.set({ ...store._copiesResource.value(), copies: changed });
+        return change(token, send, error, conflict);
+      },
+      /** A copy as the training zone left it, in the list without asking for every copy again */
+      receiveTrained(trained: PokemonCopy): void {
+        if (!store._session.token() || !store._copiesResource.hasValue()) {
+          return;
+        }
+        const list = store._copiesResource.value();
+        store._copiesResource.set({
+          ...list,
+          copies: list.copies.map((copy) => (copy.id === trained.id ? trained : copy)),
+        });
+      },
+      /** Shows why a change of the copies was not even sent */
+      refuseChange(error: TranslationKey): void {
+        patchState(store, { moveError: error });
       },
       reload(): void {
         store._resource.reload();

@@ -771,6 +771,28 @@
     "updated": "PokeGame was updated to version {version}! This is what changed.",
     "thanks": "Thanks for playing PokeGame!"
   },
+  "release150": {
+    "date": "December 20, 2026",
+    "summary": "Pokémon battles, a team with stats and training, and reputation up to level 100 with rewards.",
+    "battleTitle": "Battles",
+    "battleStory": "Fight trainers in Story mode or wild Pokémon in the Arcade with your team, which earns experience, levels up and evolves.",
+    "battleMoves": "Animated moves with sound, status problems, and three battle speeds.",
+    "battleAbilities": "Abilities, weather and terrain change how a battle goes.",
+    "teamTitle": "Team and training",
+    "teamBox": "A new Box with a team of up to six Pokémon.",
+    "teamStats": "Every Pokémon has its own level, nature, ability, stats and moves.",
+    "teamTraining": "In the training zone you pay to change stat points, moves, nature and ability, and you can read what each ability does.",
+    "reputationTitle": "Reputation",
+    "reputationLevels": "A trainer reputation up to level 100: the higher it is, the rarer and stronger the wild Pokémon.",
+    "reputationRewards": "Each level has a reward to claim.",
+    "minigameTitle": "Capturing",
+    "minigameRounds": "The memory and reflex games have new rhythms, decoys and combos, and catching is celebrated by rarity.",
+    "minigameEffects": "Ball throw effects, sold in the shop, set in the Workshop and with a capture bonus.",
+    "minigameArcade": "The Arcade has a ranking for each minigame and a summary when a game ends.",
+    "generalTitle": "And also",
+    "generalAdmin": "Admins can give a Pokémon choosing all of its data.",
+    "generalPhones": "Better layouts on phones and new artwork on the home menu."
+  },
   "release140": {
     "date": "December 13, 2026",
     "summary": "A bag, a Workshop to craft Poké Balls, a gathering mode with a farm and a mine, and a screen of settings.",

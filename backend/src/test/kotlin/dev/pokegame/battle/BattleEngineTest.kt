@@ -62,7 +62,7 @@ class BattleEngineTest {
 
     @Test
     fun `switching costs the turn and goes before the attacks`() {
-        val state = BattleEngine.start(listOf(charmander, pokemon(SQUIRTLE, 15, "tackle")), listOf(rattata), TRAINER)
+        val state = BattleEngine.start(listOf(charmander, pokemon(SQUIRTLE, 15, "tackle")), listOf(rattata), TRAINER).state
 
         val result = BattleEngine.playTurn(state, Action.Switch(1), Action.UseMove("tackle"), Unlucky())
 
@@ -91,7 +91,7 @@ class BattleEngineTest {
 
     @Test
     fun `the player chooses who comes out after a fainted one, without losing a turn`() {
-        val state = BattleEngine.start(listOf(charmander, pokemon(SQUIRTLE, 15, "tackle")), listOf(rattata), TRAINER)
+        val state = BattleEngine.start(listOf(charmander, pokemon(SQUIRTLE, 15, "tackle")), listOf(rattata), TRAINER).state
             .withPlayer { it.copy(hp = 1) }
 
         val result = state.turn()
@@ -105,7 +105,7 @@ class BattleEngineTest {
 
     @Test
     fun `the rival sends the next one out at the end of the turn`() {
-        val state = BattleEngine.start(listOf(charmander), listOf(rattata, rattata), TRAINER).withRival { it.copy(hp = 1) }
+        val state = BattleEngine.start(listOf(charmander), listOf(rattata, rattata), TRAINER).state.withRival { it.copy(hp = 1) }
 
         val result = state.turn()
 

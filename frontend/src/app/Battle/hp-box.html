@@ -2,16 +2,8 @@
   <span class="cb-who">
     {{ name() }}
     <span class="cb-g" [class.f]="member().gender === 'female'">{{ gender() }}</span>
-    @if (status(); as tag) {
-      <span
-        class="cb-st"
-        data-bt="status"
-        role="img"
-        [attr.aria-label]="tag.labelKey | translate"
-        [style.background]="tag.bg"
-        [style.color]="tag.fg"
-        >{{ tag.tagKey | translate }}</span
-      >
+    @if (!tagBesideStats()) {
+      <ng-container [ngTemplateOutlet]="statusTag" />
     }
   </span>
   <span class="cb-lv" data-bt="level">{{
@@ -30,9 +22,34 @@
   </div>
 </div>
 @if (own()) {
-  <div class="cb-num">{{ member().hp }}/{{ member().maxHp }}</div>
+  <div class="cb-num">
+    <span class="cb-mods">
+      @if (tagBesideStats()) {
+        <ng-container [ngTemplateOutlet]="statusTag" />
+      }
+      <app-stat-chips [stages]="member().stages" />
+    </span>
+    <span class="cb-hpn">{{ member().hp }}/{{ member().maxHp }}</span>
+  </div>
   <div class="cb-exprow">
     <span>EXP</span>
     <div class="cb-exp"><i [style.width.%]="exp()"></i></div>
   </div>
+} @else if (hasStages()) {
+  <div class="cb-mods under">
+    <app-stat-chips [stages]="member().stages" />
+  </div>
 }
+<ng-template #statusTag>
+  @if (status(); as tag) {
+    <span
+      class="cb-st"
+      data-bt="status"
+      role="img"
+      [attr.aria-label]="tag.labelKey | translate"
+      [style.background]="tag.bg"
+      [style.color]="tag.fg"
+      >{{ tag.tagKey | translate }}</span
+    >
+  }
+</ng-template>

@@ -63,6 +63,8 @@ data class Battle(
     val state: BattleState,
     val streak: Int,
     val runWins: Int = 0,
+    /** Only of the one that has just started */
+    val events: List<BattleEvent> = emptyList(),
 )
 
 /** What happened when a turn was asked for */
@@ -120,7 +122,7 @@ class BattleRepository(private val database: Database, private val random: Rando
             }
         }
         val rival = rivalFor(mode, team, reputationOf(userId).level, streakOf(userId, mode), random)
-        val state = BattleEngine.start(team, rival.team, rival.rules)
+        val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
         dropBattle(userId)
         val id = Battles.insert {
             it[Battles.userId] = userId
@@ -129,7 +131,7 @@ class BattleRepository(private val database: Database, private val random: Rando
             it[Battles.state] = Json.encodeToString(state)
             it[Battles.runWins] = runWins
         }[Battles.id]
-        Battle(id, mode, 1, state, streakOf(userId, mode), runWins)
+        Battle(id, mode, 1, state, streakOf(userId, mode), runWins, events)
     }
 
     /** The battle of that mode the user has not finished, to go on with it; null when there is none */

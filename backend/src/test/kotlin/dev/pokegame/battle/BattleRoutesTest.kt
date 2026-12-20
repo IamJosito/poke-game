@@ -83,9 +83,11 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `an arcade battle is against one wild Pokemon that can be fled, which pays nothing`() = withApi {
+    fun `an arcade battle is against one wild Pokemon that can be fled, which pays nothing`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25))
+        // Whatever wild one comes, its ability cannot keep this one from fleeing
+        database.run("UPDATE pokemon_copies SET ability = 'run-away'")
         val battle = start(ash, "arcade").jsonObject()
 
         assertFalse("trainer" in battle)
@@ -126,6 +128,28 @@ class BattleRoutesTest {
         val next = start(ash, "arcade").jsonObject()
         assertNotEquals(battle.long("id"), next.long("id"))
         assertEquals(notFound, turn(ash, battle, flee).describe())
+    }
+
+    @Test
+    fun `starting tells the entry abilities and every member its modified stats`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(25))
+        database.run("UPDATE pokemon_copies SET ability = 'intimidate'")
+
+        val battle = start(ash, "arcade").jsonObject()
+
+        val own = (battle["events"] as JsonArray).map { it as JsonObject }
+            .first { it.string("type") == "ability" && it.string("side") == "PLAYER" }
+        assertEquals("intimidate", own.string("ability"))
+        assertEquals(25, own.int("pokemonId"))
+        assertFalse("ability" in battle.members("player").single())
+
+        database.rig { state ->
+            state.withPlayer { it.copy(stages = mapOf(Stat.ATTACK to -1, Stat.SPEED to 2, Stat.DEFENSE to 0)) }
+        }
+        val stages = current(ash, "arcade").jsonObject().members("player").single()["stages"]
+
+        assertEquals("""{"ATTACK":-1,"SPEED":2}""", stages.toString())
     }
 
     @Test
@@ -247,6 +271,8 @@ class BattleRoutesTest {
     fun `leaving a series for the story ranks it and only a better one replaces the record`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(CHARMANDER))
+        // Whatever wild one comes, its ability cannot keep this one from fleeing
+        database.run("UPDATE pokemon_copies SET ability = 'run-away'")
         database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift'")
         var battle = start(ash, "arcade").jsonObject()
         database.rig { state ->
@@ -304,7 +330,8 @@ class BattleRoutesTest {
     fun `the response tells the disabled moves, the transformation and the forced switch`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(132, 25))
-        database.run("UPDATE pokemon_copies SET moves = 'transform' WHERE pokemon_id = 132")
+        // With Imposter it would already come out transformed
+        database.run("UPDATE pokemon_copies SET moves = 'transform', ability = 'limber' WHERE pokemon_id = 132")
         val battle = start(ash, "arcade").jsonObject()
         val first = battle.members("player").first()
         assertFalse(first.bool("trapped"))
@@ -330,17 +357,20 @@ class BattleRoutesTest {
     }
 
     @Test
-    fun `an unfinished battle can be had back, only by its owner and in its mode`() = withApi {
+    fun `an unfinished battle can be had back, only by its owner and in its mode`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         val gary = registerAndGetToken("gary")
         team(ash, listOf(25))
+        // Whatever wild one comes, its ability cannot keep this one from fleeing
+        database.run("UPDATE pokemon_copies SET ability = 'run-away'")
 
         assertEquals("""401 {"error":"login required"}""", client.get("/api/battles/current?mode=story").describe())
         assertEquals("""400 {"error":"mode must be story or arcade"}""", current(ash, "gym").describe())
         assertEquals(notFound, current(ash, "arcade").describe())
 
         val battle = start(ash, "arcade").jsonObject()
-        assertEquals(battle, current(ash, "arcade").jsonObject())
+        // The entry abilities are only told when it starts
+        assertEquals(JsonObject(battle - "events"), current(ash, "arcade").jsonObject())
         assertEquals(notFound, current(ash, "story").describe())
         assertEquals(notFound, current(gary, "arcade").describe())
 

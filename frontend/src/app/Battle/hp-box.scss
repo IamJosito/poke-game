@@ -9,6 +9,8 @@
   border: 3px solid #34404f;
   border-radius: 16px 4px 16px 4px;
   color: #1c1c2e;
+  // Fixed, as the place of the box of the player counts on its height
+  line-height: 1.5;
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
 
   .cb-nm {
@@ -72,8 +74,28 @@
   .cb-num {
     font-size: 17px;
     font-weight: 800;
-    text-align: right;
+    display: flex;
+    align-items: center;
+    // The HP stays at the right by its own margin
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
     font-variant-numeric: tabular-nums;
+  }
+  .cb-hpn {
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+  // The stats that changed, which wrap to more rows when they do not fit. Beside the HP, the chips
+  // and the number share the rows, so that they use the whole width
+  .cb-mods {
+    display: contents;
+  }
+  .cb-mods.under {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
   }
   .cb-exprow {
     display: flex;

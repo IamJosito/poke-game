@@ -55,7 +55,7 @@ class BattleAiTest {
             listOf(pokemon(SQUIRTLE, 30, "water-gun")),
             listOf(pokemon(CHARMANDER, 30, "scratch"), pokemon(PIKACHU, 30, "thunder-shock")),
             BattleRules(OpponentKind.LEADER, Difficulty.BOSS),
-        )
+        ).state
 
         assertEquals(Action.Switch(1), choice(state))
         assertEquals(Action.UseMove("thunder-shock"), choice(state.copy(rival = state.rival.copy(active = 1))))
@@ -72,7 +72,7 @@ class BattleAiTest {
                     pokemon(PIKACHU, 30, "thunder-shock"),
                 ),
                 BattleRules(OpponentKind.TRAINER, difficulty),
-            ),
+            ).state,
         )
 
         assertEquals(1, replacement(Difficulty.NORMAL))

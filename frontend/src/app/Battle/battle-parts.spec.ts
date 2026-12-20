@@ -3,6 +3,7 @@ import { Type } from '@angular/core';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
+import { AbilityBannerComponent } from './ability-banner';
 import { BattleMenuComponent } from './battle-menu';
 import { statRows } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
@@ -35,6 +36,48 @@ describe('parts of the battle screen', () => {
 
     const rival = await render(HpBoxComponent, { member: memberOf(), name: 'RATTATA' });
     expect(rival.element.querySelector('.cb-num')).toBeNull();
+  });
+
+  it('slides the banner of an ability from the side of its Pokémon', async () => {
+    const { fixture, element } = await render(AbilityBannerComponent, {
+      banner: { id: 1, side: 'RIVAL', name: 'EKANS', ability: 'INTIMIDATE' },
+    });
+    expect(element.classList).toContain('l');
+    expect(element.getAttribute('aria-label')).toBe('EKANS’s INTIMIDATE ability');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('banner', {
+      id: 2,
+      side: 'PLAYER',
+      name: 'CHARMANDER',
+      ability: 'BLAZE',
+    });
+    await fixture.whenStable();
+    expect(element.classList).toContain('r');
+  });
+
+  it('shows a chip per changed stat, beside the HP of the player and under the rival’s', async () => {
+    const member = memberOf({
+      status: 'PARALYSIS',
+      stages: { ATTACK: 2, SPEED: -1, ACCURACY: -6, DEFENSE: 0 },
+    });
+    const own = await render(HpBoxComponent, { member, name: 'CHARMANDER', own: true });
+    const chips = [...own.element.querySelectorAll('.hb-sc')];
+    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+      'Attack +2',
+      'Speed −1',
+      'Accuracy −6',
+    ]);
+    expect(chips[2].querySelectorAll('i.d')).toHaveLength(6);
+    expect(snapshotHtml(own.element)).toMatchSnapshot();
+
+    own.fixture.componentRef.setInput('phone', true);
+    await own.fixture.whenStable();
+    expect(own.element.querySelector('.cb-num [data-bt="status"]')).not.toBeNull();
+
+    const rival = await render(HpBoxComponent, { member, name: 'EKANS', phone: true });
+    expect(rival.element.querySelector('.cb-mods.under .hb-sc')).not.toBeNull();
+    expect(rival.element.querySelector('.cb-who [data-bt="status"]')).not.toBeNull();
   });
 
   it('offers to fight or change, then the four moves, and to flee only if it can', async () => {

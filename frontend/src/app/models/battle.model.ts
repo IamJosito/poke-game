@@ -1,4 +1,5 @@
 import { StatValues } from './capture.model';
+import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
 import { Wallet } from './wallet.model';
 
@@ -39,6 +40,8 @@ export type BattleMember = {
   trapped: boolean;
   /** Who it has turned into with Transform; only the sprite changes */
   transformedInto?: { pokemonId: number; shiny: boolean } | null;
+  /** Only those that are not 0, from -6 to 6 */
+  stages?: Partial<Record<BattleStat, number>>;
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -59,6 +62,8 @@ export type Battle = {
   runWins: number;
   player: BattleTeam;
   rival: BattleTeam;
+  /** Only when it is created: what the abilities did on the way in, already counted above */
+  events?: BattleEvent[];
 };
 
 export type BattleAction =
@@ -90,14 +95,38 @@ export type MessageKey =
   | 'FUTURE_SIGHT_USED'
   | 'FUTURE_SIGHT_HIT'
   | 'GROUNDED'
-  | 'COINS';
+  | 'COINS'
+  | 'STAT_NOT_LOWERED'
+  | 'ENDURED'
+  | 'ANTICIPATES'
+  | 'FOREWARNED'
+  | 'TRACED'
+  | 'MOLD_BREAKER'
+  | 'PRESSURE'
+  | 'NEUTRALIZING_GAS'
+  | 'GAS_ENDED'
+  | 'DISABLED'
+  | 'DISABLE_ENDED'
+  | 'INFATUATED'
+  | 'IN_LOVE'
+  | 'IMMOBILIZED_BY_LOVE';
 
 export type DamageSource =
-  'MOVE' | 'CONFUSION' | 'BURN' | 'POISON' | 'RECOIL' | 'SELF_DESTRUCT' | 'CRASH' | 'TRAP';
+  | 'MOVE'
+  | 'CONFUSION'
+  | 'BURN'
+  | 'POISON'
+  | 'RECOIL'
+  | 'SELF_DESTRUCT'
+  | 'CRASH'
+  | 'TRAP'
+  | 'ABILITY';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
-  | { type: 'message'; key: MessageKey; side: SideId }
+  | { type: 'message'; key: MessageKey; side: SideId; move?: string; ability?: string }
+  | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
+  | { type: 'boost'; side: SideId; moveType: PokemonType }
   | { type: 'move'; side: SideId; move: string }
   | { type: 'damage'; side: SideId; amount: number; hp: number; source: DamageSource }
   | { type: 'heal'; side: SideId; amount: number; hp: number }

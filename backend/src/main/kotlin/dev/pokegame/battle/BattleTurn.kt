@@ -2,6 +2,9 @@ package dev.pokegame.battle
 
 import kotlin.random.Random
 
+/** What hurts that Magic Guard does not stop */
+private val DIRECT = setOf(DamageSource.MOVE, DamageSource.CONFUSION, DamageSource.SELF_DESTRUCT)
+
 /** A turn being played: the state as it goes and what has happened so far */
 internal class BattleTurn(var state: BattleState, val random: Random) {
     val events = mutableListOf<BattleEvent>()
@@ -20,6 +23,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val damaged = mutableSetOf<SideId>()
     val hit = mutableSetOf<SideId>()
     val dragged = mutableSetOf<SideId>()
+
+    /** Sides whose active Pokémon was knocked out by a hit */
+    val knockedOut = mutableSetOf<SideId>()
 
     /** The move that made the user of a side faint */
     val causes = mutableMapOf<SideId, String>()
@@ -42,24 +48,34 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     fun message(key: MessageKey, side: SideId) = emit(BattleEvent.Message(key, side))
 
+    /** The faster side first, at random when they are as fast */
+    fun bySpeed(): List<SideId> {
+        val player = active(SideId.PLAYER).speed()
+        val rival = active(SideId.RIVAL).speed()
+        val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
+        return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
+    }
+
     /** True [percent] times out of 100 */
     fun chance(percent: Int): Boolean = random.nextInt(100) < percent
 
-    /** Takes up to [amount] HP and returns what was really taken */
-    fun hurt(side: SideId, amount: Int, source: DamageSource): Int {
+    /** Takes up to [amount] HP and returns what was really taken; Magic Guard stops what is not [direct] */
+    fun hurt(side: SideId, amount: Int, source: DamageSource, direct: Boolean = false): Int {
+        if (!direct && source !in DIRECT && active(side).ability == "magic-guard") return 0
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
             update(side) { it.copy(hp = it.hp - taken, timesHit = if (byMove) it.timesHit + 1 else it.timesHit) }
             damaged += side
             if (byMove) hit += side
+            if (byMove && active(side).fainted) knockedOut += side
             emit(BattleEvent.Damage(side, taken, active(side).hp, source))
         }
         return taken
     }
 
-    /** Lets go a trapped Pokémon, without telling */
-    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0) }
+    /** Lets go a trapped or infatuated Pokémon, without telling */
+    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false) }
 
     /** False when there was nothing to heal */
     fun heal(side: SideId, amount: Int): Boolean {
@@ -74,6 +90,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     }
 
     fun switchTo(side: SideId, index: Int) {
+        leaving(side)
         val team = state.team(side)
         setTeam(side, team.with(team.current.recalled()).copy(active = index))
         flinched -= side
@@ -82,8 +99,10 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         damaged -= side
         hit -= side
         causes -= side
+        knockedOut -= side
         // Who trapped the other one has left
         free(side.other)
         emit(BattleEvent.Switched(side, team.active, index))
+        sentOut(side)
     }
 }

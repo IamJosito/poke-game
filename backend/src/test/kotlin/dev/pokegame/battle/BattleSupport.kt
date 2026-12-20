@@ -30,7 +30,7 @@ fun pokemon(id: Int, level: Int, vararg moves: String, experience: Int = 0) =
 val TRAINER = BattleRules(OpponentKind.TRAINER, trainer = TrainerCategory.YOUNGSTER)
 
 fun battle(player: NewPokemon, rival: NewPokemon, rules: BattleRules = TRAINER) =
-    BattleEngine.start(listOf(player), listOf(rival), rules)
+    BattleEngine.start(listOf(player), listOf(rival), rules).state
 
 /** A turn where each side uses its first move */
 fun BattleState.turn(random: Random = Unlucky()): TurnResult = BattleEngine.playTurn(

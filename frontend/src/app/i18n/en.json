@@ -1741,6 +1741,10 @@
     "effect": "Throw effect"
   },
   "battle": {
+    "abilityBanner": "{name}’s {ability} ability",
+    "abilityStatDown": "{name}’s {ability} lowered {target}’s {stat}!",
+    "abilityBoost": "{name}’s {ability} powered up its {type}-type moves!",
+    "abilityHurts": "{name} was hurt!",
     "speed": "Battle speed",
     "leaveHeading": "Leave the battle?",
     "leaveText": "If you leave now, you won't get any rewards. In Story, leaving counts as a loss.",
@@ -1851,6 +1855,20 @@
     "CHAMPION": "CHAMPION"
   },
   "battleMessages": {
+    "STAT_NOT_LOWERED": "{name}’s stats were not lowered!",
+    "ENDURED": "{name} endured the hit!",
+    "ANTICIPATES": "{name} shuddered!",
+    "FOREWARNED": "{name} was forewarned of {move}!",
+    "TRACED": "{name} traced the ability {ability}!",
+    "MOLD_BREAKER": "{name} breaks the mold!",
+    "PRESSURE": "{name} is exerting its pressure!",
+    "NEUTRALIZING_GAS": "Neutralizing gas filled the area!",
+    "GAS_ENDED": "The neutralizing gas wore off!",
+    "DISABLED": "{name}’s {move} was disabled!",
+    "DISABLE_ENDED": "{name} can use {move} again!",
+    "INFATUATED": "{name} fell in love!",
+    "IN_LOVE": "{name} is in love with {rival}.",
+    "IMMOBILIZED_BY_LOVE": "{name} is immobilized by love!",
     "ASLEEP": "{name} is fast asleep.",
     "FROZEN": "{name} is frozen solid!",
     "PARALYZED": "{name} is paralyzed! It can’t move!",
@@ -1913,6 +1931,33 @@
     "BAD_POISON": "Status: Badly poisoned",
     "FREEZE": "Status: Frozen",
     "CONFUSION": "Status: Confused"
+  },
+  "battleAbilityStatus": {
+    "BURN": "{name}’s {ability} burned {target}!",
+    "PARALYSIS": "{name}’s {ability} paralyzed {target}! It may be unable to move.",
+    "SLEEP": "{name}’s {ability} put {target} to sleep!",
+    "POISON": "{name}’s {ability} poisoned {target}!",
+    "BAD_POISON": "{name}’s {ability} badly poisoned {target}!",
+    "FREEZE": "{name}’s {ability} froze {target} solid!",
+    "CONFUSION": "{name}’s {ability} confused {target}!"
+  },
+  "battleStatThe": {
+    "attack": "Attack",
+    "defense": "Defense",
+    "specialAttack": "Sp. Atk",
+    "specialDefense": "Sp. Def",
+    "speed": "Speed",
+    "accuracy": "accuracy",
+    "evasion": "evasiveness"
+  },
+  "battleStatChip": {
+    "attack": "Atk",
+    "defense": "Def",
+    "specialAttack": "SpA",
+    "specialDefense": "SpD",
+    "speed": "Spe",
+    "accuracy": "Acc",
+    "evasion": "Eva"
   },
   "battleStatNames": {
     "attack": "Attack",

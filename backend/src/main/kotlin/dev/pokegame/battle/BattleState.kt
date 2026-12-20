@@ -56,6 +56,10 @@ data class Transformation(
     val stats: StatBlock,
 )
 
+/** A move Cursed Body keeps from being chosen for [turns] more */
+@Serializable
+data class Disabled(val move: String, val turns: Int)
+
 /** A Pokémon in a battle. [pokemon] is the copy as it is now: level, experience and species. */
 @Serializable
 data class Combatant(
@@ -84,7 +88,25 @@ data class Combatant(
     val furyCutter: Int = 0,
     val stockpile: Int = 0,
     val volatiles: Set<Volatile> = emptySet(),
+    /** The ability copied by Trace */
+    val abilityOverride: String? = null,
+    /** Neutralizing Gas keeps its ability from doing anything */
+    val suppressed: Boolean = false,
+    /** Its entry ability waits for somebody to be in front */
+    val entryPending: Boolean = false,
+    /** Flash Fire has taken a Fire move since it came out */
+    val flashFired: Boolean = false,
+    /** Blaze and the like have already told of themselves since it came out */
+    val pinchAnnounced: Boolean = false,
+    val disabled: Disabled? = null,
+    val infatuated: Boolean = false,
 ) {
+    /** The one it has now, also when it cannot work */
+    val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
+
+    /** The one that works */
+    val ability: String get() = if (suppressed) NO_ABILITY else baseAbility
+
     val types: List<String>
         get() {
             val types = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
@@ -120,6 +142,13 @@ data class Combatant(
         confusion = 0,
         stages = emptyMap(),
         statusTurns = if (status == Status.BAD_POISON) 0 else statusTurns,
+        abilityOverride = null,
+        suppressed = false,
+        entryPending = false,
+        flashFired = false,
+        pinchAnnounced = false,
+        disabled = null,
+        infatuated = false,
     )
 }
 
@@ -140,8 +169,8 @@ data class Team(val members: List<Combatant>, val active: Int = 0) {
     val bench: List<Int> get() = members.indices.filter { it != active && !members[it].fainted }
 
     /** Whether the member at [index] may use [move]: with PP left and, to Teleport, somebody to switch to */
-    fun canUse(index: Int, move: BattleMove): Boolean =
-        move.pp > 0 && (move.id != BattleConfig.TELEPORT || members.indices.any { it != index && !members[it].fainted })
+    fun canUse(index: Int, move: BattleMove): Boolean = move.pp > 0 && members[index].disabled?.move != move.id &&
+        (move.id != BattleConfig.TELEPORT || members.indices.any { it != index && !members[it].fainted })
 
     /** The moves the one fighting may use; with none it Struggles */
     val usableMoves: List<BattleMove> get() = current.moves.filter { canUse(active, it) }

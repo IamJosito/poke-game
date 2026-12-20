@@ -41,10 +41,28 @@ enum class MessageKey {
     /** A flying one brought down by Smack Down */
     GROUNDED,
     COINS,
+    STAT_NOT_LOWERED,
+    /** Sturdy leaves it at 1 HP */
+    ENDURED,
+    ANTICIPATES,
+    /** With the move it is wary of */
+    FOREWARNED,
+    /** With the ability it has copied */
+    TRACED,
+    MOLD_BREAKER,
+    PRESSURE,
+    NEUTRALIZING_GAS,
+    GAS_ENDED,
+    /** With the move that cannot be chosen */
+    DISABLED,
+    DISABLE_ENDED,
+    INFATUATED,
+    IN_LOVE,
+    IMMOBILIZED_BY_LOVE,
 }
 
 @Serializable
-enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP }
+enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP, ABILITY }
 
 /** What happened in a turn, in the order the screen has to play it. [side] is who it happens to. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -52,7 +70,22 @@ enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, 
 sealed interface BattleEvent {
     @Serializable
     @SerialName("message")
-    data class Message(val key: MessageKey, val side: SideId) : BattleEvent
+    data class Message(
+        val key: MessageKey,
+        val side: SideId,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val move: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
+    ) : BattleEvent
+
+    /** The ability of the Pokémon of [side] goes off; what it does comes in the events that follow */
+    @Serializable
+    @SerialName("ability")
+    data class Ability(val side: SideId, val pokemonId: Int, val ability: String) : BattleEvent
+
+    /** The moves of [moveType] of [side] are stronger from now on */
+    @Serializable
+    @SerialName("boost")
+    data class Boost(val side: SideId, val moveType: String) : BattleEvent
 
     @Serializable
     @SerialName("move")

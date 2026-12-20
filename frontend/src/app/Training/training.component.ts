@@ -321,9 +321,11 @@ export class TrainingComponent implements CanLeave {
   protected readonly abilityOptions = computed(() =>
     this.abilities().map(({ id, name }) => ({ id, label: name })),
   );
-  protected readonly abilityDescription = computed(() => {
-    const id = this.draft()?.ability;
-    return id ? (this.catalog()?.abilities[id]?.desc[this.language.language()] ?? '') : '';
+  /** The text of the game and, below, what the ability does in detail */
+  protected readonly abilityTexts = computed(() => {
+    const ability = this.catalog()?.abilities[this.draft()?.ability ?? ''];
+    const lang = this.language.language();
+    return { description: ability?.desc[lang] ?? '', effect: ability?.effect[lang] ?? '' };
   });
   protected readonly abilityIsNew = computed(() => {
     const { draft: original } = this.original();

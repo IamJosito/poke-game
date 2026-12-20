@@ -194,7 +194,8 @@ describe('TrainingComponent', () => {
     await click('[data-ability-select] [data-option="chlorophyll"]');
     await fixture.whenStable();
     const { abilities } = await loadCatalog();
-    expect(text('[data-ability-description]')).toBe(abilities['chlorophyll'].desc.en);
+    expect(text('[data-ability-description] p')).toBe(abilities['chlorophyll'].desc.en);
+    expect(find('[data-ability-effect]')!.textContent).toBe(abilities['chlorophyll'].effect.en);
     expect(find('[data-ability] [data-new]')).not.toBeNull();
     expect(text('[data-total-value]')).toBe('1,000 ₽');
   });

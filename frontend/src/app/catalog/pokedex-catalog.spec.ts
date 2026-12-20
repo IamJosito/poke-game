@@ -17,6 +17,17 @@ describe('pokedex catalog', () => {
     expect(await loadCatalog()).toBe(catalog);
   });
 
+  it('describes every ability and what it does in both languages, without the overworld', async () => {
+    const { abilities } = await loadCatalog();
+
+    for (const [id, { desc, effect }] of Object.entries(abilities)) {
+      for (const text of [desc.es, desc.en, effect.es, effect.en]) {
+        expect(text, id).toBeTruthy();
+      }
+      expect(effect.es + effect.en, id).not.toMatch(/overworld:/i);
+    }
+  });
+
   it('lists the moves a species learns up to a level, and the ones it keeps', async () => {
     const catalog = await loadCatalog();
 

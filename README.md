@@ -86,6 +86,10 @@ The battle animations (`frontend/src/app/shared/BattleAnimations/`) and their im
 
 The effects of the abilities (`backend/src/main/kotlin/dev/pokegame/battle/`) and the move flags they need (`backend/src/main/resources/pokedex/move-flags.json`) follow [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (`data/abilities.ts` and `data/moves.ts`), MIT licence, Copyright (c) Guangcong Luo and other contributors.
 
+## Ability texts
+
+The descriptions of the abilities and their English effects come from [PokeAPI](https://pokeapi.co) (the text of the newest game that has each ability). PokeAPI has no detailed effect in Spanish, so `scripts/ability-effects.es.json` holds our own translation of the English one. What an ability does outside battle is left out. `scripts/pokedex-data.mjs` fails when a new ability has no translation.
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`, with their own parts in `frontend/CLAUDE.md` and `backend/CLAUDE.md`, and settings in `.claude/settings.json` (Sonnet by default, heavy files blocked, no attribution in commits or pull requests, a status line from `.claude/statusline.mjs`).

@@ -24,7 +24,7 @@ export type CatalogMove = Names & {
 export type PokedexCatalog = {
   species: Record<string, PokemonType[]>;
   natures: Record<string, Names & { up: keyof StatValues | null; down: keyof StatValues | null }>;
-  abilities: Record<string, Names & { desc: Names }>;
+  abilities: Record<string, Names & { desc: Names; effect: Names }>;
   moves: Record<string, CatalogMove>;
   speciesAbilities: Record<string, string[]>;
   learnsets: Record<string, [string, number][]>;

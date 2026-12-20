@@ -38,9 +38,9 @@ const catalog = {
     ]),
   ),
   abilities: Object.fromEntries(
-    pokedex.abilities.map(({ id, name, description }) => [
+    pokedex.abilities.map(({ id, name, description, effect }) => [
       id,
-      { es: name.es, en: name.en, desc: description },
+      { es: name.es, en: name.en, desc: description, effect },
     ]),
   ),
   moves: Object.fromEntries(

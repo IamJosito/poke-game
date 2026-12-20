@@ -7,12 +7,22 @@ private const val MIN_ROLL = 85
 private const val SAME_TYPE_BONUS = 1.5
 private const val ADAPTED_BONUS = 2.0
 private const val CRITICAL_BONUS = 1.5
+private const val WEATHER_BONUS = 1.5
+private const val TERRAIN_BONUS = 1.3
+
+/** Snow Cloak and Sand Veil, out of 4096 */
+private const val VEIL_ACCURACY = 3277
+private const val SUNNY_STORM_ACCURACY = 50
 
 /** A stat moved by its stage: [base] 2 for the stats, 3 for accuracy and evasion */
 private fun stagedBy(value: Int, stage: Int, base: Int) = value * (base + maxOf(stage, 0)) / (base + maxOf(-stage, 0))
 
-fun Combatant.speed(): Int {
-    val speed = stagedBy(stats.speed, stage(Stat.SPEED), 2)
+fun Combatant.speed(conditions: Conditions = Conditions()): Int {
+    val weather = conditions.weather
+    val hastened = (ability == "chlorophyll" && weather?.sunny == true) ||
+        (ability == "swift-swim" && weather?.rainy == true) ||
+        (ability == "sand-rush" && weather == Weather.SANDSTORM)
+    val speed = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
     return when {
         ability == "quick-feet" && status != null -> speed * 3 / 2
         status == Status.PARALYSIS -> speed / 2
@@ -26,11 +36,28 @@ internal fun typeMultiplier(type: String, attacker: Combatant, types: List<Strin
     return effectiveness(type, if (scrappy) types.filter { it != "ghost" } else types)
 }
 
+/** Strong winds take away what makes the Flying types weak */
+internal fun windswept(type: String, types: List<String>, multiplier: Double, weather: Weather?): Double {
+    val weakness = "flying" in types && effectiveness(type, listOf("flying")) > 1
+    return if (weather == Weather.STRONG_WINDS && weakness) multiplier / 2 else multiplier
+}
+
+/** The accuracy of [move] as the weather leaves it; null when it cannot miss */
+private fun accuracyIn(move: Move, weather: Weather?): Int? {
+    val storm = move.id == "thunder" || move.id == "hurricane"
+    return when {
+        storm && weather?.rainy == true -> null
+        move.id == "blizzard" && weather == Weather.SNOW -> null
+        storm && weather?.sunny == true -> SUNNY_STORM_ACCURACY
+        else -> move.accuracy
+    }
+}
+
 /** The accuracy, out of 100, of [move] used by [attacker] on [defender]; null when it cannot miss */
-fun hitChance(move: Move, attacker: Combatant, defender: Combatant): Int? {
+fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: Conditions = Conditions()): Int? {
     val own = attacker.ability
     val other = defender.abilityAgainst(attacker)
-    var accuracy = move.accuracy ?: return null
+    var accuracy = accuracyIn(move, conditions.weather) ?: return null
     if (own == "no-guard" || other == "no-guard") return null
     if (other == "wonder-skin" && move.damageClass == "status") accuracy = minOf(accuracy, 50)
     val accuracyStage = if (other == "unaware") 0 else attacker.stage(Stat.ACCURACY)
@@ -41,6 +68,9 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant): Int? {
     if (own == "compound-eyes") chance = chance * 13 / 10
     if (own == "hustle" && move.damageClass == "physical") chance = chance * 4 / 5
     if (other == "tangled-feet" && defender.confusion > 0) chance /= 2
+    val veiled = (other == "sand-veil" && conditions.weather == Weather.SANDSTORM) ||
+        (other == "snow-cloak" && conditions.weather == Weather.SNOW)
+    if (veiled) chance = chance * VEIL_ACCURACY / 4096
     return chance
 }
 
@@ -57,7 +87,10 @@ fun damage(
     physical: Boolean,
     critical: Boolean = false,
     roll: Int = 100,
-    multiplier: Double = type?.let { typeMultiplier(it, attacker, defender.types) } ?: 1.0,
+    conditions: Conditions = Conditions(),
+    multiplier: Double = type?.let {
+        windswept(it, defender.types, typeMultiplier(it, attacker, defender.types), conditions.weather)
+    } ?: 1.0,
     hitsDefense: Boolean = physical,
     /** The hit of confusion, which no ability changes */
     plain: Boolean = false,
@@ -73,7 +106,14 @@ fun damage(
     val attackStage = if (critical) maxOf(raw, 0) else raw
     val defenseStage = if (own == "unaware") 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
     val attack = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
-    val defense = stagedBy(if (hitsDefense) defender.stats.defense else defender.stats.specialDefense, defenseStage, 2)
+    val staged = stagedBy(if (hitsDefense) defender.stats.defense else defender.stats.specialDefense, defenseStage, 2)
+    // Sandstorm toughens the Rock types against special moves and snow the Ice ones against physical ones
+    val toughened = if (hitsDefense) {
+        conditions.weather == Weather.SNOW && "ice" in defender.types
+    } else {
+        conditions.weather == Weather.SANDSTORM && "rock" in defender.types
+    }
+    val defense = if (toughened) staged * 3 / 2 else staged
 
     var total = (2 * attacker.pokemon.level / 5 + 2) * power * attack / maxOf(defense, 1) / 50 + 2
     if (critical) total = (total * CRITICAL_BONUS).toInt()
@@ -85,12 +125,32 @@ fun damage(
     total = (total * multiplier).toInt()
     if (physical && attacker.status == Status.BURN && own != "guts") total /= 2
     if (!plain) {
-        val strike = Strike(attacker, defender, type, physical, multiplier)
+        total = (total * fieldBoost(type, attacker, defender, conditions)).toInt()
+        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.weather)
         total = (total * (ABILITIES[own]?.attack?.invoke(strike) ?: 1.0)).toInt()
         total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
         if (own == "tinted-lens" && multiplier < 1) total *= 2
     }
     return maxOf(total, 1)
+}
+
+/** What the weather and the terrain do to a move of [type] */
+private fun fieldBoost(type: String?, attacker: Combatant, defender: Combatant, conditions: Conditions): Double {
+    val weather = when {
+        type == "water" && conditions.weather?.rainy == true -> WEATHER_BONUS
+        type == "fire" && conditions.weather?.sunny == true -> WEATHER_BONUS
+        type == "water" && conditions.weather?.sunny == true -> 1 / 2.0
+        type == "fire" && conditions.weather?.rainy == true -> 1 / 2.0
+        else -> 1.0
+    }
+    val terrain = conditions.terrain
+    val powered = attacker.grounded && (
+        (terrain == Terrain.ELECTRIC && type == "electric") ||
+            (terrain == Terrain.GRASSY && type == "grass") ||
+            (terrain == Terrain.PSYCHIC && type == "psychic")
+        )
+    val softened = terrain == Terrain.MISTY && type == "dragon" && defender.grounded
+    return weather * (if (powered) TERRAIN_BONUS else 1.0) * (if (softened) 0.5 else 1.0)
 }
 
 /** A random factor for [damage] */

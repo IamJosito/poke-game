@@ -231,6 +231,8 @@ data class BattleState(
     val echoTurn: Int = 0,
     /** The last turn each side had a Pokémon faint */
     val faintTurns: Map<SideId, Int> = emptyMap(),
+    val weather: WeatherState? = null,
+    val terrain: TerrainState? = null,
 ) {
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 }

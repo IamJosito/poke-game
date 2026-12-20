@@ -41,6 +41,11 @@
               data-bt="scene"
               [attr.aria-label]="'battle.heading' | translate"
             >
+              <app-battle-field
+                [weather]="director.weather()"
+                [terrain]="director.terrain()"
+                [phone]="phone"
+              />
               <div class="cb-plat rival"></div>
               <div class="cb-plat own"></div>
               <div class="cb-mon foe" data-bt="foe">

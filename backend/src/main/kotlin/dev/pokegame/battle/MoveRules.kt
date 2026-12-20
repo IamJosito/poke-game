@@ -93,8 +93,11 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
     if (move.id == BattleConfig.FUTURE_SIGHT) {
         return foresee(side)
     }
+    if (isFieldMove(move)) {
+        return useFieldMove(move).also { if (!it) message(MessageKey.FAILED, side) }
+    }
     if (!self) {
-        if (active(targetSide).fainted) {
+        if (active(targetSide).fainted || conditions.stops(move, active(targetSide))) {
             message(MessageKey.FAILED, side)
             return false
         }
@@ -103,7 +106,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         if (reached && absorbed(side, move)) {
             return false
         }
-        val accuracy = hitChance(move, active(side), active(targetSide))
+        val accuracy = hitChance(move, active(side), active(targetSide), conditions)
         if (!reached || (accuracy != null && !chance(accuracy))) {
             emit(Missed(side))
             crash(side, move)
@@ -127,6 +130,7 @@ private fun BattleTurn.struggle(side: SideId) {
         type = null,
         physical = true,
         roll = damageRoll(random),
+        conditions = conditions,
     )
     hurt(side.other, endured(side, side.other, amount), DamageSource.MOVE)
     afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
@@ -163,7 +167,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
     }
     var done = false
     if (effect.healing > 0) {
-        done = heal(targetSide, active(targetSide).stats.hp * effect.healing / 100)
+        done = heal(targetSide, healingOf(move, active(targetSide)))
     }
     if (effect.statChanges.isNotEmpty()) {
         changeStats(targetSide, move, side)
@@ -188,8 +192,26 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
     return done
 }
 
+/** Those that recover more in the sun and less in any other weather but strong winds */
+private val SUNLIT_HEALING = setOf("synthesis", "moonlight", "morning-sun")
+
+private fun BattleTurn.healingOf(move: Move, target: Combatant): Int {
+    val max = target.stats.hp
+    val weather = conditions.weather
+    return when {
+        move.id !in SUNLIT_HEALING || weather == null || weather == Weather.STRONG_WINDS ->
+            max * move.effect.healing / 100
+        weather.sunny -> max * 2 / 3
+        else -> max / 4
+    }
+}
+
 private fun BattleTurn.changeStats(side: SideId, move: Move, from: SideId, secondary: Boolean = false) {
-    val changes = move.effect.statChanges.map { change -> Stat.entries.first { it.id == change.stat } to change.change }
+    // Growth raises twice as much in the sun
+    val times = if (move.id == "growth" && conditions.weather?.sunny == true) 2 else 1
+    val changes = move.effect.statChanges.map { change ->
+        Stat.entries.first { it.id == change.stat } to change.change * times
+    }
     boost(side, changes, from, secondary)
 }
 
@@ -215,7 +237,7 @@ private fun BattleTurn.hits(move: Move, skillLink: Boolean): Int {
 /** False when the target is immune */
 private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     val target = side.other
-    val multiplier = multiplierOf(move, active(side), active(target))
+    val multiplier = multiplierOf(move, active(side), active(target), conditions.weather)
     if (multiplier == 0.0) {
         message(MessageKey.NO_EFFECT, target)
         crash(side, move)
@@ -261,6 +283,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
             physical,
             critical,
             damageRoll(random),
+            conditions,
             multiplier,
             hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
         )

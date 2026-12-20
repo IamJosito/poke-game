@@ -3,6 +3,13 @@ import { PokemonType } from './pokemon-detail.model';
 import { Reputation } from './reputation.model';
 import { Wallet } from './wallet.model';
 
+export type WeatherId =
+  'rain' | 'sun' | 'sandstorm' | 'snow' | 'heavyRain' | 'extremeSun' | 'strongWinds';
+export type TerrainId = 'electric' | 'grassy' | 'misty' | 'psychic';
+/** A weather or terrain in play; the extreme weathers count no turns */
+export type FieldState<T extends string> = { id: T; turns?: number };
+export type FieldPhase = 'start' | 'turn' | 'end';
+
 export type BattleMode = 'story' | 'arcade';
 export type SideId = 'PLAYER' | 'RIVAL';
 export type BattlePhase = 'CHOOSING' | 'REPLACING' | 'ENDED';
@@ -62,6 +69,8 @@ export type Battle = {
   runWins: number;
   player: BattleTeam;
   rival: BattleTeam;
+  weather?: FieldState<WeatherId> | null;
+  terrain?: FieldState<TerrainId> | null;
   /** Only when it is created: what the abilities did on the way in, already counted above */
   events?: BattleEvent[];
 };
@@ -120,7 +129,8 @@ export type DamageSource =
   | 'SELF_DESTRUCT'
   | 'CRASH'
   | 'TRAP'
-  | 'ABILITY';
+  | 'ABILITY'
+  | 'SANDSTORM';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
@@ -129,7 +139,9 @@ export type BattleEvent =
   | { type: 'boost'; side: SideId; moveType: PokemonType }
   | { type: 'move'; side: SideId; move: string }
   | { type: 'damage'; side: SideId; amount: number; hp: number; source: DamageSource }
-  | { type: 'heal'; side: SideId; amount: number; hp: number }
+  | { type: 'heal'; side: SideId; amount: number; hp: number; source?: 'GRASSY_TERRAIN' }
+  | { type: 'weather'; phase: FieldPhase; id: WeatherId; turns?: number }
+  | { type: 'terrain'; phase: FieldPhase; id: TerrainId; turns?: number }
   | { type: 'miss'; side: SideId }
   | { type: 'critical'; side: SideId }
   | { type: 'effectiveness'; side: SideId; multiplier: number }

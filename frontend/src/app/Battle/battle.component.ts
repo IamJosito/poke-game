@@ -29,6 +29,7 @@ import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector, COINS } from './battle-director';
+import { BattleFieldComponent } from './battle-field';
 import { BattleMenuComponent } from './battle-menu';
 import { BALL_URL, battleSprite } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
@@ -80,6 +81,7 @@ function spriteOf(member: BattleMember, back = false): string {
     TranslatePipe,
     HpBoxComponent,
     AbilityBannerComponent,
+    BattleFieldComponent,
     BattleMenuComponent,
     TeamDialogComponent,
     StatsCardComponent,

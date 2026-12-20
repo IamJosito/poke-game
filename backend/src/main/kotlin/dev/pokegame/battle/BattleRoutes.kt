@@ -78,6 +78,8 @@ data class BattleResponse(
     val runWins: Int,
     val player: SideResponse,
     val rival: SideResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
     /** What the entry abilities did, only when the battle has just started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
 )
@@ -165,6 +167,8 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     runWins,
     state.player.toResponse(state, SideId.PLAYER),
     state.rival.toResponse(state, SideId.RIVAL),
+    state.weather,
+    state.terrain,
 )
 
 private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(

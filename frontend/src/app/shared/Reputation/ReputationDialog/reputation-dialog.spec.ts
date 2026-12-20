@@ -21,33 +21,24 @@ describe('ReputationDialogComponent', () => {
       level: 2,
       points: 30,
       next: 100,
-      locked: false,
-      saved: 12,
     });
 
     expect(text('[data-next]')).toBe('70 points to reach level 3.');
-    expect(text('[data-saved]')).toBe('12 points saved.');
     expect(text('[data-rarity="common"]')).toBe('Common+10');
     expect(text('[data-rarity="uncommon"]')).toBe('Uncommon+25');
     expect(text('[data-rarity="rare"]')).toBe('Rare+50');
     expect(text('[data-rarity="legendary"]')).toBe('Legendary+100');
-    expect(element.querySelector('[data-locked-info]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('says so when it is locked', async () => {
+  it('says it at the last level, 100', async () => {
     const { element, text } = await setup({
-      level: 5,
+      level: 100,
       points: 0,
-      next: null,
-      locked: true,
-      saved: 0,
+      next: 0,
     });
 
     expect(text('[data-next]')).toBe('You have reached the highest level.');
-    expect(element.querySelector('[data-saved]')).toBeNull();
-    expect(element.querySelector('[data-locked-info]')).not.toBeNull();
-    expect(element.querySelector('[data-locked="true"]')).not.toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -56,8 +47,6 @@ describe('ReputationDialogComponent', () => {
       level: 1,
       points: 0,
       next: 50,
-      locked: false,
-      saved: 0,
     });
     const dialog = element.querySelector('dialog')!;
     vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({

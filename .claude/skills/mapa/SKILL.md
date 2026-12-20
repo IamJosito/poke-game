@@ -66,7 +66,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` · `register` · 
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V35__add_battle_run_wins.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V36__apply_saved_reputation.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

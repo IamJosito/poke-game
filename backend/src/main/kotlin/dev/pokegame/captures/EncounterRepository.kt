@@ -1,7 +1,6 @@
 package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
-import dev.pokegame.reputation.MEDALS
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.capturePoints
@@ -95,13 +94,13 @@ class EncounterRepository(
         // An admin with "always shiny" on gets a shiny copy that counts for no ranking
         val forced = catchesAlwaysShiny(userId)
         val berry = activeBerryOf(userId, clock.instant())?.berry
-        val wild = generateWild(MEDALS, berry, uniqueOwnedBy(userId), forced, random)
+        val wild = generateWild(wildLimits(reputationOf(userId).level), berry, uniqueOwnedBy(userId), forced, random)
         add(userId, null, wild, ranked = !forced)
     }
 
     /** A new wild Pokémon for a visitor, whose [berry] and [excluded] species their wallet says. */
     suspend fun meetGuest(walletId: UUID, berry: Berry?, excluded: Set<Int>): Encounter = query {
-        add(null, walletId, generateWild(MEDALS, berry, excluded, random = random), ranked = true)
+        add(null, walletId, generateWild(GUEST_WILD_LIMITS, berry, excluded, random = random), ranked = true)
     }
 
     /**

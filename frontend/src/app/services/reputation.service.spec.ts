@@ -21,7 +21,7 @@ describe('ReputationService', () => {
 
     const request = http.expectOne(REPUTATION_URL);
     expect(request.request.method).toBe('GET');
-    const reputation = { level: 2, points: 30, next: 100, locked: false, saved: 10 };
+    const reputation = { level: 2, points: 30, next: 100 };
     request.flush(reputation);
     expect(answers).toEqual([reputation]);
   });

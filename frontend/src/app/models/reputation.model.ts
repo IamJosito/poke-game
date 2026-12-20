@@ -3,12 +3,8 @@ export type Reputation = {
   level: number;
   /** Points in the current level */
   points: number;
-  /** Points the next level asks for; `null` at the last level */
-  next: number | null;
-  /** Whether the reputation is locked right now */
-  locked: boolean;
-  /** Points already saved */
-  saved: number;
+  /** Points the next level asks for; 0 at the last level, 100 */
+  next: number;
 };
 
 /** What a capture adds to an answer of the server: the points won and the reputation after them */

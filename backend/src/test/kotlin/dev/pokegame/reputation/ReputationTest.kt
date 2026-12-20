@@ -3,11 +3,9 @@ package dev.pokegame.reputation
 import dev.pokegame.wallet.Rarity
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class ReputationTest {
-    private val start = stateOf(1, 0, 0, 0)
+    private val start = ReputationState(1, 0)
 
     @Test
     fun `base points depend on rarity and the streak after the capture`() {
@@ -45,75 +43,21 @@ class ReputationTest {
 
     @Test
     fun `points that fill a level go on to the next`() {
-        val after = addPoints(start, 100 + 110 + 5, medals = 0)
-
-        assertEquals(3, after.level)
-        assertEquals(5, after.points)
-        assertEquals(0, after.saved)
-        assertFalse(after.locked)
+        assertEquals(ReputationState(3, 5), addPoints(start, 100 + 110 + 5))
     }
 
     @Test
-    fun `the cap is 12 levels per medal plus one`() {
-        assertEquals(12, levelCap(0))
-        assertEquals(24, levelCap(1))
-        assertEquals(100, levelCap(8))
-        assertEquals(100, levelCap(20))
-    }
-
-    @Test
-    fun `at the cap the level stays and 75 percent of the points are saved`() {
-        val atCap = stateOf(12, 0, 0, 0)
-
-        assertTrue(atCap.locked)
-        val after = addPoints(atCap, 101, medals = 0)
-
-        assertEquals(12, after.level)
-        assertEquals(0, after.points)
-        assertEquals(75, after.saved)
-        assertTrue(after.locked)
-    }
-
-    @Test
-    fun `reaching the cap keeps the rest of the points as saved`() {
-        // Level 11 needs 200 points; the 40 left are over the cap
-        val almost = stateOf(11, 0, 0, 0)
-
-        val after = addPoints(almost, 200 + 40, medals = 0)
-
-        assertEquals(12, after.level)
-        assertEquals(30, after.saved)
-        assertTrue(after.locked)
-    }
-
-    @Test
-    fun `saved points are applied when a medal moves the cap`() {
-        val waiting = stateOf(12, 0, 300, 0)
-
-        val after = applySaved(waiting, medals = 1)
-
-        // 300 - 210 to pass level 12, 90 left inside level 13
-        assertEquals(13, after.level)
-        assertEquals(90, after.points)
-        assertEquals(0, after.saved)
-        assertFalse(after.locked)
-    }
-
-    @Test
-    fun `saved points that still do not fit stay whole`() {
-        val after = applySaved(stateOf(12, 0, 200, 0), medals = 0)
-
-        assertEquals(200, after.saved)
-        assertEquals(12, after.level)
+    fun `the level goes past 12`() {
+        // Level 12 needs 210 points
+        assertEquals(ReputationState(13, 40), addPoints(ReputationState(12, 0), 250))
     }
 
     @Test
     fun `nothing is kept at the last level`() {
-        val after = addPoints(stateOf(100, 0, 0, 8), 1000, medals = 8)
+        val after = addPoints(ReputationState(99, 0), 100_000)
 
-        assertEquals(100, after.level)
-        assertEquals(0, after.saved)
-        assertFalse(after.locked)
+        assertEquals(ReputationState(100, 0), after)
+        assertEquals(after, addPoints(after, 1000))
         assertEquals(0, after.next)
     }
 }

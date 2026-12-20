@@ -97,9 +97,7 @@ describe('ArcadeComponent', () => {
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
     http.expectOne(WALLET_URL).flush({ pokedollars: 0, shinyTokens: 0 });
     // So is the reputation beside it
-    http
-      .expectOne(REPUTATION_URL)
-      .flush({ level: 1, points: 0, next: 100, locked: false, saved: 0 });
+    http.expectOne(REPUTATION_URL).flush({ level: 1, points: 0, next: 100 });
     // And so is the starter pack, which asks for the inventory
     await flushInventory(http);
     const element = fixture.nativeElement as HTMLElement;

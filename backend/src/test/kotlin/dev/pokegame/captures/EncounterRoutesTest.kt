@@ -47,7 +47,8 @@ class EncounterRoutesTest {
         val ash = registerAndGetToken("ash")
 
         val met = meet(ash)
-        assertEncounter(met)
+        // Level 1 of reputation
+        assertEncounter(met, maxLevel = 5)
         assertTrue("token" !in met.keys, "an account gets no wallet token: $met")
 
         val caught = catch(ash, met.string("encounterId"))
@@ -190,7 +191,7 @@ class EncounterRoutesTest {
         val metResponse = postJson("/api/encounters", "{}")
         assertEquals(201, metResponse.status.value)
         val met = metResponse.jsonObject()
-        assertEncounter(met)
+        assertEncounter(met, maxLevel = 10)
         val walletToken = met.string("token")
         assertTrue(walletToken.isNotEmpty())
 
@@ -330,10 +331,10 @@ class EncounterRoutesTest {
         assertEquals(1, answer["wallet"]!!.jsonObject.int("shinyTokens"))
     }
 
-    private fun assertEncounter(met: JsonObject) {
+    private fun assertEncounter(met: JsonObject, maxLevel: Int) {
         UUID.fromString(met.string("encounterId"))
         assertTrue(met.int("pokemonId") in 1..151, "pokemonId in ${met.int("pokemonId")}")
-        assertTrue(met.int("level") in 2..10, "level ${met.int("level")} with no medals")
+        assertTrue(met.int("level") in 2..maxLevel, "level ${met.int("level")} over $maxLevel")
         assertTrue(met.string("rarity") in CAPTURE_PAY.keys, "rarity ${met.string("rarity")}")
         val types = met["types"]!!.jsonArray
         assertTrue(types.isNotEmpty())

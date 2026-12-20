@@ -69,24 +69,15 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 
 describe('trainer card designs', () => {
   describe.each(DESIGNS)('%s', (layout, design) => {
-    it('draws the reputation of an account, locked or not, and leaves it out for a visitor', () => {
-      const open = render(design, {
+    it('draws the reputation of an account and leaves it out for a visitor', () => {
+      const account = render(design, {
         ...VETERAN,
-        reputation: { level: 4, points: 20, next: 80, locked: false, saved: 0 },
+        reputation: { level: 4, points: 20, next: 80 },
       });
-      expect(open.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
+      expect(account.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
         'Lv. 4',
       );
-      expect(open.element.querySelector('[data-locked="true"]')).toBeNull();
-      expect(snapshotHtml(open.element)).toMatchSnapshot();
-
-      TestBed.resetTestingModule();
-      const locked = render(design, {
-        ...VETERAN,
-        reputation: { level: 4, points: 20, next: 80, locked: true, saved: 0 },
-      });
-      expect(locked.element.querySelector('[data-locked="true"]')).not.toBeNull();
-      expect(snapshotHtml(locked.element)).toMatchSnapshot();
+      expect(snapshotHtml(account.element)).toMatchSnapshot();
 
       TestBed.resetTestingModule();
       expect(render(design, NEWCOMER).element.querySelector('[data-reputation]')).toBeNull();

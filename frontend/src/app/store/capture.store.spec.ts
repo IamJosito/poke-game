@@ -514,7 +514,7 @@ describe('CaptureStore', () => {
       request.flush({
         ...captureResultOf({ copy: copyOf({ pokemonId: 1 }), quantity: 1 }),
         reputationGained: 25,
-        reputation: { level: 1, points: 25, next: 100, locked: false, saved: 0 },
+        reputation: { level: 1, points: 25, next: 100 },
       });
       expect(await catching).toBe('kept');
       expect(store.capturedCounts().get(1)).toBe(1);

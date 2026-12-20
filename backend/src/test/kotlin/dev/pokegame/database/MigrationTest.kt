@@ -150,7 +150,6 @@ class MigrationTest {
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
-                reputation.saved integer not null
                 reputation.story_streak integer not null
                 reputation.battle_streak integer not null
                 rescue_balls.subject character varying not null
@@ -334,6 +333,32 @@ class MigrationTest {
             assertEquals(
                 listOf("guest:00000000-0000-0000-0000-000000000001"),
                 database.queryRows("SELECT subject FROM rescue_balls"),
+            )
+        }
+    }
+
+    @Test
+    fun `the points saved while waiting for a medal are applied`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("35").load().migrate()
+            listOf("Ash", "Misty", "Brock").forEach { database.insertUser(it, "$it-hash") }
+            val insert = "INSERT INTO reputation (user_id, level, points, saved) SELECT id,"
+            database.execute(
+                "$insert 12, 0, 450 FROM users WHERE username = 'Ash'",
+                "$insert 12, 0, 0 FROM users WHERE username = 'Misty'",
+                "$insert 99, 0, 100000 FROM users WHERE username = 'Brock'",
+            )
+
+            migrate(database)
+
+            // Ash: 450 - 210 (level 12) - 220 (level 13) leaves 20 inside level 14
+            assertEquals(
+                listOf("Ash 14 20", "Brock 100 0", "Misty 12 0"),
+                database.queryRows(
+                    "SELECT username || ' ' || level || ' ' || points " +
+                        "FROM reputation JOIN users ON users.id = user_id ORDER BY username",
+                ),
             )
         }
     }

@@ -1,3 +1,5 @@
+import { Wallet } from './wallet.model';
+
 /** The reputation of an account; the answer of `GET /api/reputation` */
 export type Reputation = {
   level: number;
@@ -13,10 +15,37 @@ export type ReputationReward = {
   reputation?: Reputation;
 };
 
-/** The points a capture gives for each rarity, as the server works them out */
-export const REPUTATION_POINTS = {
-  common: 10,
-  uncommon: 25,
-  rare: 50,
-  legendary: 100,
-} as const;
+/** The last level, whose reward is the five legendary Pokémon */
+export const MAX_REPUTATION_LEVEL = 100;
+
+export type RewardState = 'locked' | 'claimable' | 'claimed';
+
+/** What reaching a level of reputation gives, and whether it has been claimed */
+export type LevelReward = {
+  level: number;
+  /** Every tenth level gives something extra */
+  milestone: boolean;
+  state: RewardState;
+  /** Balls, berries and materials of the Workshop */
+  items: { id: string; quantity: number }[];
+  money: number;
+  shinyTokens: number;
+  pokemon: { id: number; shiny: boolean; level: number }[];
+};
+
+/** The answer of `GET /api/reputation/rewards` */
+export type RewardList = {
+  level: number;
+  /** Rewards reached and not claimed yet */
+  pending: number;
+  /** Without a free slot the Pokémon of the last level cannot be claimed */
+  boxesFull: boolean;
+  rewards: LevelReward[];
+};
+
+/** The answer of claiming the reward of a level */
+export type RewardClaim = {
+  reward: LevelReward;
+  pending: number;
+  wallet: Wallet;
+};

@@ -1,0 +1,119 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ReputationRewardsStore > keeps the claimed reward and asks again for what it changed 1`] = `
+{
+  "boxesFull": false,
+  "level": 8,
+  "pending": 1,
+  "rewards": [
+    {
+      "items": [
+        {
+          "id": "poke-ball",
+          "quantity": 2,
+        },
+      ],
+      "level": 6,
+      "milestone": false,
+      "money": 0,
+      "pokemon": [],
+      "shinyTokens": 0,
+      "state": "claimed",
+    },
+    {
+      "items": [],
+      "level": 7,
+      "milestone": false,
+      "money": 2000,
+      "pokemon": [],
+      "shinyTokens": 0,
+      "state": "claimable",
+    },
+    {
+      "items": [
+        {
+          "id": "great-ball",
+          "quantity": 1,
+        },
+        {
+          "id": "cheri-berry",
+          "quantity": 3,
+        },
+      ],
+      "level": 8,
+      "milestone": false,
+      "money": 0,
+      "pokemon": [],
+      "shinyTokens": 0,
+      "state": "claimable",
+    },
+    {
+      "items": [
+        {
+          "id": "poke-ball",
+          "quantity": 2,
+        },
+      ],
+      "level": 9,
+      "milestone": false,
+      "money": 0,
+      "pokemon": [],
+      "shinyTokens": 0,
+      "state": "locked",
+    },
+    {
+      "items": [
+        {
+          "id": "poke-ball",
+          "quantity": 4,
+        },
+        {
+          "id": "iron",
+          "quantity": 2,
+        },
+      ],
+      "level": 10,
+      "milestone": true,
+      "money": 500,
+      "pokemon": [],
+      "shinyTokens": 1,
+      "state": "locked",
+    },
+    {
+      "items": [],
+      "level": 100,
+      "milestone": true,
+      "money": 0,
+      "pokemon": [
+        {
+          "id": 151,
+          "level": 100,
+          "shiny": true,
+        },
+        {
+          "id": 150,
+          "level": 100,
+          "shiny": true,
+        },
+        {
+          "id": 144,
+          "level": 100,
+          "shiny": true,
+        },
+        {
+          "id": 145,
+          "level": 100,
+          "shiny": true,
+        },
+        {
+          "id": 146,
+          "level": 100,
+          "shiny": true,
+        },
+      ],
+      "shinyTokens": 0,
+      "state": "claimed",
+    },
+  ],
+}
+`;

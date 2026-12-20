@@ -1,0 +1,37 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`reward view > gives the sprites of the legendaries 1`] = `
+[
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/151.png",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/150.png",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/144.png",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/145.png",
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/146.png",
+]
+`;
+
+exports[`reward view > names every part, and counts them when they would not fit 1`] = `
+[
+  {
+    "key": "item:iron",
+    "label": "Iron ×2",
+    "quantity": 2,
+    "sprite": "/assets/items/iron.png",
+    "symbol": null,
+  },
+  {
+    "key": "money",
+    "label": "₽2,000",
+    "quantity": 2000,
+    "sprite": null,
+    "symbol": "₽",
+  },
+  {
+    "key": "tokens",
+    "label": "✦ 1",
+    "quantity": 1,
+    "sprite": null,
+    "symbol": "✦",
+  },
+]
+`;

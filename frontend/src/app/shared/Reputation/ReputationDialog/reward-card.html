@@ -1,0 +1,67 @@
+<dialog
+  #dialog
+  class="card fixed inset-0 z-[60] m-auto"
+  [attr.aria-label]="'reputation.rewardLabel' | translate: { level: reward().level }"
+  (cancel)="close($event)"
+  data-reward-card
+>
+  <span class="rays motion-decor" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="close-button cross"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="close()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <h2 tabindex="-1" autofocus>
+    {{ 'reputation.rewardTitle' | translate: { level: reward().level } }}
+  </h2>
+  <div class="items" [class.many]="reward().parts.length > 3">
+    @for (part of reward().parts; track part.key) {
+      <div class="item motion-decor">
+        <span class="icon">
+          @if (part.sprite) {
+            <img [src]="part.sprite" alt="" />
+          } @else {
+            <span class="coin" [class.coin--token]="part.symbol === '✦'" aria-hidden="true">{{
+              part.symbol
+            }}</span>
+          }
+        </span>
+        <b>{{ part.label }}</b>
+      </div>
+    }
+    @if (reward().legends.length) {
+      <div class="legends" role="img" [attr.aria-label]="reward().name">
+        @for (sprite of reward().legends; track sprite) {
+          <img class="item motion-decor" [src]="sprite" alt="" />
+        }
+      </div>
+    }
+  </div>
+  <p data-saved>
+    {{ saved() | translate }}
+    @if (pending() > 1) {
+      {{ 'reputation.remaining' | translate: { count: pending() } }}
+    } @else {
+      {{ (pending() ? 'reputation.remainingOne' : 'reputation.remainingNone') | translate }}
+    }
+  </p>
+  @if (pending()) {
+    <button
+      type="button"
+      class="card-button main"
+      [disabled]="busy()"
+      (click)="next.emit()"
+      data-next
+    >
+      {{ 'reputation.claimNext' | translate }}
+    </button>
+  } @else {
+    <button type="button" class="card-button main" (click)="close()" data-ok>
+      {{ 'reputation.ok' | translate }}
+    </button>
+  }
+</dialog>

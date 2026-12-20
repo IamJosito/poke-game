@@ -147,11 +147,15 @@ class MigrationTest {
                 pokemon_copies.original_trainer character varying null
                 pokemon_copies.from_admin boolean not null
                 pokemon_copies.team_slot integer null
+                pokemon_copies.from_reward boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
                 reputation.story_streak integer not null
                 reputation.battle_streak integer not null
+                reputation_reward_claims.user_id bigint not null
+                reputation_reward_claims.level integer not null
+                reputation_reward_claims.claimed_at timestamp with time zone not null
                 rescue_balls.subject character varying not null
                 rescue_balls.day date not null
                 rescue_balls.given integer not null

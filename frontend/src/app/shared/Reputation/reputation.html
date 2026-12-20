@@ -13,6 +13,9 @@
     <span class="sr-only">{{ 'reputation.howItWorks' | translate }}</span>
   </button>
   @if (open()) {
-    <app-reputation-dialog [reputation]="current" (closed)="close()" />
+    <!-- Loaded when first opened: the title bar is deferred too and must stay light to show -->
+    @defer (on immediate) {
+      <app-reputation-dialog [reputation]="current" (closed)="close()" />
+    }
   }
 }

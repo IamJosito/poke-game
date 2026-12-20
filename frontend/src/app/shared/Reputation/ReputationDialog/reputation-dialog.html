@@ -2,78 +2,117 @@
 <dialog
   #dialog
   aria-labelledby="reputation-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto text-left font-normal backdrop:bg-black/60"
+  class="trainer-card pass fixed inset-0 z-50 m-auto text-left font-normal"
+  [class.phone]="phone()"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
+  (window:resize)="measure()"
   data-reputation
 >
-  <div class="flex flex-col gap-3">
-    <!-- The dialog opens on its title, not on the button at its foot -->
-    <div class="flex items-start gap-3">
-      <h2
-        id="reputation-title"
-        class="card-title min-w-0 flex-1 focus:outline-none"
-        tabindex="-1"
-        autofocus
-      >
-        {{ 'reputation.title' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
+  <header>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" />
+    </svg>
+    <!-- The dialog opens on its title, not on a button -->
+    <h2 id="reputation-title" tabindex="-1" autofocus>{{ 'reputation.title' | translate }}</h2>
+    <button
+      type="button"
+      class="close-button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      ✕
+    </button>
+  </header>
 
-    <section class="card-section gap-2" data-reputation-level>
-      <app-reputation-bar [reputation]="reputation()" [big]="true" />
-      @if (reputation().next; as next) {
-        <p class="text-sm text-white/80" data-next>
-          {{
-            'reputation.toNext'
-              | translate: { missing: next - reputation().points, level: reputation().level + 1 }
-          }}
-        </p>
-      } @else {
-        <p class="text-sm text-white/80" data-next>{{ 'reputation.maxInfo' | translate }}</p>
-      }
-    </section>
-
-    <section class="card-section" data-earn="capture">
-      <h3 class="font-bold text-[var(--card-accent)]">
-        {{ 'reputation.captureTitle' | translate }}
-      </h3>
-      <p class="text-sm text-white/80">{{ 'reputation.captureInfo' | translate }}</p>
-      <ul class="flex flex-col gap-1 text-sm">
-        @for (capture of captures; track capture.rarity) {
-          <li class="flex items-center gap-3" [attr.data-rarity]="capture.rarity">
-            <span
-              class="w-28 shrink-0 rounded-full px-2 text-center font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
-              [style.background-color]="capture.color"
-              >{{ capture.key | translate }}</span
-            >
-            <span class="font-bold tabular-nums">+{{ capture.points }}</span>
-          </li>
+  <div class="body">
+    <div
+      class="bar"
+      role="progressbar"
+      [attr.aria-label]="
+        maxed()
+          ? ('reputation.progressMax' | translate: { level: bar().level })
+          : ('reputation.progress'
+            | translate: { level: bar().level, points: bar().points, next: bar().next })
+      "
+      aria-valuemin="0"
+      [attr.aria-valuenow]="bar().level"
+      aria-valuemax="100"
+      data-bar
+    >
+      <i [style.width.%]="bar().percent"></i>
+      <div>
+        @if (maxed()) {
+          <strong>{{ 'reputation.maxLevel' | translate }}</strong>
+        } @else {
+          <strong>{{ 'reputation.barLevel' | translate: { level: bar().level } }}</strong>
+          <span>{{ bar().points }} / {{ bar().next }}</span>
         }
-      </ul>
-    </section>
-
-    <section class="card-section gap-1" data-earn="streak">
-      <h3 class="font-bold text-[var(--card-accent)]">
-        {{ 'reputation.streakTitle' | translate }}
-      </h3>
-      <p class="text-sm text-white/80">{{ 'reputation.streakInfo' | translate }}</p>
-    </section>
-
-    <div class="flex justify-end">
-      <button type="button" class="card-button" (click)="close()" data-close>
-        {{ 'common.close' | translate }}
-      </button>
+      </div>
     </div>
+
+    <div class="heading">
+      <h3>{{ 'reputation.rewardsTitle' | translate }}</h3>
+      @if (store.list()?.pending; as pending) {
+        <span data-pending>{{ 'reputation.toClaim' | translate: { count: pending } }}</span>
+      }
+    </div>
+
+    @if (store.claimFailed()) {
+      <p class="status" role="alert">{{ 'reputation.claimError' | translate }}</p>
+    }
+
+    @if (store.list(); as list) {
+      @if (phone()) {
+        <app-reward-rows
+          [rewards]="rewards()"
+          [boxesFull]="list.boxesFull"
+          [busy]="store.claiming() !== null"
+          [focus]="focus()"
+          (claim)="claim($event)"
+        />
+      } @else {
+        <app-reward-cells
+          [rewards]="rewards()"
+          [level]="list.level"
+          [boxesFull]="list.boxesFull"
+          [busy]="store.claiming() !== null"
+          [focus]="focus()"
+          (claim)="claim($event)"
+        />
+      }
+    } @else if (store.loadFailed()) {
+      <div class="status" role="alert">
+        <p>{{ 'reputation.loadError' | translate }}</p>
+        <button type="button" class="text-link" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else {
+      <p class="status" role="status">{{ 'reputation.loading' | translate }}</p>
+    }
   </div>
+
+  @for (reward of claimed(); track reward.level) {
+    <app-reward-card
+      [reward]="reward"
+      [pending]="store.list()!.pending"
+      [busy]="store.claiming() !== null"
+      (next)="claimNext()"
+      (closed)="closeCard()"
+    />
+  }
+  @if (refused()) {
+    <app-boxes-full-notice [sprites]="legends()" (closed)="refused.set(false)" />
+  }
 </dialog>

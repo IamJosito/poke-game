@@ -60,13 +60,14 @@ describe('VictoryAnimator', () => {
     expect(coins()).toBe(0);
   });
 
+  // The longest celebration, played frame by frame: the whole suite slows it past the default 5 s
   it('darkens the scene and throws confetti from the sides for a legendary one', async () => {
     const { confetti, play, sounds } = setup();
     await frameByFrame(play('legendary').done);
 
     expect(sounds()[0]).toBe('jLeg');
     expect(confetti.fire.mock.calls.length).toBeGreaterThan(2);
-  });
+  }, 20_000);
 
   it('jumps to the end without any more sounds when skipped', async () => {
     const { stage, hooks, play, sounds, coins } = setup();

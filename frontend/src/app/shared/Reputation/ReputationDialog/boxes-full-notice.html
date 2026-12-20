@@ -1,0 +1,33 @@
+<dialog
+  #dialog
+  role="alertdialog"
+  class="trainer-card notice fixed inset-0 z-[60] m-auto h-fit"
+  aria-labelledby="boxes-full-title"
+  aria-describedby="boxes-full-text"
+  (cancel)="close($event)"
+  data-boxes-full
+>
+  <h2 id="boxes-full-title" tabindex="-1" autofocus>
+    {{ 'reputation.cannotTitle' | translate }}
+  </h2>
+  <button
+    type="button"
+    class="close-button cross"
+    [attr.aria-label]="'common.close' | translate"
+    (click)="close()"
+    data-close-x
+  >
+    ✕
+  </button>
+  <div class="legends" aria-hidden="true">
+    @for (sprite of sprites(); track sprite) {
+      <img [src]="sprite" alt="" />
+    }
+  </div>
+  <p id="boxes-full-text">{{ 'reputation.cannotText' | translate }}</p>
+  <div class="actions">
+    <button type="button" class="card-button main" (click)="close()" data-ok>
+      {{ 'reputation.ok' | translate }}
+    </button>
+  </div>
+</dialog>

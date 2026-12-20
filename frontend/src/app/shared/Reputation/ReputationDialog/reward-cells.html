@@ -1,0 +1,140 @@
+<div
+  #list
+  class="list"
+  role="list"
+  tabindex="0"
+  [attr.aria-label]="'reputation.rewardsTitle' | translate"
+  (scroll)="measure()"
+>
+  @for (reward of levels(); track reward.level) {
+    <div
+      class="cell"
+      role="listitem"
+      [class.done]="reward.state === 'claimed'"
+      [class.ready]="reward.state === 'claimable'"
+      [class.motion-decor]="reward.state === 'claimable'"
+      [class.lock]="reward.state === 'locked'"
+      [class.hito]="reward.milestone"
+      [attr.aria-label]="
+        ('reputation.levelN' | translate: { level: reward.level }) + ': ' + reward.name
+      "
+      [attr.data-level]="reward.level"
+    >
+      @if (reward.milestone) {
+        <span class="badge">{{ 'reputation.milestone' | translate }}</span>
+      }
+      <span class="lv">{{ 'reputation.level' | translate: { level: reward.level } }}</span>
+      <span
+        class="rw"
+        [class.pair]="reward.parts.length === 2"
+        [class.many]="reward.parts.length > 2"
+      >
+        @for (part of reward.parts; track part.key) {
+          <span class="part" [title]="part.label">
+            @if (part.sprite) {
+              <img [src]="part.sprite" alt="" loading="lazy" />
+            } @else {
+              <span class="coin" [class.coin--token]="part.symbol === '✦'" aria-hidden="true">{{
+                part.symbol
+              }}</span>
+            }
+            @if (reward.parts.length > 2 && part.sprite) {
+              <small>{{ part.quantity }}</small>
+            }
+          </span>
+        }
+      </span>
+      <span class="q" [class.two]="reward.lines.length > 1">
+        @for (line of reward.lines; track $index) {
+          <span [title]="reward.name">{{ line }}</span>
+        }
+      </span>
+      <span class="st">
+        @switch (reward.state) {
+          @case ('claimed') {
+            <app-reward-icon icon="check" />{{ 'reputation.claimed' | translate }}
+          }
+          @case ('claimable') {
+            <button
+              type="button"
+              class="claim"
+              [disabled]="busy()"
+              (click)="claim.emit(reward.level)"
+              data-claim
+            >
+              {{ 'reputation.claim' | translate }}
+            </button>
+          }
+          @default {
+            <app-reward-icon icon="lock" />{{
+              'reputation.levelN' | translate: { level: reward.level }
+            }}
+          }
+        }
+      </span>
+    </div>
+  }
+  @if (blocked(); as reward) {
+    <div class="cell hito lock full" role="listitem" data-blocked>
+      <span class="badge">{{ 'reputation.exclusive' | translate }}</span>
+      <span class="lv">{{ 'reputation.level' | translate: { level: reward.level } }}</span>
+      <span class="rw legends" aria-hidden="true">
+        @for (sprite of reward.legends; track sprite) {
+          <img [src]="sprite" alt="" />
+        }
+      </span>
+      <span class="q">{{ 'reputation.legendariesList' | translate }}</span>
+      <span class="st"
+        ><app-reward-icon icon="lock" />{{ 'reputation.boxesFull' | translate }}</span
+      >
+      <button
+        type="button"
+        class="cover"
+        [attr.aria-label]="
+          ('reputation.levelN' | translate: { level: reward.level }) +
+          ': ' +
+          reward.name +
+          '. ' +
+          ('reputation.boxesFullRow' | translate)
+        "
+        (click)="claim.emit(reward.level)"
+        data-claim
+      ></button>
+    </div>
+  }
+</div>
+<div class="line" aria-hidden="true"><i [style.width.%]="progress()"></i></div>
+@if (!blocked() && last(); as reward) {
+  <div class="strip" data-last>
+    <span class="lv">{{ 'reputation.levelN' | translate: { level: reward.level } }}</span>
+    <div class="legends" aria-hidden="true">
+      @for (sprite of reward.legends; track sprite) {
+        <img [src]="sprite" alt="" />
+      }
+    </div>
+    <span class="text">{{ 'reputation.legendariesList' | translate }}</span>
+    <span class="st" [class.done]="reward.state === 'claimed'">
+      @switch (reward.state) {
+        @case ('claimed') {
+          <app-reward-icon icon="check" />{{ 'reputation.claimed' | translate }}
+        }
+        @case ('claimable') {
+          <button
+            type="button"
+            class="claim"
+            [disabled]="busy()"
+            (click)="claim.emit(reward.level)"
+            data-claim
+          >
+            {{ 'reputation.claim' | translate }}
+          </button>
+        }
+        @default {
+          <app-reward-icon icon="lock" />{{
+            'reputation.levelN' | translate: { level: reward.level }
+          }}
+        }
+      }
+    </span>
+  </div>
+}

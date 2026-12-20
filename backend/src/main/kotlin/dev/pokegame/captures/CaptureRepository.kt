@@ -34,7 +34,10 @@ import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
 import java.util.UUID
 
-/** First generation legendary and mythical Pokémon: a user can only have one of each. */
+/**
+ * First generation legendary and mythical Pokémon: a user can only have one of each, apart from the
+ * ones of a reputation reward.
+ */
 val UNIQUE_POKEMON = setOf(144, 145, 146, 150, 151)
 
 /** How many Pokémon fit in one Box of the Box screen: 6 columns by 5 rows. */
@@ -82,6 +85,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     val moves = varchar("moves", 160)
     val originalTrainer = varchar("original_trainer", 30).nullable()
     val fromAdmin = bool("from_admin").default(false)
+
+    /** Given by a reputation reward: these may repeat a unique Pokémon */
+    val fromReward = bool("from_reward").default(false)
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -627,6 +633,22 @@ fun addCopy(
         it[PokemonCopies.fromAdmin] = fromAdmin
     }[PokemonCopies.id]
     return SaveResult(owned + 1, copyId)
+}
+
+/**
+ * Gives the Pokémon of a reward as if the user had caught them, in the first free slots, a unique
+ * one even when they already have it: only a reward may. The caller checks that they all fit.
+ * Inside a transaction only.
+ */
+fun addRewardCopies(userId: Long, pokemon: List<NewPokemon>) {
+    val trainer = lock(userId)
+    val free = freePositions(userId)
+    check(free.size >= pokemon.size) { "The Boxes have no room for the reward" }
+    PokemonCopies.batchInsert(pokemon, shouldReturnGeneratedValues = false) {
+        fill(userId, it, free.removeFirst())
+        this[PokemonCopies.originalTrainer] = trainer
+        this[PokemonCopies.fromReward] = true
+    }
 }
 
 /** Copies of one species to give at once, all at the same level and all shiny or none. */

@@ -89,7 +89,7 @@ class MoveMechanicsTest {
             listOf(pokemon(ABRA, 30, "teleport"), pokemon(SQUIRTLE, 30, "tackle")),
             listOf(splash),
             TRAINER,
-        )
+        ).state
 
         val result = state.use("teleport")
 
@@ -117,7 +117,7 @@ class MoveMechanicsTest {
             listOf(pokemon(CHARMANDER, 30, "splash")),
             listOf(pokemon(ABRA, 30, "teleport"), splash),
             TRAINER,
-        )
+        ).state
 
         val result = state.use("splash", "teleport")
 
@@ -231,7 +231,7 @@ class MoveMechanicsTest {
             listOf(pokemon(CHARMANDER, 30, "splash"), pokemon(SQUIRTLE, 30, "tackle")),
             listOf(pokemon(RATTATA, 30, "wrap")),
             TRAINER,
-        ).withRival { it.copy(stages = mapOf(Stat.ACCURACY to 6)) }
+        ).state.withRival { it.copy(stages = mapOf(Stat.ACCURACY to 6)) }
 
         val trapped = state.use("splash", "wrap")
 
@@ -316,7 +316,7 @@ class MoveMechanicsTest {
             listOf(pokemon(CHARMANDER, 30, "dragon-tail")),
             listOf(splash, splash),
             TRAINER,
-        ).withPlayer { it.copy(stages = mapOf(Stat.ACCURACY to 6)) }
+        ).state.withPlayer { it.copy(stages = mapOf(Stat.ACCURACY to 6)) }
 
         val result = state.use("dragon-tail")
 

@@ -36,7 +36,7 @@ export function genderSign(member: BattleMember): string {
 /** The colours of the tag of each status in the HP box, and the animation that shows it */
 export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: BattleStatus }> = {
   BURN: { bg: '#c8501a', fg: '#ffffff', anim: 'brn' },
-  PARALYSIS: { bg: '#e8b923', fg: '#3a2a00', anim: 'par' },
+  PARALYSIS: { bg: '#f2c94c', fg: '#3b2a00', anim: 'par' },
   SLEEP: { bg: '#6b7280', fg: '#ffffff', anim: 'slp' },
   POISON: { bg: '#8a3fb0', fg: '#ffffff', anim: 'psn' },
   BAD_POISON: { bg: '#8a3fb0', fg: '#ffffff', anim: 'tox' },

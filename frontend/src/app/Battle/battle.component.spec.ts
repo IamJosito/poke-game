@@ -273,6 +273,87 @@ describe('BattleComponent', () => {
     expect(element.querySelector('app-team-dialog')).toBeNull();
   });
 
+  /** Every banner shown from now on */
+  function bannersOf(director: BattleDirector) {
+    const banners: string[] = [];
+    const update = director.banners.update.bind(director.banners);
+    director.banners.update = (change) => {
+      update(change);
+      for (const { side, name, ability } of director.banners()) {
+        const banner = `${side} ${name} ${ability}`;
+        if (!banners.includes(banner)) {
+          banners.push(banner);
+        }
+      }
+    };
+    return banners;
+  }
+
+  it('announces the abilities and tells what they do', async () => {
+    const { turn, messages, element, director } = await started();
+    const banners = bannersOf(director);
+    messages.length = 0;
+
+    const after = battleOf({ version: 2 });
+    after.player.members[0] = memberOf({ status: 'PARALYSIS', stages: { ATTACK: -1 } });
+    await turn(
+      [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'intimidate' },
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'static' },
+        { type: 'statusApplied', side: 'PLAYER', status: 'PARALYSIS' },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'flame-body' },
+        { type: 'statusApplied', side: 'PLAYER', status: 'BURN' },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'blaze' },
+        { type: 'boost', side: 'PLAYER', moveType: 'fire' },
+        { type: 'boost', side: 'PLAYER', moveType: 'water' },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'speed-boost' },
+        { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 1 },
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'rough-skin' },
+        { type: 'damage', side: 'PLAYER', amount: 5, hp: 36, source: 'ABILITY' },
+        { type: 'message', side: 'PLAYER', key: 'DISABLED', move: 'scratch' },
+        { type: 'message', side: 'RIVAL', key: 'TRACED', ability: 'blaze' },
+        { type: 'message', side: 'RIVAL', key: 'STATS_CLEARED' },
+      ],
+      after,
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(banners).toMatchSnapshot();
+    expect(element.querySelector('.mebox .hb-sc')!.getAttribute('aria-label')).toBe('Attack −1');
+  });
+
+  it('plays the entry abilities after both come out, from unchanged stats', async () => {
+    const battle = battleOf({
+      events: [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'intimidate' },
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+        { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'imposter' },
+        { type: 'transform', side: 'PLAYER', pokemonId: 19, shiny: false },
+      ],
+    });
+    battle.player.members[0] = memberOf({
+      stages: { ATTACK: -1 },
+      transformedInto: { pokemonId: 19, shiny: false },
+    });
+    const screen = await setup();
+    const shown: unknown[] = [];
+    const banners = bannersOf(screen.director);
+    const set = screen.director.shown.set.bind(screen.director.shown);
+    screen.director.shown.set = (next) => {
+      shown.push(next?.player.members[0].stages);
+      set(next);
+    };
+    screen.http.expectOne(BATTLES_URL).flush(battle);
+    answerNames(screen.http);
+    await play(screen.fixture, screen.director);
+
+    expect(shown.find((stages) => stages !== undefined)).toEqual({});
+    expect(banners).toHaveLength(2);
+    expect(screen.director.shown()!.player.members[0].stages).toEqual({ ATTACK: -1 });
+    expect(screen.director.message()).toContain('transformed');
+  });
+
   it('asks who comes out after a fainted one, and sends it out without calling back', async () => {
     const { turn, messages, element, click, http, director, fixture } = await started();
     const fallen = battleOf({ phase: 'REPLACING', version: 2 });

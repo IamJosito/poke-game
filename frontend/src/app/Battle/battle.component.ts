@@ -27,6 +27,7 @@ import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
+import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
 import { BALL_URL, battleSprite } from './battle-view';
@@ -67,6 +68,7 @@ function spriteOf(member: BattleMember, back = false): string {
   templateUrl: './battle.component.html',
   styleUrls: [
     './battle.component.scss',
+    './battle-effects.scss',
     '../Minigames/RoundEnd/round-end.scss',
     '../Minigames/minigame-fx.scss',
   ],
@@ -77,6 +79,7 @@ function spriteOf(member: BattleMember, back = false): string {
     ScreenComponent,
     TranslatePipe,
     HpBoxComponent,
+    AbilityBannerComponent,
     BattleMenuComponent,
     TeamDialogComponent,
     StatsCardComponent,

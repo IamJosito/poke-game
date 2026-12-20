@@ -1,0 +1,43 @@
+// The host only holds the chips: the box of HP lays them out
+app-stat-chips {
+  display: contents;
+}
+
+.hb-sc {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #242440;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  .a {
+    display: inline-flex;
+    align-items: center;
+  }
+  i {
+    display: block;
+    width: 7px;
+    height: 7px;
+    font-style: normal;
+  }
+  i + i {
+    margin-left: -1px;
+  }
+  i.u {
+    background: #5fe08a;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  i.d {
+    background: #8cc8ff;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+}

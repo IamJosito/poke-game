@@ -4,6 +4,7 @@ import { gsap } from 'gsap';
 import { SoundService } from '../../sound/sound.service';
 import { battleStage } from '../../testing/battle-stage';
 import { finishAnimations } from '../../testing/game-speed';
+import { snapshotHtml } from '../../testing/html';
 import catalog from '../../catalog/pokedex-catalog.json';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
@@ -102,10 +103,19 @@ describe('BattleAnimationsService', () => {
     await service.playMove('growl', stage);
     await service.playStatus('brn', stage);
     await service.hit(stage.root, stage.defender);
-    await service.statDrop(stage.root, stage.defender);
+    await service.statArrows(stage.root, stage.defender, 'ATTACK ↓', true);
+    await service.glow(stage.root, stage.defender);
+    await service.zap(stage.root, stage.defender);
 
-    expect(sound.play.mock.calls.flat()).toEqual(['growl', 'ember', 'hit', 'statdown']);
-    expect(stage.root.querySelector('.bt-effects')).toBeNull();
+    expect(sound.play.mock.calls.flat()).toEqual([
+      'growl',
+      'ember',
+      'hit',
+      'statdown',
+      'statup',
+      'zap',
+    ]);
+    expect(stage.root.querySelector('.bt-effects, .bt-fx')).toBeNull();
   });
 
   it('blinks a Pokémon that is hit, with sparks and a buzz', async () => {
@@ -118,16 +128,35 @@ describe('BattleAnimationsService', () => {
     expect(feedback.sparks).toHaveBeenCalledWith(stage.defender, expect.any(Array), 34, 'star');
   });
 
-  it('runs arrows down over a Pokémon whose stat drops', async () => {
-    const { service } = setup({ calm: true });
+  it('runs arrows over a Pokémon whose stat changes, with its label', async () => {
+    const { service, sound } = setup();
     const stage = battleStage();
 
-    await finishAnimations(service.hit(stage.root, stage.defender));
-    const dropping = service.statDrop(stage.root, stage.defender);
-    expect(stage.root.querySelector<HTMLElement>('.bt-arrows')!.style.left).toBe('306px');
+    const dropping = service.statArrows(stage.root, stage.defender, 'ATTACK ↓', true);
+    expect(stage.root.querySelectorAll('.hb-arrow.down')).toHaveLength(4);
+    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
     await finishAnimations(dropping);
+    const rising = service.statArrows(stage.root, stage.defender, 'SPEED ↑', false);
+    expect(stage.root.querySelectorAll('.bt-fx')).toHaveLength(1);
+    expect(stage.root.querySelector('.hb-chip.up')!.textContent).toBe('SPEED ↑');
+    await finishAnimations(rising);
 
-    expect(stage.root.querySelector('.bt-arrows')).toBeNull();
+    expect(sound.play.mock.calls.flat()).toEqual(['statdown', 'statup']);
+  });
+
+  it('glows in the colour of the type and blinks bolts, then takes them away', async () => {
+    const { service } = setup();
+    const stage = battleStage();
+
+    const fire = service.glow(stage.root, stage.defender);
+    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
+    await finishAnimations(fire);
+    const water = service.glow(stage.root, stage.defender, '#6390f0');
+    expect(stage.root.querySelector('.hb-glow.typed')).not.toBeNull();
+    await finishAnimations(water);
+    const zapping = service.zap(stage.root, stage.defender);
+    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
+    await finishAnimations(zapping);
   });
 });
 

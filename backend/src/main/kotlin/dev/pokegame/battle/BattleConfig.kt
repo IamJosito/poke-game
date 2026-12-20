@@ -42,6 +42,9 @@ object BattleConfig {
     /** Chances out of 100 */
     const val FULL_PARALYSIS_CHANCE = 25
     const val THAW_CHANCE = 20
+    const val INFATUATION_CHANCE = 50
+    const val SHED_SKIN_CHANCE = 33
+    const val STENCH_CHANCE = 10
 
     /** Of 3, how often a confused Pokémon hurts itself instead of attacking */
     const val CONFUSION_HITS_OF_THREE = 1

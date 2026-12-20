@@ -1,7 +1,6 @@
 package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.Effectiveness
-import dev.pokegame.battle.BattleEvent.StatChanged
 import dev.pokegame.battle.BattleEvent.Transformed
 import dev.pokegame.pokedex.Move
 import dev.pokegame.pokedex.Pokedex
@@ -46,10 +45,10 @@ internal fun reaches(move: Move, target: Combatant): Boolean =
     hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } ?: true
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
-internal fun multiplierOf(move: Move, target: Combatant): Double {
+internal fun multiplierOf(move: Move, user: Combatant, target: Combatant): Double {
     val grounded = move.type == "ground" && Volatile.GROUNDED in target.volatiles
     val types = if (grounded) target.types.filter { it != "flying" } else target.types
-    val multiplier = effectiveness(move.type, types)
+    val multiplier = typeMultiplier(move.type, user, types)
     // It is super effective against Water, which resists the rest of Ice
     return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
 }
@@ -80,7 +79,9 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
         in BattleConfig.STOMPING -> doubled(Volatile.MINIMIZED in target.volatiles)
         else -> doubled(hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true)
     }
-    return if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
+    val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
+    val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
+    return (charged * ability).toInt()
 }
 
 /** It grows each turn in a row somebody uses it */
@@ -121,7 +122,7 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
             volatiles = if (spendsCharge) it.volatiles - Volatile.CHARGED else it.volatiles,
         )
     }
-    if (move.id in BattleConfig.SELF_FAINTING && !active(side).fainted) {
+    if (move.id in BattleConfig.SELF_FAINTING && !active(side).fainted && dampSide(side) == null) {
         causes[side] = move.id
         hurt(side, active(side).hp, DamageSource.SELF_DESTRUCT)
     }
@@ -147,7 +148,7 @@ private fun BattleTurn.goOn(side: SideId, kind: LockKind, move: String, worked: 
         SideId.entries.filter { active(it).status == Status.SLEEP }.forEach(::cure)
     }
     if (kind == LockKind.RAMPAGE && left == 0) {
-        inflict(side, Status.CONFUSION)
+        inflict(side, Status.CONFUSION, from = side)
     }
 }
 
@@ -169,7 +170,7 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
     val into = Transformation(
         target.pokemon.pokemonId,
         target.pokemon.shiny,
-        target.pokemon.ability,
+        target.baseAbility,
         user.moves,
         user.stats,
     )
@@ -183,9 +184,12 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
                 BattleMove(move.id, pp, pp)
             },
             usedMoves = emptySet(),
+            abilityOverride = null,
         )
     }
     emit(Transformed(side, into.pokemonId, into.shiny))
+    // The copied ability goes off as if it had just come out
+    if (active(side).ability != "imposter") runEntry(side)
     return true
 }
 
@@ -229,14 +233,20 @@ internal fun BattleTurn.leaveMark(side: SideId, move: Move) {
 /** What some damaging moves do besides what PokeAPI says of them */
 internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
     val target = side.other
+    val user = active(side)
+    // Sheer Force gives up the additional effects and Shield Dust stops them
+    val additional = user.ability != "sheer-force" && active(target).abilityAgainst(user) != "shield-dust"
+    val grace = if (user.ability == "serene-grace") 2 else 1
     when (move.id) {
         in BattleConfig.TRAPPING -> trap(target)
         BattleConfig.TRAP_REMOVER -> if (active(side).trapTurns > 0) {
             free(side)
             message(MessageKey.FREED_BY_SPIN, side)
         }
-        "axe-kick" -> if (chance(BattleConfig.AXE_KICK_CONFUSION)) inflict(target, Status.CONFUSION)
-        "tri-attack" -> if (chance(move.effect.ailmentChance)) {
+        "axe-kick" -> if (additional && chance(BattleConfig.AXE_KICK_CONFUSION * grace)) {
+            inflict(target, Status.CONFUSION)
+        }
+        "tri-attack" -> if (additional && chance(move.effect.ailmentChance * grace)) {
             inflict(target, listOf(Status.BURN, Status.PARALYSIS, Status.FREEZE)[random.nextInt(3)])
         }
         "clear-smog" -> if (!active(target).fainted && active(target).stages.isNotEmpty()) {
@@ -263,12 +273,7 @@ private fun BattleTurn.trap(side: SideId) {
     message(MessageKey.TRAPPED, side)
 }
 
-private fun BattleTurn.raiseAttack(side: SideId) {
-    val before = active(side).stage(Stat.ATTACK)
-    val after = minOf(before + FELL_STINGER_STAGES, BattleConfig.MAX_STAGE)
-    update(side) { it.copy(stages = it.stages + (Stat.ATTACK to after)) }
-    emit(StatChanged(side, Stat.ATTACK, after - before, after))
-}
+private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTACK to FELL_STINGER_STAGES), side)
 
 /** Another one, at random, takes the place of the Pokémon of [side] */
 private fun BattleTurn.dragOut(side: SideId) {

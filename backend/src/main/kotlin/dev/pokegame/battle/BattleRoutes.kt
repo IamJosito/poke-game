@@ -56,6 +56,8 @@ data class CombatantResponse(
     /** Held by a move, so it cannot be switched */
     val trapped: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val transformedInto: TransformedResponse? = null,
+    /** Only those that are not 0 */
+    val stages: Map<Stat, Int>,
 )
 
 @Serializable
@@ -76,6 +78,8 @@ data class BattleResponse(
     val runWins: Int,
     val player: SideResponse,
     val rival: SideResponse,
+    /** What the entry abilities did, only when the battle has just started */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
 )
 
 /** What a turn did; [wallet] and [reputation] only come with the one that ends the battle */
@@ -100,7 +104,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
                 "You need a team to battle",
                 "NO_TEAM",
             )
-            call.respond(HttpStatusCode.Created, battle.toResponse())
+            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events))
         }
 
         get("/current") {
@@ -148,24 +152,25 @@ private suspend fun ApplicationCall.respondInvalidAction() =
 private fun PlayResult.Played.toResponse() =
     TurnResponse(events, battle.toResponse(), balance?.toResponse(), reputation?.toResponse())
 
-private fun Battle.toResponse() = BattleResponse(
+private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
     mode.id,
     version,
     state.turn,
     state.phase,
     state.outcome,
-    state.rules.canFlee,
+    state.rules.canFlee && !state.fleeBlocked(),
     state.rules.trainer,
     streak,
     runWins,
-    state.player.toResponse(showMoves = true),
-    state.rival.toResponse(showMoves = false),
+    state.player.toResponse(state, SideId.PLAYER),
+    state.rival.toResponse(state, SideId.RIVAL),
 )
 
-private fun Team.toResponse(showMoves: Boolean) = SideResponse(
+private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
     active,
     members.mapIndexed { index, it ->
+        val showMoves = side == SideId.PLAYER
         val pokemon = it.pokemon
         CombatantResponse(
             pokemon.pokemonId,
@@ -184,8 +189,9 @@ private fun Team.toResponse(showMoves: Boolean) = SideResponse(
             } else {
                 emptyList()
             },
-            it.trapped,
+            if (index == active) state.trapped(side) else it.trapped,
             it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
+            it.stages.filterValues { stage -> stage != 0 },
         )
     },
 )

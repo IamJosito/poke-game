@@ -13,12 +13,20 @@ data class TurnResult(val state: BattleState, val events: List<BattleEvent>)
  * the experience, the evolutions and the rewards.
  */
 object BattleEngine {
-    /** Every battle starts with the HP and PP full */
-    fun start(player: List<NewPokemon>, rival: List<NewPokemon>, rules: BattleRules): BattleState {
+    /** Every battle starts with the HP and PP full; the events are those of the entry abilities */
+    fun start(
+        player: List<NewPokemon>,
+        rival: List<NewPokemon>,
+        rules: BattleRules,
+        random: Random = Random.Default,
+    ): TurnResult {
         require(player.size in 1..BattleConfig.TEAM_SIZE && rival.size in 1..BattleConfig.TEAM_SIZE) {
             "Each side needs from 1 to ${BattleConfig.TEAM_SIZE} Pokémon"
         }
-        return BattleState(Team(player.map(::combatant)), Team(rival.map(::combatant)), rules)
+        val state = BattleState(Team(player.map(::combatant)), Team(rival.map(::combatant)), rules)
+        val turn = BattleTurn(state, random)
+        turn.enterAll()
+        return TurnResult(turn.state, turn.events)
     }
 
     /**
@@ -78,10 +86,12 @@ object BattleEngine {
         val team = state.team(side)
         if (team.current.lock != null) return
         when (action) {
-            is Action.Switch -> require(action.index in team.bench && !team.current.trapped) {
+            is Action.Switch -> require(action.index in team.bench && !state.trapped(side)) {
                 "That Pokémon cannot come out"
             }
-            is Action.Flee -> require(side == SideId.PLAYER && state.rules.canFlee) { "Nobody can flee" }
+            is Action.Flee -> require(side == SideId.PLAYER && state.rules.canFlee && !state.fleeBlocked()) {
+                "Nobody can flee"
+            }
             is Action.UseMove -> {
                 val moves = team.usableMoves
                 require(moves.isEmpty() || moves.any { it.id == action.move }) { "That move cannot be used" }
@@ -116,17 +126,10 @@ object BattleEngine {
             if (ended) return
             futureSight(side)
             settleFaints(side)
+            wearOffDisable(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
         if (!ended) replaceFainted()
-    }
-
-    /** The faster side first, at random when they are as fast */
-    private fun BattleTurn.bySpeed(): List<SideId> {
-        val player = active(SideId.PLAYER).speed()
-        val rival = active(SideId.RIVAL).speed()
-        val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
-        return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
 
     /**
@@ -158,6 +161,10 @@ object BattleEngine {
             emit(BattleEvent.Fainted(side, causes[side]))
             state = state.copy(faintTurns = state.faintTurns + (side to state.turn))
             free(side.other)
+            leaving(side)
+            if (side == actor.other && side in knockedOut && active(actor).ability == "moxie") {
+                trigger(actor, Stat.ATTACK, 1)
+            }
             if (side == SideId.RIVAL) awardExperience()
         }
         if (state.player.beaten) {

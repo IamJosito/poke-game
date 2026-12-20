@@ -1741,6 +1741,10 @@
     "effect": "Efecto de lanzamiento"
   },
   "battle": {
+    "abilityBanner": "Habilidad {ability} de {name}",
+    "abilityStatDown": "¡La {ability} de {name} baja {stat} de {target}!",
+    "abilityBoost": "¡{ability} de {name} potencia sus movimientos de tipo {type}!",
+    "abilityHurts": "¡{name} ha sufrido daño!",
     "speed": "Velocidad del combate",
     "leaveHeading": "¿Abandonar el combate?",
     "leaveText": "Si sales ahora, no conseguirás recompensas. En Historia, abandonar cuenta como una derrota.",
@@ -1851,6 +1855,20 @@
     "CHAMPION": "CAMPEÓN"
   },
   "battleMessages": {
+    "STAT_NOT_LOWERED": "¡Las características de {name} no bajan!",
+    "ENDURED": "¡{name} ha aguantado el golpe!",
+    "ANTICIPATES": "¡{name} se ha estremecido!",
+    "FOREWARNED": "¡{name} ha descubierto el movimiento {move}!",
+    "TRACED": "¡{name} ha copiado la habilidad {ability}!",
+    "MOLD_BREAKER": "¡{name} ha roto el molde!",
+    "PRESSURE": "¡{name} ejerce su presión!",
+    "NEUTRALIZING_GAS": "¡Un gas reactivo se extiende por la zona!",
+    "GAS_ENDED": "¡El gas reactivo se ha disipado!",
+    "DISABLED": "¡El movimiento {move} de {name} ha quedado anulado!",
+    "DISABLE_ENDED": "¡{name} ya puede volver a usar {move}!",
+    "INFATUATED": "¡{name} se ha enamorado!",
+    "IN_LOVE": "{name} está enamorado de {rival}.",
+    "IMMOBILIZED_BY_LOVE": "¡El enamoramiento impide que {name} se mueva!",
     "ASLEEP": "{name} está dormido como un tronco.",
     "FROZEN": "¡{name} está congelado!",
     "PARALYZED": "¡{name} está paralizado! ¡No se puede mover!",
@@ -1913,6 +1931,33 @@
     "BAD_POISON": "Estado: Gravemente envenenado",
     "FREEZE": "Estado: Congelado",
     "CONFUSION": "Estado: Confuso"
+  },
+  "battleAbilityStatus": {
+    "BURN": "¡La {ability} de {name} quema a {target}!",
+    "PARALYSIS": "¡La {ability} de {name} paraliza a {target}! Puede que no se mueva.",
+    "SLEEP": "¡La {ability} de {name} duerme a {target}!",
+    "POISON": "¡La {ability} de {name} envenena a {target}!",
+    "BAD_POISON": "¡La {ability} de {name} envenena gravemente a {target}!",
+    "FREEZE": "¡La {ability} de {name} congela a {target}!",
+    "CONFUSION": "¡La {ability} de {name} confunde a {target}!"
+  },
+  "battleStatThe": {
+    "attack": "el Ataque",
+    "defense": "la Defensa",
+    "specialAttack": "el Ataque especial",
+    "specialDefense": "la Defensa especial",
+    "speed": "la Velocidad",
+    "accuracy": "la Precisión",
+    "evasion": "la Evasión"
+  },
+  "battleStatChip": {
+    "attack": "Atq",
+    "defense": "Def",
+    "specialAttack": "At.E",
+    "specialDefense": "Df.E",
+    "speed": "Vel",
+    "accuracy": "Prec",
+    "evasion": "Eva"
   },
   "battleStatNames": {
     "attack": "Ataque",

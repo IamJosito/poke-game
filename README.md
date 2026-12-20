@@ -82,6 +82,10 @@ Items with a price are bought once in the shop, which keeps the purchases in the
 
 The battle animations (`frontend/src/app/shared/BattleAnimations/`) and their images (`frontend/public/assets/battle/fx/`) come from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown-client) and are mostly CC0 and MIT. The exceptions and their authors are in `showdown/LICENSE.md` and `fx/NOTICE.md`.
 
+## Battle abilities
+
+The effects of the abilities (`backend/src/main/kotlin/dev/pokegame/battle/`) and the move flags they need (`backend/src/main/resources/pokedex/move-flags.json`) follow [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) (`data/abilities.ts` and `data/moves.ts`), MIT licence, Copyright (c) Guangcong Luo and other contributors.
+
 ## Claude Code
 
 Project instructions live in `CLAUDE.md`, with their own parts in `frontend/CLAUDE.md` and `backend/CLAUDE.md`, and settings in `.claude/settings.json` (Sonnet by default, heavy files blocked, no attribution in commits or pull requests, a status line from `.claude/statusline.mjs`).

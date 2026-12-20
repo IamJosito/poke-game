@@ -5,6 +5,7 @@ import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
+import { EffectSpot, glowEffect, statEffect, zapEffect } from './ability-effects';
 import { DESIGN_MOVE_ANIMS, DESIGN_STATUS_ANIMS } from './design-anims';
 import { ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
@@ -41,7 +42,11 @@ export function showdownId(move: string): string {
   return RENAMED[id] ?? id;
 }
 
-/** The animations of a battle: those of the moves and statuses, the blow and the lowered stat */
+/** How long an effect of an ability is waited for, and how long it stays, in seconds */
+const EFFECT_WAIT = 1.5;
+const EFFECT_LIFE = 3;
+
+/** The animations of a battle: those of moves and statuses, the blow, the stats and abilities */
 @Injectable({ providedIn: 'root' })
 export class BattleAnimationsService {
   private readonly document = inject(DOCUMENT);
@@ -110,50 +115,56 @@ export class BattleAnimationsService {
     });
   }
 
-  /** Red arrows run down over a Pokémon whose stat drops */
-  statDrop(root: HTMLElement, target: HTMLElement): Promise<void> {
-    this.sound.play('statdown');
+  /** Arrows run over a Pokémon whose stat changes, with the label of the stat */
+  statArrows(root: HTMLElement, target: HTMLElement, label: string, down: boolean): Promise<void> {
+    this.sound.play(down ? 'statdown' : 'statup');
+    return this.effect(root, target, (spot) => statEffect(this.document, spot, label, down));
+  }
+
+  /** A Pokémon glows when its moves get stronger; `color` is that of types other than Fire */
+  glow(root: HTMLElement, target: HTMLElement, color?: string): Promise<void> {
+    this.sound.play('statup');
+    return this.effect(root, target, (spot) => glowEffect(this.document, spot, color));
+  }
+
+  /** Yellow bolts blink over a Pokémon that an ability paralyses */
+  zap(root: HTMLElement, target: HTMLElement): Promise<void> {
+    this.sound.play('zap');
+    return this.effect(root, target, (spot) => zapEffect(this.document, spot));
+  }
+
+  /** Puts an effect over a Pokémon, in place of the one before, until it has been seen */
+  private effect(
+    root: HTMLElement,
+    target: HTMLElement,
+    build: (spot: EffectSpot) => Element[],
+  ): Promise<void> {
     if (this.noMotion()) {
       return Promise.resolve();
     }
     const bounds = root.getBoundingClientRect();
     const box = target.getBoundingClientRect();
-    const zoom = bounds.width / (root.offsetWidth || bounds.width) || 1;
-    const arrows = this.document.createElement('div');
-    arrows.className = 'bt-arrows';
-    arrows.setAttribute('aria-hidden', 'true');
-    Object.assign(arrows.style, {
-      position: 'absolute',
-      pointerEvents: 'none',
-      zIndex: '3',
-      opacity: '0',
-      left: `${(box.left - bounds.left) / zoom}px`,
-      top: `${(box.top - bounds.top) / zoom}px`,
-      width: `${box.width / zoom}px`,
-      height: `${box.height / zoom}px`,
-      backgroundColor: 'rgba(214, 54, 47, 0.35)',
-      backgroundImage:
-        'repeating-linear-gradient(180deg, rgba(255, 255, 255, 0) 0 18px, rgba(214, 54, 47, 0.85) 18px 24px, rgba(255, 255, 255, 0) 24px 30px)',
-      borderRadius: '12px',
-    });
-    root.append(arrows);
+    const width = root.offsetWidth || bounds.width;
+    const zoom = bounds.width / width || 1;
+    const layer = this.document.createElement('div');
+    layer.className = 'bt-fx';
+    layer.setAttribute('aria-hidden', 'true');
+    layer.append(
+      ...build({
+        x: (box.left + box.width / 2 - bounds.left) / zoom,
+        y: (box.top + box.height / 2 - bounds.top) / zoom,
+        h: box.height / zoom,
+        // The scene of the phone is about half as wide
+        compact: width < 500,
+      }),
+    );
+    root.querySelector('.bt-fx')?.remove();
+    root.append(layer);
     return new Promise((resolve) => {
-      const timeline = gsap.timeline({
-        onComplete: () => {
-          arrows.remove();
-          resolve();
-        },
-      });
-      timeline.to(arrows, { opacity: 0.85, duration: 0.15 });
-      if (!this.calmMotion()) {
-        timeline.fromTo(
-          arrows,
-          { backgroundPositionY: '0px' },
-          { backgroundPositionY: '60px', duration: 0.8, ease: 'none' },
-          0,
-        );
-      }
-      timeline.to(arrows, { opacity: 0, duration: 0.2 }, 0.8);
+      gsap
+        .timeline({ onComplete: () => layer.remove() })
+        .call(resolve, [], EFFECT_WAIT)
+        .set({}, {}, EFFECT_LIFE);
     });
   }
 

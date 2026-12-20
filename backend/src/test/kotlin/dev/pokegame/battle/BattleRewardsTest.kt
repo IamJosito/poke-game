@@ -97,7 +97,7 @@ class BattleRewardsTest {
             listOf(pokemon(CHARMANDER, 15, "scratch", experience = almost)),
             listOf(rattata, rattata),
             TRAINER,
-        )
+        ).state
         // Knocks one rival out and is knocked out by the next one
         val next = state.withRival { it.copy(hp = 1) }.turn().state.withPlayer { it.copy(hp = 1) }
 

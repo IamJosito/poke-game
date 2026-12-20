@@ -93,10 +93,15 @@
     top: 24px;
     width: 290px;
   }
+  // Held by its bottom: at 222px from the top, more rows of stats grow it upwards
   .mebox {
     right: 20px;
-    top: 222px;
+    bottom: calc(100% - 222px - 115.5px);
     width: 300px;
+  }
+  // Only the phone places the box of the player through it
+  .bt-me-slot {
+    display: contents;
   }
   .cb-fx {
     position: absolute;
@@ -227,10 +232,25 @@
     top: 8px;
     width: 208px;
   }
-  .mebox {
-    right: 8px;
+  // The slot ends where two rows of stats leave the box. A shorter one stays at its top, by its
+  // margin; a taller one has no margin left and overflows upwards
+  .bt-me-slot {
+    position: absolute;
     top: 160px;
+    right: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
     width: 196px;
+    height: 125.5px;
+  }
+  .mebox {
+    position: relative;
+    inset: auto;
+    flex-shrink: 0;
+    width: auto;
+    margin-bottom: auto;
+    anchor-name: --bt-mebox;
   }
   .cb-ball {
     width: 22px;

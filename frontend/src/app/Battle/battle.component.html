@@ -61,14 +61,20 @@
                 [member]="view.rival"
                 [name]="director.name(view.rival)"
               />
-              <app-hp-box
-                class="mebox"
-                data-bt="mebox"
-                [own]="true"
-                [member]="view.player"
-                [name]="director.name(view.player)"
-                [exp]="director.exp()"
-              />
+              <div class="bt-me-slot">
+                <app-hp-box
+                  class="mebox"
+                  data-bt="mebox"
+                  [own]="true"
+                  [phone]="phone"
+                  [member]="view.player"
+                  [name]="director.name(view.player)"
+                  [exp]="director.exp()"
+                />
+              </div>
+              @for (banner of director.banners(); track banner.id) {
+                <app-ability-banner [banner]="banner" />
+              }
               <span class="cb-fx cb-beam" data-bt="beam" aria-hidden="true"></span>
               <img class="cb-fx cb-ball" data-bt="ball" [src]="ball" alt="" />
               @if (director.result(); as result) {

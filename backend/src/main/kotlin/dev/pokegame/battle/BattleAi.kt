@@ -46,7 +46,7 @@ object BattleAi {
 
     /** The damage [move] can be expected to do, counting how often it hits */
     private fun expected(move: Move, self: Combatant, foe: Combatant): Int {
-        if (move.damageClass == "status" || effectiveness(move.type, foe.types) == 0.0) return 0
+        if (move.damageClass == "status" || typeMultiplier(move.type, self, foe.types) == 0.0) return 0
         if (cannotWork(move, self, foe)) return 0
         val amount = when (move.id) {
             in BattleConfig.LEVEL_DAMAGE -> self.pokemon.level
@@ -96,7 +96,7 @@ object BattleAi {
     private fun betterMatchup(state: BattleState): Int? {
         val self = state.rival.current
         val foe = state.player.current
-        if (self.trapped) return null
+        if (state.trapped(SideId.RIVAL)) return null
         if (foe.types.none { effectiveness(it, self.types) > 1 }) return null
         val best = state.rival.bench.maxByOrNull { matchup(state.rival.members[it], foe) } ?: return null
         return best.takeIf { matchup(state.rival.members[it], foe) > matchup(self, foe) + 0.5 }

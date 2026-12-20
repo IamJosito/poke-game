@@ -3,13 +3,22 @@ import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey, TranslationParams } from '../i18n/translations';
-import { Battle, BattleEvent, BattleMember, SideId, TurnResponse } from '../models/battle.model';
+import {
+  Battle,
+  BattleEvent,
+  BattleMember,
+  BattleStat,
+  SideId,
+  TurnResponse,
+} from '../models/battle.model';
+import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
   BattleStatus,
 } from '../shared/BattleAnimations/battle-animations.service';
 import { Stage } from '../shared/BattleAnimations/scene';
+import { typeColor } from '../shared/TypeLabel/type-style';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
 import { CALM_MOTION } from '../shared/reduced-motion';
@@ -17,6 +26,7 @@ import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
+import { AbilityBanner } from './ability-banner';
 import {
   battleSprite,
   EvolutionView,
@@ -36,6 +46,8 @@ const TYPE_MS = 24;
 const READ_MS = 520;
 export const COINS = 7;
 const STRUGGLE = 'struggle';
+/** How long the banner of an ability stays, at x1 */
+const BANNER_MS = 3000;
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -67,6 +79,8 @@ export class BattleDirector {
   /** What a healing move gives back, told over the box of HP while it fills */
   readonly heal = signal<{ side: SideId; amount: number } | null>(null);
   readonly catalog = signal<PokedexCatalog | null>(null);
+  /** The abilities being announced, one per side at most */
+  readonly banners = signal<AbilityBanner[]>([]);
   names = new Map<number, string>();
 
   private root!: HTMLElement;
@@ -77,6 +91,8 @@ export class BattleDirector {
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
+  private bannerId = 0;
+  private readonly bannerTimers = new Set<ReturnType<typeof setTimeout>>();
 
   attach(root: HTMLElement, render: () => void): void {
     this.root = root;
@@ -86,6 +102,7 @@ export class BattleDirector {
   destroy(): void {
     this.abort.abort();
     clearInterval(this.typing);
+    this.bannerTimers.forEach((timer) => clearTimeout(timer));
     this.stopMusic();
     if (this.root) {
       gsap.killTweensOf(this.root.querySelectorAll('*'));
@@ -139,10 +156,12 @@ export class BattleDirector {
     this.stats.set(null);
     this.evolution.set(null);
     this.heal.set(null);
+    this.banners.set([]);
     this.message.set('');
     const wild = !battle.trainer;
     const player = battle.player.members[battle.player.active];
-    this.shown.set(battle);
+    // What the entry abilities changed is shown as their events are told
+    this.shown.set(beforeEntry(battle));
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(wild ? 'wild' : 'trainer');
@@ -185,7 +204,9 @@ export class BattleDirector {
         await this.sendOut('RIVAL', this.say('battle.sentOut', { trainer, name: rival }));
       }
       await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
-      await this.ready();
+      const asked = await this.tellAll({ events: battle.events ?? [], battle });
+      this.shown.set(battle);
+      await this.ready(asked);
     });
   }
 
@@ -213,23 +234,10 @@ export class BattleDirector {
     this.party.set(false);
     await this.guard(async () => {
       const { events, battle } = answer;
-      const evolutions: EventOf<'evolution'>[] = [];
-      let transformed: EventOf<'transform'> | null = null;
-      let rewards: EventOf<'rewards'> | null = null;
-      for (let index = 0; index < events.length; index++) {
-        const event = events[index];
-        if (event.type === 'evolution') {
-          // Told after the result, as in the games
-          evolutions.push(event);
-        } else if (event.type === 'rewards') {
-          rewards = event;
-        } else {
-          if (event.type === 'transform' && event.side === 'PLAYER') {
-            transformed = event;
-          }
-          index += await this.tell(event, events.slice(index + 1), answer);
-        }
-      }
+      // The evolutions are told after the result, as in the games
+      const evolutions = events.filter((event) => event.type === 'evolution');
+      const rewards = events.find((event) => event.type === 'rewards') ?? null;
+      const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
         this.stopMusic();
         await this.finish(answer, rewards, evolutions);
@@ -237,16 +245,33 @@ export class BattleDirector {
       }
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
-      // It may have left the battle, or fainted, after transforming
-      const stillTransformed = transformed && this.active('PLAYER').transformedInto;
-      await this.ready(
-        stillTransformed
-          ? this.text('battle.transformedAsk', {
-              name: this.sideName('PLAYER'),
-              rival: this.species(transformed!.pokemonId).toLocaleUpperCase(),
-            })
-          : undefined,
-      );
+      await this.ready(asked);
+    });
+  }
+
+  /**
+   * Tells the events one by one, leaving the evolutions and the rewards for the end of the battle.
+   * Gives what to ask next when the Pokémon of the player transformed
+   */
+  private async tellAll(answer: TurnResponse): Promise<string | undefined> {
+    const { events, battle } = answer;
+    let transformed: EventOf<'transform'> | null = null;
+    for (let index = 0; index < events.length; index++) {
+      const event = events[index];
+      if (event.type !== 'evolution' && event.type !== 'rewards') {
+        if (event.type === 'transform' && event.side === 'PLAYER') {
+          transformed = event;
+        }
+        index += await this.tell(event, events.slice(index + 1), answer);
+      }
+    }
+    // It may have left the battle, or fainted, after transforming
+    if (!transformed || !battle.player.members[battle.player.active].transformedInto) {
+      return undefined;
+    }
+    return this.text('battle.transformedAsk', {
+      name: this.name(battle.player.members[battle.player.active]),
+      rival: this.species(transformed.pokemonId).toLocaleUpperCase(),
     });
   }
 
@@ -299,6 +324,11 @@ export class BattleDirector {
     switch (event.type) {
       case 'move':
         return this.useMove(event, rest);
+      case 'ability':
+        return this.useAbility(event, rest);
+      case 'boost':
+        await this.glow(event.side, event.moveType);
+        return 0;
       case 'damage':
         await this.damage(event, rest);
         return 0;
@@ -391,6 +421,79 @@ export class BattleDirector {
     return 1;
   }
 
+  /**
+   * The banner of the ability. What it does to the other side is told along with it, in one
+   * sentence; the rest is told by its own events
+   */
+  private async useAbility(
+    { side, ability }: EventOf<'ability'>,
+    rest: BattleEvent[],
+  ): Promise<number> {
+    const name = this.sideName(side);
+    const abilityName = this.abilityName(ability);
+    this.announce(side, name, abilityName);
+    await this.wait(350);
+    const next = rest[0];
+    const foe = this.other(side);
+    if (next?.type === 'statChange' && next.side === foe && next.change < 0) {
+      await this.showStat(next);
+      await this.say('battle.abilityStatDown', {
+        ability: abilityName,
+        name,
+        stat: this.text(`battleStatThe.${STAT_NAMES[next.stat]}` as TranslationKey),
+        target: this.sideName(foe),
+      });
+      return 1;
+    }
+    if (next?.type === 'statusApplied' && next.side === foe) {
+      if (next.status === 'PARALYSIS') {
+        await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
+      } else {
+        await this.playStatus(foe, STATUS_STYLES[next.status].anim);
+      }
+      this.showStatus(next);
+      await this.say(`battleAbilityStatus.${next.status}`, {
+        ability: abilityName,
+        name,
+        target: this.sideName(foe),
+      });
+      return 1;
+    }
+    if (next?.type === 'boost' && next.side === side) {
+      await this.glow(side, next.moveType);
+      await this.say('battle.abilityBoost', {
+        ability: abilityName,
+        name,
+        type: this.text(`types.${next.moveType}`),
+      });
+      return 1;
+    }
+    return 0;
+  }
+
+  private announce(side: SideId, name: string, ability: string): void {
+    const id = ++this.bannerId;
+    this.banners.update((banners) => [
+      ...banners.filter((banner) => banner.side !== side),
+      { id, side, name, ability },
+    ]);
+    const timer = setTimeout(() => {
+      this.bannerTimers.delete(timer);
+      this.banners.update((banners) => banners.filter((banner) => banner.id !== id));
+    }, BANNER_MS / this.store.speed());
+    this.bannerTimers.add(timer);
+  }
+
+  private glow(side: SideId, type: PokemonType): Promise<void> {
+    const color = type === 'fire' ? undefined : typeColor(type);
+    return this.hold(this.animations.glow(this.el('scene'), this.wrap(side), color));
+  }
+
+  private abilityName(id: string): string {
+    const ability = this.catalog()?.abilities[id];
+    return (ability?.[this.language.language()] ?? id.replaceAll('-', ' ')).toLocaleUpperCase();
+  }
+
   private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
     const { side, amount, hp, source } = event;
     if (source === 'SELF_DESTRUCT') {
@@ -415,8 +518,13 @@ export class BattleDirector {
     }
     await this.drain(side, hp);
     const said = (
-      { RECOIL: 'battle.recoil', CRASH: 'battle.crashed', TRAP: 'battle.trapHurts' } as const
-    )[source as 'RECOIL' | 'CRASH' | 'TRAP'];
+      {
+        RECOIL: 'battle.recoil',
+        CRASH: 'battle.crashed',
+        TRAP: 'battle.trapHurts',
+        ABILITY: 'battle.abilityHurts',
+      } as const
+    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY'];
     if (said) {
       await this.say(said, { name: this.sideName(side) });
     }
@@ -436,15 +544,21 @@ export class BattleDirector {
     this.heal.set(null);
   }
 
-  private async statusApplied({ side, status }: EventOf<'statusApplied'>): Promise<void> {
+  private async statusApplied(event: EventOf<'statusApplied'>): Promise<void> {
+    const { side, status } = event;
     await this.playStatus(side, STATUS_STYLES[status].anim);
+    this.showStatus(event);
+    await this.say(`battleStatusOn.${status}`, { name: this.sideName(side) });
+  }
+
+  /** The tag of the status appears in the box */
+  private showStatus({ side, status }: EventOf<'statusApplied'>): void {
     this.patch(side, status === 'CONFUSION' ? { confused: true } : { status });
     this.render();
     const tag = this.el(this.boxOf(side)).querySelector('[data-bt="status"]');
     if (tag && status !== 'CONFUSION') {
       this.feedback.pop(tag, 1.6);
     }
-    await this.say(`battleStatusOn.${status}`, { name: this.sideName(side) });
   }
 
   private async statusActive(
@@ -471,7 +585,7 @@ export class BattleDirector {
   }
 
   private async tellMessage(
-    { side, key }: EventOf<'message'>,
+    { side, key, move, ability }: EventOf<'message'>,
     rest: BattleEvent[],
   ): Promise<number> {
     const name = this.sideName(side);
@@ -484,29 +598,47 @@ export class BattleDirector {
         told = 1;
       }
     }
-    await this.say(`battleMessages.${key}`, { name });
+    if (key === 'STATS_CLEARED') {
+      this.patch('PLAYER', { stages: {} });
+      this.patch('RIVAL', { stages: {} });
+    }
+    await this.say(`battleMessages.${key}`, {
+      name,
+      rival: this.sideName(this.other(side)),
+      move: move ? this.moveName(move) : '',
+      ability: ability ? this.abilityName(ability) : '',
+    });
     return told;
   }
 
-  private async statChange({ side, stat, change, stage }: EventOf<'statChange'>): Promise<void> {
+  private async statChange(event: EventOf<'statChange'>): Promise<void> {
+    const { side, stat, change, stage } = event;
     const name = this.sideName(side);
-    const statName = this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
+    const statName = this.statName(stat);
     const down = change < 0 || (change === 0 && stage < 0);
-    if (change !== 0) {
-      if (down) {
-        await this.hold(this.animations.statDrop(this.el('scene'), this.wrap(side)));
-      } else {
-        this.play('statup');
-      }
-      this.float(
-        this.wrap(side),
-        `${statName.toLocaleUpperCase()} ${down ? '▼' : '▲'}`,
-        down ? 'red' : 'gold',
-        34,
-      );
-    }
+    await this.showStat(event);
     const key = change === 0 ? (down ? 'statLowest' : 'statHighest') : down ? 'statDown' : 'statUp';
     await this.say(`battle.${key}`, { name, stat: statName });
+  }
+
+  private statName(stat: BattleStat): string {
+    return this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
+  }
+
+  /** The arrows and the label over the Pokémon, and then the chip in its box */
+  private async showStat({ side, stat, change, stage }: EventOf<'statChange'>): Promise<void> {
+    if (change !== 0) {
+      const down = change < 0;
+      const label = `${this.statName(stat).toLocaleUpperCase()} ${down ? '↓' : '↑'}`;
+      await this.hold(this.animations.statArrows(this.el('scene'), this.wrap(side), label, down));
+    }
+    const stages = { ...this.active(side).stages };
+    if (stage) {
+      stages[stat] = stage;
+    } else {
+      delete stages[stat];
+    }
+    this.patch(side, { stages });
   }
 
   /** Takes the look of the one in front; the box stays as it was */
@@ -536,7 +668,7 @@ export class BattleDirector {
     battle: Battle,
   ): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { hp: 0 });
+    this.patch(side, { hp: 0, stages: {} });
     gsap.set(this.wrap(side), { overflow: 'hidden' });
     this.play('faint');
     await this.go(
@@ -574,7 +706,7 @@ export class BattleDirector {
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined });
+    this.patch(side, { transformedInto: undefined, stages: {} });
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
@@ -1317,6 +1449,19 @@ export class BattleDirector {
     gsap.set(this.image(side), { clearProps: 'transform,opacity,filter,transformOrigin' });
     gsap.set(this.el(this.boxOf(side)), { clearProps: 'transform,opacity,boxShadow' });
   }
+}
+
+/** The battle without what the entry abilities show on screen */
+function beforeEntry(battle: Battle): Battle {
+  const clean = (team: Battle['player']) => ({
+    ...team,
+    members: team.members.map((member) => ({
+      ...member,
+      stages: {},
+      transformedInto: undefined,
+    })),
+  });
+  return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };
 }
 
 function ignoreStop(error: unknown): void {

@@ -36,6 +36,13 @@ h2 {
   right: 12px;
   z-index: 2;
 }
+// The spinning rays are bigger than the card, which scrolls: clip them so they add no scroll
+.rays-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 .rays {
   position: absolute;
   top: 120px;

@@ -38,8 +38,14 @@ import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
 
-/** Size of the arena of the design, which shrinks to fit smaller screens */
-const SIZES = { desktop: { width: 652, height: 624 }, phone: { width: 374, height: 584 } };
+/**
+ * Size of the arena of the design, which shrinks to fit smaller screens. On desktop it also grows
+ * a little when there is room
+ */
+const SIZES = {
+  desktop: { width: 652, height: 624, maxScale: 1.25 },
+  phone: { width: 374, height: 584, maxScale: 1 },
+};
 
 /**
  * Kept while a battle is being played. Leaving the screen removes it, so finding it means the page
@@ -148,8 +154,9 @@ export class BattleComponent implements CanLeave {
       observer?.disconnect();
       if (element && typeof ResizeObserver !== 'undefined') {
         observer = new ResizeObserver(([{ contentRect }]) => {
-          const { width, height } = this.size;
-          this.scale.set(Math.min(1, contentRect.width / width, contentRect.height / height) || 1);
+          const { width, height, maxScale } = this.size;
+          const fits = Math.min(contentRect.width / width, contentRect.height / height);
+          this.scale.set(Math.min(maxScale, fits) || 1);
         });
         observer.observe(element);
       }

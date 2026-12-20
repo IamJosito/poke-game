@@ -60,7 +60,7 @@ function percentOf({ points, next }: Reputation): number {
 @Component({
   selector: 'app-reputation',
   templateUrl: './reputation.html',
-  styleUrl: './reputation.scss',
+  styleUrls: ['./reputation.scss', './reputation-toast.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, ReputationDialogComponent],
 })

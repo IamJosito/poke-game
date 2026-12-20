@@ -28,11 +28,13 @@
       </section>
     } @else {
       @if (view(); as view) {
-        <div #fit class="bt-fit">
+        <!-- On desktop the arena is in the middle of the space, also when it is scaled -->
+        <div #fit class="bt-fit" [class.items-center]="!phone">
           <div
             class="bt-arena"
             [style.width.px]="size.width"
             [style.transform]="'scale(' + scale() + ')'"
+            [style.transform-origin]="phone ? null : '50% 50%'"
           >
             <section
               class="bt-scene"

@@ -166,36 +166,6 @@ $fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
   animation: rays 2.4s ease-out both;
 }
 
-.rp-toast {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 2px);
-  right: 8px;
-  left: 8px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 6px solid #000;
-  border-radius: 20px;
-  background: #242440;
-  box-shadow: 0 12px 24px rgb(0 0 0 / 40%);
-  color: #fff;
-  padding: 8px 14px;
-  animation: toast 2.4s ease-out both;
-
-  .rp-badge {
-    width: 40px;
-    height: 40px;
-    font-size: 16px;
-  }
-
-  b {
-    color: $gold;
-    font-size: 18px;
-    text-transform: uppercase;
-  }
-}
-
 @media (min-width: 768px) {
   .rp-track {
     width: 128px;
@@ -203,11 +173,6 @@ $fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
 
   .rp-txt {
     display: inline;
-  }
-
-  .rp-toast {
-    right: 150px;
-    left: auto;
   }
 }
 
@@ -341,18 +306,5 @@ $fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
   55%,
   100% {
     transform: scale(1);
-  }
-}
-
-@keyframes toast {
-  0%,
-  20% {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  35%,
-  100% {
-    opacity: 1;
-    transform: translateY(0);
   }
 }

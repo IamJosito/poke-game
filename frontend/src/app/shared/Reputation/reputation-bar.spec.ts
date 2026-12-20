@@ -4,10 +4,9 @@ import { snapshotHtml } from '../../testing/html';
 import { ReputationBarComponent } from './reputation-bar';
 
 describe('ReputationBarComponent', () => {
-  function setup(reputation: Reputation, compact = false) {
+  function setup(reputation: Reputation) {
     const fixture = TestBed.createComponent(ReputationBarComponent);
     fixture.componentRef.setInput('reputation', reputation);
-    fixture.componentRef.setInput('compact', compact);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -37,14 +36,9 @@ describe('ReputationBarComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('is full at the last level, and compact leaves the numbers out', () => {
+  it('is full at the last level, says so', () => {
     const last = setup({ level: 100, points: 0, next: 0 });
     expect(last.querySelector('[data-points]')!.textContent!.trim()).toBe('MAX');
     expect(last.querySelector<HTMLElement>('[data-fill]')!.style.width).toBe('100%');
-
-    TestBed.resetTestingModule();
-    const compact = setup({ level: 1, points: 0, next: 50 }, true);
-    expect(compact.querySelector('[data-points]')).toBeNull();
-    expect(snapshotHtml(compact)).toMatchSnapshot();
   });
 });

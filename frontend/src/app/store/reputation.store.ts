@@ -18,9 +18,11 @@ type ReputationState = {
   reputation: Reputation | null;
   /** It is only asked for once something that shows it is on screen */
   requested: boolean;
+  /** Rewards reached and not claimed yet, for the notice of the title bar */
+  pending: number;
 };
 
-const initialState: ReputationState = { reputation: null, requested: false };
+const initialState: ReputationState = { reputation: null, requested: false, pending: 0 };
 
 /**
  * The reputation of the trainer, which only exists with an account: a visitor has none, so nothing
@@ -35,6 +37,18 @@ export const ReputationStore = signalStore(
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withMethods((store) => {
+    async function loadPending(): Promise<void> {
+      const token = store._session.token();
+      try {
+        const { pending } = await firstValueFrom(store._service.rewards());
+        if (store._session.token() === token) {
+          patchState(store, { pending });
+        }
+      } catch {
+        // Kept as it was: opening the dialog brings it too
+      }
+    }
+
     async function load(): Promise<void> {
       const token = store._session.token();
       if (!store._browser || !token || !store.requested()) {
@@ -44,6 +58,7 @@ export const ReputationStore = signalStore(
         const reputation = await firstValueFrom(store._service.reputation());
         if (store._session.token() === token) {
           patchState(store, { reputation });
+          await loadPending();
         }
       } catch {
         // Kept as it was: the next capture brings it anyway
@@ -59,8 +74,17 @@ export const ReputationStore = signalStore(
       /** The reputation a capture of the account answered with; a visitor's answer has none */
       receive(reputation: Reputation | undefined): void {
         if (store._session.token() && reputation) {
+          const before = store.reputation();
           patchState(store, { reputation });
+          // A new level has a new reward
+          if (store.requested() && before && reputation.level > before.level) {
+            void loadPending();
+          }
         }
+      },
+      /** What the list of rewards says is left to claim */
+      setPending(pending: number): void {
+        patchState(store, { pending });
       },
       /** The streak of the story mode is lost. Only an account has one; a failure changes nothing */
       async resetStreak(): Promise<void> {
@@ -82,7 +106,7 @@ export const ReputationStore = signalStore(
         store._session.token();
         store.requested();
         untracked(() => {
-          patchState(store, { reputation: null });
+          patchState(store, { reputation: null, pending: 0 });
           void store.load();
         });
       });

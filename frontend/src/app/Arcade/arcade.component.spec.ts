@@ -9,13 +9,14 @@ import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
-import { REPUTATION_URL } from '../services/reputation.service';
+import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { capturesOf, copyOf } from '../testing/captures';
 import { flushEffects } from '../testing/effects';
 import { flushGuestInventory, flushInventory } from '../testing/inventory';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
+import { rewardList } from '../testing/reputation';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
@@ -100,6 +101,8 @@ describe('ArcadeComponent', () => {
     http.expectOne(REPUTATION_URL).flush({ level: 1, points: 0, next: 100 });
     // And so is the starter pack, which asks for the inventory
     await flushInventory(http);
+    // With the reputation known, what is left to claim is asked for
+    http.expectOne(REWARDS_URL).flush(rewardList({ pending: 0 }));
     const element = fixture.nativeElement as HTMLElement;
     const play = async (game: string, id: number) => {
       element.querySelector<HTMLButtonElement>(`[data-game="${game}"]`)!.click();

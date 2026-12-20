@@ -140,6 +140,41 @@ describe('BattleComponent', () => {
     expect(snapshotHtml(element.querySelector('[data-bt="scene"]')!)).toMatchSnapshot();
   });
 
+  it('grows on a big desktop screen and only shrinks on a phone', async () => {
+    let resize: ResizeObserverCallback = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          resize = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const room = (width: number, height: number) =>
+      resize([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
+
+    for (const [phone, big, small] of [
+      [false, 'scale(1.25)', 'scale(0.5)'],
+      [true, 'scale(1)', 'scale(0.5)'],
+    ] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, element } = await started({ phone });
+      const arena = element.querySelector<HTMLElement>('.bt-arena')!;
+
+      room(2000, 2000);
+      await settle(fixture);
+      expect(arena.style.transform).toBe(big);
+
+      room(phone ? 187 : 326, 2000);
+      await settle(fixture);
+      expect(arena.style.transform).toBe(small);
+    }
+    vi.unstubAllGlobals();
+  });
+
   it('shows the HP they have from the start, with no filling', async () => {
     const hurt = battleOf();
     hurt.player.members[0] = memberOf({ hp: 20 });

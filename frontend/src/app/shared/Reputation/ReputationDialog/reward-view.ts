@@ -3,6 +3,7 @@ import { LevelReward } from '../../../models/reputation.model';
 import { LanguageService } from '../../../services/language.service';
 import { shinySpriteUrl, spriteUrl } from '../../../transformer/pokemon.transformer';
 import { resourceView } from '../../resources/resource-view';
+import { formatAmount } from '../format-amount';
 
 /** One thing of a reward: its name, its picture or symbol, and how many */
 export type RewardPart = {
@@ -22,13 +23,6 @@ export type RewardView = LevelReward & {
   name: string;
   legends: string[];
 };
-
-/** With the thousands separator also for four digits, which Spanish leaves out by default */
-export function formatAmount(value: number, language: string): string {
-  return new Intl.NumberFormat(language, {
-    useGrouping: 'always',
-  } as unknown as Intl.NumberFormatOptions).format(value);
-}
 
 /** Turns rewards into what is drawn, in the current language */
 export function injectRewardView(): (reward: LevelReward) => RewardView {

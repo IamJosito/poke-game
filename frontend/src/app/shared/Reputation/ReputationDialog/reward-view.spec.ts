@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { lastReward, levelReward } from '../../../testing/reputation';
-import { formatAmount, injectRewardView } from './reward-view';
+import { formatAmount } from '../format-amount';
+import { injectRewardView } from './reward-view';
 
 describe('reward view', () => {
   const view = () => TestBed.runInInjectionContext(injectRewardView);

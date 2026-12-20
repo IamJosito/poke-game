@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.5.0 - 2026-12-20
+
+- Pokémon battles with your team against trainers (Story) and wild Pokémon (Arcade), with animated moves, sound, experience, level ups, evolution, abilities, weather, terrain and three speeds
+- A new Box with a team of up to six, and every Pokémon with its own level, nature, ability, stats and moves
+- Training zone to change stat points, moves, nature and ability, with what each ability does
+- Trainer reputation up to level 100, which decides the wild Pokémon, with a reward to claim on each level
+- Ball throw effects with a capture bonus, new rhythms, decoys and combos in the memory and reflex minigames, and celebrations by rarity
+- Arcade ranking per minigame and a summary at the end of a game
+- Admin panel: give a Pokémon with all of its data
+- Better phone layouts and new artwork on the home menu
+
 ## 1.4.0 - 2026-12-13
 
 - Gathering mode: an apricorn farm where Pokémon from the Box speed up the trees, and a mine dug with energy and pickaxes

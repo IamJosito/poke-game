@@ -771,6 +771,28 @@
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado.",
     "thanks": "¡Gracias por jugar a PokeGame!"
   },
+  "release150": {
+    "date": "20 de diciembre de 2026",
+    "summary": "Combates Pokémon, un equipo con stats y entrenamiento, y reputación hasta el nivel 100 con recompensas.",
+    "battleTitle": "Combates",
+    "battleStory": "Lucha contra entrenadores en el modo Historia o contra Pokémon salvajes en el Arcade con tu equipo, que gana experiencia, sube de nivel y evoluciona.",
+    "battleMoves": "Movimientos animados con sonido, problemas de estado y tres velocidades de combate.",
+    "battleAbilities": "Las habilidades, el clima y los campos cambian el rumbo del combate.",
+    "teamTitle": "Equipo y entrenamiento",
+    "teamBox": "Una Caja nueva con un equipo de hasta seis Pokémon.",
+    "teamStats": "Cada Pokémon tiene su propio nivel, naturaleza, habilidad, stats y movimientos.",
+    "teamTraining": "En la zona de entrenamiento pagas para cambiar puntos de stats, movimientos, naturaleza y habilidad, y puedes leer qué hace cada habilidad.",
+    "reputationTitle": "Reputación",
+    "reputationLevels": "Una reputación de entrenador hasta el nivel 100: cuanto más alta, más raros y fuertes los Pokémon salvajes.",
+    "reputationRewards": "Cada nivel tiene una recompensa que reclamar.",
+    "minigameTitle": "Capturas",
+    "minigameRounds": "Los juegos de memoria y reflejos tienen ritmos, señuelos y combos nuevos, y las capturas se celebran según la rareza.",
+    "minigameEffects": "Efectos de lanzamiento de Ball, a la venta en la tienda, que se asignan en el Taller y dan un extra al capturar.",
+    "minigameArcade": "El Arcade tiene un ranking por minijuego y un resumen al terminar la partida.",
+    "generalTitle": "Y además",
+    "generalAdmin": "Los administradores pueden dar un Pokémon eligiendo todos sus datos.",
+    "generalPhones": "Mejor diseño en el móvil e imágenes nuevas en el menú de inicio."
+  },
   "release140": {
     "date": "13 de diciembre de 2026",
     "summary": "Una mochila, un Taller para fabricar Poké Balls, un modo recolección con granja y mina, y una pantalla de ajustes.",

@@ -4,8 +4,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /**
  * The level of the reputation and how far it is from the next one, in the colour of the text
- * around it, so every design of the trainer card and the title bar can hold it; the dialog shows
- * it big.
+ * around it, so every design of the trainer card can hold it; big, with the level over it.
  */
 @Component({
   selector: 'app-reputation-bar',
@@ -16,9 +15,6 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 })
 export class ReputationBarComponent {
   readonly reputation = input.required<Reputation>();
-  /** Without the numbers, for the title bar */
-  readonly compact = input(false);
-
   /** Tall, with the level written over it, for the dialog */
   readonly big = input(false);
 

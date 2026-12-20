@@ -7,6 +7,7 @@ import { ReputationService } from '../services/reputation.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { CaptureStore } from './capture.store';
 import { InventoryStore } from './inventory.store';
+import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
 type RewardsState = {
@@ -44,6 +45,7 @@ export const ReputationRewardsStore = signalStore(
     _wallet: inject(WalletStore),
     _inventory: inject(InventoryStore),
     _captures: inject(CaptureStore),
+    _reputation: inject(ReputationStore),
   })),
   withMethods((store) => {
     async function load(): Promise<void> {
@@ -51,6 +53,7 @@ export const ReputationRewardsStore = signalStore(
       try {
         const list = await firstValueFrom(store._service.rewards());
         patchState(store, { list });
+        store._reputation.setPending(list.pending);
       } catch {
         patchState(store, { loadFailed: true });
       }
@@ -72,6 +75,7 @@ export const ReputationRewardsStore = signalStore(
           }));
           // What was given shows at once, unless the session changed meanwhile
           if (store._session.token() === session) {
+            store._reputation.setPending(pending);
             store._wallet.receive({ wallet });
             if (reward.items.length) {
               void store._inventory.load();

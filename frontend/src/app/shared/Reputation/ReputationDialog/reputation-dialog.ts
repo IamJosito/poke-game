@@ -19,7 +19,8 @@ import { BoxesFullNoticeComponent } from './boxes-full-notice';
 import { RewardCardComponent } from './reward-card';
 import { RewardCellsComponent } from './reward-cells';
 import { RewardRowsComponent } from './reward-rows';
-import { formatAmount, injectRewardView } from './reward-view';
+import { formatAmount } from '../format-amount';
+import { injectRewardView } from './reward-view';
 
 /**
  * Modal opened from the reputation in the title bar, as a battle pass: the level, and the reward

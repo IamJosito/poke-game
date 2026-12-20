@@ -3,8 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Reputation } from '../models/reputation.model';
-import { REPUTATION_URL } from '../services/reputation.service';
+import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { rewardList } from '../testing/reputation';
 import { storeSession } from '../testing/session';
 import { ReputationStore } from './reputation.store';
 
@@ -36,6 +37,8 @@ describe('ReputationStore', () => {
     http.expectOne(REPUTATION_URL).flush(REPUTATION);
     await vi.waitFor(() => expect(store.reputation()).toEqual(REPUTATION));
     expect(store.reputation()).toMatchSnapshot();
+    await vi.waitFor(() => http.expectOne(REWARDS_URL).flush(rewardList()));
+    await vi.waitFor(() => expect(store.pending()).toBe(2));
 
     TestBed.inject(SessionStorageService).save({
       token: 'misty-token',
@@ -43,6 +46,7 @@ describe('ReputationStore', () => {
     });
     TestBed.tick();
     expect(store.reputation()).toBeNull();
+    expect(store.pending()).toBe(0);
     http.expectOne(REPUTATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await Promise.resolve();
     expect(store.reputation()).toBeNull();
@@ -56,6 +60,22 @@ describe('ReputationStore', () => {
 
     store.receive(undefined);
     expect(store.reputation()).toEqual(REPUTATION);
+  });
+
+  it('asks again what is left to claim with each new level', async () => {
+    const { store, http } = setup();
+    store.show();
+    TestBed.tick();
+    http.expectOne(REPUTATION_URL).flush(REPUTATION);
+    await vi.waitFor(() => http.expectOne(REWARDS_URL).flush(rewardList()));
+
+    store.receive({ ...REPUTATION, points: 60 });
+    http.expectNone(REWARDS_URL);
+
+    store.receive({ level: 4, points: 0, next: 150 });
+    http.expectOne(REWARDS_URL).flush(rewardList({ pending: 3 }));
+    await vi.waitFor(() => expect(store.pending()).toBe(3));
+    http.verify();
   });
 
   it('has no reputation without an account: nothing is asked for or kept', async () => {

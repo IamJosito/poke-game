@@ -35,8 +35,7 @@
       'reputation.level' | translate: { level: reputation().level }
     }}</span>
     <div
-      class="overflow-hidden rounded-full bg-gray-200"
-      [class]="compact() ? 'h-2 w-16' : 'h-2.5 min-w-10 flex-1'"
+      class="overflow-hidden rounded-full bg-gray-200 h-2.5 min-w-10 flex-1"
       role="progressbar"
       [attr.aria-label]="'reputation.label' | translate"
       aria-valuemin="0"
@@ -45,14 +44,12 @@
     >
       <div class="h-full bg-dex-orange" [style.width.%]="percent()" data-fill></div>
     </div>
-    @if (!compact()) {
-      <span class="whitespace-nowrap text-xs tabular-nums" data-points>
-        @if (reputation().next; as next) {
-          {{ reputation().points }}/{{ next }}
-        } @else {
-          {{ 'reputation.max' | translate }}
-        }
-      </span>
-    }
+    <span class="whitespace-nowrap text-xs tabular-nums" data-points>
+      @if (reputation().next; as next) {
+        {{ reputation().points }}/{{ next }}
+      } @else {
+        {{ 'reputation.max' | translate }}
+      }
+    </span>
   </div>
 }

@@ -1,21 +1,106 @@
-@if (reputation(); as current) {
-  <button
-    #opener
-    type="button"
-    class="flex h-9 w-36 items-center rounded-full border-2 border-white bg-dex-ink px-3 text-sm font-bold text-white shadow hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
-    aria-haspopup="dialog"
-    [attr.aria-expanded]="open()"
-    (click)="open.set(true)"
-    data-testid="reputation"
-  >
-    <span class="sr-only">{{ 'reputation.label' | translate }}:</span>
-    <app-reputation-bar class="w-full" [reputation]="current" [compact]="true" />
-    <span class="sr-only">{{ 'reputation.howItWorks' | translate }}</span>
-  </button>
+@if (bar(); as bar) {
+  <span class="relative inline-flex">
+    <button
+      #opener
+      type="button"
+      class="rp hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+      [class.rp-gain]="step()?.kind === 'gain'"
+      [class.rp-up]="step()?.kind === 'up'"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="
+        (bar.maxed
+          ? ('reputation.barLabelMax' | translate)
+          : ('reputation.barLabel'
+            | translate: { level: bar.level, points: bar.points, next: bar.next })) +
+        (pending()
+          ? '. ' +
+            (pending() === 1
+              ? ('reputation.pendingOne' | translate)
+              : ('reputation.pendingMany' | translate: { count: pending() }))
+          : '')
+      "
+      (click)="open.set(true)"
+      data-testid="reputation"
+    >
+      <!-- Drawn again for each animation, so it starts over -->
+      @for (run of [step()?.id ?? 0]; track run) {
+        @if (step()?.kind === 'up' && decor()) {
+          <span class="rp-rays" aria-hidden="true"></span>
+        }
+        <span class="rp-badge" data-level>{{ bar.level }}</span>
+        <span
+          class="rp-track"
+          aria-hidden="true"
+          [style.--from]="bar.from + '%'"
+          [style.--to]="bar.to + '%'"
+        >
+          <i [style.width.%]="bar.to" data-fill></i>
+        </span>
+        <span class="rp-txt" data-points>
+          @if (bar.maxed) {
+            {{ 'reputation.barMax' | translate }}
+          } @else {
+            {{ bar.points }} / {{ bar.next }}
+          }
+        </span>
+        @if (pending()) {
+          <span class="rp-dot" aria-hidden="true" data-pending>{{ pending() }}</span>
+        }
+      }
+    </button>
+    @if (step(); as running) {
+      @if (running.kind === 'gain') {
+        @for (run of [running.id]; track run) {
+          <span class="rp-plus" aria-hidden="true" data-gain>{{
+            'reputation.gain' | translate: { amount: running.gained }
+          }}</span>
+          @if (decor()) {
+            @for (spark of sparks; track $index) {
+              <span
+                class="rp-spark"
+                aria-hidden="true"
+                [style.--dx]="spark.x"
+                [style.--dy]="spark.y"
+                [style.animation-delay]="spark.delay"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="12"
+                  height="12"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"
+                  />
+                </svg>
+              </span>
+            }
+          }
+        }
+      }
+    }
+  </span>
+  <!-- Under the title bar; always there, so screen readers hear what appears in it -->
+  <div role="status">
+    @if (toast(); as level) {
+      <div class="rp-toast" data-toast>
+        <span class="rp-badge" aria-hidden="true">{{ level }}</span>
+        <span class="flex flex-col gap-0.5">
+          <b>{{ 'reputation.levelUp' | translate: { level } }}</b>
+          <span class="text-[13px]">{{ 'reputation.levelUpReward' | translate }}</span>
+        </span>
+      </div>
+    }
+  </div>
   @if (open()) {
     <!-- Loaded when first opened: the title bar is deferred too and must stay light to show -->
     @defer (on immediate) {
-      <app-reputation-dialog [reputation]="current" (closed)="close()" />
+      <app-reputation-dialog [reputation]="reputation()!" (closed)="close()" />
     }
   }
 }

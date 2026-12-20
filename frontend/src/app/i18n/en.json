@@ -489,6 +489,14 @@
     "speed": "Speed"
   },
   "reputation": {
+    "barLabel": "Reputation: level {level}, {points} of {next}",
+    "barLabelMax": "Reputation: max level",
+    "pendingOne": "1 reward to claim",
+    "pendingMany": "{count} rewards to claim",
+    "barMax": "Max level",
+    "levelUp": "Reputation level {level}!",
+    "levelUpReward": "You have a new reward. Open it from the reputation bar.",
+    "gain": "+{amount} REP",
     "label": "Reputation",
     "level": "Lv. {level}",
     "max": "MAX",

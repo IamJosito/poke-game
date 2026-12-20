@@ -16,6 +16,7 @@ internal data class Strike(
     val physical: Boolean,
     /** By the types alone */
     val multiplier: Double,
+    val weather: Weather? = null,
 )
 
 /** A damaging move of [attacker] that has just hit the holder of an ability */
@@ -70,9 +71,6 @@ internal val Combatant.rules: AbilityRules? get() = ABILITIES[ability]
 /** A third of its HP or less */
 internal val Combatant.pinched: Boolean get() = hp * 3 <= stats.hp
 
-private val Combatant.grounded: Boolean
-    get() = Volatile.GROUNDED in volatiles || ("flying" !in types && ability != "levitate")
-
 /** Whether the ability in front keeps the active Pokémon of [side] from leaving */
 fun BattleState.trappedByAbility(side: SideId): Boolean {
     val trapper = team(side.other).current
@@ -125,18 +123,33 @@ private fun announces(key: MessageKey) = AbilityRules(
 private fun powers(multiplier: Double, flag: String) =
     AbilityRules(power = { _, move, _ -> if (MoveFlags.has(move.id, flag)) multiplier else 1.0 })
 
+private fun brings(weather: Weather) = AbilityRules(
+    entry = { side ->
+        if (canSet(weather)) {
+            announce(side)
+            setWeather(weather)
+        }
+    },
+)
+
+private fun brings(terrain: Terrain) = AbilityRules(
+    entry = { side ->
+        if (state.terrain?.id != terrain) {
+            announce(side)
+            setTerrain(terrain)
+        }
+    },
+)
+
 /**
- * Do nothing here: there are no held items, doubles, barriers nor weather yet. They are listed so
- * that a new ability of the catalog cannot be forgotten.
+ * Do nothing here: there are no held items, doubles nor barriers. They are listed so that a new
+ * ability of the catalog cannot be forgotten.
  */
 internal val WITHOUT_EFFECT = setOf(
     // Held items
     "pickup", "gluttony", "sticky-hold", "unburden", "unnerve", "frisk", "harvest",
     // Doubles and barriers
     "friend-guard", "healer", "infiltrator",
-    // Weather
-    "drought", "chlorophyll", "swift-swim", "solar-power", "leaf-guard", "hydration", "rain-dish",
-    "ice-body", "snow-cloak", "sand-veil", "sand-rush", "sand-force", "cloud-nine",
 )
 
 /** Read by their id where their rule applies: damage, speed, accuracy and the turn */
@@ -146,9 +159,12 @@ private val BY_ID = listOf(
     "rock-head", "run-away", "serene-grace", "shed-skin", "shell-armor", "shield-dust", "skill-link",
     "sniper", "stench", "steadfast", "sturdy", "synchronize", "tangled-feet", "tinted-lens", "unaware",
     "wonder-skin",
+    // Weather
+    "chlorophyll", "swift-swim", "leaf-guard", "hydration", "rain-dish", "ice-body", "snow-cloak", "sand-veil",
+    "sand-rush",
 )
 
-/** Every ability of the catalog, by its id */
+/** Every ability of the catalog, and those of weather and terrain no species of it has yet */
 internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     (WITHOUT_EFFECT + BY_ID).forEach { put(it, AbilityRules()) }
 
@@ -216,6 +232,32 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("volt-absorb", drinks("electric"))
     put("water-absorb", drinks("water"))
     put("dry-skin", drinks("water") { if (it.type == "fire") 1.25 else 1.0 })
+
+    put("drought", brings(Weather.SUN))
+    put("drizzle", brings(Weather.RAIN))
+    put("sand-stream", brings(Weather.SANDSTORM))
+    put("snow-warning", brings(Weather.SNOW))
+    put("primordial-sea", brings(Weather.HEAVY_RAIN))
+    put("desolate-land", brings(Weather.EXTREME_SUN))
+    put("delta-stream", brings(Weather.STRONG_WINDS))
+    put("electric-surge", brings(Terrain.ELECTRIC))
+    put("grassy-surge", brings(Terrain.GRASSY))
+    put("misty-surge", brings(Terrain.MISTY))
+    put("psychic-surge", brings(Terrain.PSYCHIC))
+    put("cloud-nine", AbilityRules(entry = { announce(it) }))
+    put(
+        "solar-power",
+        AbilityRules(attack = { if (!it.physical && it.weather?.sunny == true) 1.5 else 1.0 }),
+    )
+    put(
+        "sand-force",
+        AbilityRules(
+            attack = {
+                val favoured = it.type == "rock" || it.type == "ground" || it.type == "steel"
+                if (favoured && it.weather == Weather.SANDSTORM) 1.3 else 1.0
+            },
+        ),
+    )
     put(
         "lightning-rod",
         AbilityRules(

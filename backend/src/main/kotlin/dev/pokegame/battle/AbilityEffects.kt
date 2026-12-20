@@ -6,6 +6,9 @@ import dev.pokegame.pokedex.Pokedex
 private const val CHARM_CHANCE = 30
 private const val CURSE_CHANCE = 30
 private const val POISON_TOUCH_CHANCE = 30
+private const val RAIN_DISH_HEAL = 16
+private const val DRY_SKIN_PART = 8
+private const val SOLAR_POWER_PART = 8
 
 /** Turns a move stays disabled, counting the end of the one it is disabled in */
 private const val DISABLED_TURNS = 5
@@ -70,6 +73,7 @@ internal fun BattleTurn.leaving(side: SideId) {
             update(side) { it.copy(hp = minOf(it.stats.hp, it.hp + it.stats.hp / 3)) }
         }
     }
+    settleWeather(leaving = side)
     if (holder.ability == "neutralizing-gas" && active(other).suppressed) {
         update(other) { it.copy(suppressed = false, entryPending = true) }
         message(MessageKey.GAS_ENDED, side)
@@ -82,6 +86,37 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     val other = side.other
     if (active(other).baseAbility != "neutralizing-gas") {
         update(other) { it.copy(suppressed = true, entryPending = false) }
+        settleWeather()
+    }
+}
+
+/** What the abilities that live off the weather do at the end of a turn */
+internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
+    val holder = active(side)
+    if (holder.fainted) return
+    val max = holder.stats.hp
+    fun recover(amount: Int) {
+        if (active(side).hp == max) return
+        announce(side)
+        heal(side, maxOf(amount, 1))
+    }
+    fun suffer(amount: Int) {
+        announce(side)
+        hurt(side, maxOf(amount, 1), DamageSource.ABILITY)
+    }
+    when (holder.ability) {
+        "rain-dish" -> if (weather.rainy) recover(max / RAIN_DISH_HEAL)
+        "ice-body" -> if (weather == Weather.SNOW) recover(max / RAIN_DISH_HEAL)
+        "dry-skin" -> if (weather.rainy) {
+            recover(max / DRY_SKIN_PART)
+        } else if (weather.sunny) {
+            suffer(max / DRY_SKIN_PART)
+        }
+        "solar-power" -> if (weather.sunny) suffer(max / SOLAR_POWER_PART)
+        "hydration" -> if (weather.rainy && holder.status != null) {
+            announce(side)
+            cure(side)
+        }
     }
 }
 

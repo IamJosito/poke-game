@@ -1,0 +1,71 @@
+@for (layer of layers(); track layer.id) {
+  @if (layer.background) {
+    <span
+      class="hb-back"
+      [class]="layer.id"
+      [class.end]="layer.ending"
+      [style.background-image]="layer.background"
+      aria-hidden="true"
+    ></span>
+  }
+  @if (layer.id === 'rain' || layer.id === 'heavyRain') {
+    <span class="hb-tint" [class.end]="layer.ending" aria-hidden="true"></span>
+  }
+  @if (layer.id === 'electric') {
+    <span class="hb-field" [class.end]="layer.ending" aria-hidden="true"></span>
+  }
+  @if (layer.shape) {
+    <span class="hb-parts" [class]="layer.id" [class.end]="layer.ending" aria-hidden="true">
+      @for (spot of layer.spots; track spot.left) {
+        <span
+          class="hb-spark motion-decor"
+          [style.left.px]="spot.left"
+          [style.top.px]="spot.top"
+          [style.animation-delay]="spot.delay"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor"><path [attr.d]="layer.shape" /></svg>
+        </span>
+      }
+    </span>
+  }
+  @if (layer.overlay) {
+    <span [class]="layer.overlay" [class.end]="layer.ending" aria-hidden="true"></span>
+  }
+}
+@if (indicators().length) {
+  <div class="hb-inds">
+    @for (field of indicators(); track field.id) {
+      @let name = field.key | translate;
+      @let turns =
+        !field.turns
+          ? ''
+          : field.turns === 1
+            ? ('battle.fieldLastTurn' | translate)
+            : ('battle.fieldTurns' | translate: { count: field.turns });
+      <div
+        class="hb-ind"
+        [class.end]="field.ending"
+        role="status"
+        [attr.aria-label]="turns ? name + ', ' + turns : name"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path [attr.d]="field.icon" />
+        </svg>
+        {{ name }}
+        @if (turns) {
+          <span class="t">{{ turns }}</span>
+        }
+      </div>
+    }
+  </div>
+}

@@ -62,7 +62,11 @@ enum class MessageKey {
 }
 
 @Serializable
-enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP, ABILITY }
+enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP, ABILITY, SANDSTORM }
+
+/** Only told for the heals no other event explains */
+@Serializable
+enum class HealSource { GRASSY_TERRAIN }
 
 /** What happened in a turn, in the order the screen has to play it. [side] is who it happens to. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -97,7 +101,29 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("heal")
-    data class Heal(val side: SideId, val amount: Int, val hp: Int) : BattleEvent
+    data class Heal(
+        val side: SideId,
+        val amount: Int,
+        val hp: Int,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val source: HealSource? = null,
+    ) : BattleEvent
+
+    /** [turns] are those left, none for the extreme weathers nor when it ends */
+    @Serializable
+    @SerialName("weather")
+    data class WeatherChanged(
+        val phase: FieldPhase,
+        val id: Weather,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+    ) : BattleEvent
+
+    @Serializable
+    @SerialName("terrain")
+    data class TerrainChanged(
+        val phase: FieldPhase,
+        val id: Terrain,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+    ) : BattleEvent
 
     /** The attack of [side] missed */
     @Serializable

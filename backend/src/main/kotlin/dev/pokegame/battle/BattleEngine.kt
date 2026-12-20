@@ -116,8 +116,15 @@ object BattleEngine {
     }
 
     private fun BattleTurn.endTurn() {
+        countWeather()
         for (side in bySpeed()) {
             if (ended) return
+            weatherResidual(side)
+            settleFaints(side)
+        }
+        for (side in bySpeed()) {
+            if (ended) return
+            grassyHeal(side)
             endOfTurn(side)
             settleFaints(side)
             if (ended) return
@@ -129,7 +136,9 @@ object BattleEngine {
             wearOffDisable(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
-        if (!ended) replaceFainted()
+        if (ended) return
+        countTerrain()
+        replaceFainted()
     }
 
     /**

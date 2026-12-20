@@ -323,6 +323,62 @@ describe('BattleComponent', () => {
     expect(element.querySelector('.mebox .hb-sc')!.getAttribute('aria-label')).toBe('Attack −1');
   });
 
+  it('tells the weather and the terrain, and keeps what the server says', async () => {
+    const { turn, messages, element, director } = await started();
+    const banners = bannersOf(director);
+    const weathers: unknown[] = [];
+    const set = director.weather.set.bind(director.weather);
+    director.weather.set = (value) => {
+      weathers.push(value);
+      set(value);
+    };
+    messages.length = 0;
+
+    await turn(
+      [
+        { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'drizzle' },
+        { type: 'weather', phase: 'start', id: 'rain', turns: 5 },
+        { type: 'move', side: 'PLAYER', move: 'electric-terrain' },
+        { type: 'terrain', phase: 'start', id: 'electric', turns: 5 },
+        { type: 'damage', side: 'PLAYER', amount: 2, hp: 39, source: 'SANDSTORM' },
+        { type: 'heal', side: 'PLAYER', amount: 2, hp: 41, source: 'GRASSY_TERRAIN' },
+        { type: 'weather', phase: 'turn', id: 'rain', turns: 1 },
+        { type: 'weather', phase: 'end', id: 'rain' },
+        { type: 'terrain', phase: 'turn', id: 'electric', turns: 4 },
+      ],
+      battleOf({ version: 2, terrain: { id: 'electric', turns: 4 } }),
+    );
+
+    expect(banners).toEqual(['RIVAL #19 DRIZZLE']);
+    expect(messages).toMatchSnapshot();
+    expect(weathers.slice(0, 3)).toEqual([
+      { id: 'rain', turns: 5 },
+      { id: 'rain', turns: 1 },
+      { id: 'rain', turns: 1, ending: true },
+    ]);
+    // Faded away by now
+    expect(director.weather()).toBeNull();
+    expect(director.terrain()).toEqual({ id: 'electric', turns: 4 });
+    expect(element.querySelector('.hb-ind')!.getAttribute('aria-label')).toBe(
+      'Electric Terrain, 4 turns',
+    );
+  });
+
+  it('shows the weather a battle has when it goes on after a reload', async () => {
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const screen = await setup();
+    screen.http
+      .expectOne(`${BATTLES_URL}/current?mode=story`)
+      .flush(battleOf({ weather: { id: 'strongWinds' } }));
+    answerNames(screen.http);
+    await play(screen.fixture, screen.director);
+
+    expect(screen.director.weather()).toEqual({ id: 'strongWinds' });
+    expect(screen.element.querySelector('.hb-ind')!.getAttribute('aria-label')).toBe(
+      'Strong winds',
+    );
+  });
+
   it('plays the entry abilities after both come out, from unchanged stats', async () => {
     const battle = battleOf({
       events: [

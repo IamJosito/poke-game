@@ -12,6 +12,9 @@ private const val FUTURE_SIGHT_TURNS = 3
 private const val MAX_RAGE_HITS = 6
 private const val MAX_ECHO_POWER = 200
 
+/** Grassy Terrain softens them against those it reaches */
+private val GROUND_SHAKING = setOf("earthquake", "bulldoze", "magnitude")
+
 /** Whether [move] can never work as things are, which the AI also counts on */
 internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTurn: Boolean = !user.acted): Boolean =
     when (move.id) {
@@ -41,14 +44,17 @@ internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): 
 private fun hidingMove(target: Combatant): String? =
     target.lock?.takeIf { it.kind == LockKind.CHARGE && it.move in BattleConfig.HIDING }?.move
 
+/** Underground or under water, where neither sand nor terrain reach */
+internal fun hidden(target: Combatant): Boolean = hidingMove(target) != null
+
 internal fun reaches(move: Move, target: Combatant): Boolean =
     hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } ?: true
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
-internal fun multiplierOf(move: Move, user: Combatant, target: Combatant): Double {
+internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
     val grounded = move.type == "ground" && Volatile.GROUNDED in target.volatiles
     val types = if (grounded) target.types.filter { it != "flying" } else target.types
-    val multiplier = typeMultiplier(move.type, user, types)
+    val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
     // It is super effective against Water, which resists the rest of Ice
     return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
 }
@@ -81,7 +87,15 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
     }
     val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
     val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
-    return (charged * ability).toInt()
+    return (charged * ability * fieldPower(move, target)).toInt()
+}
+
+/** Solar Beam loses half its power in any weather that hides the sun */
+private fun BattleTurn.fieldPower(move: Move, target: Combatant): Double {
+    val weather = conditions.weather
+    val dimmed = move.id == "solar-beam" && weather != null && !weather.sunny && weather != Weather.STRONG_WINDS
+    val softened = conditions.terrain == Terrain.GRASSY && move.id in GROUND_SHAKING && target.grounded
+    return (if (dimmed) 0.5 else 1.0) * (if (softened) 0.5 else 1.0)
 }
 
 /** It grows each turn in a row somebody uses it */
@@ -98,6 +112,8 @@ private fun BattleTurn.echoedPower(power: Int): Int {
 /** The first turn of the moves that need two; false for the rest */
 internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
     val key = BattleConfig.CHARGING[id] ?: return false
+    // The sun charges Solar Beam at once
+    if (id == "solar-beam" && conditions.weather?.sunny == true) return false
     update(side) { it.copy(lock = Lock(LockKind.CHARGE, id), usedMoves = it.usedMoves + id) }
     message(key, side)
     return true
@@ -188,6 +204,7 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
         )
     }
     emit(Transformed(side, into.pokemonId, into.shiny))
+    settleWeather()
     // The copied ability goes off as if it had just come out
     if (active(side).ability != "imposter") runEntry(side)
     return true
@@ -314,7 +331,8 @@ internal fun BattleTurn.futureSight(side: SideId) {
         return
     }
     val user = state.team(side.other).members[future.user]
-    val amount = damage(user, target, checkNotNull(move.power), move.type, false, roll = damageRoll(random))
+    val power = checkNotNull(move.power)
+    val amount = damage(user, target, power, move.type, false, roll = damageRoll(random), conditions = conditions)
     hurt(side, amount, DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
 }

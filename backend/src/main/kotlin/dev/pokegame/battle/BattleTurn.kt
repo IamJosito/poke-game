@@ -50,8 +50,8 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     /** The faster side first, at random when they are as fast */
     fun bySpeed(): List<SideId> {
-        val player = active(SideId.PLAYER).speed()
-        val rival = active(SideId.RIVAL).speed()
+        val player = active(SideId.PLAYER).speed(conditions)
+        val rival = active(SideId.RIVAL).speed(conditions)
         val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
         return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
@@ -78,14 +78,14 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false) }
 
     /** False when there was nothing to heal */
-    fun heal(side: SideId, amount: Int): Boolean {
+    fun heal(side: SideId, amount: Int, source: HealSource? = null): Boolean {
         val target = active(side)
         val healed = minOf(amount, target.stats.hp - target.hp)
         if (target.fainted || healed <= 0) {
             return false
         }
         update(side) { it.copy(hp = it.hp + healed) }
-        emit(BattleEvent.Heal(side, healed, active(side).hp))
+        emit(BattleEvent.Heal(side, healed, active(side).hp, source))
         return true
     }
 

@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
@@ -8,8 +8,11 @@ import {
   BattleEvent,
   BattleMember,
   BattleStat,
+  FieldState,
   SideId,
+  TerrainId,
   TurnResponse,
+  WeatherId,
 } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
@@ -48,6 +51,24 @@ export const COINS = 7;
 const STRUGGLE = 'struggle';
 /** How long the banner of an ability stays, at x1 */
 const BANNER_MS = 3000;
+/** How long a weather or a terrain takes to fade away, at x1 */
+const FADE_MS = 3000;
+/** Abilities no species has yet, so the catalog does not name them */
+const UNCATALOGED = [
+  'drizzle',
+  'sand-stream',
+  'snow-warning',
+  'primordial-sea',
+  'desolate-land',
+  'delta-stream',
+  'electric-surge',
+  'grassy-surge',
+  'misty-surge',
+  'psychic-surge',
+];
+
+/** A weather or terrain on screen, which is `ending` while it fades away */
+export type FieldView<T extends string> = FieldState<T> & { ending?: boolean };
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -81,6 +102,8 @@ export class BattleDirector {
   readonly catalog = signal<PokedexCatalog | null>(null);
   /** The abilities being announced, one per side at most */
   readonly banners = signal<AbilityBanner[]>([]);
+  readonly weather = signal<FieldView<WeatherId> | null>(null);
+  readonly terrain = signal<FieldView<TerrainId> | null>(null);
   names = new Map<number, string>();
 
   private root!: HTMLElement;
@@ -92,7 +115,7 @@ export class BattleDirector {
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
   private bannerId = 0;
-  private readonly bannerTimers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   attach(root: HTMLElement, render: () => void): void {
     this.root = root;
@@ -102,7 +125,7 @@ export class BattleDirector {
   destroy(): void {
     this.abort.abort();
     clearInterval(this.typing);
-    this.bannerTimers.forEach((timer) => clearTimeout(timer));
+    this.timers.forEach((timer) => clearTimeout(timer));
     this.stopMusic();
     if (this.root) {
       gsap.killTweensOf(this.root.querySelectorAll('*'));
@@ -157,6 +180,8 @@ export class BattleDirector {
     this.evolution.set(null);
     this.heal.set(null);
     this.banners.set([]);
+    this.weather.set(null);
+    this.terrain.set(null);
     this.message.set('');
     const wild = !battle.trainer;
     const player = battle.player.members[battle.player.active];
@@ -206,6 +231,7 @@ export class BattleDirector {
       await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
       const asked = await this.tellAll({ events: battle.events ?? [], battle });
       this.shown.set(battle);
+      this.syncField(battle);
       await this.ready(asked);
     });
   }
@@ -216,6 +242,7 @@ export class BattleDirector {
     this.busy.set(true);
     const player = battle.player.members[battle.player.active];
     this.shown.set(battle);
+    this.syncField(battle);
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
     this.releaseMusic = this.sound.holdMusic(battle.trainer ? 'trainer' : 'wild');
@@ -245,6 +272,7 @@ export class BattleDirector {
       }
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
+      this.syncField(battle);
       await this.ready(asked);
     });
   }
@@ -326,6 +354,12 @@ export class BattleDirector {
         return this.useMove(event, rest);
       case 'ability':
         return this.useAbility(event, rest);
+      case 'weather':
+        await this.field(this.weather, event);
+        return 0;
+      case 'terrain':
+        await this.field(this.terrain, event);
+        return 0;
       case 'boost':
         await this.glow(event.side, event.moveType);
         return 0;
@@ -435,6 +469,11 @@ export class BattleDirector {
     await this.wait(350);
     const next = rest[0];
     const foe = this.other(side);
+    if (next?.type === 'weather' && next.phase === 'start') {
+      this.startField(this.weather, next);
+      await this.say(`battleFieldByAbility.${next.id}`, { ability: abilityName, name });
+      return 1;
+    }
     if (next?.type === 'statChange' && next.side === foe && next.change < 0) {
       await this.showStat(next);
       await this.say('battle.abilityStatDown', {
@@ -477,11 +516,67 @@ export class BattleDirector {
       ...banners.filter((banner) => banner.side !== side),
       { id, side, name, ability },
     ]);
+    this.later(BANNER_MS, () =>
+      this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
+    );
+  }
+
+  /** Something that goes on by itself, at the speed of the battle */
+  private later(ms: number, done: () => void): void {
     const timer = setTimeout(() => {
-      this.bannerTimers.delete(timer);
-      this.banners.update((banners) => banners.filter((banner) => banner.id !== id));
-    }, BANNER_MS / this.store.speed());
-    this.bannerTimers.add(timer);
+      this.timers.delete(timer);
+      done();
+    }, ms / this.store.speed());
+    this.timers.add(timer);
+  }
+
+  /** A weather or a terrain starts, loses a turn or fades away */
+  private async field<T extends WeatherId | TerrainId>(
+    shown: WritableSignal<FieldView<T> | null>,
+    event: { phase: 'start' | 'turn' | 'end'; id: T; turns?: number },
+  ): Promise<void> {
+    if (event.phase === 'turn') {
+      shown.set({ id: event.id, turns: event.turns });
+    } else if (event.phase === 'start') {
+      this.startField(shown, event);
+      await this.say(`battleFieldStart.${event.id}`);
+    } else {
+      this.endField(shown);
+      await this.say(`battleFieldEnd.${event.id}`);
+    }
+  }
+
+  private startField<T extends string>(
+    shown: WritableSignal<FieldView<T> | null>,
+    { id, turns }: FieldState<T>,
+  ): void {
+    shown.set({ id, turns });
+    this.play('whoosh');
+  }
+
+  private endField<T extends string>(shown: WritableSignal<FieldView<T> | null>): void {
+    const current = shown();
+    if (!current) {
+      return;
+    }
+    const ending = { ...current, ending: true };
+    shown.set(ending);
+    this.later(this.calm() ? 120 : FADE_MS, () => {
+      // Unless another one has taken its place meanwhile
+      if (shown() === ending) {
+        shown.set(null);
+      }
+    });
+  }
+
+  /** What the events did not tell is taken from the server, without cutting a fade short */
+  private syncField({ weather, terrain }: Battle): void {
+    if (weather || !this.weather()?.ending) {
+      this.weather.set(weather ?? null);
+    }
+    if (terrain || !this.terrain()?.ending) {
+      this.terrain.set(terrain ?? null);
+    }
   }
 
   private glow(side: SideId, type: PokemonType): Promise<void> {
@@ -491,7 +586,10 @@ export class BattleDirector {
 
   private abilityName(id: string): string {
     const ability = this.catalog()?.abilities[id];
-    return (ability?.[this.language.language()] ?? id.replaceAll('-', ' ')).toLocaleUpperCase();
+    const name = UNCATALOGED.includes(id)
+      ? this.text(`battleAbilityNames.${id}` as TranslationKey)
+      : (ability?.[this.language.language()] ?? id.replaceAll('-', ' '));
+    return name.toLocaleUpperCase();
   }
 
   private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
@@ -523,15 +621,16 @@ export class BattleDirector {
         CRASH: 'battle.crashed',
         TRAP: 'battle.trapHurts',
         ABILITY: 'battle.abilityHurts',
+        SANDSTORM: 'battle.sandstormHurts',
       } as const
-    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY'];
+    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM'];
     if (said) {
       await this.say(said, { name: this.sideName(side) });
     }
   }
 
   /** The bar fills up to the new HP, with what was given back over its box */
-  private async healed({ side, amount, hp }: EventOf<'heal'>): Promise<void> {
+  private async healed({ side, amount, hp, source }: EventOf<'heal'>): Promise<void> {
     this.heal.set({ side, amount });
     this.render();
     await this.go(
@@ -540,7 +639,8 @@ export class BattleDirector {
         .from(this.el('heal'), { y: 8, opacity: 0, duration: this.calm() ? 0.01 : 0.25 }),
     );
     await this.drain(side, hp);
-    await this.say('battle.healed', { name: this.sideName(side) });
+    const said = source === 'GRASSY_TERRAIN' ? 'battle.grassyHealed' : 'battle.healed';
+    await this.say(said, { name: this.sideName(side) });
     this.heal.set(null);
   }
 

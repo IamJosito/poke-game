@@ -20,7 +20,7 @@ private val IMMUNE = mapOf(
 private fun BattleTurn.accepts(side: SideId, status: Status): Boolean {
     val target = active(side)
     return when {
-        target.fainted -> false
+        target.fainted || conditions.prevents(status, target) -> false
         status == Status.CONFUSION -> target.confusion == 0
         target.status != null || target.types.any { it in IMMUNE[status].orEmpty() } -> false
         else -> status != Status.SLEEP || !uproaring()
@@ -31,7 +31,8 @@ private fun BattleTurn.accepts(side: SideId, status: Status): Boolean {
 internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId): Boolean {
     val target = active(side)
     val ability = if (from == side) target.ability else target.abilityAgainst(active(from))
-    return accepts(side, status) && status in ABILITIES[ability]?.blocksStatus.orEmpty()
+    val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.weather?.sunny == true
+    return accepts(side, status) && (guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty())
 }
 
 internal fun BattleTurn.canTake(side: SideId, status: Status, from: SideId): Boolean =

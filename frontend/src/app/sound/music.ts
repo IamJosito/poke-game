@@ -15,6 +15,7 @@ export type Music =
   | 'wild'
   | 'trainer'
   | 'leader'
+  | 'friend'
   | 'evolution';
 
 /** How heated the game is: a tune with softer recordings goes up with it */

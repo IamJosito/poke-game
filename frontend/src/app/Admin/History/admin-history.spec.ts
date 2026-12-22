@@ -104,9 +104,7 @@ describe('AdminHistoryComponent', () => {
       base.createdAt,
     );
     // The time depends on the time zone of the machine
-    expect(
-      snapshotHtml(element).replace(/(<time[^>]*>)[^<]*(<\/time>)/g, '$1…$2'),
-    ).toMatchSnapshot();
+    expect(snapshotHtml(element).replace(/(<time[^>]*>).*?(<\/time>)/g, '$1…$2')).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('[data-load-more]')!.click();
     const next = page();

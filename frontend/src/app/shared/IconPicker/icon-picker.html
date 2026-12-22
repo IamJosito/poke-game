@@ -16,20 +16,20 @@
 <input
   type="search"
   autocomplete="off"
-  class="p-inputtext min-h-11 w-full shrink-0 px-3 py-2"
+  class="pg-inp shrink-0"
   [attr.aria-label]="'iconPicker.search' | translate"
   [placeholder]="'iconPicker.search' | translate"
   [value]="query()"
   (input)="search($event)"
   data-icon-search
 />
-<ul class="grid grid-cols-4 gap-2 p-1 sm:grid-cols-8">
+<ul class="grid list-none grid-cols-4 gap-2.5 p-[3px] md:grid-cols-7">
   @for (option of icons(); track option.icon) {
     <li class="flex">
       <button
         type="button"
-        class="picker-option flex w-full items-center justify-center"
-        [class.picker-option--chosen]="option.icon === selected()"
+        class="pg-slot min-h-16 w-full"
+        [class.pg-sel]="option.icon === selected()"
         [attr.aria-pressed]="option.icon === selected()"
         [attr.aria-label]="option.name"
         [title]="option.name"
@@ -47,13 +47,13 @@
       </button>
     </li>
   } @empty {
-    <li class="col-span-full p-4 text-center" data-no-icons>
+    <li class="pg-mut col-span-full p-4 text-center" data-no-icons>
       {{ 'iconPicker.none' | translate }}
     </li>
   }
 </ul>
 @if (hasMore()) {
-  <button type="button" class="card-button self-center" (click)="showMore()" data-more-icons>
+  <button type="button" class="pg-btn pg-lt self-center" (click)="showMore()" data-more-icons>
     {{ 'iconPicker.more' | translate }}
   </button>
 }

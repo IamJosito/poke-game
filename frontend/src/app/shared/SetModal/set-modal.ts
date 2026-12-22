@@ -19,6 +19,7 @@ import { LimitEditorComponent } from '../LimitEditor/limit-editor';
 import { cleanLimit, DEFAULT_LIMIT, isLimitComplete } from '../LimitEditor/limit-text';
 import { ResourcePickerComponent } from '../ResourcePicker/resource-picker';
 import { mergeResources, pokemonCount } from '../resources/resource-view';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** The longest name of a set */
@@ -48,6 +49,7 @@ type Tab = 'materials' | 'icon' | 'limit';
     IconPickerComponent,
     ResourcePickerComponent,
     LimitEditorComponent,
+    PgIconComponent,
   ],
 })
 export class SetModalComponent {

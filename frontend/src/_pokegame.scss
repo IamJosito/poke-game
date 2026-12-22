@@ -24,6 +24,8 @@
   src: url(/assets/fonts/barlow-semi-condensed-latin-800-normal.woff2) format('woff2');
 }
 :root {
+  --rep-fill: #ad5a00;
+  --pen-ink: #1f4f9e;
   --bg: #242f4a;
   --side: #1e2742;
   --panel: #212b48;
@@ -72,6 +74,8 @@
 }
 /* temas: solo cambian las superficies; los colores de acción y estado son fijos */
 [data-theme='lavender'] {
+  --rep-fill: #b85c00;
+  --pen-ink: #2b2d63;
   --bg: #34274e;
   --side: #2d2046;
   --panel: #31234c;
@@ -104,6 +108,8 @@
   --scr: #140a25;
 }
 [data-theme='forest'] {
+  --rep-fill: #a85b00;
+  --pen-ink: #14523a;
   --bg: #113924;
   --side: #07311c;
   --panel: #08361f;
@@ -136,6 +142,8 @@
   --scr: #001608;
 }
 [data-theme='cerulean'] {
+  --rep-fill: #a95f00;
+  --pen-ink: #0a4963;
   --bg: #003740;
   --side: #002f36;
   --panel: #00333c;
@@ -168,6 +176,8 @@
   --scr: #001419;
 }
 [data-theme='cinnabar'] {
+  --rep-fill: #ffd27a;
+  --pen-ink: #6b1f17;
   --bg: #49241d;
   --side: #411c15;
   --panel: #471f18;
@@ -200,6 +210,8 @@
   --scr: #210704;
 }
 [data-theme='league'] {
+  --rep-fill: #e4e8f2;
+  --pen-ink: #15171e;
   --bg: #2e3035;
   --side: #26282e;
   --panel: #2a2c32;
@@ -1534,5 +1546,42 @@
   }
   .pg-par {
     background-image: url(/assets/ui/pared.png);
+  }
+}
+/* Texto base de .pg y sus títulos (bloque 8); las hojas de móvil con .pg-sheet llegan al borde */
+@layer tailwind-base {
+  .pg-text {
+    font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+    font-weight: 500;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .pg-text h2,
+  .pg-dlg > header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .pg-text h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0;
+  }
+  .pg-text p,
+  .pg-text ul {
+    margin: 0;
+  }
+  @media (max-width: 767.98px) {
+    dialog.pg-dlg.pg-sheet {
+      padding-bottom: 0;
+    }
+    .pg-dlg.pg-sheet > footer {
+      padding-bottom: max(34px, env(safe-area-inset-bottom));
+    }
+    .pg-dlg.pg-sheet > div:last-child {
+      padding-bottom: max(34px, env(safe-area-inset-bottom));
+    }
   }
 }

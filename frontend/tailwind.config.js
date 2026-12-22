@@ -5,23 +5,6 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Palette of the game screens: each theme sets these variables (styles.scss)
-        dex: {
-          sky: 'rgb(var(--dex-sky) / <alpha-value>)',
-          bar: 'rgb(var(--dex-bar) / <alpha-value>)',
-          ink: 'rgb(var(--dex-ink) / <alpha-value>)',
-          pill: 'rgb(var(--dex-pill) / <alpha-value>)',
-          cream: 'rgb(var(--dex-cream) / <alpha-value>)',
-          frame: 'rgb(var(--dex-frame) / <alpha-value>)',
-          orange: 'rgb(var(--dex-orange) / <alpha-value>)',
-          'orange-ink': 'rgb(var(--dex-orange-ink) / <alpha-value>)',
-          red: 'rgb(var(--dex-red) / <alpha-value>)',
-          stripe: 'rgb(var(--dex-stripe) / <alpha-value>)',
-          card: 'rgb(var(--dex-card) / <alpha-value>)',
-          'card-accent': 'rgb(var(--dex-card-accent) / <alpha-value>)',
-          'card-row': 'rgb(var(--dex-card-row) / <alpha-value>)',
-          'card-ink': 'rgb(var(--dex-card-ink) / <alpha-value>)',
-        },
         // Surfaces and colours of the new style (1.6.0): each theme sets these variables (_pokegame.scss)
         pg: {
           bg: 'var(--bg)',
@@ -102,14 +85,8 @@ module.exports = {
       animation: {
         ground: 'ground 0.8s steps(8) infinite',
       },
-      backgroundImage: {
-        'dex-stripes':
-          'repeating-linear-gradient(#ffffff 0 12px, rgb(var(--dex-stripe)) 12px 24px)',
-      },
       fontFamily: {
-        pokefont: ['Pokefont', 'sans-serif'],
         barlow: ['"Barlow Semi Condensed"', 'system-ui', 'sans-serif'],
-        notosans: ['"Noto Sans"', 'sans-serif'],
       },
     },
   },

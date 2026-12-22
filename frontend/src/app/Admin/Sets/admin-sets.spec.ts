@@ -170,7 +170,7 @@ describe('AdminSetsComponent', () => {
     expect(lastToast()?.message).toBe('Batch “More balls” saved');
   });
 
-  it('edits the starting batch, and saves it as a new set', async () => {
+  it('edits the starting batch', async () => {
     const { element, http, find, click, settle } = await setup();
 
     await click('[data-edit-starting]');
@@ -181,19 +181,7 @@ describe('AdminSetsComponent', () => {
     expect(put.request.body).toEqual({ resources: [{ itemId: 'poke-ball', quantity: 20 }] });
     put.flush(put.request.body);
     await settle();
-    expect(find('[data-starting-line]').textContent).toContain('× 20');
-
-    await click('[data-save-starting]');
-    const name = find<HTMLInputElement>('[data-set-name]');
-    name.value = 'Start';
-    name.dispatchEvent(new Event('input'));
-    await settle();
-    await click('[data-save]');
-    const post = http.expectOne(SETS_URL);
-    expect(post.request.method).toBe('POST');
-    post.flush({ ...BALLS, id: 5, name: 'Start' });
-    await settle();
-    expect(element.querySelectorAll('[data-set]')).toHaveLength(2);
+    expect(find('[data-starting-line]').textContent).toContain('×20');
   });
 
   it('deletes a set once confirmed, and reloads when it was already gone', async () => {

@@ -99,10 +99,10 @@ describe('ChangeEmailComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     await submit();
-    expect([...element.querySelectorAll('small')].map((e) => e.textContent?.trim())).toEqual([
+    // One error at a time, in the place kept for it
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Enter your password',
-      'Enter a valid email',
-    ]);
+    );
     http.expectNone(`${EMAIL_URL}/change`);
   });
 

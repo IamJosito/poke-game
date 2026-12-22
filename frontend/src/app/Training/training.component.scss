@@ -29,7 +29,7 @@
 /* One of the 32 points of a stat: kept, added now, taken off now, or empty */
 .tr-pip {
   border-radius: 2px;
-  background: #c3cfea;
+  background: var(--trackl);
 
   &[data-segment='kept'] {
     background: #2a5cb8;

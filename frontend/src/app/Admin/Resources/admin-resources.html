@@ -1,188 +1,191 @@
-<app-card
-  class="relative block has-[[role=listbox]]:z-30"
-  [heading]="'adminResources.title' | translate"
-  headingId="admin-resources-heading"
->
-  <div class="flex flex-wrap items-end gap-3">
-    <div class="flex min-w-60 flex-1 flex-col gap-1">
-      <span class="auth-label" id="admin-account-label">{{
-        'adminResources.account' | translate
-      }}</span>
-      <app-search-select
-        [options]="accountOptions()"
-        [label]="'adminResources.account' | translate"
-        [placeholder]="'adminUsers.searchPlaceholder' | translate"
-        [value]="target() ? '' + target()!.id : null"
-        (selected)="chooseAccount($event)"
-        data-account
-      />
-    </div>
-    <div class="flex flex-col gap-1">
-      <span class="auth-label" id="admin-mode-label">{{ 'adminResources.mode' | translate }}</span>
-      <div class="flex gap-2" role="radiogroup" aria-labelledby="admin-mode-label">
-        @for (mode of modes; track mode) {
-          <button
-            type="button"
-            class="chip min-h-11 px-4"
-            role="radio"
-            [attr.aria-checked]="operation() === mode"
-            [attr.aria-pressed]="operation() === mode"
-            (click)="operation.set(mode)"
-            [attr.data-mode]="mode"
-          >
-            {{ modeKeys[mode] | translate }}
-          </button>
-        }
+<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_310px]">
+  <section class="pg-panel flex min-w-0 flex-col gap-2.5 has-[[role=listbox]]:z-30">
+    <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_240px]">
+      <div class="pg-fld relative min-w-0 has-[[role=listbox]]:z-30">
+        <span>{{ 'adminResources.account' | translate }}</span>
+        <app-search-select
+          [options]="accountOptions()"
+          [label]="'adminResources.account' | translate"
+          [placeholder]="'adminUsers.searchPlaceholder' | translate"
+          [value]="target() ? '' + target()!.id : null"
+          (selected)="chooseAccount($event)"
+          data-account
+        />
+      </div>
+      <div class="pg-fld">
+        <span id="admin-mode-label">{{ 'adminResources.mode' | translate }}</span>
+        <div class="pg-seg pg-full" role="group" aria-labelledby="admin-mode-label">
+          @for (mode of modes; track mode) {
+            <button
+              type="button"
+              [attr.aria-pressed]="operation() === mode"
+              (click)="operation.set(mode)"
+              [attr.data-mode]="mode"
+            >
+              {{ modeKeys[mode] | translate }}
+            </button>
+          }
+        </div>
       </div>
     </div>
-  </div>
-  @if (accountsFailed()) {
-    <p class="notice-error text-sm font-bold" role="alert" data-accounts-error>
-      {{ 'adminUsers.loadFailed' | translate }}
-      <button type="button" class="text-link" (click)="retryAccounts()">
-        {{ 'common.retry' | translate }}
-      </button>
-    </p>
-  }
-  <p class="text-[13px] text-white/80">{{ 'adminResources.accountNote' | translate }}</p>
-
-  <section class="card-section" aria-labelledby="admin-batch-heading">
-    <div class="flex items-center justify-between gap-2">
-      <h3 class="font-bold text-[var(--card-accent)]" id="admin-batch-heading">
-        {{ 'adminResources.batch' | translate: { count: lines().length } }}
-      </h3>
-      @if (lines().length) {
-        <button type="button" class="chip min-h-9" (click)="openPicker()" data-add-resources>
-          + {{ 'adminResources.addResources' | translate }}
+    @if (accountsFailed()) {
+      <p class="font-bold" role="alert" data-accounts-error>
+        {{ 'adminUsers.loadFailed' | translate }}
+        <button type="button" class="pg-lnk" (click)="retryAccounts()">
+          {{ 'common.retry' | translate }}
         </button>
+      </p>
+    }
+    <p class="pg-mut text-[13px]">{{ 'adminResources.accountNote' | translate }}</p>
+
+    <div class="flex items-center justify-between gap-2">
+      <h2 id="admin-batch-heading">
+        {{ 'adminResources.batch' | translate: { count: lines().length } }}
+      </h2>
+      <button
+        type="button"
+        class="pg-btn pg-s !min-h-11"
+        [class.pg-sec]="lines().length"
+        (click)="openPicker()"
+        data-add-resources
+      >
+        <app-pg-icon name="plus" [size]="18" />
+        {{ 'adminResources.addResources' | translate }}
+      </button>
+    </div>
+
+    <div class="flex h-[250px] flex-col overflow-y-auto">
+      @if (lines().length) {
+        <app-batch-lines
+          [resources]="batch()"
+          [levels]="operation() === 'give'"
+          labelledBy="admin-batch-heading"
+          (changed)="batch.set($event)"
+        />
+      } @else {
+        <div
+          class="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-[var(--r2)] border-2 border-dashed border-[var(--line2)] p-3 text-center"
+          data-empty-batch
+        >
+          <h3>{{ 'adminResources.empty' | translate }}</h3>
+          <p class="pg-mut max-w-[320px]">{{ 'adminResources.emptyNote' | translate }}</p>
+        </div>
       }
     </div>
 
-    @if (lines().length) {
-      <app-batch-lines
-        class="max-h-[min(30rem,55dvh)] overflow-y-auto"
-        [resources]="batch()"
-        [levels]="operation() === 'give'"
-        labelledBy="admin-batch-heading"
-        (changed)="batch.set($event)"
-      />
-    } @else {
-      <div class="flex flex-col items-center gap-2 px-2 py-4 text-center" data-empty-batch>
-        <p class="font-bold text-[var(--card-accent)]">{{ 'adminResources.empty' | translate }}</p>
-        <p class="text-[13px] text-white/80">{{ 'adminResources.emptyNote' | translate }}</p>
-        <button type="button" class="card-button" (click)="openPicker()" data-add-resources>
-          {{ 'adminResources.addResources' | translate }}
-        </button>
-      </div>
+    @if (tooManyPokemon()) {
+      <p class="font-bold" role="alert" data-too-many>
+        {{ 'adminResources.tooManyPokemon' | translate: { max: maxPokemon } }}
+      </p>
     }
-  </section>
-
-  @if (tooManyPokemon()) {
-    <p class="notice-error text-sm font-bold" role="alert" data-too-many>
-      {{ 'adminResources.tooManyPokemon' | translate: { max: maxPokemon } }}
-    </p>
-  }
-  @if (lines().length) {
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <button type="button" class="danger-button" (click)="clear()" data-clear>
+    <div class="flex flex-wrap justify-end gap-2.5">
+      <button
+        type="button"
+        class="pg-btn pg-s pg-sec !min-h-11"
+        [disabled]="!lines().length"
+        (click)="clear()"
+        data-clear
+      >
         {{ 'adminResources.deleteBatch' | translate }}
       </button>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          class="card-button card-button--ghost"
-          (click)="openSaveSet()"
-          data-save-set
-        >
-          {{ 'adminSets.saveAsSet' | translate }}
-        </button>
-        <button
-          type="button"
-          class="card-button"
-          [disabled]="!target() || sending() || tooManyPokemon()"
-          (click)="reviewing.set(true)"
-          data-review
-        >
-          {{ 'adminResources.review' | translate }}
-        </button>
-      </div>
-    </div>
-  }
-</app-card>
-
-@if (sent().length) {
-  <app-card [heading]="'adminResources.lastSent' | translate" headingId="admin-sent-heading">
-    <ul class="flex flex-col gap-2" aria-labelledby="admin-sent-heading">
-      @for (batch of sent(); track batch.createdAt + batch.targetName) {
-        <li class="card-row flex-wrap" data-sent>
-          <span class="font-bold [overflow-wrap:anywhere]">{{ batch.targetName }}</span>
-          <span class="text-[13px] tabular-nums">
-            {{ modeKeys[batch.operation] | translate }} ·
-            {{ 'adminResources.resourceCount' | translate: { count: batch.resourceCount } }} ·
-            <time [attr.datetime]="batch.createdAt">{{ when(batch.createdAt) }}</time>
-          </span>
-        </li>
-      }
-    </ul>
-  </app-card>
-}
-
-@if (isOwn()) {
-  <app-card
-    class="relative block"
-    [heading]="'adminResources.ownHeading' | translate"
-    headingId="admin-own-heading"
-  >
-    <label class="flex items-center gap-2 font-bold">
-      <input
-        type="checkbox"
-        class="h-[22px] w-[22px] accent-blue-800"
-        [checked]="alwaysShiny()"
-        [disabled]="sending()"
-        (change)="toggleAlwaysShiny($event)"
-        data-always-shiny
-      />
-      {{ 'adminResources.alwaysShiny' | translate }} ✨
-    </label>
-    <div class="flex flex-wrap gap-2">
       <button
         type="button"
-        class="card-button"
-        [disabled]="sending()"
-        (click)="unlockAll()"
-        data-unlock-all
+        class="pg-btn pg-s pg-sec !min-h-11"
+        [disabled]="!lines().length"
+        (click)="openSaveSet()"
+        data-save-set
       >
-        {{ 'adminResources.unlockAll' | translate }}
+        {{ 'adminSets.saveAsSet' | translate }}
       </button>
       <button
         type="button"
-        class="card-button card-button--ghost"
-        [disabled]="sending()"
-        (click)="ask('lockAll')"
-        data-lock-all
+        class="pg-btn pg-s !min-h-11"
+        [disabled]="!lines().length || !target() || sending() || tooManyPokemon()"
+        (click)="reviewing.set(true)"
+        data-review
       >
-        {{ 'adminResources.lockAll' | translate }}
+        <app-pg-icon name="check" [size]="18" />
+        {{ 'adminResources.review' | translate }}
       </button>
     </div>
-  </app-card>
-} @else if (target()) {
-  <app-card
-    class="relative block"
-    [heading]="'adminResources.resetHeading' | translate"
-    headingId="admin-reset-heading"
-  >
-    <p class="text-white/80">{{ 'adminResources.resetNote' | translate }}</p>
-    <button
-      type="button"
-      class="card-button card-button--ghost self-start"
-      [disabled]="sending()"
-      (click)="ask('reset')"
-      data-reset
-    >
-      {{ 'adminResources.reset' | translate: { name: targetName() } }}
-    </button>
-  </app-card>
-}
+  </section>
+
+  <div class="flex min-w-0 flex-col gap-3">
+    @if (sent().length) {
+      <section class="pg-panel flex flex-col gap-2.5">
+        <h3 id="admin-sent-heading">{{ 'adminResources.lastSent' | translate }}</h3>
+        <ul class="flex list-none flex-col gap-2 p-0" aria-labelledby="admin-sent-heading">
+          @for (batch of sent(); track batch.createdAt + batch.targetName) {
+            <li class="pg-li !min-h-14 flex-col !items-start !gap-0" data-sent>
+              <b class="[overflow-wrap:anywhere]">{{ batch.targetName }}</b>
+              <span class="pg-mut text-[13px] tabular-nums">
+                {{ modeKeys[batch.operation] | translate }} ·
+                {{ 'adminResources.resourceCount' | translate: { count: batch.resourceCount } }} ·
+                <time [attr.datetime]="batch.createdAt">{{ when(batch.createdAt) }}</time>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (isOwn()) {
+      <section class="pg-panel flex flex-col gap-2.5" aria-labelledby="admin-own-heading">
+        <h3 id="admin-own-heading">{{ 'adminResources.ownHeading' | translate }}</h3>
+        <button
+          type="button"
+          class="pg-sw self-start text-white"
+          role="switch"
+          [attr.aria-checked]="alwaysShiny()"
+          [disabled]="sending()"
+          (click)="toggleAlwaysShiny()"
+          data-always-shiny
+        >
+          <i></i>
+          {{ 'adminResources.alwaysShiny' | translate }}
+        </button>
+        <button
+          type="button"
+          class="pg-btn pg-s pg-sec pg-full !min-h-11"
+          [disabled]="sending()"
+          (click)="unlockAll()"
+          data-unlock-all
+        >
+          {{ 'adminResources.unlockAll' | translate }}
+        </button>
+        <button
+          type="button"
+          class="pg-btn pg-s pg-dan pg-full !min-h-11"
+          [disabled]="sending()"
+          (click)="ask('lockAll')"
+          data-lock-all
+        >
+          {{ 'adminResources.lockAll' | translate }}
+        </button>
+      </section>
+    } @else if (target()) {
+      <section
+        class="pg-card flex flex-col gap-2.5 !border-[#cf2a41]"
+        aria-labelledby="admin-reset-heading"
+      >
+        <h3 id="admin-reset-heading" class="flex items-center gap-2.5 text-[#a81c32]">
+          <app-pg-icon name="trash" [size]="18" />
+          {{ 'adminResources.resetHeading' | translate }}
+        </h3>
+        <p class="text-[13px]">{{ 'adminResources.resetNote' | translate }}</p>
+        <button
+          type="button"
+          class="pg-btn pg-s pg-dan pg-full !min-h-11"
+          [disabled]="sending()"
+          (click)="ask('reset')"
+          data-reset
+        >
+          {{ 'adminResources.resetConfirm' | translate }}
+        </button>
+      </section>
+    }
+  </div>
+</div>
 
 @if (picking()) {
   <app-resource-picker [pokemon]="false" (added)="addResources($event)" (closed)="closePicker()" />
@@ -209,21 +212,28 @@
     (confirmed)="sendBatch()"
     (cancelled)="reviewing.set(false)"
   >
-    <dl class="flex flex-col gap-2">
-      <div class="card-row flex-wrap">
-        <dt>{{ 'adminResources.to' | translate }}</dt>
-        <dd data-review-target>{{ targetName() }}</dd>
+    <dl class="pg-well m-0">
+      <div class="pg-kv">
+        <span>{{ 'adminResources.to' | translate }}</span>
+        <b data-review-target>{{ targetName() }}</b>
       </div>
-      <div class="card-row">
-        <dt>{{ 'adminResources.action' | translate }}</dt>
-        <dd data-review-mode>{{ modeKeys[operation()] | translate }}</dd>
+      <div class="pg-kv">
+        <span>{{ 'adminResources.action' | translate }}</span>
+        <b data-review-mode>{{ modeKeys[operation()] | translate }}</b>
       </div>
     </dl>
-    <ul class="card-section max-h-60 gap-1 overflow-y-auto">
+    <ul class="m-0 flex h-[250px] list-none flex-col gap-2 overflow-y-auto p-0">
       @for (line of lines(); track line.key) {
-        <li class="flex justify-between gap-3" [attr.data-review-line]="line.key">
-          <span class="font-bold">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</span>
-          <span class="whitespace-nowrap tabular-nums">× {{ line.quantity | number }}</span>
+        <li class="pg-li !min-h-14 shrink-0" [attr.data-review-line]="line.key">
+          <span class="flex w-10 justify-center" aria-hidden="true">
+            @if (line.sprite) {
+              <img [src]="line.sprite" alt="" class="h-9 w-9 [image-rendering:pixelated]" />
+            } @else {
+              <span class="text-2xl font-extrabold">{{ line.symbol }}</span>
+            }
+          </span>
+          <b class="min-w-0 flex-1">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</b>
+          <b class="whitespace-nowrap tabular-nums">×{{ line.quantity | number }}</b>
         </li>
       }
     </ul>
@@ -243,8 +253,8 @@
     [confirmLabel]="
       (action === 'lockAll' ? 'adminResources.lockAll' : 'adminResources.resetConfirm') | translate
     "
-    [centered]="true"
-    [danger]="action !== 'lockAll'"
+    [warning]="false"
+    [danger]="true"
     (confirmed)="confirmed()"
     (cancelled)="cancelConfirm()"
   />

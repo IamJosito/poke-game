@@ -6,7 +6,6 @@ import { TranslationKey } from '../../i18n/translations';
 import { AdminResource, BatchSet, BatchSetDraft } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
 import { limitPhrase } from '../../shared/LimitEditor/limit-text';
@@ -20,18 +19,13 @@ import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
 
-/**
- * What the modal is open for: editing a set, editing the starting batch or saving the starting
- * batch as a new set
- */
+/** What the modal is open for: editing a set or editing the starting batch */
 type Editing =
-  | { kind: 'set'; id: number; draft: BatchSetDraft }
-  | { kind: 'start' | 'saveStart'; draft: BatchSetDraft };
+  { kind: 'set'; id: number; draft: BatchSetDraft } | { kind: 'start'; draft: BatchSetDraft };
 
 const HEADINGS: Record<Editing['kind'], TranslationKey> = {
   set: 'adminSets.editSet',
   start: 'adminSets.editStarting',
-  saveStart: 'adminSets.saveAsSet',
 };
 
 /**
@@ -41,10 +35,9 @@ const HEADINGS: Record<Editing['kind'], TranslationKey> = {
 @Component({
   selector: 'app-admin-sets',
   templateUrl: './admin-sets.html',
-  // Half a rem between the cards
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardComponent, TranslatePipe, DecimalPipe, SetModalComponent, ConfirmDialogComponent],
+  imports: [TranslatePipe, DecimalPipe, SetModalComponent, ConfirmDialogComponent],
 })
 export class AdminSetsComponent {
   private readonly adminStore = inject(AdminStore);
@@ -128,9 +121,9 @@ export class AdminSetsComponent {
     return limitPhrase(limit, this.languageService);
   }
 
-  protected editStarting(kind: 'start' | 'saveStart'): void {
+  protected editStarting(): void {
     const resources = [...(this.starting() ?? [])];
-    this.open({ kind, draft: { name: '', icon: DEFAULT_SET_ICON, resources } });
+    this.open({ kind: 'start', draft: { name: '', icon: DEFAULT_SET_ICON, resources } });
   }
 
   protected async save(draft: BatchSetDraft): Promise<void> {

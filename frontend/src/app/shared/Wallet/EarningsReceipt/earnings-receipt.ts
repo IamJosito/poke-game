@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { Earnings } from '../../../models/wallet.model';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { MONEY_BONUS_PERCENT } from '../berries';
 
@@ -14,7 +15,7 @@ import { MONEY_BONUS_PERCENT } from '../berries';
   selector: 'app-earnings-receipt',
   templateUrl: './earnings-receipt.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, PgIconComponent],
   host: { class: 'block' },
 })
 export class EarningsReceiptComponent {

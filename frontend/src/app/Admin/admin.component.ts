@@ -29,24 +29,35 @@ const SECTIONS = [
 @Component({
   selector: 'app-admin',
   template: `
-    <app-screen [heading]="'admin.heading' | translate" backLink="/">
-      <div
-        class="mx-auto flex w-full max-w-4xl flex-col gap-4 p-3 has-[app-admin-history]:h-full has-[app-admin-prices]:h-full has-[app-give-pokemon]:max-w-6xl has-[app-give-pokemon]:!p-2 sm:p-4"
-      >
-        <!-- The sections, until the panel is redrawn with its own tabs -->
-        <nav class="pg-chips" [attr.aria-label]="'admin.heading' | translate" data-admin-sections>
-          @for (section of sections(); track section.path) {
-            <a
-              class="pg-chip"
-              [routerLink]="section.path"
-              routerLinkActive
-              ariaCurrentWhenActive="page"
-            >
-              {{ section.label | translate }}
-            </a>
-          }
-        </nav>
-        <router-outlet />
+    <app-screen
+      [heading]="(isAdmin() ? 'admin.heading' : 'adminSets.title') | translate"
+      backLink="/"
+    >
+      @if (!isAdmin()) {
+        <span screenTitle class="pg-tag pg-vi">TESTER</span>
+      }
+      <div class="pg-text flex h-full min-h-0 flex-col gap-[14px] px-3 pt-3 md:px-6 md:pt-[14px]">
+        @if (isAdmin()) {
+          <nav
+            class="pg-chips shrink-0"
+            [attr.aria-label]="'admin.heading' | translate"
+            data-admin-sections
+          >
+            @for (section of sections; track section.path) {
+              <a
+                class="pg-chip"
+                [routerLink]="section.path"
+                routerLinkActive="sticky inset-x-0 z-10"
+                ariaCurrentWhenActive="page"
+              >
+                {{ section.label | translate }}
+              </a>
+            }
+          </nav>
+        }
+        <div class="min-h-0 flex-1 overflow-y-auto p-[3px] pb-4">
+          <router-outlet />
+        </div>
       </div>
     </app-screen>
     @if (adminStore.asking()) {
@@ -66,10 +77,9 @@ const SECTIONS = [
 export class AdminComponent {
   protected readonly adminStore = inject(AdminStore);
   private readonly authStore = inject(AuthStore);
-  /** A TESTER only has the saved batches */
-  protected readonly sections = computed(() =>
-    this.authStore.isAdmin() ? SECTIONS : SECTIONS.filter(({ path }) => path === '/admin/sets'),
-  );
+  /** A TESTER only has the saved batches, so there are no sections to choose */
+  protected readonly isAdmin = computed(() => this.authStore.isAdmin());
+  protected readonly sections = SECTIONS;
 
   constructor() {
     const authStore = this.authStore;

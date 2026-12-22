@@ -11,7 +11,6 @@ import { RouterLink } from '@angular/router';
 import { AdminUser } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
@@ -24,8 +23,9 @@ export const SEARCH_DELAY_MS = 300;
 @Component({
   selector: 'app-admin-users',
   templateUrl: './admin-users.html',
+  host: { class: 'flex h-full min-h-0 flex-col gap-[14px]' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardComponent, TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink],
 })
 export class AdminUsersComponent {
   private readonly adminStore = inject(AdminStore);
@@ -72,9 +72,8 @@ export class AdminUsersComponent {
     void this.load(false);
   }
 
-  protected async changeTester(user: AdminUser, event: Event): Promise<void> {
-    const checkbox = event.target as HTMLInputElement;
-    const role = checkbox.checked ? 'TESTER' : 'USER';
+  protected async changeTester(user: AdminUser): Promise<void> {
+    const role = user.role === 'TESTER' ? 'USER' : 'TESTER';
     this.changing.update((ids) => new Set(ids).add(user.id));
     try {
       await this.adminStore.run(() => this.service.changeRole(user.id, role));
@@ -83,7 +82,6 @@ export class AdminUsersComponent {
         this.language.translate('adminUsers.roleChanged', { name: user.username, role }),
       );
     } catch (error) {
-      checkbox.checked = !checkbox.checked;
       if (!(error instanceof ConfirmationCancelledError)) {
         this.toasts.error(this.language.translate(roleErrorKey(error), { name: user.username }));
       }

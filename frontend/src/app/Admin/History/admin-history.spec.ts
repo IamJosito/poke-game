@@ -88,7 +88,7 @@ describe('AdminHistoryComponent', () => {
     };
     const page = () => http.expectOne((request) => request.url === HISTORY_URL);
     const lines = () =>
-      [...element.querySelectorAll('[data-entry] span')].map((line) => line.textContent?.trim());
+      [...element.querySelectorAll('[data-entry] b')].map((line) => line.textContent?.trim());
     return { fixture, element, http, settle, page, lines };
   }
 

@@ -1,7 +1,7 @@
 <app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
   <div class="h-full overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
     <div class="grid gap-3.5 md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-4">
-      <div class="min-w-0" data-card [attr.data-layout-worn]="layout()">
+      <div class="card-face min-w-0" data-card [attr.data-layout-worn]="layout()">
         @switch (layout()) {
           @case ('journal') {
             <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />

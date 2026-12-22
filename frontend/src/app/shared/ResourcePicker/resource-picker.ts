@@ -19,6 +19,7 @@ import { PokemonStore } from '../../store/pokemon.store';
 import { MATERIALS, RECIPES, recipeItemId } from '../../Workshop/workshop-items';
 import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
 import { PICKED_LEVEL, ResourceRef, resourceView, ResourceView } from '../resources/resource-view';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { BERRIES } from '../Wallet/berries';
 
@@ -48,7 +49,7 @@ type Tile = ResourceView & { category: Category; resource: ResourceRef; label: s
   selector: 'app-resource-picker',
   templateUrl: './resource-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FilterChipsComponent],
+  imports: [TranslatePipe, FilterChipsComponent, PgIconComponent],
 })
 export class ResourcePickerComponent {
   private readonly languageService = inject(LanguageService);
@@ -132,10 +133,6 @@ export class ResourcePickerComponent {
 
   protected search(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
-  }
-
-  protected toggleShiny(event: Event): void {
-    this.shiny.set((event.target as HTMLInputElement).checked);
   }
 
   protected isChosen(tile: Tile): boolean {

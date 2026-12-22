@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { ThemeId } from '../../models/trainer.model';
 import { LanguageService } from '../../services/language.service';
-import { CardComponent } from '../../shared/Card/card.component';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
 import { TrainerStore } from '../../store/trainer.store';
@@ -12,58 +12,66 @@ import { THEMES } from '../../Trainer/catalog/catalog';
 @Component({
   selector: 'app-theme-settings',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardComponent, TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, PgIconComponent],
   template: `
-    <app-card
-      [heading]="'settings.theme' | translate"
-      headingId="theme-heading"
+    <section
+      class="pg-card flex flex-col gap-2.5"
+      aria-labelledby="theme-heading"
       data-theme-settings
     >
-      <p class="text-sm text-white/80" id="theme-hint">{{ 'settings.themeHint' | translate }}</p>
-      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-describedby="theme-hint">
+      <h2 id="theme-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+        {{ 'settings.theme' | translate }}
+      </h2>
+      <p class="pg-mut m-0" id="theme-hint">{{ 'settings.themeHint' | translate }}</p>
+      <ul
+        class="m-0 grid list-none grid-cols-2 gap-3 p-[2px] md:grid-cols-3"
+        aria-describedby="theme-hint"
+      >
         @for (theme of owned(); track theme.id) {
+          @let worn = theme.id === trainer.themeId();
           <li>
             <button
               type="button"
-              class="picker-option"
-              [attr.aria-pressed]="theme.id === trainer.themeId()"
+              class="pg-slot !gap-2 h-28 w-full"
+              [class.pg-sel]="worn"
+              [attr.aria-pressed]="worn"
               [disabled]="trainer.saving()"
               (click)="choose(theme.id)"
               [attr.data-choose-theme]="theme.id"
             >
               <span
-                class="flex h-8 w-full overflow-hidden rounded-md border-2 border-gray-900"
+                class="flex h-[54px] w-28 overflow-hidden rounded-xl border-2 border-[var(--cline)]"
                 [attr.data-theme]="theme.id"
                 aria-hidden="true"
               >
                 <span class="flex-1 bg-pg-bg"></span>
-                <span class="flex-1 bg-pg-panel"></span>
+                <span class="flex-1 bg-pg-inner"></span>
+                <span class="flex-1 bg-pg-line2"></span>
                 <span class="flex-1 bg-pg-card"></span>
-                <span class="flex-1 bg-pg-red"></span>
               </span>
-              <span class="font-bold text-gray-900">{{ theme.name }}</span>
-              @if (theme.id === trainer.themeId()) {
-                <span class="text-xs font-bold text-gray-700"
-                  >{{ 'shop.inUse' | translate }} ✓</span
-                >
-              }
+              <span>{{ theme.name }}</span>
+              <small>{{ (worn ? 'shop.inUse' : 'shop.owned') | translate }}</small>
             </button>
           </li>
         }
       </ul>
       @if (trainer.saveError(); as error) {
-        <p class="notice-error text-sm font-bold" role="alert">{{ error | translate }}</p>
+        <p class="m-0 font-bold text-[#b3261e]" role="alert">{{ error | translate }}</p>
       }
-      <a
-        cardActions
-        class="card-button card-button--ghost"
-        routerLink="/shop"
-        [queryParams]="{ section: 'themes' }"
-        data-themes-shop
-        >{{ 'settings.toShop' | translate }}</a
-      >
-    </app-card>
+      <div>
+        <a
+          class="pg-btn pg-lt max-md:w-full"
+          routerLink="/shop"
+          [queryParams]="{ section: 'themes' }"
+          data-themes-shop
+        >
+          <app-pg-icon name="shop" [size]="18" />
+          {{ 'settings.toShop' | translate }}
+        </a>
+      </div>
+    </section>
   `,
+  host: { class: 'block' },
 })
 export class ThemeSettingsComponent {
   protected readonly trainer = inject(TrainerStore);

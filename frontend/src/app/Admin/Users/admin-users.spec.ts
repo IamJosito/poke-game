@@ -47,20 +47,21 @@ describe('AdminUsersComponent', () => {
     const page = () => http.expectOne((request) => request.url === USERS_URL);
     const rows = () =>
       [...element.querySelectorAll<HTMLElement>('[data-user]')].map((row) => ({
-        name: row.querySelector('[role="cell"]')?.textContent?.trim(),
-        role: row.querySelector('.role-pill')?.textContent,
-        tester: row.querySelector<HTMLInputElement>('input')!.checked,
-        locked: row.querySelector<HTMLInputElement>('input')!.disabled,
+        name: row.querySelector('[role="cell"] .truncate')?.textContent?.trim(),
+        role: row.querySelector('[data-role]')?.textContent?.trim(),
+        tester: row.querySelector('[data-tester]')!.getAttribute('aria-checked') === 'true',
+        locked: row.querySelector<HTMLButtonElement>('[data-tester]')!.disabled,
         manage: row.querySelector('[data-manage-user]')?.getAttribute('href') ?? null,
       }));
-    const checkbox = (username: string) =>
-      element.querySelector<HTMLInputElement>(`[data-user="${username}"] input`)!;
+    const toggle = (username: string) =>
+      element.querySelector<HTMLButtonElement>(`[data-user="${username}"] [data-tester]`)!;
+    const isTester = (username: string) => toggle(username).getAttribute('aria-checked');
     const settle = async () => {
       await fixture.whenStable();
       await new Promise((resolve) => setTimeout(resolve));
       await fixture.whenStable();
     };
-    return { fixture, element, http, page, rows, checkbox, settle, toasts };
+    return { fixture, element, http, page, rows, toggle, isTester, settle, toasts };
   }
 
   async function respond(
@@ -163,14 +164,14 @@ describe('AdminUsersComponent', () => {
   });
 
   it('switches a user between USER and TESTER, and says how it went', async () => {
-    const { http, page, rows, checkbox, settle, toasts, fixture } = await setup();
+    const { http, page, rows, toggle, isTester, settle, toasts, fixture } = await setup();
     await respond(page(), [OAK, MISTY, BROCK], 3, settle);
     const success = vi.spyOn(toasts, 'success');
     const error = vi.spyOn(toasts, 'error');
 
-    checkbox('brock').click();
+    toggle('brock').click();
     await fixture.whenStable();
-    expect(checkbox('brock').disabled).toBe(true);
+    expect(toggle('brock').disabled).toBe(true);
     const change = http.expectOne(`${USERS_URL}/3/role`);
     expect(change.request.body).toEqual({ role: 'TESTER' });
     change.flush(null, { status: 204, statusText: 'No Content' });
@@ -178,7 +179,7 @@ describe('AdminUsersComponent', () => {
     expect(rows()[2]).toMatchObject({ role: 'TESTER', tester: true, locked: false });
     expect(success).toHaveBeenCalledWith('brock is now TESTER');
 
-    checkbox('misty').click();
+    toggle('misty').click();
     http
       .expectOne(`${USERS_URL}/2/role`)
       .flush(
@@ -186,26 +187,26 @@ describe('AdminUsersComponent', () => {
         { status: 409, statusText: 'Conflict' },
       );
     await settle();
-    expect(checkbox('misty').checked).toBe(true);
+    expect(isTester('misty')).toBe('true');
     expect(error).toHaveBeenLastCalledWith('misty is an admin: their role cannot be changed');
 
-    checkbox('misty').click();
+    toggle('misty').click();
     http.expectOne(`${USERS_URL}/2/role`).flush('', { status: 404, statusText: 'Not Found' });
     await settle();
     expect(error).toHaveBeenLastCalledWith('misty no longer exists');
 
-    checkbox('misty').click();
+    toggle('misty').click();
     http.expectOne(`${USERS_URL}/2/role`).flush('', { status: 500, statusText: 'Error' });
     await settle();
     expect(error).toHaveBeenLastCalledWith('The role of misty could not be changed');
   });
 
-  it('puts the box back quietly when the password is not typed', async () => {
-    const { http, page, checkbox, settle, toasts } = await setup();
+  it('puts the switch back quietly when the password is not typed', async () => {
+    const { http, page, toggle, isTester, settle, toasts } = await setup();
     await respond(page(), [OAK, BROCK], 2, settle);
     const error = vi.spyOn(toasts, 'error');
 
-    checkbox('brock').click();
+    toggle('brock').click();
     http
       .expectOne(`${USERS_URL}/3/role`)
       .flush(
@@ -217,7 +218,7 @@ describe('AdminUsersComponent', () => {
     await TestBed.inject(AdminStore).cancel();
     await settle();
 
-    expect(checkbox('brock').checked).toBe(false);
+    expect(isTester('brock')).toBe('false');
     expect(error).not.toHaveBeenCalled();
   });
 });

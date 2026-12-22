@@ -1,70 +1,74 @@
-<app-card
-  [heading]="'admin.history' | translate"
-  headingId="admin-history-heading"
-  class="flex min-h-0 flex-col [&>article]:min-h-0 [&>article]:overflow-y-auto"
->
-  <div class="grid gap-3 sm:grid-cols-2">
-    <label class="flex flex-col gap-1">
-      <span class="auth-label">{{ 'adminHistory.byAdmin' | translate }}</span>
-      <input
-        type="search"
-        autocomplete="off"
-        class="p-inputtext min-h-11 w-full px-3 py-2"
-        [placeholder]="'adminUsers.searchPlaceholder' | translate"
-        (input)="search('admin', $event)"
-        data-filter-admin
-      />
-    </label>
-    <label class="flex flex-col gap-1">
-      <span class="auth-label">{{ 'adminHistory.byTarget' | translate }}</span>
-      <input
-        type="search"
-        autocomplete="off"
-        class="p-inputtext min-h-11 w-full px-3 py-2"
-        [placeholder]="'adminUsers.searchPlaceholder' | translate"
-        (input)="search('target', $event)"
-        data-filter-target
-      />
-    </label>
-  </div>
+<div class="grid shrink-0 grid-cols-2 gap-3">
+  <label class="pg-fld">
+    {{ 'adminHistory.byAdmin' | translate }}
+    <input
+      type="search"
+      autocomplete="off"
+      class="pg-inp"
+      [placeholder]="'adminUsers.searchPlaceholder' | translate"
+      (input)="search('admin', $event)"
+      data-filter-admin
+    />
+  </label>
+  <label class="pg-fld">
+    {{ 'adminHistory.byTarget' | translate }}
+    <input
+      type="search"
+      autocomplete="off"
+      class="pg-inp"
+      [placeholder]="'adminUsers.searchPlaceholder' | translate"
+      (input)="search('target', $event)"
+      data-filter-target
+    />
+  </label>
+</div>
 
-  <ul
-    class="flex min-h-40 flex-col gap-2 overflow-y-auto"
-    aria-labelledby="admin-history-heading"
-    tabindex="0"
-  >
-    @for (entry of entries(); track entry.id) {
-      <li class="card-row flex-wrap" [attr.data-entry]="entry.action">
-        <span class="font-bold [overflow-wrap:anywhere]">{{ describe(entry) }}</span>
-        <time class="text-[13px] tabular-nums" [attr.datetime]="entry.createdAt">{{
-          when(entry.createdAt)
-        }}</time>
+<ul
+  class="flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-0"
+  [attr.aria-label]="'admin.history' | translate"
+  tabindex="0"
+>
+  @for (entry of entries(); track entry.id) {
+    <li class="pg-li !h-[74px] shrink-0 md:!h-[52px]" [attr.data-entry]="entry.action">
+      <b class="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] md:line-clamp-2">{{
+        describe(entry)
+      }}</b>
+      @let date = when(entry.createdAt).split(', ');
+      <!-- On phones, the time goes under the day -->
+      <time
+        class="pg-mut shrink-0 whitespace-nowrap text-[13px] tabular-nums"
+        [attr.datetime]="entry.createdAt"
+        >{{ date[0] }}<span class="max-md:hidden">, </span><br class="md:hidden" />{{
+          date[1]
+        }}</time
+      >
+    </li>
+  } @empty {
+    @if (loading()) {
+      <li class="pg-mut px-3" role="status" data-loading>
+        {{ 'adminHistory.loading' | translate }}
       </li>
-    } @empty {
-      @if (loading()) {
-        <li class="px-3 text-white/80" role="status" data-loading>
-          {{ 'adminHistory.loading' | translate }}
-        </li>
-      } @else if (!failed()) {
-        <li class="px-3 text-white/80" data-no-entries>{{ 'adminHistory.none' | translate }}</li>
-      }
+    } @else if (!failed()) {
+      <li class="pg-mut px-3" data-no-entries>{{ 'adminHistory.none' | translate }}</li>
     }
-  </ul>
+  }
 
   @if (failed()) {
-    <p class="notice-error font-bold" role="alert" data-history-error>
+    <li class="px-3 font-bold" role="alert" data-history-error>
       {{ 'adminHistory.loadFailed' | translate }}
-    </p>
+    </li>
   }
   @if (nextBefore() !== null || failed()) {
-    <button
-      type="button"
-      class="card-button card-button--ghost self-center"
-      [disabled]="loading()"
-      (click)="failed() ? retry() : loadMore()"
-      data-load-more
-    >
-      {{ (failed() ? 'common.retry' : 'adminUsers.more') | translate }}
-    </button>
+    <li class="flex shrink-0 justify-center">
+      <button
+        type="button"
+        class="pg-btn pg-s pg-sec"
+        [disabled]="loading()"
+        (click)="failed() ? retry() : loadMore()"
+        data-load-more
+      >
+        {{ (failed() ? 'common.retry' : 'adminUsers.more') | translate }}
+      </button>
+    </li>
   }
-</app-card>
+</ul>

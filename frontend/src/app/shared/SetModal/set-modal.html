@@ -3,72 +3,78 @@
 <dialog
   #dialog
   aria-labelledby="set-modal-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(50rem,calc(100dvh-1rem))] max-h-none w-[min(56rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
+  class="pg-dlg pg-sheet pg-text fixed inset-0 z-50 h-[600px] max-h-[calc(100svh-1rem)] !w-[660px] max-md:!w-full"
   (cancel)="close($event)"
   data-set-modal
 >
-  <div class="flex shrink-0 items-center gap-3">
-    <h2 id="set-modal-title" class="card-title min-w-0 flex-1">{{ heading() }}</h2>
+  <header>
+    <h2 id="set-modal-title" class="min-w-0 flex-1">{{ heading() }}</h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
     >
-      ✕
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  </div>
+  </header>
 
-  @if (!startingBatch()) {
-    <div class="flex shrink-0 items-end gap-3">
-      <img
-        [src]="iconSrc(icon())"
-        alt=""
-        width="56"
-        height="56"
-        class="h-14 w-14 shrink-0 object-contain [image-rendering:pixelated]"
-        data-set-icon
-      />
-      <label class="flex min-w-0 flex-1 flex-col gap-1">
-        <span class="auth-label">{{ 'adminSets.name' | translate }}</span>
-        <input
-          type="text"
-          class="p-inputtext min-h-11 w-full px-3 py-2"
-          autocomplete="off"
-          [maxLength]="nameMax"
-          [value]="name()"
-          (input)="typeName($event)"
-          data-set-name
-        />
+  <div class="min-h-0 flex-1 !overflow-hidden">
+    @if (!startingBatch()) {
+      <label class="pg-fld shrink-0">
+        {{ 'adminSets.name' | translate }}
+        <span class="flex items-center gap-2.5">
+          <img
+            [src]="iconSrc(icon())"
+            alt=""
+            width="44"
+            height="44"
+            class="h-11 w-11 shrink-0 object-contain [image-rendering:pixelated]"
+            data-set-icon
+          />
+          <input
+            type="text"
+            class="pg-inp min-w-0 flex-1"
+            autocomplete="off"
+            [maxLength]="nameMax"
+            [value]="name()"
+            (input)="typeName($event)"
+            data-set-name
+          />
+        </span>
       </label>
-    </div>
-    <div class="flex shrink-0 gap-2" role="tablist">
-      @for (option of tabs; track option.id) {
-        <button
-          type="button"
-          class="chip min-h-11 px-4 text-[15px]"
-          role="tab"
-          [attr.aria-selected]="tab() === option.id"
-          [attr.aria-pressed]="tab() === option.id"
-          (click)="tab.set(option.id)"
-          [attr.data-tab]="option.id"
-        >
-          {{ option.key | translate }}
-        </button>
-      }
-    </div>
-  }
+      <div class="pg-chips shrink-0" role="tablist">
+        @for (option of tabs; track option.id) {
+          <button
+            type="button"
+            class="pg-chip"
+            role="tab"
+            [attr.aria-selected]="tab() === option.id"
+            [attr.aria-pressed]="tab() === option.id"
+            (click)="tab.set(option.id)"
+            [attr.data-tab]="option.id"
+          >
+            {{ option.key | translate }}
+          </button>
+        }
+      </div>
+    }
 
-  <div class="min-h-0 flex-1 overflow-y-auto p-1">
-    @if (tab() === 'materials') {
-      <div class="flex flex-col gap-2">
+    <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-[3px]">
+      @if (tab() === 'materials') {
         <div class="flex items-center justify-between gap-2">
-          <h3 class="font-bold text-[var(--card-accent)]" id="set-modal-resources">
+          <h3 id="set-modal-resources">
             {{ 'adminSets.resources' | translate: { count: resources().length } }}
           </h3>
-          <button type="button" class="chip min-h-9" (click)="picking.set(true)" data-set-add>
-            + {{ 'adminResources.addResources' | translate }}
+          <button
+            type="button"
+            class="pg-btn pg-s pg-lt !min-h-11"
+            (click)="picking.set(true)"
+            data-set-add
+          >
+            <app-pg-icon name="plus" [size]="18" />
+            {{ 'adminResources.addResources' | translate }}
           </button>
         </div>
         @if (resources().length) {
@@ -78,53 +84,45 @@
             (changed)="resources.set($event)"
           />
         } @else {
-          <p class="p-4 text-center text-[13px] text-white/80" data-set-empty>
+          <p class="pg-mut p-4 text-center" data-set-empty>
             {{ 'adminSets.noResources' | translate }}
           </p>
         }
-      </div>
-    } @else if (tab() === 'icon') {
-      <app-icon-picker [selected]="icon()" (chosen)="icon.set($event)" />
-    } @else {
-      <app-limit-editor [limit]="limit()" (changed)="limit.set($event)" />
-    }
+      } @else if (tab() === 'icon') {
+        <app-icon-picker [selected]="icon()" (chosen)="icon.set($event)" />
+      } @else {
+        <app-limit-editor [limit]="limit()" (changed)="limit.set($event)" />
+      }
+    </div>
+
+    <div class="shrink-0 text-sm font-bold text-[#b3261e] empty:hidden">
+      @if (tooManyPokemon()) {
+        <p role="alert" data-too-many>
+          {{ 'adminResources.tooManyPokemon' | translate: { max: pokemonMax() } }}
+        </p>
+      }
+      @if (tooManyLines()) {
+        <p role="alert" data-too-many-lines>
+          {{ 'adminSets.tooManyLines' | translate: { max: linesMax } }}
+        </p>
+      }
+      @if (incompleteLimit() && tab() !== 'limit') {
+        <p role="alert" data-incomplete-limit>{{ 'setLimit.chooseDates' | translate }}</p>
+      }
+      @if (error(); as key) {
+        <p role="alert" data-set-error>{{ key | translate }}</p>
+      }
+    </div>
   </div>
 
-  @if (tooManyPokemon()) {
-    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-too-many>
-      {{ 'adminResources.tooManyPokemon' | translate: { max: pokemonMax() } }}
-    </p>
-  }
-  @if (tooManyLines()) {
-    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-too-many-lines>
-      {{ 'adminSets.tooManyLines' | translate: { max: linesMax } }}
-    </p>
-  }
-  @if (incompleteLimit() && tab() !== 'limit') {
-    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-incomplete-limit>
-      {{ 'setLimit.chooseDates' | translate }}
-    </p>
-  }
-  @if (error(); as key) {
-    <p class="notice-error shrink-0 text-sm font-bold" role="alert" data-set-error>
-      {{ key | translate }}
-    </p>
-  }
-
-  <div class="flex shrink-0 flex-wrap justify-end gap-2">
-    <button type="button" class="card-button card-button--ghost" (click)="close()" data-cancel>
+  <footer>
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel>
       {{ 'common.cancel' | translate }}
     </button>
-    <button
-      type="button"
-      class="card-button disabled:cursor-not-allowed"
-      [disabled]="!canSave()"
-      (click)="save()"
-      data-save
-    >
+    <button type="button" class="pg-btn" [disabled]="!canSave()" (click)="save()" data-save>
       {{ 'adminSets.save' | translate }}
     </button>
-  </div>
+  </footer>
 </dialog>
 
 @if (picking()) {

@@ -52,7 +52,7 @@
       </p>
     }
 
-    <div class="frame" [attr.data-style]="shown().id" data-preview>
+    <div class="frame card-face" [attr.data-style]="shown().id" data-preview>
       @switch (shown().layout) {
         @case ('journal') {
           <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />

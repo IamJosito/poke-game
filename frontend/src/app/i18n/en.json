@@ -149,7 +149,6 @@
     "copyLabel": "{name}, No. {number}, slot {slot}",
     "loading": "Opening the box...",
     "release": "Release",
-    "open": "Open the Pokémon Box",
     "preview": "Selected Pokémon",
     "nothing": "Pick a Pokémon",
     "position": "Box {box}, slot {slot}",
@@ -233,7 +232,6 @@
     "noTrainer": "—"
   },
   "fullBoxes": {
-    "title": "Capture",
     "heading": "Your {count} Boxes are full",
     "message": "{name} was not kept. The money and the shiny tokens of the capture are yours.",
     "occupied": "Boxes in use",
@@ -250,30 +248,12 @@
   "minigames": {
     "heading": "Story mode",
     "wildTitle": "Tall grass",
-    "upcoming": "Upcoming minigames",
-    "captureBarName": "Capture bar (Skill Check)",
-    "captureBarDescription": "Stop the marker inside the right zone of the bar.",
-    "rangerName": "Pokémon Ranger",
-    "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
-    "newsTitle": "In future updates",
     "carry": "What you carry",
     "openBag": "Open bag"
   },
-  "news": {
-    "pokemonName": "More Pokémon",
-    "pokemonDescription": "New Pokémon to catch.",
-    "marketName": "Market",
-    "marketDescription": "Buy and sell duplicate Pokémon to earn money.",
-    "reputationName": "Reputation",
-    "reputationDescription": "Make a name for yourself as a trainer.",
-    "shinyName": "Shiny Pokémon",
-    "shinyDescription": "Catch shiny Pokémon."
-  },
   "arcade": {
     "heading": "Arcade mode",
-    "pick": "Pick a minigame",
     "intro": "Here you play for fun: each minigame you beat pays, but the Pokémon does not stay with you or join your Pokédex.",
-    "change": "Change minigame",
     "cleared": "Well done! You beat {name}'s minigame.",
     "rankingTitle": "Arcade ranking",
     "rankingCaption": "The best streak of each trainer in this minigame",
@@ -283,7 +263,6 @@
     "rankingRank": "Place",
     "rankingTrainer": "Trainer",
     "rankingStreak": "Best streak",
-    "rankingOpen": "Ranking",
     "rankingYou": "You",
     "rankingLogin": "Log in to take part in the ranking.",
     "battle": "Pokémon Battle",
@@ -519,7 +498,6 @@
     "label": "Reputation",
     "level": "Lv. {level}",
     "max": "MAX",
-    "howItWorks": "Press to see how reputation works",
     "title": "Reputation",
     "progress": "Reputation level {level}: {points} of {next}",
     "progressMax": "Reputation level {level}",
@@ -552,7 +530,6 @@
   },
   "quickShop": {
     "title": "Quick shop",
-    "open": "Buy Poké Balls",
     "pay": "Pay ₽{amount}",
     "missing": "Missing ₽{amount}",
     "balance": "Your money"
@@ -689,7 +666,11 @@
     "motionHint": "Choose how much animation you want to see in the app. Now: {level}.",
     "theme": "Theme",
     "themeHint": "Choose among the themes you have. There are more in the shop.",
-    "toShop": "See themes in the shop"
+    "toShop": "See themes in the shop",
+    "effectsHint": "Buttons, catches and battles",
+    "musicHint": "Background track of each section",
+    "savedProgress": "Your progress is saved in your account.",
+    "codeOnGithub": "Code on GitHub"
   },
   "credits": {
     "heading": "Credits",
@@ -700,8 +681,7 @@
     "pokemonImages": "Pokémon data and images from",
     "trademarks": "Pokémon and the material of its games belong to Nintendo, Game Freak and Creatures. This is a non-commercial fan project.",
     "artists": "Trainer sprite artists",
-    "spriteCount": "Sprites: {count}",
-    "project": "Code and author"
+    "spriteCount": "Sprites: {count}"
   },
   "effects": {
     "label": "Throw effect",
@@ -787,12 +767,10 @@
   },
   "patch": {
     "heading": "Patch notes",
-    "updated": "PokeGame was updated to version {version}! This is what changed.",
-    "thanks": "Thanks for playing PokeGame!"
+    "updated": "PokeGame was updated to version {version}! This is what changed."
   },
   "release150": {
     "date": "December 20, 2026",
-    "summary": "Pokémon battles, a team with stats and training, and reputation up to level 100 with rewards.",
     "battleTitle": "Battles",
     "battleStory": "Fight trainers in Story mode or wild Pokémon in the Arcade with your team, which earns experience, levels up and evolves.",
     "battleMoves": "Animated moves with sound, status problems, and three battle speeds.",
@@ -814,7 +792,6 @@
   },
   "release140": {
     "date": "December 13, 2026",
-    "summary": "A bag, a Workshop to craft Poké Balls, a gathering mode with a farm and a mine, and a screen of settings.",
     "gatherTitle": "Gathering mode",
     "gatherFarm": "In the apricorn farm your trees give apricorns over time, faster with Pokémon from your Box at work.",
     "gatherMine": "In the mine you spend energy to dig up minerals, with better pickaxes sold in the shop.",
@@ -835,7 +812,6 @@
   },
   "release130": {
     "date": "December 11, 2026",
-    "summary": "Sign up with an email code, account recovery, new looks and an admin panel.",
     "signupTitle": "Sign up and log in",
     "signupCode": "Signing up now sends a 6-digit code to your email, and your account is created once you type it.",
     "signupForms": "The login and sign up forms are redesigned as a trainer card.",
@@ -859,7 +835,6 @@
   },
   "release120": {
     "date": "December 7, 2026",
-    "summary": "Catching now earns money to spend in the new shop, on Poké Balls and berries.",
     "moneyTitle": "Money and shop",
     "moneyWallet": "A wallet in the title bar with the Pokédollars and shiny tokens you earn by catching, in the story and the arcade.",
     "moneyBalls": "Each throw in the story spends a Poké Ball: you start with 10, and get a rescue ball when you run out (5 a day).",
@@ -877,7 +852,6 @@
   },
   "release110": {
     "date": "December 7, 2026",
-    "summary": "Your captures now live in a Box, and the menu has been remade.",
     "boxTitle": "Pokémon Box",
     "boxCopies": "Every Pokémon you catch is now its own copy, with a sprite in the Box.",
     "boxSlots": "Boxes of 30 slots where you can move your Pokémon around.",
@@ -894,7 +868,6 @@
   },
   "release100": {
     "date": "December 6, 2026",
-    "summary": "First version: this is everything you can do right now.",
     "storyTitle": "Story mode",
     "storyGrass": "A wild Pokémon appears in the tall grass with one of the three minigames at random.",
     "storyCircle": "Shrinking circle: throw the ball at a Pokémon that moves according to how wild it is.",
@@ -946,9 +919,6 @@
     "noAccount": "No account"
   },
   "footer": {
-    "project": "Project code on GitHub",
-    "github": "Author on GitHub",
-    "instagram": "Author on Instagram (@i.am.josito)",
     "version": "v{version}"
   },
   "inventory": {
@@ -1101,7 +1071,6 @@
   "admin": {
     "givePokemon": "Give Pokémon",
     "heading": "Admin panel",
-    "soon": "This section arrives in a coming update.",
     "resources": "Manage resources",
     "history": "Change history",
     "sets": "Saved batches",
@@ -1143,7 +1112,6 @@
     "noMatches": "Nothing matches"
   },
   "adminGive": {
-    "title": "Give a Pokémon",
     "species": "Species",
     "speciesPlaceholder": "Search a Pokémon",
     "experience": "Experience in the level",
@@ -1153,7 +1121,6 @@
     "automatic": "Automatic",
     "nickname": "Nickname",
     "nicknamePlaceholder": "Optional, up to {max} letters",
-    "build": "Nature, ability, moves and points",
     "movesNote": "Only those it learns by level up to its own. If none is chosen, it has the last ones of its level.",
     "points": "Stat points",
     "quantity": "Quantity",
@@ -1196,14 +1163,12 @@
     "locked": "Everything is locked again",
     "resetHeading": "Reset the account",
     "resetNote": "Locks again what was unlocked and empties the inventory, the wallet and the Box.",
-    "reset": "Reset {name}",
     "resetTitle": "Reset the account?",
     "resetMessage": "The progress of {name} is reset: what was unlocked, the inventory, the wallet and the Box. It cannot be undone.",
     "resetConfirm": "Reset",
     "resetDone": "The account of {name} was reset",
     "materials": "Materials",
     "recipes": "Recipes",
-    "title": "Manage resources",
     "mode": "What the batch does",
     "batch": "Batch ({count})",
     "addResources": "Add resources",
@@ -1316,18 +1281,6 @@
     "pickaxeDescription": "What you dig with in the Mine.",
     "pickaxeNote": "It only changes the odds. It cannot be thrown away or sold.",
     "pickaxeEquipped": "You equipped the {name}."
-  },
-  "bagMaterials": {
-    "copper": "Common material found in the mine, used in the workshop to craft different Poké Balls",
-    "iron": "Material found in the mine, used in the workshop to craft different Poké Balls",
-    "gold": "Uncommon material found in the mine, used in the workshop to craft different Poké Balls",
-    "diamond": "Rare material found in the mine, used in the workshop to craft different Poké Balls",
-    "legendary-essence": "Very rare material obtained by catching Legendary Pokémon.",
-    "resonant-shard": "Strange material from another dimension. Obtained by taking part in raids.",
-    "tumblestone": "Orange crystal that can be found in the ruins",
-    "black-tumblestone": "Black crystal that can be found in the ruins",
-    "sky-tumblestone": "Sky blue crystal that can be found in the ruins",
-    "recipe": "Recipe to unlock {item}"
   },
   "materials": {
     "red-apricorn": "Red Apricorn",
@@ -1657,18 +1610,12 @@
   },
   "testerSets": {
     "none": "There are no batches available.",
-    "limited": "Limited batch",
-    "limitedUntil": "Limited batch: it expires on {date}.",
-    "dailyMeanwhile": "While it lasts, your uses come back every day.",
     "apply": "Apply to my account",
     "noUsesButton": "No uses until the reset",
     "noUses": "You have no uses left until the reset.",
-    "countdown": "Time until the reset",
-    "countdownDays": "{days} d {time}",
-    "notStarted": "The countdown starts with your first use.",
-    "elapsed": "Time gone by in the period",
-    "resetsDaily": "Uses come back at 00:00 UTC.",
-    "resetsEvery": "Uses come back every {period} from the first use."
+    "backIn": "No uses left. Back in {time}.",
+    "oneLeft": "1 of {total} uses left.",
+    "manyLeft": "{count} of {total} uses left."
   },
   "adminPrices": {
     "search": "Search by name",
@@ -1771,9 +1718,7 @@
     "next": "Next Pokémon…",
     "nextSkip": "Next Pokémon… · tap to skip",
     "cleared": "{name} cleared!",
-    "yours": "{name} is yours!",
     "record": "★ New record!",
-    "earned": "You earned",
     "capped": "This game has already paid its most (₽{cap}). It still counts for the ranking.",
     "streak": "Game streak",
     "nextReward": "Next catch",
@@ -1782,7 +1727,6 @@
     "shinyTokens": "Shiny Pokémon",
     "newEntry": "New in the Pokédex!",
     "copy": "Copy no. {count} in your Box",
-    "total": "Total",
     "saving": "Saving…",
     "effect": "Throw effect",
     "caught": "Caught!"

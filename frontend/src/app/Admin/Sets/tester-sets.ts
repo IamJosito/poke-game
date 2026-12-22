@@ -11,7 +11,6 @@ import { firstValueFrom } from 'rxjs';
 import { TesterApplyResult, TesterSet } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { UsesRingComponent } from '../../shared/UsesRing/uses-ring';
@@ -19,20 +18,21 @@ import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
-import { TesterSetDialogComponent, UseResult } from './tester-set-dialog';
+
+const MINUTE_MS = 60_000;
 
 /** The longest `setTimeout` can wait */
 const LONGEST_WAIT = 2_147_483_647;
 
 /**
- * The saved batches as a TESTER sees them: a card each, which opens to apply it to their own
- * account while there are uses left. The list is only asked for again when a period ends.
+ * The saved batches as a TESTER sees them: a card each, with what is left of its uses and the
+ * button to apply it to their own account. The list is only asked for again when a period ends.
  */
 @Component({
   selector: 'app-tester-sets',
   templateUrl: './tester-sets.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardComponent, TranslatePipe, UsesRingComponent, TesterSetDialogComponent],
+  imports: [TranslatePipe, UsesRingComponent],
 })
 export class TesterSetsComponent {
   private readonly service = inject(AdminService);
@@ -49,18 +49,19 @@ export class TesterSetsComponent {
   protected readonly busy = signal(false);
   /** How far ahead the clock of the server is, in milliseconds */
   protected readonly offset = signal(0);
-  private readonly openId = signal<number | null>(null);
-  /** The set of the modal, which closes if the set is gone */
-  protected readonly open = computed(
-    () => this.sets()?.find(({ id }) => id === this.openId()) ?? null,
+  /** The time of this browser, moved on each minute for what is left to wait */
+  private readonly time = signal(Date.now());
+  protected readonly cards = computed(() =>
+    (this.sets() ?? []).map((set) => ({ set, status: this.status(set) })),
   );
-  protected readonly result = signal<UseResult | null>(null);
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private destroyed = false;
 
   constructor() {
+    const clock = setInterval(() => this.time.set(Date.now()), MINUTE_MS);
     inject(DestroyRef).onDestroy(() => {
+      clearInterval(clock);
       this.destroyed = true;
       clearTimeout(this.timer);
     });
@@ -79,21 +80,11 @@ export class TesterSetsComponent {
     }
   }
 
-  protected show(set: TesterSet): void {
-    this.result.set(null);
-    this.openId.set(set.id);
-  }
-
-  protected close(): void {
-    this.openId.set(null);
-  }
-
   protected async apply(set: TesterSet): Promise<void> {
     if (this.busy()) {
       return;
     }
     this.busy.set(true);
-    this.result.set(null);
     try {
       this.applied(await firstValueFrom(this.service.applyTesterSet(set.id)));
     } catch (error) {
@@ -110,35 +101,55 @@ export class TesterSetsComponent {
     this.reloadOwn();
     if (!response.resources.some(({ applied }) => applied > 0)) {
       const name = this.authStore.user()?.username ?? '';
-      const message = this.languageService.translate('adminResources.batchNothing', { name });
-      this.result.set({ message, failed: true });
+      this.toasts.error(this.languageService.translate('adminResources.batchNothing', { name }));
       return;
     }
     const short = shortList(response, this.languageService, this.pokemonStore.pokemons());
     const message = this.languageService.translate('adminSets.applied', { name: set.name });
-    this.result.set({
-      message: short
+    this.toasts.success(
+      short
         ? `${message}. ${this.languageService.translate('adminResources.batchShort', { list: short })}`
         : message,
-      failed: false,
-    });
+    );
     this.sound.play('purchase');
   }
 
-  /** A set that is gone closes its modal and is told in a notice; the rest is told in the modal */
+  /** A refusal is told in a red notice; what changed in the sets is asked for again */
   private refused(error: unknown): void {
     const key = setErrorKey(error);
-    const message = this.languageService.translate(key);
-    if (key === 'adminSets.notFound') {
-      this.close();
-      this.toasts.error(message);
-    } else {
-      this.result.set({ message, failed: true });
-    }
+    this.toasts.error(this.languageService.translate(key));
     if (key !== 'adminSets.failed') {
       void this.load();
     }
     this.checkRole(error);
+  }
+
+  /** What is left of the uses of a set, or how long until they come back */
+  private status({ usesLeft, limit, resetsAt }: TesterSet): string {
+    const translate = this.languageService.translate.bind(this.languageService);
+    if (usesLeft) {
+      if (limit.uses === 1) {
+        return translate('usesRing.one');
+      }
+      return translate(usesLeft === 1 ? 'testerSets.oneLeft' : 'testerSets.manyLeft', {
+        count: usesLeft,
+        total: limit.uses,
+      });
+    }
+    if (!resetsAt) {
+      return translate('testerSets.noUsesButton');
+    }
+    const minutes = Math.max(
+      1,
+      Math.ceil((Date.parse(resetsAt) - this.time() - this.offset()) / MINUTE_MS),
+    );
+    const time =
+      minutes > 24 * 60
+        ? `${Math.ceil(minutes / (24 * 60))} d`
+        : minutes > 60
+          ? `${Math.ceil(minutes / 60)} h`
+          : `${minutes} min`;
+    return translate('testerSets.backIn', { time });
   }
 
   /** Not a TESTER any more: the refreshed user takes them out of the panel */

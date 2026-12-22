@@ -30,7 +30,7 @@
             "
           >
             @for (cell of recipe.cells; track $index) {
-              <span class="h-[15px] w-[15px] rounded bg-[#cfdaf3]">
+              <span class="h-[15px] w-[15px] rounded bg-[var(--card2)]">
                 @if (cell) {
                   <app-item-picture kind="material" [id]="cell" />
                 }

@@ -3,7 +3,6 @@ import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
-import { withTheme } from './theme/with-theme';
 
 /** One of the screens to log in, sign up or recover the password */
 function authPage(form: 'login' | 'register' | 'forgot'): Route {
@@ -29,16 +28,13 @@ export const routes: Routes = [
   {
     path: 'pokedex',
     title: 'titles.pokedex',
-    loadComponent: () =>
-      withTheme(import('./Pokedex/pokedex.component')).then((m) => m.PokedexComponent),
+    loadComponent: () => import('./Pokedex/pokedex.component').then((m) => m.PokedexComponent),
   },
   {
     path: 'pokedex/:id',
     title: 'titles.pokedex',
     loadComponent: () =>
-      withTheme(import('./Pokedex/PokemonDetail/pokemon-detail')).then(
-        (m) => m.PokemonDetailComponent,
-      ),
+      import('./Pokedex/PokemonDetail/pokemon-detail').then((m) => m.PokemonDetailComponent),
   },
   {
     path: 'box',
@@ -76,13 +72,12 @@ export const routes: Routes = [
     path: 'minigames',
     title: 'titles.minigames',
     loadComponent: () =>
-      withTheme(import('./Minigames/minigames.component')).then((m) => m.MinigamesComponent),
+      import('./Minigames/minigames.component').then((m) => m.MinigamesComponent),
   },
   {
     path: 'arcade',
     title: 'titles.arcade',
-    loadComponent: () =>
-      withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
+    loadComponent: () => import('./Arcade/arcade.component').then((m) => m.ArcadeComponent),
   },
   {
     path: 'idle',

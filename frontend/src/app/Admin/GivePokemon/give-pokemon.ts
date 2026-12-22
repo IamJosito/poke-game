@@ -23,7 +23,7 @@ import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
-import { CardComponent } from '../../shared/Card/card.component';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
 import { MoveModalComponent } from '../../shared/MoveModal/move-modal';
 import { NatureModalComponent } from '../../shared/NatureModal/nature-modal';
@@ -91,11 +91,10 @@ type GenderChoice = 'random' | 'male' | 'female';
 @Component({
   selector: 'app-give-pokemon',
   templateUrl: './give-pokemon.html',
-  styleUrls: ['./data-row.scss', './pokemon-data.scss', '../../shared/stat-points.scss'],
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CardComponent,
+    PgIconComponent,
     NgOptimizedImage,
     PokeBallComponent,
     SelectMenuComponent,
@@ -294,9 +293,6 @@ export class GivePokemonComponent {
       label: STAT_LABELS[key],
       value: stats[key],
       points: this.points()[index],
-      segments: Array.from({ length: STAT_POINTS_MAX }, (_, point) =>
-        point < this.points()[index] ? 'added' : 'empty',
-      ),
       effect:
         nature && nature.up !== nature.down
           ? key === nature.up
@@ -309,10 +305,6 @@ export class GivePokemonComponent {
       canAdd: this.points()[index] < STAT_POINTS_MAX && left > 0,
     }));
   });
-
-  protected readonly statTotal = computed(() =>
-    this.statViews().reduce((sum, stat) => sum + stat.value, 0),
-  );
 
   /** The experience a copy at level 100 cannot have */
   protected readonly experienceOff = computed(() => this.level() >= LEVEL_MAX);

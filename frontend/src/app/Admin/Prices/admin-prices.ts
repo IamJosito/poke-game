@@ -5,7 +5,6 @@ import { TranslationKey } from '../../i18n/translations';
 import { ItemPrice, PriceKind, PriceType } from '../../models/price.model';
 import { LanguageService } from '../../services/language.service';
 import { PriceService } from '../../services/price.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { FilterChipsComponent, FilterOption } from '../../shared/FilterChips/filter-chips';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { priceItemView } from '../../shared/resources/resource-view';
@@ -55,10 +54,9 @@ const keyOf = ({ kind, id }: Pick<ItemPrice, 'kind' | 'id'>) => `${kind}:${id}`;
   selector: 'app-admin-prices',
   templateUrl: './admin-prices.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Fills the screen, so the prices scroll inside the card under the search and its filters
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  // Fills the screen, so the prices scroll under the search and its filters
+  host: { class: 'flex h-full min-h-0 flex-col gap-[14px]' },
   imports: [
-    CardComponent,
     TranslatePipe,
     NgOptimizedImage,
     FilterChipsComponent,

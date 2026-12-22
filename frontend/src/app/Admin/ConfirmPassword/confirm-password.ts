@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { AdminStore } from '../../store/admin.store';
 
@@ -15,7 +16,7 @@ import { AdminStore } from '../../store/admin.store';
   selector: 'app-confirm-password',
   templateUrl: './confirm-password.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class ConfirmPasswordComponent {
   protected readonly adminStore = inject(AdminStore);

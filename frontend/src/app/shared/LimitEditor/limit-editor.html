@@ -1,5 +1,5 @@
-<div class="card-section flex-row items-center justify-between">
-  <span class="auth-label">{{ 'setLimit.uses' | translate }}</span>
+<div class="pg-well flex items-center justify-between gap-2">
+  <span class="text-sm font-bold">{{ 'setLimit.uses' | translate }}</span>
   <app-quantity-stepper
     [value]="limit().uses"
     [min]="1"
@@ -10,13 +10,13 @@
   />
 </div>
 
-<div class="card-section">
-  <span class="auth-label" id="limit-reset">{{ 'setLimit.reset' | translate }}</span>
+<div class="pg-well flex flex-col gap-2.5">
+  <span class="text-sm font-bold" id="limit-reset">{{ 'setLimit.reset' | translate }}</span>
   <div class="flex flex-wrap gap-2" role="group" aria-labelledby="limit-reset">
     @for (option of resets; track option.id) {
       <button
         type="button"
-        class="chip min-h-9 px-4"
+        class="pg-chip"
         [attr.aria-pressed]="limit().reset === option.id"
         (click)="change({ reset: option.id })"
         [attr.data-reset]="option.id"
@@ -27,7 +27,7 @@
   </div>
   @if (periodic()) {
     <div class="flex items-center justify-between gap-2">
-      <span class="auth-label">{{ 'setLimit.every' | translate }}</span>
+      <span class="text-sm font-bold">{{ 'setLimit.every' | translate }}</span>
       <app-quantity-stepper
         [value]="limit().every ?? 1"
         [min]="1"
@@ -47,4 +47,4 @@
   }
 </div>
 
-<p class="text-center font-bold" aria-live="polite" data-limit-phrase>{{ phrase() }}</p>
+<p class="m-0 text-center font-bold" aria-live="polite" data-limit-phrase>{{ phrase() }}</p>

@@ -5,56 +5,58 @@
     role="alertdialog"
     aria-labelledby="starter-pack-title"
     aria-describedby="starter-pack-message"
-    class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
+    class="pg-dlg pg-text fixed inset-0 z-50 m-auto h-fit max-h-[calc(100svh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-hidden"
     (cancel)="close($event)"
     data-starter-pack
   >
-    <div class="flex flex-col items-center gap-3 text-center">
+    <header>
+      <h2 id="starter-pack-title" class="min-w-0 flex-1">
+        {{ 'inventory.starterTitle' | translate }}
+      </h2>
       <button
         type="button"
-        class="close-button absolute right-3 top-3"
+        class="pg-icb"
         [attr.aria-label]="'common.close' | translate"
         (click)="close($event)"
         data-close-x
       >
-        ✕
+        <app-pg-icon name="close" [size]="20" />
       </button>
+    </header>
+    <div class="flex min-h-0 flex-col items-center gap-3 text-center">
       <img
         src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png"
         alt=""
         width="48"
         height="48"
-        class="h-12 w-12 [image-rendering:pixelated]"
+        class="pg-pixel h-12 w-12 shrink-0"
       />
-      <h2 id="starter-pack-title" class="card-title">
-        {{ 'inventory.starterTitle' | translate }}
-      </h2>
-      <p id="starter-pack-message" class="text-white/90">
-        {{ 'inventory.starterMessage' | translate }}
-      </p>
-      <ul class="card-section w-full gap-1 text-left">
+      <p id="starter-pack-message">{{ 'inventory.starterMessage' | translate }}</p>
+      <ul class="flex min-h-0 w-full list-none flex-col gap-2 overflow-y-auto p-0 text-left">
         @for (line of lines(); track line.key) {
-          <li class="flex items-center gap-3" [attr.data-starter]="line.key">
+          <li class="pg-li !min-h-14 shrink-0" [attr.data-starter]="line.key">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
               @if (line.sprite) {
-                <img [src]="line.sprite" alt="" class="h-10 w-10 [image-rendering:pixelated]" />
+                <img [src]="line.sprite" alt="" class="pg-pixel h-10 w-10" />
               } @else {
-                <span class="text-xl font-bold text-[var(--card-accent)]">{{ line.symbol }}</span>
+                <span class="text-xl font-bold">{{ line.symbol }}</span>
               }
             </span>
-            <span class="flex-1 font-bold">
+            <b class="min-w-0 flex-1">
               {{ line.name }}
               @if (line.shiny) {
                 <span [attr.aria-label]="'notices.shiny' | translate" data-shiny>✨</span>
               }
-            </span>
-            <span class="tabular-nums">×{{ line.quantity | number }}</span>
+            </b>
+            <b class="tabular-nums">×{{ line.quantity | number }}</b>
           </li>
         }
       </ul>
-      <button type="button" class="card-button" (click)="close()" data-starter-ok>
+    </div>
+    <footer class="!justify-center">
+      <button type="button" class="pg-btn" (click)="close()" data-starter-ok>
         {{ 'inventory.starterOk' | translate }}
       </button>
-    </div>
+    </footer>
   </dialog>
 }

@@ -108,7 +108,10 @@ describe('TrainerCardComponent', () => {
 
     expect(layout()).toBe('classic');
     const stage = element.querySelector('.stage')!;
-    expect([...stage.children].map((child) => child.className)).toEqual(['controls', 'frame']);
+    expect([...stage.children].map((child) => child.className)).toEqual([
+      'controls',
+      'frame card-face',
+    ]);
     // The one worn needs no button
     expect(element.querySelector('[data-shop-action]')).toBeNull();
     expect(snapshotHtml(frame())).toMatchSnapshot();

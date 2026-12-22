@@ -91,7 +91,9 @@ export function tabOf(url: string): TabId | null {
   if (inside(RESOURCES_ITEMS)) {
     return 'resources';
   }
-  if (['/settings', '/admin', '/reputation'].some((path) => isInside(url, path))) {
+  if (
+    ['/settings', '/admin', '/reputation', '/friends/teams'].some((path) => isInside(url, path))
+  ) {
     return 'more';
   }
   return null;

@@ -1,0 +1,18 @@
+/* On the light card of the dialog the filters and the empty list are light too */
+.pg-chip {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--ctrl);
+
+  &[aria-pressed='true'] {
+    background: var(--side);
+    color: #fff;
+    border-color: var(--side);
+  }
+}
+
+.pg-slot.pg-vac {
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--ink2);
+  border-color: var(--ctrl);
+}

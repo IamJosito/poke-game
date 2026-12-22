@@ -33,7 +33,9 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.friends.FriendRepository
+import dev.pokegame.friends.FriendTeamRepository
 import dev.pokegame.friends.friendRoutes
+import dev.pokegame.friends.friendTeamRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.idle.Farm
@@ -152,5 +154,6 @@ fun Application.configureApi(
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
         friendRoutes(friends, sessions, noticeHub)
+        friendTeamRoutes(FriendTeamRepository(database), sessions)
     }
 }

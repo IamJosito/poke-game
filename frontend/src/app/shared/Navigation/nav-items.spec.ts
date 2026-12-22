@@ -20,6 +20,7 @@ describe('navigation', () => {
     expect(tabOf('/settings')).toBe('more');
     expect(tabOf('/admin/users')).toBe('more');
     expect(tabOf('/reputation')).toBe('more');
+    expect(tabOf('/friends/teams/3')).toBe('more');
     expect(tabOf('/nowhere')).toBeNull();
   });
 });

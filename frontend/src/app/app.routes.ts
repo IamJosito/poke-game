@@ -66,6 +66,20 @@ export const routes: Routes = [
       import('./Trainer/friend-card-page.component').then((m) => m.FriendCardPageComponent),
   },
   {
+    path: 'friends/teams',
+    title: 'titles.friendTeams',
+    loadComponent: () =>
+      import('./FriendTeams/friend-teams-page.component').then((m) => m.FriendTeamsPageComponent),
+  },
+  // `new` for one that is not saved yet
+  {
+    path: 'friends/teams/:teamId',
+    title: 'titles.friendTeams',
+    canDeactivate: [canLeaveGuard],
+    loadComponent: () =>
+      import('./FriendTeams/team-editor-page.component').then((m) => m.TeamEditorPageComponent),
+  },
+  {
     path: 'reputation',
     title: 'titles.reputation',
     canMatch: [reputationGuard],

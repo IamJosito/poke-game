@@ -380,7 +380,7 @@ private suspend fun CaptureRepository.copyList(userId: Long) =
     CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
 
 /** Why a training body cannot be valid whatever the copy, or null. */
-private fun trainingError(request: TrainingRequest): String? {
+internal fun trainingError(request: TrainingRequest): String? {
     val moves = request.moves.filterNotNull()
     return when {
         request.points.size != 6 || request.points.any { it !in 0..MAX_POINTS_PER_STAT } ->

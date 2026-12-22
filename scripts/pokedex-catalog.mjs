@@ -1,8 +1,8 @@
 // Writes the names the Data modal of the Box shows, in Spanish and English, from the Pokédex of the
-// backend: the types of each species, the natures with the stat they raise and lower, the abilities
-// and the moves with their type, class, power, accuracy, PP and description, plus what each species
-// learns by level and the abilities it can have. Run it with `node scripts/pokedex-catalog.mjs` after
-// `scripts/pokedex-data.mjs`.
+// backend: the types and base stats of each species, the natures with the stat they raise and lower,
+// the abilities and the moves with their type, class, power, accuracy, PP and description, plus what
+// each species learns by level and the abilities it can have. Run it with
+// `node scripts/pokedex-catalog.mjs` after `scripts/pokedex-data.mjs`.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +30,20 @@ const disabled = new Set(JSON.parse(await readFile(DISABLED, "utf8")));
 const catalog = {
   species: Object.fromEntries(
     pokedex.species.map(({ id, types }) => [id, types]),
+  ),
+  // HP, attack, defense, special attack, special defense and speed
+  baseStats: Object.fromEntries(
+    pokedex.species.map(({ id, baseStats }) => [
+      id,
+      [
+        baseStats.hp,
+        baseStats.attack,
+        baseStats.defense,
+        baseStats.specialAttack,
+        baseStats.specialDefense,
+        baseStats.speed,
+      ],
+    ]),
   ),
   natures: Object.fromEntries(
     pokedex.natures.map(({ id, name, increased, decreased }) => [

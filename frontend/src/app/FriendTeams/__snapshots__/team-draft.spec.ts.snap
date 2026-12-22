@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`team draft > starts a Pokémon with the last moves it learns by level 50 and nothing trained 1`] = `
+{
+  "ability": "blaze",
+  "moves": [
+    "slash",
+    "flamethrower",
+    "scary-face",
+    "fire-spin",
+  ],
+  "nature": "hardy",
+  "points": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+  ],
+  "pokemonId": 6,
+  "shiny": false,
+}
+`;

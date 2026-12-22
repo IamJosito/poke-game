@@ -36,8 +36,8 @@ const TABS = [
 /**
  * Frame shared by every page: the menu at the left of wide screens, the title bar with the
  * reputation and the money, the title of the page with its way back, and, on phones, the bar of
- * five tabs with the shortcuts to the sections of the group. Project extra content with the
- * `screenStatus` and `screenEnd` attributes (title bar) and `screenActions` (wide screens, under
+ * five tabs with the shortcuts to the sections of the group. Project extra content with
+ * `screenHeadingNote` (a short detail after the title), the `screenStatus` and `screenEnd` attributes (title bar) and `screenActions` (wide screens, under
  * the page).
  */
 @Component({
@@ -96,7 +96,7 @@ export class ScreenComponent {
       case 'resources':
         return RESOURCES_ITEMS;
       case 'more':
-        return isInside(this.url(), '/reputation')
+        return ['/reputation', '/friends'].some((path) => isInside(this.url(), path))
           ? []
           : this.authStore.isAdmin() || this.authStore.isTester()
             ? [SETTINGS_ITEM, ADMIN_ITEM]

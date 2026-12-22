@@ -17,6 +17,9 @@ export const STAT_POINTS_MAX = 32;
 /** The most points a copy spends in all its stats */
 export const TOTAL_POINTS_MAX = 66;
 
+/** The highest level a Pokémon learns moves at */
+export const MAX_LEARN_LEVEL = 100;
+
 /** How many moves a copy has */
 export const MOVE_SLOTS = 4;
 

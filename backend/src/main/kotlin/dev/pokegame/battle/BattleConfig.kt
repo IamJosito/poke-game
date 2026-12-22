@@ -6,6 +6,9 @@ enum class OpponentKind(val reputation: Int) {
     TRAINER(15),
     RIVAL(20),
     LEADER(25),
+
+    /** Another player: the engine gives no rewards for it */
+    FRIEND(0),
 }
 
 /** [money] is the base reward B in pokédollars. First proposal of the topic, to be balanced. */

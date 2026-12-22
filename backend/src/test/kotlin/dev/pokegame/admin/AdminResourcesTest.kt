@@ -273,7 +273,7 @@ class AdminResourcesTest {
 
         // The own account: unlock everything, then lock it all again
         assertEquals("204", post(ash, "/api/admin/me/unlock-all"))
-        assertEquals(31, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 1"))
+        assertEquals(35, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 1"))
         assertEquals("204", alwaysShiny(ash, true))
         assertEquals("""200 {"applied":500,"total":500,"max":999999}""", money(ash, 1, "pokedollars", 500, "give"))
         assertEquals("201", pokemon(ash, 1, 151, false))

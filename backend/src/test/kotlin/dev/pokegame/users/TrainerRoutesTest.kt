@@ -64,7 +64,7 @@ class TrainerRoutesTest {
             empty style -> 400 {"error":"cardStyle is not valid"}
             too long style -> 400 {"error":"cardStyle is not valid"}
             unknown language -> 400 {"error":"language must be one of en, es"}
-            unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
+            unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
             theme not bought -> 403 {"error":"Buy it in the shop first"}
             without session -> 401 {"error":"login required"}
             unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}

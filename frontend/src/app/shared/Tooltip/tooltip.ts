@@ -28,14 +28,12 @@ let nextId = 0;
 @Component({
   selector: 'app-tooltip',
   template: `
-    <p
-      class="effect-pop rounded-xl border-[3px] border-dex-ink bg-white px-3 py-1 text-center text-xs font-bold text-dex-ink shadow-lg shadow-dex-ink/40"
-    >
+    <p class="effect-pop pg-menu !rounded-[12px] px-3 py-1 text-center text-xs font-bold">
       {{ text() }}
     </p>
     <span
       aria-hidden="true"
-      class="absolute h-3 w-3 -translate-x-1/2 rotate-45 border-dex-ink bg-white"
+      class="absolute h-3 w-3 -translate-x-1/2 rotate-45 border-pg-edge bg-white"
       [class]="
         position().above
           ? '-bottom-1 border-b-[3px] border-r-[3px]'

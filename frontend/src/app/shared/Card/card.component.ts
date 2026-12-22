@@ -7,11 +7,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-card',
   template: `
-    <article
-      class="trainer-card card-surface auth-card flex flex-col gap-3"
-      [attr.aria-labelledby]="headingId()"
-    >
-      <h2 [id]="headingId()" class="card-title">
+    <article class="pg-card auth-card flex flex-col gap-3" [attr.aria-labelledby]="headingId()">
+      <h2 [id]="headingId()">
         {{ heading() }}
       </h2>
       <ng-content />

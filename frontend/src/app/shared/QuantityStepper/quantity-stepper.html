@@ -1,7 +1,7 @@
 <!-- Held down, − and + keep counting; a long press must not open the menu of the browser -->
 <button
   type="button"
-  class="relative h-7 w-7 touch-manipulation select-none rounded-full border-2 border-white bg-dex-ink font-bold leading-none text-white shadow after:absolute after:-inset-1 after:content-[''] hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:cursor-not-allowed disabled:opacity-60"
+  class="pg-stp"
   [disabled]="value() <= min()"
   [attr.aria-label]="'shop.less' | translate"
   (click)="click($event, -1)"
@@ -17,7 +17,7 @@
 <input
   type="number"
   inputmode="numeric"
-  class="h-7 w-14 rounded-xl border-2 border-dex-ink bg-white text-center font-bold tabular-nums text-gray-900 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+  class="pg-inp w-14 !min-h-[34px] !px-0 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
   [min]="min()"
   [max]="max()"
   [value]="value()"
@@ -28,7 +28,7 @@
 />
 <button
   type="button"
-  class="relative h-7 w-7 touch-manipulation select-none rounded-full border-2 border-white bg-dex-ink font-bold leading-none text-white shadow after:absolute after:-inset-1 after:content-[''] hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:cursor-not-allowed disabled:opacity-60"
+  class="pg-stp"
   [disabled]="value() >= max()"
   [attr.aria-label]="'shop.more' | translate"
   (click)="click($event, 1)"

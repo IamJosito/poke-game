@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 const SHAPES = {
-  row: 'min-h-[52px] gap-2.5 px-2.5 py-1 text-left',
+  row: 'text-left',
   card: 'h-full min-h-28 flex-col justify-center gap-1 p-2 text-center',
 };
 
@@ -15,7 +15,8 @@ const SHAPES = {
   template: `
     <button
       type="button"
-      class="flex w-full items-center rounded-xl border-4 border-gray-200 bg-white text-dex-ink hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange aria-pressed:border-dex-orange aria-pressed:bg-dex-cream"
+      class="pg-li"
+      [class.pg-sel]="selected()"
       [class]="shapes[layout()]"
       [attr.aria-pressed]="selected()"
       (click)="picked.emit()"
@@ -33,16 +34,10 @@ const SHAPES = {
         >{{ name() }}</span
       >
       @if (quantity() !== null) {
-        <span class="font-bold tabular-nums text-gray-700" data-item-quantity
-          >×{{ quantity() }}</span
-        >
+        <span class="font-bold tabular-nums" data-item-quantity>×{{ quantity() }}</span>
       }
       @if (inUse()) {
-        <span
-          class="whitespace-nowrap rounded-full bg-dex-ink px-2.5 text-xs font-bold text-white"
-          data-in-use
-          >{{ 'bag.inUse' | translate }}</span
-        >
+        <span class="pg-tag pg-dk" data-in-use>{{ 'bag.inUse' | translate }}</span>
       }
     </button>
   `,

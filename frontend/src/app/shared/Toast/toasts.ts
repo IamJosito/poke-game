@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
-import { TOAST_DURATION_MS, ToastService } from './toast.service';
+import { ToastService } from './toast.service';
 
 /**
  * The notices of `ToastService`, over any page at the top right. A bar at the foot shows the time
@@ -17,12 +17,13 @@ import { TOAST_DURATION_MS, ToastService } from './toast.service';
       @for (toast of toastService.toasts(); track toast.id) {
         <button
           type="button"
-          class="toast pointer-events-auto"
-          [class.toast--error]="!toast.ok"
+          class="pg-toast pointer-events-auto text-left"
+          [class.pg-gr]="toast.ok"
+          [class.pg-rd]="!toast.ok"
           [attr.data-toast]="toast.ok ? 'ok' : 'error'"
           (click)="toastService.dismiss(toast.id)"
         >
-          <span class="flex items-start gap-2.5 px-3 py-2.5">
+          <span class="flex items-start gap-2.5">
             <span aria-hidden="true" class="toast-icon">{{ toast.ok ? '✓' : '✕' }}</span>
             <span class="flex flex-col gap-0.5">
               <strong class="text-sm">{{
@@ -31,11 +32,6 @@ import { TOAST_DURATION_MS, ToastService } from './toast.service';
               <span class="text-[13px]">{{ toast.message }}</span>
             </span>
           </span>
-          <span
-            aria-hidden="true"
-            class="toast-bar"
-            [style.animation-duration.ms]="duration"
-          ></span>
         </button>
       }
     </div>
@@ -45,5 +41,4 @@ import { TOAST_DURATION_MS, ToastService } from './toast.service';
 })
 export class ToastsComponent {
   protected readonly toastService = inject(ToastService);
-  protected readonly duration = TOAST_DURATION_MS;
 }

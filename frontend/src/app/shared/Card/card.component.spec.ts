@@ -70,6 +70,6 @@ describe('CardComponent', () => {
 
     expect(card().dataset['style']).toBeUndefined();
     expect(card().getAttribute('style')).toBeNull();
-    expect(card().classList).toContain('trainer-card');
+    expect(card().classList).toContain('pg-card');
   });
 });

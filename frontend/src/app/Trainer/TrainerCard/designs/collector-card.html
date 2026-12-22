@@ -58,10 +58,12 @@
       </header>
 
       <dl class="stats">
-        <div>
-          <dt>{{ 'cardCollector.pokedollars' | translate }}</dt>
-          <dd>{{ money() }}</dd>
-        </div>
+        @if (money(); as amount) {
+          <div>
+            <dt>{{ 'cardCollector.pokedollars' | translate }}</dt>
+            <dd>{{ amount }}</dd>
+          </div>
+        }
         <div>
           <dt>{{ 'common.pokedex' | translate }}</dt>
           <dd>{{ data().caught }} / {{ data().total }}</dd>

@@ -57,10 +57,12 @@
           <dt>{{ 'cardPassport.issued' | translate }}</dt>
           <dd>{{ data().startedAt ?? '—' }}</dd>
         </div>
-        <div class="field">
-          <dt>{{ 'cardPassport.funds' | translate }}</dt>
-          <dd>{{ money() }}</dd>
-        </div>
+        @if (money(); as amount) {
+          <div class="field">
+            <dt>{{ 'cardPassport.funds' | translate }}</dt>
+            <dd>{{ amount }}</dd>
+          </div>
+        }
       </dl>
     </div>
     @if (data().sprite.artist; as artist) {

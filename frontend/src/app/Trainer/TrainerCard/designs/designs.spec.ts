@@ -80,6 +80,22 @@ describe('trainer card designs', () => {
     expect(element.querySelectorAll('button, a')).toHaveLength(0);
   });
 
+  it.each(DESIGNS)('leaves the money out of the %s card, with its label', (_, design) => {
+    const { fixture, element } = render(design, VETERAN);
+    // The label is the only text, besides the amount, that goes away
+    const texts = () =>
+      [...element.querySelectorAll('dt, dd, .pg-kv > *')].map((part) => part.textContent!.trim());
+    const all = texts();
+    const amount = all.indexOf('₽12,450');
+    expect(amount).toBeGreaterThan(0);
+
+    fixture.componentRef.setInput('data', { ...VETERAN, money: null });
+    fixture.detectChanges();
+
+    expect(element.textContent).not.toContain('₽');
+    expect(texts()).toEqual([...all.slice(0, amount - 1), ...all.slice(amount + 1)]);
+  });
+
   it('tells the data of the trainer in the classic card', () => {
     const { element } = render(ClassicCardComponent, {
       ...VETERAN,

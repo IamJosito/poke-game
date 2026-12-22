@@ -63,10 +63,12 @@
           <span>{{ 'trainer.idNumber' | translate }}</span>
           <b>{{ data().trainerId }}</b>
         </div>
-        <div class="pg-kv">
-          <span>{{ 'trainer.money' | translate }}</span>
-          <b>{{ money() }}</b>
-        </div>
+        @if (money(); as amount) {
+          <div class="pg-kv">
+            <span>{{ 'trainer.money' | translate }}</span>
+            <b>{{ amount }}</b>
+          </div>
+        }
         <div class="pg-kv">
           <span>{{ 'common.pokedex' | translate }}</span>
           <b>{{ data().caught }} / {{ data().total }}</b>

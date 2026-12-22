@@ -53,10 +53,12 @@
           <dt>{{ 'cardPixel.id' | translate }}</dt>
           <dd>{{ data().trainerId }}</dd>
         </div>
-        <div class="line">
-          <dt>{{ 'cardPixel.money' | translate }}</dt>
-          <dd>{{ money() }}</dd>
-        </div>
+        @if (money(); as amount) {
+          <div class="line">
+            <dt>{{ 'cardPixel.money' | translate }}</dt>
+            <dd>{{ amount }}</dd>
+          </div>
+        }
         <div class="line">
           <dt>{{ 'cardPixel.time' | translate }}</dt>
           <dd>—</dd>

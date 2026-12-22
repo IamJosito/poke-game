@@ -7,7 +7,6 @@ import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.levelsOf
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.users.Users
-import dev.pokegame.wallet.walletOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -53,14 +52,13 @@ data class Friend(val id: Long, val username: String, val trainerSprite: String?
 /** A request received and who sent it. */
 data class FriendRequest(val id: Long, val from: Friend, val createdAt: Instant)
 
-/** What the trainer card of a friend shows, and nothing else of the account. */
+/** What the trainer card of a friend shows, and nothing else of the account: not their money either. */
 data class FriendCard(
     val id: Long,
     val username: String,
     val createdAt: Instant,
     val trainerSprite: String?,
     val cardStyle: String?,
-    val pokedollars: Long,
     val caught: Int,
     /** The species caught most recently, the latest first */
     val team: List<Int>,
@@ -181,7 +179,6 @@ class FriendRepository(private val database: Database, private val clock: Clock 
                     createdAt = it[Users.createdAt],
                     trainerSprite = it[Users.trainerSprite],
                     cardStyle = it[Users.cardStyle],
-                    pokedollars = walletOf(friendId).pokedollars,
                     caught = speciesCountOf(friendId),
                     team = latestSpeciesOf(friendId, CARD_TEAM),
                     reputation = reputationOf(friendId),

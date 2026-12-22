@@ -48,7 +48,7 @@ data class FriendRequestResponse(val id: Long, val from: FriendResponse, val cre
 @Serializable
 data class InboxResponse(val count: Int, val friendRequests: List<FriendRequestResponse>)
 
-/** What the trainer card shows: never the email nor what only its owner sets, like the language. */
+/** What the trainer card shows: never the email, the money nor what only its owner sets, like the language. */
 @Serializable
 data class FriendCardResponse(
     val id: Long,
@@ -56,7 +56,6 @@ data class FriendCardResponse(
     val createdAt: String,
     val trainerSprite: String?,
     val cardStyle: String?,
-    val pokedollars: Long,
     /** How many species they have */
     val caught: Int,
     /** The species caught most recently, the latest first, six at most */
@@ -153,7 +152,6 @@ fun Route.friendRoutes(friends: FriendRepository, sessions: SessionRepository, h
                     card.createdAt.toString(),
                     card.trainerSprite,
                     card.cardStyle,
-                    card.pokedollars,
                     card.caught,
                     card.team,
                     card.reputation.toResponse(),

@@ -12,7 +12,8 @@ export type TrainerCardData = {
   name: string;
   /** Six digits, with zeros on the left */
   trainerId: string;
-  money: number;
+  /** `null` leaves it out: nobody sees the money of a friend */
+  money: number | null;
   /** How many species they have caught, out of `total` */
   caught: number;
   total: number;
@@ -54,7 +55,10 @@ export abstract class CardDesign {
   protected readonly starCount = STAR_COUNT;
   protected readonly medalCount = MEDAL_COUNT;
 
-  protected readonly money = computed(() => `₽${formatAmount(this.data().money, this.language())}`);
+  protected readonly money = computed(() => {
+    const { money } = this.data();
+    return money === null ? null : `₽${formatAmount(money, this.language())}`;
+  });
   /** Share of the Pokédex caught, from 0 to 1 */
   protected readonly completion = computed(() => {
     const { caught, total } = this.data();

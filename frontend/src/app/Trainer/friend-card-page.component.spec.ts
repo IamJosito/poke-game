@@ -60,6 +60,7 @@ describe('FriendCardPageComponent', () => {
         pokemon.textContent!.trim(),
       ),
     ).toEqual(['Venusaur', 'Bulbasaur']);
+    expect(find('[data-card]')!.textContent).not.toContain('₽');
     expect(find('[data-card] button')).toBeNull();
     expect(find('[data-card] a')).toBeNull();
     expect(find('[data-see-rewards]')).toBeNull();

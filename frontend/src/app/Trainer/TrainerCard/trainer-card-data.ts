@@ -82,7 +82,7 @@ export class TrainerCardDataService {
     return {
       name: card.username,
       trainerId: String(card.id).padStart(6, '0'),
-      money: card.pokedollars,
+      money: null,
       caught: card.caught,
       total: POKEDEX_SIZE,
       startedAt: this.formatDate(card.createdAt),

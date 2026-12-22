@@ -46,10 +46,12 @@
           <dt>{{ 'cardLeaguePass.pokedex' | translate }}</dt>
           <dd>{{ data().caught }} / {{ data().total }}</dd>
         </div>
-        <div>
-          <dt>{{ 'cardLeaguePass.funds' | translate }}</dt>
-          <dd>{{ money() }}</dd>
-        </div>
+        @if (money(); as amount) {
+          <div>
+            <dt>{{ 'cardLeaguePass.funds' | translate }}</dt>
+            <dd>{{ amount }}</dd>
+          </div>
+        }
         <div>
           <dt>{{ 'cardLeaguePass.playing' | translate }}</dt>
           <dd>—</dd>

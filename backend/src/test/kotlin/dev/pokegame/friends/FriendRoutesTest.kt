@@ -33,6 +33,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.time.Duration.Companion.seconds
 
 class FriendRoutesTest {
@@ -259,13 +260,13 @@ class FriendRoutesTest {
         assertEquals(HttpStatusCode.OK, answer.status)
         val card = answer.jsonObject()
         assertEquals(
-            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "pokedollars", "caught", "team", "reputation"),
+            setOf("id", "username", "createdAt", "trainerSprite", "cardStyle", "caught", "team", "reputation"),
             card.keys,
         )
         assertEquals("brock", card.string("username"))
         assertEquals("brock", card.string("trainerSprite"))
         assertEquals("journal", card.string("cardStyle"))
-        assertEquals(1234, card.long("pokedollars"))
+        assertFalse("1234" in answer.bodyAsText())
         assertEquals(8, card.int("caught"))
         assertEquals(listOf("1", "8", "7", "6", "5", "4"), card.getValue("team").jsonArray.map { it.jsonPrimitive.content })
         val reputation = card.getValue("reputation").jsonObject

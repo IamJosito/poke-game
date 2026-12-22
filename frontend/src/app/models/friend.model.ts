@@ -35,7 +35,6 @@ export type FriendCard = {
   createdAt: string;
   trainerSprite: string | null;
   cardStyle: string | null;
-  pokedollars: number;
   /** How many species they have */
   caught: number;
   /** The species caught most recently, the latest first, six at most */

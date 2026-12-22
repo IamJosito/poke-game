@@ -79,10 +79,12 @@
               <dt>{{ 'cardHologram.identifier' | translate }}</dt>
               <dd>{{ data().trainerId }}</dd>
             </div>
-            <div>
-              <dt>{{ 'cardHologram.funds' | translate }}</dt>
-              <dd>{{ money() }}</dd>
-            </div>
+            @if (money(); as amount) {
+              <div>
+                <dt>{{ 'cardHologram.funds' | translate }}</dt>
+                <dd>{{ amount }}</dd>
+              </div>
+            }
             <div>
               <dt>{{ 'cardHologram.playTime' | translate }}</dt>
               <dd>—</dd>

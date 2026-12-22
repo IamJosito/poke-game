@@ -77,10 +77,12 @@
             <dt>{{ 'cardJournal.playing' | translate }}</dt>
             <dd>—</dd>
           </div>
-          <div>
-            <dt>{{ 'cardJournal.savings' | translate }}</dt>
-            <dd>{{ money() }}</dd>
-          </div>
+          @if (money(); as amount) {
+            <div>
+              <dt>{{ 'cardJournal.savings' | translate }}</dt>
+              <dd>{{ amount }}</dd>
+            </div>
+          }
           <div>
             <dt>{{ 'common.pokedex' | translate }}</dt>
             <dd>

@@ -35,7 +35,6 @@ export const BROCK_CARD: FriendCard = {
   createdAt: '2026-12-01T10:00:00Z',
   trainerSprite: 'brock',
   cardStyle: 'journal',
-  pokedollars: 1234,
   caught: 8,
   team: [3, 1],
   reputation: { level: 3, points: 47, next: 120 },

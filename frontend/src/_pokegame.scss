@@ -592,7 +592,8 @@
     font-size: 14px;
     white-space: nowrap;
   }
-  .pg-chip[aria-pressed='true'] {
+  .pg-chip[aria-pressed='true'],
+  .pg-chip[aria-current] {
     background: #fff;
     color: var(--ink);
     border-color: #fff;
@@ -1123,5 +1124,273 @@
   }
   .pg-menu-item[aria-selected='true'] {
     font-weight: 700;
+  }
+}
+/* Marco y navegación (bloque 2): copiado de la sección «marco» de pokegame.css */
+@layer tailwind-base {
+  .pg-nav,
+  .pg-head,
+  .pg-sub,
+  .pg-tabbar,
+  .pg-ph {
+    font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--txt);
+  }
+  .pg-nav {
+    background: linear-gradient(180deg, var(--navt), var(--navb));
+    border-right: 2px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 10px 0;
+    min-height: 0;
+    width: 208px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .pg-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 6px 12px;
+    font-size: 21px;
+    font-weight: 800;
+  }
+  .pg-nav h4 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--navh);
+    padding: 9px 6px 3px;
+  }
+  .pg-ni {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--soft);
+    text-decoration: none;
+  }
+  .pg-ni:hover {
+    background: var(--inner);
+  }
+  .pg-ni[aria-current] {
+    background: var(--red);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .pg-ni svg {
+    opacity: 0.95;
+  }
+  .pg-me {
+    margin: auto -10px 0;
+    padding: 11px 12px;
+    border-top: 2px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--deep);
+    flex-shrink: 0;
+  }
+  .pg-ava {
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 999px;
+    border: 2px solid var(--avab);
+    background: linear-gradient(180deg, var(--avat), var(--avad));
+    flex-shrink: 0;
+    position: relative;
+  }
+  .pg-lvl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    width: 36px;
+    height: 36px;
+    background: radial-gradient(circle at 35% 28%, #ffe79a, #f6c532 45%, #d28a12);
+    border: 2px solid #ffe9a6;
+    box-shadow: 0 0 0 2px #7b5208;
+    color: #4a2c00;
+    font-weight: 800;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .pg-coin {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .pg-ph {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 40px;
+    flex-shrink: 0;
+  }
+  .pg-ph h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pg-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 10px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    background: var(--panel);
+    border-bottom: 2px solid var(--line);
+  }
+  .pg-head .pg-seg button {
+    min-height: 26px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .pg-head .pg-bar {
+    background: var(--track);
+    border-color: var(--line2);
+  }
+  @media (min-width: 768px) {
+    .pg-head {
+      height: 60px;
+      gap: 14px;
+      padding: 0 24px;
+    }
+  }
+  .pg-sub {
+    display: flex;
+    gap: 8px;
+    overflow: auto;
+    padding: 8px 12px;
+    background: var(--side);
+    border-bottom: 2px solid var(--line);
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .pg-sub::-webkit-scrollbar {
+    display: none;
+  }
+  .pg-sub a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-weight: 600;
+    color: var(--mut);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .pg-sub a[aria-current] {
+    background: var(--inner);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--red);
+  }
+  .pg-tabbar {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--side);
+    border-top: 2px solid var(--line);
+    padding: 4px 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .pg-tb {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mut);
+    position: relative;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: none;
+  }
+  .pg-tb[aria-current] {
+    color: #fff;
+    font-weight: 700;
+  }
+  .pg-tb[aria-current] i {
+    background: var(--red);
+  }
+  .pg-tb i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+  }
+  .pg-head .pg-icb,
+  .pg-ph .pg-icb {
+    text-decoration: none;
+  }
+  .pg-more-sheet {
+    max-height: 780px;
+  }
+  .pg-more-sheet .pg-li {
+    text-decoration: none;
+  }
+}
+@layer tailwind-base {
+  /* The money of the title bar: two coins side by side, or one over the other on phones */
+  .pg-coins {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    cursor: pointer;
+    font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  }
+  @media (max-width: 767.98px) {
+    .pg-coins {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+    }
+  }
+}
+@layer tailwind-base {
+  /* A dialog shown as the page itself (Box, trainer card, Reputation): it fills the space under the title instead of the window */
+  dialog.page-dialog {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+  }
+  dialog.page-dialog.pass {
+    max-height: calc(100% - 16px) !important;
+    width: min(880px, calc(100% - 16px)) !important;
   }
 }

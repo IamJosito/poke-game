@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Reputation } from '../../models/reputation.model';
 import { REPUTATION_URL, REWARDS_URL } from '../../services/reputation.service';
 import { CaptureStore } from '../../store/capture.store';
@@ -22,6 +23,7 @@ describe('ReputationComponent', () => {
     TestBed.configureTestingModule({
       imports: [ReputationComponent],
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: CaptureStore, useValue: { reload: vi.fn() } },
@@ -29,8 +31,6 @@ describe('ReputationComponent', () => {
         { provide: CALM_MOTION, useValue: () => still },
       ],
     });
-    // The dialog is loaded when first opened
-    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(ReputationComponent);
     const http = TestBed.inject(HttpTestingController);
     TestBed.tick();
@@ -53,31 +53,20 @@ describe('ReputationComponent', () => {
   const fill = (element: HTMLElement) =>
     element.querySelector<HTMLElement>('[data-fill]')!.style.width;
   const button = (element: HTMLElement) =>
-    element.querySelector<HTMLButtonElement>('[data-testid="reputation"]')!;
+    element.querySelector<HTMLAnchorElement>('[data-testid="reputation"]')!;
 
-  it('shows the level, the points and the rewards to claim, and opens them when pressed', async () => {
-    const { fixture, http, element } = await loaded({ level: 8, points: 160, next: 2150 });
+  it('shows the level, the points and the rewards to claim, and leads to them', async () => {
+    const { element } = await loaded({ level: 8, points: 160, next: 2150 });
 
     expect(text(element, '[data-level]')).toBe('8');
-    expect(text(element, '[data-points]')).toBe('160 / 2,150');
+    expect(text(element, '[data-points]')).toBe('160 / 2,150 REP');
     expect(text(element, '[data-pending]')).toBe('2');
     expect(button(element).getAttribute('aria-label')).toBe(
       'Reputation: level 8, 160 of 2,150. 2 rewards to claim',
     );
     expect(snapshotHtml(element)).toMatchSnapshot();
 
-    button(element).click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(element.querySelector('[data-reputation]')).not.toBeNull();
-    http.expectOne(REWARDS_URL).flush(rewardList({ pending: 1 }));
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(text(element, '[data-pending]')).toBe('1');
-
-    element.querySelector<HTMLElement>('[data-close-x]')!.click();
-    fixture.detectChanges();
-    expect(element.querySelector('[data-reputation]')).toBeNull();
+    expect(button(element).getAttribute('href')).toBe('/reputation');
   });
 
   it('says the last level is the last', async () => {

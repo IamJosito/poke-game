@@ -244,9 +244,6 @@
     "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
     "newsTitle": "En próximas actualizaciones"
   },
-  "upcoming": {
-    "label": "Próximamente"
-  },
   "news": {
     "pokemonName": "Más Pokémon",
     "pokemonDescription": "Habrá nuevos Pokémon para capturar.",
@@ -535,7 +532,8 @@
     "cannotText": "Tus cajas están llenas. Libera espacio en la Caja Pokémon para reclamar a Mew, Mewtwo, Articuno, Zapdos y Moltres.",
     "loading": "Cargando recompensas…",
     "loadError": "No se han podido cargar las recompensas.",
-    "claimError": "No se ha podido reclamar. Inténtalo de nuevo."
+    "claimError": "No se ha podido reclamar. Inténtalo de nuevo.",
+    "points": "{points} / {next} REP"
   },
   "quickShop": {
     "title": "Tienda rápida",
@@ -678,7 +676,8 @@
     "pokemonImages": "Datos e imágenes de Pokémon de",
     "trademarks": "Pokémon y el material de sus juegos pertenecen a Nintendo, Game Freak y Creatures. Este es un proyecto de fans sin ánimo de lucro.",
     "artists": "Artistas de los sprites de entrenadores",
-    "spriteCount": "Sprites: {count}"
+    "spriteCount": "Sprites: {count}",
+    "project": "Código y autor"
   },
   "effects": {
     "label": "Efecto al lanzar",
@@ -901,15 +900,30 @@
   },
   "nav": {
     "label": "Navegación",
-    "open": "Abrir el menú",
-    "close": "Cerrar el menú",
     "home": "Inicio",
     "guest": "Entrenador invitado",
     "shop": "Tienda",
     "bag": "Mochila",
-    "supplies": "Suministros",
     "workshop": "Taller",
-    "training": "Entrenamiento"
+    "training": "Entrenamiento",
+    "story": "Modo historia",
+    "storyShort": "Historia",
+    "arcade": "Modo arcade",
+    "arcadeShort": "Arcade",
+    "gathering": "Recolección",
+    "boxShort": "Caja",
+    "cardShort": "Tarjeta",
+    "admin": "Administración",
+    "groupAdventure": "Aventura",
+    "groupPokemon": "Pokémon",
+    "groupResources": "Recursos",
+    "groupSystem": "Sistema",
+    "more": "Más",
+    "main": "Navegación principal",
+    "sections": "Secciones",
+    "trainer": "Entrenador",
+    "trainerLevel": "Entrenador · Nv. {level}",
+    "noAccount": "Sin cuenta"
   },
   "footer": {
     "project": "Código del proyecto en GitHub",

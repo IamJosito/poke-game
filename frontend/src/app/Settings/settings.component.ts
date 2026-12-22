@@ -16,6 +16,9 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { MOTION_LEVELS, MotionLevel, MotionStore } from '../store/motion.store';
 import { artistCredits, SPRITES_SOURCE } from '../Trainer/catalog/catalog';
 import { trainerSpriteName } from '../transformer/trainer.transformer';
+import { PatchNotesService } from '../PatchNotes/patch-notes.service';
+import { APP_VERSION } from '../version';
+import { AUTHOR_GITHUB_URL, AUTHOR_INSTAGRAM_URL, PROJECT_URL } from './project-links';
 
 const SECTIONS = ['visual', 'sound', 'credits'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -72,6 +75,11 @@ export class SettingsComponent {
   /** The account can only be changed while logged in */
   protected readonly session = inject(SessionStorageService);
   protected readonly source = SPRITES_SOURCE;
+  protected readonly patchNotes = inject(PatchNotesService);
+  protected readonly version = APP_VERSION;
+  protected readonly projectUrl = PROJECT_URL;
+  protected readonly authorGithubUrl = AUTHOR_GITHUB_URL;
+  protected readonly authorInstagramUrl = AUTHOR_INSTAGRAM_URL;
   protected readonly credits = artistCredits().map(({ artist, sprites }) => ({
     artist,
     count: sprites.length,

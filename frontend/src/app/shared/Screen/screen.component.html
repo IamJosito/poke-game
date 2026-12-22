@@ -1,160 +1,150 @@
-<!-- On phones the title, smaller the longer it is, is in the middle of the first row, between two sides of the same width when
-     there is room, and the wallet has a centered row of its own under it; from md the wallet is in
-     the middle of one row, between two halves of the same width -->
-<header
-  class="relative grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-x-1 gap-y-1 border-b-4 border-dex-ink bg-dex-bar px-2 py-1.5 sm:px-4 sm:py-2 md:flex md:items-start md:gap-3"
->
-  <div class="contents min-w-0 flex-1 items-center gap-3 md:flex">
-    <div class="flex items-center gap-1 empty:md:hidden sm:gap-3">
-      @if (navigation()) {
-        <button
-          type="button"
-          class="icon-button md:hidden"
-          [attr.aria-label]="'nav.open' | translate"
-          [attr.aria-expanded]="drawerOpen()"
-          (click)="drawerOpen.set(true)"
-          data-testid="open-nav"
-        >
-          <app-icon [icon]="icons.menu" class="h-5 w-5" />
-        </button>
-      }
-      @if (backLink(); as link) {
-        <a
-          [routerLink]="link"
-          class="icon-button gap-1 sm:px-3"
-          [attr.aria-label]="'common.back' | translate"
-          data-sound="back"
-        >
-          <app-icon [icon]="icons.back" class="h-5 w-5" />
-          <span class="hidden font-bold sm:inline">{{ 'common.back' | translate }}</span>
-        </a>
-      }
-    </div>
-    <div
-      class="flex min-w-0 max-w-full items-center gap-1 justify-self-center rounded-full border-4 border-dex-ink bg-dex-pill px-2 py-0.5 shadow sm:gap-3 sm:px-3 sm:py-1 max-[389.98px]:[&>app-poke-ball]:hidden"
-    >
-      <ng-content select="[screenIcon]">
-        <app-poke-ball class="h-5 w-5 shrink-0 sm:h-6 sm:w-6" />
-      </ng-content>
-      <h1
-        class="truncate text-[length:clamp(0.75rem,calc((100vw_-_15rem)/(var(--title-chars)*0.55)),1.25rem)] font-bold leading-tight text-white [text-shadow:0_2px_2px_rgb(var(--dex-ink))] md:text-2xl"
-        [style.--title-chars]="heading().length"
-      >
-        {{ heading() }}
-      </h1>
-    </div>
-  </div>
-  <div
-    class="flex shrink-0 items-center gap-1 justify-self-end sm:gap-3 md:order-last md:mt-1 md:flex-1 md:justify-end"
-  >
-    <!-- On phones it is in the menu instead -->
+<!-- Wide screens: the menu at the left, and the title bar over the page. Phones: a title bar with
+     the reputation and the money, the page, and the bar of five tabs -->
+@if (navigation()) {
+  <!-- The menu is not on the loading screen, so it comes after; its place is kept meanwhile -->
+  @defer (on immediate) {
+    <app-sidebar class="hidden md:flex" />
+  } @placeholder {
+    <div class="pg-nav hidden md:flex"></div>
+  }
+}
+<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+  <!-- One bar for both: on phones the reputation and the money, on wide screens the language and
+       the sound too, which on phones are in the «More» sheet -->
+  <header class="pg-head" data-testid="header">
     @if (navigation()) {
       @defer (on immediate) {
-        <app-upcoming-menu class="hidden md:block" />
+        <app-reputation class="contents" />
+      }
+      @if (!authStore.isLoggedIn()) {
+        <span class="flex min-w-0 flex-1 items-center gap-2.5 text-lg font-extrabold md:hidden">
+          <img
+            src="/assets/ui/sprites/logo-pokeball.png"
+            alt=""
+            width="32"
+            height="32"
+            class="pg-pixel h-8 w-8"
+          />
+          PokeGame
+        </span>
       }
     }
-    <app-language-selector />
+    <span class="min-w-0 flex-1 max-md:hidden"></span>
+    <ng-content select="[screenStatus]" />
     <ng-content select="[screenEnd]" />
-  </div>
-  <div
-    class="col-span-full flex w-full flex-wrap max-md:w-0 max-md:min-w-full items-center justify-center gap-1.5 empty:hidden sm:gap-3 md:w-auto md:flex-none md:self-center"
-    data-header-status
-  >
-    <!-- Its animations are loaded apart, so they do not weigh on the first screen -->
     @if (navigation()) {
       @defer (on immediate) {
         <app-wallet />
-        <app-reputation />
         <app-starter-pack />
       }
     }
-    <ng-content select="[screenStatus]" />
-  </div>
-</header>
-
-@if (navigation() && authStore.showGuestNotice()) {
-  <p
-    class="flex items-center justify-center gap-2 border-b-4 border-dex-ink bg-dex-cream px-2 py-1 text-center text-sm text-dex-ink"
-    role="status"
-    data-testid="guest-notice"
-  >
-    <span>{{ 'auth.guestNotice' | translate }}</span>
-    <button type="button" class="screen-action text-sm" (click)="authStore.openLogin()">
-      {{ 'common.logIn' | translate }}
-    </button>
-    <button
-      type="button"
-      class="close-button"
-      [attr.aria-label]="'common.close' | translate"
-      (click)="authStore.dismissGuestNotice()"
-      data-testid="dismiss-notice"
-    >
-      ✕
-    </button>
-  </p>
-}
-
-<div class="flex min-h-0 flex-1">
-  @if (navigation()) {
-    <!-- The menu is not on the loading screen, so it comes after; its place is kept meanwhile -->
-    @defer (on immediate) {
-      <app-sidebar
-        class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar text-white md:flex"
-        (cardRequested)="openCard()"
-        (boxRequested)="openBox()"
-      />
-    } @placeholder {
-      <div class="hidden w-56 shrink-0 border-r-4 border-dex-ink bg-dex-bar md:flex"></div>
+    <span class="max-md:hidden" style="width: 2px; height: 28px; background: var(--line)"></span>
+    <app-language-selector [class]="navigation() ? 'max-md:hidden' : ''" />
+    @if (navigation()) {
+      <app-sound-toggle class="max-md:hidden" />
     }
+  </header>
+
+  @if (navigation() && authStore.showGuestNotice()) {
+    <p
+      class="flex shrink-0 items-center justify-center gap-2 border-b-2 border-[var(--gold)] bg-[var(--panel)] px-2 py-1 text-center text-sm"
+      role="status"
+      data-testid="guest-notice"
+    >
+      <span>{{ 'auth.guestNotice' | translate }}</span>
+      <button type="button" class="pg-btn pg-s" (click)="authStore.openLogin()">
+        {{ 'common.logIn' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-icb"
+        style="width: 30px; height: 30px"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="authStore.dismissGuestNotice()"
+        data-testid="dismiss-notice"
+      >
+        <app-pg-icon name="close" [size]="16" />
+      </button>
+    </p>
   }
-  <div class="relative flex min-h-0 min-w-0 flex-1">
-    <main class="min-h-0 min-w-0 flex-1 overflow-y-auto">
+
+  <main class="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+    @if (navigation() && !immersive() && shortcuts().length > 1) {
+      <nav class="pg-sub md:hidden" [attr.aria-label]="'nav.sections' | translate">
+        @for (item of shortcuts(); track item.path) {
+          <a
+            [routerLink]="item.path"
+            [attr.aria-current]="isCurrent(item.path) ? 'page' : null"
+            [style]="
+              isCurrent(item.path) ? 'position: sticky; left: 0; right: 0; z-index: 1' : null
+            "
+          >
+            <app-pg-icon [name]="item.icon" [size]="19" />
+            {{ item.short | translate }}
+          </a>
+        }
+      </nav>
+    }
+    @if (backLink(); as link) {
+      <div class="pg-ph px-3 pb-0 pt-3 md:px-6 md:pt-[18px]">
+        <a
+          [routerLink]="link"
+          class="pg-icb"
+          [attr.aria-label]="'common.back' | translate"
+          data-sound="back"
+          data-testid="back"
+        >
+          <app-pg-icon name="back" [size]="20" />
+        </a>
+        <div class="min-w-0 flex-1">
+          <h1 class="max-md:!text-[23px]" data-testid="screen-heading">{{ heading() }}</h1>
+        </div>
+      </div>
+    } @else {
+      <h1 class="sr-only">{{ heading() }}</h1>
+    }
+    <div class="relative min-h-0 flex-1">
       <ng-content />
-    </main>
-    <!-- With the menu it floats only on wide screens, since on phones it is in the menu -->
-    <app-sound-toggle
-      class="absolute bottom-3 left-3 z-10"
-      [class]="navigation() ? 'hidden md:block' : ''"
-    />
-  </div>
+    </div>
+    <!-- Wide screens only: what a page has to tell under its content -->
+    <div
+      class="hidden min-h-11 shrink-0 items-center justify-end gap-3 border-t-2 border-[var(--line)] bg-[var(--panel)] px-6 py-1.5 md:flex md:empty:hidden"
+    >
+      <ng-content select="[screenActions]" />
+    </div>
+  </main>
+
+  @if (navigation() && !immersive()) {
+    <nav class="pg-tabbar md:hidden" [attr.aria-label]="'nav.main' | translate">
+      @for (tabItem of tabs; track tabItem.id) {
+        <a
+          class="pg-tb"
+          [routerLink]="tabItem.path"
+          [attr.aria-current]="tab() === tabItem.id ? 'page' : null"
+          [attr.data-testid]="'tab-' + tabItem.id"
+        >
+          <i><app-pg-icon [name]="tabItem.icon" [size]="21" /></i>
+          {{ tabItem.label | translate }}
+        </a>
+      }
+      <button
+        type="button"
+        class="pg-tb"
+        aria-haspopup="dialog"
+        [attr.aria-current]="tab() === 'more' ? 'page' : null"
+        (click)="moreOpen.set(true)"
+        data-testid="tab-more"
+      >
+        <i><app-pg-icon name="more" [size]="21" /></i>
+        {{ 'nav.more' | translate }}
+      </button>
+    </nav>
+  }
 </div>
 
 <!-- Loaded when first opened, so it does not weigh on the first screen -->
-@if (drawerOpen()) {
+@if (moreOpen()) {
   @defer (on immediate) {
-    <app-nav-drawer
-      (closed)="closeDrawer()"
-      (cardRequested)="openCardFromDrawer()"
-      (boxRequested)="openBoxFromDrawer()"
-    />
+    <app-more-sheet (closed)="moreOpen.set(false)" />
   }
 }
-
-<!-- Loaded when first opened, so it does not weigh on the first screen -->
-@if (boxOpen()) {
-  @defer (on immediate) {
-    <app-box (closed)="closeBox()" />
-  }
-}
-
-<!-- Loaded when first opened, so it does not weigh on the first screen -->
-@if (cardOpen()) {
-  @defer (on immediate) {
-    <app-trainer-card (closed)="closeCard()" />
-  }
-}
-
-<!-- On phones there is no bottom bar: what it holds is at the end of the menu -->
-<footer
-  class="hidden min-h-12 md:flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t-4 border-white/60 bg-dex-bar px-2 py-1 text-sm sm:min-h-14 sm:px-4 sm:py-2"
->
-  <div class="mr-auto flex items-center gap-2">
-    <app-fullscreen-button />
-  </div>
-  <ng-content select="[screenActions]" />
-  @if (navigation()) {
-    @defer (on immediate) {
-      <app-footer-info />
-    }
-  }
-</footer>

@@ -11,6 +11,7 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -105,6 +106,8 @@ export class BoxComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly firstOption = viewChild<ElementRef<HTMLButtonElement>>('firstOption');
 
+  /** On a page of its own instead of over another one: no backdrop, and no way to close it */
+  readonly page = input(false);
   readonly closed = output<void>();
 
   protected readonly columns = COLUMNS;
@@ -266,7 +269,12 @@ export class BoxComponent {
     afterNextRender(() => {
       this.still.set(this.noMotion());
       // A modal dialog traps the focus. `showModal` is missing in the test DOM
-      this.dialog().nativeElement.showModal?.();
+      const dialog = this.dialog().nativeElement;
+      if (this.page()) {
+        dialog.show?.();
+      } else {
+        dialog.showModal?.();
+      }
     });
     // The options of a copy get the focus as they open, so the keyboard can reach them
     effect(() => this.firstOption()?.nativeElement.focus());
@@ -572,7 +580,9 @@ export class BoxComponent {
   protected onDialogClick(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     if (target === this.dialog().nativeElement) {
-      this.close();
+      if (!this.page()) {
+        this.close();
+      }
     } else if (!target.closest('[data-menu], [data-slot-button]')) {
       this.menu.set(null);
     }

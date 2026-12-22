@@ -1,14 +1,11 @@
 <button
   type="button"
-  [class]="item() ? 'sidebar-item' : 'icon-button h-11 w-11 shadow-lg'"
+  class="pg-icb"
   [attr.aria-label]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"
   [attr.aria-pressed]="muted()"
   [title]="(muted() ? 'sound.unmute' : 'sound.mute') | translate"
   (click)="toggle()"
   data-silent
 >
-  <app-icon [icon]="muted() ? icons.off : icons.on" [class]="item() ? 'sidebar-icon' : 'h-5 w-5'" />
-  @if (item()) {
-    {{ (muted() ? 'sound.unmute' : 'sound.mute') | translate }}
-  }
+  <app-pg-icon [name]="muted() ? 'soundOff' : 'soundOn'" [size]="20" />
 </button>

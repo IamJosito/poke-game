@@ -1,12 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
 import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
-import { ScreenComponent } from '../shared/Screen/screen.component';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
@@ -669,10 +667,8 @@ describe('BattleComponent', () => {
     expect(sessionStorage.getItem(ONGOING_KEY)).not.toBeNull();
   });
 
-  it('gives the battle up, and goes home once what was opened is closed', async () => {
+  it('gives the battle up', async () => {
     const { fixture, http, click } = await started();
-    const home = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-
     const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
     await settle(fixture);
     await click('[data-leave]');
@@ -683,10 +679,6 @@ describe('BattleComponent', () => {
     expect(await answer).toBe(true);
     expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
     expect(fixture.componentInstance.canLeave()).toBe(true);
-    fixture.debugElement
-      .query(By.directive(ScreenComponent))
-      .componentInstance.overlayClosed.emit();
-    expect(home).toHaveBeenCalledWith('/');
   });
 
   it('stays in the battle when giving it up cannot be sent', async () => {

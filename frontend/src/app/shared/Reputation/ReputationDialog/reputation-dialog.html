@@ -3,6 +3,7 @@
   #dialog
   aria-labelledby="reputation-title"
   class="trainer-card pass fixed inset-0 z-50 m-auto text-left font-normal"
+  [class.page-dialog]="page()"
   [class.phone]="phone()"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
@@ -24,15 +25,17 @@
     </svg>
     <!-- The dialog opens on its title, not on a button -->
     <h2 id="reputation-title" tabindex="-1" autofocus>{{ 'reputation.title' | translate }}</h2>
-    <button
-      type="button"
-      class="close-button"
-      [attr.aria-label]="'common.close' | translate"
-      (click)="close()"
-      data-close-x
-    >
-      ✕
-    </button>
+    @if (!page()) {
+      <button
+        type="button"
+        class="close-button"
+        [attr.aria-label]="'common.close' | translate"
+        (click)="close()"
+        data-close-x
+      >
+        ✕
+      </button>
+    }
   </header>
 
   <div class="body">

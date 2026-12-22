@@ -1,8 +1,7 @@
 <app-screen
-  #screen
+  [immersive]="true"
   [heading]="(phone ? 'battle.headingShort' : 'battle.heading') | translate"
   backLink="/"
-  (overlayClosed)="backHome()"
 >
   <div #root class="bt-root" [class.cb-phone]="phone" [style.--bt-speed]="store.speed()">
     @if (!authStore.isLoggedIn()) {
@@ -15,9 +14,9 @@
     } @else if (store.error() === 'noTeam') {
       <section class="bt-notice game-panel" data-no-team>
         <p>{{ 'battle.noTeam' | translate }}</p>
-        <button type="button" class="game-button" (click)="screen.openBox()">
+        <a routerLink="/box" class="game-button" data-testid="open-box">
           {{ 'battle.openBox' | translate }}
-        </button>
+        </a>
       </section>
     } @else if (store.error(); as error) {
       <section class="bt-notice game-panel" role="alert" data-error>

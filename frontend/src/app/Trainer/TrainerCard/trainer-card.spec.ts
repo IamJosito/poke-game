@@ -57,6 +57,7 @@ describe('TrainerCardComponent', () => {
     names = ['bulbasaur', 'ivysaur', 'venusaur'],
     /** The design the shop opens it with, in its own mode */
     shopDesign = null as string | null,
+    page = false,
   } = {}) {
     storeSession({ ...ASH_SESSION, user });
     TestBed.configureTestingModule({
@@ -73,6 +74,9 @@ describe('TrainerCardComponent', () => {
     if (shopDesign) {
       fixture.componentRef.setInput('shopMode', true);
       fixture.componentRef.setInput('design', shopDesign);
+    }
+    if (page) {
+      fixture.componentRef.setInput('page', true);
     }
     // Focus only moves to elements of the document
     document.body.appendChild(fixture.nativeElement);
@@ -391,5 +395,16 @@ describe('TrainerCardComponent', () => {
 
       expect(action(find)).toBeNull();
     });
+  });
+
+  it('as a page has no cross and does not close with a click outside or a link of the card', async () => {
+    const { element, find, closed } = await setup({ page: true });
+
+    expect(find('dialog')!.classList).toContain('page-dialog');
+    expect(find('[data-testid="close-card"]')).toBeNull();
+    find('dialog')!.click();
+    find('[data-backdrop]')!.click();
+    expect(closed).not.toHaveBeenCalled();
+    expect(element.querySelector('app-classic-card')).not.toBeNull();
   });
 });

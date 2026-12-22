@@ -24,6 +24,7 @@ import {
 import { FriendService } from '../services/friend.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { CaptureStore } from './capture.store';
+import { SoundService } from '../sound/sound.service';
 
 /** How many friends anyone can have, until the server says it */
 export const FRIEND_LIMIT = 50;
@@ -97,6 +98,7 @@ export const FriendStore = signalStore(
     _session: inject(SessionStorageService),
     /** Only made when needed: every page has the friends, but not every one asks for the captures */
     _captures: () => injector.get(CaptureStore),
+    _sound: inject(SoundService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** The last time everything was asked for: an older answer that comes later is dropped */
     _asked: { last: 0 },
@@ -120,6 +122,10 @@ export const FriendStore = signalStore(
         if (current()) {
           const before = idsOf(store.sent());
           const known = store.status() === 'loaded';
+          // What was already waiting when the page opened is not news
+          if (known && count > store.pending()) {
+            store._sound.play('friendNotice');
+          }
           patchState(store, {
             friends,
             limit,

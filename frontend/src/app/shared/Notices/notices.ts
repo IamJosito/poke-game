@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   viewChild,
 } from '@angular/core';
+import { SoundService } from '../../sound/sound.service';
 import { NoticeStore } from '../../store/notice.store';
 import { FriendAnswerComponent } from './FriendAnswer/friend-answer';
 import { GiftNoticeComponent } from './GiftNotice/gift-notice';
@@ -50,9 +52,20 @@ const MAX_ANSWERS = 3;
 export class NoticesComponent {
   protected readonly store = inject(NoticeStore);
   protected readonly answers = computed(() => this.store.answers().slice(0, MAX_ANSWERS));
+  private readonly sound = inject(SoundService);
+  /** The latest answer that has sounded */
+  private heard = 0;
   private readonly popover = viewChild<ElementRef<HTMLElement>>('popover');
 
   constructor() {
+    // Once for all the ones that come together
+    effect(() => {
+      const latest = Math.max(0, ...this.answers().map(({ id }) => id));
+      if (latest > this.heard) {
+        this.heard = latest;
+        this.sound.play('friendNotice');
+      }
+    });
     // Shown again with each answer, so it goes over a dialog opened since the one before.
     // `showPopover` is missing in the test DOM
     afterRenderEffect(() => {

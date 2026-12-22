@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NOTICE_FETCH, NOTICES_READ_URL, NOTICES_URL } from '../../services/notice.service';
+import { SoundService } from '../../sound/sound.service';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
 import { NoticesComponent } from './notices';
@@ -48,5 +49,41 @@ describe('NoticesComponent', () => {
     expect(
       element.querySelector('app-gift-notice [data-gift="currency:shinyTokens"]'),
     ).not.toBeNull();
+  });
+
+  it('shows the answers of friends, three at a time, with one sound for all', async () => {
+    storeSession();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: NOTICE_FETCH, useValue: () => new Promise(() => undefined) },
+      ],
+    });
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    const fixture = TestBed.createComponent(NoticesComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    const answers = () =>
+      [...element.querySelectorAll<HTMLElement>('[data-answer]')].map(
+        ({ dataset }) => dataset['answer'],
+      );
+    http.expectOne(NOTICES_URL).flush({
+      notices: ['TRADE_ACCEPTED', 'TRADE_REJECTED', 'GIFT_ACCEPTED', 'GIFT_REJECTED'].map(
+        (kind, index) => ({ id: index + 1, createdAt: at, kind, username: 'Brock', pokemonId: 1 }),
+      ),
+    });
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(answers()).toEqual(['TRADE_ACCEPTED', 'TRADE_REJECTED', 'GIFT_ACCEPTED']);
+    });
+    expect(play.mock.calls).toEqual([['friendNotice']]);
+
+    element.querySelector<HTMLButtonElement>('[data-close-answer]')!.click();
+    TestBed.tick();
+    expect(http.expectOne(NOTICES_READ_URL).request.body).toEqual({ ids: [1] });
+    expect(answers()).toEqual(['TRADE_REJECTED', 'GIFT_ACCEPTED', 'GIFT_REJECTED']);
   });
 });

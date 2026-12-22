@@ -73,13 +73,13 @@ describe('TradeAnimationComponent', () => {
 
     await wait(5300);
     expect(message()).toBe('You received Machoke from Cynthia! What is happening to it?');
-    expect(played).toEqual([]);
+    expect(played).toEqual(['trade']);
 
     await wait(2000);
-    expect(played).toEqual(['music:evolution', 'evo']);
+    expect(played.slice(1)).toEqual(['music:evolution', 'evo']);
     await wait(2000);
     expect(message()).toBe('Congratulations! Your Machoke evolved into Machamp.');
-    expect(played.slice(2)).toEqual(['quiet', 'jLeg', 'cry', 'stamp']);
+    expect(played.slice(3)).toEqual(['quiet', 'jLeg', 'cry', 'stamp']);
     expect(element.querySelector('.name')!.textContent).toBe('Machamp');
   });
 
@@ -89,7 +89,7 @@ describe('TradeAnimationComponent', () => {
     expect(message()).toBe('You received Machoke from Cynthia!');
     expect(element.querySelector('.evolved, .stamp, .flash')).toBeNull();
     expect(element.querySelector('.name')!.textContent).toBe('Machoke');
-    expect(played).toEqual([]);
+    expect(played).toEqual(['trade']);
   });
 
   it('goes straight to the end without animations', async () => {
@@ -105,6 +105,6 @@ describe('TradeAnimationComponent', () => {
     expect(closed).toHaveBeenCalledTimes(1);
     fixture.destroy();
     await wait(5000);
-    expect(played).toEqual(['music:evolution', 'evo', 'quiet']);
+    expect(played).toEqual(['trade', 'music:evolution', 'evo', 'quiet']);
   });
 });

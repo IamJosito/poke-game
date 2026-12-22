@@ -16,9 +16,10 @@ import {
   SENT_GIFT,
   settleFriends,
 } from '../testing/friends';
-import { storeSession } from '../testing/session';
 import { copyOf } from '../testing/captures';
 import { CaptureStore } from './capture.store';
+import { OAK_ADMIN_SESSION, storeSession } from '../testing/session';
+import { SoundService } from '../sound/sound.service';
 import { FriendStore } from './friend.store';
 
 describe('FriendStore', () => {
@@ -66,6 +67,57 @@ describe('FriendStore', () => {
     await settleFriends();
 
     expect(store.friends()).toEqual([BROCK]);
+  });
+
+  describe('the sound of something new', () => {
+    function listening() {
+      const { store, http } = setup();
+      const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+      /** The server answers with [count] things waiting, of any kind */
+      const receive = async (count: number) => {
+        void store.load();
+        http.expectOne(FRIENDS_URL).flush({ friends: [], limit: 50 });
+        http.expectOne(FRIEND_INBOX_URL).flush({ ...inboxOf(), count });
+        await settleFriends();
+      };
+      return { store, http, play, receive };
+    }
+
+    it('sounds once each time more is waiting, not when it is the same or less', async () => {
+      const { play, receive } = listening();
+      await receive(0);
+      await receive(1);
+      expect(play.mock.calls).toEqual([['friendNotice']]);
+
+      await receive(1);
+      await receive(0);
+      expect(play).toHaveBeenCalledTimes(1);
+
+      await receive(3);
+      expect(play).toHaveBeenCalledTimes(2);
+    });
+
+    it('is quiet about what was already waiting, also after a first try that failed', async () => {
+      const { store, http, play, receive } = listening();
+      void store.load();
+      http.expectOne(FRIEND_INBOX_URL);
+      http.expectOne(FRIENDS_URL).flush('boom', { status: 500, statusText: 'Error' });
+      await settleFriends();
+      expect(store.status()).toBe('failed');
+
+      await receive(2);
+      expect(store.pending()).toBe(2);
+      expect(play).not.toHaveBeenCalled();
+    });
+
+    it('is quiet about what was waiting for the next account', async () => {
+      const { play, receive } = listening();
+      await receive(0);
+      TestBed.inject(SessionStorageService).save(OAK_ADMIN_SESSION);
+      TestBed.tick();
+      await receive(2);
+      expect(play).not.toHaveBeenCalled();
+    });
   });
 
   it('says it failed only while it knows nothing', async () => {

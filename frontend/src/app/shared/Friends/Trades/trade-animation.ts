@@ -39,6 +39,7 @@ const IMAGES_MS = 1500;
 
 /** When each thing happens, in milliseconds. The styles have the moves, on the same 11 seconds */
 const AT = {
+  shrinks: 1100,
   sendingGone: 5060,
   received: 5280,
   whitens: 7040,
@@ -124,6 +125,7 @@ export class TradeAnimationComponent {
       return;
     }
     this.message.set('sending');
+    this.at(AT.shrinks, () => this.sound.play('trade'));
     this.at(AT.sendingGone, () => this.message.set(null));
     this.at(AT.received, () => this.message.set('received'));
     if (evolvedTo) {

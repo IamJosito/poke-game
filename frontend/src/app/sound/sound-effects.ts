@@ -26,6 +26,7 @@ export const SOUND_EFFECTS = [
   'wrong',
   'coins',
   'purchase',
+  'trade',
   'place',
   'replace',
   'withdraw',
@@ -76,6 +77,7 @@ export const SOUND_EFFECTS = [
   'evomusic',
   'evo',
   'defeat',
+  'friendNotice',
 ] as const;
 
 export type SoundEffect = (typeof SOUND_EFFECTS)[number];

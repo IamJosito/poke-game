@@ -90,15 +90,17 @@ describe('TrainingComponent', () => {
     expect(find('[data-member="1"]')).not.toBeNull();
     expect(find('[data-member="2"]')).toBeNull();
     expect(find('[data-none]')).not.toBeNull();
+    // Six places for the team, the empty ones too
+    expect(element.querySelectorAll('[data-member], [data-empty-slot]')).toHaveLength(6);
 
     await click('[data-member="1"]');
 
     expect(text('[data-points-left]')).toBe('62 of 66 left');
     expect(text('[data-stat="hp"] [data-points]')).toBe('4 / 32');
-    expect(find('[data-stat="specialAttack"] b')!.textContent).toBe('▲');
-    expect(find('[data-stat="attack"] b')!.textContent).toBe('▼');
+    expect(find('[data-stat="specialAttack"] b > span')!.textContent).toBe('▲');
+    expect(find('[data-stat="attack"] b > span')!.textContent).toBe('▼');
     expect(find('[data-stat="hp"] [data-new]')).toBeNull();
-    expect(text('[data-total-value]')).toBe('0 ₽');
+    expect(text('[data-total-value]')).toBe('₽0');
     expect(find<HTMLButtonElement>('[data-train]')!.disabled).toBe(true);
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
@@ -112,7 +114,7 @@ describe('TrainingComponent', () => {
     expect(text('[data-stat="attack"] [data-points]')).toBe('2 / 32');
     expect(find('[data-stat="attack"] [data-new]')).not.toBeNull();
     // 2 points at the 10 ₽ an admin set
-    expect(text('[data-total-value]')).toBe('20 ₽');
+    expect(text('[data-total-value]')).toBe('₽20');
     expect(find<HTMLButtonElement>('[data-train]')!.disabled).toBe(false);
 
     await click('[data-max="defense"]');
@@ -129,10 +131,10 @@ describe('TrainingComponent', () => {
     expect(text('[data-stat="attack"] [data-points]')).toBe('1 / 32');
     // Taking a point off costs as much as giving it
     await click('[data-min="hp"]');
-    expect(text('[data-total-value]')).toBe('370 ₽');
+    expect(text('[data-total-value]')).toBe('₽370');
 
     await click('[data-reset]');
-    expect(text('[data-total-value]')).toBe('0 ₽');
+    expect(text('[data-total-value]')).toBe('₽0');
     expect(text('[data-stat="hp"] [data-points]')).toBe('4 / 32');
   });
 
@@ -145,7 +147,7 @@ describe('TrainingComponent', () => {
     await click('[data-plus="attack"]');
     await click('[data-plus="attack"]');
 
-    expect(text('[data-missing]')).toBe('You are 15 ₽ short.');
+    expect(text('[data-missing]')).toBe('You are 15 ₽ short');
     expect(find<HTMLButtonElement>('[data-train]')!.disabled).toBe(true);
   });
 
@@ -166,7 +168,7 @@ describe('TrainingComponent', () => {
     expect(find('[data-move-modal]')).toBeNull();
     expect(text('[data-slot="1"]')).toContain('Vine Whip');
     expect(find('[data-slot="1"] [data-new]')).not.toBeNull();
-    expect(text('[data-total-value]')).toBe('250 ₽');
+    expect(text('[data-total-value]')).toBe('₽250');
 
     // The only move left cannot be emptied
     await click('[data-slot="1"]');
@@ -184,7 +186,7 @@ describe('TrainingComponent', () => {
     await click('[data-nature="bold"]');
     expect(text('[data-nature-button]')).toContain('Bold');
     expect(find('[data-nature] [data-new]')).not.toBeNull();
-    expect(text('[data-total-value]')).toBe('500 ₽');
+    expect(text('[data-total-value]')).toBe('₽500');
 
     await click('[data-ability-select] [data-select-trigger]');
     const options = [
@@ -197,7 +199,7 @@ describe('TrainingComponent', () => {
     expect(text('[data-ability-description] p')).toBe(abilities['chlorophyll'].desc.en);
     expect(find('[data-ability-effect]')!.textContent).toBe(abilities['chlorophyll'].effect.en);
     expect(find('[data-ability] [data-new]')).not.toBeNull();
-    expect(text('[data-total-value]')).toBe('1,000 ₽');
+    expect(text('[data-total-value]')).toBe('₽1,000');
   });
 
   it('trains: sends everything, keeps the copy and the balance and says it was done', async () => {
@@ -228,9 +230,9 @@ describe('TrainingComponent', () => {
 
     expect(toasts()).toEqual([[true, 'Bulbasaur has been trained.']]);
     expect(text('[data-stat="attack"] [data-points]')).toBe('2 / 32');
-    expect(text('[data-total-value]')).toBe('0 ₽');
+    expect(text('[data-total-value]')).toBe('₽0');
     expect(find('[data-stat="attack"] [data-new]')).toBeNull();
-    expect(text('[data-total]')).toContain('4,980 ₽');
+    expect(text('[data-total]')).toContain('₽4,980');
     expect(fixture.componentInstance['dirty']()).toBe(false);
   });
 
@@ -260,16 +262,18 @@ describe('TrainingComponent', () => {
     expect(text('[data-error]')).toBe('The training could not be done. Please try again.');
   });
 
-  it('picks a Pokémon of the Box, who takes a place beside the team', async () => {
-    const { find, text, click } = await setup();
+  it('picks a Pokémon of the Box, who shows below without taking a place of the team', async () => {
+    const { find, text, click, element } = await setup();
 
     await click('[data-from-box]');
     await click('[data-copy="2"]');
 
     expect(find('[data-box-picker]')).toBeNull();
-    expect(find('[data-member="2"]')).not.toBeNull();
+    expect(find('[data-member="2"]')).toBeNull();
     expect(text('[data-stats]')).toContain('Ivy');
     expect(text('[data-stats]')).toContain('Lv. 20');
+    // It marks no place of the team
+    expect(element.querySelector('[data-member][aria-pressed="true"]')).toBeNull();
   });
 
   it('asks before leaving or changing Pokémon with changes that are not saved', async () => {

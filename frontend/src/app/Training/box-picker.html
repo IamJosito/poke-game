@@ -2,70 +2,77 @@
 <dialog
   #dialog
   aria-labelledby="box-picker-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-[min(36rem,calc(100vw-1rem))] flex-col gap-3 overflow-y-auto backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(560px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="close($event)"
   data-box-picker
 >
-  <div class="flex items-center gap-3">
-    <h2 id="box-picker-title" class="card-title min-w-0 flex-1">
+  <header>
+    <h2 id="box-picker-title" class="min-w-0 flex-1">
       {{ 'training.pickFromBox' | translate }}
     </h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
     >
-      ✕
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  </div>
+  </header>
+  <div>
+    <div class="flex items-center justify-between">
+      <button
+        type="button"
+        class="pg-icb"
+        [attr.aria-label]="'training.previousBox' | translate"
+        (click)="goTo(box() - 1)"
+        data-previous-box
+      >
+        <app-pg-icon name="back" [size]="20" />
+      </button>
+      <h3 class="m-0 tabular-nums" role="status">
+        {{ 'training.boxNumber' | translate: { box: box() } }} / {{ boxCount() }}
+      </h3>
+      <button
+        type="button"
+        class="pg-icb"
+        [attr.aria-label]="'training.nextBox' | translate"
+        (click)="goTo(box() + 1)"
+        data-next-box
+      >
+        <app-pg-icon name="arrow" [size]="20" />
+      </button>
+    </div>
 
-  <div class="flex items-center justify-between gap-2">
-    <button
-      type="button"
-      class="card-button card-button--ghost !w-auto min-h-11 px-4"
-      [attr.aria-label]="'training.previousBox' | translate"
-      (click)="goTo(box() - 1)"
-      data-previous-box
-    >
-      ◀
-    </button>
-    <p class="font-bold" role="status">{{ 'training.boxNumber' | translate: { box: box() } }}</p>
-    <button
-      type="button"
-      class="card-button card-button--ghost !w-auto min-h-11 px-4"
-      [attr.aria-label]="'training.nextBox' | translate"
-      (click)="goTo(box() + 1)"
-      data-next-box
-    >
-      ▶
-    </button>
+    <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 auto-rows-[50px] md:auto-rows-[60px]">
+      @for (place of places(); track place.index) {
+        <li class="flex">
+          @if (place.copy; as copy) {
+            <button
+              type="button"
+              class="pg-slot w-full !p-0.5"
+              [attr.aria-label]="place.name + ' ' + copy.level"
+              (click)="picked.emit(copy)"
+              [attr.data-copy]="copy.id"
+            >
+              <img
+                [ngSrc]="menuIconUrl(copy.pokemonId)"
+                alt=""
+                width="40"
+                height="30"
+                class="pg-pixel h-full w-full object-contain"
+              />
+            </button>
+          } @else {
+            <span
+              class="pg-slot w-full"
+              style="background: #cfdaf3; border-color: #c2cfec; box-shadow: none"
+              aria-hidden="true"
+            ></span>
+          }
+        </li>
+      }
+    </ul>
   </div>
-
-  <ul class="grid grid-cols-6 gap-1">
-    @for (place of places(); track place.index) {
-      <li>
-        @if (place.copy; as copy) {
-          <button
-            type="button"
-            class="flex aspect-square w-full items-center justify-center rounded-lg border-2 border-white bg-white/20 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
-            [attr.aria-label]="place.name + ' ' + copy.level"
-            (click)="picked.emit(copy)"
-            [attr.data-copy]="copy.id"
-          >
-            <img
-              [ngSrc]="menuIconUrl(copy.pokemonId)"
-              alt=""
-              width="40"
-              height="30"
-              class="h-auto w-full max-w-10 object-contain [image-rendering:pixelated]"
-            />
-          </button>
-        } @else {
-          <span class="block aspect-square w-full rounded-lg bg-black/10" aria-hidden="true"></span>
-        }
-      </li>
-    }
-  </ul>
 </dialog>

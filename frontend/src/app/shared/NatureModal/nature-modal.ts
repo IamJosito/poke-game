@@ -13,6 +13,7 @@ import { PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import { StatValues } from '../../models/capture.model';
 import { LanguageService } from '../../services/language.service';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 type StatKey = keyof StatValues;
@@ -53,7 +54,7 @@ type Cell = {
   templateUrl: './nature-modal.html',
   styleUrl: './nature-modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [PgIconComponent, TranslatePipe],
 })
 export class NatureModalComponent {
   private readonly language = inject(LanguageService);

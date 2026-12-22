@@ -2,47 +2,44 @@
 <dialog
   #dialog
   aria-labelledby="add-workers-title"
-  class="fixed inset-0 z-50 m-auto flex h-fit max-h-[calc(100dvh-1rem)] w-[min(56rem,calc(100vw-1rem))] flex-col gap-2 overflow-y-auto rounded-3xl border-8 border-[#5b7f9a] bg-[#8fd5c6] bg-[repeating-linear-gradient(135deg,transparent_0_14px,rgba(255,255,255,0.22)_14px_28px)] p-3 text-dex-ink shadow-2xl backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(690px,calc(100svh-1rem))] w-[min(600px,calc(100vw-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="close($event)"
 >
-  <div class="flex items-start gap-3">
-    <div class="min-w-0 flex-1">
-      <h2 id="add-workers-title" class="text-xl font-bold">{{ 'farm.addTitle' | translate }}</h2>
-      <p class="text-sm">{{ 'farm.addHint' | translate }}</p>
-    </div>
+  <header>
+    <h2 id="add-workers-title" class="min-w-0 flex-1">{{ 'farm.addTitle' | translate }}</h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
       data-silent
     >
-      ✕
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  </div>
+  </header>
+  <div class="min-h-0 flex-1">
+    <p class="pg-mut m-0 text-sm">{{ 'farm.addHint' | translate }}</p>
 
-  @if (captureStore.copiesError(); as error) {
-    <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
-      <p class="notice-error" role="alert">{{ error | translate }}</p>
-      <button type="button" class="screen-action" (click)="captureStore.reloadCopies()">
-        {{ 'common.retry' | translate }}
-      </button>
-    </div>
-  } @else if (
-    pokemonStore.loading() || (captureStore.copiesLoading() && !captureStore.copies().length)
-  ) {
-    <p class="p-6 text-center font-bold" role="status">{{ 'box.loading' | translate }}</p>
-  } @else {
-    <div class="flex flex-col gap-3 md:flex-row">
-      <aside
-        class="flex shrink-0 gap-2 md:w-52 md:flex-col"
+    @if (captureStore.copiesError(); as error) {
+      <div class="pg-well flex items-center justify-center gap-3">
+        <p class="m-0" role="alert">{{ error | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="captureStore.reloadCopies()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else if (
+      pokemonStore.loading() || (captureStore.copiesLoading() && !captureStore.copies().length)
+    ) {
+      <p class="m-0 p-6 text-center font-bold" role="status">{{ 'box.loading' | translate }}</p>
+    } @else {
+      <div
+        class="pg-well flex h-[88px] shrink-0 items-center gap-3.5"
         [attr.aria-label]="'box.preview' | translate"
+        data-preview
       >
-        <div
-          class="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-[#5b7f9a] bg-[#3a8fd6] md:h-48 md:w-full"
-        >
-          @if (preview(); as shown) {
+        @if (preview(); as shown) {
+          <span class="flex w-[70px] shrink-0 justify-center">
             <img
               [ngSrc]="
                 shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : menuIconUrl(shown.pokemon.id)
@@ -50,154 +47,124 @@
               alt=""
               width="32"
               height="32"
-              class="h-20 w-20 [image-rendering:pixelated] md:h-40 md:w-40"
+              class="pg-pixel h-[70px] w-[70px] object-contain"
             />
-          }
-        </div>
-        <div
-          class="flex h-24 min-w-0 flex-1 flex-col items-start gap-1 overflow-hidden rounded-2xl border-4 border-[#5b7f9a] bg-[#e8f1f5] p-2 md:h-32 md:flex-none"
-          data-preview
-        >
-          @if (preview(); as shown) {
-            <p class="flex max-w-full items-baseline gap-2">
-              <span class="truncate text-lg font-bold">{{ shown.pokemon.displayName }}</span>
-              <span class="whitespace-nowrap text-sm tabular-nums text-gray-700"
-                >{{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}</span
-              >
-            </p>
-            <app-rarity-pill [rarity]="shown.rarity" />
-            <p class="text-sm font-bold text-green-700">
-              {{ 'farm.perApricorn' | translate: { count: shown.minutes } }}
-            </p>
-          } @else {
-            <p class="font-bold text-gray-600">{{ 'box.nothing' | translate }}</p>
-          }
-        </div>
-      </aside>
+          </span>
+          <div class="min-w-0 flex-1">
+            <b class="truncate text-lg">{{ shown.pokemon.displayName }}</b>
+            <span class="pg-mut tabular-nums">
+              {{ 'pokedex.number' | translate }} {{ shown.pokemon.id | number: '3.0-0' }}</span
+            >
+            <div class="mt-1 flex flex-wrap gap-1.5">
+              <app-rarity-pill [rarity]="shown.rarity" />
+              <span class="pg-tag pg-gr">{{
+                'farm.perApricorn' | translate: { count: shown.minutes }
+              }}</span>
+            </div>
+          </div>
+        } @else {
+          <p class="pg-mut m-0 font-bold">{{ 'box.nothing' | translate }}</p>
+        }
+      </div>
 
-      <section class="flex min-w-0 flex-1 flex-col gap-2">
-        <div
-          class="flex items-center justify-between gap-2 rounded-xl border-4 border-[#5b7f9a] bg-[#3f8f4f] bg-[linear-gradient(180deg,#a7dcf0_0_45%,#3f8f4f_45%)] px-2 py-1"
+      <div class="flex shrink-0 items-center justify-between">
+        <button
+          type="button"
+          class="pg-icb"
+          [disabled]="boxCount() <= 1"
+          [attr.aria-label]="'box.previous' | translate"
+          (click)="goTo(box() - 1)"
+          data-previous
+          data-silent
         >
-          <button
-            type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/30 disabled:opacity-40"
-            [disabled]="boxCount() <= 1"
-            [attr.aria-label]="'box.previous' | translate"
-            (click)="goTo(box() - 1)"
-            data-previous
-            data-silent
-          >
-            <span
-              class="h-0 w-0 border-y-[10px] border-r-[16px] border-y-transparent border-r-[#1f6fd6]"
-              aria-hidden="true"
-            ></span>
-          </button>
-          <h3
-            class="rounded-md bg-white/70 px-5 py-0.5 text-center font-pokefont text-xl"
-            aria-live="polite"
-            data-box-name
-          >
-            {{ 'box.name' | translate: { number: box() } }}
-          </h3>
-          <button
-            type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/30 disabled:opacity-40"
-            [disabled]="boxCount() <= 1"
-            [attr.aria-label]="'box.next' | translate"
-            (click)="goTo(box() + 1)"
-            data-next
-            data-silent
-          >
-            <span
-              class="h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[#1f6fd6]"
-              aria-hidden="true"
-            ></span>
-          </button>
-        </div>
+          <app-pg-icon name="back" [size]="20" />
+        </button>
+        <h3 class="m-0 tabular-nums" aria-live="polite" data-box-name>
+          {{ 'box.name' | translate: { number: box() } }} / {{ boxCount() }}
+        </h3>
+        <button
+          type="button"
+          class="pg-icb"
+          [disabled]="boxCount() <= 1"
+          [attr.aria-label]="'box.next' | translate"
+          (click)="goTo(box() + 1)"
+          data-next
+          data-silent
+        >
+          <app-pg-icon name="arrow" [size]="20" />
+        </button>
+      </div>
 
-        <ul
-          class="grid grid-cols-6 gap-0.5 rounded-xl border-4 border-[#5b7f9a] bg-[#78c258] bg-[repeating-linear-gradient(90deg,transparent_0_20px,rgba(255,255,255,0.08)_20px_40px)] p-1 sm:gap-1 sm:p-2"
-          [attr.aria-label]="'box.grid' | translate"
-        >
-          @for (slot of slots(); track slot.index) {
-            <li class="relative aspect-square">
-              @if (slot.copy; as copy) {
-                @if (slot.pokemon; as pokemon) {
-                  <button
-                    type="button"
-                    class="flex h-full w-full items-center justify-center rounded-lg hover:bg-white/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60"
-                    [class.ring-4]="isSelected(copy)"
-                    [class.ring-inset]="isSelected(copy)"
-                    [class.ring-yellow-300]="isSelected(copy)"
-                    [class.bg-white/40]="isSelected(copy)"
-                    [disabled]="isWorking(copy)"
-                    [attr.aria-pressed]="isSelected(copy)"
-                    [attr.aria-label]="
-                      (isWorking(copy) ? 'farm.copyWorking' : 'farm.copyOption')
-                        | translate
-                          : {
-                              name: pokemon.displayName,
-                              rarity: rarityKey(pokemon.id) | translate,
-                            }
-                    "
-                    (click)="toggle(copy)"
-                    (pointerenter)="hover(copy)"
-                    (focus)="hover(copy)"
-                    [attr.data-copy]="copy.id"
-                    data-silent
-                  >
-                    <img
-                      [ngSrc]="menuIconUrl(pokemon.id)"
-                      alt=""
-                      width="32"
-                      height="32"
-                      class="h-full w-full object-contain [image-rendering:pixelated]"
-                    />
-                    @if (copy.shiny) {
-                      <span
-                        aria-hidden="true"
-                        class="absolute left-0.5 top-0.5 text-[10px] leading-none sm:text-xs"
-                        >✨</span
-                      >
-                    }
-                  </button>
-                  @if (isWorking(copy)) {
-                    <app-work-badge class="absolute bottom-0 right-0 h-4 w-4 sm:h-5 sm:w-5" />
+      <ul
+        class="m-0 grid min-h-0 shrink-0 list-none grid-cols-6 gap-2 p-0"
+        style="grid-auto-rows: 60px"
+        [attr.aria-label]="'box.grid' | translate"
+      >
+        @for (slot of slots(); track slot.index) {
+          <li class="relative flex">
+            @if (slot.copy; as copy) {
+              @if (slot.pokemon; as pokemon) {
+                <button
+                  type="button"
+                  class="pg-slot !p-0.5 w-full disabled:opacity-45"
+                  [class.pg-sel]="isSelected(copy)"
+                  [disabled]="isWorking(copy)"
+                  [attr.aria-pressed]="isSelected(copy)"
+                  [attr.aria-label]="
+                    (isWorking(copy) ? 'farm.copyWorking' : 'farm.copyOption')
+                      | translate
+                        : {
+                            name: pokemon.displayName,
+                            rarity: rarityKey(pokemon.id) | translate,
+                          }
+                  "
+                  (click)="toggle(copy)"
+                  (pointerenter)="hover(copy)"
+                  (focus)="hover(copy)"
+                  [attr.data-copy]="copy.id"
+                  data-silent
+                >
+                  <img
+                    [ngSrc]="menuIconUrl(pokemon.id)"
+                    alt=""
+                    width="32"
+                    height="32"
+                    class="pg-pixel h-full w-full object-contain"
+                  />
+                  @if (copy.shiny) {
+                    <span aria-hidden="true" class="pg-tl text-xs">✨</span>
                   }
-                }
+                  @if (isWorking(copy)) {
+                    <app-work-badge class="absolute bottom-0 right-0 h-5 w-5" />
+                  }
+                </button>
               }
-            </li>
-          }
-        </ul>
-      </section>
-    </div>
-  }
-
-  <div class="flex flex-wrap items-center justify-end gap-2">
-    <p class="rounded-full bg-[#f8d030] px-3 py-0.5 text-sm font-bold" role="status" data-count>
+            } @else {
+              <span
+                class="pg-slot w-full"
+                style="background: #cfdaf3; border-color: #c2cfec; box-shadow: none"
+              ></span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  <footer>
+    <span class="mr-auto self-center font-bold" role="status" data-count>
       {{ 'farm.selected' | translate: { count: selected().length, max: free() } }}
-    </p>
-    <span class="mr-auto text-[13px]">
-      {{ 'farm.freeSlots' | translate: { count: free() } }}
     </span>
-    <button
-      type="button"
-      class="min-h-11 rounded-md border-4 border-[#a8505a] bg-[#e8707a] px-6 font-pokefont text-lg text-white"
-      (click)="close()"
-      data-cancel
-      data-silent
-    >
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel data-silent>
       {{ 'common.cancel' | translate }}
     </button>
     <button
       type="button"
-      class="game-button game-button--sm disabled:cursor-not-allowed disabled:opacity-60"
+      class="pg-btn"
       [disabled]="!selected().length"
       (click)="confirm()"
       data-add
     >
       {{ 'farm.addConfirm' | translate: { count: selected().length } }}
     </button>
-  </div>
+  </footer>
 </dialog>

@@ -45,6 +45,6 @@ describe('IdleComponent', () => {
   it('tells a user how many trees are ready', async () => {
     const { main } = await setup(true);
 
-    expect(main.querySelector('[data-ready]')?.textContent?.trim()).toBe('2 of 7 ready.');
+    expect(main.querySelector('[data-ready]')?.textContent?.trim()).toBe('2 of 7 ready');
   });
 });

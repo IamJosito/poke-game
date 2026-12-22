@@ -1405,3 +1405,17 @@
     animation: flota 1.2s ease-in-out infinite;
   }
 }
+@layer tailwind-base {
+  /* Un botón sin efecto, apagado */
+  .pg-btn:disabled {
+    filter: saturate(0.35) brightness(0.72);
+    pointer-events: none;
+  }
+  /* Lo que aún no está listo, en gris */
+  .pg-gris {
+    filter: grayscale(1) opacity(0.5);
+  }
+  .pg-par {
+    background-image: url(/assets/ui/pared.png);
+  }
+}

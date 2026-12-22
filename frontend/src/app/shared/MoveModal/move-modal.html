@@ -2,93 +2,87 @@
 <dialog
   #dialog
   aria-labelledby="move-modal-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(46rem,calc(100dvh-1rem))] max-h-none w-[min(44rem,calc(100vw-1rem))] flex-col gap-2 overflow-hidden backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(680px,calc(100svh-1rem))] w-[min(600px,calc(100vw-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="close($event)"
   data-move-modal
 >
-  <!-- The heading, the search and the filters stay in place while the list scrolls -->
-  <div class="flex shrink-0 flex-col gap-2">
-    <div class="flex items-center gap-3">
-      <h2 id="move-modal-title" class="card-title min-w-0 flex-1">
-        {{ 'moveModal.title' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
-    <label class="flex flex-col gap-1">
-      <span class="auth-label">{{ 'moveModal.search' | translate }}</span>
-      <input
-        type="search"
-        autocomplete="off"
-        class="p-inputtext min-h-11 w-full px-3 py-2"
-        [value]="query()"
-        (input)="search($event)"
-        data-move-search
-      />
-    </label>
+  <header>
+    <h2 id="move-modal-title" class="min-w-0 flex-1">{{ 'moveModal.title' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <!-- The search and the filters stay in place while the list scrolls -->
+  <div class="min-h-0 flex-1 !overflow-hidden">
+    <input
+      type="search"
+      autocomplete="off"
+      class="pg-inp shrink-0"
+      [attr.aria-label]="'moveModal.search' | translate"
+      [placeholder]="'moveModal.search' | translate"
+      [value]="query()"
+      (input)="search($event)"
+      data-move-search
+    />
     <app-filter-chips
+      class="shrink-0"
       [options]="filters()"
       [selected]="type()"
       [label]="'moveModal.filters' | translate"
       (chosen)="type.set($event)"
     />
+    <ul
+      class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto overflow-x-hidden p-[3px]"
+      tabindex="0"
+    >
+      @for (row of rows(); track row.id) {
+        <li class="shrink-0">
+          <button
+            type="button"
+            class="pg-li !h-[62px] !min-h-0 disabled:opacity-50"
+            [style.border-left]="'8px solid ' + row.color"
+            [class.pg-sel]="selected() === row.id"
+            [disabled]="row.taken"
+            [attr.aria-pressed]="selected() === row.id"
+            (click)="picked.emit(row.id)"
+            [attr.data-move]="row.id"
+          >
+            <span class="min-w-0 flex-1">
+              <b class="block truncate">{{ row.name }}</b>
+              <span class="flex items-center gap-[5px]">
+                <app-type-label [type]="row.move.type" />
+                <span class="pg-mut text-sm">{{ row.classKey | translate }}</span>
+              </span>
+            </span>
+            <span class="text-right text-sm tabular-nums">
+              {{ 'moveModal.powerShort' | translate }} {{ row.move.power ?? '—' }} ·
+              {{ 'moveModal.accuracyShort' | translate }} {{ row.move.accuracy ?? '—' }}<br />
+              {{ 'moveModal.pp' | translate }} {{ row.move.pp }}
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="pg-mut p-2" data-move-none>{{ 'moveModal.none' | translate }}</li>
+      }
+    </ul>
   </div>
-
-  <ul
-    class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-hidden p-1"
-    tabindex="0"
-  >
-    @if (allowEmpty()) {
-      <li>
-        <button
-          type="button"
-          class="move-option move-option--empty"
-          [attr.aria-pressed]="selected() === null"
-          (click)="picked.emit(null)"
-          data-move-empty
-        >
-          <b>{{ 'moveModal.empty' | translate }}</b>
-        </button>
-      </li>
-    }
-    @for (row of rows(); track row.id) {
-      <li>
-        <button
-          type="button"
-          class="move-option"
-          [disabled]="row.taken"
-          [attr.aria-pressed]="selected() === row.id"
-          (click)="picked.emit(row.id)"
-          [attr.data-move]="row.id"
-        >
-          <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <b class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ row.name }}</b>
-            <app-type-label [type]="row.move.type" />
-            <span class="text-xs font-bold uppercase">{{ row.classKey | translate }}</span>
-          </span>
-          <span class="flex flex-wrap gap-x-4 text-xs tabular-nums">
-            <span
-              >{{ 'moveModal.power' | translate }}: <b>{{ row.move.power ?? '—' }}</b></span
-            >
-            <span
-              >{{ 'moveModal.accuracy' | translate }}: <b>{{ row.move.accuracy ?? '—' }}</b></span
-            >
-            <span
-              >{{ 'moveModal.pp' | translate }}: <b>{{ row.move.pp }}</b></span
-            >
-          </span>
-          <span class="text-left text-xs">{{ row.description }}</span>
-        </button>
-      </li>
-    } @empty {
-      <li class="p-2 text-white/80" data-move-none>{{ 'moveModal.none' | translate }}</li>
-    }
-  </ul>
+  @if (allowEmpty()) {
+    <footer>
+      <button
+        type="button"
+        class="pg-btn pg-lt"
+        [attr.aria-pressed]="selected() === null"
+        (click)="picked.emit(null)"
+        data-move-empty
+      >
+        {{ 'moveModal.empty' | translate }}
+      </button>
+    </footer>
+  }
 </dialog>

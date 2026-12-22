@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PickaxeIconComponent } from '../shared/PickaxeIcon/pickaxe-icon';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
@@ -13,7 +13,7 @@ import { MotionStore } from '../store/motion.store';
   selector: 'app-idle',
   templateUrl: './idle.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, ScreenComponent, PickaxeIconComponent],
+  imports: [TranslatePipe, RouterLink, ScreenComponent, PgIconComponent],
 })
 export class IdleComponent {
   protected readonly farm = inject(FarmStore);

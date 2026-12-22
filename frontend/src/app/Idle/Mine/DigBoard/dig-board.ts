@@ -17,15 +17,6 @@ import { dig as digBoard, isUnearthed } from '../board';
 import { mineralArt } from '../mineral-art';
 import { RockCrackComponent } from './rock-crack';
 
-/** The colour of the rock over a cell by the hits it still takes */
-const ROCK = [
-  'border-[rgb(51_56_74/0.16)]',
-  'border-[rgb(31_24_16/0.28)] bg-[#b08968]',
-  'border-[rgb(31_24_16/0.28)] bg-[#8b6b4a]',
-  'border-[rgb(31_24_16/0.28)] bg-[#5c4632]',
-];
-const SWATCH = ['', 'bg-[#b08968]', 'bg-[#8b6b4a]', 'bg-[#5c4632]'];
-
 /** Seconds the swing of the pickaxe takes to reach the rock */
 const SWING = 0.15;
 /** Semitones the blow of the pickaxe moves up or down */
@@ -56,7 +47,7 @@ const RUBBLE = [
   styleUrl: './dig-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, PickaxeIconComponent, RockCrackComponent],
-  host: { class: 'flex w-full flex-col items-center gap-3' },
+  host: { class: 'absolute inset-0 flex items-center justify-center [container-type:size]' },
 })
 export class DigBoardComponent {
   readonly board = input.required<Board>();
@@ -66,17 +57,19 @@ export class DigBoardComponent {
   readonly collapsing = input(false);
   readonly hit = output<number>();
 
-  protected readonly rock = ROCK;
-  protected readonly swatch = SWATCH;
-  /** The hits each cell took when first seen, to mark those that have been struck since */
-  private readonly untouched = new Map<number, number>();
-  protected readonly legend = [1, 2, 3];
   protected readonly rubble = RUBBLE;
   private readonly noMotion = inject(NO_MOTION);
   private readonly sound = inject(SoundService);
   /** The last blow of the pickaxe, over its cell */
   protected readonly strike = signal<{ id: number; left: number; top: number } | null>(null);
   private strikes = 0;
+
+  /** The wide board has its cells at 48 px; the narrow one fits them to the scene it is in */
+  protected readonly wide = computed(() => this.board().columns >= 12);
+  protected readonly side = computed(() => {
+    const { rows } = this.board();
+    return this.wide() ? '48px' : `min(39px, calc((100cqh - 58px) / ${rows}))`;
+  });
 
   /** From 0 to 100: how far the crack has gone */
   protected readonly crack = computed(() => {
@@ -87,12 +80,10 @@ export class DigBoardComponent {
   protected readonly cells = computed(() => {
     const { columns, hardness } = this.board();
     return hardness.map((hits, index) => {
-      const first = this.untouched.get(index) ?? hits;
-      this.untouched.set(index, first);
       return {
         index,
         hits,
-        damaged: hits > 0 && hits < first,
+        shade: (index + Math.floor(index / columns)) % 2,
         row: Math.floor(index / columns) + 1,
         column: (index % columns) + 1,
       };

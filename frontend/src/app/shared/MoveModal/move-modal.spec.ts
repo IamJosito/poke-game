@@ -42,9 +42,9 @@ describe('MoveModalComponent', () => {
     expect(tackle).toContain('Tackle');
     expect(tackle).toContain('Normal');
     expect(tackle).toContain('Physical');
-    expect(tackle).toContain('Power: 40');
+    expect(tackle).toContain('Pow. 40');
     expect(element.querySelector('[data-move="growl"]')!.getAttribute('aria-pressed')).toBe('true');
-    expect(element.querySelector('[data-move="growl"]')!.textContent).toContain('Accuracy: 100');
+    expect(element.querySelector('[data-move="growl"]')!.textContent).toContain('Acc. 100');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

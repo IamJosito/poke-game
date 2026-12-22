@@ -20,7 +20,7 @@ data class StatBlock(
 @Serializable
 data class LocalizedText(val es: String?, val en: String?)
 
-/** How a species evolves from [from]: by `level` at [level], by `happiness` or in any `other` way. */
+/** How a species evolves from [from]: by `level` at [level], by `happiness`, by `trade` or in any `other` way. */
 @Serializable
 data class Evolution(val from: Int, val trigger: String, val level: Int? = null)
 

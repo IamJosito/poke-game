@@ -51,7 +51,9 @@
           @if (place.copy; as copy) {
             <button
               type="button"
-              class="pg-slot w-full !p-0.5"
+              class="pg-slot w-full !p-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="copy.reserved"
+              [attr.title]="copy.reserved ? ('box.reserved' | translate) : null"
               [attr.aria-label]="place.name + ' ' + copy.level"
               (click)="picked.emit(copy)"
               [attr.data-copy]="copy.id"
@@ -63,6 +65,9 @@
                 height="30"
                 class="pg-pixel h-full w-full object-contain"
               />
+              @if (copy.reserved) {
+                <span class="pg-br"><app-pg-icon name="lock" [size]="13" /></span>
+              }
             </button>
           } @else {
             <span

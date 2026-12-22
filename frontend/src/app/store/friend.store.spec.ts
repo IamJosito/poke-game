@@ -8,11 +8,17 @@ import {
   BRENDAN,
   BRENDAN_REQUEST,
   BROCK,
+  BROCK_TRADE,
   DAWN,
+  DAWN_GIFT,
   flushFriends,
+  inboxOf,
+  SENT_GIFT,
   settleFriends,
 } from '../testing/friends';
 import { storeSession } from '../testing/session';
+import { copyOf } from '../testing/captures';
+import { CaptureStore } from './capture.store';
 import { FriendStore } from './friend.store';
 
 describe('FriendStore', () => {
@@ -55,7 +61,7 @@ describe('FriendStore', () => {
     const inboxes = http.match(FRIEND_INBOX_URL);
     for (const index of [1, 0]) {
       lists[index].flush({ friends: index ? [BROCK] : [], limit: 50 });
-      inboxes[index].flush({ count: 0, friendRequests: [] });
+      inboxes[index].flush(inboxOf());
     }
     await settleFriends();
 
@@ -113,7 +119,7 @@ describe('FriendStore', () => {
     const { store, http } = setup();
     const accepted = store.accept(9);
     void store.reject(9);
-    expect(store.answering()).toBe(9);
+    expect(store.answering()).toEqual({ kind: 'requests', id: 9 });
     http.expectNone(`${FRIEND_REQUESTS_URL}/9/reject`);
     http.expectOne(`${FRIEND_REQUESTS_URL}/9/accept`).flush(BRENDAN);
     await settleFriends();
@@ -132,7 +138,11 @@ describe('FriendStore', () => {
       .flush({ code: 'OTHER_FRIEND_LIMIT' }, conflict);
     await settleFriends();
     await flushFriends(http, [], [BRENDAN_REQUEST]);
-    expect(store.answerError()).toEqual({ requestId: 9, key: 'friends.otherLimitReached' });
+    expect(store.answerError()).toEqual({
+      kind: 'requests',
+      id: 9,
+      key: 'friends.otherLimitReached',
+    });
 
     void store.reject(9);
     http.expectOne(`${FRIEND_REQUESTS_URL}/9/reject`).flush(null, missing);
@@ -160,6 +170,86 @@ describe('FriendStore', () => {
     expect(store.friends()).toEqual([DAWN]);
     await flushFriends(http, [DAWN]);
     expect(await removed).toBe(true);
+  });
+
+  it('keeps the trades, the gifts and what was sent, which does not count for the badge', async () => {
+    const { store, http } = setup();
+    const reload = vi.spyOn(TestBed.inject(CaptureStore), 'reload');
+    void store.load();
+    await flushFriends(http, [BROCK], [BRENDAN_REQUEST], {
+      trades: [BROCK_TRADE],
+      gifts: [DAWN_GIFT],
+      sent: [SENT_GIFT],
+    });
+
+    expect(store.pending()).toBe(3);
+    expect(store.trades()).toEqual([BROCK_TRADE]);
+    expect(store.gifts()).toEqual([DAWN_GIFT]);
+    expect(store.sent()).toEqual([SENT_GIFT]);
+    // Nobody saw the Box before that
+    expect(reload).not.toHaveBeenCalled();
+
+    // Answered: the copy is not reserved any more
+    void store.load();
+    await flushFriends(http, [BROCK]);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a trade and a gift, and tells why one could not be sent', async () => {
+    const { store, http } = setup();
+    const trade = store.sendTrade(2, 7, 25);
+    const request = http.expectOne(`${FRIENDS_URL}/2/trades`);
+    expect(request.request.body).toEqual({ copyId: 7, pokemonId: 25 });
+    request.flush(SENT_GIFT);
+    await settleFriends();
+    await flushFriends(http, [BROCK], [], { sent: [SENT_GIFT] });
+    expect(await trade).toBeNull();
+    expect(store.sent()).toHaveLength(1);
+
+    const gift = store.sendGift(2, 7);
+    const refused = http.expectOne(`${FRIENDS_URL}/2/gifts`);
+    expect(refused.request.body).toEqual({ copyId: 7 });
+    refused.flush({ code: 'COPY_NOT_AVAILABLE' }, conflict);
+    expect(await gift).toBe('friends.copyNotAvailable');
+  });
+
+  it('answers with the Pokémon received, or keeps why it could not be', async () => {
+    const { store, http } = setup();
+    const received = { copy: copyOf({ id: 7, pokemonId: 94 }), evolvedFrom: 93 };
+    const trade = store.acceptTrade(21, 5);
+    const request = http.expectOne(`${FRIENDS_URL}/trades/21/accept`);
+    expect(request.request.body).toEqual({ copyId: 5 });
+    request.flush(received);
+    await settleFriends();
+    await flushFriends(http);
+    expect(await trade).toEqual(received);
+
+    const gift = store.acceptGift(22);
+    http.expectOne(`${FRIENDS_URL}/gifts/22/accept`).flush({ code: 'BOXES_FULL' }, conflict);
+    await settleFriends();
+    await flushFriends(http, [], [], { gifts: [DAWN_GIFT] });
+    expect(await gift).toBeNull();
+    expect(store.answerError()).toEqual({ kind: 'gifts', id: 22, key: 'friends.boxesFull' });
+    store.clearAnswerError();
+    expect(store.answerError()).toBeNull();
+  });
+
+  it('rejects what was received and cancels what was sent', async () => {
+    const { store, http } = setup();
+    const rejected = store.rejectOffer('trades', 21);
+    http.expectOne(`${FRIENDS_URL}/trades/21/reject`).flush(null);
+    await settleFriends();
+    await flushFriends(http);
+    await rejected;
+
+    const cancelled = store.cancelOffer('gifts', 24);
+    const request = http.expectOne(`${FRIENDS_URL}/gifts/24`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await settleFriends();
+    await flushFriends(http);
+    await cancelled;
+    expect(store.answering()).toBeNull();
   });
 
   it('forgets the friends with the session, and an answer on its way too', async () => {

@@ -14,6 +14,7 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
@@ -22,8 +23,11 @@ import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
 import java.time.Instant
 
-/** What a notice tells: something an admin gave, or that the account was reset. */
-enum class NoticeKind { GIFT, RESET }
+/**
+ * What a notice tells: something an admin gave, that the account was reset, or what a friend
+ * answered to a trade or a gift.
+ */
+enum class NoticeKind { GIFT, RESET, TRADE_ACCEPTED, TRADE_REJECTED, GIFT_ACCEPTED, GIFT_REJECTED }
 
 private object UserNotices : Table("user_notices") {
     val id = long("id").autoIncrement()
@@ -45,12 +49,21 @@ fun addGiftNotice(userId: Long, details: JsonObject, at: Instant) {
 }
 
 /**
- * Records that [userId] was reset, discarding the gifts not read yet: they are gone with the reset.
+ * Records what a friend answered to [userId]: [details] says who they are and which Pokémon it is
+ * about. Inside the transaction of the answer only.
+ */
+fun addAnswerNotice(userId: Long, kind: NoticeKind, details: JsonObject, at: Instant) {
+    insertNotice(userId, kind, details, at)
+}
+
+/**
+ * Records that [userId] was reset, discarding the gifts and answers not read yet: what they tell
+ * about is gone with the reset.
  * Inside the transaction of the reset only.
  */
 fun addResetNotice(userId: Long, at: Instant) {
     UserNotices.update({
-        (UserNotices.userId eq userId) and (UserNotices.kind eq NoticeKind.GIFT.name) and UserNotices.readAt.isNull()
+        (UserNotices.userId eq userId) and (UserNotices.kind neq NoticeKind.RESET.name) and UserNotices.readAt.isNull()
     }) { it[readAt] = at }
     insertNotice(userId, NoticeKind.RESET, JsonObject(emptyMap()), at)
 }

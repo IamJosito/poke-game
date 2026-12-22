@@ -44,9 +44,15 @@ data class AddFriendResponse(val requested: String?, val friend: FriendResponse?
 @Serializable
 data class FriendRequestResponse(val id: Long, val from: FriendResponse, val createdAt: String)
 
-/** What waits for an answer. [count] is the total, for the badge. */
+/** What waits for an answer. [count] is how many the user has to give, for the badge: not the [sent] ones. */
 @Serializable
-data class InboxResponse(val count: Int, val friendRequests: List<FriendRequestResponse>)
+data class InboxResponse(
+    val count: Int,
+    val friendRequests: List<FriendRequestResponse>,
+    val trades: List<TradeOfferResponse>,
+    val gifts: List<GiftOfferResponse>,
+    val sent: List<SentOfferResponse>,
+)
 
 /** What the trainer card shows: never the email, the money nor what only its owner sets, like the language. */
 @Serializable
@@ -63,29 +69,44 @@ data class FriendCardResponse(
     val reputation: ReputationResponse,
 )
 
+internal fun Friend.toResponse(hub: NoticeHub) = FriendResponse(id, username, trainerSprite, hub.isOnline(id), level)
+
 private const val ALREADY_FRIENDS = "ALREADY_FRIENDS"
 private const val FRIEND_LIMIT = "FRIEND_LIMIT"
 private const val OTHER_FRIEND_LIMIT = "OTHER_FRIEND_LIMIT"
 
 /**
- * The friends of the user logged in, the requests they received and the trainer card of each friend.
+ * The friends of the user logged in, what they have to answer and the trainer card of each friend.
  * [hub] knows who is online and tells the browsers of the other side when something changes.
  */
-fun Route.friendRoutes(friends: FriendRepository, sessions: SessionRepository, hub: NoticeHub) {
-    fun Friend.toResponse() = FriendResponse(id, username, trainerSprite, hub.isOnline(id), level)
-
+fun Route.friendRoutes(
+    friends: FriendRepository,
+    offers: OfferRepository,
+    sessions: SessionRepository,
+    hub: NoticeHub,
+) {
     route("/api/friends") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
-            call.respond(FriendsResponse(friends.friends(userId).map { it.toResponse() }, MAX_FRIENDS))
+            call.respond(FriendsResponse(friends.friends(userId).map { it.toResponse(hub) }, MAX_FRIENDS))
         }
 
         get("/inbox") {
             val userId = call.requireUserId(sessions) ?: return@get
             val requests = friends.requests(userId).map {
-                FriendRequestResponse(it.id, it.from.toResponse(), it.createdAt.toString())
+                FriendRequestResponse(it.id, it.from.toResponse(hub), it.createdAt.toString())
             }
-            call.respond(InboxResponse(requests.size, requests))
+            val (received, sent) = offers.offers(userId)
+            val (trades, gifts) = received.partition { it.kind == OfferKind.TRADE }
+            call.respond(
+                InboxResponse(
+                    requests.size + received.size,
+                    requests,
+                    trades.map { it.toTrade(hub) },
+                    gifts.map { it.toGift(hub) },
+                    sent.map { it.toSent(hub) },
+                ),
+            )
         }
 
         post("/requests") {
@@ -99,7 +120,7 @@ fun Route.friendRoutes(friends: FriendRepository, sessions: SessionRepository, h
 
                 is AddFriendResult.Befriended -> {
                     hub.friendsChanged(userId, result.friend.id)
-                    call.respond(HttpStatusCode.Created, AddFriendResponse(null, result.friend.toResponse()))
+                    call.respond(HttpStatusCode.Created, AddFriendResponse(null, result.friend.toResponse(hub)))
                 }
 
                 AddFriendResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
@@ -117,7 +138,7 @@ fun Route.friendRoutes(friends: FriendRepository, sessions: SessionRepository, h
             when (result) {
                 is AcceptResult.Accepted -> {
                     hub.friendsChanged(userId, result.friend.id)
-                    call.respond(result.friend.toResponse())
+                    call.respond(result.friend.toResponse(hub))
                 }
 
                 AcceptResult.NotFound -> call.respondNoRequest()
@@ -161,12 +182,12 @@ fun Route.friendRoutes(friends: FriendRepository, sessions: SessionRepository, h
     }
 }
 
-private fun ApplicationCall.pathId(): Long? = parameters["id"]?.toLongOrNull()
+internal fun ApplicationCall.pathId(): Long? = parameters["id"]?.toLongOrNull()
 
 private suspend fun ApplicationCall.respondNoRequest() =
     respond(HttpStatusCode.NotFound, ErrorResponse("request not found"))
 
-private suspend fun ApplicationCall.respondNotFriends() =
+internal suspend fun ApplicationCall.respondNotFriends() =
     respond(HttpStatusCode.NotFound, ErrorResponse("friend not found"))
 
 private suspend fun ApplicationCall.respondFull(who: FullSide) = respond(

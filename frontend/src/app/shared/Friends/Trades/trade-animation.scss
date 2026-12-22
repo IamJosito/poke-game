@@ -1,0 +1,381 @@
+/* Over the content of the page: under the title bar and beside the menu, which stay in sight. On
+   phones it takes the whole screen */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--txt);
+}
+
+.stage::backdrop {
+  background: none;
+}
+
+@media (min-width: 768px) {
+  .stage {
+    inset: 60px 0 0 208px;
+    width: auto;
+    height: auto;
+  }
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(60, 90, 200, 0.35),
+    rgba(8, 12, 34, 0.86) 70%
+  );
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 5px 18px;
+  font-size: 17px;
+}
+
+.pg-say.words {
+  grid-area: 1 / 1 / -1 / -1;
+  grid-template-columns: 1fr;
+  padding: 0 18px;
+  font-size: 20px;
+  text-align: center;
+}
+
+/* The moves, on the 11 seconds of the design. Without animations everything is already as at the end */
+.film {
+  --dx: 120px;
+  --dy: 170px;
+  --mine: 136px;
+  --ball: 64px;
+  --theirs: 150px;
+  --evolved: 170px;
+  --rays: -170px;
+  position: absolute;
+  inset: 0;
+}
+
+@media (min-width: 768px) {
+  .film {
+    --dx: 330px;
+    --dy: 120px;
+    --mine: 184px;
+    --ball: 80px;
+    --theirs: 202px;
+    --evolved: 230px;
+    --rays: -235px;
+  }
+
+  .pg-say.words {
+    font-size: 24px;
+  }
+}
+
+.center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  height: 0;
+}
+
+.rays {
+  position: absolute;
+  inset: var(--rays);
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 233, 150, 0.55) 0 12deg, transparent 12deg 30deg);
+  mask: radial-gradient(circle, #000 20%, transparent 68%);
+  animation: turn 24s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.film img {
+  flex-shrink: 0;
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mine {
+  height: var(--mine);
+  opacity: 0;
+  animation: mine 11s linear both;
+}
+
+.ball {
+  width: var(--ball);
+  height: var(--ball);
+  opacity: 0;
+}
+
+.first {
+  animation: first 11s ease-in-out both;
+}
+
+.second {
+  animation: second 11s ease-in-out both;
+}
+
+.theirs {
+  height: var(--theirs);
+  animation: arrives 11s linear both;
+}
+
+.evolves .theirs {
+  opacity: 0;
+  animation-name: whitens;
+}
+
+.evolved {
+  height: var(--evolved);
+  animation: evolved 11s linear both;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #fff;
+  opacity: 0;
+  animation: flash 11s linear both;
+}
+
+.end {
+  animation: end 11s linear both;
+}
+
+.evolves .end {
+  animation-name: evolved-end;
+}
+
+.stamp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 5px 20px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+@keyframes mine {
+  0%,
+  10% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  15% {
+    opacity: 1;
+    transform: scale(0.7);
+    filter: brightness(0) invert(1);
+  }
+  18%,
+  100% {
+    opacity: 0;
+    transform: scale(0.05);
+    filter: brightness(0) invert(1);
+  }
+}
+
+@keyframes first {
+  0%,
+  16% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  26% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  33% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.75), calc(var(--dy) * -0.2)) rotate(360deg);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(var(--dx), calc(var(--dy) * -1)) rotate(720deg);
+  }
+  44%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) * -1));
+  }
+}
+
+@keyframes second {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) * -1));
+  }
+  26% {
+    opacity: 1;
+    transform: translate(var(--dx), calc(var(--dy) * -1)) rotate(0);
+  }
+  33% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.25), calc(var(--dy) * -0.9)) rotate(-360deg);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(-720deg);
+  }
+  46% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  49%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes arrives {
+  0%,
+  46% {
+    opacity: 0;
+    transform: scale(0.05);
+    filter: brightness(0) invert(1);
+  }
+  51% {
+    opacity: 1;
+    transform: none;
+    filter: brightness(0) invert(1);
+  }
+  54%,
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes whitens {
+  0%,
+  46% {
+    opacity: 0;
+    transform: scale(0.05);
+    filter: brightness(0) invert(1);
+  }
+  51% {
+    opacity: 1;
+    transform: none;
+    filter: brightness(0) invert(1);
+  }
+  54%,
+  64% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  68% {
+    opacity: 1;
+    filter: brightness(0) invert(1);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.06);
+    filter: brightness(0) invert(1);
+  }
+  73%,
+  100% {
+    opacity: 0;
+    filter: brightness(0) invert(1);
+  }
+}
+
+@keyframes evolved {
+  0%,
+  70% {
+    opacity: 0;
+    filter: brightness(0) invert(1);
+  }
+  73% {
+    opacity: 1;
+    filter: brightness(0) invert(1);
+  }
+  78%,
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes flash {
+  0%,
+  68% {
+    opacity: 0;
+  }
+  73% {
+    opacity: 1;
+  }
+  79%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes end {
+  0%,
+  54% {
+    opacity: 0;
+  }
+  58%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes evolved-end {
+  0%,
+  76% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}

@@ -12,7 +12,7 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CaptureResult, CopyList, Encounter, PokemonCopy } from '../models/capture.model';
+import { CaptureResult, CopyList, Encounter, isLocked, PokemonCopy } from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
@@ -351,9 +351,9 @@ export const CaptureStore = signalStore(
       /** Releases that copy only, which stays until the API has released it. A protected one stays */
       async releaseCopy(copy: PokemonCopy): Promise<void> {
         const token = store._session.token();
-        if (copy.protected || copy.working) {
+        if (isLocked(copy) || copy.working) {
           patchState(store, {
-            releaseError: copy.protected ? 'errors.releaseProtected' : 'errors.releaseBlocked',
+            releaseError: isLocked(copy) ? 'errors.releaseProtected' : 'errors.releaseBlocked',
           });
           return;
         }
@@ -396,7 +396,7 @@ export const CaptureStore = signalStore(
         const ids = copies
           .filter(
             (copy) =>
-              !copy.protected && !copy.working && !store.releasingCopyIds().includes(copy.id),
+              !isLocked(copy) && !copy.working && !store.releasingCopyIds().includes(copy.id),
           )
           .map((copy) => copy.id);
         if (!ids.length) {
@@ -585,7 +585,9 @@ export const CaptureStore = signalStore(
       refuseChange(error: TranslationKey): void {
         patchState(store, { moveError: error });
       },
+      /** Everything again: the counts too, over those known by the last captures and releases */
       reload(): void {
+        patchState(store, { confirmedCounts: {} });
         store._resource.reload();
         refreshCopies(store);
       },

@@ -132,11 +132,13 @@
                   <app-work-badge class="h-5 w-5" />
                 </span>
               }
-              @if (shown.copy.protected) {
+              @if (isLocked(shown.copy)) {
                 <span
                   class="absolute bottom-0 right-0 flex"
                   role="img"
-                  [attr.aria-label]="'box.protected' | translate"
+                  [attr.aria-label]="
+                    (shown.copy.reserved ? 'box.reserved' : 'box.protected') | translate
+                  "
                   data-testid="preview-protected"
                 >
                   <app-pg-icon name="lock" [size]="18" />
@@ -306,9 +308,11 @@
                   [attr.aria-label]="
                     (copy.working
                       ? 'box.copyLabelWorking'
-                      : copy.protected
-                        ? 'box.copyLabelProtected'
-                        : 'box.copyLabel'
+                      : copy.reserved
+                        ? 'box.copyLabelReserved'
+                        : copy.protected
+                          ? 'box.copyLabelProtected'
+                          : 'box.copyLabel'
                     )
                       | translate
                         : {
@@ -343,7 +347,7 @@
                       <app-work-badge class="h-[13px] w-[13px]" />
                     </span>
                   }
-                  @if (copy.protected) {
+                  @if (isLocked(copy)) {
                     <span class="pg-br" data-testid="lock">
                       <app-pg-icon name="lock" [size]="13" />
                     </span>
@@ -514,13 +518,15 @@
               type="button"
               role="menuitem"
               class="!min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
-              [disabled]="copy.working || teamCount() >= teamSize"
+              [disabled]="copy.working || copy.reserved || teamCount() >= teamSize"
               [attr.title]="
                 copy.working
                   ? ('box.teamWorking' | translate)
-                  : teamCount() >= teamSize
-                    ? ('box.teamFull' | translate)
-                    : null
+                  : copy.reserved
+                    ? ('box.reserved' | translate)
+                    : teamCount() >= teamSize
+                      ? ('box.teamFull' | translate)
+                      : null
               "
               (click)="joinTeam(copy)"
               data-testid="menu-join-team"
@@ -529,9 +535,17 @@
               {{ 'box.joinTeam' | translate }}
             </button>
           }
-          <button type="button" role="menuitem" class="!min-h-11" (click)="toggleProtection(copy)">
+          <button
+            type="button"
+            role="menuitem"
+            class="!min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="copy.reserved"
+            [attr.title]="copy.reserved ? ('box.reserved' | translate) : null"
+            (click)="toggleProtection(copy)"
+            data-testid="menu-protect"
+          >
             <app-pg-icon name="lock" [size]="19" />
-            {{ (copy.protected ? 'box.unprotect' : 'box.protect') | translate }}
+            {{ (isLocked(copy) ? 'box.unprotect' : 'box.protect') | translate }}
           </button>
           @if (!open.team) {
             <button type="button" role="menuitem" class="!min-h-11" (click)="startSelecting(copy)">
@@ -543,13 +557,15 @@
             type="button"
             role="menuitem"
             class="!min-h-11 text-[#a81c32] disabled:cursor-not-allowed disabled:opacity-40"
-            [disabled]="copy.protected || copy.working"
+            [disabled]="isLocked(copy) || copy.working"
             [attr.title]="
               copy.working
                 ? ('box.releaseWorking' | translate)
-                : copy.protected
-                  ? ('box.releaseLocked' | translate)
-                  : null
+                : copy.reserved
+                  ? ('box.reserved' | translate)
+                  : copy.protected
+                    ? ('box.releaseLocked' | translate)
+                    : null
             "
             (click)="askToRelease(copy)"
             data-release

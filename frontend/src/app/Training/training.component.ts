@@ -62,6 +62,7 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   INVALID_MOVE: 'training.errorMove',
   INVALID_ABILITY: 'training.errorAbility',
   NOT_ENOUGH_MONEY: 'training.errorMoney',
+  COPY_RESERVED: 'errors.reserved',
 };
 
 /** How a segment of a bar looks: kept, added now, taken off now, or empty */
@@ -141,7 +142,11 @@ export class TrainingComponent implements CanLeave {
   );
 
   protected readonly selected = computed(
-    () => this.captureStore.copies().find(({ id }) => id === this.selectedId()) ?? null,
+    () =>
+      this.captureStore
+        .copies()
+        // One reserved for a friend is not trained
+        .find(({ id, reserved }) => id === this.selectedId() && !reserved) ?? null,
   );
   protected readonly current = computed(() => {
     const copy = this.selected();

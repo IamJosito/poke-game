@@ -1,7 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AddedFriend, Friend, FriendCard, FriendInbox, FriendList } from '../models/friend.model';
+import {
+  AddedFriend,
+  Friend,
+  FriendCard,
+  FriendInbox,
+  FriendList,
+  OfferKind,
+  ReceivedPokemon,
+  SentOffer,
+} from '../models/friend.model';
 
 export const FRIENDS_URL = '/api/friends';
 export const FRIEND_INBOX_URL = `${FRIENDS_URL}/inbox`;
@@ -36,6 +45,33 @@ export class FriendService {
 
   remove(friendId: number): Observable<void> {
     return this.http.delete<void>(`${FRIENDS_URL}/${friendId}`);
+  }
+
+  /** 404: they are not a friend; 409: the copy cannot be sent */
+  sendTrade(friendId: number, copyId: number, pokemonId: number): Observable<SentOffer> {
+    return this.http.post<SentOffer>(`${FRIENDS_URL}/${friendId}/trades`, { copyId, pokemonId });
+  }
+
+  sendGift(friendId: number, copyId: number): Observable<SentOffer> {
+    return this.http.post<SentOffer>(`${FRIENDS_URL}/${friendId}/gifts`, { copyId });
+  }
+
+  /** 404: cancelled or answered already; 409: that copy cannot be sent */
+  acceptTrade(offerId: number, copyId: number): Observable<ReceivedPokemon> {
+    return this.http.post<ReceivedPokemon>(`${FRIENDS_URL}/trades/${offerId}/accept`, { copyId });
+  }
+
+  /** 404: cancelled or answered already; 409: the Boxes are full */
+  acceptGift(offerId: number): Observable<ReceivedPokemon> {
+    return this.http.post<ReceivedPokemon>(`${FRIENDS_URL}/gifts/${offerId}/accept`, null);
+  }
+
+  rejectOffer(kind: OfferKind, offerId: number): Observable<void> {
+    return this.http.post<void>(`${FRIENDS_URL}/${kind}/${offerId}/reject`, null);
+  }
+
+  cancelOffer(kind: OfferKind, offerId: number): Observable<void> {
+    return this.http.delete<void>(`${FRIENDS_URL}/${kind}/${offerId}`);
   }
 
   /** 404: they are not a friend */

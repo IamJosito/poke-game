@@ -228,11 +228,14 @@ class BattleRepository(private val database: Database, private val random: Rando
 
     /** Evolving only happens on the last turn, so only then may the ability have changed */
     private fun saveTeam(userId: Long, copyIds: List<Long>, last: TurnResult) {
-        val evolved = last.events.filterIsInstance<BattleEvent.Evolved>().map { it.index }.toSet()
+        val evolved = last.events.filterIsInstance<BattleEvent.Evolved>()
+            .filter { it.side == SideId.PLAYER }
+            .associateBy { it.index }
         copyIds.zip(last.state.player.members).forEachIndexed { index, (copyId, member) ->
             val pokemon = member.pokemon
+            val from = evolved[index]?.from ?: pokemon.pokemonId
             val ability = pokemon.ability.takeIf { index in evolved }
-            saveBattleProgress(userId, copyId, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
+            saveBattleProgress(userId, copyId, from, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
         }
     }
 

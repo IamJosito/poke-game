@@ -1,6 +1,31 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
 import confetti, { Options, Shape } from 'canvas-confetti';
+import { pageZoom } from '../page-zoom';
+
+/**
+ * The confetti of the page is drawn on a canvas as big as the window that the zoom enlarges, so
+ * everything looks as big as the page but the origins land too far from the corner.
+ */
+export function pageConfetti(options: Options, zoom = pageZoom()): Options {
+  const { x = 0.5, y = 0.5 } = options.origin ?? {};
+  return { ...options, origin: { x: x / zoom, y: y / zoom } };
+}
+
+/**
+ * The canvas of a scene has the pixels of the window, so the origins are right but the particles
+ * have to grow with the zoom, and to move as much faster.
+ */
+export function canvasConfetti(options: Options, zoom = pageZoom()): Options {
+  const { scalar = 1, startVelocity = 45, gravity = 1, drift = 0 } = options;
+  return {
+    ...options,
+    scalar: scalar * zoom,
+    startVelocity: startVelocity * zoom,
+    gravity: gravity * zoom,
+    drift: drift * zoom,
+  };
+}
 
 export const CONFETTI = new InjectionToken('CONFETTI', {
   providedIn: 'root',
@@ -10,12 +35,12 @@ export const CONFETTI = new InjectionToken('CONFETTI', {
       /** Over the whole page, or only inside a canvas */
       fire: (options: Options, canvas?: HTMLCanvasElement) => {
         if (!canvas) {
-          void confetti(options);
+          void confetti(pageConfetti(options));
           return;
         }
         const cannon = cannons.get(canvas) ?? confetti.create(canvas, { resize: true });
         cannons.set(canvas, cannon);
-        void cannon(options);
+        void cannon(canvasConfetti(options));
       },
       clear: (canvas: HTMLCanvasElement) => {
         cannons.get(canvas)?.reset();

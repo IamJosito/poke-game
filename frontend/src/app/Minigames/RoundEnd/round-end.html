@@ -14,7 +14,8 @@
       }}</span
     >
     <span
-      class="pg-tag pg-vi dp-rarity pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 text-base"
+      class="pg-tag pg-vi dp-rarity pointer-events-none absolute left-1/2 -translate-x-1/2 text-base"
+      [class]="arcadeMode ? 'top-20' : 'top-4'"
       data-rarity
       >{{ rarityKey() | translate }}</span
     >

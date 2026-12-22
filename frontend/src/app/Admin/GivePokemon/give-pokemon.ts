@@ -23,6 +23,7 @@ import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
 import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
+import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
 import { MoveModalComponent } from '../../shared/MoveModal/move-modal';
@@ -91,9 +92,10 @@ type GenderChoice = 'random' | 'male' | 'female';
 @Component({
   selector: 'app-give-pokemon',
   templateUrl: './give-pokemon.html',
-  host: { class: 'block' },
+  host: { class: 'block min-[1180px]:h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmDialogComponent,
     PgIconComponent,
     NgOptimizedImage,
     PokeBallComponent,
@@ -312,6 +314,8 @@ export class GivePokemonComponent {
 
   // The batch
   protected readonly batch = signal<readonly AdminResource[]>([]);
+  /** The batch opens on its own, so the page stays the same size with any number of Pokémon */
+  protected readonly reviewing = signal(false);
   protected readonly savingSet = signal<BatchSetDraft | null>(null);
   protected readonly setError = signal<TranslationKey | null>(null);
   protected readonly sending = signal(false);

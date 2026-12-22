@@ -39,13 +39,22 @@
       @if (tab() === 'throws') {
         <app-throw-shelf />
       } @else {
-        <div class="grid shrink-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div class="flex min-w-0 flex-col gap-3.5">
-            <section class="pg-panel flex flex-col gap-2.5" aria-labelledby="workshop-table">
-              <div class="flex items-center justify-between gap-2">
+        <!-- Beside the book everything fits at once: the inventory takes the height that is left -->
+        <div
+          class="grid shrink-0 gap-4 min-[1180px]:min-h-[590px] min-[1180px]:flex-1 min-[1180px]:grid-cols-[minmax(0,1fr)_340px] min-[1180px]:grid-rows-[minmax(0,1fr)]"
+        >
+          <div class="flex min-h-0 min-w-0 flex-col gap-3.5">
+            <section
+              class="pg-panel flex shrink-0 flex-col gap-2.5"
+              aria-labelledby="workshop-table"
+            >
+              <div class="flex items-center justify-between gap-2 md:items-baseline md:gap-4">
                 <h2 id="workshop-table" class="m-0 text-[20px] font-bold leading-[1.15]">
                   {{ 'workshop.table' | translate }}
                 </h2>
+                <p class="pg-mut m-0 min-w-0 truncate max-md:hidden">
+                  {{ 'workshop.hint' | translate }}
+                </p>
                 <button
                   type="button"
                   class="pg-icb md:hidden"
@@ -59,12 +68,14 @@
                   <app-pg-icon name="book" [size]="20" />
                 </button>
               </div>
-              <p class="pg-mut m-0 h-5 truncate max-md:hidden">{{ 'workshop.hint' | translate }}</p>
               <p class="pg-mut m-0 h-5 truncate md:hidden">{{ 'workshop.tapHint' | translate }}</p>
 
-              <!-- The table and, at its right, what it makes -->
-              <div class="flex h-[204px] items-center justify-center gap-2.5 md:h-[244px] md:gap-6">
-                <div class="grid w-[200px] shrink-0 grid-cols-3 gap-2 md:w-[240px]">
+              <!-- The table and, at its right, what it makes; the buttons go under both on phones and
+                   under the result on wider screens -->
+              <div
+                class="grid grid-cols-[minmax(0,200px)_26px_96px] items-center justify-center gap-2 md:grid-cols-[220px_26px_240px] md:grid-rows-[minmax(0,1fr)_auto] md:gap-x-6"
+              >
+                <div class="grid grid-cols-3 gap-2 md:row-span-2">
                   @for (slot of slots(); track slot.index) {
                     <div class="group relative aspect-square">
                       <button
@@ -123,10 +134,10 @@
                   }
                 </div>
 
-                <app-pg-icon name="arrow" [size]="26" class="shrink-0 text-[var(--gold)]" />
+                <app-pg-icon name="arrow" [size]="26" class="text-[var(--gold)] md:row-span-2" />
 
                 <div
-                  class="pg-card pg-ghost flex h-[160px] w-[104px] shrink-0 flex-col items-center justify-center gap-1 !p-2 text-center md:h-[180px] md:w-[190px]"
+                  class="pg-card pg-ghost flex h-[160px] flex-col items-center justify-center gap-1 !p-2 text-center md:h-full"
                   aria-live="polite"
                   data-result
                 >
@@ -150,107 +161,116 @@
                     </h2>
                   }
                 </div>
-              </div>
-
-              <div class="flex justify-center gap-2.5">
-                <button
-                  type="button"
-                  class="pg-btn pg-sec !min-h-[44px] max-md:flex-1"
-                  [disabled]="empty() || busy()"
-                  (click)="clear()"
-                  data-clear
-                  data-silent
-                >
-                  {{ 'workshop.clear' | translate }}
-                </button>
-                <!-- With something on the table it stays focusable: pressing it sounds wrong, and over
+                <div class="col-span-3 flex justify-center gap-2.5 md:col-span-1 md:col-start-3">
+                  <button
+                    type="button"
+                    class="pg-btn pg-sec !min-h-[44px] flex-1"
+                    [disabled]="empty() || busy()"
+                    (click)="clear()"
+                    data-clear
+                    data-silent
+                  >
+                    {{ 'workshop.clear' | translate }}
+                  </button>
+                  <!-- With something on the table it stays focusable: pressing it sounds wrong, and over
                      the maximum its tooltip says why -->
-                <button
-                  type="button"
-                  class="pg-btn !min-h-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 max-md:flex-1"
-                  [disabled]="empty() || busy()"
-                  [attr.aria-disabled]="!result() || result()?.tooMany ? 'true' : null"
-                  [appTooltip]="limitText()"
-                  (click)="craft()"
-                  data-craft
-                  data-silent
-                >
-                  <app-pg-icon name="work" [size]="18" />
-                  {{ 'workshop.craft' | translate }}
-                </button>
+                  <button
+                    type="button"
+                    class="pg-btn !min-h-[44px] aria-disabled:cursor-not-allowed aria-disabled:opacity-60 flex-1"
+                    [disabled]="empty() || busy()"
+                    [attr.aria-disabled]="!result() || result()?.tooMany ? 'true' : null"
+                    [appTooltip]="limitText()"
+                    (click)="craft()"
+                    data-craft
+                    data-silent
+                  >
+                    <app-pg-icon name="work" [size]="18" />
+                    {{ 'workshop.craft' | translate }}
+                  </button>
+                </div>
               </div>
             </section>
 
-            <section class="pg-panel flex flex-col gap-2.5" aria-labelledby="workshop-inventory">
+            <section
+              class="pg-panel flex flex-col gap-2 min-[1180px]:min-h-0 min-[1180px]:flex-1"
+              aria-labelledby="workshop-inventory"
+            >
               <h3 id="workshop-inventory" class="m-0 text-[17px] font-bold leading-[1.15]">
                 {{ 'workshop.inventory' | translate }}
               </h3>
-              @if (!materials().length && !recipeItems().length) {
-                <p class="pg-mut m-0 py-3.5 text-center" data-empty>
-                  {{ 'workshop.empty' | translate }}
-                </p>
-              }
-              @if (materials().length) {
-                <ul class="m-0 grid list-none grid-cols-4 gap-2.5 p-[3px] md:grid-cols-6">
-                  @for (material of materials(); track material.id) {
-                    <li
-                      class="min-w-0"
-                      (pointerdown)="startDrag($event, material.id)"
-                      (dragstart)="$event.preventDefault()"
-                      [attr.data-material]="material.id"
-                    >
-                      <button
-                        type="button"
-                        class="pg-slot h-[78px] w-full !cursor-grab select-none"
-                        [class.pg-sel]="chosen() === material.id"
-                        [class.opacity-40]="drag()?.active && drag()?.id === material.id"
-                        [attr.aria-pressed]="chosen() === material.id"
-                        [title]="material.name"
-                        (click)="choose(material.id, $event)"
+              <div class="flex min-h-0 flex-1 flex-col gap-2.5 min-[1180px]:overflow-y-auto">
+                @if (!materials().length && !recipeItems().length) {
+                  <p class="pg-mut m-0 py-3.5 text-center" data-empty>
+                    {{ 'workshop.empty' | translate }}
+                  </p>
+                }
+                @if (materials().length) {
+                  <ul
+                    class="m-0 grid list-none grid-cols-4 gap-2.5 p-[3px] md:auto-rows-[78px] md:grid-cols-6 md:gap-2 min-[1180px]:min-h-0 min-[1180px]:auto-rows-[minmax(70px,84px)]"
+                    [class]="recipeItems().length ? '' : 'min-[1180px]:flex-1'"
+                  >
+                    @for (material of materials(); track material.id) {
+                      <li
+                        class="min-w-0"
+                        (pointerdown)="startDrag($event, material.id)"
+                        (dragstart)="$event.preventDefault()"
+                        [attr.data-material]="material.id"
                       >
-                        <span class="h-[38px] w-[38px] shrink-0">
-                          <app-item-picture kind="material" [id]="material.id" />
-                        </span>
-                        <span class="w-full truncate" data-item-name>{{ material.name }}</span>
-                        <span class="pg-tr tabular-nums" data-item-quantity
-                          >×{{ material.left }}</span
+                        <button
+                          type="button"
+                          class="pg-slot h-[78px] w-full md:h-full !cursor-grab select-none"
+                          [class.pg-sel]="chosen() === material.id"
+                          [class.opacity-40]="drag()?.active && drag()?.id === material.id"
+                          [attr.aria-pressed]="chosen() === material.id"
+                          [title]="material.name"
+                          (click)="choose(material.id, $event)"
                         >
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
-              @if (recipeItems().length) {
-                <h3 class="pg-over m-0">{{ 'workshop.recipes' | translate }}</h3>
-                <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
-                  @for (recipe of recipeItems(); track recipe.id) {
-                    <li class="pg-li h-[64px]" [attr.data-recipe]="recipe.ball">
-                      <span class="h-[34px] w-[34px] shrink-0">
-                        <app-item-picture kind="recipe" [id]="recipe.id" />
-                      </span>
-                      <span class="min-w-0 flex-1 truncate font-bold" [title]="recipe.name">
-                        {{ recipe.name }}
-                      </span>
-                      <span class="pg-mut shrink-0 tabular-nums">×{{ recipe.quantity }}</span>
-                      <button
-                        type="button"
-                        class="pg-btn pg-s pg-sec !min-h-[44px] shrink-0"
-                        [disabled]="recipe.unlocked || busy()"
-                        [attr.aria-label]="'workshop.useNamed' | translate: { name: recipe.name }"
-                        (click)="useRecipe(recipe.id)"
-                        data-use
-                      >
-                        {{ 'workshop.use' | translate }}
-                      </button>
-                    </li>
-                  }
-                </ul>
-              }
+                          <span
+                            class="h-[38px] w-[38px] shrink-0 min-[1180px]:h-[34px] min-[1180px]:w-[34px]"
+                          >
+                            <app-item-picture kind="material" [id]="material.id" />
+                          </span>
+                          <span class="w-full truncate" data-item-name>{{ material.name }}</span>
+                          <span class="pg-tr tabular-nums" data-item-quantity
+                            >×{{ material.left }}</span
+                          >
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (recipeItems().length) {
+                  <h3 class="pg-over m-0">{{ 'workshop.recipes' | translate }}</h3>
+                  <ul class="m-0 grid list-none gap-2 p-0 md:grid-cols-2">
+                    @for (recipe of recipeItems(); track recipe.id) {
+                      <li class="pg-li h-[64px]" [attr.data-recipe]="recipe.ball">
+                        <span class="h-[34px] w-[34px] shrink-0">
+                          <app-item-picture kind="recipe" [id]="recipe.id" />
+                        </span>
+                        <span class="min-w-0 flex-1 truncate font-bold" [title]="recipe.name">
+                          {{ recipe.name }}
+                        </span>
+                        <span class="pg-mut shrink-0 tabular-nums">×{{ recipe.quantity }}</span>
+                        <button
+                          type="button"
+                          class="pg-btn pg-s pg-sec !min-h-[44px] shrink-0"
+                          [disabled]="recipe.unlocked || busy()"
+                          [attr.aria-label]="'workshop.useNamed' | translate: { name: recipe.name }"
+                          (click)="useRecipe(recipe.id)"
+                          data-use
+                        >
+                          {{ 'workshop.use' | translate }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
             </section>
           </div>
 
           <aside
-            class="pg-panel sticky top-0 flex h-[calc(590px+var(--tall))] flex-col gap-2.5 max-md:hidden"
+            class="pg-panel flex h-[590px] min-h-0 flex-col gap-2.5 max-md:hidden min-[1180px]:h-auto"
             aria-labelledby="workshop-book"
           >
             <h2

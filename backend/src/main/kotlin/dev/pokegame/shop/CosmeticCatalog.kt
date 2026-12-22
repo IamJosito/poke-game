@@ -24,6 +24,10 @@ object CosmeticCatalog {
         "cerulean" to 4000,
         "cinnabar" to 4000,
         "league" to 10000,
+        "fuchsia" to 4000,
+        "saffron" to 4000,
+        "safari" to 3000,
+        "rocket" to 10000,
     )
 
     /** The themes that cost something */

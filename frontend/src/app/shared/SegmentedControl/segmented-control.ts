@@ -16,16 +16,11 @@ const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 
 @Component({
   selector: 'app-segmented-control',
   template: `
-    <div
-      class="flex gap-1 rounded-full border-4 border-dex-ink bg-dex-ink"
-      role="radiogroup"
-      [attr.aria-labelledby]="labelledBy()"
-    >
+    <div class="pg-seg pg-full" role="radiogroup" [attr.aria-labelledby]="labelledBy()">
       @for (option of options(); track option.id) {
         <button
           type="button"
           role="radio"
-          class="min-h-11 flex-1 rounded-full px-1.5 font-bold text-white hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange aria-checked:bg-dex-orange sm:px-3 md:min-h-10"
           [attr.aria-checked]="selected() === option.id"
           [tabindex]="selected() === option.id ? 0 : -1"
           (click)="chosen.emit(option.id)"

@@ -597,10 +597,21 @@ describe('ShopComponent', () => {
   describe('themes', () => {
     afterEach(() => document.documentElement.removeAttribute('data-theme'));
 
-    it('sells the six themes with their colours, and Kanto is everybody’s', async () => {
+    it('sells the ten themes with their colours, and Kanto is everybody’s', async () => {
       const { click, shelf, text, find, element } = await setup({}, 20000, { section: 'themes' });
 
-      expect(shelf()).toEqual(['kanto', 'lavender', 'forest', 'cerulean', 'cinnabar', 'league']);
+      expect(shelf()).toEqual([
+        'kanto',
+        'lavender',
+        'forest',
+        'cerulean',
+        'cinnabar',
+        'league',
+        'fuchsia',
+        'saffron',
+        'safari',
+        'rocket',
+      ]);
       expect(text('[data-item="kanto"] [data-price]')).toBe('Yours');
       expect(text('[data-item="kanto"] [data-state]')).toBe('In use ✓');
       expect(text('[data-item="league"]')).toContain('Pokémon League');

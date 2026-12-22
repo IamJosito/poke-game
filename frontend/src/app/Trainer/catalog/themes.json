@@ -47,6 +47,38 @@
         "en": "Pokémon League",
         "es": "Liga Pokémon"
       }
+    },
+    {
+      "id": "fuchsia",
+      "price": 4000,
+      "name": {
+        "en": "Fuchsia City",
+        "es": "Ciudad Fucsia"
+      }
+    },
+    {
+      "id": "saffron",
+      "price": 4000,
+      "name": {
+        "en": "Saffron City",
+        "es": "Ciudad Azafrán"
+      }
+    },
+    {
+      "id": "safari",
+      "price": 3000,
+      "name": {
+        "en": "Safari Zone",
+        "es": "Zona Safari"
+      }
+    },
+    {
+      "id": "rocket",
+      "price": 10000,
+      "name": {
+        "en": "Team Rocket",
+        "es": "Team Rocket"
+      }
     }
   ]
 }

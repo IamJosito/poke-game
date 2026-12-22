@@ -190,7 +190,7 @@ describe('AdminResourcesComponent', () => {
     expect(find('[data-review-target]').textContent!.trim()).toBe('brock');
     expect(find('[data-review-mode]').textContent!.trim()).toBe('Give');
     expect(find('[data-review-line="item:great-ball"]').textContent).toContain('× 10');
-    await click('dialog .card-button--ghost');
+    await click('dialog .pg-lt');
     expect(element.querySelector('dialog')).toBeNull();
 
     await send();
@@ -301,7 +301,7 @@ describe('AdminResourcesComponent', () => {
 
     await click('[data-reset]');
     expect(find('dialog').textContent).toContain('The progress of brock is reset');
-    await click('dialog .card-button--ghost');
+    await click('dialog .pg-lt');
     expect(element.querySelector('dialog')).toBeNull();
 
     await click('[data-reset]');
@@ -340,7 +340,7 @@ describe('AdminResourcesComponent', () => {
 
     await click('[data-lock-all]');
     const dialog = find('dialog');
-    expect(dialog.querySelector('.justify-center')).not.toBeNull();
+    expect(dialog.querySelector('[class~="!justify-center"]')).not.toBeNull();
     expect(snapshotHtml(dialog)).toMatchSnapshot();
     [...element.querySelectorAll<HTMLElement>('dialog button')].at(-1)!.click();
     http

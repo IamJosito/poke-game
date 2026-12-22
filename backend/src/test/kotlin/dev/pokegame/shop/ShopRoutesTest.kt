@@ -191,7 +191,7 @@ class ShopRoutesTest {
 
         assertEquals("""
             wear a theme not bought -> 403 {"error":"Buy it in the shop first"}
-            wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league"}
+            wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
             wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","role":"USER","alwaysShiny":false}
             buy the free kanto -> 400 {"error":"kanto is not sold"}
             buy a theme that does not exist -> 400 {"error":"johto is not sold"}
@@ -201,6 +201,28 @@ class ShopRoutesTest {
             wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
             wear a design not bought -> 403 {"error":"Buy it in the shop first"}
             stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
+        """.trimIndent(), describe(exchanges))
+    }
+
+    @Test
+    fun `the four themes of the new style are bought and worn like the others`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+        pay(dataSource, 21_000)
+        val exchanges = listOf(
+            "wear fuchsia not bought" to wear(ash, """{"theme":"fuchsia"}"""),
+            "buy the four" to checkout(
+                ash,
+                """[{"kind":"theme","id":"fuchsia","quantity":1},{"kind":"theme","id":"saffron","quantity":1},{"kind":"theme","id":"safari","quantity":1},{"kind":"theme","id":"rocket","quantity":1}]""",
+            ),
+            "buy rocket again" to checkout(ash, """[{"kind":"theme","id":"rocket","quantity":1}]"""),
+            "wear safari" to wear(ash, """{"theme":"safari"}"""),
+        )
+
+        assertEquals("""
+            wear fuchsia not bought -> 403 {"error":"Buy it in the shop first"}
+            buy the four -> 200 {"charged":21000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["theme:fuchsia","theme:rocket","theme:safari","theme:saffron"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            buy rocket again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            wear safari -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"safari","role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
 

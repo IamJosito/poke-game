@@ -49,8 +49,7 @@ export function fitCount(widths: readonly number[], more: number, available: num
       @for (option of shown(); track option.id) {
         <button
           type="button"
-          class="chip min-h-9 whitespace-nowrap"
-          [class.chip--sub]="sub()"
+          class="pg-chip"
           [attr.aria-pressed]="selected() === option.id"
           (click)="chosen.emit(option.id)"
           [attr.data-filter]="option.id"
@@ -61,8 +60,7 @@ export function fitCount(widths: readonly number[], more: number, available: num
       @if (hidden()) {
         <button
           type="button"
-          class="chip min-h-9 whitespace-nowrap border-dashed"
-          [class.chip--sub]="sub()"
+          class="pg-chip border-dashed"
           [attr.aria-expanded]="expanded()"
           (click)="toggle()"
           data-more-filters
@@ -81,11 +79,9 @@ export function fitCount(widths: readonly number[], more: number, available: num
         aria-hidden="true"
       >
         @for (option of options(); track option.id) {
-          <span class="chip shrink-0 whitespace-nowrap" [class.chip--sub]="sub()">{{
-            option.label
-          }}</span>
+          <span class="pg-chip shrink-0">{{ option.label }}</span>
         }
-        <span class="chip shrink-0 whitespace-nowrap" [class.chip--sub]="sub()">{{
+        <span class="pg-chip shrink-0">{{
           'filters.more' | translate: { count: options().length }
         }}</span>
       </div>

@@ -296,7 +296,7 @@ describe('BagComponent', () => {
     await pick('poke-ball');
 
     await click('[data-drop]');
-    await click('app-confirm-dialog .card-button--ghost');
+    await click('app-confirm-dialog .pg-lt');
 
     expect(find('app-confirm-dialog')).toBeNull();
     http.expectNone(`${INVENTORY_URL}/discard`);

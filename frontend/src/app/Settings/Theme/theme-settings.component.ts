@@ -36,10 +36,10 @@ import { THEMES } from '../../Trainer/catalog/catalog';
                 [attr.data-theme]="theme.id"
                 aria-hidden="true"
               >
-                <span class="flex-1 bg-dex-sky"></span>
-                <span class="flex-1 bg-dex-bar"></span>
-                <span class="flex-1 bg-dex-frame"></span>
-                <span class="flex-1 bg-dex-red"></span>
+                <span class="flex-1 bg-pg-bg"></span>
+                <span class="flex-1 bg-pg-panel"></span>
+                <span class="flex-1 bg-pg-card"></span>
+                <span class="flex-1 bg-pg-red"></span>
               </span>
               <span class="font-bold text-gray-900">{{ theme.name }}</span>
               @if (theme.id === trainer.themeId()) {

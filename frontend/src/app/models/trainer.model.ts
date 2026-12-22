@@ -31,7 +31,18 @@ export type CardStyle = {
 };
 
 /** The colour themes of the app, each one a `data-theme` of the styles */
-export const THEME_IDS = ['kanto', 'lavender', 'forest', 'cerulean', 'cinnabar', 'league'] as const;
+export const THEME_IDS = [
+  'kanto',
+  'lavender',
+  'forest',
+  'cerulean',
+  'cinnabar',
+  'league',
+  'fuchsia',
+  'saffron',
+  'safari',
+  'rocket',
+] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 /** The free theme everybody wears until they choose another */
 export const DEFAULT_THEME_ID: ThemeId = 'kanto';

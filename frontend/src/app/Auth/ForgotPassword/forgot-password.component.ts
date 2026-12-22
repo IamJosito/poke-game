@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputText } from 'primeng/inputtext';
-import { Password } from 'primeng/password';
 import { AccountService } from '../../services/account.service';
-import { AuthDialogService } from '../../services/auth-dialog.service';
+import { AuthStore } from '../../store/auth.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import {
   MAX_EMAIL_LENGTH,
@@ -19,7 +17,7 @@ import { PasswordRulesComponent } from '../PasswordRules/password-rules.componen
 export type ForgotStep = 'email' | 'code' | 'password' | 'done';
 
 /**
- * Recovering the password in the login dialog: the email, the code sent to it and the new
+ * Recovering the password on its own screen: the email, the code sent to it and the new
  * password. The API answers the same whether the email has an account or not, so the screen
  * cannot tell either.
  */
@@ -27,17 +25,10 @@ export type ForgotStep = 'email' | 'code' | 'password' | 'done';
   selector: 'app-forgot-password',
   templateUrl: './forgot-password.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    TranslatePipe,
-    ReactiveFormsModule,
-    InputText,
-    Password,
-    CodeStepComponent,
-    PasswordRulesComponent,
-  ],
+  imports: [TranslatePipe, ReactiveFormsModule, CodeStepComponent, PasswordRulesComponent],
 })
 export class ForgotPasswordComponent {
-  protected readonly dialog = inject(AuthDialogService);
+  protected readonly authStore = inject(AuthStore);
   protected readonly flow = new CodeFlow();
   protected readonly step = signal<ForgotStep>('email');
 

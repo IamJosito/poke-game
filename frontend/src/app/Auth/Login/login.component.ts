@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputText } from 'primeng/inputtext';
-import { Password } from 'primeng/password';
 import { AuthStore } from '../../store/auth.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
@@ -9,7 +7,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
   selector: 'app-login',
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReactiveFormsModule, InputText, Password],
+  imports: [TranslatePipe, ReactiveFormsModule],
 })
 export class LoginComponent implements OnDestroy {
   protected readonly authStore = inject(AuthStore);

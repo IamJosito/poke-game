@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
 import { Workshop } from '../models/workshop.model';
-import { AuthDialogService } from '../services/auth-dialog.service';
+import { AuthStore } from '../store/auth.store';
 import { INVENTORY_URL } from '../services/inventory.service';
 import { WALLET_URL } from '../services/wallet.service';
 import { WORKSHOP_URL } from '../services/workshop.service';
@@ -468,7 +468,9 @@ describe('WorkshopComponent', () => {
 
   it('asks visitors to log in', async () => {
     const { http, find, click } = await setup(null, {}, false);
-    const open = vi.spyOn(TestBed.inject(AuthDialogService), 'open');
+    const open = vi
+      .spyOn(TestBed.inject(AuthStore), 'openLogin')
+      .mockImplementation(() => undefined);
 
     await click('[data-guest] button');
 

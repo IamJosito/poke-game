@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -93,8 +94,9 @@ describe('FarmComponent', () => {
     const { find, click, http, main } = await setup({ loggedIn: false });
 
     expect(snapshotHtml(main())).toMatchSnapshot();
+    const navigate = accessNavigation();
     await click('[data-guest] button');
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
     expect(find('[data-bag]')).toBeNull();
     http.expectNone(FARM_URL);
   });

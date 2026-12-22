@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -93,16 +94,18 @@ describe('ScreenComponent', () => {
     expect(has('app-sidebar')).toBe(true);
     expect(has('[data-testid="log-out"]')).toBe(false);
 
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="log-in"]')!.click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('reminds guests with something to lose that their progress is only in this browser', async () => {
     const { fixture, element, has } = await setup({ loggedIn: false, caught: true });
 
     expect(has('[data-testid="guest-notice"]')).toBe(true);
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-testid="guest-notice"] .pg-btn')!.click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
 
     element.querySelector<HTMLButtonElement>('[data-testid="dismiss-notice"]')!.click();
     await fixture.whenStable();

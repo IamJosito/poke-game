@@ -2,13 +2,11 @@ import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { AuthDialogComponent } from './Auth/AuthDialog/auth-dialog';
 import { PatchNotesComponent } from './PatchNotes/patch-notes.component';
 import { PatchNotesService } from './PatchNotes/patch-notes.service';
 import { LoadingScreenComponent } from './shared/LoadingScreen/loading-screen';
 import type { Music } from './sound/music/track';
 import { SoundService } from './sound/sound.service';
-import { AuthDialogService } from './services/auth-dialog.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';
 import { MotionStore } from './store/motion.store';
@@ -45,12 +43,6 @@ export function musicFor(url: string): Music {
     } @else {
       <router-outlet />
     }
-    <!-- Logging in is optional, so its dialog opens over any page -->
-    @if (authDialog.dialog()) {
-      @defer (on immediate) {
-        <app-auth-dialog />
-      }
-    }
     <!-- Over any page, also right after a login or when the app opens -->
     @if (patchNotes.open()) {
       @defer (on immediate) {
@@ -69,13 +61,11 @@ export function musicFor(url: string): Music {
     RouterOutlet,
     LoadingScreenComponent,
     PatchNotesComponent,
-    AuthDialogComponent,
     ToastsComponent,
     NoticesComponent,
   ],
 })
 export class App {
-  protected readonly authDialog = inject(AuthDialogService);
   protected readonly loadingStore = inject(LoadingStore);
   protected readonly patchNotes = inject(PatchNotesService);
 

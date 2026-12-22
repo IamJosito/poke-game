@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -89,9 +90,10 @@ describe('MoreSheetComponent', () => {
   it('asks a guest to log in', async () => {
     const { find, closed } = await setup(null);
 
+    const navigate = accessNavigation();
     find('[data-testid="more-log-in"]')!.click();
 
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
     expect(closed).toHaveBeenCalledTimes(1);
   });
 });

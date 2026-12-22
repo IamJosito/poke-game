@@ -49,7 +49,7 @@ describe('ChangeEmailComponent', () => {
       await settle();
     };
     const typeCode = async (code: string) => {
-      const box = element.querySelector<HTMLInputElement>('p-inputotp input')!;
+      const box = element.querySelector<HTMLInputElement>('[data-testid="code-step"] input')!;
       box.value = code;
       box.dispatchEvent(new Event('input'));
       await fixture.whenStable();
@@ -191,7 +191,7 @@ describe('ChangeEmailComponent', () => {
       email: 'ash.new@example.com',
       language: 'en',
     });
-    expect(element.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+    expect(element.querySelector('[data-testid="code-feedback"]')?.textContent?.trim()).toBe(
       'We have sent you a new code. The previous one no longer works.',
     );
 

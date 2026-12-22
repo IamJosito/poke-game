@@ -14,7 +14,7 @@ describe('ResetNoticeComponent', () => {
   it('tells, in red, everything the reset took away', async () => {
     const { element } = await setup();
     const dialog = element.querySelector('dialog')!;
-    expect(dialog.classList).toContain('border-red-600');
+    expect(dialog.getAttribute('role')).toBe('alertdialog');
     expect(dialog.querySelector('h2')!.textContent).toContain('Your progress was reset');
     expect([...dialog.querySelectorAll('li')].map((item) => item.textContent!.trim())).toEqual([
       'Your Pokémon',

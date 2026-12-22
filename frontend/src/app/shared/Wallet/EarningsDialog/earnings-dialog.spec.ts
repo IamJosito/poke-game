@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { snapshotHtml } from '../../../testing/html';
 import rewards from '../rewards.json';
 import { REWARDS } from '../rewards';
@@ -6,6 +7,7 @@ import { EarningsDialogComponent } from './earnings-dialog';
 
 describe('EarningsDialogComponent', () => {
   async function setup() {
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] });
     const fixture = TestBed.createComponent(EarningsDialogComponent);
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
@@ -20,18 +22,16 @@ describe('EarningsDialogComponent', () => {
     const { element, text } = await setup();
 
     expect(REWARDS.storyCapture).toEqual(rewards.storyCapture);
-    expect(text('[data-rarity="common"]')).toBe(`Common₽${REWARDS.storyCapture.common}`);
-    expect(text('[data-rarity="legendary"]')).toBe('Legendary₽3,000');
-    expect(text('[data-earn="first"] h3')).toBe(`First capture +₽${REWARDS.firstCaptureBonus}`);
-    expect(text('[data-earn="arcade"]')).toContain(`₽${REWARDS.arcadePerCapture} / capture`);
-    expect(text('[data-earn="arcade"]')).toContain(
-      `Each capture pays ₽${REWARDS.arcadePerCapture} as soon as you win the minigame, up to ₽${REWARDS.arcadeMax} per game`,
+    expect(text('[data-rarity="common"]')).toBe(
+      `Story catch: Common₽${REWARDS.storyCapture.common}`,
     );
-    expect(text('[data-earn="shiny"] h3')).toBe(
-      `Shiny Pokémon ✦ +${REWARDS.shinyTokens} shiny token`,
+    expect(text('[data-rarity="legendary"]')).toBe('Story catch: Legendary₽3,000');
+    expect(text('[data-earn="first"]')).toBe(`First capture+₽${REWARDS.firstCaptureBonus}`);
+    expect(text('[data-earn="arcade"]')).toBe(
+      `Each Arcade catch₽${REWARDS.arcadePerCapture}, up to ₽${REWARDS.arcadeMax}`,
     );
-    // In a list, each rarity right next to what it pays
-    expect(element.querySelector('[data-earn="capture"] ul')!.classList).toContain('flex-col');
+    expect(text('[data-earn="shiny"]')).toBe(`Shiny Pokémon+${REWARDS.shinyTokens} shiny token`);
+    expect(element.querySelector('[data-close]')!.getAttribute('href')).toBe('/shop');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -40,7 +40,7 @@ describe('EarningsDialogComponent', () => {
     (REWARDS.storyCapture as Record<string, number>)['legendary'] = 4321;
     try {
       const { text } = await setup();
-      expect(text('[data-rarity="legendary"]')).toBe('Legendary₽4,321');
+      expect(text('[data-rarity="legendary"]')).toBe('Story catch: Legendary₽4,321');
     } finally {
       (REWARDS.storyCapture as Record<string, number>)['legendary'] = legendary;
     }

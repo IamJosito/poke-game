@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { snapshotHtml } from '../../testing/html';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -16,6 +17,7 @@ describe('LoginComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    const navigate = accessNavigation();
     const fixture = TestBed.createComponent(LoginComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -31,6 +33,7 @@ describe('LoginComponent', () => {
     };
 
     return {
+      navigate,
       fixture,
       element,
       type,
@@ -45,15 +48,22 @@ describe('LoginComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
+  it('goes back to the game without an account', async () => {
+    const { element, navigate } = await setup();
+
+    element.querySelector<HTMLButtonElement>('[data-testid="continue-guest"]')!.click();
+
+    expect(navigate).toHaveBeenLastCalledWith('/');
+  });
+
   it('asks for the missing fields instead of sending the form', async () => {
     const { element, submit, http } = await setup();
 
     await submit();
 
-    expect([...element.querySelectorAll('small')].map((e) => e.textContent?.trim())).toEqual([
+    expect(element.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
       'Enter your username',
-      'Enter your password',
-    ]);
+    );
     http.expectNone(`${AUTH_URL}/login`);
   });
 
@@ -77,7 +87,7 @@ describe('LoginComponent', () => {
   });
 
   it('logs the user in', async () => {
-    const { fixture, type, submit, http } = await setup();
+    const { fixture, type, submit, http, navigate } = await setup();
 
     type('#login-username', 'ash');
     type('#login-password', 'pikachu-1234');
@@ -86,24 +96,24 @@ describe('LoginComponent', () => {
     await fixture.whenStable();
 
     await vi.waitFor(() => expect(TestBed.inject(SessionStorageService).token()).toBe('ash-token'));
-    expect(TestBed.inject(AuthStore).dialog()).toBeNull();
+    expect(navigate).toHaveBeenLastCalledWith('/');
   });
 
   it('switches to the sign up form', async () => {
-    const { fixture, element } = await setup();
+    const { fixture, element, navigate } = await setup();
 
     element.querySelector<HTMLButtonElement>('[data-testid="go-register"]')!.click();
     await fixture.whenStable();
 
-    expect(TestBed.inject(AuthStore).dialog()).toBe('register');
+    expect(navigate).toHaveBeenLastCalledWith('/register');
   });
 
   it('opens the recovery of a forgotten password', async () => {
-    const { fixture, element } = await setup();
+    const { fixture, element, navigate } = await setup();
 
     element.querySelector<HTMLButtonElement>('[data-testid="go-forgot"]')!.click();
     await fixture.whenStable();
 
-    expect(TestBed.inject(AuthStore).dialog()).toBe('forgot');
+    expect(navigate).toHaveBeenLastCalledWith('/login/forgot');
   });
 });

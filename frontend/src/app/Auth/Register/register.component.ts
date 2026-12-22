@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputText } from 'primeng/inputtext';
-import { Password } from 'primeng/password';
 import { AuthStore } from '../../store/auth.store';
 import {
   MAX_EMAIL_LENGTH,
@@ -23,14 +21,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
   selector: 'app-register',
   templateUrl: './register.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    TranslatePipe,
-    ReactiveFormsModule,
-    InputText,
-    Password,
-    CodeStepComponent,
-    PasswordRulesComponent,
-  ],
+  imports: [TranslatePipe, ReactiveFormsModule, CodeStepComponent, PasswordRulesComponent],
 })
 export class RegisterComponent implements OnDestroy {
   protected readonly authStore = inject(AuthStore);

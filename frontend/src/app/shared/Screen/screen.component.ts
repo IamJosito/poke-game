@@ -68,6 +68,8 @@ export class ScreenComponent {
   readonly navigation = input(true);
   /** On a phone, the game takes the whole screen: no bar of tabs and no shortcuts */
   readonly immersive = input(false);
+  /** Off where the page already invites a visitor to log in */
+  readonly guestNotice = input(true);
 
   protected readonly tabs = TABS;
   protected readonly moreOpen = signal(false);

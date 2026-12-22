@@ -1,8 +1,20 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
 import { reputationGuard } from './shared/Reputation/reputation.guard';
 import { withTheme } from './theme/with-theme';
+
+/** One of the screens to log in, sign up or recover the password */
+function authPage(form: 'login' | 'register' | 'forgot'): Route {
+  return {
+    title: form === 'register' ? 'common.signUp' : 'common.logIn',
+    canActivate: [guestOnlyGuard],
+    data: { form },
+    loadComponent: () =>
+      import('./Auth/AuthPage/auth-page.component').then((m) => m.AuthPageComponent),
+  };
+}
 
 export const routes: Routes = [
   {
@@ -10,9 +22,10 @@ export const routes: Routes = [
     title: 'titles.home',
     loadComponent: () => import('./Home/home.component').then((m) => m.HomeComponent),
   },
-  // Logging in is a dialog over any page now; the old addresses lead to the main menu
-  { path: 'login', redirectTo: '' },
-  { path: 'register', redirectTo: '' },
+  // Logging in is optional and has screens of its own, with no menu; a trainer who is in goes back
+  { path: 'login', ...authPage('login') },
+  { path: 'login/forgot', ...authPage('forgot') },
+  { path: 'register', ...authPage('register') },
   {
     path: 'pokedex',
     title: 'titles.pokedex',

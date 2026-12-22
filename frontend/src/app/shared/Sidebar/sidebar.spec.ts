@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -80,9 +81,10 @@ describe('SidebarComponent', () => {
     expect(subtitle()).toBe('No account');
     expect(element.querySelector('[data-testid="log-out"]')).toBeNull();
 
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-testid="log-in"]')!.click();
 
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('tells the level of the trainer once the reputation is known', async () => {

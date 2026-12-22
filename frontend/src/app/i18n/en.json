@@ -670,7 +670,10 @@
     "effectsHint": "Buttons, catches and battles",
     "musicHint": "Background track of each section",
     "savedProgress": "Your progress is saved in your account.",
-    "codeOnGithub": "Code on GitHub"
+    "codeOnGithub": "Code on GitHub",
+    "soundStyle": "Music and sound style",
+    "soundStyleHint": "Changes the background music and the effects. There are more in the shop.",
+    "toMusicShop": "See music in the shop"
   },
   "credits": {
     "heading": "Credits",
@@ -990,7 +993,8 @@
     "pickaxeFailed": "Could not buy it. Nothing was spent.",
     "priceChanged": "The prices have changed and nothing was charged. Check the total and buy again.",
     "pickaxePriceChanged": "The price has changed and nothing was charged. Check it and buy again.",
-    "effects": "Effects"
+    "effects": "Effects",
+    "music": "Music"
   },
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
@@ -1644,7 +1648,8 @@
     "loadFailed": "The prices could not be loaded.",
     "none": "Nothing with that name.",
     "training": "Training",
-    "effect": "Effects"
+    "effect": "Effects",
+    "soundStyle": "Music"
   },
   "training": {
     "heading": "Training zone",
@@ -2042,5 +2047,19 @@
     "WON": "You won the battle!",
     "LOST": "You are out of Pokémon…",
     "FLED": "Got away safely!"
+  },
+  "musicShop": {
+    "listeningTo": "Listening to {name}",
+    "sampleLong": "{sample} sample. Each pack changes the music and the sound effects.",
+    "sampleShort": "{sample} sample",
+    "samples": "What to listen to",
+    "menu": "Home",
+    "trainer": "Battle",
+    "throw": "Catch",
+    "sounds": "Sounds",
+    "listen": "Listen",
+    "stop": "Stop",
+    "listenNamed": "Listen to {name}",
+    "stopNamed": "Stop {name}"
   }
 }

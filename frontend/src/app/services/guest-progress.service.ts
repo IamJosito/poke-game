@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { PokemonCopy } from '../models/capture.model';
-import { asThemeId, TrainerChanges } from '../models/trainer.model';
+import { asSoundStyleId, asThemeId, TrainerChanges } from '../models/trainer.model';
 import { GuestWallet } from '../models/wallet.model';
 
 export const GUEST_PROGRESS_KEY = 'pokegame.guest';
@@ -126,6 +126,10 @@ export class GuestProgressService {
       const theme = asThemeId(stored?.trainer?.theme);
       if (theme) {
         trainer.theme = theme;
+      }
+      const soundStyle = asSoundStyleId(stored?.trainer?.soundStyle);
+      if (soundStyle) {
+        trainer.soundStyle = soundStyle;
       }
       return {
         copies: Array.isArray(stored?.copies)

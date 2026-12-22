@@ -3,7 +3,16 @@ import { existsSync, readdirSync } from 'node:fs';
 import { CARD_LAYOUTS } from '../../models/trainer.model';
 import { DEFAULT_SPRITE_ID, trainerSpriteName } from '../../transformer/trainer.transformer';
 import trainerSprites from './trainer-sprites.json';
-import { artistCredits, CARD_STYLES, findCardStyle, findSprite, TRAINER_SPRITES } from './catalog';
+import {
+  artistCredits,
+  CARD_STYLES,
+  findCardStyle,
+  findSoundStyle,
+  SOUND_STYLES,
+  soundStyleTape,
+  findSprite,
+  TRAINER_SPRITES,
+} from './catalog';
 
 describe('trainer catalogs', () => {
   it('list every sprite once, with an identifier the API accepts and a price', () => {
@@ -74,5 +83,18 @@ describe('trainer catalogs', () => {
 
   it('name sprites after their file', () => {
     expect(trainerSpriteName('red-gen1rb')).toBe('Red Gen1rb');
+  });
+
+  it('have three sound packs, Aventura free and worn by default, each with its cassette', () => {
+    expect(SOUND_STYLES.map(({ id, price }) => `${id} ${price}`)).toEqual([
+      'aventura 0',
+      'calma 5000',
+      'neon 5000',
+    ]);
+    expect(findSoundStyle('neon').name.es).toBe('Neón');
+    expect(findSoundStyle(null).id).toBe('aventura');
+    expect(findSoundStyle('polka').id).toBe('aventura');
+    expect(soundStyleTape('calma')).toBe('assets/sound/calma/tape.png');
+    expect(SOUND_STYLES).toMatchSnapshot();
   });
 });

@@ -26,19 +26,21 @@ class TrainerRoutesTest {
             "both" to change(ash, """{"trainerSprite":"red","cardStyle":"midnight"}"""),
             "choose language" to change(ash, """{"language":"es"}"""),
             "choose the free theme" to change(ash, """{"theme":"kanto"}"""),
+            "choose the free sounds" to change(ash, """{"soundStyle":"aventura"}"""),
             "stored" to me(ash),
             "other user" to me(misty),
         )
 
         assertEquals("""
-            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
-            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
-            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"role":"USER","alwaysShiny":false}
-            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"role":"USER","alwaysShiny":false}
-            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"role":"USER","alwaysShiny":false}
-            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
-            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","role":"USER","alwaysShiny":false}
-            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":null,"role":"USER","alwaysShiny":false}
+            choose the free sounds -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false}
+            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 
@@ -54,20 +56,24 @@ class TrainerRoutesTest {
             "unknown language" to change(ash, """{"language":"fr"}"""),
             "unknown theme" to change(ash, """{"theme":"johto"}"""),
             "theme not bought" to change(ash, """{"theme":"cinnabar"}"""),
+            "unknown sound style" to change(ash, """{"soundStyle":"jazz"}"""),
+            "sound style not bought" to change(ash, """{"soundStyle":"calma"}"""),
             "without session" to change(null, """{"trainerSprite":"red"}"""),
             "unchanged" to me(ash),
         )
 
         assertEquals("""
-            nothing -> 400 {"error":"trainerSprite, cardStyle, language or theme is required"}
+            nothing -> 400 {"error":"trainerSprite, cardStyle, language, theme or soundStyle is required"}
             sprite with a path -> 400 {"error":"trainerSprite is not valid"}
             empty style -> 400 {"error":"cardStyle is not valid"}
             too long style -> 400 {"error":"cardStyle is not valid"}
             unknown language -> 400 {"error":"language must be one of en, es"}
             unknown theme -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
             theme not bought -> 403 {"error":"Buy it in the shop first"}
+            unknown sound style -> 400 {"error":"soundStyle must be one of aventura, calma, neon"}
+            sound style not bought -> 403 {"error":"Buy it in the shop first"}
             without session -> 401 {"error":"login required"}
-            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 

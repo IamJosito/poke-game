@@ -23,11 +23,11 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
 | `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `GivePokemon` (ruta `admin/give-pokemon`: dar un Pokémon con todos sus datos o añadirlo a un lote), `History`, `ConfirmPassword`; en `Sets`, el TESTER ve `tester-sets` (una tarjeta por lote con `shared/UsesRing` y «Aplicar a mi cuenta») |
 | `Box/` | Caja Pokémon con el equipo y la pantalla Datos (`PokemonData`, nombres de `catalog/`; `box-position.ts` recuerda la caja); reglas del equipo de invitado en `services/guest-team.ts` y sus llamadas en `services/team.service.ts`; aviso de cajas llenas en `Minigames/FullBoxes` |
-| `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`, `ball-effects.json`), `PickaxeShelf`, `EffectShelf` (pestaña Efectos), `effect-catalog.ts` |
+| `Shop/` | Tienda, carrito (`cart.store.ts`), catálogo (`shop-catalog.ts`, `ball-prices.json`, `ball-effects.json`), `PickaxeShelf`, `EffectShelf` (pestaña Efectos), `effect-catalog.ts`, `MusicShelf` (pestaña Música: reproductor y paquetes de sonido) |
 | `Workshop/` | Taller: mesa de crafteo (`crafting-table.ts`), recetas y materiales (`workshop-catalog.json`, `workshop-items.ts`); libro (`RecipeBook`), selector de móvil (`MaterialPicker`, `WorkshopSheet`); pestaña Lanzamientos (`ThrowShelf`, efecto de lanzamiento por tipo de ball; estado en `store/effect.store.ts`); imágenes en `public/assets/items/` |
 | `Mochila/` | Inventario del jugador: pestañas, descripción, usar y tirar |
-| `Trainer/` | Pantallas Tarjeta y Diseños (`DesignSwatch`), `TrainerCard` (solo la vista previa de la Tienda; + `DesignSelect`, `designs`), `CharacterPicker`, `catalog/` (`card-styles.json`, `themes.json`, `trainer-sprites.json`) |
-| `Settings/` | Ajustes, `Account`, `Theme`; en Reconocimientos van el código, el autor, la versión y las notas del parche (`project-links.ts`) |
+| `Trainer/` | Pantallas Tarjeta y Diseños (`DesignSwatch`), `TrainerCard` (solo la vista previa de la Tienda; + `DesignSelect`, `designs`), `CharacterPicker`, `catalog/` (`card-styles.json`, `themes.json`, `sound-styles.json`, `trainer-sprites.json`) |
+| `Settings/` | Ajustes, `Account`, `Theme`, `SoundStyle` (paquete de música y sonidos); en Reconocimientos van el código, el autor, la versión y las notas del parche (`project-links.ts`) |
 | `Auth/` | `AuthPage` (pantalla de acceso), `guest-only.guard.ts`, `Login`, `Register`, `CodeStep` (seis casillas propias), `ForgotPassword`, `PasswordRules`, validadores |
 | `PatchNotes/` | Notas del parche (`releases.ts`) |
 | `shared/BattleAnimations/` | Animaciones de combate: `battle-animations.service.ts` (`playMove`, `playStatus`, `hit`, `statArrows`; efectos de habilidad en `ability-effects.ts`), motor `scene.ts`, versiones del diseño `design-anims.ts` y código copiado de Showdown en `showdown/` (no editar a mano); imágenes en `public/assets/battle/fx/` |
@@ -37,7 +37,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `theme/` | Temas: `theme.service.ts` pone `data-theme`; los colores de cada tema están en `src/_pokegame.scss` |
 | `models/` · `transformer/` | Tipos y conversión de respuestas de PokeAPI |
 | `i18n/` | `es.json`, `en.json` (+ `startup.*`) |
-| `sound/` | Sintetizador Web Audio: efectos y música |
+| `sound/` | Música y efectos grabados con Web Audio (`sound.service.ts`: paquete activo, muestras de la tienda), nombres (`sound-effects.ts`, `music.ts`) y duración de cada bucle (`loops.json`); audio y cintas en `public/assets/sound/<paquete>/` |
 | `interceptors/` | `auth.interceptor.ts` |
 | `testing/` | Datos falsos para tests |
 
@@ -66,7 +66,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V37__add_reputation_reward_claims.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V38__add_user_sound_style.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

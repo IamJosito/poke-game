@@ -13,6 +13,7 @@ import { TrainerChanges } from '../models/trainer.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { TrainerService } from '../services/trainer.service';
+import { SoundService } from '../sound/sound.service';
 import { ThemeService } from '../theme/theme.service';
 import { DEFAULT_SPRITE_ID } from '../transformer/trainer.transformer';
 
@@ -36,6 +37,8 @@ export const TrainerStore = signalStore(
     _guest: inject(GuestProgressService),
     /** The theme of the app the trainer wears; Kanto until they choose another */
     themeId: inject(ThemeService).worn,
+    /** The sound pack the trainer hears; Aventura until they choose another */
+    soundStyleId: inject(SoundService).style,
   })),
   withComputed(({ _session, _guest }) => ({
     spriteId: computed(

@@ -1,0 +1,40 @@
+{
+  "styles": [
+    {
+      "id": "aventura",
+      "price": 0,
+      "name": {
+        "es": "Aventura",
+        "en": "Adventure"
+      },
+      "description": {
+        "es": "Flauta, arpa y cuerdas",
+        "en": "Flute, harp and strings"
+      }
+    },
+    {
+      "id": "calma",
+      "price": 5000,
+      "name": {
+        "es": "Calma",
+        "en": "Calm"
+      },
+      "description": {
+        "es": "Piano eléctrico y ritmo pausado",
+        "en": "Electric piano and an easy beat"
+      }
+    },
+    {
+      "id": "neon",
+      "price": 5000,
+      "name": {
+        "es": "Neón",
+        "en": "Neon"
+      },
+      "description": {
+        "es": "Sintetizadores y ritmo de baile",
+        "en": "Synths and a dance beat"
+      }
+    }
+  ]
+}

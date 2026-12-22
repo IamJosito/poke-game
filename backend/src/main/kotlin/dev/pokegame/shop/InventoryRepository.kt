@@ -207,11 +207,12 @@ fun changeItem(userId: Long, itemId: String, quantity: Int, give: Boolean): Appl
     return Applied(abs(total - current).toLong(), total.toLong())
 }
 
-/** Every paid card style, trainer sprite and theme, as the keys of the owned cosmetics. */
+/** Every paid card style, trainer sprite, theme and sound style, as the keys of the owned cosmetics. */
 val PAID_COSMETICS: Set<String> =
     CosmeticCatalog.CARD_STYLE_PRICES.keys.map { cosmeticKey(ItemKind.CARD_STYLE, it) }.toSet() +
         CosmeticCatalog.TRAINER_SPRITE_PRICES.keys.map { cosmeticKey(ItemKind.TRAINER_SPRITE, it) } +
-        CosmeticCatalog.THEME_PRICES.keys.map { cosmeticKey(ItemKind.THEME, it) }
+        CosmeticCatalog.THEME_PRICES.keys.map { cosmeticKey(ItemKind.THEME, it) } +
+        CosmeticCatalog.SOUND_STYLE_PRICES.keys.map { cosmeticKey(ItemKind.SOUND_STYLE, it) }
 
 /** Gives the user every paid cosmetic they do not have yet. Inside a transaction only. */
 fun unlockAllCosmetics(userId: Long) {
@@ -229,16 +230,19 @@ fun clearHoldings(userId: Long) {
     OwnedCosmetics.deleteWhere { OwnedCosmetics.userId eq userId }
     InventoryItems.deleteWhere { InventoryItems.userId eq userId }
     ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
-    val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme).where { Users.id eq userId }.single()
+    val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme, Users.soundStyle)
+        .where { Users.id eq userId }.single()
     val wearsPaid = worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES ||
         worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES ||
-        worn[Users.theme] in CosmeticCatalog.THEME_PRICES
+        worn[Users.theme] in CosmeticCatalog.THEME_PRICES ||
+        worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES
     // An UPDATE without columns fails, so nothing is written when only free ones are worn
     if (!wearsPaid) return
     Users.update({ Users.id eq userId }) {
         if (worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES) it[trainerSprite] = null
         if (worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES) it[cardStyle] = null
         if (worn[Users.theme] in CosmeticCatalog.THEME_PRICES) it[theme] = null
+        if (worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES) it[soundStyle] = null
     }
 }
 

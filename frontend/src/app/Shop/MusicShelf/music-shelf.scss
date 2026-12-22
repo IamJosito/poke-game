@@ -1,0 +1,28 @@
+.bar {
+  transform-origin: bottom;
+}
+
+.playing .bar {
+  animation: bounce 0.7s ease-in-out infinite alternate;
+}
+
+.playing .bar:nth-child(3n + 2) {
+  animation-duration: 0.5s;
+  animation-delay: -0.3s;
+}
+
+.playing .bar:nth-child(3n) {
+  animation-duration: 0.9s;
+  animation-delay: -0.6s;
+}
+
+@keyframes bounce {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+:host-context([data-motion='none']) .bar,
+:host-context([data-motion='reduced']) .bar {
+  animation: none;
+}

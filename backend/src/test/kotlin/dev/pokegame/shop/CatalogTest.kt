@@ -37,6 +37,11 @@ class CatalogTest {
     }
 
     @Test
+    fun `sound style prices are the ones of the frontend`() {
+        assertEquals(pricesOf("sound-styles.json", "styles"), CosmeticCatalog.SOUND_STYLE_PRICES)
+    }
+
+    @Test
     fun `trainer sprite prices are the ones of the frontend`() {
         assertEquals(pricesOf("trainer-sprites.json", "sprites"), CosmeticCatalog.TRAINER_SPRITE_PRICES)
     }

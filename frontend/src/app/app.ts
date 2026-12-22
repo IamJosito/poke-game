@@ -5,7 +5,7 @@ import { filter } from 'rxjs';
 import { PatchNotesComponent } from './PatchNotes/patch-notes.component';
 import { PatchNotesService } from './PatchNotes/patch-notes.service';
 import { LoadingScreenComponent } from './shared/LoadingScreen/loading-screen';
-import type { Music } from './sound/music/track';
+import type { Music } from './sound/music';
 import { SoundService } from './sound/sound.service';
 import { SessionStorageService } from './services/session-storage.service';
 import { LoadingStore } from './store/loading.store';

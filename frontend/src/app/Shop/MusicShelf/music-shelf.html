@@ -1,0 +1,112 @@
+<div class="pg-card flex h-[148px] shrink-0 flex-col justify-between md:h-[150px]" data-player>
+  <div class="flex items-center justify-between gap-2.5">
+    <div class="flex min-w-0 items-center gap-3">
+      <img
+        [ngSrc]="tape(current().id)"
+        alt=""
+        width="32"
+        height="32"
+        class="pg-pixel h-8 w-8 shrink-0 md:h-16 md:w-16"
+      />
+      <div class="min-w-0">
+        <h3 class="m-0 line-clamp-2 text-[17px] font-bold leading-[1.15]" data-listening>
+          {{ 'musicShop.listeningTo' | translate: { name: current().name } }}
+        </h3>
+        @if (trainer.saveError(); as error) {
+          <p class="m-0 line-clamp-2 text-[13px] font-bold" role="alert">
+            {{ error | translate }}
+          </p>
+        } @else {
+          <p class="pg-mut m-0 text-[13px] max-md:hidden" data-sample-long>
+            {{ 'musicShop.sampleLong' | translate: { sample: sampleName() } }}
+          </p>
+          <p class="pg-mut m-0 text-[13px] md:hidden" data-sample-short>
+            {{ 'musicShop.sampleShort' | translate: { sample: sampleName() } }}
+          </p>
+        }
+      </div>
+    </div>
+    <span class="pg-well shrink-0 !bg-[var(--deep)] !px-2.5 !py-2" aria-hidden="true">
+      <span class="flex h-9 items-end gap-[3px]" [class.playing]="sound.listening()">
+        @for (height of bars; track $index) {
+          <i class="bar w-1.5 bg-[#f6c532]" [style.height.px]="height"></i>
+        }
+      </span>
+    </span>
+  </div>
+  <span class="sr-only" id="music-samples">{{ 'musicShop.samples' | translate }}</span>
+  <app-segmented-control
+    labelledBy="music-samples"
+    [options]="samples()"
+    [selected]="sample()"
+    (chosen)="choose($event)"
+    data-silent
+  />
+</div>
+
+<ul class="m-0 grid list-none grid-cols-1 gap-3 p-0 md:grid-cols-3">
+  @for (pack of packs(); track pack.id) {
+    @let playing = sound.listening()?.style === pack.id;
+    @let owned = pack.state === 'use' || pack.state === 'inUse';
+    <li
+      class="pg-card flex h-[148px] min-w-0 flex-col justify-between !p-3 md:h-[268px] md:items-center md:gap-1.5 md:text-center"
+      [class.pg-sel]="playing"
+      [attr.data-pack]="pack.id"
+    >
+      <div class="flex items-center gap-3 md:contents">
+        <img
+          [ngSrc]="tape(pack.id)"
+          alt=""
+          width="32"
+          height="32"
+          class="pg-pixel h-16 w-16 shrink-0 md:h-24 md:w-24"
+        />
+        <div class="min-w-0 flex-1 md:contents">
+          <div class="flex items-center justify-between gap-2 md:contents">
+            <h3 class="m-0 min-w-0 truncate text-[18px] font-bold leading-[1.15]">
+              {{ pack.name }}
+            </h3>
+            <b class="whitespace-nowrap text-base tabular-nums md:order-1" data-price>
+              @if (owned) {
+                {{ 'shop.owned' | translate }}
+              } @else {
+                ₽{{ pack.price | number }}
+              }
+            </b>
+          </div>
+          <p class="pg-mut m-0 h-[38px] overflow-hidden text-[13px] leading-[1.3]">
+            {{ pack.description }}
+          </p>
+        </div>
+      </div>
+      <div class="grid w-full grid-cols-2 gap-2 md:order-2 md:gap-1.5">
+        <button
+          type="button"
+          class="pg-btn pg-s !min-h-[44px] !px-0 md:!min-h-[40px]"
+          [class.pg-lt]="!playing"
+          [attr.aria-label]="
+            (playing ? 'musicShop.stopNamed' : 'musicShop.listenNamed')
+              | translate: { name: pack.name }
+          "
+          (click)="toggle(pack.id)"
+          data-listen
+          data-silent
+        >
+          {{ (playing ? 'musicShop.stop' : 'musicShop.listen') | translate }}
+        </button>
+        <button
+          type="button"
+          class="pg-btn pg-s !min-h-[44px] !px-0 md:!min-h-[40px]"
+          [class.pg-lt]="pack.state !== 'inUse'"
+          [attr.aria-pressed]="pack.state === 'inCart' || pack.state === 'inUse' ? true : null"
+          [attr.aria-label]="stateAriaKey(pack.state) | translate: { name: pack.name }"
+          [disabled]="pack.state === 'inUse'"
+          (click)="pressed.emit(pack.id)"
+          [attr.data-state]="pack.state"
+        >
+          {{ stateKey(pack.state) | translate }}
+        </button>
+      </div>
+    </li>
+  }
+</ul>

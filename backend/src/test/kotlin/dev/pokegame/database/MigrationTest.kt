@@ -193,6 +193,7 @@ class MigrationTest {
                 users.theme character varying null
                 users.role character varying not null
                 users.always_shiny boolean not null
+                users.sound_style character varying null
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null

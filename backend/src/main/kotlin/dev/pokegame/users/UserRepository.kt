@@ -30,6 +30,8 @@ data class User(
     val role: Role = Role.USER,
     /** Only applied while the account is ADMIN */
     val alwaysShiny: Boolean = false,
+    /** Null until the user chooses one, and then the app sounds as Aventura */
+    val soundStyle: String? = null,
 )
 
 class UserRepository(private val database: Database) {
@@ -75,12 +77,14 @@ class UserRepository(private val database: Database) {
         cardStyle: String?,
         language: String? = null,
         theme: String? = null,
+        soundStyle: String? = null,
     ): User? = query {
         Users.update({ Users.id eq id }) { row ->
             trainerSprite?.let { row[Users.trainerSprite] = it }
             cardStyle?.let { row[Users.cardStyle] = it }
             language?.let { row[Users.language] = it }
             theme?.let { row[Users.theme] = it }
+            soundStyle?.let { row[Users.soundStyle] = it }
         }
         findNow(id)
     }
@@ -102,6 +106,7 @@ class UserRepository(private val database: Database) {
         cardStyle = this[Users.cardStyle],
         language = this[Users.language],
         theme = this[Users.theme],
+        soundStyle = this[Users.soundStyle],
         role = Role.of(this[Users.role]),
         alwaysShiny = this[Users.alwaysShiny],
     )

@@ -159,8 +159,8 @@ class ShopRoutesTest {
             wear a style not bought -> 403 {"error":"Buy it in the shop first"}
             buy the style and a sprite -> 200 {"charged":2500,"gifts":[],"wallet":{"pokedollars":500,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             buy the style again -> 409 {"error":"A cosmetic in the cart is already yours"}
-            wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
-            wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            wear them -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":"journal","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            wear a free one -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"journal","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
             wear a sprite not bought -> 403 {"error":"Buy it in the shop first"}
         """.trimIndent(), describe(exchanges))
     }
@@ -192,15 +192,15 @@ class ShopRoutesTest {
         assertEquals("""
             wear a theme not bought -> 403 {"error":"Buy it in the shop first"}
             wear a theme that does not exist -> 400 {"error":"theme must be one of kanto, lavender, forest, cerulean, cinnabar, league, fuchsia, saffron, safari, rocket"}
-            wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","role":"USER","alwaysShiny":false}
+            wear the free kanto -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"kanto","soundStyle":null,"role":"USER","alwaysShiny":false}
             buy the free kanto -> 400 {"error":"kanto is not sold"}
             buy a theme that does not exist -> 400 {"error":"johto is not sold"}
             buy league and a design, without enough money -> 402 {"error":"The cart costs 14000 pokédollars, more than there is"}
             buy league and a design -> 200 {"charged":12000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["card-style:journal","theme:league"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             buy league again -> 409 {"error":"A cosmetic in the cart is already yours"}
-            wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
+            wear league and the design -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","soundStyle":null,"role":"USER","alwaysShiny":false}
             wear a design not bought -> 403 {"error":"Buy it in the shop first"}
-            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","role":"USER","alwaysShiny":false}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":"journal","language":null,"theme":"league","soundStyle":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -222,7 +222,7 @@ class ShopRoutesTest {
             wear fuchsia not bought -> 403 {"error":"Buy it in the shop first"}
             buy the four -> 200 {"charged":21000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["theme:fuchsia","theme:rocket","theme:safari","theme:saffron"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             buy rocket again -> 409 {"error":"A cosmetic in the cart is already yours"}
-            wear safari -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"safari","role":"USER","alwaysShiny":false}
+            wear safari -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"safari","soundStyle":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
     }
 
@@ -254,8 +254,47 @@ class ShopRoutesTest {
             buy forest again -> 409 {"error":"A cosmetic in the cart is already yours"}
             ash wears forest before the import -> 403 {"error":"Buy it in the shop first"}
             import into ash -> 200 {"earned":{"pokedollars":500,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":500,"shinyTokens":0}}
-            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","role":"USER","alwaysShiny":false}
+            ash wears forest -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":"forest","soundStyle":null,"role":"USER","alwaysShiny":false}
         """.trimIndent(), describe(exchanges))
+    }
+
+    @Test
+    fun `a sound style is bought once and only then can be worn`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+        pay(dataSource, 5_000)
+        val calma = """[{"kind":"soundStyle","id":"calma","quantity":1}]"""
+        val exchanges = listOf(
+            "buy the free aventura" to checkout(ash, """[{"kind":"soundStyle","id":"aventura","quantity":1}]"""),
+            "buy calma" to checkout(ash, calma),
+            "not worn yet" to client.get("/api/auth/me") { bearerAuth(ash) },
+            "buy calma again" to checkout(ash, calma),
+            "wear calma" to wear(ash, """{"soundStyle":"calma"}"""),
+        )
+
+        assertEquals("""
+            buy the free aventura -> 400 {"error":"aventura is not sold"}
+            buy calma -> 200 {"charged":5000,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["soundStyle:calma"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
+            not worn yet -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            buy calma again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            wear calma -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":"calma","role":"USER","alwaysShiny":false}
+        """.trimIndent(), describe(exchanges))
+    }
+
+    @Test
+    fun `a sound style a visitor bought goes to the account and can be worn there`() = withApi {
+        var token = tokenOf(postJson("/api/guest-wallet/inventory", "{}"))
+        token = testGuestWallets.sign(testGuestWallets.read(token)!!.copy(money = Money(5_000)))
+        val bought = postJson(
+            "/api/guest-wallet/checkout",
+            """{"items":[{"kind":"soundStyle","id":"neon","quantity":1}],"token":"$token"}""",
+        )
+        val ash = registerAndGetToken("ash")
+        postJson("/api/wallet/import", """{"token":"${tokenOf(bought)}"}""", ash)
+
+        assertEquals(
+            """wear neon -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":"neon","role":"USER","alwaysShiny":false}""",
+            describe(listOf("wear neon" to wear(ash, """{"soundStyle":"neon"}"""))),
+        )
     }
 
     @Test
@@ -298,7 +337,7 @@ class ShopRoutesTest {
             rescue while there are balls -> 409 {"error":"There are balls left"}
             import into ash -> 200 {"earned":{"pokedollars":1000,"shinyTokens":0,"firstCaptureBonus":0,"rarity":null,"arcade":false,"berryBonus":0,"effectBonus":0},"wallet":{"pokedollars":1000,"shinyTokens":0}}
             inventory of ash, with the starter pack already given -> 200 {"pokeballs":[{"id":"poke-ball","quantity":19},{"id":"premier-ball","quantity":1}],"berries":[],"cosmetics":["trainer-sprite:brock"],"starterPack":0,"starterBatch":[],"activeBerry":null}
-            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"role":"USER","alwaysShiny":false}
+            ash wears the sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"brock","cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
             throw with a made up token -> 400 {"error":"token is not a wallet signed by this server"}
         """.trimIndent(), describe(exchanges))
     }

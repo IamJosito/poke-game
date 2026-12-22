@@ -10,6 +10,8 @@ export type User = {
   language?: string | null;
   /** `null` until the trainer chooses one, which is Kanto; an id of `THEME_IDS` */
   theme?: string | null;
+  /** `null` until the trainer chooses one, which is Aventura; an id of `SOUND_STYLE_IDS` */
+  soundStyle?: string | null;
   /** Missing in sessions stored before roles existed, which means USER */
   role?: Role;
   /** Every capture comes out shiny; only an ADMIN can turn it on */

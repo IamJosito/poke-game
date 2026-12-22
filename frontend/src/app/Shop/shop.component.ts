@@ -16,7 +16,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ITEM_MAX, ItemKind, stacks } from '../models/inventory.model';
-import { CardLayout, ThemeId } from '../models/trainer.model';
+import { CardLayout, SoundStyleId, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
@@ -28,7 +28,16 @@ import { PriceStore } from '../store/price.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
 import { ThemeService } from '../theme/theme.service';
-import { findCardStyle, findTheme, THEMES } from '../Trainer/catalog/catalog';
+import {
+  findCardStyle,
+  findSoundStyle,
+  findTheme,
+  SOUND_STYLES,
+  soundStyleTape,
+  THEMES,
+} from '../Trainer/catalog/catalog';
+import { SoundService } from '../sound/sound.service';
+import { MusicShelfComponent, SoundPack } from './MusicShelf/music-shelf';
 import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
 import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
@@ -48,9 +57,9 @@ import {
 } from './shop-catalog';
 
 export type ShopSection =
-  'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
+  'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects' | 'music';
 
-/** What the button of a design or a theme does: in the cart or not, worn or not */
+/** What the button of a design, a theme or a sound pack does: in the cart or not, worn or not */
 export type CosmeticState = 'add' | 'inCart' | 'use' | 'inUse';
 
 /** Something on a shelf of the shop or in the cart, ready to show */
@@ -79,8 +88,8 @@ export const FEW_LEFT = 100;
 const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
 /**
- * The shop: Poké Balls, berries, card designs, themes and characters, with a cart that is paid all
- * at once. What is owned is kept in the bag; the designs and themes bought can also be worn from
+ * The shop: Poké Balls, berries, card designs, themes, characters and music, with a cart that is
+ * paid all at once. What is owned is kept in the bag; the designs and themes bought can also be worn from
  * their shelf. The server checks every price and the money; a design, a theme or a
  * character is bought only once, and stays on the shelf marked as yours. Designs are tried on
  * the trainer card, and themes on the whole app, without saving them.
@@ -102,6 +111,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     TrainerCardComponent,
     PickaxeShelfComponent,
     EffectShelfComponent,
+    MusicShelfComponent,
   ],
 })
 export class ShopComponent {
@@ -112,6 +122,7 @@ export class ShopComponent {
   private readonly effects = inject(EffectStore);
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
+  private readonly sound = inject(SoundService);
   protected readonly cardData = inject(TrainerCardDataService).data;
   private readonly languageService = inject(LanguageService);
   private readonly language = this.languageService.language;
@@ -125,6 +136,7 @@ export class ShopComponent {
     'themes',
     'characters',
     'effects',
+    'music',
   ];
   protected readonly section = signal<ShopSection>('pokeballs');
   /** Hides the designs, themes and characters already had; off at first */
@@ -150,6 +162,16 @@ export class ShopComponent {
     const entries = this.entriesOf(this.section());
     return this.onlyNotOwned() ? entries.filter((entry) => !this.isOwned(entry)) : entries;
   });
+
+  protected readonly soundPacks = computed((): SoundPack[] =>
+    SOUND_STYLES.map(({ id, name, description }) => ({
+      id,
+      name: name[this.language()],
+      description: description[this.language()],
+      price: this.prices.priceOf('soundStyle', id) ?? 0,
+      state: this.state('soundStyle', id),
+    })),
+  );
 
   protected readonly lines = computed(() =>
     this.cart
@@ -202,9 +224,18 @@ export class ShopComponent {
     if (!this.isOwned({ kind, id })) {
       return this.cart.quantity(kind, id) ? 'inCart' : 'add';
     }
-    const worn =
-      kind === 'theme' ? this.trainer.themeId() : findCardStyle(this.trainer.cardStyleId()).id;
-    return worn === id ? 'inUse' : 'use';
+    return this.wornOf(kind) === id ? 'inUse' : 'use';
+  }
+
+  private wornOf(kind: ItemKind): string {
+    switch (kind) {
+      case 'theme':
+        return this.trainer.themeId();
+      case 'soundStyle':
+        return this.trainer.soundStyleId();
+      default:
+        return findCardStyle(this.trainer.cardStyleId()).id;
+    }
   }
 
   /** The button of a design or a theme: into the cart, out of it, or worn */
@@ -245,6 +276,10 @@ export class ShopComponent {
     if (kind === 'theme') {
       this.stopTrying();
       void this.trainer.change({ theme: id as ThemeId });
+    } else if (kind === 'soundStyle') {
+      // What was being listened to gives way to the pack now worn
+      this.sound.stopListening();
+      void this.trainer.change({ soundStyle: id as SoundStyleId });
     } else if (kind === 'card-style') {
       void this.trainer.change({ cardStyle: id });
     }
@@ -329,7 +364,7 @@ export class ShopComponent {
       const gifts = outcome.gifts.reduce((total, { quantity }) => total + quantity, 0);
       const cosmetics = this.cart
         .lines()
-        .some(({ kind }) => kind === 'card-style' || kind === 'theme');
+        .some(({ kind }) => kind === 'card-style' || kind === 'theme' || kind === 'soundStyle');
       if (this.cart.lines().some(({ kind }) => kind === 'effect')) {
         void this.effects.load();
       }
@@ -417,6 +452,17 @@ export class ShopComponent {
         }),
         price,
         image: ball ? ballSpriteUrl(ball) : null,
+        detail: null,
+        layout: null,
+      };
+    }
+    if (kind === 'soundStyle') {
+      return {
+        kind,
+        id,
+        name: findSoundStyle(id).name[this.language()],
+        price,
+        image: soundStyleTape(id),
         detail: null,
         layout: null,
       };

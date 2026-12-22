@@ -29,6 +29,13 @@ const connects = (port, host) =>
     socket.once('error', () => finish(false));
   });
 
+// postmaster.pid holds the process id in its first line and the port in the fourth
+const readPidFile = (path) => {
+  if (!existsSync(path)) return null;
+  const lines = readFileSync(path, 'utf8').split('\n');
+  return { pid: Number(lines[0]), port: Number(lines[3]) };
+};
+
 export function createSystem({ root = REPOSITORY, log = console.log } = {}) {
   const windows = process.platform === 'win32';
 
@@ -52,6 +59,7 @@ export function createSystem({ root = REPOSITORY, log = console.log } = {}) {
     }
   };
 
+  const pidFile = join(root, 'backend/.local-db/postmaster.pid');
   let interrupted;
 
   return {
@@ -99,19 +107,26 @@ export function createSystem({ root = REPOSITORY, log = console.log } = {}) {
 
     // Gradle kills the API without letting it close PostgreSQL, which would stay running
     async stopEmbeddedDatabase({ graceMs = 5000 } = {}) {
-      const pidFile = join(root, 'backend/.local-db/postmaster.pid');
-
       for (let waited = 0; waited < graceMs; waited += 100) {
         if (!existsSync(pidFile)) return;
         await sleep(100);
       }
-      if (!existsSync(pidFile)) return;
-
-      const pid = Number(readFileSync(pidFile, 'utf8').split('\n')[0]);
+      const pid = readPidFile(pidFile)?.pid;
       if (pid > 0 && isAlive(pid)) {
         log('Stopping the embedded PostgreSQL...');
         process.kill(pid, 'SIGINT');
       }
+    },
+
+    // Closing the terminal skips the stop above, and the next PostgreSQL cannot use .local-db
+    async stopLeftoverDatabase({ timeoutMs = 5000 } = {}) {
+      const { pid, port } = readPidFile(pidFile) ?? {};
+      // After a reboot another program can have that pid, so it also has to answer on its port
+      if (!(pid > 0 && port > 0 && isAlive(pid)) || (await this.isPortFree(port))) return;
+
+      log('Stopping the embedded PostgreSQL left running by a previous start...');
+      process.kill(pid, 'SIGINT');
+      for (let waited = 0; waited < timeoutMs && isAlive(pid); waited += 100) await sleep(100);
     },
   };
 }

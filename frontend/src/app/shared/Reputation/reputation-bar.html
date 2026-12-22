@@ -10,7 +10,7 @@
     [attr.aria-valuenow]="percent()"
     aria-valuemax="100"
   >
-    <div class="h-full bg-dex-orange" [style.width.%]="percent()" data-fill></div>
+    <div class="h-full bg-[var(--rep-fill)]" [style.width.%]="percent()" data-fill></div>
   </div>
   <span class="whitespace-nowrap text-xs tabular-nums" data-points>
     @if (reputation().next; as next) {

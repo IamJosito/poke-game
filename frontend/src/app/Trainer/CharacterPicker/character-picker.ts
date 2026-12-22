@@ -23,7 +23,7 @@ import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
   templateUrl: './character-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, PgIconComponent],
-  styles: '.locked { background: #c6d1ea; }',
+  styles: '.locked { background: var(--cline); }',
 })
 export class CharacterPickerComponent {
   protected readonly trainerStore = inject(TrainerStore);

@@ -96,8 +96,8 @@ describe('TesterSetsComponent', () => {
     expect(element.querySelector('[data-set="4"]')).not.toBeNull();
   });
 
-  it('applies a set, which takes a use away', async () => {
-    const { element, http, find, click, tick } = await setup();
+  it('applies a set, which takes a use away, and tells how it went', async () => {
+    const { element, http, find, click, tick, lastToast } = await setup();
     const apply = async (applied: number, usesLeft: number) => {
       await click('[data-use]');
       const request = http.expectOne(`${SETS_URL}/4/apply`);
@@ -109,18 +109,27 @@ describe('TesterSetsComponent', () => {
       });
       await tick();
     };
+    const share = () => element.querySelector('[data-share]')!.getAttribute('data-share');
 
-    await click('[data-set="4"]');
     await apply(30, 2);
-    expect(find('[data-result]').textContent).toContain('applied to your account');
-    expect(element.querySelectorAll('[data-tester-set] circle[data-lit="true"]')).toHaveLength(2);
+    expect(lastToast()?.message).toContain('applied to your account');
+    expect(share()).toBe('67');
+    expect(find('[data-uses]').textContent).toContain('2');
     await apply(5, 1);
-    expect(find('[data-result]').textContent).toContain('5/30');
+    expect(lastToast()?.message).toContain('5/30');
     await apply(0, 0);
-    expect(find('[data-result]').textContent).toContain('Nothing changed on the account of ash');
+    expect(lastToast()?.message).toContain('Nothing changed on the account of ash');
     expect(find<HTMLButtonElement>('[data-use]').disabled).toBe(true);
-    await click('[data-close-x]');
-    expect(element.querySelector('[data-tester-set]')).toBeNull();
+  });
+
+  it.each([
+    ['2026-12-16T12:00:00Z', '3 d'],
+    ['2026-12-13T17:00:00Z', '5 h'],
+    ['2026-12-13T12:30:00Z', '30 min'],
+  ])('says when the uses come back (%s)', async (resetsAt, time) => {
+    const { find } = await setup([testerSet({ resetsAt, usesLeft: 0 })]);
+
+    expect(find('[data-uses]').textContent?.trim()).toBe(`No uses left. Back in ${time}.`);
   });
 
   it('asks for the list again only when a period ends', async () => {
@@ -133,7 +142,7 @@ describe('TesterSetsComponent', () => {
     await tick(1000);
     await answer([testerSet()], '2026-12-13T12:00:10Z');
 
-    expect(element.querySelectorAll('circle[data-lit="true"]')).toHaveLength(3);
+    expect(element.querySelector('[data-share]')!.getAttribute('data-share')).toBe('100');
   });
 
   it('waits no longer than a timer can, and not at all for what has no end', async () => {
@@ -147,29 +156,24 @@ describe('TesterSetsComponent', () => {
     http.expectNone(SETS_URL);
   });
 
-  it('says why a set was refused', async () => {
-    const { element, http, find, click, tick, answer, lastToast } = await setup();
-    const refuse = async (code: string, status: number) => {
-      await click('[data-use]');
-      http.expectOne(`${SETS_URL}/4/apply`).flush({ code }, { status, statusText: 'Error' });
-      await tick();
-    };
+  it('says why a set was refused, and asks for the list again', async () => {
+    const { http, find, click, tick, answer, lastToast } = await setup();
 
-    await click('[data-set="4"]');
-    await refuse('NO_USES', 409);
+    await click('[data-use]');
+    http
+      .expectOne(`${SETS_URL}/4/apply`)
+      .flush({ code: 'NO_USES' }, { status: 409, statusText: 'Conflict' });
+    await tick();
     await answer([testerSet({ usesLeft: 0 })]);
-    expect(find('[data-result]').textContent).toContain('no uses left');
 
-    await click('[data-close-x]');
-    await click('[data-set="4"]');
-    expect(element.querySelector('[data-result]')).toBeNull();
-    expect(lastToast()).toBeUndefined();
+    expect(lastToast()).toMatchObject({ ok: false });
+    expect(lastToast()?.message).toContain('no uses left');
+    expect(find<HTMLButtonElement>('[data-use]').disabled).toBe(true);
   });
 
-  it('closes the modal of a set that is gone', async () => {
+  it('takes away a set that is gone', async () => {
     const { element, http, click, tick, answer, lastToast } = await setup();
 
-    await click('[data-set="4"]');
     await click('[data-use]');
     http
       .expectOne(`${SETS_URL}/4/apply`)
@@ -177,14 +181,13 @@ describe('TesterSetsComponent', () => {
     await tick();
     await answer([]);
 
-    expect(element.querySelector('[data-tester-set]')).toBeNull();
+    expect(element.querySelector('[data-set]')).toBeNull();
     expect(lastToast()?.message).toBe('That batch is gone.');
   });
 
   it('refreshes the user when they are not a tester any more', async () => {
     const { http, click, tick } = await setup();
 
-    await click('[data-set="4"]');
     await click('[data-use]');
     http
       .expectOne(`${SETS_URL}/4/apply`)

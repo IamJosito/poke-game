@@ -16,8 +16,8 @@ import { roleOf } from '../../models/auth.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { ResourcePickerComponent } from '../../shared/ResourcePicker/resource-picker';
 import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
@@ -59,11 +59,9 @@ type Confirming = 'lockAll' | 'reset';
 @Component({
   selector: 'app-admin-resources',
   templateUrl: './admin-resources.html',
-  // Half a rem between the cards
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CardComponent,
     TranslatePipe,
     DecimalPipe,
     SearchSelectComponent,
@@ -71,6 +69,7 @@ type Confirming = 'lockAll' | 'reset';
     ConfirmDialogComponent,
     BatchLinesComponent,
     SetModalComponent,
+    PgIconComponent,
   ],
 })
 export class AdminResourcesComponent {
@@ -226,9 +225,8 @@ export class AdminResourcesComponent {
     }).format(new Date(createdAt));
   }
 
-  protected async toggleAlwaysShiny(event: Event): Promise<void> {
-    const checkbox = event.target as HTMLInputElement;
-    const enabled = checkbox.checked;
+  protected async toggleAlwaysShiny(): Promise<void> {
+    const enabled = !this.alwaysShiny();
     const own = this.own();
     if (!own) {
       return;
@@ -237,7 +235,6 @@ export class AdminResourcesComponent {
     const token = this.session.token();
     const user = this.session.user();
     if (!done || !token || !user) {
-      checkbox.checked = !enabled;
       return;
     }
     this.session.save({ token, user: { ...user, alwaysShiny: enabled } });

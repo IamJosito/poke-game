@@ -149,7 +149,6 @@
     "copyLabel": "{name}, N.º {number}, hueco {slot}",
     "loading": "Abriendo la caja...",
     "release": "Liberar",
-    "open": "Abrir la Caja Pokémon",
     "preview": "Pokémon seleccionado",
     "nothing": "Elige un Pokémon",
     "position": "Caja {box}, hueco {slot}",
@@ -233,7 +232,6 @@
     "noTrainer": "—"
   },
   "fullBoxes": {
-    "title": "Captura",
     "heading": "Tus {count} cajas están llenas",
     "message": "{name} no se ha guardado. El dinero y los tokens shiny de la captura sí son tuyos.",
     "occupied": "Cajas ocupadas",
@@ -250,30 +248,12 @@
   "minigames": {
     "heading": "Modo historia",
     "wildTitle": "Hierba alta",
-    "upcoming": "Próximos minijuegos",
-    "captureBarName": "Barra de captura (Skill Check)",
-    "captureBarDescription": "Detén el marcador en la zona correcta de la barra.",
-    "rangerName": "Pokémon Ranger",
-    "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
-    "newsTitle": "En próximas actualizaciones",
     "carry": "Lo que llevas",
     "openBag": "Abrir mochila"
   },
-  "news": {
-    "pokemonName": "Más Pokémon",
-    "pokemonDescription": "Habrá nuevos Pokémon para capturar.",
-    "marketName": "Mercado",
-    "marketDescription": "Compra y vende Pokémon repetidos para ganar dinero.",
-    "reputationName": "Reputación",
-    "reputationDescription": "Hazte un nombre como entrenador.",
-    "shinyName": "Pokémon variocolor",
-    "shinyDescription": "Captura Pokémon shiny."
-  },
   "arcade": {
     "heading": "Modo arcade",
-    "pick": "Elige un minijuego",
     "intro": "Aquí juegas por diversión: cada minijuego que superas paga, pero el Pokémon no se queda contigo ni entra en tu Pokédex.",
-    "change": "Cambiar de minijuego",
     "cleared": "¡Bien hecho! Has superado el minijuego de {name}.",
     "rankingTitle": "Clasificación del arcade",
     "rankingCaption": "La mejor racha de cada entrenador en este minijuego",
@@ -283,7 +263,6 @@
     "rankingRank": "Puesto",
     "rankingTrainer": "Entrenador",
     "rankingStreak": "Mejor racha",
-    "rankingOpen": "Ranking",
     "rankingYou": "Tú",
     "rankingLogin": "Inicia sesión para participar en el ranking.",
     "battle": "Combate Pokémon",
@@ -519,7 +498,6 @@
     "label": "Reputación",
     "level": "Nv. {level}",
     "max": "MÁX",
-    "howItWorks": "Pulsa para ver cómo funciona la reputación",
     "title": "Reputación",
     "progress": "Nivel {level} de reputación: {points} de {next}",
     "progressMax": "Nivel {level} de reputación",
@@ -552,7 +530,6 @@
   },
   "quickShop": {
     "title": "Tienda rápida",
-    "open": "Comprar Poké Balls",
     "pay": "Pagar ₽{amount}",
     "missing": "Faltan ₽{amount}",
     "balance": "Tu dinero"
@@ -689,7 +666,11 @@
     "motionHint": "Elige cuánta animación quieres ver en la app. Ahora: {level}.",
     "theme": "Tema",
     "themeHint": "Elige entre los temas que tienes. Hay más en la tienda.",
-    "toShop": "Ver temas en la tienda"
+    "toShop": "Ver temas en la tienda",
+    "effectsHint": "Botones, capturas y combates",
+    "musicHint": "Pista de fondo de cada sección",
+    "savedProgress": "Tu progreso está guardado en tu cuenta.",
+    "codeOnGithub": "Código en GitHub"
   },
   "credits": {
     "heading": "Reconocimientos",
@@ -700,8 +681,7 @@
     "pokemonImages": "Datos e imágenes de Pokémon de",
     "trademarks": "Pokémon y el material de sus juegos pertenecen a Nintendo, Game Freak y Creatures. Este es un proyecto de fans sin ánimo de lucro.",
     "artists": "Artistas de los sprites de entrenadores",
-    "spriteCount": "Sprites: {count}",
-    "project": "Código y autor"
+    "spriteCount": "Sprites: {count}"
   },
   "effects": {
     "label": "Efecto al lanzar",
@@ -787,12 +767,10 @@
   },
   "patch": {
     "heading": "Notas del parche",
-    "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado.",
-    "thanks": "¡Gracias por jugar a PokeGame!"
+    "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
   "release150": {
     "date": "20 de diciembre de 2026",
-    "summary": "Combates Pokémon, un equipo con stats y entrenamiento, y reputación hasta el nivel 100 con recompensas.",
     "battleTitle": "Combates",
     "battleStory": "Lucha contra entrenadores en el modo Historia o contra Pokémon salvajes en el Arcade con tu equipo, que gana experiencia, sube de nivel y evoluciona.",
     "battleMoves": "Movimientos animados con sonido, problemas de estado y tres velocidades de combate.",
@@ -814,7 +792,6 @@
   },
   "release140": {
     "date": "13 de diciembre de 2026",
-    "summary": "Una mochila, un Taller para fabricar Poké Balls, un modo recolección con granja y mina, y una pantalla de ajustes.",
     "gatherTitle": "Modo recolección",
     "gatherFarm": "En la granja de bonguris tus árboles dan bonguris con el tiempo, más rápido con Pokémon de tu Caja trabajando.",
     "gatherMine": "En la mina gastas energía para desenterrar minerales, con mejores picos a la venta en la tienda.",
@@ -835,7 +812,6 @@
   },
   "release130": {
     "date": "11 de diciembre de 2026",
-    "summary": "Registro con código por correo, recuperación de cuenta, nuevos aspectos y un panel de administrador.",
     "signupTitle": "Registro e inicio de sesión",
     "signupCode": "Al registrarte ahora se envía un código de 6 dígitos a tu correo, y tu cuenta se crea cuando lo escribes.",
     "signupForms": "Los formularios de inicio de sesión y registro se han rediseñado como una tarjeta de entrenador.",
@@ -859,7 +835,6 @@
   },
   "release120": {
     "date": "7 de diciembre de 2026",
-    "summary": "Capturar ahora da dinero para gastar en la nueva tienda, en Poké Balls y bayas.",
     "moneyTitle": "Dinero y tienda",
     "moneyWallet": "Un monedero en la barra de título con los pokédólares y tokens shiny que ganas capturando, en la historia y en el arcade.",
     "moneyBalls": "Cada lanzamiento en la historia gasta una Poké Ball: empiezas con 10 y, si te quedas sin ninguna, recibes una de rescate (5 al día).",
@@ -877,7 +852,6 @@
   },
   "release110": {
     "date": "7 de diciembre de 2026",
-    "summary": "Tus capturas ahora viven en una Caja y el menú se ha rehecho.",
     "boxTitle": "Caja Pokémon",
     "boxCopies": "Cada Pokémon que capturas es ahora una copia propia, con su sprite en la Caja.",
     "boxSlots": "Cajas de 30 huecos donde puedes mover tus Pokémon.",
@@ -894,7 +868,6 @@
   },
   "release100": {
     "date": "6 de diciembre de 2026",
-    "summary": "Primera versión: esto es todo lo que puedes hacer ahora mismo.",
     "storyTitle": "Modo historia",
     "storyGrass": "En la hierba alta aparece un Pokémon salvaje con uno de los tres minijuegos al azar.",
     "storyCircle": "Lanzamiento de Pokeball: lanza la ball a un Pokémon que se mueve según lo salvaje que sea.",
@@ -946,9 +919,6 @@
     "noAccount": "Sin cuenta"
   },
   "footer": {
-    "project": "Código del proyecto en GitHub",
-    "github": "GitHub del autor",
-    "instagram": "Instagram del autor (@i.am.josito)",
     "version": "v{version}"
   },
   "inventory": {
@@ -1101,7 +1071,6 @@
   "admin": {
     "givePokemon": "Dar Pokémon",
     "heading": "Panel de administrador",
-    "soon": "Esta sección llegará en una próxima actualización.",
     "resources": "Administrar recursos",
     "history": "Historial de cambios",
     "sets": "Lotes guardados",
@@ -1143,7 +1112,6 @@
     "noMatches": "No hay coincidencias"
   },
   "adminGive": {
-    "title": "Dar un Pokémon",
     "species": "Especie",
     "speciesPlaceholder": "Busca un Pokémon",
     "experience": "Experiencia en el nivel",
@@ -1153,7 +1121,6 @@
     "automatic": "Automático",
     "nickname": "Mote",
     "nicknamePlaceholder": "Opcional, hasta {max} letras",
-    "build": "Naturaleza, habilidad, movimientos y puntos",
     "movesNote": "Solo los que aprende por nivel hasta el suyo. Sin elegir, tiene los últimos de su nivel.",
     "points": "Puntos de stat",
     "quantity": "Cantidad",
@@ -1196,14 +1163,12 @@
     "locked": "Se ha vuelto a bloquear todo",
     "resetHeading": "Reiniciar la cuenta",
     "resetNote": "Bloquea de nuevo lo desbloqueado y deja vacíos el inventario, el monedero y la Caja.",
-    "reset": "Reiniciar a {name}",
     "resetTitle": "¿Reiniciar la cuenta?",
     "resetMessage": "Se reinicia el progreso de {name}: lo desbloqueado, el inventario, el monedero y la Caja. No se puede deshacer.",
     "resetConfirm": "Reiniciar",
     "resetDone": "Se ha reiniciado la cuenta de {name}",
     "materials": "Materiales",
     "recipes": "Recetas",
-    "title": "Administrar recursos",
     "mode": "Qué hace el lote",
     "batch": "Lote ({count})",
     "addResources": "Añadir recursos",
@@ -1316,18 +1281,6 @@
     "pickaxeDescription": "Con él excavas en la Mina.",
     "pickaxeNote": "Solo cambia las probabilidades. No se puede tirar ni vender.",
     "pickaxeEquipped": "Has equipado el {name}."
-  },
-  "bagMaterials": {
-    "copper": "Material común obtenible en la mina que se usa en el taller para poder crear distintas pokeballs",
-    "iron": "Material obtenible en la mina que se usa en el taller para poder crear distintas pokeballs",
-    "gold": "Material poco común obtenible en la mina que se usa en el taller para poder crear distintas pokeballs",
-    "diamond": "Material extraño obtenible en la mina que se usa en el taller para poder crear distintas pokeballs",
-    "legendary-essence": "Material muy extraño que se consigue al dar caza a los pokemons legendarios.",
-    "resonant-shard": "Material extraño de otra dimensión. Obtenible al hacer incursiones.",
-    "tumblestone": "Cristal de color anaranjado que puede obtenerse en las ruinas",
-    "black-tumblestone": "Cristal de color negro que puede obtenerse en las ruinas",
-    "sky-tumblestone": "Cristal de color azulado que puede obtenerse en las ruinas",
-    "recipe": "Receta para desbloquear {item}"
   },
   "materials": {
     "red-apricorn": "Bonguri rojo",
@@ -1657,18 +1610,12 @@
   },
   "testerSets": {
     "none": "No hay lotes disponibles.",
-    "limited": "Lote limitado",
-    "limitedUntil": "Lote limitado: caduca el {date}.",
-    "dailyMeanwhile": "Mientras dure, tus usos se reinician cada día.",
     "apply": "Aplicar a mi cuenta",
     "noUsesButton": "Sin usos hasta el reinicio",
     "noUses": "No te quedan usos hasta el reinicio.",
-    "countdown": "Tiempo hasta el reinicio",
-    "countdownDays": "{days} d {time}",
-    "notStarted": "La cuenta atrás empieza con tu primer uso.",
-    "elapsed": "Tiempo transcurrido del periodo",
-    "resetsDaily": "Los usos se recargan a las 00:00 UTC.",
-    "resetsEvery": "Los usos se recargan cada {period} desde el primer uso."
+    "backIn": "Sin usos. Vuelve en {time}.",
+    "oneLeft": "Queda 1 de {total} usos.",
+    "manyLeft": "Quedan {count} de {total} usos."
   },
   "adminPrices": {
     "search": "Buscar por nombre",
@@ -1771,9 +1718,7 @@
     "next": "Siguiente Pokémon…",
     "nextSkip": "Siguiente Pokémon… · toca para saltar",
     "cleared": "¡{name} superado!",
-    "yours": "¡{name} es tuyo!",
     "record": "★ ¡Nuevo récord!",
-    "earned": "Has ganado",
     "capped": "Esta partida ya ha cobrado el máximo (₽{cap}). Sigue contando para el ranking.",
     "streak": "Racha de la partida",
     "nextReward": "Siguiente captura",
@@ -1782,7 +1727,6 @@
     "shinyTokens": "Pokémon shiny",
     "newEntry": "¡Nuevo en la Pokédex!",
     "copy": "Copia n.º {count} en tu Caja",
-    "total": "Total",
     "saving": "Guardando…",
     "effect": "Efecto de lanzamiento",
     "caught": "¡Capturado!"

@@ -155,18 +155,18 @@ describe('GivePokemonComponent', () => {
     );
   });
 
-  it('moves only the bar of the stat that is given points, and takes them all off', async () => {
+  it('gives all the points to a stat, only to that one, and takes them all off', async () => {
     const { element, click, pick } = await setup();
     await pick('[data-species]', '#001 Bulbasaur');
-    const filled = (stat: string) =>
-      element.querySelectorAll(`[data-stat="${stat}"] [data-segment="added"]`).length;
+    const points = (stat: string) =>
+      element.querySelector(`[data-stat="${stat}"] [data-points]`)!.textContent!.trim();
 
     await click('[data-max="speed"]');
-    expect(filled('speed')).toBe(32);
-    expect(filled('hp')).toBe(0);
+    expect(points('speed')).toBe('32 / 32');
+    expect(points('hp')).toBe('0 / 32');
 
     await click('[data-min="speed"]');
-    expect(filled('speed')).toBe(0);
+    expect(points('speed')).toBe('0 / 32');
   });
 
   it('tells why the API refused it', async () => {

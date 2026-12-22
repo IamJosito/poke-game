@@ -1,11 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AUTH_URL } from '../services/auth.service';
+import { LanguageService } from '../services/language.service';
 import { SOUND_SETTINGS_KEY, SoundService } from '../sound/sound.service';
 import { MotionStore } from '../store/motion.store';
 import { artistCredits } from '../Trainer/catalog/catalog';
 import { snapshotHtml } from '../testing/html';
+import { settle } from '../testing/inventory';
 import { storeSession } from '../testing/session';
 import { SettingsComponent } from './settings.component';
 
@@ -19,7 +22,7 @@ async function open(fixture: ComponentFixture<SettingsComponent>, section: strin
 describe('SettingsComponent', () => {
   afterEach(() => localStorage.clear());
 
-  it('credits every sprite artist and leaves the language to the title bar', async () => {
+  it('credits every sprite artist and links the code, Instagram and the patch notes', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -28,7 +31,7 @@ describe('SettingsComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     await open(fixture, 'credits');
 
-    expect([...element.querySelectorAll('summary strong')].map((s) => s.textContent)).toEqual(
+    expect([...element.querySelectorAll('summary b')].map((s) => s.textContent)).toEqual(
       artistCredits().map(({ artist }) => artist),
     );
     expect(element.querySelector('main app-language-selector')).toBeNull();
@@ -36,11 +39,7 @@ describe('SettingsComponent', () => {
     // What the bottom bar held: the code, the author, the version and the patch notes
     expect(
       [...element.querySelectorAll('[data-project] a')].map((link) => link.getAttribute('href')),
-    ).toEqual([
-      'https://github.com/IamJosito/poke-game',
-      'https://github.com/IamJosito',
-      'https://www.instagram.com/i.am.josito/',
-    ]);
+    ).toEqual(['https://github.com/IamJosito/poke-game', 'https://www.instagram.com/i.am.josito/']);
     expect(element.querySelector('[data-version]')?.textContent).toMatch(/v\d+\.\d+\.\d+/);
     expect(element.querySelector('[data-testid="patch-notes-button"]')).not.toBeNull();
     // The list of sprites of each artist is too long for the snapshot
@@ -56,7 +55,9 @@ describe('SettingsComponent', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const headings = () => [...element.querySelectorAll('h2')].map((h) => h.textContent?.trim());
-    expect(headings()).toEqual(['Visual', 'Theme']);
+    // The language is for phones, where the title bar has no switch
+    expect(headings()).toEqual(['Animations', 'Theme', 'Language']);
+    expect(element.querySelector('[data-section="account"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     await open(fixture, 'sound');
@@ -89,24 +90,29 @@ describe('SettingsComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const sound = TestBed.inject(SoundService);
     await open(fixture, 'sound');
-    const input = (name: string) => element.querySelector<HTMLInputElement>(`[data-${name}]`)!;
+    const toggle = (name: string) =>
+      element.querySelector<HTMLButtonElement>(`[data-switch="${name}"]`)!;
+    const volume = element.querySelector<HTMLInputElement>('[data-volume]')!;
     // Switches that a screen reader announces as on or off
-    expect([input('effects').getAttribute('role'), input('music').getAttribute('role')]).toEqual([
-      'switch',
-      'switch',
-    ]);
-    expect([input('effects').checked, input('music').checked, input('volume').value]).toEqual([
-      true,
-      true,
+    expect([toggle('effects').role, toggle('music').role]).toEqual(['switch', 'switch']);
+    expect([toggle('effects').ariaChecked, toggle('music').ariaChecked, volume.value]).toEqual([
+      'true',
+      'true',
       '60',
     ]);
 
-    input('effects').click();
-    input('music').click();
-    input('volume').value = '25';
-    input('volume').dispatchEvent(new Event('change'));
+    toggle('effects').click();
+    toggle('music').click();
+    volume.value = '25';
+    volume.dispatchEvent(new Event('input'));
+    volume.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
+    expect([toggle('effects').ariaChecked, toggle('music').ariaChecked]).toEqual([
+      'false',
+      'false',
+    ]);
+    expect(element.textContent).toContain('25 %');
     expect(sound.settings()).toEqual({ muted: false, effects: false, music: false, volume: 0.25 });
     expect(JSON.parse(localStorage.getItem(SOUND_SETTINGS_KEY)!).volume).toBe(0.25);
   });
@@ -127,11 +133,40 @@ describe('SettingsComponent', () => {
     });
     const fixture = TestBed.createComponent(SettingsComponent);
     await fixture.whenStable();
+    await open(fixture, 'account');
     const account = fixture.nativeElement.querySelector('[data-testid="account-settings"]');
 
-    expect(
-      [...account.querySelectorAll('h2, h3')].map((h: Element) => h.textContent?.trim()),
-    ).toEqual(['Account', 'Change password', 'Change email']);
+    expect([...account.querySelectorAll('h2')].map((h: Element) => h.textContent?.trim())).toEqual([
+      'Change password',
+      'Change email',
+    ]);
+    expect(account.querySelector('[data-testid="account-user"]').textContent.trim()).toBe('ash');
     expect(snapshotHtml(account)).toMatchSnapshot();
+
+    account.querySelector('[data-log-out]').click();
+    await fixture.whenStable();
+
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${AUTH_URL}/logout`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    await fixture.whenStable();
+    // The section is gone with the session
+    expect(fixture.nativeElement.querySelector('[data-section="account"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-motion-level]')).not.toBeNull();
+  });
+
+  it('changes the language from its own card', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    element.querySelector<HTMLButtonElement>('[data-language] [data-segment="es"]')!.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(LanguageService).language()).toBe('es');
   });
 });

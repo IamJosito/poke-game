@@ -138,7 +138,7 @@ describe('AdminResourcesComponent', () => {
   it('builds a batch with the selector and changes its quantities', async () => {
     const { element, find, click, addToBatch, quantity, settle } = await setup();
     expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
-    expect(element.querySelector('[data-review]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-review]').disabled).toBe(true);
 
     await addToBatch(['balls', 'item:great-ball'], ['coins', 'currency:shinyTokens']);
     expect(quantity('item:great-ball')).toBe('10');
@@ -189,7 +189,7 @@ describe('AdminResourcesComponent', () => {
     await click('[data-review]');
     expect(find('[data-review-target]').textContent!.trim()).toBe('brock');
     expect(find('[data-review-mode]').textContent!.trim()).toBe('Give');
-    expect(find('[data-review-line="item:great-ball"]').textContent).toContain('× 10');
+    expect(find('[data-review-line="item:great-ball"]').textContent).toContain('×10');
     await click('dialog .pg-lt');
     expect(element.querySelector('dialog')).toBeNull();
 
@@ -327,8 +327,9 @@ describe('AdminResourcesComponent', () => {
     http
       .expectOne(`${ADMIN_URL}/me/always-shiny`)
       .flush(null, { status: 500, statusText: 'Server Error' });
-    await vi.waitFor(() =>
-      expect(find<HTMLInputElement>('[data-always-shiny]').checked).toBe(true),
+    await vi.waitFor(() => expect(lastToast()?.ok).toBe(false));
+    expect(find('[data-always-shiny]').getAttribute('aria-checked')).toBe(
+      String(session.user()?.alwaysShiny),
     );
 
     await click('[data-unlock-all]');
@@ -340,7 +341,6 @@ describe('AdminResourcesComponent', () => {
 
     await click('[data-lock-all]');
     const dialog = find('dialog');
-    expect(dialog.querySelector('[class~="!justify-center"]')).not.toBeNull();
     expect(snapshotHtml(dialog)).toMatchSnapshot();
     [...element.querySelectorAll<HTMLElement>('dialog button')].at(-1)!.click();
     http

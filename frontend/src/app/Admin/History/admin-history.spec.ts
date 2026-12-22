@@ -88,7 +88,7 @@ describe('AdminHistoryComponent', () => {
     };
     const page = () => http.expectOne((request) => request.url === HISTORY_URL);
     const lines = () =>
-      [...element.querySelectorAll('[data-entry] span')].map((line) => line.textContent?.trim());
+      [...element.querySelectorAll('[data-entry] b')].map((line) => line.textContent?.trim());
     return { fixture, element, http, settle, page, lines };
   }
 
@@ -104,9 +104,7 @@ describe('AdminHistoryComponent', () => {
       base.createdAt,
     );
     // The time depends on the time zone of the machine
-    expect(
-      snapshotHtml(element).replace(/(<time[^>]*>)[^<]*(<\/time>)/g, '$1…$2'),
-    ).toMatchSnapshot();
+    expect(snapshotHtml(element).replace(/(<time[^>]*>).*?(<\/time>)/g, '$1…$2')).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('[data-load-more]')!.click();
     const next = page();

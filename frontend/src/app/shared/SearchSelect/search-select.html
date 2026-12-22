@@ -1,10 +1,10 @@
-<div class="flex items-center rounded-xl border-2 border-dex-ink bg-white">
+<div class="pg-inp flex items-center !px-0">
   <input
     type="text"
     role="combobox"
     autocomplete="off"
     aria-autocomplete="list"
-    class="min-h-10 min-w-0 flex-1 rounded-xl bg-transparent px-3 py-1 font-bold text-gray-900 focus:outline-none"
+    class="min-h-10 min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent px-3 font-semibold text-[var(--ink)]"
     [attr.aria-label]="label()"
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="listId"
@@ -19,7 +19,7 @@
   <button
     type="button"
     tabindex="-1"
-    class="h-10 w-10 shrink-0 font-bold text-dex-ink"
+    class="h-10 w-10 shrink-0 border-0 bg-transparent font-bold text-[var(--ink)]"
     [attr.aria-label]="'select.toggle' | translate"
     (click)="toggle()"
   >
@@ -29,7 +29,7 @@
 @if (open()) {
   <div
     role="listbox"
-    class="absolute inset-x-0 top-[calc(100%+0.25rem)] flex max-h-56 flex-col overflow-y-auto rounded-xl border-2 border-dex-ink bg-white p-1 shadow-xl"
+    class="pg-menu absolute inset-x-0 top-[calc(100%+0.25rem)] max-h-56 overflow-y-auto"
     [id]="listId"
     [attr.aria-label]="label()"
     (scroll)="onScroll($event)"
@@ -39,8 +39,8 @@
         type="button"
         role="option"
         tabindex="-1"
-        class="min-h-11 shrink-0 rounded-lg px-3 py-1 text-left text-sm font-bold text-dex-ink hover:bg-dex-cream"
-        [class.bg-dex-cream]="index === active()"
+        class="pg-menu-item shrink-0 text-[var(--ink)]"
+        [class.pg-menu-active]="index === active()"
         [id]="listId + '-' + index"
         [attr.aria-selected]="option.id === value()"
         (mousedown)="$event.preventDefault()"
@@ -49,7 +49,7 @@
         {{ option.label }}
       </button>
     }
-    <p class="px-3 py-1.5 text-xs text-gray-600" data-select-status>
+    <p class="m-0 px-2.5 py-1.5 text-xs text-[var(--ink2)]" data-select-status>
       @if (matches().length) {
         {{ 'select.showing' | translate: { shown: visible().length, total: matches().length } }}
       } @else {

@@ -1,33 +1,13 @@
-<svg
-  class="absolute inset-0 h-full w-full"
-  viewBox="0 0 100 100"
+<span
+  class="flex h-[92px] w-[92px] items-center justify-center rounded-full"
   role="img"
   [attr.aria-label]="
     (left() === 1 ? 'usesRing.one' : 'usesRing.many') | translate: { count: left() }
   "
+  [attr.data-share]="share()"
+  [style.background]="'conic-gradient(#f6c532 ' + share() + '%, var(--cline) 0)'"
 >
-  @for (segment of segments(); track segment.index) {
-    <circle
-      cx="50"
-      cy="50"
-      r="46"
-      fill="none"
-      stroke-width="7"
-      pathLength="360"
-      [class]="segment.lit ? 'stroke-yellow-400' : 'stroke-gray-500'"
-      [attr.stroke-dasharray]="segment.dashes"
-      [attr.transform]="segment.rotation"
-      [attr.data-lit]="segment.lit"
-    />
-  }
-</svg>
-<img [src]="icon()" alt="" class="h-3/5 w-3/5 object-contain [image-rendering:pixelated]" />
-@if (limited()) {
-  <span
-    class="absolute bottom-0 left-0 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-dex-ink text-white"
-    data-limited
-  >
-    <app-icon flush [icon]="hourglass" class="h-3 w-3" />
-    <span class="sr-only">{{ 'testerSets.limited' | translate }}</span>
+  <span class="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[var(--card)]">
+    <img [src]="icon()" alt="" class="h-12 w-12 object-contain [image-rendering:pixelated]" />
   </span>
-}
+</span>

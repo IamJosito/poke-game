@@ -3,133 +3,125 @@
 <dialog
   #dialog
   aria-labelledby="resource-picker-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto flex h-[min(47.5rem,calc(100dvh-1rem))] max-h-none w-[min(56rem,calc(100vw-1rem))] flex-col gap-3 overflow-hidden backdrop:bg-black/60"
+  class="pg-dlg pg-sheet pg-text fixed inset-0 z-[55] h-[660px] max-h-[calc(100svh-1rem)] !w-[720px] max-md:!w-full"
   (cancel)="close($event)"
   data-resource-picker
 >
-  <div class="flex shrink-0 items-center gap-3">
-    <h2 id="resource-picker-title" class="card-title min-w-0 flex-1">
+  <header>
+    <h2 id="resource-picker-title" class="min-w-0 flex-1">
       {{ 'resourcePicker.title' | translate }}
     </h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
     >
-      ✕
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  </div>
+  </header>
 
-  <input
-    type="search"
-    autocomplete="off"
-    class="p-inputtext min-h-11 w-full shrink-0 px-3 py-2"
-    [attr.aria-label]="'resourcePicker.search' | translate"
-    [placeholder]="'resourcePicker.search' | translate"
-    [value]="query()"
-    (input)="search($event)"
-    data-search
-  />
+  <div class="min-h-0 flex-1 !overflow-hidden">
+    <input
+      type="search"
+      autocomplete="off"
+      class="pg-inp shrink-0"
+      [attr.aria-label]="'resourcePicker.search' | translate"
+      [placeholder]="'resourcePicker.search' | translate"
+      [value]="query()"
+      (input)="search($event)"
+      data-search
+    />
 
-  <app-filter-chips
-    class="shrink-0"
-    [options]="categories()"
-    [selected]="query().trim() ? '' : category()"
-    [label]="'resourcePicker.filters' | translate"
-    (chosen)="chooseCategory($event)"
-  />
+    <app-filter-chips
+      class="shrink-0"
+      [options]="categories()"
+      [selected]="query().trim() ? '' : category()"
+      [label]="'resourcePicker.filters' | translate"
+      (chosen)="chooseCategory($event)"
+    />
 
-  <div class="min-h-0 flex-1 overflow-y-auto">
-    @if (showsPokemon()) {
-      <label class="card-row mb-2 justify-between">
-        <span class="flex flex-col">
-          <span class="font-bold">{{ 'adminResources.shiny' | translate }} ✨</span>
-          <span class="text-[13px]">{{ 'resourcePicker.shinyNote' | translate }}</span>
-        </span>
-        <input
-          type="checkbox"
-          class="switch"
-          role="switch"
-          [checked]="shiny()"
-          (change)="toggleShiny($event)"
-          data-shiny
-        />
-      </label>
-      @if (pokemonStore.loading()) {
-        <p class="p-4 text-center font-bold" role="status">{{ 'box.loading' | translate }}</p>
-      } @else if (pokemonStore.error(); as error) {
-        <p class="notice-error text-center font-bold" role="alert">
-          {{ error | translate }}
-          <button type="button" class="text-link" (click)="pokemonStore.reload()">
-            {{ 'common.retry' | translate }}
-          </button>
-        </p>
-      }
-    }
-
-    <ul class="grid grid-cols-3 gap-2 p-1 sm:grid-cols-5">
-      @for (tile of visible(); track tile.category + tile.label) {
-        @let on = isChosen(tile);
-        <li class="flex">
+    <div class="min-h-0 flex-1 overflow-y-auto p-[3px]">
+      @if (showsPokemon()) {
+        <div class="pg-well mb-2.5 flex items-center justify-between gap-2.5">
+          <span class="flex min-w-0 flex-col">
+            <b>{{ 'adminResources.shiny' | translate }} ✨</b>
+            <span class="text-[13px]">{{ 'resourcePicker.shinyNote' | translate }}</span>
+          </span>
           <button
             type="button"
-            class="picker-option relative w-full text-center text-[13px]"
-            [class.picker-option--chosen]="on"
-            [class.resource-pop]="on"
-            [attr.aria-pressed]="on"
-            (click)="toggle(tile)"
-            [attr.data-tile]="tile.key"
+            class="pg-sw"
+            role="switch"
+            [attr.aria-checked]="shiny()"
+            [attr.aria-label]="'adminResources.shiny' | translate"
+            (click)="shiny.set(!shiny())"
+            data-shiny
           >
-            @if (tile.sprite) {
-              <img
-                [src]="tile.sprite"
-                alt=""
-                width="56"
-                height="56"
-                loading="lazy"
-                class="h-14 w-14 object-contain [image-rendering:pixelated]"
-              />
-            } @else {
-              <span class="flex h-14 items-center" aria-hidden="true">
-                <span class="coin h-12 w-12 text-2xl" [class.coin--token]="tile.symbol === '✦'">{{
-                  tile.symbol
-                }}</span>
-              </span>
-            }
-            <span class="font-bold [overflow-wrap:anywhere]">{{ tile.label }}</span>
-            @if (on) {
-              <span class="absolute right-1 top-1 font-bold" aria-hidden="true">✓</span>
-            }
+            <i></i>
           </button>
-        </li>
-      } @empty {
-        @if (!showsPokemon()) {
-          <li class="col-span-full p-4 text-center" data-no-results>
-            {{ 'resourcePicker.none' | translate }}
-          </li>
+        </div>
+        @if (pokemonStore.loading()) {
+          <p class="p-4 text-center font-bold" role="status">{{ 'box.loading' | translate }}</p>
+        } @else if (pokemonStore.error(); as error) {
+          <p class="p-2 text-center font-bold text-[#b3261e]" role="alert">
+            {{ error | translate }}
+            <button type="button" class="pg-lnk" (click)="pokemonStore.reload()">
+              {{ 'common.retry' | translate }}
+            </button>
+          </p>
         }
       }
-    </ul>
+
+      <ul class="grid list-none grid-cols-3 gap-2.5 p-0 md:grid-cols-5">
+        @for (tile of visible(); track tile.category + tile.label) {
+          @let on = isChosen(tile);
+          <li class="flex min-w-0">
+            <button
+              type="button"
+              class="pg-slot min-h-[92px] w-full text-center"
+              [class.pg-sel]="on"
+              [attr.aria-pressed]="on"
+              (click)="toggle(tile)"
+              [attr.data-tile]="tile.key"
+            >
+              @if (tile.sprite) {
+                <img
+                  [src]="tile.sprite"
+                  alt=""
+                  width="48"
+                  height="48"
+                  loading="lazy"
+                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                />
+              } @else {
+                <span class="flex h-12 items-center text-3xl" aria-hidden="true">{{
+                  tile.symbol
+                }}</span>
+              }
+              <span class="[overflow-wrap:anywhere]">{{ tile.label }}</span>
+            </button>
+          </li>
+        } @empty {
+          @if (!showsPokemon()) {
+            <li class="pg-mut col-span-full p-4 text-center" data-no-results>
+              {{ 'resourcePicker.none' | translate }}
+            </li>
+          }
+        }
+      </ul>
+    </div>
   </div>
 
-  <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
-    <p class="mr-auto font-bold text-[var(--card-accent)]" role="status" data-count>
+  <footer class="items-center">
+    <b class="min-w-0 flex-1" role="status" data-count>
       {{ 'resourcePicker.selected' | translate: { count: count() } }}
-    </p>
-    <button type="button" class="card-button card-button--ghost" (click)="close()" data-cancel>
+    </b>
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel>
       {{ 'common.cancel' | translate }}
     </button>
-    <button
-      type="button"
-      class="card-button disabled:cursor-not-allowed"
-      [disabled]="!count()"
-      (click)="add()"
-      data-add
-      data-silent
-    >
+    <button type="button" class="pg-btn" [disabled]="!count()" (click)="add()" data-add data-silent>
       {{ addKey() | translate: { count: count() } }}
     </button>
-  </div>
+  </footer>
 </dialog>

@@ -1,130 +1,122 @@
-<app-card
-  [heading]="'admin.prices' | translate"
-  headingId="admin-prices-heading"
-  class="flex min-h-0 flex-col [&>article]:min-h-0 [&>article]:overflow-y-auto [&>article]:overflow-x-hidden"
->
-  <label class="flex flex-col gap-1">
-    <span class="auth-label">{{ 'adminPrices.search' | translate }}</span>
-    <input
-      type="search"
-      autocomplete="off"
-      class="p-inputtext min-h-11 w-full px-3 py-2"
-      (input)="search($event)"
-      data-search
-    />
-  </label>
-  <app-filter-chips
-    [options]="filters()"
-    [selected]="kind()"
-    [label]="'adminPrices.filters' | translate"
-    (chosen)="kind.set($event)"
-  />
+<label class="pg-fld shrink-0 md:max-w-[420px]">
+  {{ 'adminPrices.search' | translate }}
+  <input type="search" autocomplete="off" class="pg-inp" (input)="search($event)" data-search />
+</label>
+<app-filter-chips
+  class="shrink-0"
+  [options]="filters()"
+  [selected]="kind()"
+  [label]="'adminPrices.filters' | translate"
+  (chosen)="kind.set($event)"
+/>
 
-  @if (failed()) {
-    <p class="notice-error font-bold" role="alert" data-load-error>
-      {{ 'adminPrices.loadFailed' | translate }}
-    </p>
-    <button type="button" class="card-button card-button--ghost self-center" (click)="load()">
-      {{ 'common.retry' | translate }}
-    </button>
-  } @else if (loading()) {
-    <p class="text-white/80" role="status" data-loading>{{ 'adminPrices.loading' | translate }}</p>
-  } @else {
-    <ul
-      class="grid min-h-40 grid-cols-1 content-start gap-2 overflow-y-auto overflow-x-hidden p-1 sm:grid-cols-2 lg:grid-cols-3"
-      aria-labelledby="admin-prices-heading"
-      tabindex="0"
-    >
-      @for (item of shown(); track item.key) {
-        <li class="card-section min-w-0" [attr.data-item]="item.key">
-          <!-- A card design is too wide to sit beside its name: the name goes over it -->
-          <div
-            class="flex gap-2"
-            [class.flex-col]="item.view.layout"
-            [class.items-center]="!item.view.layout"
-          >
-            @if (item.view.layout) {
-              <span class="font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
-            }
+@if (failed()) {
+  <p class="font-bold" role="alert" data-load-error>{{ 'adminPrices.loadFailed' | translate }}</p>
+  <button type="button" class="pg-btn pg-sec self-center" (click)="load()">
+    {{ 'common.retry' | translate }}
+  </button>
+} @else if (loading()) {
+  <p class="pg-mut" role="status" data-loading>{{ 'adminPrices.loading' | translate }}</p>
+} @else {
+  <ul
+    class="grid min-h-0 flex-1 list-none grid-cols-1 content-start gap-3 overflow-y-auto p-[3px] md:grid-cols-2 xl:grid-cols-3"
+    [attr.aria-label]="'admin.prices' | translate"
+    tabindex="0"
+  >
+    @for (item of shown(); track item.key) {
+      <li class="pg-card flex h-[234px] min-w-0 flex-col gap-2.5" [attr.data-item]="item.key">
+        <div class="flex h-10 shrink-0 items-center gap-2.5">
+          <span class="flex w-10 shrink-0 justify-center">
             @if (item.view.sprite; as sprite) {
               <img
                 [ngSrc]="sprite"
                 alt=""
-                width="48"
-                height="48"
-                class="h-12 w-12 shrink-0 object-contain [image-rendering:pixelated]"
+                width="40"
+                height="40"
+                class="h-10 w-10 object-contain [image-rendering:pixelated]"
               />
             } @else if (item.view.pickaxe; as pickaxe) {
-              <app-pickaxe-icon class="h-12 w-12 shrink-0" [pickaxe]="pickaxe" />
+              <app-pickaxe-icon class="h-10 w-10" [pickaxe]="pickaxe" />
             } @else if (item.view.theme; as theme) {
               <span
-                class="flex h-12 w-12 shrink-0 overflow-hidden rounded-md border-2 border-gray-900"
+                class="flex h-10 w-10 overflow-hidden rounded-md border-2 border-[var(--cline)]"
                 [attr.data-theme]="theme"
                 aria-hidden="true"
               >
-                <span class="flex-1 bg-dex-sky"></span>
-                <span class="flex-1 bg-dex-bar"></span>
-                <span class="flex-1 bg-dex-red"></span>
+                <span class="flex-1 bg-pg-bg"></span>
+                <span class="flex-1 bg-pg-inner"></span>
+                <span class="flex-1 bg-pg-red"></span>
               </span>
             } @else if (item.view.layout; as layout) {
-              <app-card-thumbnail
-                class="mx-auto rounded-lg max-[939.98px]:max-w-[9rem]"
-                [layout]="layout"
-                [data]="cardData()"
-              />
+              <app-card-thumbnail class="w-10 rounded" [layout]="layout" [data]="cardData()" />
             }
-            @if (!item.view.layout) {
-              <span class="min-w-0 font-bold [overflow-wrap:anywhere]">{{ item.view.name }}</span>
-            }
-          </div>
+          </span>
+          <h3 class="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{{ item.view.name }}</h3>
+        </div>
 
-          @for (type of types; track type) {
+        @for (type of types; track type) {
+          <div class="h-[68px] shrink-0">
             @if (item[type] !== null) {
               @let field = item.key + ':' + type;
-              <form class="flex items-end gap-2" novalidate (submit)="save($event, item, type)">
-                <label class="flex min-w-0 flex-1 flex-col gap-1">
-                  <span class="auth-label">{{ typeKey(type) | translate }}</span>
+              <form class="pg-fld" novalidate (submit)="save($event, item, type)">
+                <!-- An error takes the place of the label, so the card keeps its size -->
+                @if (errors()[field]; as error) {
+                  <span
+                    class="truncate text-[#b3261e]"
+                    role="alert"
+                    [title]="error | translate: { min: min[type], max: max }"
+                    [attr.data-error]="type"
+                    >{{ error | translate: { min: min[type], max: max } }}</span
+                  >
+                } @else {
+                  <span aria-hidden="true">{{ typeKey(type) | translate }}</span>
+                }
+                <span class="flex gap-1.5">
                   <input
                     type="number"
                     inputmode="numeric"
                     step="1"
                     [min]="min[type]"
                     [max]="max"
-                    class="p-inputtext min-h-11 w-full px-3 py-2"
+                    class="pg-inp min-w-0 flex-1 tabular-nums"
                     [value]="value(item, type)"
+                    [attr.aria-label]="typeKey(type) | translate"
                     [attr.aria-invalid]="errors()[field] ? true : null"
                     (input)="edit(item, type, $event)"
                     [attr.data-price-input]="type"
                   />
-                </label>
-                <button
-                  type="submit"
-                  class="chip min-h-11 px-3 disabled:cursor-not-allowed disabled:opacity-60"
-                  [disabled]="unchanged(item, type) || saving().has(field)"
-                  [attr.aria-label]="
-                    'adminPrices.saveNamed'
-                      | translate: { type: (typeKey(type) | translate), name: item.view.name }
-                  "
-                  [attr.data-save]="type"
-                >
-                  {{ 'adminPrices.save' | translate }}
-                </button>
+                  <button
+                    type="submit"
+                    class="pg-btn pg-s pg-lt !min-h-11"
+                    [disabled]="unchanged(item, type) || saving().has(field)"
+                    [attr.aria-label]="
+                      'adminPrices.saveNamed'
+                        | translate: { type: (typeKey(type) | translate), name: item.view.name }
+                    "
+                    [attr.data-save]="type"
+                  >
+                    {{ 'adminPrices.save' | translate }}
+                  </button>
+                </span>
               </form>
-              @if (errors()[field]; as error) {
-                <p class="notice-error text-sm font-bold" role="alert" [attr.data-error]="type">
-                  {{ error | translate: { min: min[type], max: max } }}
-                </p>
-              }
             } @else {
-              <p class="text-[13px] text-white/80" [attr.data-not-sold]="type">
-                {{ (type === 'buy' ? 'adminPrices.notBought' : 'adminPrices.notSold') | translate }}
-              </p>
+              <div class="pg-fld">
+                <span>{{ typeKey(type) | translate }}</span>
+                <span
+                  class="pg-mut flex min-h-11 items-center font-medium"
+                  [attr.data-not-sold]="type"
+                >
+                  {{
+                    (type === 'buy' ? 'adminPrices.notBought' : 'adminPrices.notSold') | translate
+                  }}
+                </span>
+              </div>
             }
-          }
-        </li>
-      } @empty {
-        <li class="px-3 text-white/80" data-none>{{ 'adminPrices.none' | translate }}</li>
-      }
-    </ul>
-  }
-</app-card>
+          </div>
+        }
+      </li>
+    } @empty {
+      <li class="pg-mut px-3" data-none>{{ 'adminPrices.none' | translate }}</li>
+    }
+  </ul>
+}

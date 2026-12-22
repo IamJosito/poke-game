@@ -17,6 +17,7 @@ import { CaptureStore } from '../../store/capture.store';
 import { InventoryStore } from '../../store/inventory.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { WalletStore } from '../../store/wallet.store';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { resourceView } from '../resources/resource-view';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
@@ -28,7 +29,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-starter-pack',
   templateUrl: './starter-pack.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, PgIconComponent],
 })
 export class StarterPackComponent {
   private readonly inventory = inject(InventoryStore);

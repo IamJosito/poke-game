@@ -1,9 +1,8 @@
-import { faTrashCan } from '@fortawesome/free-solid-svg-icons/faTrashCan';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { AdminResource } from '../../models/admin.model';
 import { LanguageService } from '../../services/language.service';
 import { PokemonStore } from '../../store/pokemon.store';
-import { IconComponent } from '../Icon/icon';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import {
   joinResources,
   LEVEL_MAX,
@@ -24,7 +23,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   templateUrl: './batch-lines.html',
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class BatchLinesComponent {
   private readonly languageService = inject(LanguageService);
@@ -37,7 +36,6 @@ export class BatchLinesComponent {
   readonly levels = input(true);
   readonly changed = output<AdminResource[]>();
 
-  protected readonly trash = faTrashCan;
   protected readonly downSteps = [-100, -10];
   protected readonly upSteps = [10, 100];
   protected readonly levelMin = LEVEL_MIN;

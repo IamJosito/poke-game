@@ -1,22 +1,25 @@
 @if (severalLevels()) {
-  <label class="mb-2 flex flex-wrap items-center justify-end gap-2 font-bold">
+  <label class="mb-2 flex flex-wrap items-center justify-end gap-2 text-sm font-bold">
     {{ 'adminResources.allLevel' | translate }}
     <input
       type="number"
       inputmode="numeric"
       [min]="levelMin"
       [max]="levelMax"
-      class="p-inputtext min-h-11 w-20 px-1 py-1 text-center font-bold"
+      class="pg-inp !min-h-9 !w-20 !px-1 text-center tabular-nums"
       (change)="typeLevelOfAll($event)"
       data-all-level
     />
   </label>
 }
 <!-- The lines follow the width of the list, which also fits in dialogs: stacked when narrow -->
-<ul class="flex flex-col gap-2 [container-type:inline-size]" [attr.aria-labelledby]="labelledBy()">
+<ul
+  class="m-0 flex list-none flex-col gap-2 p-0 [container-type:inline-size]"
+  [attr.aria-labelledby]="labelledBy()"
+>
   @for (line of lines(); track line.key) {
     <li
-      class="card-row resource-pop grid grid-cols-[2.5rem_minmax(0,1fr)_2.25rem] gap-2 py-1.5 [@container(min-width:36rem)]:grid-cols-[2.5rem_minmax(0,1fr)_auto_2.25rem]"
+      class="pg-li !grid !min-h-14 grid-cols-[2.5rem_minmax(0,1fr)_auto] !gap-x-2.5 !gap-y-2 !py-1.5 [@container(min-width:30rem)]:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto]"
       [attr.data-line]="line.key"
     >
       <span class="flex h-10 w-10 items-center justify-center" aria-hidden="true">
@@ -27,20 +30,18 @@
             class="h-10 w-10 object-contain [image-rendering:pixelated]"
           />
         } @else {
-          <span class="coin h-8 w-8" [class.coin--token]="line.symbol === '✦'">{{
-            line.symbol
-          }}</span>
+          <span class="text-2xl font-extrabold">{{ line.symbol }}</span>
         }
       </span>
-      <span class="flex min-w-0 flex-col items-start font-bold">
+      <span class="flex min-w-0 flex-col items-start gap-1 font-bold">
         <span class="[overflow-wrap:anywhere]">{{ line.name }}</span>
         @if (line.shiny) {
-          <span class="role-pill whitespace-nowrap" data-shiny-mark
+          <span class="pg-tag pg-gold" data-shiny-mark
             >✦ {{ 'adminResources.shiny' | translate }}</span
           >
         }
         @if (line.level !== null) {
-          <label class="mt-1 flex items-center gap-1.5 text-sm">
+          <label class="flex items-center gap-1.5 text-[13px]">
             {{ 'adminResources.level' | translate }}
             <input
               type="number"
@@ -48,7 +49,7 @@
               [min]="levelMin"
               [max]="levelMax"
               [value]="line.level"
-              class="p-inputtext min-h-11 w-16 px-1 py-1 text-center font-bold [@container(min-width:36rem)]:min-h-9"
+              class="pg-inp !min-h-8 !w-16 !px-1 text-center tabular-nums"
               [attr.aria-label]="'adminResources.levelOf' | translate: { name: line.name }"
               (change)="typeLevel(line.key, $event)"
               data-level
@@ -57,14 +58,14 @@
         }
       </span>
       <div
-        class="col-span-3 row-start-2 grid grid-cols-5 items-center gap-1.5 [@container(min-width:36rem)]:col-span-1 [@container(min-width:36rem)]:col-start-3 [@container(min-width:36rem)]:row-start-1 [@container(min-width:36rem)]:flex"
+        class="col-span-3 row-start-2 flex items-center justify-center gap-[5px] [@container(min-width:30rem)]:col-span-1 [@container(min-width:30rem)]:col-start-3 [@container(min-width:30rem)]:row-start-1"
         role="group"
         [attr.aria-label]="'adminResources.quantityOf' | translate: { name: line.name }"
       >
         @for (step of downSteps; track step) {
           <button
             type="button"
-            class="screen-action min-h-11 px-0 text-sm tabular-nums [@container(min-width:36rem)]:min-h-9 [@container(min-width:36rem)]:px-3"
+            class="pg-stp pg-w tabular-nums disabled:opacity-45"
             [attr.aria-label]="'adminResources.subtract' | translate: { count: -step }"
             [disabled]="line.quantity <= 1"
             (click)="add(line.key, step)"
@@ -79,7 +80,7 @@
           min="1"
           [max]="line.max"
           [value]="line.quantity"
-          class="p-inputtext min-h-11 w-full min-w-0 px-1 py-1 text-center font-bold [@container(min-width:36rem)]:min-h-10 [@container(min-width:36rem)]:w-20"
+          class="pg-inp !min-h-9 !w-[74px] !px-0 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           [attr.aria-label]="'adminResources.quantityOf' | translate: { name: line.name }"
           (change)="typeQuantity(line.key, $event)"
           data-quantity
@@ -87,7 +88,7 @@
         @for (step of upSteps; track step) {
           <button
             type="button"
-            class="screen-action min-h-11 px-0 text-sm tabular-nums [@container(min-width:36rem)]:min-h-9 [@container(min-width:36rem)]:px-3"
+            class="pg-stp pg-w tabular-nums disabled:opacity-45"
             [attr.aria-label]="'adminResources.addUnits' | translate: { count: step }"
             [disabled]="line.quantity >= line.max"
             (click)="add(line.key, step)"
@@ -99,12 +100,12 @@
       </div>
       <button
         type="button"
-        class="icon-button col-start-3 row-start-1 [@container(min-width:36rem)]:col-start-4"
+        class="pg-icb col-start-3 row-start-1 !h-9 !w-9 [@container(min-width:30rem)]:col-start-4"
         [attr.aria-label]="'adminResources.takeOut' | translate: { name: line.name }"
         (click)="takeOut(line.key)"
         data-take-out
       >
-        <app-icon [icon]="trash" class="h-[18px] w-[18px]" />
+        <app-pg-icon name="trash" [size]="18" />
       </button>
     </li>
   }

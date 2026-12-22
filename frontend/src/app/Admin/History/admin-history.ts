@@ -3,7 +3,6 @@ import { TranslationKey } from '../../i18n/translations';
 import { AdminHistoryEntry, AdminHistoryFilter, AdminResource } from '../../models/admin.model';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { priceItemView, resourceView } from '../../shared/resources/resource-view';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
@@ -30,9 +29,9 @@ const ACTION_KEYS: Record<Exclude<AdminHistoryEntry['action'], 'PRICE_CHANGED'>,
   selector: 'app-admin-history',
   templateUrl: './admin-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardComponent, TranslatePipe],
+  imports: [TranslatePipe],
   // Fills the screen, so the list scrolls inside its card instead of the page
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  host: { class: 'flex h-full min-h-0 flex-col gap-[14px]' },
 })
 export class AdminHistoryComponent {
   private readonly adminStore = inject(AdminStore);

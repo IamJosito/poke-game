@@ -1,6 +1,6 @@
 # Frontend (Angular)
 
-Angular 21 standalone con signals y SSR con prerender, `@ngrx/signals`, PrimeNG 21 (carga diferida con las páginas que lo usan), Tailwind 3, Vitest, Prettier (100 columnas, comillas simples).
+Angular 21 standalone con signals y SSR con prerender, `@ngrx/signals`, componentes propios con las clases `pg-*` (PrimeNG sigue instalado, sin usar), Tailwind 3, Vitest, Prettier (100 columnas, comillas simples).
 
 ## Comandos (en `frontend/`)
 
@@ -17,7 +17,7 @@ Angular 21 standalone con signals y SSR con prerender, `@ngrx/signals`, PrimeNG 
 - Textos de la interfaz en `i18n/es.json` y `i18n/en.json` (los dos), usados con `TranslatePipe`.
 - Colores y estilos: tema de `theme/` y la guía de estilos; no metas colores sueltos.
 - Con SSR, `localStorage` y `window` no existen en el servidor: úsalos solo en el navegador.
-- Diálogos, tarjetas, botones y selectores: usa los de `shared/` (`ConfirmDialog`, `SetModal`, `Card`, `SegmentedControl`, `QuantityStepper`...) antes de crear uno nuevo.
+- Diálogos, tarjetas, botones y selectores: usa los de `shared/` (`ConfirmDialog`, `SetModal`, `SegmentedControl`, `QuantityStepper`...) antes de crear uno nuevo.
 - Pantallas nuevas pensadas también para móvil (diseño a 390 × 844). Si la lógica cambia en móvil, usa `PHONE_SCREEN` de `shared/phone-screen.ts`.
 - Respeta `shared/reduced-motion.ts` en animaciones.
 - Bundle inicial por debajo de 500 kB: lo nuevo y pesado, en rutas o componentes diferidos.

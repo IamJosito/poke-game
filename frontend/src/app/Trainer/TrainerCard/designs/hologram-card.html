@@ -10,15 +10,25 @@
         <div class="beam" aria-hidden="true"></div>
         <div class="base" aria-hidden="true"></div>
         <div class="figure">
-          <button
-            type="button"
-            class="card-who"
-            data-testid="change-character"
-            aria-haspopup="dialog"
-            [attr.aria-label]="'trainer.changeCharacter' | translate"
-            [title]="'trainer.changeCharacter' | translate"
-            (click)="changeCharacter.emit()"
-          >
+          @if (readOnly()) {
+            <span class="card-who card-who--still">
+              <ng-container *ngTemplateOutlet="who" />
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="card-who"
+              data-testid="change-character"
+              aria-haspopup="dialog"
+              [attr.aria-label]="'trainer.changeCharacter' | translate"
+              [title]="'trainer.changeCharacter' | translate"
+              (click)="changeCharacter.emit()"
+            >
+              <ng-container *ngTemplateOutlet="who" />
+              <span class="card-who-pen" aria-hidden="true">✎</span>
+            </button>
+          }
+          <ng-template #who>
             <img
               [ngSrc]="data().sprite.url"
               [alt]="data().sprite.name"
@@ -27,8 +37,7 @@
               priority
               class="who"
             />
-            <span class="card-who-pen" aria-hidden="true">✎</span>
-          </button>
+          </ng-template>
         </div>
         <strong class="name">{{ data().name }}</strong>
         @if (data().sprite.artist; as artist) {

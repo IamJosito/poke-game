@@ -130,8 +130,13 @@
       @apply relative block flex-none cursor-pointer rounded-[18px] border-0 bg-transparent p-0 leading-[0];
     }
 
-    .card-who:hover,
-    .card-who:focus-visible {
+    /* The one of a friend is only to be looked at */
+    .card-who--still {
+      @apply cursor-default;
+    }
+
+    button.card-who:hover,
+    button.card-who:focus-visible {
       outline: 3px dashed #fff;
       outline-offset: -2px;
       filter: brightness(1.08);

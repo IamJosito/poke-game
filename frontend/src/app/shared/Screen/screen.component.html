@@ -42,6 +42,11 @@
     <app-language-selector [class]="navigation() ? 'max-md:hidden' : ''" />
     @if (navigation()) {
       <app-sound-toggle class="max-md:hidden" />
+      @if (authStore.isLoggedIn()) {
+        @defer (on immediate) {
+          <app-friends-button />
+        }
+      }
     }
   </header>
 

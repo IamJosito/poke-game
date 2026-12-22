@@ -35,6 +35,8 @@ export const MEDAL_COUNT = 8;
 @Directive()
 export abstract class CardDesign {
   readonly data = input.required<TrainerCardData>();
+  /** The card of someone else: nothing in it can be pressed */
+  readonly readOnly = input(false);
   /** The character was pressed: the picker opens */
   readonly changeCharacter = output<void>();
   /** A link inside the card goes somewhere else, so the card closes */

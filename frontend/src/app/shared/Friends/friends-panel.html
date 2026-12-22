@@ -1,0 +1,277 @@
+<dialog
+  #dialog
+  class="pg-drawer pg-text panel"
+  [class.away]="removing()"
+  [attr.aria-label]="'friends.title' | translate"
+  (click)="onClick($event)"
+  (cancel)="onEscape($event)"
+  data-testid="friends-panel"
+>
+  <div class="flex shrink-0 flex-col gap-2.5">
+    <div class="flex items-center gap-2.5">
+      <h2 class="flex min-w-0 flex-1 items-center gap-2.5">
+        <app-pg-icon name="team" [size]="22" />
+        {{ 'friends.title' | translate }}
+        <span class="pg-tag pg-dk tabular-nums" data-testid="friends-count">
+          {{ store.friends().length }} / {{ store.limit() }}
+        </span>
+      </h2>
+      <button
+        type="button"
+        class="pg-icb max-md:!h-11 max-md:!w-11"
+        [attr.aria-label]="'friends.close' | translate"
+        (click)="close()"
+        data-silent
+        data-testid="friends-close"
+      >
+        <app-pg-icon name="close" [size]="20" />
+      </button>
+    </div>
+    <div
+      class="pg-seg pg-full segments"
+      role="group"
+      [attr.aria-label]="'friends.section' | translate"
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="tab() === 'friends'"
+        (click)="show('friends')"
+        data-testid="friends-tab"
+      >
+        {{ 'friends.title' | translate }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="tab() === 'requests'"
+        (click)="show('requests')"
+        data-testid="requests-tab"
+      >
+        {{ 'friends.requests' | translate }}
+        @if (store.pending()) {
+          <span class="pg-dot pg-in">{{ store.pending() }}</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <div class="list flex flex-col gap-2.5" (scroll)="onScroll()">
+    @if (tab() === 'friends') {
+      <form (submit)="add($event, field)">
+        <label class="pg-fld">
+          {{ 'friends.addLabel' | translate }}
+          <span class="flex items-center gap-2">
+            <input
+              #field
+              class="pg-inp min-w-0 flex-1 disabled:opacity-60"
+              [style.border-color]="outcome()?.error ? '#e0344b' : null"
+              name="username"
+              maxlength="30"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              [placeholder]="'friends.username' | translate"
+              [disabled]="store.full()"
+              (input)="typing()"
+              data-testid="friend-name"
+            />
+            <button
+              type="submit"
+              class="pg-btn pg-s"
+              style="min-height: 44px"
+              [disabled]="store.full()"
+              data-testid="add-friend"
+            >
+              {{ 'friends.add' | translate }}
+            </button>
+          </span>
+        </label>
+        <!-- Always there, so nothing moves when it says something -->
+        <p
+          class="truncate text-[13px] font-bold"
+          style="height: 18px; margin-top: 4px"
+          [style.color]="message()?.error ? '#ff9aa8' : '#5fe39a'"
+          role="status"
+          data-testid="add-message"
+        >
+          @if (message(); as said) {
+            {{ said.key | translate: { name: said.name } }}
+          }
+        </p>
+      </form>
+
+      @for (section of sections(); track section.id) {
+        <p class="pg-over">{{ section.label | translate: { count: section.friends.length } }}</p>
+        <div class="flex flex-col gap-2" [attr.data-section]="section.id">
+          @for (friend of section.friends; track friend.id) {
+            <button
+              type="button"
+              class="pg-li shrink-0"
+              [class.pg-sel]="menuOf()?.id === friend.id"
+              [style.opacity]="friend.online ? null : 0.78"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="menuOf()?.id === friend.id"
+              [attr.aria-label]="
+                (friend.online ? 'friends.rowOnline' : 'friends.rowOffline')
+                  | translate: { name: friend.username, level: friend.level }
+              "
+              (click)="toggleMenu(friend)"
+              [attr.data-friend]="friend.id"
+            >
+              <app-friend-avatar [friend]="friend" />
+              <span class="min-w-0 flex-1">
+                <b class="block truncate text-base leading-[1.3]">{{ friend.username }}</b>
+                @if (friend.online) {
+                  <span class="block text-[13px]" style="color: #5fe39a"
+                    >● {{ 'friends.online' | translate }}</span
+                  >
+                } @else {
+                  <span class="pg-mut block text-[13px]">{{ 'friends.offline' | translate }}</span>
+                }
+              </span>
+              <span class="pg-lvl" style="width: 30px; height: 30px; font-size: 15px">{{
+                friend.level
+              }}</span>
+            </button>
+          }
+        </div>
+      } @empty {
+        @switch (store.status()) {
+          @case ('loaded') {
+            <div class="pg-slot pg-vac empty" data-testid="no-friends">
+              <app-pg-icon name="team" [size]="40" />
+              <h3 class="text-white">{{ 'friends.noneTitle' | translate }}</h3>
+              <p>{{ 'friends.noneText' | translate }}</p>
+            </div>
+          }
+          @case ('failed') {
+            <div class="pg-slot pg-vac empty" data-testid="friends-failed">
+              <app-pg-icon name="warning" [size]="40" />
+              <h3 class="text-white">{{ 'friends.loadFailed' | translate }}</h3>
+              <button type="button" class="pg-btn pg-sec" (click)="store.load()">
+                {{ 'common.retry' | translate }}
+              </button>
+            </div>
+          }
+        }
+      }
+    } @else {
+      @if (store.requests().length) {
+        <p class="pg-over">
+          {{ 'friends.friendshipCount' | translate: { count: store.requests().length } }}
+        </p>
+      }
+      @for (request of store.requests(); track request.id) {
+        @let error =
+          store.answerError()?.requestId === request.id
+            ? store.answerError()!.key
+            : store.full()
+              ? 'friends.limitReached'
+              : null;
+        <div
+          class="pg-card flex shrink-0 flex-col gap-2"
+          style="padding: 10px 12px"
+          [attr.data-request]="request.id"
+        >
+          <div class="flex items-center gap-2.5">
+            <app-friend-avatar [friend]="request.from" [size]="38" ring="var(--cardt)" />
+            <div class="min-w-0 flex-1">
+              <p class="pg-over" style="font-size: 12px; color: var(--blue2)">
+                {{ 'friends.friendRequest' | translate }}
+              </p>
+              <p class="break-words">
+                <b>{{ request.from.username }}</b> {{ 'friends.wantsToBeFriend' | translate }}
+              </p>
+            </div>
+          </div>
+          @if (error) {
+            <p
+              class="pg-tag pg-rd self-start"
+              style="white-space: normal; border-radius: 8px"
+              role="alert"
+            >
+              {{ error | translate }}
+            </p>
+          }
+          <div class="flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              class="pg-btn pg-s pg-lt"
+              [disabled]="store.answering() !== null"
+              (click)="store.reject(request.id)"
+              data-reject
+            >
+              {{ 'friends.reject' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-s"
+              [disabled]="store.answering() !== null || store.full()"
+              (click)="store.accept(request.id)"
+              data-accept
+            >
+              {{ 'friends.accept' | translate }}
+            </button>
+          </div>
+        </div>
+      } @empty {
+        @if (store.status() === 'loaded') {
+          <div class="pg-slot pg-vac empty" data-testid="no-requests">
+            <app-pg-icon name="team" [size]="40" />
+            <h3 class="text-white">{{ 'friends.noRequestsTitle' | translate }}</h3>
+            <p>{{ 'friends.noRequestsText' | translate }}</p>
+          </div>
+        }
+      }
+    }
+  </div>
+
+  <!-- Over the list, which does not move: under the row of the friend, or over it -->
+  @if (menuOf(); as friend) {
+    <div
+      #menu
+      class="pg-menu menu"
+      role="menu"
+      [attr.aria-label]="'friends.menu' | translate: { name: friend.username }"
+      [style.top.px]="menuTop()"
+      (keydown)="onMenuKey($event)"
+      data-friend-menu
+    >
+      <a
+        role="menuitem"
+        class="pg-menu-item option"
+        [routerLink]="['/friends', friend.id, 'card']"
+        (click)="close()"
+        data-testid="friend-card"
+      >
+        <app-pg-icon name="card" [size]="18" />
+        {{ 'trainer.cardTitle' | translate }}
+      </a>
+      <hr />
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        style="color: #a81c32"
+        (click)="askToRemove(friend)"
+        data-testid="remove-friend"
+      >
+        <app-pg-icon name="trash" [size]="18" />
+        {{ 'friends.remove' | translate }}
+      </button>
+    </div>
+  }
+</dialog>
+
+@if (removing(); as friend) {
+  <app-confirm-dialog
+    [heading]="'friends.removeTitle' | translate: { name: friend.username }"
+    [message]="'friends.removeText' | translate"
+    [confirmLabel]="'friends.remove' | translate"
+    [warning]="false"
+    [danger]="true"
+    [compact]="true"
+    icon="trash"
+    (confirmed)="remove(friend)"
+    (cancelled)="keepFriend()"
+  />
+}

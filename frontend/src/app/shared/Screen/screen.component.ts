@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
+import { FriendsButtonComponent } from '../Friends/friends-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
 import {
   ADMIN_ITEM,
@@ -54,6 +55,7 @@ const TABS = [
     ReputationComponent,
     StarterPackComponent,
     MoreSheetComponent,
+    FriendsButtonComponent,
   ],
   host: { class: 'pg-screen flex h-[var(--svh)] bg-[var(--bg)] text-[var(--txt)]' },
 })

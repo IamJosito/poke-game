@@ -89,6 +89,13 @@ class MigrationTest {
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null
+                friend_requests.id bigint not null
+                friend_requests.sender_id bigint not null
+                friend_requests.receiver_id bigint not null
+                friend_requests.created_at timestamp with time zone not null
+                friendships.user_id bigint not null
+                friendships.friend_id bigint not null
+                friendships.created_at timestamp with time zone not null
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null

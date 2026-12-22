@@ -73,7 +73,13 @@ describe('NoticeService', () => {
         { provide: NOTICE_FETCH, useValue: fetch },
       ],
     });
-    const events = { opened: vi.fn(), notice: vi.fn(), prices: vi.fn(), rejected: vi.fn() };
+    const events = {
+      opened: vi.fn(),
+      notice: vi.fn(),
+      prices: vi.fn(),
+      friends: vi.fn(),
+      rejected: vi.fn(),
+    };
     return {
       service: TestBed.inject(NoticeService),
       http: TestBed.inject(HttpTestingController),
@@ -128,6 +134,10 @@ describe('NoticeService', () => {
     stream.write('event: prices\ndata: {}\n\n');
     await wait();
     expect(events.prices).toHaveBeenCalledTimes(1);
+
+    stream.write('event: friends\ndata: {}\n\n');
+    await wait();
+    expect(events.friends).toHaveBeenCalledTimes(1);
     expect(events.notice).toHaveBeenCalledTimes(1);
   });
 

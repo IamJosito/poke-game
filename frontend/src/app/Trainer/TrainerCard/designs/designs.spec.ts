@@ -68,6 +68,18 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
+  it.each(DESIGNS)('shows the %s card of a friend with nothing to press', (_, design) => {
+    const { fixture, element } = render(design, NEWCOMER);
+    expect(element.querySelector('[data-testid="change-character"] img')).not.toBeNull();
+
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.card-who--still img')!.getAttribute('alt')).toBe('Red');
+    expect(element.querySelector('.card-who-pen')).toBeNull();
+    expect(element.querySelectorAll('button, a')).toHaveLength(0);
+  });
+
   it('tells the data of the trainer in the classic card', () => {
     const { element } = render(ClassicCardComponent, {
       ...VETERAN,

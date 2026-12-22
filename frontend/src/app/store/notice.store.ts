@@ -16,6 +16,7 @@ import { NoticeService } from '../services/notice.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { FriendStore } from './friend.store';
 import { InventoryStore } from './inventory.store';
 import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
@@ -57,6 +58,7 @@ export const NoticeStore = signalStore(
     _inventory: inject(InventoryStore),
     _captures: inject(CaptureStore),
     _prices: inject(PriceStore),
+    _friends: inject(FriendStore),
     _activity: inject(GameActivity),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** Already marked as read: an answer on its way does not bring them back */
@@ -137,9 +139,11 @@ export const NoticeStore = signalStore(
               void store.load();
               // Prices may have changed while not listening
               store._prices.refresh();
+              void store._friends.load();
             },
             notice: () => void store.load(),
             prices: () => store._prices.refresh(),
+            friends: () => void store._friends.load(),
             // Only the usual check of the session may log out
             rejected: () => void store._auth.refresh(),
           });

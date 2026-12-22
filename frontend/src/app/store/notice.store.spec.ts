@@ -7,6 +7,7 @@ import { authInterceptor } from '../interceptors/auth.interceptor';
 import { GameActivity } from '../Minigames/game-activity';
 import { Notice } from '../models/notice.model';
 import { AUTH_URL } from '../services/auth.service';
+import { FRIENDS_URL } from '../services/friend.service';
 import {
   NOTICE_FETCH,
   NOTICES_READ_URL,
@@ -16,9 +17,11 @@ import {
 } from '../services/notice.service';
 import { PRICES_URL } from '../services/price.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { BROCK, DAWN, flushFriends } from '../testing/friends';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { FriendStore } from './friend.store';
 import { InventoryStore } from './inventory.store';
 import { nextView, NoticeStore } from './notice.store';
 import { PriceStore } from './price.store';
@@ -139,6 +142,18 @@ describe('NoticeStore', () => {
     await settle();
 
     expect(TestBed.inject(PriceStore).priceOf('ball', 'poke-ball')).toBe(3);
+  });
+
+  it('asks for the friends on each connection and when something about them changes', async () => {
+    const { streams, http } = setup();
+    http.expectNone(FRIENDS_URL);
+
+    streams[0].events.opened();
+    await flushFriends(http, [BROCK]);
+    streams[0].events.friends();
+    await flushFriends(http, [BROCK, DAWN]);
+
+    expect(TestBed.inject(FriendStore).friends()).toEqual([BROCK, DAWN]);
   });
 
   it('shows a reset before anything else, and the gifts sent after it once closed', async () => {

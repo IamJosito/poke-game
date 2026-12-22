@@ -32,6 +32,9 @@ import dev.pokegame.email.CodeMailer
 import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
+import dev.pokegame.friends.FriendRepository
+import dev.pokegame.friends.friendRoutes
+import dev.pokegame.friends.tellFriendsOfPresence
 import dev.pokegame.health.healthRoutes
 import dev.pokegame.idle.Farm
 import dev.pokegame.idle.FarmRepository
@@ -106,8 +109,10 @@ fun Application.configureApi(
     install(ContentNegotiation) {
         json()
     }
-    // The open notice streams, which close when their session logs out
-    val noticeHub = NoticeHub()
+    // The open notice streams, which close when their session logs out, and so who is online
+    val noticeHub = NoticeHub(this)
+    val friends = FriendRepository(database, clock)
+    tellFriendsOfPresence(noticeHub, friends)
     val sessions = SessionRepository(database, noticeHub)
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
@@ -146,5 +151,6 @@ fun Application.configureApi(
         adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
+        friendRoutes(friends, sessions, noticeHub)
     }
 }

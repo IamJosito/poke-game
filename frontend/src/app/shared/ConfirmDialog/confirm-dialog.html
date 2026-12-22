@@ -5,6 +5,7 @@
   aria-labelledby="confirm-dialog-title"
   aria-describedby="confirm-dialog-message"
   class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(31.25rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
+  [class.md:!w-[440px]]="compact()"
   (cancel)="cancel($event)"
 >
   <header>
@@ -14,6 +15,7 @@
     <button
       type="button"
       class="pg-icb"
+      [class]="compact() ? 'max-md:!h-11 max-md:!w-11' : null"
       [attr.aria-label]="'common.close' | translate"
       (click)="cancelled.emit()"
       data-close-x
@@ -38,7 +40,14 @@
     <!-- What else has to be chosen before going on -->
     <ng-content />
   </div>
-  <footer [class.!justify-center]="centered()">
+  <footer
+    [class.!justify-center]="centered()"
+    [class]="
+      compact()
+        ? 'max-md:[&>button]:min-h-12 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5'
+        : null
+    "
+  >
     <button type="button" class="pg-btn pg-lt" (click)="cancelled.emit()">
       {{ cancelLabel() ?? ('common.cancel' | translate) }}
     </button>
@@ -49,6 +58,9 @@
       (click)="confirmed.emit()"
       data-confirm
     >
+      @if (icon(); as name) {
+        <app-pg-icon [name]="name" [size]="18" />
+      }
       {{ confirmLabel() }}
     </button>
   </footer>

@@ -263,7 +263,9 @@
     "captureBarDescription": "Stop the marker inside the right zone of the bar.",
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
-    "newsTitle": "In future updates"
+    "newsTitle": "In future updates",
+    "carry": "What you carry",
+    "openBag": "Open bag"
   },
   "news": {
     "pokemonName": "More Pokémon",
@@ -368,7 +370,9 @@
     "legendaryOwned": "You already have this legendary Pokémon: no other copy was kept.",
     "importLeftOut": "{count} Pokémon were not saved to your account (full Boxes or a repeated legendary): they stay in this browser.",
     "almost": "So close! It escaped after 3 shakes. It was {name}.",
-    "almostShout": "So close!"
+    "almostShout": "So close!",
+    "noBalls": "You have no Poké Balls left.",
+    "seeInPokedex": "See in the Pokédex"
   },
   "memory": {
     "title": "Memory sequence",
@@ -560,7 +564,8 @@
     "title": "Quick shop",
     "open": "Buy Poké Balls",
     "pay": "Pay ₽{amount}",
-    "missing": "Missing ₽{amount}"
+    "missing": "Missing ₽{amount}",
+    "balance": "Your money"
   },
   "wallet": {
     "label": "Wallet",
@@ -1788,7 +1793,8 @@
     "copy": "Copy no. {count} in your Box",
     "total": "Total",
     "saving": "Saving…",
-    "effect": "Throw effect"
+    "effect": "Throw effect",
+    "caught": "Caught!"
   },
   "battle": {
     "abilityBanner": "{name}’s {ability} ability",
@@ -1817,10 +1823,10 @@
     "next": "Next battle",
     "backToArcade": "Back to Arcade",
     "run": "Win series",
-    "entryTitle": "Pokémon Battle",
+    "entryTitle": "Battle",
     "entryNeedsLogin": "Log in to battle.",
     "entryNeedsTeam": "Put a Pokémon in your team to battle.",
-    "entryStory": "Battle against trainers: win to start a streak.",
+    "entryStory": "Earn experience, reputation and money with your team.",
     "entryStreak": "Battle against trainers. Your streak: ×{count}.",
     "team": "Your team",
     "choose": "Choose a Pokémon.",
@@ -1887,7 +1893,9 @@
     "backToStory": "Back to story mode",
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
-    "nowIs": "{name} is now {evolution}"
+    "nowIs": "{name} is now {evolution}",
+    "entryOver": "Against trainers",
+    "entryFight": "Battle"
   },
   "battleErrors": {
     "gone": "This battle is already over.",

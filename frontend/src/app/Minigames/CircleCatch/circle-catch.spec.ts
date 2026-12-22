@@ -53,7 +53,7 @@ describe('CircleCatchComponent', () => {
       startRing: vi.fn(() => ring),
       startMovement: vi.fn(() => motion),
       offset: vi.fn((_: Element, to: Element) =>
-        to.classList.contains('inset-x-0') ? { x: 0, y: -200 } : { ...gap },
+        to.hasAttribute('data-anchor') ? { x: 0, y: -200 } : { ...gap },
       ),
       drag: vi.fn(),
       snapBack: move(),
@@ -174,7 +174,7 @@ describe('CircleCatchComponent', () => {
     const choose = async (name: string) => {
       find<HTMLButtonElement>('[data-change-ball]')!.click();
       await fixture.whenStable();
-      [...element.querySelectorAll<HTMLButtonElement>('app-ball-dialog li button')]
+      [...element.querySelectorAll<HTMLButtonElement>('app-ball-dialog [data-select]')]
         .find((option) => option.textContent!.includes(name))!
         .click();
       await fixture.whenStable();
@@ -309,7 +309,7 @@ describe('CircleCatchComponent', () => {
         left.textContent!.trim(),
       ),
     ).toEqual(['×3 left', '×1 left']);
-    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
     await fixture.whenStable();
     expect(find('[data-change-ball]')!.textContent).toContain('Dusk Ball');
 
@@ -401,7 +401,7 @@ describe('CircleCatchComponent', () => {
       pokeballs: [],
     });
     await meet();
-    const rescue = () => find('[data-rescue]')!.textContent!.replace(/\s+/g, ' ').trim();
+    const rescue = () => find('[data-message]')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(rescue()).toBe('You have no Poké Balls left. Asking for a rescue ball...');
 
     http.expectOne(`${INVENTORY_URL}/rescue`).flush({
@@ -428,10 +428,9 @@ describe('CircleCatchComponent', () => {
     await settle();
     await fixture.whenStable();
 
-    expect(rescue()).toContain('No Poké Balls and no rescue balls left today.');
-    expect(find('[data-to-arcade]')!.getAttribute('href')).toBe('/arcade');
-    expect(find('[data-to-shop]')!.getAttribute('href')).toBe('/shop');
-    expect(snapshotHtml(find('[data-rescue]')!)).toMatchSnapshot();
+    expect(rescue()).toBe('You have no Poké Balls left.');
+    // The quick shop opens over the minigame to buy more
+    expect(find('app-quick-shop')).not.toBeNull();
   });
 
   it('lets the player ask again for a rescue ball that could not be asked for', async () => {
@@ -445,7 +444,7 @@ describe('CircleCatchComponent', () => {
     http.expectOne(INVENTORY_URL).flush(inventoryOf({ pokeballs: [] }));
     await settle();
     await fixture.whenStable();
-    expect(find('[data-rescue]')!.textContent).toContain('Could not ask for a rescue ball.');
+    expect(find('[data-message]')!.textContent).toContain('Could not ask for a rescue ball.');
 
     find<HTMLButtonElement>('[data-retry-rescue]')!.click();
     await fixture.whenStable();
@@ -456,7 +455,7 @@ describe('CircleCatchComponent', () => {
     });
     await settle();
     await fixture.whenStable();
-    expect(find('[data-rescue]')!.textContent).toContain('0 more left today');
+    expect(find('[data-message]')!.textContent).toContain('0 more left today');
   });
 
   it('shows the landscape where the wild pokemon lives', async () => {
@@ -474,9 +473,6 @@ describe('CircleCatchComponent', () => {
     await fixture.whenStable();
 
     expect(zone().dataset['habitat']).toBe('volcano');
-    expect(find('[data-backdrop]')!.style.backgroundImage).toContain(
-      'assets/backgrounds/volcano.svg',
-    );
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {
@@ -542,7 +538,7 @@ describe('CircleCatchComponent', () => {
 
     find<HTMLButtonElement>('[data-change-ball]')!.click();
     TestBed.tick();
-    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
     TestBed.tick();
     expect(find('app-ball-dialog')).toBeNull();
 
@@ -636,9 +632,10 @@ describe('CircleCatchComponent', () => {
     await until('The wild Pokémon fled.');
     await vi.waitFor(() => expect(sounds()).toContain('fled'), { timeout: 5000 });
     expect(sounds()).toEqual(['appear', 'throw', 'hit', 'goodThrow', 'breakOut', 'fled']);
-    expect(find('[data-another]')).toBeNull();
+    // The buttons stay where they are, dimmed
+    expect(find<HTMLButtonElement>('[data-another]')!.disabled).toBe(true);
     expect(ball().disabled).toBe(true);
-    expect(find('[data-change-ball]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-change-ball]')!.disabled).toBe(true);
     pointer('pointerdown', 500, 0);
     pointer('pointerup', 100, 50);
     ball().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
@@ -750,7 +747,7 @@ describe('CircleCatchComponent', () => {
     await flushEncounter(http, { pokemonId: 2 });
     TestBed.tick();
     await fail(2);
-    expect(find('[data-message]')).toBeNull();
+    expect(find('[data-message]')!.textContent).toContain('details');
     await retry(2);
     expect(ball().disabled).toBe(false);
   });

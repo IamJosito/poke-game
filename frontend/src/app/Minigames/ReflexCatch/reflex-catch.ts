@@ -15,6 +15,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslationKey } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
 import { FeedbackService, FloatTone } from '../../shared/Feedback/feedback.service';
+import { ArcadePillsComponent } from '../../Arcade/ArcadePills/arcade-pills';
+import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -73,12 +76,14 @@ const DECOY_ID = 100;
     TypeLabelComponent,
     RoundEndComponent,
     HeartsComponent,
+    GameFrameComponent,
+    ArcadePillsComponent,
   ],
   // Global, as the floating words are added by hand
   styleUrl: '../minigame-fx.scss',
   encapsulation: ViewEncapsulation.None,
   host: {
-    class: 'flex min-w-0 flex-col',
+    class: 'block min-w-0',
     '(document:keydown.enter)': 'tapByKey($event)',
     '(document:keydown.space)': 'tapByKey($event)',
   },
@@ -101,6 +106,20 @@ export class ReflexCatchComponent {
   protected readonly monElement = computed(() => this.mon()?.nativeElement ?? null);
   protected readonly raysElement = computed(() => this.rays()?.nativeElement ?? null);
 
+  protected readonly phone = inject(PHONE_SCREEN)();
+  /** The Pokémon at rest in the scene, and bigger once it is caught */
+  protected readonly layouts = this.phone
+    ? {
+        wild: { top: '46%', box: 200, art: 150 },
+        won: { top: '46%', box: 240, art: 136 },
+      }
+    : {
+        wild: { top: '46%', box: 260, art: 200 },
+        won: { top: '46%', box: 380, art: 215 },
+      };
+  protected readonly canStart = computed(
+    () => !this.encounter.caught() && this.phase() === 'ready' && !this.encounter.searching(),
+  );
   protected readonly phase = signal<Phase>('ready');
   protected readonly visible = signal(false);
   protected readonly spot = signal<Spot | null>(null);

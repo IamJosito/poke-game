@@ -590,26 +590,13 @@
       }
     }
 
-    /* Room of the memory minigame: a dark floor of faint tiles, like a console */
-    .memory-room {
-      background:
-        linear-gradient(rgb(143 227 247 / 9%) 1px, transparent 1px) 0 0 / 100% 1.75rem,
-        linear-gradient(90deg, rgb(143 227 247 / 9%) 1px, transparent 1px) 50% 0 / 1.75rem 100%,
-        radial-gradient(circle at 50% 25%, #3d3f93, #12153a 75%);
-    }
-
     .memory-halo {
       background: radial-gradient(
-        closest-side,
-        #f2fdff 35%,
-        rgb(143 227 247 / 75%) 62%,
-        transparent
+        circle,
+        rgb(190 225 255 / 95%),
+        rgb(110 170 255 / 40%) 55%,
+        transparent 72%
       );
-    }
-
-    /* Light around the Pokémon of the reflex minigame, so it stands out on any scene */
-    .reflex-halo {
-      background: radial-gradient(closest-side, rgb(255 255 255 / 75%) 45%, transparent);
     }
 
     .reflex-pop {

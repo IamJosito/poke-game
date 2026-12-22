@@ -12,6 +12,7 @@ import {
 import type { Minigame } from '../../Minigames/wild-encounter';
 import { GameSummary } from '../../models/arcade.model';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
 import { arcadeGameName } from '../arcade-games';
@@ -21,7 +22,7 @@ import { arcadeGameName } from '../arcade-games';
   selector: 'app-game-over-dialog',
   templateUrl: './game-over-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class GameOverDialogComponent {
   readonly summary = input.required<GameSummary>();

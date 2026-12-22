@@ -3,82 +3,74 @@
   #dialog
   aria-labelledby="game-over-title"
   aria-describedby="game-over-text"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(27.5rem,calc(100vw-2rem))] overflow-y-auto backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(31.25rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="cancel($event)"
 >
   @let result = summary();
   @let gameName = gameKey() | translate;
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-3">
-      <h2 id="game-over-title" class="card-title min-w-0 flex-1">
-        {{ 'arcade.overTitle' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="closed.emit()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
-    <p id="game-over-text" class="text-white/90">
+  <header>
+    <h2 id="game-over-title" class="min-w-0 flex-1">{{ 'arcade.overTitle' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <p id="game-over-text" style="font-size: 16px">
       {{ 'arcade.overText' | translate: { name: pokemonName() } }}
     </p>
 
-    <dl class="flex flex-col gap-2">
-      <div class="card-row justify-between" data-captures>
-        <dt>{{ 'arcade.overCaptures' | translate }}</dt>
-        <dd class="font-bold tabular-nums">{{ result.captures }}</dd>
+    <div class="pg-card" style="box-shadow: none">
+      <div class="pg-kv" data-captures>
+        <span>{{ 'arcade.overCaptures' | translate }}</span>
+        <b>{{ result.captures }}</b>
       </div>
-      <div class="card-row justify-between" data-earned>
-        <dt>{{ 'arcade.overEarned' | translate }}</dt>
-        <dd class="font-bold tabular-nums">
-          {{ 'arcade.overEarnedValue' | translate: { earned: result.earned, cap: result.cap } }}
-        </dd>
+      <div class="pg-kv" data-earned>
+        <span>{{ 'arcade.overEarned' | translate }}</span>
+        <b>{{
+          'arcade.overEarnedValue' | translate: { earned: result.earned, cap: result.cap }
+        }}</b>
       </div>
       @if (loggedIn()) {
         @if (result.position !== null) {
-          <div class="card-row justify-between" data-position>
-            <dt>{{ 'arcade.overPosition' | translate: { game: gameName } }}</dt>
-            <dd class="font-bold tabular-nums">#{{ result.position }}</dd>
+          <div class="pg-kv" data-position>
+            <span>{{ 'arcade.overPosition' | translate: { game: gameName } }}</span>
+            <b>#{{ result.position }}</b>
           </div>
         }
         @if (result.personalBest !== null) {
-          <div class="card-row justify-between" data-record>
-            <dt>{{ 'arcade.overRecord' | translate: { game: gameName } }}</dt>
-            <dd class="font-bold tabular-nums">{{ result.personalBest }}</dd>
+          <div class="pg-kv" data-record>
+            <span>{{ 'arcade.overRecord' | translate: { game: gameName } }}</span>
+            <b>{{ result.personalBest }}</b>
           </div>
         }
       }
-    </dl>
+    </div>
 
     @if (loggedIn() && result.newRecord) {
-      <p #record class="text-center font-bold text-[var(--card-accent)]" data-new-record>
-        <span class="inline-block motion-safe:animate-ping" aria-hidden="true">✦</span>
-        {{ 'arcade.overNewRecord' | translate }}
-        <span class="inline-block motion-safe:animate-ping" aria-hidden="true">✦</span>
+      <p class="m-0 text-center">
+        <span #record class="pg-tag pg-gold" data-new-record>{{
+          'arcade.overNewRecord' | translate
+        }}</span>
       </p>
     }
     @if (!loggedIn()) {
-      <p class="text-center text-sm text-white/90" data-login-note>
+      <p class="pg-mut m-0 text-center text-sm" data-login-note>
         {{ 'arcade.overLogin' | translate }}
       </p>
     }
-
-    <div class="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        class="card-button card-button--ghost"
-        (click)="rankingRequested.emit()"
-        data-see-ranking
-      >
-        {{ 'arcade.overRanking' | translate }}
-      </button>
-      <button type="button" class="card-button" (click)="playAgain.emit()" data-play-again>
-        {{ 'arcade.overAgain' | translate }}
-      </button>
-    </div>
   </div>
+  <footer>
+    <button type="button" class="pg-btn pg-lt" (click)="rankingRequested.emit()" data-see-ranking>
+      {{ 'arcade.overRanking' | translate }}
+    </button>
+    <button type="button" class="pg-btn" (click)="playAgain.emit()" data-play-again>
+      {{ 'arcade.overAgain' | translate }}
+    </button>
+  </footer>
 </dialog>

@@ -1,4 +1,4 @@
-/* End of a round of a minigame: flashes, beams, stamp, coins and the card of the result */
+/* End of a round of a minigame: flashes, beams, tags, coins and the card of the result */
 .dp-ov {
   @apply pointer-events-none absolute inset-0 opacity-0;
 }
@@ -12,21 +12,57 @@
   mask: radial-gradient(circle, #000 18%, transparent 68%);
 }
 
-.dp-stamp {
-  @apply flex flex-col items-center whitespace-nowrap rounded-xl border-4 border-white px-4 py-1 font-bold uppercase leading-tight tracking-wide text-white opacity-0 shadow-lg [text-shadow:0_1px_2px_rgb(0_0_0/0.6)];
+/* The card is the block of the frame: the same measures, so the end of a round moves nothing */
+.pg-ovl-blk > .pg-out {
+  @apply h-full;
 }
 
-.dp-card {
-  @apply pointer-events-auto flex w-full max-w-[26.25rem] flex-col gap-1.5 overflow-y-auto rounded-xl border-2 border-dex-ink bg-white px-3.5 py-2.5 text-left text-gray-800 opacity-0 shadow-xl;
-  max-height: 22rem;
+.dp-head {
+  @apply flex min-w-0 items-center gap-3;
+}
+.pg-gd .dp-head {
+  width: 270px;
+  flex: none;
+}
+.dp-wells {
+  @apply grid min-h-0 flex-1 content-center gap-2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.dp-wells .pg-well {
+  padding: 7px 10px;
+}
+.dp-btns {
+  @apply grid gap-2.5;
+}
+.dp-btns .pg-btn {
+  min-height: 48px;
+  padding: 0 8px;
+}
+.pg-gd .dp-btns {
+  grid-template-columns: 1fr;
+  width: 200px;
+  flex: none;
+}
+.pg-gm .dp-btns {
+  grid-template-columns: 1fr 1fr;
+}
+.pg-gd .dp-hint {
+  width: 200px;
+}
+
+.dp-wait {
+  @apply absolute bottom-3.5 left-1/2 flex w-[260px] -translate-x-1/2 flex-col gap-1 rounded-xl border-2 border-white bg-[var(--panel)] px-3 py-2;
 }
 
 .dp-next {
   @apply h-2 shrink-0 overflow-hidden rounded-full bg-gray-200;
 }
+.dp-card-bar {
+  @apply absolute inset-x-0 bottom-0 h-1.5 rounded-none;
+}
 
 .dp-next i {
-  @apply block h-full rounded-full bg-dex-orange;
+  @apply block h-full rounded-full bg-[var(--gold)];
   animation: dp-next linear forwards;
 }
 
@@ -40,7 +76,7 @@
 }
 
 .dp-skip {
-  @apply absolute bottom-2.5 right-2.5 rounded-full border-2 border-white bg-dex-ink px-2.5 py-0.5 text-xs font-bold text-white shadow;
+  @apply absolute bottom-2.5 right-2.5 rounded-full border-2 border-white bg-[var(--panel)] px-2.5 py-0.5 text-xs font-bold text-white shadow;
 }
 
 .dp-coin {

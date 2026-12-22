@@ -1,18 +1,17 @@
-import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
-import { IconComponent } from '../shared/Icon/icon';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   effect,
   inject,
-  signal,
   untracked,
 } from '@angular/core';
 import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
 import { MemoryLightsComponent } from '../Minigames/MemoryLights/memory-lights';
 import { ReflexCatchComponent } from '../Minigames/ReflexCatch/reflex-catch';
 import { ENCOUNTER_MODE, Minigame, WildEncounter } from '../Minigames/wild-encounter';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { Router } from '@angular/router';
@@ -26,7 +25,6 @@ import { ARCADE_GAMES } from './arcade-games';
 import { GameOverDialogComponent } from './GameOverDialog/game-over-dialog';
 import { GameArtComponent } from './GameArt/game-art';
 import { ArcadeRankingComponent } from './Ranking/arcade-ranking';
-import { RankingSheetComponent } from './RankingSheet/ranking-sheet';
 
 /**
  * Every minigame to play for fun, with any of the 151 Pokémon. Nothing played here is kept:
@@ -37,11 +35,10 @@ import { RankingSheetComponent } from './RankingSheet/ranking-sheet';
   templateUrl: './arcade.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
+    NgTemplateOutlet,
     TranslatePipe,
     GameArtComponent,
     ArcadeRankingComponent,
-    RankingSheetComponent,
     GameOverDialogComponent,
     ScreenComponent,
     CircleCatchComponent,
@@ -51,7 +48,6 @@ import { RankingSheetComponent } from './RankingSheet/ranking-sheet';
   providers: [WildEncounter, { provide: ENCOUNTER_MODE, useValue: 'arcade' }],
 })
 export class ArcadeComponent {
-  protected readonly icons = { ranking: faTrophy };
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcadeStore = inject(ArcadeStore);
@@ -59,8 +55,7 @@ export class ArcadeComponent {
   protected readonly battleStore = inject(BattleStore);
   private readonly router = inject(Router);
   private readonly sound = inject(SoundService);
-  /** The sheet of the ranking, on the screens without the ranking beside the minigames */
-  protected readonly rankingOpen = signal(false);
+  protected readonly phone = inject(PHONE_SCREEN)();
   protected readonly games = ARCADE_GAMES;
 
   constructor() {
@@ -69,8 +64,6 @@ export class ArcadeComponent {
     effect(() => {
       if (!this.encounter.game()) {
         untracked(() => void this.arcadeStore.load());
-      } else {
-        this.rankingOpen.set(false);
       }
     });
     // The music heats up with the streak of the game
@@ -95,9 +88,14 @@ export class ArcadeComponent {
     }
   }
 
-  /** The ranking of the minigame just played, over the summary of its game */
+  /** The record of the trainer in a minigame, once its ranking has been read */
+  protected record(game: Minigame): number | null {
+    return this.arcadeStore.rankings()[game]?.me?.bestStreak ?? null;
+  }
+
+  /** The ranking of the minigame just played, on the list of minigames */
   protected seeRanking(game: Minigame): void {
     void this.arcadeStore.showRanking(game);
-    this.rankingOpen.set(true);
+    this.encounter.stop();
   }
 }

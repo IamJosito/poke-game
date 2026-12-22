@@ -64,27 +64,18 @@ describe('BallDialogComponent', () => {
     expect(left('Master Ball')).toBe('×0 left');
   });
 
-  it('shows a pill with an icon for each effect of the throw, the same for every ball', async () => {
-    const { card } = await setup();
-    const pills = (index: number) =>
-      [...card(index).querySelectorAll('[data-effect]')].map((pill) => [
-        /effect-(flight|trail|impact|burst)/.exec(pill.className)?.[1],
-        pill.querySelector('svg')?.getAttribute('data-icon'),
-        pill.textContent!.trim(),
-      ]);
+  it('shows a pill for each effect of the throw of the ball in hand', async () => {
+    const { element } = await setup();
+    const pills = [...element.querySelectorAll('[data-effects] [data-effect]')].map((pill) =>
+      pill.textContent!.trim(),
+    );
 
-    expect(pills(0)).toEqual([
-      ['flight', 'rainbow', 'Arc'],
-      ['trail', 'meteor', 'Trail'],
-      ['impact', 'lightbulb', 'Flash'],
-      ['burst', 'circle', 'Fountain'],
-    ]);
-    expect(pills(3)).toEqual(pills(0));
+    expect(pills).toEqual(['Arc', 'Trail', 'Flash', 'Fountain']);
   });
 
   it('explains an effect in its own tooltip, without choosing the ball', async () => {
-    const { fixture, element, card, chosen } = await setup();
-    const pill = card(0).querySelectorAll<HTMLButtonElement>('[data-effect]')[2];
+    const { fixture, element, chosen } = await setup();
+    const pill = element.querySelectorAll<HTMLButtonElement>('[data-effect]')[2];
     const tooltip = () => element.querySelector<HTMLElement>('app-effect-tooltip');
     const send = async (target: Element, type: string) => {
       target.dispatchEvent(new Event(type));
@@ -111,9 +102,9 @@ describe('BallDialogComponent', () => {
   });
 
   it('opens the info on the effect of a pill, with the basic ball as the example', async () => {
-    const { fixture, element, options, card, chosen } = await setup();
+    const { fixture, element, options, chosen } = await setup();
 
-    card(1).querySelectorAll<HTMLButtonElement>('[data-effect]')[2].click();
+    element.querySelectorAll<HTMLButtonElement>('[data-effect]')[2].click();
     await fixture.whenStable();
 
     expect(options()).toHaveLength(0);
@@ -206,7 +197,7 @@ describe('BallDialogComponent', () => {
     options()[1].click();
     expect(chosen).toHaveBeenCalledWith(BALLS[1]);
 
-    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
     const escape = new Event('cancel', { cancelable: true });
     element.querySelector('dialog')!.dispatchEvent(escape);
     expect(escape.defaultPrevented).toBe(true);

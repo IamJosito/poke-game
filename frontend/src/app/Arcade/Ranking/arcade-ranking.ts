@@ -1,5 +1,3 @@
-import { faTrophy } from '@fortawesome/free-solid-svg-icons/faTrophy';
-import { IconComponent } from '../../shared/Icon/icon';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,18 +21,17 @@ import { ARCADE_GAMES, arcadeGameName } from '../arcade-games';
 export const FADE_OUT_MS = 120;
 
 /**
- * The ranking of the arcade: beside the minigames on wide screens and in a sheet on the rest.
+ * The ranking of the arcade, in its panel of the list of minigames.
  * Only an account can read it, so a visitor is asked to log in.
  */
 @Component({
   selector: 'app-arcade-ranking',
   templateUrl: './arcade-ranking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe],
-  host: { class: 'flex min-h-0 flex-1 flex-col gap-2' },
+  imports: [TranslatePipe],
+  host: { class: 'flex min-h-0 flex-1 flex-col gap-3' },
 })
 export class ArcadeRankingComponent {
-  protected readonly icons = { ranking: faTrophy };
   protected readonly arcadeStore = inject(ArcadeStore);
   protected readonly authStore = inject(AuthStore);
 
@@ -83,14 +80,8 @@ export class ArcadeRankingComponent {
     return trainerSpriteUrl(findSprite(id ?? DEFAULT_SPRITE_ID).id);
   }
 
-  /** Gold, silver and bronze for the first three places */
+  /** Gold for the first place, the plain tag for the second and the dark one for the rest */
   protected medal(rank: number): string {
-    return (
-      [
-        'border-[#b8860b] bg-[#ffd84a] text-[#7a5800]',
-        'border-gray-400 bg-gray-200 text-gray-700',
-        'border-[#c8743c] bg-[#f0b27a] text-[#6b3a14]',
-      ][rank - 1] ?? 'border-transparent'
-    );
+    return rank === 1 ? 'pg-gold' : rank === 2 ? '' : 'pg-dk';
   }
 }

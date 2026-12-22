@@ -12,7 +12,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LanguageService } from '../../services/language.service';
+import { ArcadePillsComponent } from '../../Arcade/ArcadePills/arcade-pills';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
+import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
@@ -37,16 +41,34 @@ import {
  */
 type Phase = 'ready' | 'showing' | 'repeating' | 'landed' | 'fled';
 
-type Light = { column: number; sound: SoundEffect; color: string };
+type Light = { column: 0 | 1 | 2; row: 0 | 1 | 2; sound: SoundEffect; color: string };
 
-/** Two on the left, one in the middle and two on the right, each with its colour and note */
+/**
+ * Two on the left, one in the middle and two on the right, numbered as the design does: each keeps
+ * its own colour and note
+ */
 const LIGHTS: readonly Light[] = [
-  { column: 0, sound: 'light1', color: '#ff4d4d' },
-  { column: 0, sound: 'light2', color: '#3d9bff' },
-  { column: 1, sound: 'light3', color: '#ffd93d' },
-  { column: 2, sound: 'light4', color: '#3ddc84' },
-  { column: 2, sound: 'light5', color: '#c46bff' },
+  { column: 0, row: 0, sound: 'light1', color: '#cf2a41' },
+  { column: 2, row: 0, sound: 'light4', color: '#22b862' },
+  { column: 1, row: 1, sound: 'light3', color: '#f6c532' },
+  { column: 0, row: 2, sound: 'light2', color: '#3f7be0' },
+  { column: 2, row: 2, sound: 'light5', color: '#a05be0' },
 ];
+
+/** The panel of the lights and the Pokémon in the scene, as in the design */
+const WIDE = {
+  geometry: { width: 380, height: 230, light: 84, bottom: 22 },
+  wild: { top: '30%', box: 180, art: 140 },
+  won: { top: '46%', box: 380, art: 215 },
+};
+const PHONE = {
+  geometry: { width: 290, height: 190, light: 70, bottom: 18 },
+  wild: { top: '31%', box: 140, art: 110 },
+  won: { top: '46%', box: 240, art: 136 },
+};
+/** Room between the lights and the edge of the panel */
+const GAP = 18;
+const GAP_TOP = 16;
 
 /** How long a light stays on after the player presses it */
 export const PRESS_MS = 220;
@@ -69,9 +91,12 @@ const NEAR_DELAY_S = 0.4;
     TypeLabelComponent,
     RoundEndComponent,
     HeartsComponent,
+    GameFrameComponent,
+    PgIconComponent,
+    ArcadePillsComponent,
   ],
   host: {
-    class: 'flex min-w-0 flex-col',
+    class: 'block min-w-0',
     '(document:keydown)': 'pressByKey($event)',
   },
 })
@@ -84,15 +109,27 @@ export class MemoryLightsComponent {
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly flash = viewChild<ElementRef<HTMLElement>>('flash');
   private readonly hearts = viewChild('hearts', { read: ElementRef });
+  private readonly mon = viewChild<ElementRef<HTMLElement>>('mon');
+  private readonly rays = viewChild<ElementRef<HTMLElement>>('rays');
+  protected readonly monElement = computed(() => this.mon()?.nativeElement ?? null);
+  protected readonly raysElement = computed(() => this.rays()?.nativeElement ?? null);
   /** What wraps each light, in the order they are drawn */
   private readonly wraps = viewChildren<ElementRef<HTMLElement>>('wrap');
   private readonly marks = viewChildren<ElementRef<HTMLElement>>('mark');
 
   protected readonly encounter = inject(WildEncounter);
 
-  protected readonly columns = [0, 1, 2].map((column) =>
-    LIGHTS.map((light, index) => ({ ...light, index })).filter((light) => light.column === column),
-  );
+  protected readonly phone = inject(PHONE_SCREEN)();
+  private readonly design = this.phone ? PHONE : WIDE;
+  protected readonly geometry = this.design.geometry;
+  protected readonly layouts = { wild: this.design.wild, won: this.design.won };
+  /** Each light with its place in the panel */
+  protected readonly lights = LIGHTS.map((light, index) => {
+    const { width, height, light: size } = this.design.geometry;
+    const lefts = [GAP, (width - size) / 2, width - GAP - size];
+    const tops = [GAP_TOP, (height - size) / 2, height - GAP_TOP - size];
+    return { ...light, index, left: lefts[light.column], top: tops[light.row] };
+  });
 
   protected readonly phase = signal<Phase>('ready');
   protected readonly lit = signal<number | null>(null);
@@ -121,6 +158,12 @@ export class MemoryLightsComponent {
   );
 
   protected readonly rarityKey = rarityKey;
+  protected readonly progressLabel = computed(
+    () => `${this.repeated()} / ${this.progress().length}`,
+  );
+  protected readonly canShow = computed(
+    () => !this.encounter.caught() && this.phase() === 'ready' && !this.encounter.searching(),
+  );
 
   private timers: ReturnType<typeof setTimeout>[] = [];
 

@@ -1,10 +1,11 @@
 <section
-  class="game-panel flex flex-col items-center gap-2 rounded-xl px-4 py-3 text-center"
+  class="pg-card pg-ghost flex flex-col gap-2.5"
   aria-labelledby="battle-entry-title"
   data-battle-entry
 >
-  <h3 id="battle-entry-title" class="font-bold">{{ 'battle.entryTitle' | translate }}</h3>
-  <p class="text-sm">
+  <p class="pg-over m-0">{{ 'battle.entryOver' | translate }}</p>
+  <h2 id="battle-entry-title" class="m-0">{{ 'battle.entryTitle' | translate }}</h2>
+  <p class="pg-mut m-0">
     @if (store.streak(); as streak) {
       {{ 'battle.entryStreak' | translate: { count: streak } }}
     } @else {
@@ -13,16 +14,20 @@
   </p>
   <button
     type="button"
-    class="game-button"
+    class="pg-btn pg-full"
+    [class.pg-zz]="!store.loggedIn() || !store.hasTeam()"
     [disabled]="!store.loggedIn() || !store.hasTeam()"
     (click)="go()"
     data-battle-story
   >
-    {{ 'battle.entryTitle' | translate }}
+    <app-pg-icon name="fight" [size]="18" />{{ 'battle.entryFight' | translate }}
   </button>
-  @if (!store.loggedIn()) {
-    <p class="text-sm" data-battle-hint>{{ 'battle.entryNeedsLogin' | translate }}</p>
-  } @else if (!store.hasTeam()) {
-    <p class="text-sm" data-battle-hint>{{ 'battle.entryNeedsTeam' | translate }}</p>
-  }
+  <!-- The room of the hint is always there, so the card never changes size -->
+  <p class="pg-mut m-0 min-h-[2.5em] text-sm" data-battle-hint>
+    @if (!store.loggedIn()) {
+      {{ 'battle.entryNeedsLogin' | translate }}
+    } @else if (!store.hasTeam()) {
+      {{ 'battle.entryNeedsTeam' | translate }}
+    }
+  </p>
 </section>

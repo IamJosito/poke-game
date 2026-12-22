@@ -1,45 +1,24 @@
-<section
-  #zone
-  aria-labelledby="reflex-title"
-  class="relative isolate flex flex-1 flex-col items-center gap-2 overflow-clip rounded-3xl border-4 border-dex-frame bg-cover bg-center p-2 text-center shadow-lg sm:gap-3 sm:p-4 [@media(orientation:landscape)_and_(max-height:600px)]:flex-row [@media(orientation:landscape)_and_(max-height:600px)]:!p-2"
-  [style.background-color]="scene().ground"
-  [style.background-image]="scene().image"
-  [attr.data-habitat]="scene().habitat"
+<app-game-frame
+  [heading]="'reflex.title' | translate"
+  [phone]="phone"
+  [backButton]="true"
+  [backAction]="true"
+  [scene]="encounter.caught() ? 'pg-noc' : 'pg-dia'"
+  [scenePosition]="encounter.caught() ? null : '20% 80%'"
+  [label]="'reflex.title' | translate"
+  (back)="encounter.stop()"
 >
-  <h2
-    id="reflex-title"
-    class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl [@media(max-height:600px)]:sr-only"
-  >
-    {{ 'reflex.title' | translate }}
-  </h2>
+  @let pokemon = encounter.wild();
+  @let caught = encounter.caught();
+  @let saving = pokemon ? captureStore.savingIds().includes(pokemon.id) : false;
+  @let layout = caught ? layouts.won : layouts.wild;
 
-  <div #flash class="pointer-events-none absolute inset-0 z-20 opacity-0" data-flash></div>
-
-  @if (captureStore.loadError(); as error) {
-    <div class="game-panel flex items-center gap-3 rounded-xl p-2">
-      <p class="notice-error" role="alert">{{ error | translate }}</p>
-      <button
-        type="button"
-        class="game-button game-button--sm"
-        data-retry
-        (click)="captureStore.reload()"
-      >
-        {{ 'common.retry' | translate }}
-      </button>
+  <div frameScene #zone class="absolute inset-0 select-none" [attr.data-habitat]="scene().habitat">
+    <div #flash class="pointer-events-none absolute inset-0 z-20 opacity-0" data-flash></div>
+    <div class="pointer-events-none absolute inset-x-0 top-2.5 z-[6] flex justify-center">
+      <app-arcade-pills />
     </div>
-  }
-  @if (captureStore.saveError(); as error) {
-    <p class="game-panel rounded-xl px-4 py-2 notice-error" role="alert">{{ error | translate }}</p>
-  }
-
-  @if (encounter.wild(); as pokemon) {
-    @let caught = encounter.caught();
-    @let saving = captureStore.savingIds().includes(pokemon.id);
-
-    <!-- Where the Pokémon shows up; it takes the height the rest leaves -->
-    <div
-      class="relative min-h-40 w-full flex-1 select-none [@media(max-height:600px)]:min-h-28 [@media(orientation:landscape)_and_(max-height:600px)]:w-auto [@media(orientation:landscape)_and_(max-height:600px)]:self-stretch"
-    >
+    @if (pokemon) {
       <!-- Stays over the playfield while the Pokémon moves on -->
       @if (level(); as kind) {
         @for (effect of effects(); track effect.id) {
@@ -123,170 +102,134 @@
           </button>
         }
       } @else {
-        <div class="absolute inset-0 flex items-center justify-center">
-          <div
-            #mon
-            class="reflex-halo relative flex h-40 max-h-full w-40 items-center justify-center p-2"
-          >
+        <div
+          class="absolute left-1/2"
+          [style.top]="layout.top"
+          [style.width.px]="layout.box"
+          [style.height.px]="layout.box"
+          [style.margin-left.px]="-layout.box / 2"
+          [style.margin-top.px]="-layout.box / 2"
+        >
+          <div #mon class="relative flex h-full w-full items-center justify-center">
             <div class="dp-rays" #rays></div>
-            <app-pokemon-artwork
-              class="h-full"
-              [pokemon]="pokemon"
-              [discovered]="encounter.shown()"
-            />
+            <div class="flex items-center justify-center" [style.height.px]="layout.art">
+              <app-pokemon-artwork
+                class="h-full"
+                [class.pg-flota]="caught"
+                [pokemon]="pokemon"
+                [discovered]="encounter.shown()"
+              />
+            </div>
           </div>
         </div>
       }
-    </div>
-
-    <!-- Below the scene, or beside it on a phone held sideways, so the scene keeps its height -->
-    <div
-      class="flex w-full shrink-0 flex-col items-center gap-2 sm:gap-3 [@media(orientation:landscape)_and_(max-height:600px)]:w-56 [@media(orientation:landscape)_and_(max-height:600px)]:justify-center [@media(orientation:landscape)_and_(max-height:600px)]:!gap-2"
-    >
-      <!-- What changes keeps its room, so the card never grows or shrinks -->
-      <div
-        [class.opacity-25]="!!encounter.closing()"
-        class="game-panel flex h-24 w-full max-w-md shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-2 sm:h-28 sm:px-4 [@media(max-height:600px)]:h-[4.75rem] [@media(max-height:600px)]:gap-0.5 [@media(orientation:landscape)_and_(max-height:600px)]:!h-24"
-        aria-live="polite"
-      >
-        @if (encounter.failedId(); as failedId) {
-          <p class="text-sm notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
-          <button
-            type="button"
-            class="screen-action text-sm"
-            (click)="encounter.lookFor(failedId)"
-            data-retry
-          >
-            {{ 'common.retry' | translate }}
-          </button>
-        } @else {
-          <p
-            class="text-sm font-bold leading-tight sm:text-lg [@media(max-height:600px)]:!text-sm"
-            data-message
-          >
-            @if (encounter.searching()) {
-              {{ 'detail.loading' | translate }}
-            } @else if (caught) {
-              {{ encounter.wonKey | translate: { name: pokemon.displayName } }}
-            } @else if (phase() === 'playing') {
-              {{ turnKey() | translate }}
-            } @else if (phase() === 'fled') {
-              {{ 'capture.fled' | translate }}
-            } @else if (phase() === 'landed') {
-              {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
-            } @else {
-              {{ 'reflex.appeared' | translate: { name: pokemon.displayName } }}
-            }
-          </p>
-          @if (!caught && phase() !== 'fled') {
-            <div class="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-              <span
-                class="flex gap-1"
-                role="img"
-                [attr.aria-label]="
-                  'reflex.hits' | translate: { hits: hits(), total: progress().length }
-                "
-              >
-                @for (done of progress(); track $index) {
-                  <span
-                    class="h-2.5 w-2.5 rounded-full border-2 border-dex-ink"
-                    [class.bg-dex-ink]="done"
-                    data-mark
-                  ></span>
-                }
-              </span>
-              <app-hearts
-                #hearts
-                [left]="attempts()"
-                [total]="maxAttempts"
-                label="reflex.attempts"
-              />
-            </div>
-          }
-          @if (encounter.detail(); as detail) {
-            <div
-              class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-sm [@media(max-height:600px)]:!text-xs"
-            >
-              @for (type of detail.types; track type) {
-                <app-type-label [type]="type" />
-              }
-              @if (combo() > 1 && phase() === 'playing') {
-                <span
-                  class="inline-flex h-[26px] items-center rounded-full border-2 border-white bg-[#ad5a00] px-2.5 text-xs font-bold text-white shadow"
-                  data-combo
-                >
-                  {{ 'reflex.combo' | translate: { count: combo() } }}
-                </span>
-              }
-              @if (!caught && phase() !== 'fled') {
-                @if (rarity(); as kind) {
-                  <span class="font-bold text-dex-ink" data-rarity>{{
-                    rarityKey(kind) | translate
-                  }}</span>
-                }
-              }
-            </div>
-          }
-        }
-      </div>
-
-      <div
-        class="game-panel rounded-xl px-3 py-0.5 text-xs sm:px-4 sm:py-1 sm:text-sm [@media(max-height:600px)]:sr-only"
-        [class.invisible]="caught || phase() === 'fled'"
-        data-hint
-      >
-        <p>{{ 'reflex.goal' | translate }}</p>
-        <p class="font-bold">{{ 'reflex.decoyHint' | translate }}</p>
-        <!-- Of no use on a touch screen -->
-        <p class="[@media(pointer:coarse)]:hidden">{{ 'reflex.keys' | translate }}</p>
-      </div>
-
-      <div
-        class="flex h-11 w-full shrink-0 items-center justify-center gap-2 sm:h-12 sm:gap-3 [@media(max-height:600px)]:h-9 [@media(orientation:landscape)_and_(max-height:600px)]:!h-auto [@media(orientation:landscape)_and_(max-height:600px)]:flex-col [@media(orientation:landscape)_and_(max-height:600px)]:!gap-1"
-      >
-        @if (!caught && phase() === 'ready') {
-          <button
-            type="button"
-            class="game-button game-button--sm py-0.5 sm:px-8 sm:py-1 sm:text-lg"
-            [disabled]="encounter.searching()"
-            (click)="start()"
-            data-start
-          >
-            {{ 'reflex.start' | translate }}
-          </button>
-        }
-        @if (!caught && !saving && phase() === 'landed') {
-          <button type="button" class="game-button" (click)="encounter.capture(pokemon.id)">
-            {{ 'capture.saveAgain' | translate }}
-          </button>
-        }
-        @if (
-          encounter.mode === 'story' &&
-          !encounter.closing() &&
-          encounter.available().length &&
-          phase() !== 'playing'
-        ) {
-          <button
-            type="button"
-            class="screen-action shrink-0 text-sm"
-            [disabled]="encounter.searching()"
-            (click)="encounter.search()"
-            data-another
-          >
-            {{ 'capture.another' | translate }}
-          </button>
-        }
-      </div>
-    </div>
-
-    @if (encounter.closing()) {
-      <app-round-end
-        [scene]="zone"
-        [mon]="monElement()"
-        [rays]="raysElement()"
-        [name]="pokemon.displayName"
-        [rarity]="rarity() ?? 'common'"
-      />
     }
+  </div>
+
+  <div
+    class="pg-say pg-stack"
+    [class.opacity-25]="!!encounter.closing()"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="font-bold" data-message>
+      @if (captureStore.loadError() || captureStore.saveError(); as error) {
+        <span role="alert">{{ error | translate }}</span>
+      } @else if (encounter.failedId()) {
+        <span role="alert">{{ 'errors.loadDetail' | translate }}</span>
+      } @else if (!pokemon || encounter.searching()) {
+        {{ 'detail.loading' | translate }}
+      } @else if (caught) {
+        {{ encounter.wonKey | translate: { name: pokemon.displayName } }}
+      } @else if (phase() === 'playing') {
+        {{ turnKey() | translate }}
+      } @else if (phase() === 'fled') {
+        {{ 'capture.fled' | translate }}
+      } @else if (phase() === 'landed') {
+        {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
+      } @else {
+        {{ 'reflex.appeared' | translate: { name: pokemon.displayName } }}
+      }
+    </span>
+    <span class="pg-meta">
+      @if (pokemon && !caught && phase() !== 'fled') {
+        <span
+          class="flex gap-[5px]"
+          role="img"
+          [attr.aria-label]="'reflex.hits' | translate: { hits: hits(), total: progress().length }"
+        >
+          @for (done of progress(); track $index) {
+            <i
+              class="h-[13px] w-[13px] rounded-full border-2 border-[#7fa7ff]"
+              [style.background]="done ? '#7fa7ff' : 'transparent'"
+              data-mark
+            ></i>
+          }
+        </span>
+        <app-hearts #hearts [left]="attempts()" [total]="maxAttempts" label="reflex.attempts" />
+      }
+      @if (encounter.detail(); as detail) {
+        @for (type of detail.types; track type) {
+          <app-type-label [type]="type" />
+        }
+        @if (combo() > 1 && phase() === 'playing') {
+          <span class="pg-tag pg-gold" data-combo>{{
+            'reflex.combo' | translate: { count: combo() }
+          }}</span>
+        }
+        @if (!caught && phase() !== 'fled') {
+          @if (rarity(); as kind) {
+            <span class="pg-tag pg-vi" data-rarity>{{ rarityKey(kind) | translate }}</span>
+          }
+        }
+      }
+    </span>
+  </div>
+
+  <div class="pg-act pg-hinted" [class.opacity-25]="!!encounter.closing()">
+    <p class="pg-hint pg-mut" data-hint>
+      <span
+        >{{ 'reflex.goal' | translate }}
+        <b>{{ 'reflex.decoyHint' | translate }}.</b>
+        <!-- Of no use on a touch screen -->
+        <span class="[@media(pointer:coarse)]:hidden">{{ 'reflex.keys' | translate }}</span>
+      </span>
+    </p>
+    @if (encounter.failedId(); as failedId) {
+      <button type="button" class="pg-btn pg-w2" (click)="encounter.lookFor(failedId)" data-retry>
+        {{ 'common.retry' | translate }}
+      </button>
+    } @else if (captureStore.loadError()) {
+      <button type="button" class="pg-btn pg-w2" (click)="captureStore.reload()" data-retry>
+        {{ 'common.retry' | translate }}
+      </button>
+    } @else if (pokemon && !caught && !saving && phase() === 'landed') {
+      <button type="button" class="pg-btn pg-w2" (click)="encounter.capture(pokemon.id)">
+        {{ 'capture.saveAgain' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn pg-w2"
+        [class.pg-zz]="!canStart()"
+        [disabled]="!canStart()"
+        (click)="start()"
+        data-start
+      >
+        {{ 'reflex.start' | translate }}
+      </button>
+    }
+  </div>
+
+  @if (pokemon && encounter.closing()) {
+    <app-round-end
+      frameOverlay
+      [scene]="zone"
+      [mon]="monElement()"
+      [rays]="raysElement()"
+      [name]="pokemon.displayName"
+      [rarity]="rarity() ?? 'common'"
+      [types]="encounter.detail()?.types ?? []"
+    />
   }
-</section>
+</app-game-frame>

@@ -69,6 +69,14 @@ describe('SoundService', () => {
     }
   });
 
+  it('has the same tunes in every pack', () => {
+    const tunes = Object.keys(loops.aventura);
+    expect(tunes).toContain('friend');
+    for (const style of SOUND_STYLE_IDS) {
+      expect(Object.keys(loops[style])).toEqual(tunes);
+    }
+  });
+
   it('downloads nothing until the first tap, then only the effects of the pack', async () => {
     const { sound, context, create, urls } = setup();
     sound.play('select');

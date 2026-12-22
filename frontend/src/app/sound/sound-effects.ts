@@ -26,6 +26,7 @@ export const SOUND_EFFECTS = [
   'wrong',
   'coins',
   'purchase',
+  'trade',
   'place',
   'replace',
   'withdraw',

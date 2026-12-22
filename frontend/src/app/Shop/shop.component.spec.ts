@@ -19,6 +19,7 @@ import { snapshotHtml } from '../testing/html';
 import { flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { User } from '../models/auth.model';
+import { SoundService } from '../sound/sound.service';
 import { CartStore } from './cart.store';
 import { ShopComponent } from './shop.component';
 
@@ -84,7 +85,7 @@ describe('ShopComponent', () => {
     return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
   }
 
-  it('has its seven sections in a row that scrolls', async () => {
+  it('has its eight sections in a row that scrolls', async () => {
     const { all, find } = await setup({}, 20000, { section: 'themes' });
 
     expect(all('[data-section]').map((chip) => chip.dataset['section'])).toEqual([
@@ -95,6 +96,7 @@ describe('ShopComponent', () => {
       'themes',
       'characters',
       'effects',
+      'music',
     ]);
     // The open one stays in sight while the others scroll
     expect(find('[data-section="themes"]')!.classList).toContain('sticky');
@@ -485,6 +487,45 @@ describe('ShopComponent', () => {
 
       expect(lines()).toEqual([]);
       expect(text('[data-item="ultra-ball"] [data-state]')).toBe('Yours');
+    });
+  });
+
+  describe('music', () => {
+    it('sells a pack with the cart without wearing it, and wears it when asked', async () => {
+      const { fixture, http, click, text, lines, find } = await setup({}, 20000, {
+        section: 'music',
+      });
+      await click('[data-pack="calma"] [data-state="add"]');
+      expect(lines()).toEqual(['Calm ₽5,000']);
+      await click('[data-buy]');
+      const request = http.expectOne(CHECKOUT_URL);
+      expect(request.request.body).toEqual({
+        items: [{ kind: 'soundStyle', id: 'calma', quantity: 1 }],
+        total: 5000,
+      });
+      request.flush({
+        charged: 5000,
+        gifts: [],
+        wallet: { pokedollars: 15000, shinyTokens: 0 },
+        inventory: inventoryOf({ cosmetics: ['soundStyle:calma'] }),
+      });
+      await settle();
+      await fixture.whenStable();
+      http.expectNone(TRAINER_URL);
+      expect(text('[data-status]')).toContain('Press “Use”');
+
+      await click('[data-pack="calma"] [data-listen]');
+      await click('[data-pack="calma"] [data-state="use"]');
+      const worn = http.expectOne(TRAINER_URL);
+      expect(worn.request.body).toEqual({ soundStyle: 'calma' });
+      worn.flush({ ...ASH_SESSION.user, soundStyle: 'calma' });
+      await settle();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(SoundService).listening()).toBeNull();
+      expect(find<HTMLButtonElement>('[data-pack="calma"] [data-state="inUse"]')!.disabled).toBe(
+        true,
+      );
     });
   });
 

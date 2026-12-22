@@ -8,7 +8,12 @@ import { CardLayout, ThemeId } from '../../models/trainer.model';
 import { TrainingPriceId } from '../../models/training.model';
 import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
-import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
+import {
+  findCardStyle,
+  findSoundStyle,
+  findTheme,
+  soundStyleTape,
+} from '../../Trainer/catalog/catalog';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { workshopItemImage, workshopItemName } from '../../Workshop/workshop-items';
@@ -185,6 +190,10 @@ export function priceItemView(
     case 'card-style': {
       const style = findCardStyle(id);
       return { ...view, name: style.name[language.language()], layout: style.layout };
+    }
+    case 'soundStyle': {
+      const style = findSoundStyle(id);
+      return { ...view, name: style.name[language.language()], sprite: soundStyleTape(style.id) };
     }
     case 'theme': {
       const theme = findTheme(id);

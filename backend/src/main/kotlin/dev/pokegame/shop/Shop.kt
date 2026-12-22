@@ -10,13 +10,17 @@ import java.time.Instant
 
 /** What can be put in the cart. */
 @Serializable
-enum class ItemKind {
-    @SerialName("ball") BALL,
-    @SerialName("berry") BERRY,
-    @SerialName("card-style") CARD_STYLE,
-    @SerialName("trainer-sprite") TRAINER_SPRITE,
-    @SerialName("theme") THEME,
-    @SerialName("effect") EFFECT,
+enum class ItemKind(
+    /** How the API writes it, also in the keys of the cosmetics */
+    val id: String,
+) {
+    @SerialName("ball") BALL("ball"),
+    @SerialName("berry") BERRY("berry"),
+    @SerialName("card-style") CARD_STYLE("card-style"),
+    @SerialName("trainer-sprite") TRAINER_SPRITE("trainer-sprite"),
+    @SerialName("theme") THEME("theme"),
+    @SerialName("soundStyle") SOUND_STYLE("soundStyle"),
+    @SerialName("effect") EFFECT("effect"),
     ;
 
     /** Balls and berries are bought by the unit and kept in the inventory; cosmetics once */
@@ -28,7 +32,7 @@ enum class ItemKind {
 data class CartLine(val kind: ItemKind, val id: String, val quantity: Int)
 
 /** How a cosmetic is told apart from the others, in the inventory and in the database. */
-fun cosmeticKey(kind: ItemKind, id: String) = "${kind.name.lowercase().replace('_', '-')}:$id"
+fun cosmeticKey(kind: ItemKind, id: String) = "${kind.id}:$id"
 
 /** Everything a trainer has: their pokédollars, their items by id and the cosmetics they bought. */
 data class Holdings(val pokedollars: Long, val items: Map<String, Int>, val cosmetics: Set<String>)
@@ -107,6 +111,7 @@ object Shop {
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]
         ItemKind.THEME -> CosmeticCatalog.THEME_PRICES[id]
+        ItemKind.SOUND_STYLE -> CosmeticCatalog.SOUND_STYLE_PRICES[id]
         ItemKind.EFFECT -> BallEffects.price(id)
     }
 

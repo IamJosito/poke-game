@@ -670,7 +670,10 @@
     "effectsHint": "Botones, capturas y combates",
     "musicHint": "Pista de fondo de cada sección",
     "savedProgress": "Tu progreso está guardado en tu cuenta.",
-    "codeOnGithub": "Código en GitHub"
+    "codeOnGithub": "Código en GitHub",
+    "soundStyle": "Estilo de música y sonidos",
+    "soundStyleHint": "Cambia la música de fondo y los efectos. Hay más en la tienda.",
+    "toMusicShop": "Ver música en la tienda"
   },
   "credits": {
     "heading": "Reconocimientos",
@@ -990,7 +993,8 @@
     "pickaxeFailed": "No se pudo comprar. No se ha gastado nada.",
     "priceChanged": "Los precios han cambiado y no se ha cobrado nada. Revisa el total y vuelve a comprar.",
     "pickaxePriceChanged": "El precio ha cambiado y no se ha cobrado nada. Revísalo y vuelve a comprar.",
-    "effects": "Efectos"
+    "effects": "Efectos",
+    "music": "Música"
   },
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
@@ -1644,7 +1648,8 @@
     "loadFailed": "No se han podido cargar los precios.",
     "none": "No hay nada con ese nombre.",
     "training": "Entrenamiento",
-    "effect": "Efectos"
+    "effect": "Efectos",
+    "soundStyle": "Música"
   },
   "training": {
     "heading": "Zona de entrenamiento",
@@ -2042,5 +2047,19 @@
     "WON": "¡Has ganado el combate!",
     "LOST": "Te has quedado sin Pokémon…",
     "FLED": "¡Has escapado sin problemas!"
+  },
+  "musicShop": {
+    "listeningTo": "Escuchando {name}",
+    "sampleLong": "Muestra de {sample}. Cada paquete cambia la música y los efectos de sonido.",
+    "sampleShort": "Muestra de {sample}",
+    "samples": "Qué escuchar",
+    "menu": "Inicio",
+    "trainer": "Combate",
+    "throw": "Captura",
+    "sounds": "Sonidos",
+    "listen": "Escuchar",
+    "stop": "Parar",
+    "listenNamed": "Escuchar {name}",
+    "stopNamed": "Parar {name}"
   }
 }

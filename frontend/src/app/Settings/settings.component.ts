@@ -12,6 +12,7 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { AccountSettingsComponent } from './Account/account-settings.component';
 import { PgIconComponent, PgIconName } from '../shared/PgIcon/pg-icon';
 import { ThemeSettingsComponent } from './Theme/theme-settings.component';
+import { SoundStyleSettingsComponent } from './SoundStyle/sound-style-settings.component';
 import { SoundService } from '../sound/sound.service';
 import { SegmentedControlComponent } from '../shared/SegmentedControl/segmented-control';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -63,6 +64,7 @@ const SWITCHES = [
     ScreenComponent,
     AccountSettingsComponent,
     ThemeSettingsComponent,
+    SoundStyleSettingsComponent,
     SegmentedControlComponent,
   ],
 })

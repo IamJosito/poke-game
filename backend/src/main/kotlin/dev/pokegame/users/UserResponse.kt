@@ -14,6 +14,8 @@ data class UserResponse(
     val language: String?,
     /** Theme of the app the user wears; null when they never chose, which is Kanto */
     val theme: String?,
+    /** Music and sounds the user wears; null when they never chose, which is Aventura */
+    val soundStyle: String?,
     /** USER, TESTER or ADMIN */
     val role: String,
     /** Whether every capture comes out shiny; only an ADMIN can turn it on */
@@ -28,6 +30,7 @@ fun User.toResponse() = UserResponse(
     cardStyle,
     language,
     theme,
+    soundStyle,
     role.name,
     alwaysShiny,
 )

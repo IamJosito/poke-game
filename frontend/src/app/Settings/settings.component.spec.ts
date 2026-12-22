@@ -61,7 +61,7 @@ describe('SettingsComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     await open(fixture, 'sound');
-    expect(headings()).toEqual(['Sound']);
+    expect(headings()).toEqual(['Sound', 'Music and sound style']);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

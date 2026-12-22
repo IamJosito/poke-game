@@ -47,7 +47,7 @@ private data class Payload(
 )
 
 private val itemPattern = Regex("[a-z0-9-]{1,32}")
-private val cosmeticPattern = Regex("[a-z-]{1,20}:[a-z0-9-]{1,64}")
+private val cosmeticPattern = Regex("[a-zA-Z-]{1,20}:[a-z0-9-]{1,64}")
 
 private const val ALGORITHM = "HmacSHA256"
 

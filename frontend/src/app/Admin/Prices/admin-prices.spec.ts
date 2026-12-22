@@ -24,6 +24,7 @@ const ITEMS: ItemPrice[] = [
   { kind: 'trainer-sprite', id: 'brock', buy: 500, sell: null },
   { kind: 'theme', id: 'johto', buy: 1000, sell: null },
   { kind: 'pickaxe', id: 'iron', buy: 2000, sell: null },
+  { kind: 'soundStyle', id: 'calma', buy: 5000, sell: null },
 ];
 
 describe('AdminPricesComponent', () => {
@@ -96,6 +97,10 @@ describe('AdminPricesComponent', () => {
     find('[data-filter="pickaxe"]')!.click();
     await render();
     expect(shown()).toEqual(['pickaxe:iron']);
+
+    find('[data-filter="soundStyle"]')!.click();
+    await render();
+    expect(shown()).toEqual(['soundStyle:calma']);
   });
 
   it('saves one price at a time', async () => {

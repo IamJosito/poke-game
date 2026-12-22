@@ -1,45 +1,21 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`SoundService > plays each tone of an effect with its own envelope 1`] = `
-{
-  "envelope": [
-    [
-      "set",
-      0.0001,
-      10.01,
-    ],
-    [
-      "linear",
-      0.25,
-      10.015,
-    ],
-    [
-      "exponential",
-      0.0001,
-      10.26,
-    ],
+exports[`SoundService > lets one tune fade out before the next one comes in 1`] = `
+[
+  [
+    "set",
+    0,
+    10,
   ],
-  "frequency": [
-    [
-      "set",
-      260,
-      10.01,
-    ],
-    [
-      "exponential",
-      900,
-      10.26,
-    ],
+  [
+    "set",
+    0,
+    10.450000000000001,
   ],
-  "start": [
-    [
-      10.01,
-    ],
+  [
+    "linear",
+    1,
+    10.850000000000001,
   ],
-  "stop": [
-    [
-      10.28,
-    ],
-  ],
-}
+]
 `;

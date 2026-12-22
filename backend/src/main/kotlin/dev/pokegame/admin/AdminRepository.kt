@@ -448,8 +448,8 @@ class AdminRepository(
     }
 
     /**
-     * Gives the admin's own account every paid design, theme and character, and unlocks every
-     * recipe without giving its item.
+     * Gives the admin's own account every paid design, theme, sound style and character, and
+     * unlocks every recipe without giving its item.
      */
     suspend fun unlockAll(adminId: Long): Unit = query {
         val admin = lockParties(adminId, adminId).getValue(adminId)

@@ -258,8 +258,8 @@ class AdminResourcesTest {
         assertEquals("""200 {"applied":5,"total":5,"max":999}""", items(ash, 2, "pecha-berry", 5, "give"))
         postJson("/api/inventory/berries", """{"berry":"pecha-berry"}""", brock)
         exec(dataSource, "UPDATE pokemon_copies SET protected = true")
-        exec(dataSource, "INSERT INTO owned_cosmetics (user_id, cosmetic_id) VALUES (2, 'theme:forest')")
-        exec(dataSource, "UPDATE users SET theme = 'forest', card_style = 'classic', language = 'es', starter_pack_given = true WHERE id = 2")
+        exec(dataSource, "INSERT INTO owned_cosmetics (user_id, cosmetic_id) VALUES (2, 'theme:forest'), (2, 'soundStyle:calma')")
+        exec(dataSource, "UPDATE users SET theme = 'forest', sound_style = 'calma', card_style = 'classic', language = 'es', starter_pack_given = true WHERE id = 2")
 
         assertEquals("204", post(ash, "/api/admin/users/2/reset"))
         assertEquals("""200 {"pokedollars":0,"shinyTokens":0}""", client.get("/api/wallet") { bearerAuth(brock) }.describe())
@@ -267,13 +267,13 @@ class AdminResourcesTest {
         assertEquals(0, count(dataSource, "SELECT count(*) FROM inventory_items WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 2"))
         assertEquals(0, count(dataSource, "SELECT count(*) FROM active_berries WHERE user_id = 2"))
-        assertEquals("null classic es true", query(dataSource, "SELECT coalesce(theme, 'null') || ' ' || card_style || ' ' || language || ' ' || starter_pack_given FROM users WHERE id = 2"))
+        assertEquals("null null classic es true", query(dataSource, "SELECT coalesce(theme, 'null') || ' ' || coalesce(sound_style, 'null') || ' ' || card_style || ' ' || language || ' ' || starter_pack_given FROM users WHERE id = 2"))
         assertEquals(1, count(dataSource, "SELECT captures FROM arcade_scores WHERE user_id = 2"))
         assertEquals(1, count(dataSource, "SELECT count(*) FROM first_capture_bonuses WHERE user_id = 2"))
 
         // The own account: unlock everything, then lock it all again
         assertEquals("204", post(ash, "/api/admin/me/unlock-all"))
-        assertEquals(35, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 1"))
+        assertEquals(37, count(dataSource, "SELECT count(*) FROM owned_cosmetics WHERE user_id = 1"))
         assertEquals("204", alwaysShiny(ash, true))
         assertEquals("""200 {"applied":500,"total":500,"max":999999}""", money(ash, 1, "pokedollars", 500, "give"))
         assertEquals("201", pokemon(ash, 1, 151, false))

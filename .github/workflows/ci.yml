@@ -14,7 +14,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which jobs a pull request needs. The others are skipped with `if` instead of a
+  # `paths` filter because they are required checks: a skipped job counts as passed, but a
+  # workflow that never starts would block the merge. Pushes to dev and master run everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: filter
+        if: github.event_name == 'pull_request'
+        run: |
+          # HEAD is the merge of the pull request into its base branch
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          changed() {
+            if grep -qE "^($2)" <<< "$files"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"
+          }
+          common='\.github/workflows/|\.editorconfig$|\.gitattributes$'
+          # Files of the other side that the tests read
+          backend_data='backend/src/main/resources/pokedex/disabled-moves\.json$'
+          app='frontend/src/app'
+          frontend_data="$app/Trainer/catalog/|$app/Shop/ball-(prices|effects)\.json$"
+          frontend_data+="|$app/Minigames/CircleCatch/balls/ball-catalog\.ts$|$app/Minigames/species\.json$"
+          frontend_data+="|$app/shared/Wallet/(berries|rewards)\.json$|$app/Workshop/workshop-catalog\.json$"
+          changed frontend "$common|frontend/|scripts/|\.claude/.*\.mjs$|$backend_data"
+          changed backend "$common|backend/|$frontend_data"
+          changed docker "$common|backend/"
+
   check:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.frontend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -33,6 +70,8 @@ jobs:
         working-directory: .
 
   backend:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.backend != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -48,6 +87,8 @@ jobs:
       - run: sh ./gradlew check
 
   docker:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.docker != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

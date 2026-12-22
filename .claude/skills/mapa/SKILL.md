@@ -71,5 +71,5 @@ Migraciones: `backend/src/main/resources/db/migration/` (la última es `V37__add
 ## Otros
 
 - `scripts/dev.mjs`: `npm start` en la raíz arranca todo.
-- `.github/workflows/ci.yml`: CI (frontend check, backend check, docker).
+- `.github/workflows/ci.yml`: CI (frontend check, backend check, docker); en las PRs, el job `changes` decide cuáles se ejecutan.
 - `docs/roadmap.md`: tareas. `CHANGELOG.md`: versiones.

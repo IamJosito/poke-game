@@ -1,8 +1,6 @@
 import { BattleMember, BattleStat, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
-import { PokemonType } from '../models/pokemon-detail.model';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
-import { typeColor } from '../shared/TypeLabel/type-style';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
 const ANIMATED_URL = `${SPRITES_URL}/pokemon/versions/generation-v/black-white/animated`;
@@ -18,9 +16,9 @@ export function battleSprite(id: number, { back = false, shiny = false } = {}): 
     : `${SPRITES_URL}/pokemon/${folder}${id}.png`;
 }
 
-/** Green, yellow from half and red from a fifth of the HP */
-export function hpColor(ratio: number): string {
-  return ratio > 0.5 ? '#3cc46a' : ratio > 0.2 ? '#efb51c' : '#e8483a';
+/** Green, yellow from half and red from a fifth of the HP: the class of the bar */
+export function hpClass(ratio: number): string {
+  return ratio > 0.5 ? 'pg-gr' : ratio > 0.2 ? '' : 'pg-rd';
 }
 
 /** The fill of the experience bar, from 0 to 100 */
@@ -43,22 +41,6 @@ export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: Bat
   FREEZE: { bg: '#7fd3f0', fg: '#0b2a42', anim: 'frz' },
   CONFUSION: { bg: 'transparent', fg: 'inherit', anim: 'confused' },
 };
-
-/** The types of the designs keep their colours; the rest are made from the colour of the type */
-const MOVE_COLORS: Partial<Record<PokemonType, { bg: string; icon: string }>> = {
-  normal: { bg: '#ebe6cf', icon: '#8f8d6c' },
-  fire: { bg: '#fbd3ad', icon: '#d2601a' },
-  psychic: { bg: '#f9cfe0', icon: '#d6457c' },
-};
-
-export function moveColors(type: PokemonType): { bg: string; icon: string } {
-  return (
-    MOVE_COLORS[type] ?? {
-      bg: `color-mix(in srgb, ${typeColor(type)} 35%, #fff)`,
-      icon: typeColor(type),
-    }
-  );
-}
 
 export const STAT_KEYS = [
   'hp',
@@ -85,7 +67,12 @@ export function statRows(before: StatValues, after: StatValues): StatRow[] {
   return STAT_KEYS.map((key) => ({ key, before: before[key], after: after[key] }));
 }
 
-export type StatsView = { kind: 'level' | 'evolution'; title: string; rows: StatRow[] };
+export type StatsView = {
+  kind: 'level' | 'evolution';
+  title: string;
+  subtitle: string;
+  rows: StatRow[];
+};
 
 export type ResultView = {
   outcome: 'WON' | 'LOST';

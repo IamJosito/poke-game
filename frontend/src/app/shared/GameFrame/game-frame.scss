@@ -1,0 +1,204 @@
+// The frame of a game: measures that never depend on the content. Loaded with the pages that play
+// (the battle and the minigames), so the first screen does not carry it
+.pg-scene {
+  position: relative;
+  border-radius: var(--r4);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px var(--edge);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+}
+.pg-dia {
+  background-image: url(/assets/ui/dia.png);
+}
+.pg-com {
+  background-image: url(/assets/ui/combate.png);
+}
+.pg-noc {
+  background-image: url(/assets/ui/noche.png);
+}
+.pg-min {
+  background-image: url(/assets/ui/mina.png);
+}
+.pg-plat {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #a6dd84, #6cb857 60%, #4c9443);
+  box-shadow: 0 5px 0 #37763a;
+}
+
+// Wide screens: header 44, scene 1024 × 476 and block 148
+.pg-gd {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 24px 20px;
+}
+.pg-gd > .pg-gh {
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pg-gd > .pg-scene {
+  height: 476px;
+  flex: none;
+}
+.pg-gd > .pg-blk {
+  height: 148px;
+  flex: none;
+}
+
+// Phones: header 52 and block 272, and the scene is what is left. 100svh and the safe zones, so
+// the bar of the browser does not change anything
+.pg-gm {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  padding: env(safe-area-inset-top) 12px max(8px, env(safe-area-inset-bottom));
+  gap: 8px;
+  background: var(--bg);
+  color: var(--txt);
+}
+.pg-gm > .pg-gh {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pg-gm > .pg-scene {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.pg-gm > .pg-blk {
+  height: 272px;
+  flex: none;
+}
+
+.pg-gh .pg-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-gm > .pg-gh .pg-title {
+  font-size: 22px;
+}
+.pg-gh p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pg-blk {
+  display: grid;
+  gap: 10px;
+  position: relative;
+}
+.pg-gm > .pg-blk {
+  grid-template-rows: 72px 190px;
+}
+.pg-gd > .pg-blk {
+  grid-template-columns: minmax(0, 1fr) 500px;
+  gap: 14px;
+}
+
+// The message: two lines, and what does not fit goes on in the next phrase
+.pg-say {
+  height: 100%;
+  background: var(--panel);
+  border: 2px solid var(--line2);
+  border-radius: var(--r3);
+  padding: 0 8px 0 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+}
+.pg-gm .pg-say {
+  font-size: 17px;
+  padding-left: 12px;
+}
+.pg-say > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pg-say > span:last-child {
+  display: flex;
+  justify-content: flex-end;
+}
+
+// The actions: 2 × 2
+.pg-act {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+  height: 100%;
+}
+.pg-gm .pg-act {
+  padding-bottom: 2px;
+}
+.pg-act > .pg-btn {
+  min-height: 0;
+  height: 100%;
+  font-size: 21px;
+  border-radius: 18px;
+}
+.pg-act > .pg-w2 {
+  grid-column: span 2;
+}
+.pg-btn.pg-zz,
+.pg-mv.pg-zz {
+  filter: saturate(0.35) brightness(0.72);
+  pointer-events: none;
+}
+
+// What a game tells at its end, in the place of the message and the actions
+.pg-out {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  height: 100%;
+  background: linear-gradient(180deg, var(--cardt), var(--cardb));
+  color: var(--ink);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--edge);
+  border-radius: var(--r3);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  overflow: hidden;
+}
+.pg-out .pg-mut {
+  color: var(--ink2);
+}
+.pg-gd .pg-out {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 20px;
+}
+.pg-out .pg-well {
+  background: #fff;
+  border-color: var(--cline);
+}
+.pg-fxh {
+  overflow: auto;
+  min-height: 0;
+}

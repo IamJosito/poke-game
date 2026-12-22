@@ -12,21 +12,24 @@ import { Language } from '../i18n/translations';
 import { BattleMoveSlot } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { typeColor } from '../shared/TypeLabel/type-style';
 import { BattleMenu } from './battle-director';
-import { moveColors } from './battle-view';
 
 const STRUGGLE = 'struggle';
 
-/** The side menu of Brilliant Diamond with its two options, and the four moves */
+/**
+ * The actions of the battle, in the 2 × 2 block under the scene: «Fight» and «Pokémon», or the
+ * moves. The block never changes size: while a turn is played its buttons stay, dimmed
+ */
 @Component({
   selector: 'app-battle-menu',
   templateUrl: './battle-menu.html',
-  styleUrl: './battle-menu.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
-  host: { 'data-menu': '' },
+  imports: [TranslatePipe, PgIconComponent],
+  host: { class: 'pg-act', 'data-menu': '' },
 })
 export class BattleMenuComponent {
   readonly menu = input.required<BattleMenu>();
@@ -38,25 +41,32 @@ export class BattleMenuComponent {
   readonly name = input('');
   /** It cannot be changed */
   readonly trapped = input(false);
-  readonly phone = input(false);
   /** Only in Arcade, where a wild Pokémon can be left */
   readonly canFlee = input(false);
-  /** What the end of the battle offers: another one, the next of the series, or the Arcade */
-  readonly ending = input<'again' | 'next' | 'arcade'>('again');
   readonly fight = output<void>();
   readonly party = output<void>();
   readonly picked = output<string>();
-  readonly back = output<void>();
   readonly flee = output<void>();
-  readonly again = output<void>();
-  readonly leave = output<void>();
 
   private readonly translations = inject(LanguageService);
   private readonly struggle = computed(() => this.translations.translate('battle.struggle'));
 
+  /** The main buttons wait while a turn is played or when it is not the turn of the player */
+  protected readonly locked = computed(() => this.disabled() || this.menu() !== 'main');
+
   protected readonly tiles = computed(() => {
     const moves = this.moves();
-    const tiles = moves.map(({ id, pp, maxPp, disabled }) => {
+    if (moves.every(({ disabled }) => disabled)) {
+      // With no PP left there is only Struggle
+      return [
+        this.tile(STRUGGLE, this.struggle(), 'normal', 'battle.struggleNote', {
+          pp: '—',
+          maxPp: null,
+          off: false,
+        }),
+      ];
+    }
+    return moves.map(({ id, pp, maxPp, disabled }) => {
       const move = this.catalog()?.moves[id];
       // With PP left, only Teleport is off, for lack of someone to change to
       const note = id === 'teleport' && disabled && pp > 0 ? ('battle.noSwitch' as const) : null;
@@ -66,16 +76,6 @@ export class BattleMenuComponent {
         off: disabled,
       });
     });
-    if (moves.every(({ disabled }) => disabled)) {
-      tiles.push(
-        this.tile(STRUGGLE, this.struggle(), 'normal', 'battle.struggleNote', {
-          pp: '—',
-          maxPp: null,
-          off: false,
-        }),
-      );
-    }
-    return tiles;
   });
 
   private tile(
@@ -95,7 +95,7 @@ export class BattleMenuComponent {
       maxPp,
       labelKey: maxPp === null ? ('battle.moveLabelNoMax' as const) : ('battle.moveLabel' as const),
       count: maxPp === null ? pp : `${pp}/${maxPp}`,
-      ...moveColors(type),
+      color: typeColor(type),
       off: this.disabled() || off,
     };
   }

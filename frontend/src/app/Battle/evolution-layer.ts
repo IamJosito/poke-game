@@ -6,11 +6,10 @@ import { EvolutionView } from './battle-view';
 @Component({
   selector: 'app-evolution-layer',
   templateUrl: './evolution-layer.html',
-  styleUrl: './evolution-layer.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
-  host: { 'data-bt': 'evolayer' },
+  host: { 'data-bt': 'evolayer', class: 'pg-evo' },
 })
 export class EvolutionLayerComponent {
   readonly evolution = input.required<EvolutionView>();

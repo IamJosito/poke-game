@@ -1,32 +1,101 @@
 @let view = result();
-<div class="dp-card" data-bt="card" role="status">
-  <h3>{{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}</h3>
-  <div class="dp-line big">
-    <span>{{ 'battle.experience' | translate }}</span>
-    <b>+{{ view.experience }} EXP</b>
-  </div>
+<div
+  class="flex min-w-0 items-center gap-2.5"
+  [class.w-[240px]]="!phone()"
+  [class.shrink-0]="!phone()"
+>
   @if (view.outcome === 'WON') {
-    <div class="dp-line" data-reputation>
-      <span>{{ 'battle.reputation' | translate }}</span>
-      <b>+{{ view.reputation }}</b>
-    </div>
-    @if (view.trainer) {
-      <div class="dp-line" data-money>
-        <span>{{ 'battle.money' | translate }}</span>
-        <b>+₽{{ view.money }}</b>
-      </div>
-    }
+    <img
+      src="/assets/ui/sprites/trofeo.png"
+      alt=""
+      width="48"
+      height="48"
+      class="pg-pixel h-12 w-12 shrink-0"
+    />
+  } @else {
+    <app-pg-icon name="close" [size]="40" />
   }
-  @if (view.runWins !== undefined) {
-    <div class="dp-line" data-run>
-      <span>{{ 'battle.run' | translate }}</span>
-      <b class="racha">×{{ view.runWins }}</b>
+  <div class="min-w-0">
+    <h2 class="m-0 font-extrabold leading-tight" [class]="phone() ? 'text-[24px]' : 'text-[23px]'">
+      {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
+    </h2>
+    <p class="pg-mut m-0 text-[13px]">{{ text() }}</p>
+  </div>
+</div>
+<div
+  class="grid min-h-0 gap-2"
+  [class.flex-1]="!phone()"
+  [style.grid-template-columns]="
+    phone() ? 'repeat(2, minmax(0, 1fr))' : 'repeat(' + cells().length + ', minmax(0, 1fr))'
+  "
+>
+  @for (cell of cells(); track cell.key) {
+    <div
+      class="pg-well"
+      [class]="phone() ? 'pg-well flex items-center justify-between' : 'pg-well text-center'"
+      [style.padding]="phone() ? '7px 10px' : '10px 6px'"
+      [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
+      [attr.data-money]="cell.key === 'money' ? '' : null"
+      [attr.data-run]="cell.key === 'run' ? '' : null"
+    >
+      <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
+      <b
+        class="tabular-nums"
+        [class.block]="!phone()"
+        [class.text-[20px]]="!phone()"
+        [class.text-[17px]]="phone()"
+        [attr.data-bt]="cell.key === 'streak' ? 'racha' : null"
+        >{{ cell.value }}</b
+      >
     </div>
   }
-  @if (view.trainer) {
-    <div class="dp-line">
-      <span>{{ 'battle.streak' | translate }}</span>
-      <b class="racha" data-bt="racha">×{{ view.streak }}</b>
-    </div>
+</div>
+<!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
+<div
+  class="grid gap-2.5"
+  [class.w-[220px]]="!phone()"
+  [class.shrink-0]="!phone()"
+  [style.grid-template-columns]="phone() ? 'repeat(' + buttons() + ', minmax(0, 1fr))' : '1fr'"
+>
+  @if (phone() && ending() !== 'arcade' && story()) {
+    <a
+      class="pg-btn pg-lt"
+      style="min-height: 48px"
+      routerLink="/minigames"
+      [class.pg-zz]="!ready()"
+      data-story
+      >{{ 'common.back' | translate }}</a
+    >
+  }
+  @if (ending() === 'arcade') {
+    <button
+      type="button"
+      class="pg-btn"
+      style="min-height: 48px; padding: 0 10px"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready()"
+      data-leave
+      (click)="leave.emit()"
+    >
+      {{ 'battle.backToArcade' | translate }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="pg-btn"
+      style="min-height: 48px; padding: 0 10px"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready()"
+      data-again
+      (click)="again.emit()"
+    >
+      <app-pg-icon name="fight" [size]="24" />
+      {{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}
+    </button>
+  }
+  @if (!phone() && ending() !== 'arcade' && story()) {
+    <a class="pg-btn pg-lt" routerLink="/minigames" [class.pg-zz]="!ready()" data-story>{{
+      'battle.backToStory' | translate
+    }}</a>
   }
 </div>

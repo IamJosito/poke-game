@@ -1,23 +1,29 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   input,
   output,
+  viewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { BattleTeam } from '../models/battle.model';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { battleSprite, genderSign, hpColor } from './battle-view';
+import { battleSprite, genderSign, hpClass } from './battle-view';
 
-/** "Your team", to change the Pokémon fighting or to choose who comes after a fainted one */
+/** The team always has six places, taken or not */
+const PLACES = 6;
+
+/** "Your team", to change the Pokémon fighting or to choose who comes after a fainted one. A sheet on phones */
 @Component({
   selector: 'app-team-dialog',
   templateUrl: './team-dialog.html',
-  styleUrl: './team-dialog.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class TeamDialogComponent {
   readonly team = input.required<BattleTeam>();
@@ -27,8 +33,16 @@ export class TeamDialogComponent {
   readonly closable = input(true);
   /** Name of the one leaving with Teleport */
   readonly teleporting = input<string | null>(null);
+  readonly phone = input(false);
   readonly picked = output<number>();
   readonly closed = output<void>();
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    // A modal dialog traps the focus. `showModal` is missing in the test DOM
+    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+  }
 
   protected readonly slots = computed(() => {
     const { members, active } = this.team();
@@ -50,8 +64,24 @@ export class TeamDialogComponent {
         gender: genderSign(member),
         icon: battleSprite(member.pokemonId, { shiny: member.shiny }),
         percent: Math.round(ratio * 100),
-        color: hpColor(ratio),
+        barClass: hpClass(ratio),
       };
     });
   });
+
+  /** The places with nobody in them */
+  protected readonly empties = computed(() =>
+    Array.from({ length: Math.max(0, PLACES - this.team().members.length) }, (_, index) => index),
+  );
+
+  /** The one on the field, which is the one that has to be replaced */
+  protected readonly faintedName = computed(() => this.names()[this.team().active] ?? '');
+
+  /** Escape closes it, unless someone has to be chosen */
+  protected cancel(event: Event): void {
+    event.preventDefault();
+    if (this.closable()) {
+      this.closed.emit();
+    }
+  }
 }

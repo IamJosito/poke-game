@@ -329,6 +329,11 @@ export class BattleDirector {
     this.busy.set(false);
   }
 
+  /** Who is fought, as it is said in the messages */
+  trainerLabel(): string {
+    return this.trainerName();
+  }
+
   private trainerName(): string {
     const trainer = this.shown()?.trainer;
     return trainer ? this.text(`battleTrainers.${trainer}`) : '';
@@ -514,7 +519,7 @@ export class BattleDirector {
     const id = ++this.bannerId;
     this.banners.update((banners) => [
       ...banners.filter((banner) => banner.side !== side),
-      { id, side, name, ability },
+      { id, side, name, ability, icon: battleSprite(this.active(side).pokemonId) },
     ]);
     this.later(BANNER_MS, () =>
       this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
@@ -925,7 +930,8 @@ export class BattleDirector {
     await this.say('battle.levelUp', { name: this.name(member), level });
     await this.showStats({
       kind: 'level',
-      title: this.text('battle.level', { level }),
+      title: this.text('battle.floatLevel', { level }),
+      subtitle: `${this.name(member)}: ${this.text('battle.statsUpShort')}`,
       rows: statRows(before, after),
     });
     const bar = { v: 0 };
@@ -954,10 +960,19 @@ export class BattleDirector {
       }
       this.store.settle(answer);
     }
+    const result = this.result();
     for (const evolution of evolutions) {
       this.result.set(null);
       await this.evolve(evolution);
     }
+    if (evolutions.length) {
+      // The new stats are read before the battle shows how it ended
+      await this.wait(1800);
+      this.stats.set(null);
+      this.evolution.set(null);
+    }
+    // What the battle gave stays where the buttons are
+    this.result.set(result);
     this.shown.set(battle);
     this.menu.set('over');
     this.busy.set(false);
@@ -1159,7 +1174,8 @@ export class BattleDirector {
     await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
     await this.showStats({
       kind: 'evolution',
-      title: view.toName,
+      title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),
+      subtitle: this.text('battle.statsNew'),
       rows: statRows(event.before, event.after),
     });
     gsap.to(rays, { opacity: 0, duration: 0.6 });
@@ -1169,7 +1185,7 @@ export class BattleDirector {
     this.stats.set(stats);
     this.render();
     const timeline = gsap.timeline().from(this.el('statcard'), {
-      scale: 0.7,
+      y: 16,
       opacity: 0,
       duration: this.calm() ? 0.01 : 0.25,
       ease: 'back.out(2)',

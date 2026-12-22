@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Type } from '@angular/core';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
@@ -13,6 +14,7 @@ import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
 
 describe('parts of the battle screen', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
   afterEach(() => localStorage.clear());
 
   async function render<T>(component: Type<T>, inputs: Record<string, unknown>) {
@@ -31,16 +33,18 @@ describe('parts of the battle screen', () => {
       own: true,
       exp: 85,
     });
-    expect(own.element.querySelector('.cb-fill.low')).not.toBeNull();
+    expect(own.element.querySelector('.pg-bar.pg-rd')).not.toBeNull();
+    expect(own.element.querySelector('[data-bt="hpnum"]')!.textContent).toContain('5/');
     expect(snapshotHtml(own.element)).toMatchSnapshot();
 
     const rival = await render(HpBoxComponent, { member: memberOf(), name: 'RATTATA' });
-    expect(rival.element.querySelector('.cb-num')).toBeNull();
+    expect(rival.element.querySelector('[data-bt="hpnum"]')).toBeNull();
+    expect(rival.element.querySelector('.pg-chp')).not.toBeNull();
   });
 
   it('slides the banner of an ability from the side of its Pokémon', async () => {
     const { fixture, element } = await render(AbilityBannerComponent, {
-      banner: { id: 1, side: 'RIVAL', name: 'EKANS', ability: 'INTIMIDATE' },
+      banner: { id: 1, side: 'RIVAL', name: 'EKANS', ability: 'INTIMIDATE', icon: 'ekans.gif' },
     });
     expect(element.classList).toContain('l');
     expect(element.getAttribute('aria-label')).toBe('EKANS’s INTIMIDATE ability');
@@ -51,6 +55,7 @@ describe('parts of the battle screen', () => {
       side: 'PLAYER',
       name: 'CHARMANDER',
       ability: 'BLAZE',
+      icon: 'charmander.gif',
     });
     await fixture.whenStable();
     expect(element.classList).toContain('r');
@@ -62,22 +67,36 @@ describe('parts of the battle screen', () => {
       stages: { ATTACK: 2, SPEED: -1, ACCURACY: -6, DEFENSE: 0 },
     });
     const own = await render(HpBoxComponent, { member, name: 'CHARMANDER', own: true });
-    const chips = [...own.element.querySelectorAll('.hb-sc')];
-    expect(chips.map((chip) => chip.getAttribute('aria-label'))).toEqual([
+    const labels = (element: HTMLElement) =>
+      [...element.querySelectorAll('.pg-chp .pg-stg')].map(
+        (chip) => chip.getAttribute('aria-label') ?? chip.textContent,
+      );
+    // The status first, then a chip per stage
+    expect(labels(own.element)).toEqual([
+      'Status: Paralyzed',
       'Attack +2',
       'Speed −1',
       'Accuracy −6',
     ]);
-    expect(chips[2].querySelectorAll('i.d')).toHaveLength(6);
+    expect(own.element.querySelector('.pg-stg.pg-up')!.textContent).toContain('↑↑');
     expect(snapshotHtml(own.element)).toMatchSnapshot();
 
+    // The row has room for three on a phone: the rest is told as «+1»
     own.fixture.componentRef.setInput('phone', true);
     await own.fixture.whenStable();
-    expect(own.element.querySelector('.cb-num [data-bt="status"]')).not.toBeNull();
+    expect(labels(own.element)).toEqual([
+      'Status: Paralyzed',
+      'Attack +2',
+      'Speed −1',
+      'Accuracy −6',
+    ]);
+    expect(own.element.querySelectorAll('.pg-chp .pg-stg')).toHaveLength(4);
+    expect([...own.element.querySelectorAll('.pg-chp .pg-stg')].at(-1)!.textContent).toBe('+1');
 
-    const rival = await render(HpBoxComponent, { member, name: 'EKANS', phone: true });
-    expect(rival.element.querySelector('.cb-mods.under .hb-sc')).not.toBeNull();
-    expect(rival.element.querySelector('.cb-who [data-bt="status"]')).not.toBeNull();
+    // The row of the rival is there too, empty or not
+    const rival = await render(HpBoxComponent, { member: memberOf(), name: 'EKANS', phone: true });
+    expect(rival.element.querySelector('.pg-chp')).not.toBeNull();
+    expect(rival.element.querySelectorAll('.pg-chp .pg-stg')).toHaveLength(0);
   });
 
   it('offers to fight or change, then the four moves, and to flee only if it can', async () => {
@@ -99,7 +118,6 @@ describe('parts of the battle screen', () => {
     );
     expect(snapshotHtml(element)).toMatchSnapshot();
 
-    fixture.componentRef.setInput('phone', true);
     fixture.componentRef.setInput(
       'moves',
       memberOf().moves.map((move) => ({ ...move, pp: 0, disabled: true })),
@@ -107,26 +125,26 @@ describe('parts of the battle screen', () => {
     await fixture.whenStable();
     // Without PP anywhere only Struggle can be picked
     expect(element.querySelector('[data-back]')).toBeNull();
-    expect(element.querySelectorAll('button:disabled')).toHaveLength(4);
+    expect(element.querySelectorAll('[data-move]')).toHaveLength(1);
     expect(element.querySelector<HTMLButtonElement>('[data-move="struggle"]')!.disabled).toBe(
       false,
     );
 
-    fixture.componentRef.setInput('menu', 'over');
+    // The buttons of the turn stay in their place while it is played: dimmed and not clickable
+    fixture.componentRef.setInput('menu', 'none');
     await fixture.whenStable();
-    expect(element.querySelector('[data-again]')).not.toBeNull();
+    expect(element.querySelector<HTMLButtonElement>('[data-fight]')!.disabled).toBe(true);
+    expect(element.querySelector('[data-fight]')!.classList.contains('pg-zz')).toBe(true);
   });
 
-  it.each([false, true])(
-    'offers Struggle when Teleport has nobody to change to (phone: %s)',
-    async (phone) => {
+  it('offers Struggle when Teleport has nobody to change to', async () => {
+    {
       const { fixture, element } = await render(BattleMenuComponent, {
         menu: 'moves',
         moves: [moveOf('teleport', 20, 20, true)],
         catalog: await loadCatalog(),
         language: 'es',
         name: 'ABRA',
-        phone,
       });
       const picked: string[] = [];
       fixture.componentInstance.picked.subscribe((move) => picked.push(move));
@@ -134,8 +152,8 @@ describe('parts of the battle screen', () => {
 
       expect(picked).toEqual(['struggle']);
       expect(snapshotHtml(element)).toMatchSnapshot();
-    },
-  );
+    }
+  });
 
   it('does not let a trapped Pokémon be changed', async () => {
     const { element } = await render(BattleMenuComponent, {
@@ -161,6 +179,10 @@ describe('parts of the battle screen', () => {
 
     expect(picked).toEqual([1]);
     expect(snapshotHtml(element)).toMatchSnapshot();
+    // Six places, taken or not
+    expect(
+      element.querySelectorAll('[data-slot]').length + element.querySelectorAll('.pg-vac').length,
+    ).toBe(6);
 
     fixture.componentRef.setInput('closable', false);
     await fixture.whenStable();
@@ -172,14 +194,19 @@ describe('parts of the battle screen', () => {
   });
 
   it('tells each stat from before to after, only the new one on phones', async () => {
-    const stats = { kind: 'level', title: 'Lv. 16', rows: statRows(statsOf(20), statsOf(22)) };
+    const stats = {
+      kind: 'level',
+      title: '¡Nivel 16!',
+      subtitle: 'CHARMANDER: stats que suben',
+      rows: statRows(statsOf(20), statsOf(22)),
+    };
     const { fixture, element } = await render(StatsCardComponent, { stats });
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     fixture.componentRef.setInput('phone', true);
     fixture.componentRef.setInput('stats', { ...stats, kind: 'evolution' });
     await fixture.whenStable();
-    expect(element.classList.contains('evolution')).toBe(true);
+    expect(element.classList.contains('pg-out')).toBe(true);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -197,18 +224,23 @@ describe('parts of the battle screen', () => {
     expect(element.querySelector('[data-run]')!.textContent).toContain('×3');
     expect(snapshotHtml(element)).toMatchSnapshot();
 
-    const menu = await render(BattleMenuComponent, {
-      menu: 'over',
-      moves: [],
-      catalog: null,
-      language: 'en',
+    const ending = await render(ResultCardComponent, {
+      result,
       ending: 'next',
+      ready: true,
+      story: false,
     });
-    expect(menu.element.querySelector('[data-again]')!.textContent).toContain('Next battle');
-    menu.fixture.componentRef.setInput('ending', 'arcade');
-    await menu.fixture.whenStable();
-    expect(menu.element.querySelector('[data-again]')).toBeNull();
-    expect(menu.element.querySelector('[data-leave]')!.textContent).toContain('Back to Arcade');
+    expect(ending.element.querySelector('[data-again]')!.textContent).toContain('Next battle');
+    expect(ending.element.querySelector('[data-story]')).toBeNull();
+    ending.fixture.componentRef.setInput('ending', 'arcade');
+    await ending.fixture.whenStable();
+    expect(ending.element.querySelector('[data-again]')).toBeNull();
+    expect(ending.element.querySelector('[data-leave]')!.textContent).toContain('Back to Arcade');
+
+    // The buttons wait, dimmed, until what the battle gave has been told
+    ending.fixture.componentRef.setInput('ready', false);
+    await ending.fixture.whenStable();
+    expect(ending.element.querySelector<HTMLButtonElement>('[data-leave]')!.disabled).toBe(true);
   });
 
   it('gives money and streak only against a trainer', async () => {

@@ -2,107 +2,84 @@
 <dialog
   #dialog
   aria-labelledby="earnings-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto text-left font-normal backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(480px,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
   data-earnings
 >
-  <div class="flex flex-col gap-3">
-    <!-- The dialog opens on its title, not on the button at its foot -->
-    <div class="flex items-start gap-3">
-      <h2
-        id="earnings-title"
-        class="card-title min-w-0 flex-1 focus:outline-none"
-        tabindex="-1"
-        autofocus
-      >
-        {{ 'earnings.title' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
+  <header>
+    <h2 id="earnings-title" class="min-w-0 flex-1">{{ 'wallet.label' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    <div class="flex h-12 items-center justify-center gap-[26px]">
+      <span class="pg-coin">
+        <img
+          src="/assets/ui/sprites/pokedolar.png"
+          alt=""
+          width="16"
+          height="16"
+          class="pg-pixel h-8 w-8"
+        />
+        <span class="sr-only">{{ 'wallet.pokedollars' | translate }}:</span>
+        <span data-pokedollars>{{ pokedollars() | number }}</span>
+      </span>
+      <span class="pg-coin">
+        <img
+          src="/assets/ui/sprites/token-shiny.png"
+          alt=""
+          width="16"
+          height="16"
+          class="pg-pixel h-8 w-8"
+        />
+        <span class="sr-only">{{ 'wallet.shinyTokens' | translate }}:</span>
+        <span data-shiny-tokens>{{ shinyTokens() | number }}</span>
+      </span>
     </div>
 
-    <section class="card-section" data-earn="capture">
-      <h3 class="font-bold text-[var(--card-accent)]">{{ 'earnings.captureTitle' | translate }}</h3>
-      <p class="text-sm text-white/80">{{ 'earnings.captureInfo' | translate }}</p>
-      <!-- Each rarity right next to what it pays, from the least to the most -->
-      <ul class="flex flex-col gap-1 text-sm">
-        @for (capture of captures; track capture.rarity) {
-          <li class="flex items-center gap-3" [attr.data-rarity]="capture.rarity">
-            <span
-              class="w-28 shrink-0 rounded-full px-2 text-center font-bold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]"
-              [style.background-color]="capture.color"
-              >{{ capture.key | translate }}</span
-            >
-            <span class="font-bold tabular-nums">₽{{ capture.amount | number }}</span>
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="card-section gap-1" data-earn="first">
-      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
-        {{ 'earnings.firstTitle' | translate }}
-        <span class="tabular-nums">+₽{{ rewards.firstCaptureBonus | number }}</span>
-      </h3>
-      <p class="text-sm text-white/80">{{ 'earnings.firstInfo' | translate }}</p>
-    </section>
-
-    <section class="card-section gap-1" data-earn="arcade">
-      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
-        {{ 'earnings.arcadeTitle' | translate }}
-        <span class="tabular-nums"
-          >₽{{ rewards.arcadePerCapture | number }}{{ 'earnings.perCapture' | translate }}</span
-        >
-      </h3>
-      <p class="text-sm text-white/80">
-        {{
-          'earnings.arcadeInfo'
+    <div class="pg-card" style="box-shadow: none" data-earn="rewards">
+      @for (capture of captures; track capture.rarity) {
+        <div class="pg-kv" [attr.data-rarity]="capture.rarity">
+          <span>{{
+            'wallet.storyCapture' | translate: { rarity: (capture.key | translate) }
+          }}</span>
+          <b>₽{{ capture.amount | number }}</b>
+        </div>
+      }
+      <div class="pg-kv" data-earn="first">
+        <span>{{ 'earnings.firstTitle' | translate }}</span>
+        <b>+₽{{ rewards.firstCaptureBonus | number }}</b>
+      </div>
+      <div class="pg-kv" data-earn="arcade">
+        <span>{{ 'wallet.arcadeCapture' | translate }}</span>
+        <b>{{
+          'wallet.arcadeAmount'
             | translate
               : {
                   perCapture: (rewards.arcadePerCapture | number) ?? '',
                   max: (rewards.arcadeMax | number) ?? '',
                 }
-        }}
-      </p>
-    </section>
-
-    <section class="card-section gap-1" data-earn="shiny">
-      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
-        {{ 'earnings.shinyTitle' | translate }}
-        <span class="tabular-nums"
-          ><span aria-hidden="true">✦</span>
-          {{ 'earnings.shinyAmount' | translate: { count: rewards.shinyTokens } }}</span
-        >
-      </h3>
-      <p class="text-sm text-white/80">{{ 'earnings.shinyInfo' | translate }}</p>
-    </section>
-
-    <section class="card-section gap-1" data-earn="berry">
-      <h3 class="flex justify-between gap-2 font-bold text-[var(--card-accent)]">
-        {{ 'earnings.berryTitle' | translate }}
-        <span class="tabular-nums">+{{ berryPercent }}%</span>
-      </h3>
-      <p class="text-sm text-white/80">
-        {{ 'earnings.berryInfo' | translate: { percent: berryPercent, minutes: berryMinutes } }}
-      </p>
-    </section>
-
-    <p class="text-center text-xs text-white/80" data-earn-soon>
-      {{ 'earnings.soon' | translate }}
-    </p>
-    <div class="flex justify-end">
-      <button type="button" class="card-button" (click)="close()" data-close>
-        {{ 'common.close' | translate }}
-      </button>
+        }}</b>
+      </div>
+      <div class="pg-kv" data-earn="shiny">
+        <span>{{ 'earnings.shinyTitle' | translate }}</span>
+        <b>{{ 'earnings.shinyAmount' | translate: { count: rewards.shinyTokens } }}</b>
+      </div>
     </div>
   </div>
+  <footer>
+    <a routerLink="/shop" class="pg-btn pg-full" (click)="close()" data-close>
+      <app-pg-icon name="shop" [size]="18" />
+      {{ 'wallet.toShop' | translate }}
+    </a>
+  </footer>
 </dialog>

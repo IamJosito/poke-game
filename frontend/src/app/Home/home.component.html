@@ -1,65 +1,330 @@
-<app-screen [heading]="'home.heading' | translate">
-  <div class="flex min-h-full flex-col items-center justify-center gap-3 p-3 sm:gap-8 sm:p-6">
-    <p
-      class="text-center font-pokefont text-3xl text-dex-frame [text-shadow:0_4px_0_rgb(var(--dex-ink))] sm:text-7xl"
+<app-screen [heading]="'home.heading' | translate" [guestNotice]="false">
+  @if (ready()) {
+    <div
+      class="relative flex flex-col gap-3 p-3 md:gap-[14px] md:px-6 md:pb-5 md:pt-[18px]"
+      data-testid="home"
     >
-      {{ 'home.welcome' | translate }}
-    </p>
+      <!-- Wide screens: the daytime scene fades out behind the greeting -->
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 hidden h-[232px] [image-rendering:pixelated] [mask:linear-gradient(180deg,#000_72%,transparent)] md:block"
+        style="
+          background: url(/assets/ui/dia.png) 100% 40% / 840px 260px;
+          -webkit-mask: linear-gradient(180deg, #000 72%, transparent);
+        "
+        aria-hidden="true"
+      >
+        <div
+          class="absolute inset-0"
+          style="
+            background: linear-gradient(
+              90deg,
+              var(--bg) 34%,
+              color-mix(in srgb, var(--bg) 75%, transparent) 50%,
+              transparent 66%
+            );
+          "
+        ></div>
+      </div>
+      <img
+        [src]="trainerSprite()"
+        alt=""
+        class="pg-pixel absolute right-[318px] top-5 hidden h-[150px] w-auto md:block"
+      />
 
-    <nav
-      [attr.aria-label]="'home.heading' | translate"
-      class="flex min-h-64 w-full max-w-6xl flex-col items-center gap-3 sm:gap-4"
-    >
-      @if (ready()) {
-        @if (authStore.user(); as user) {
-          <p class="rounded-full bg-dex-ink px-6 py-1 text-base text-white sm:text-xl">
-            {{ 'home.greeting' | translate }} <strong>{{ user.username }}</strong>
-          </p>
-        }
-        <ul class="grid w-full gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          @for (section of sections; track section.link) {
-            <li>
-              <a
-                [routerLink]="section.link"
-                class="flex h-full items-center gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange sm:flex-col sm:p-4"
-              >
-                <picture class="shrink-0">
-                  <source [attr.media]="motion.stillMedia()" [srcset]="section.stillUrl" />
-                  <img
-                    [src]="section.imageUrl"
-                    alt=""
-                    width="144"
-                    height="144"
-                    fetchpriority="high"
-                    class="h-24 w-24 [image-rendering:pixelated] sm:h-36 sm:w-36"
-                    [class]="section.artClass"
-                  />
-                </picture>
-                <span class="flex min-w-0 flex-1 flex-col items-center gap-2">
-                  <span
-                    class="game-title rounded-full bg-dex-red px-4 py-1 text-lg font-bold text-white sm:px-6 sm:text-2xl"
-                  >
-                    {{ section.titleKey | translate }}
-                  </span>
-                  <span class="game-panel rounded-xl px-3 py-1 text-sm text-gray-700 sm:text-base">
-                    {{ section.descriptionKey | translate }}
-                  </span>
-                </span>
-              </a>
-            </li>
+      <div class="relative hidden h-[122px] flex-col justify-center md:flex">
+        <h1 class="text-[38px]">
+          @if (authStore.user(); as user) {
+            {{ 'home.hello' | translate: { name: user.username } }}
+          } @else {
+            {{ 'home.helloTrainer' | translate }}
           }
-        </ul>
-        @if (!authStore.isLoggedIn()) {
-          <div class="flex flex-wrap justify-center gap-3">
-            <button type="button" class="game-button" (click)="authStore.openLogin()">
-              {{ 'common.logIn' | translate }}
-            </button>
-            <button type="button" class="screen-action" (click)="authStore.openRegister()">
+        </h1>
+        <p class="text-[21px]" style="color: var(--mut)">
+          {{ (authStore.isLoggedIn() ? 'home.whatToday' : 'home.whatTodayGuest') | translate }}
+        </p>
+      </div>
+
+      @if (!authStore.isLoggedIn()) {
+        <div
+          class="pg-card flex shrink-0 flex-wrap items-center gap-2.5 !border-[var(--gold)] max-md:order-first"
+          data-testid="guest-card"
+        >
+          <app-pg-icon name="lock" [size]="24" />
+          <p class="min-w-[220px] flex-1">{{ 'auth.guestNotice' | translate }}</p>
+          <div class="flex items-center gap-2.5 max-md:w-full">
+            <button
+              type="button"
+              class="pg-btn pg-lt pg-s max-md:flex-1"
+              style="min-height: 44px"
+              data-testid="register"
+              (click)="authStore.openRegister()"
+            >
               {{ 'common.signUp' | translate }}
             </button>
+            <button
+              type="button"
+              class="pg-btn pg-s max-md:flex-1"
+              style="min-height: 44px"
+              data-testid="login"
+              (click)="authStore.openLogin()"
+            >
+              {{ 'common.logIn' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- Phones: the greeting is a framed scene -->
+      <div
+        class="relative h-[150px] shrink-0 overflow-hidden rounded-[var(--r4)] border-[3px] border-white bg-cover bg-center [image-rendering:pixelated] md:hidden"
+        style="background-image: url(/assets/ui/dia.png); box-shadow: 0 0 0 3px var(--edge)"
+      >
+        <div
+          class="absolute inset-0"
+          style="
+            background: linear-gradient(
+              90deg,
+              color-mix(in srgb, var(--bg) 94%, transparent) 25%,
+              color-mix(in srgb, var(--bg) 50%, transparent) 55%,
+              transparent 80%
+            );
+          "
+        ></div>
+        <div class="absolute left-4 top-[34px] w-[200px]">
+          <p class="text-[27px] font-extrabold leading-tight text-white" aria-hidden="true">
+            @if (authStore.user(); as user) {
+              {{ 'home.hello' | translate: { name: user.username } }}
+            } @else {
+              {{ 'home.helloTrainer' | translate }}
+            }
+          </p>
+          <p class="text-base" style="color: var(--soft)">
+            {{ (authStore.isLoggedIn() ? 'home.whatToday' : 'home.whatTodayGuest') | translate }}
+          </p>
+        </div>
+        <img
+          [src]="trainerSprite()"
+          alt=""
+          class="pg-pixel absolute bottom-0.5 right-[52px] h-[112px] w-auto"
+        />
+      </div>
+
+      <div
+        class="relative grid gap-3 md:grid-cols-[2.35fr_1fr_1fr_1fr] md:gap-[14px]"
+        data-testid="sections"
+      >
+        <div class="pg-card flex shrink-0 !p-0 max-md:flex-col md:h-[246px]">
+          <div
+            class="h-[112px] shrink-0 [image-rendering:pixelated] md:h-auto md:w-[212px] md:[clip-path:polygon(0_0,100%_0,72%_100%,0_100%)]"
+            style="background: url(/assets/ui/mapa.png) 0 -6px / 384px 256px no-repeat"
+            aria-hidden="true"
+          ></div>
+          <span class="pg-lab">{{ 'home.continueAdventure' | translate }}</span>
+          <div
+            class="flex flex-1 flex-col gap-2.5 px-3.5 pb-3.5 pt-3 md:-ml-2.5 md:justify-between md:py-[18px] md:pl-0 md:pr-4 md:pb-5"
+          >
+            <div class="flex items-center gap-2.5">
+              <img
+                src="/assets/ui/sprites/logo-pokeball.png"
+                alt=""
+                width="32"
+                height="32"
+                class="pg-pixel h-8 w-8 md:h-12 md:w-12"
+              />
+              <div class="min-w-0 flex-1">
+                <h2 class="whitespace-nowrap md:text-[22px]">
+                  {{ 'home.storyTitle' | translate }}
+                </h2>
+                <p class="pg-mut text-[13px] md:hidden">{{ 'home.storyTextShort' | translate }}</p>
+              </div>
+            </div>
+            <p class="pg-mut hidden text-base md:block">{{ 'home.storyText' | translate }}</p>
+            <div class="md:border-t-2 md:border-[var(--cline)] md:pt-3.5">
+              <a routerLink="/minigames" class="pg-btn pg-lg pg-full" data-testid="continue">
+                {{ 'home.continue' | translate }}
+                <app-pg-icon name="arrow" [size]="18" />
+              </a>
+            </div>
+          </div>
+        </div>
+
+        @for (section of sections; track section.link) {
+          <div
+            class="pg-card pg-ghost flex items-center gap-3 !px-3 !py-2.5 md:flex-col md:justify-between md:gap-1.5 md:text-center md:!px-3 md:!py-3.5"
+          >
+            <span
+              class="relative flex w-[62px] shrink-0 items-center justify-center md:h-[88px] md:w-auto"
+            >
+              <span
+                class="absolute -inset-x-[30px] -inset-y-1.5 hidden bg-contain bg-center bg-no-repeat opacity-25 md:block"
+                style="background-image: url(/assets/ui/ghost.png)"
+                aria-hidden="true"
+              ></span>
+              <img
+                [src]="'/assets/ui/sprites/' + section.icon + '.png'"
+                alt=""
+                width="32"
+                height="32"
+                class="pg-pixel relative h-16 w-16 md:h-20 md:w-20"
+              />
+            </span>
+            <div class="min-w-0 flex-1 md:flex-none">
+              <h2 class="max-md:text-[19px]">{{ section.titleKey | translate }}</h2>
+              <p class="pg-mut text-[13px] md:text-base">{{ section.textKey | translate }}</p>
+            </div>
+            <a
+              [routerLink]="section.link"
+              class="pg-btn max-md:pg-s md:w-full"
+              style="min-height: 44px"
+            >
+              {{ section.actionKey | translate }}
+            </a>
           </div>
         }
+      </div>
+
+      @if (authStore.isLoggedIn()) {
+        <div
+          class="grid gap-3 md:grid-cols-[1.05fr_1.35fr_1.1fr] md:gap-[14px]"
+          data-testid="progress"
+        >
+          <div class="pg-card pg-ghost flex flex-col gap-1.5">
+            <div class="flex items-center gap-3.5">
+              <img
+                src="/assets/ui/sprites/pokedex.png"
+                alt=""
+                width="32"
+                height="32"
+                class="pg-pixel h-12 w-12"
+              />
+              <div>
+                <h3>{{ 'common.pokedex' | translate }}</h3>
+                <div class="text-[25px] font-extrabold leading-[1.05] tabular-nums">
+                  {{ caught() }} / {{ pokedexSize }}
+                </div>
+              </div>
+            </div>
+            <span
+              class="pg-bar pg-gr"
+              role="img"
+              [attr.aria-label]="
+                'home.pokedexProgress' | translate: { caught: caught(), total: pokedexSize }
+              "
+            >
+              <i [style.width.%]="caughtPercent()"></i>
+            </span>
+            <p class="text-[13px]">
+              <b>{{ caughtPercent() }} %</b> {{ 'home.completed' | translate }}
+            </p>
+          </div>
+
+          <div class="pg-card pg-ghost flex items-stretch gap-3.5">
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div class="flex items-center gap-3.5">
+                <img
+                  src="/assets/ui/sprites/trofeo.png"
+                  alt=""
+                  width="32"
+                  height="32"
+                  class="pg-pixel h-12 w-12"
+                />
+                <div>
+                  <h3>{{ 'nav.trainer' | translate }}</h3>
+                  <div class="text-[25px] font-extrabold leading-[1.05]">
+                    {{ 'reputation.levelN' | translate: { level: reputation().level } }}
+                  </div>
+                </div>
+              </div>
+              <span
+                class="pg-bar"
+                role="img"
+                [attr.aria-label]="
+                  'home.pokedexProgress'
+                    | translate: { caught: reputation().points, total: reputation().next }
+                "
+              >
+                <i [style.width.%]="reputationPercent()"></i>
+              </span>
+              <p class="text-[13px] tabular-nums">
+                <b>{{ reputation().points }} / {{ reputation().next }}</b>
+                {{ 'home.rep' | translate }}
+              </p>
+            </div>
+            <p
+              class="pg-mut flex w-[104px] shrink-0 items-center border-l-2 border-[var(--cline)] pl-3.5"
+            >
+              {{ 'home.nextLevelClose' | translate }}
+            </p>
+          </div>
+
+          <div class="pg-card pg-ghost flex flex-col gap-1.5">
+            <h3>{{ 'home.latestActivity' | translate }}</h3>
+            <div class="flex items-center gap-3.5">
+              @if (latest(); as pokemon) {
+                <img
+                  [src]="pokemon.sprite"
+                  alt=""
+                  width="96"
+                  height="96"
+                  class="pg-pixel h-16 w-16 shrink-0"
+                />
+                <div class="min-w-0">
+                  <h3>{{ pokemon.name }}</h3>
+                  <p class="pg-mut">{{ 'home.lastRegistered' | translate }}</p>
+                </div>
+              } @else {
+                <img
+                  src="/assets/ui/sprites/logo-pokeball.png"
+                  alt=""
+                  width="32"
+                  height="32"
+                  class="pg-pixel h-16 w-16 shrink-0 opacity-50 grayscale"
+                />
+                <p class="pg-mut">{{ 'cardCollector.empty' | translate }}</p>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_190px] md:gap-[14px]">
+          <div
+            class="pg-panel flex min-h-[84px] items-center gap-3 !px-4 !py-3.5"
+            data-testid="pending-rewards"
+          >
+            <span
+              class="pg-icb"
+              style="border-color: var(--gold); color: var(--gold); position: relative"
+            >
+              <app-pg-icon name="gift" [size]="22" />
+              @if (pending() > 0) {
+                <span class="pg-dot">{{ pending() }}</span>
+              }
+            </span>
+            <div class="min-w-0 flex-1">
+              <h3>{{ 'home.pendingRewards' | translate }}</h3>
+              <p class="pg-mut max-md:hidden">{{ 'home.trainerReputation' | translate }}</p>
+            </div>
+            <a routerLink="/reputation" class="pg-btn pg-sec" data-testid="see-rewards">
+              {{ 'home.seeAll' | translate }}
+              <app-pg-icon name="arrow" [size]="18" />
+            </a>
+          </div>
+          <!-- Wide screens: the first of the team; its place is kept when there is none -->
+          <div class="hidden h-[134px] flex-col items-center text-center md:flex">
+            @if (partner(); as pokemon) {
+              <p class="pg-over">{{ 'home.yourPartner' | translate }}</p>
+              <img
+                [src]="pokemon.sprite"
+                [alt]="pokemon.name"
+                width="96"
+                height="96"
+                class="pg-pixel pg-flota h-[104px] w-auto"
+                style="animation-duration: 2.4s"
+              />
+            }
+          </div>
+        </div>
       }
-    </nav>
-  </div>
+    </div>
+  }
 </app-screen>

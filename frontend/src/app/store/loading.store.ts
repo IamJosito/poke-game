@@ -17,7 +17,6 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { MENU_POKEDEX_IMAGE, MENU_STORY_IMAGE } from '../Home/menu-artwork';
 import { HABITAT_IMAGES } from '../Minigames/CircleCatch/habitat';
 import { REFLEX_IMAGES } from '../Minigames/ReflexCatch/reflex-scene';
 import { ImageCacheService } from '../services/image-cache.service';
@@ -121,8 +120,8 @@ export const LoadingStore = signalStore(
       const artworks = token && !connection?.saveData ? pokemons : [];
       const urls = [
         ...pokemons.map(({ spriteUrl }) => spriteUrl),
-        MENU_POKEDEX_IMAGE,
-        MENU_STORY_IMAGE,
+        // The scenes of the home and the access screens
+        ...['dia', 'noche', 'mapa', 'ghost'].map((name) => `assets/ui/${name}.png`),
         // So a landscape and the types are there the moment a Pokémon appears
         ...POKEMON_TYPES.map(typeIconUrl),
         ...HABITAT_IMAGES,

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { MIN_PASSWORD_LENGTH, PASSWORD_RULES } from '../auth-validators';
 
@@ -6,22 +7,28 @@ import { MIN_PASSWORD_LENGTH, PASSWORD_RULES } from '../auth-validators';
 @Component({
   selector: 'app-password-rules',
   template: `
-    <ul class="mt-1 flex flex-col gap-0.5" data-testid="password-rules">
+    <div class="pg-well flex flex-col gap-[5px] text-[13px] font-bold" data-testid="password-rules">
       @for (rule of rules(); track rule.id) {
-        <li class="auth-rule" [attr.data-met]="rule.met">
-          <span aria-hidden="true" class="w-4 text-center font-bold">{{
-            rule.met ? '✓' : '○'
-          }}</span>
+        <span
+          class="flex items-center gap-1.5"
+          [style.color]="rule.met ? '#127a3f' : 'var(--ink2)'"
+          [attr.data-met]="rule.met"
+        >
+          <app-pg-icon
+            class="[&_svg]:[stroke-width:3]"
+            [name]="rule.met ? 'check' : 'clock'"
+            [size]="16"
+          />
           {{ rule.label | translate: { min: minPasswordLength } }}
           <span class="sr-only">{{
             (rule.met ? 'auth.ruleMet' : 'auth.ruleNotMet') | translate
           }}</span>
-        </li>
+        </span>
       }
-    </ul>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class PasswordRulesComponent {
   readonly password = input.required<string>();

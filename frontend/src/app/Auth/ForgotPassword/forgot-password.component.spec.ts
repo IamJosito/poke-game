@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PendingOperation } from '../../models/auth.model';
 import { PASSWORD_URL } from '../../services/account.service';
-import { AuthDialogService } from '../../services/auth-dialog.service';
+import { accessNavigation } from '../../testing/access';
 import { snapshotHtml } from '../../testing/html';
 import { ForgotPasswordComponent } from './forgot-password.component';
 
@@ -24,6 +24,7 @@ describe('ForgotPasswordComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    const navigate = accessNavigation();
     const fixture = TestBed.createComponent(ForgotPasswordComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -45,7 +46,7 @@ describe('ForgotPasswordComponent', () => {
       await fixture.whenStable();
     };
     const typeCode = async (code: string) => {
-      const box = element.querySelector<HTMLInputElement>('p-inputotp input')!;
+      const box = element.querySelector<HTMLInputElement>('[data-testid="code-step"] input')!;
       box.value = code;
       box.dispatchEvent(new Event('input'));
       await fixture.whenStable();
@@ -57,7 +58,8 @@ describe('ForgotPasswordComponent', () => {
       await fixture.whenStable();
     };
     const alert = () => element.querySelector('[role="alert"]')?.textContent?.trim();
-    const errors = () => [...element.querySelectorAll('small')].map((e) => e.textContent?.trim());
+    const errors = () =>
+      [...element.querySelectorAll('[role="alert"] p')].map((e) => e.textContent?.trim());
 
     /** Sends the email and answers that the code is on its way */
     const askForCode = async () => {
@@ -79,6 +81,7 @@ describe('ForgotPasswordComponent', () => {
     };
 
     return {
+      navigate,
       fixture,
       element,
       http,
@@ -109,8 +112,19 @@ describe('ForgotPasswordComponent', () => {
   });
 
   it('recovers the password with the emailed code', async () => {
-    const { element, shows, askForCode, verifyCode, fill, submit, errors, http, settle, click } =
-      await setup();
+    const {
+      element,
+      shows,
+      askForCode,
+      verifyCode,
+      fill,
+      submit,
+      errors,
+      http,
+      settle,
+      click,
+      navigate,
+    } = await setup();
 
     expect(await askForCode()).toEqual({ email: 'ash@example.com', language: 'en' });
     expect(element.querySelector('[data-testid="code-email"]')?.textContent).toBe(
@@ -125,10 +139,11 @@ describe('ForgotPasswordComponent', () => {
     fill('forgot-new-password', 'pikachu');
     fill('forgot-confirm-password', 'pikachu!');
     await submit();
-    expect(errors()).toEqual([
-      'The password does not meet every requirement',
-      'The passwords do not match',
-    ]);
+    // One message at a time, in the place kept for it
+    expect(errors()).toEqual(['The password does not meet every requirement']);
+    fill('forgot-new-password', 'Pikachu-1234');
+    await submit();
+    expect(errors()).toEqual(['The passwords do not match']);
     http.expectNone(`${PASSWORD_URL}/reset`);
 
     fill('forgot-new-password', 'Bulbasaur-5678');
@@ -145,7 +160,7 @@ describe('ForgotPasswordComponent', () => {
     expect(shows('forgot-done')).toBe(true);
     expect(snapshotHtml(element)).toMatchSnapshot('done');
     await click('go-login');
-    expect(TestBed.inject(AuthDialogService).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('explains a wrong or expired code and sends another one', async () => {
@@ -179,10 +194,7 @@ describe('ForgotPasswordComponent', () => {
     resend.flush(PENDING, { status: 202, statusText: 'Accepted' });
     await settle();
 
-    expect(alert()).toBeUndefined();
-    expect(element.querySelector('[role="status"]')?.textContent?.trim()).toBe(
-      'We have sent you a new code. The previous one no longer works.',
-    );
+    expect(alert()).toBe('We have sent you a new code. The previous one no longer works.');
   });
 
   it('follows the wait the API asks for after too many codes', async () => {
@@ -208,16 +220,16 @@ describe('ForgotPasswordComponent', () => {
   });
 
   it('goes back to the email, and to the login', async () => {
-    const { element, askForCode, click, shows } = await setup();
+    const { element, askForCode, click, shows, navigate } = await setup();
     await askForCode();
 
     await click('code-back');
     expect(shows('forgot-email')).toBe(true);
     expect(element.querySelector<HTMLInputElement>('#forgot-email')!.value).toBe('ash@example.com');
 
-    TestBed.inject(AuthDialogService).open('forgot');
+    // Back to the email, whose link leads to the login
     await click('go-login');
-    expect(TestBed.inject(AuthDialogService).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('starts again when the time to choose the password ran out', async () => {
@@ -237,7 +249,7 @@ describe('ForgotPasswordComponent', () => {
 
     await click('restart');
     expect(shows('forgot-email')).toBe(true);
-    expect(alert()).toBeUndefined();
+    expect(alert()).toBe('');
   });
 
   it('explains an email that cannot be asked for', async () => {

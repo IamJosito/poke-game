@@ -4,40 +4,38 @@
   role="alertdialog"
   aria-labelledby="reset-notice-title"
   aria-describedby="reset-notice-message"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto border-red-600 backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(460px,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   data-reset-notice
 >
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-3">
-      <h2
-        id="reset-notice-title"
-        class="card-title min-w-0 flex-1 focus:outline-none"
-        tabindex="-1"
-        autofocus
-      >
-        <span aria-hidden="true">⚠ </span>{{ 'notices.resetTitle' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
-    </div>
-    <p id="reset-notice-message" class="text-white/90">{{ 'notices.resetMessage' | translate }}</p>
-    <ul class="card-section list-inside list-disc gap-1">
+  <header>
+    <app-pg-icon name="warning" [size]="24" />
+    <h2 id="reset-notice-title" class="min-w-0 flex-1 focus:outline-none" tabindex="-1" autofocus>
+      {{ 'notices.resetTitle' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    <p id="reset-notice-message">{{ 'notices.resetMessage' | translate }}</p>
+    <ul class="pg-well flex flex-col">
       @for (key of lost; track key) {
-        <li>{{ key | translate }}</li>
+        <li class="pg-kv">
+          <span>{{ key | translate }}</span>
+        </li>
       }
     </ul>
-    <div class="flex justify-center">
-      <button type="button" class="card-button" (click)="close()" data-close>
-        {{ 'notices.resetOk' | translate }}
-      </button>
-    </div>
   </div>
+  <footer>
+    <button type="button" class="pg-btn pg-full" (click)="close()" data-close>
+      {{ 'notices.resetOk' | translate }}
+    </button>
+  </footer>
 </dialog>

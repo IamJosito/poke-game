@@ -19,7 +19,6 @@ import {
   Session,
 } from '../models/auth.model';
 import { PatchNotesService } from '../PatchNotes/patch-notes.service';
-import { AuthDialogService } from '../services/auth-dialog.service';
 import { AuthService } from '../services/auth.service';
 import { CaptureService } from '../services/capture.service';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -59,6 +58,11 @@ const initialState: AuthState = {
   codeResent: false,
 };
 
+/** The full-screen pages to log in, sign up or recover the password */
+export function isAccessUrl(url: string): boolean {
+  return /^\/(login|register)(?:[/?#]|$)/.test(url);
+}
+
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState(initialState),
@@ -73,8 +77,6 @@ export const AuthStore = signalStore(
       _toasts: inject(ToastService),
       _trainer: inject(TrainerStore),
       _wallet: inject(WalletStore),
-      _dialog: inject(AuthDialogService),
-      dialog: inject(AuthDialogService).dialog,
       _language: inject(LanguageService),
       _session: session,
       user: session.user,
@@ -151,6 +153,22 @@ export const AuthStore = signalStore(
       });
     }
 
+    /** The page the trainer was on when the access screen opened: it is where they go back to */
+    let returnUrl = '/';
+
+    function openAccess(path: string): void {
+      const current = store._router.url;
+      if (!isAccessUrl(current)) {
+        returnUrl = current;
+      }
+      patchState(store, { error: null });
+      void store._router.navigateByUrl(path);
+    }
+
+    function leave(): Promise<boolean> {
+      return store._router.navigateByUrl(returnUrl);
+    }
+
     async function start(
       request: Observable<Session>,
       onStarted: (session: Session) => void,
@@ -164,7 +182,7 @@ export const AuthStore = signalStore(
         await store._wallet.importGuest(session.token);
         await moveGuestCopies(session.token);
         store._session.save(session);
-        store._dialog.close();
+        void leave();
         onStarted(session);
         return true;
       } catch (error) {
@@ -261,21 +279,19 @@ export const AuthStore = signalStore(
         await store._router.navigateByUrl('/');
       },
       openLogin(): void {
-        store._dialog.open('login');
-        patchState(store, { error: null });
+        openAccess('/login');
       },
       /** Recovering the password, in place of the login form */
       openForgot(): void {
-        store._dialog.open('forgot');
-        patchState(store, { error: null });
+        openAccess('/login/forgot');
       },
       openRegister(): void {
-        store._dialog.open('register');
-        patchState(store, { error: null });
+        openAccess('/register');
       },
+      /** Leaves the access screen for the page it was opened from, without an account */
       closeDialog(): void {
-        store._dialog.close();
         patchState(store, { error: null, verification: null, codeResent: false });
+        void leave();
       },
       dismissGuestNotice(): void {
         patchState(store, { noticeDismissed: true });

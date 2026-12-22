@@ -4,12 +4,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  inject,
   output,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { WalletStore } from '../../../store/wallet.store';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { Rarity, RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
-import { BERRY_DURATION_MS, MONEY_BONUS_PERCENT } from '../berries';
 import { REWARDS } from '../rewards';
 
 const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
@@ -22,14 +25,16 @@ const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
   selector: 'app-earnings-dialog',
   templateUrl: './earnings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, DecimalPipe, RouterLink, PgIconComponent],
 })
 export class EarningsDialogComponent {
   readonly closed = output<void>();
 
+  private readonly wallet = inject(WalletStore).wallet;
+  protected readonly pokedollars = () => this.wallet().pokedollars;
+  protected readonly shinyTokens = () => this.wallet().shinyTokens;
+
   protected readonly rewards = REWARDS;
-  protected readonly berryPercent = MONEY_BONUS_PERCENT;
-  protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
   protected readonly captures = RARITIES.map((rarity) => ({
     rarity,
     key: rarityKey(rarity),

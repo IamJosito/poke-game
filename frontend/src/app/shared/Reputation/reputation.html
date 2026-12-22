@@ -93,12 +93,12 @@
   <!-- Under the title bar; always there, so screen readers hear what appears in it -->
   <div role="status" class="contents">
     @if (toast(); as level) {
-      <div class="rp-toast" data-toast>
+      <div class="pg-toast rp-toast" data-toast>
         <span class="pg-lvl rp-badge" aria-hidden="true">{{ level }}</span>
-        <span class="flex flex-col gap-0.5">
+        <div class="min-w-0 flex-1">
           <b>{{ 'reputation.levelUp' | translate: { level } }}</b>
-          <span class="text-[13px]">{{ 'reputation.levelUpReward' | translate }}</span>
-        </span>
+          <p>{{ 'reputation.levelUpReward' | translate }}</p>
+        </div>
       </div>
     }
   </div>

@@ -1394,3 +1394,14 @@
     width: min(880px, calc(100% - 16px)) !important;
   }
 }
+@keyframes flota {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@layer tailwind-base {
+  .pg-flota {
+    display: inline-block;
+    animation: flota 1.2s ease-in-out infinite;
+  }
+}

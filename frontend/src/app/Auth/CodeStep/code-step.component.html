@@ -1,70 +1,80 @@
 <form
-  class="flex w-full flex-col gap-4"
+  class="flex min-h-0 flex-1 flex-col gap-[14px]"
   [formGroup]="form"
   (ngSubmit)="submit()"
   novalidate
   data-testid="code-step"
 >
-  @if (error(); as error) {
-    <div role="alert">
-      <p class="notice-error font-bold">{{ error | translate }}</p>
+  <h1>{{ 'auth.enterTheCode' | translate }}</h1>
+  <p>
+    {{ 'auth.codeSent' | translate }}
+    <b class="break-all" data-testid="code-email">{{ email() }}</b>.
+  </p>
+
+  <fieldset class="m-0 min-w-0 border-0 p-0">
+    <legend class="sr-only">{{ 'auth.code' | translate }}</legend>
+    <div class="grid grid-cols-6 gap-2">
+      @for (digit of digits(); track $index) {
+        <input
+          #box
+          class="pg-inp tabular-nums p-0 text-center !text-2xl"
+          style="height: 56px"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="1"
+          [attr.aria-label]="'auth.digit' | translate: { number: $index + 1 }"
+          [value]="digit"
+          (input)="onInput($index, $event)"
+          (keydown)="onKeydown($index, $event)"
+          (paste)="onPaste($index, $event)"
+        />
+      }
     </div>
-  }
-  <div role="status">
-    @if (resent()) {
-      <p class="notice-ok">
-        {{ 'auth.codeResent' | translate }}
-      </p>
+  </fieldset>
+
+  <!-- Reserved: an error or the notice of a new code takes this place, nothing moves -->
+  <div class="min-h-[36px] text-sm font-bold" role="alert" data-testid="code-feedback">
+    @if (error(); as error) {
+      <p class="text-[#b3261e]">{{ error | translate }}</p>
+    } @else if (form.controls.code.invalid && form.controls.code.touched) {
+      <p class="text-[#b3261e]">{{ 'auth.enterCode' | translate: { length: codeLength } }}</p>
+    } @else if (resent()) {
+      <p class="text-[#127a3f]">{{ 'auth.codeResent' | translate }}</p>
     }
   </div>
 
-  <p class="text-center">
-    {{ 'auth.codeSent' | translate }}
-    <strong class="block break-all text-[var(--card-accent)]" data-testid="code-email">{{
-      email()
-    }}</strong>
-  </p>
-
-  <fieldset class="auth-code flex flex-col items-center gap-2">
-    <legend class="auth-label mb-2 w-full text-center">{{ 'auth.code' | translate }}</legend>
-    <p-inputotp
-      formControlName="code"
-      [length]="codeLength"
-      [integerOnly]="true"
-      [autofocus]="true"
-      styleClass="auth-code-box"
-    />
-    @if (form.controls.code.invalid && form.controls.code.touched) {
-      <small class="notice-error">{{ 'auth.enterCode' | translate: { length: codeLength } }}</small>
-    }
-  </fieldset>
-
-  <p class="card-row justify-start text-sm" data-testid="spam-notice">
-    <!-- An envelope in the colour of the text, which reads on every card style -->
-    <app-icon [icon]="icons.mail" class="h-5 w-5" />
+  <p class="pg-well pg-mut text-[13px]" data-testid="spam-notice">
     {{ 'auth.checkSpam' | translate }}
   </p>
 
-  <button type="submit" class="card-button" [disabled]="pending()" [attr.aria-busy]="pending()">
+  <button
+    type="submit"
+    class="pg-btn pg-lg pg-full"
+    [disabled]="pending()"
+    [attr.aria-busy]="pending()"
+  >
     {{ 'auth.verify' | translate }}
   </button>
 
-  <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-    <button type="button" class="text-link" data-testid="code-back" (click)="back.emit()">
+  <span class="min-h-0 flex-1"></span>
+  <div class="flex items-center justify-between gap-2.5">
+    <button type="button" class="pg-lnk" data-testid="code-back" (click)="back.emit()">
       {{ backLabel() | translate }}
     </button>
-    <button
-      type="button"
-      class="text-link"
-      data-testid="resend-code"
-      [disabled]="secondsToResend() > 0 || pending()"
-      (click)="resend.emit()"
-    >
-      @if (secondsToResend() > 0) {
+    @if (secondsToResend() > 0) {
+      <span class="pg-mut tabular-nums" data-testid="resend-code">
         {{ 'auth.resendIn' | translate: { seconds: secondsToResend() } }}
-      } @else {
+      </span>
+    } @else {
+      <button
+        type="button"
+        class="pg-lnk"
+        data-testid="resend-code"
+        [disabled]="pending()"
+        (click)="resend.emit()"
+      >
         {{ 'auth.resend' | translate }}
-      }
-    </button>
+      </button>
+    }
   </div>
 </form>

@@ -1,5 +1,3 @@
-import { faEnvelope } from '@fortawesome/free-solid-svg-icons/faEnvelope';
-import { IconComponent } from '../../shared/Icon/icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -7,13 +5,14 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputOtp } from 'primeng/inputotp';
 import { TranslationKey } from '../../i18n/translations';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { CODE_PATTERN } from '../auth-validators';
@@ -28,10 +27,9 @@ export const CODE_LENGTH = 6;
   selector: 'app-code-step',
   templateUrl: './code-step.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe, ReactiveFormsModule, InputOtp],
+  imports: [TranslatePipe, ReactiveFormsModule],
 })
 export class CodeStepComponent {
-  protected readonly icons = { mail: faEnvelope };
   readonly email = input.required<string>();
   /** When another code can be asked for, in milliseconds since the epoch. A new value empties the boxes */
   readonly resendAt = input.required<number>();
@@ -47,6 +45,8 @@ export class CodeStepComponent {
   readonly back = output<void>();
 
   protected readonly codeLength = CODE_LENGTH;
+  protected readonly digits = signal<string[]>(Array(CODE_LENGTH).fill(''));
+  private readonly boxes = viewChildren<ElementRef<HTMLInputElement>>('box');
   protected readonly form = inject(NonNullableFormBuilder).group({
     code: ['', [Validators.required, Validators.pattern(CODE_PATTERN)]],
   });
@@ -62,6 +62,7 @@ export class CodeStepComponent {
     const destroyRef = inject(DestroyRef);
     // Only in the browser: the server never shows a code step
     afterNextRender(() => {
+      this.focusBox(0);
       const timer = setInterval(() => this.now.set(Date.now()), 1000);
       destroyRef.onDestroy(() => clearInterval(timer));
     });
@@ -69,8 +70,60 @@ export class CodeStepComponent {
     effect(() => {
       this.resendAt();
       this.form.reset();
+      this.digits.set(Array(CODE_LENGTH).fill(''));
       this.now.set(Date.now());
     });
+  }
+
+  /** One digit typed in a box, or a whole code written by the keyboard of the phone */
+  protected onInput(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const typed = input.value.replace(/\D/g, '');
+    if (typed === '') {
+      this.fill(index, '');
+      input.value = '';
+      return;
+    }
+    this.fill(index, typed);
+    input.value = this.digits()[index];
+  }
+
+  protected onKeydown(index: number, event: KeyboardEvent): void {
+    if (event.key === 'Backspace' && this.digits()[index] === '' && index > 0) {
+      this.fill(index - 1, '');
+      this.focusBox(index - 1);
+    } else if (event.key === 'ArrowLeft' && index > 0) {
+      this.focusBox(index - 1);
+    } else if (event.key === 'ArrowRight' && index < CODE_LENGTH - 1) {
+      this.focusBox(index + 1);
+    }
+  }
+
+  protected onPaste(index: number, event: ClipboardEvent): void {
+    event.preventDefault();
+    this.fill(index, event.clipboardData?.getData('text').replace(/\D/g, '') ?? '');
+  }
+
+  /** Writes the digits from a box on and moves to the next empty one */
+  private fill(index: number, text: string): void {
+    const digits = [...this.digits()];
+    if (text === '') {
+      digits[index] = '';
+    } else {
+      [...text].slice(0, CODE_LENGTH - index).forEach((digit, offset) => {
+        digits[index + offset] = digit;
+      });
+    }
+    this.digits.set(digits);
+    this.form.controls.code.setValue(digits.join(''));
+    this.form.controls.code.markAsDirty();
+    if (text !== '') {
+      this.focusBox(Math.min(index + text.length, CODE_LENGTH - 1));
+    }
+  }
+
+  private focusBox(index: number): void {
+    this.boxes()[index]?.nativeElement.focus();
   }
 
   protected submit(): void {

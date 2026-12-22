@@ -13,16 +13,32 @@
   "home": {
     "version": "Versión {version}",
     "heading": "Menú principal",
-    "welcome": "Te damos la bienvenida a PokeGame",
-    "greeting": "Hola,",
     "storyTitle": "Modo historia",
-    "storyDescription": "Captura Pokémon para tu Pokédex superando el minijuego.",
     "arcadeTitle": "Modo arcade",
-    "arcadeDescription": "Elige cualquier minijuego y juega por diversión, sin capturas.",
-    "idleTitle": "Modo recolección",
-    "idleDescription": "Consigue materiales para el Taller, incluso sin estar jugando.",
     "trainingTitle": "Entrenamiento",
-    "trainingDescription": "Gasta pokédólares para cambiar los puntos, movimientos, naturaleza y habilidad de un Pokémon."
+    "hello": "¡Hola, {name}!",
+    "helloTrainer": "¡Hola, entrenador!",
+    "whatToday": "¿Qué aventura toca hoy, entrenador?",
+    "whatTodayGuest": "¿Qué aventura toca hoy?",
+    "continueAdventure": "Continuar aventura",
+    "continue": "Continuar",
+    "storyText": "Captura Pokémon, descubre el mundo y supera los desafíos de la aventura.",
+    "storyTextShort": "Captura Pokémon y supera los desafíos.",
+    "arcadeText": "Minijuegos y desafíos.",
+    "idleText": "Consigue materiales.",
+    "trainingText": "Mejora tus Pokémon.",
+    "play": "Jugar",
+    "gather": "Recolectar",
+    "completed": "completado",
+    "nextLevelClose": "¡Tu próximo nivel está cerca!",
+    "latestActivity": "Última actividad",
+    "lastRegistered": "Último Pokémon registrado en la Pokédex",
+    "pendingRewards": "Recompensas pendientes",
+    "trainerReputation": "Reputación del entrenador",
+    "seeAll": "Ver todas",
+    "yourPartner": "Tu compañero",
+    "rep": "REP",
+    "pokedexProgress": "{caught} de {total}"
   },
   "auth": {
     "username": "Nombre de usuario",
@@ -55,7 +71,12 @@
     "editDetails": "Cambiar mis datos",
     "resend": "Enviar otro código",
     "resendIn": "Enviar otro código en {seconds} s",
-    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no sirve."
+    "codeResent": "Te hemos enviado un código nuevo. El anterior ya no sirve.",
+    "tagline": "Captura, entrena y combate con los 151 primeros Pokémon.",
+    "continueGuest": "Seguir sin cuenta",
+    "registerIntro": "Lo que has capturado hasta ahora pasa a tu cuenta.",
+    "enterTheCode": "Escribe el código",
+    "digit": "Dígito {number}"
   },
   "errors": {
     "unknown": "Algo ha salido mal. Inténtalo de nuevo",
@@ -547,7 +568,11 @@
     "shinyTokens": "Tokens shiny",
     "earnedPokedollars": "+{amount} pokédólares",
     "earnedShinyTokens": "+{amount} tokens shiny",
-    "howToEarn": "Pulsa para ver cómo se gana dinero"
+    "howToEarn": "Pulsa para ver cómo se gana dinero",
+    "storyCapture": "Captura en Historia: {rarity}",
+    "arcadeCapture": "Cada captura en el Arcade",
+    "arcadeAmount": "₽{perCapture}, hasta ₽{max}",
+    "toShop": "Ir a la tienda"
   },
   "menu": {
     "trainerCard": "Tarjeta de entrenador",
@@ -1044,20 +1069,9 @@
     "roseli-berry": "Baya Hibis"
   },
   "earnings": {
-    "title": "Cómo conseguir dinero",
-    "captureTitle": "Capturas en Historia",
-    "captureInfo": "Cada captura paga según la rareza del Pokémon: cuanto más raro, más.",
     "firstTitle": "Primera captura",
-    "firstInfo": "Un bonus extra la primera vez que capturas cada especie. Liberarla y volver a capturarla no lo repite.",
-    "arcadeTitle": "Arcade",
-    "arcadeInfo": "Cada captura paga ₽{perCapture} en cuanto superas el minijuego, hasta ₽{max} por partida. La partida termina cuando un Pokémon se escapa o la dejas.",
-    "perCapture": " / captura",
     "shinyTitle": "Pokémon shiny",
-    "shinyAmount": "+{count} token shiny",
-    "shinyInfo": "Capturar un shiny da tokens shiny, además de lo que paga la captura.",
-    "berryTitle": "Baya Meloc",
-    "berryInfo": "Se compra en la tienda: durante {minutes} minutos, cada captura en Historia da un {percent} % más. El bonus de primera captura no cambia.",
-    "soon": "Llegarán más formas de ganar dinero, como los efectos de lanzamiento del Taller."
+    "shinyAmount": "+{count} token shiny"
   },
   "receipt": {
     "title": "Lo que has ganado",

@@ -1,3 +1,4 @@
+import { accessNavigation } from '../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -276,8 +277,9 @@ describe('ArcadeComponent', () => {
     expect(element.querySelector('[data-ranking-login]')!.textContent).toContain(
       'Log in to take part',
     );
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
     http.verify();
   });
 

@@ -1,3 +1,4 @@
+import { accessNavigation } from '../../testing/access';
 import { snapshotHtml } from '../../testing/html';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -26,6 +27,7 @@ describe('RegisterComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    const navigate = accessNavigation();
     const fixture = TestBed.createComponent(RegisterComponent);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -42,9 +44,10 @@ describe('RegisterComponent', () => {
       element.querySelector('form')!.dispatchEvent(new Event('submit'));
       await fixture.whenStable();
     };
-    const errors = () => [...element.querySelectorAll('small')].map((e) => e.textContent?.trim());
+    const errors = () =>
+      [...element.querySelectorAll('[role="alert"] p')].map((e) => e.textContent?.trim());
     const rules = () =>
-      [...element.querySelectorAll('[data-testid="password-rules"] li')].map(
+      [...element.querySelectorAll('[data-testid="password-rules"] [data-met]')].map(
         (rule) =>
           `${rule.getAttribute('data-met')} ${rule.textContent?.replace(/\s+/g, ' ').trim()}`,
       );
@@ -54,7 +57,7 @@ describe('RegisterComponent', () => {
     };
     /** Typing six digits in the first box fills them all, as pasting or autofill would */
     const typeCode = async (code: string) => {
-      const box = element.querySelector<HTMLInputElement>('p-inputotp input')!;
+      const box = element.querySelector<HTMLInputElement>('[data-testid="code-step"] input')!;
       box.value = code;
       box.dispatchEvent(new Event('input'));
       await fixture.whenStable();
@@ -74,6 +77,7 @@ describe('RegisterComponent', () => {
     const alert = () => element.querySelector('[role="alert"]')?.textContent?.trim();
 
     return {
+      navigate,
       fixture,
       element,
       fill,
@@ -156,21 +160,21 @@ describe('RegisterComponent', () => {
 
     expect(element.querySelector('[data-testid="code-step"]')).not.toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot('code step');
-    const resend = element.querySelector<HTMLButtonElement>('[data-testid="resend-code"]')!;
-    expect(resend.disabled).toBe(true);
+    const resend = () => element.querySelector<HTMLElement>('[data-testid="resend-code"]')!;
+    expect(resend().tagName).toBe('SPAN');
 
     vi.advanceTimersByTime(59_000);
     await fixture.whenStable();
-    expect(resend.textContent?.trim()).toBe('Send another code in 1 s');
+    expect(resend().textContent?.trim()).toBe('Send another code in 1 s');
 
     vi.advanceTimersByTime(1_000);
     await fixture.whenStable();
-    expect(resend.disabled).toBe(false);
-    expect(resend.textContent?.trim()).toBe('Send another code');
+    expect(resend().tagName).toBe('BUTTON');
+    expect(resend().textContent?.trim()).toBe('Send another code');
   });
 
   it('creates the account and logs the user in with the right code', async () => {
-    const { fixture, typeCode, askForCode, http, errors, element } = await setup();
+    const { fixture, typeCode, askForCode, http, errors, element, navigate } = await setup();
     await askForCode();
 
     // An incomplete code is not sent
@@ -190,7 +194,7 @@ describe('RegisterComponent', () => {
     request.flush(ASH_SESSION, { status: 201, statusText: 'Created' });
 
     await vi.waitFor(() => expect(TestBed.inject(SessionStorageService).token()).toBe('ash-token'));
-    expect(TestBed.inject(AuthStore).dialog()).toBeNull();
+    expect(navigate).toHaveBeenLastCalledWith('/');
   });
 
   it('explains a wrong code and sends another one', async () => {
@@ -217,14 +221,13 @@ describe('RegisterComponent', () => {
     });
     resend.flush(PENDING, { status: 202, statusText: 'Accepted' });
     await vi.waitFor(() =>
-      expect(element.querySelector('[role="status"]')?.textContent?.trim()).toBe(
-        'We have sent you a new code. The previous one no longer works.',
-      ),
+      expect(alert()).toBe('We have sent you a new code. The previous one no longer works.'),
     );
     await fixture.whenStable();
 
-    expect(alert()).toBeUndefined();
-    expect(element.querySelector<HTMLInputElement>('p-inputotp input')!.value).toBe('');
+    expect(element.querySelector<HTMLInputElement>('[data-testid="code-step"] input')!.value).toBe(
+      '',
+    );
   });
 
   it('goes back to the details, still filled in', async () => {
@@ -240,11 +243,11 @@ describe('RegisterComponent', () => {
   });
 
   it('switches to the login form', async () => {
-    const { click } = await setup();
+    const { click, navigate } = await setup();
 
     await click('go-login');
 
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('explains when the username is taken', async () => {
@@ -255,7 +258,7 @@ describe('RegisterComponent', () => {
     http
       .expectOne(`${AUTH_URL}/register`)
       .flush({ error: 'username already in use' }, { status: 409, statusText: 'No' });
-    await vi.waitFor(() => expect(alert()).toBeDefined());
+    await vi.waitFor(() => expect(alert()).not.toBe(''));
     await fixture.whenStable();
 
     expect(alert()).toMatchSnapshot();

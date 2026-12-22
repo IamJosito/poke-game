@@ -13,16 +13,32 @@
   "home": {
     "version": "Version {version}",
     "heading": "Main menu",
-    "welcome": "Welcome to PokeGame",
-    "greeting": "Hi,",
     "storyTitle": "Story mode",
-    "storyDescription": "Catch Pokémon for your Pokédex by winning the minigame.",
     "arcadeTitle": "Arcade mode",
-    "arcadeDescription": "Pick any minigame and play for fun, with no catching.",
-    "idleTitle": "Gathering mode",
-    "idleDescription": "Get materials for the Workshop, even while you are not playing.",
     "trainingTitle": "Training",
-    "trainingDescription": "Spend pokédollars to change the stat points, moves, nature and ability of a Pokémon."
+    "hello": "Hi, {name}!",
+    "helloTrainer": "Hi, trainer!",
+    "whatToday": "What adventure awaits today, trainer?",
+    "whatTodayGuest": "What adventure awaits today?",
+    "continueAdventure": "Continue adventure",
+    "continue": "Continue",
+    "storyText": "Catch Pokémon, discover the world and beat the challenges of the adventure.",
+    "storyTextShort": "Catch Pokémon and beat the challenges.",
+    "arcadeText": "Minigames and challenges.",
+    "idleText": "Gather materials.",
+    "trainingText": "Improve your Pokémon.",
+    "play": "Play",
+    "gather": "Gather",
+    "completed": "completed",
+    "nextLevelClose": "Your next level is close!",
+    "latestActivity": "Latest activity",
+    "lastRegistered": "Last Pokémon registered in the Pokédex",
+    "pendingRewards": "Pending rewards",
+    "trainerReputation": "Trainer reputation",
+    "seeAll": "See all",
+    "yourPartner": "Your partner",
+    "rep": "REP",
+    "pokedexProgress": "{caught} of {total}"
   },
   "auth": {
     "username": "Username",
@@ -55,7 +71,12 @@
     "editDetails": "Change my details",
     "resend": "Send another code",
     "resendIn": "Send another code in {seconds} s",
-    "codeResent": "We have sent you a new code. The previous one no longer works."
+    "codeResent": "We have sent you a new code. The previous one no longer works.",
+    "tagline": "Catch, train and battle with the first 151 Pokémon.",
+    "continueGuest": "Continue without an account",
+    "registerIntro": "What you have caught so far moves to your account.",
+    "enterTheCode": "Enter the code",
+    "digit": "Digit {number}"
   },
   "errors": {
     "unknown": "Something went wrong. Please try again",
@@ -547,7 +568,11 @@
     "shinyTokens": "Shiny tokens",
     "earnedPokedollars": "+{amount} pokédollars",
     "earnedShinyTokens": "+{amount} shiny tokens",
-    "howToEarn": "Press to see how money is earned"
+    "howToEarn": "Press to see how money is earned",
+    "storyCapture": "Story catch: {rarity}",
+    "arcadeCapture": "Each Arcade catch",
+    "arcadeAmount": "₽{perCapture}, up to ₽{max}",
+    "toShop": "Go to the shop"
   },
   "menu": {
     "trainerCard": "Trainer card",
@@ -1044,20 +1069,9 @@
     "roseli-berry": "Roseli Berry"
   },
   "earnings": {
-    "title": "How to earn money",
-    "captureTitle": "Story captures",
-    "captureInfo": "Each capture pays by the rarity of the Pokémon: the rarer, the more.",
     "firstTitle": "First capture",
-    "firstInfo": "An extra bonus the first time you catch each species. Releasing it and catching it again does not repeat it.",
-    "arcadeTitle": "Arcade",
-    "arcadeInfo": "Each capture pays ₽{perCapture} as soon as you win the minigame, up to ₽{max} per game. A game ends when a Pokémon gets away or you leave it.",
-    "perCapture": " / capture",
     "shinyTitle": "Shiny Pokémon",
-    "shinyAmount": "+{count} shiny token",
-    "shinyInfo": "Catching a shiny gives shiny tokens, on top of what the capture pays.",
-    "berryTitle": "Meloc Berry",
-    "berryInfo": "Bought in the shop: for {minutes} minutes, each Story capture pays {percent}% more. The first capture bonus stays the same.",
-    "soon": "More ways to earn money are coming, such as the throw effects of the Workshop."
+    "shinyAmount": "+{count} shiny token"
   },
   "receipt": {
     "title": "What you earned",

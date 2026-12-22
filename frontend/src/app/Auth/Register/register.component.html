@@ -1,5 +1,6 @@
 @if (authStore.verification(); as verification) {
   <app-code-step
+    class="flex min-h-0 flex-1 flex-col"
     [email]="verification.email"
     [resendAt]="verification.resendAt"
     [pending]="authStore.pending()"
@@ -11,84 +12,83 @@
     (back)="authStore.editRegistration()"
   />
 } @else {
-  <form class="flex w-full flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (authStore.error(); as error) {
-      <div role="alert">
-        <p class="notice-error font-bold">{{ error | translate }}</p>
-      </div>
-    }
+  <form class="flex flex-col gap-3" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h1>{{ 'auth.createAccount' | translate }}</h1>
+    <p class="pg-mut">{{ 'auth.registerIntro' | translate }}</p>
 
-    <div class="flex flex-col gap-1">
-      <label for="register-username" class="auth-label">{{ 'auth.username' | translate }}</label>
+    <label class="pg-fld">
+      {{ 'auth.username' | translate }}
       <input
-        pInputText
         id="register-username"
+        class="pg-inp"
         formControlName="username"
         autocomplete="username"
-        [invalid]="showError('username')"
+        [attr.aria-invalid]="showError('username')"
       />
-      @if (showError('username')) {
-        <small class="notice-error">{{ 'auth.usernameRules' | translate }}</small>
-      }
-    </div>
+    </label>
 
-    <div class="flex flex-col gap-1">
-      <label for="register-email" class="auth-label">{{ 'auth.email' | translate }}</label>
+    <label class="pg-fld">
+      {{ 'auth.email' | translate }}
       <input
-        pInputText
         id="register-email"
+        class="pg-inp"
         type="email"
         formControlName="email"
         autocomplete="email"
-        [invalid]="showError('email')"
+        [attr.aria-invalid]="showError('email')"
       />
-      @if (showError('email')) {
-        <small class="notice-error">{{ 'auth.invalidEmail' | translate }}</small>
-      }
-    </div>
+    </label>
 
-    <div class="flex flex-col gap-1">
-      <label for="register-password" class="auth-label">{{ 'auth.password' | translate }}</label>
-      <p-password
-        inputId="register-password"
+    <label class="pg-fld">
+      {{ 'auth.password' | translate }}
+      <input
+        id="register-password"
+        class="pg-inp"
+        type="password"
         formControlName="password"
         autocomplete="new-password"
-        [feedback]="false"
-        [toggleMask]="true"
-        [fluid]="true"
-        [invalid]="showError('password')"
+        [attr.aria-invalid]="showError('password')"
       />
-      <app-password-rules [password]="password()" />
-      @if (showError('password')) {
-        @if (form.controls.password.hasError('maxBytes')) {
-          <small class="notice-error">{{ 'auth.passwordTooLong' | translate }}</small>
-        } @else {
-          <small class="notice-error">{{ 'auth.passwordWeak' | translate }}</small>
-        }
-      }
-    </div>
+    </label>
+    <app-password-rules [password]="password()" />
 
-    <div class="flex flex-col gap-1">
-      <label for="register-confirm-password" class="auth-label">{{
-        'auth.repeatPassword' | translate
-      }}</label>
-      <p-password
-        inputId="register-confirm-password"
+    <label class="pg-fld">
+      {{ 'auth.repeatPassword' | translate }}
+      <input
+        id="register-confirm-password"
+        class="pg-inp"
+        type="password"
         formControlName="confirmPassword"
         autocomplete="new-password"
-        [feedback]="false"
-        [toggleMask]="true"
-        [fluid]="true"
-        [invalid]="showError('confirmPassword') || showMismatch"
+        [attr.aria-invalid]="showError('confirmPassword') || showMismatch"
       />
-      @if (showMismatch) {
-        <small class="notice-error">{{ 'auth.passwordMismatch' | translate }}</small>
+    </label>
+
+    <!-- Reserved: an error takes this place, nothing moves -->
+    <div class="min-h-[36px] text-sm font-bold text-[#b3261e]" role="alert">
+      @if (authStore.error(); as error) {
+        <p>{{ error | translate }}</p>
+      } @else if (showError('username')) {
+        <p>{{ 'auth.usernameRules' | translate }}</p>
+      } @else if (showError('email')) {
+        <p>{{ 'auth.invalidEmail' | translate }}</p>
+      } @else if (showError('password')) {
+        <p>
+          {{
+            (form.controls.password.hasError('maxBytes')
+              ? 'auth.passwordTooLong'
+              : 'auth.passwordWeak'
+            ) | translate
+          }}
+        </p>
+      } @else if (showMismatch) {
+        <p>{{ 'auth.passwordMismatch' | translate }}</p>
       }
     </div>
 
     <button
       type="submit"
-      class="card-button"
+      class="pg-btn pg-lg pg-full"
       [disabled]="authStore.pending()"
       [attr.aria-busy]="authStore.pending()"
     >
@@ -97,12 +97,7 @@
 
     <p class="text-center">
       {{ 'auth.haveAccount' | translate }}
-      <button
-        type="button"
-        class="text-link"
-        data-testid="go-login"
-        (click)="authStore.openLogin()"
-      >
+      <button type="button" class="pg-lnk" data-testid="go-login" (click)="authStore.openLogin()">
         {{ 'common.logIn' | translate }}
       </button>
     </p>

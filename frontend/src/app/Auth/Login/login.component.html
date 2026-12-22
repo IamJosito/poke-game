@@ -1,65 +1,79 @@
-<form class="flex w-full flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  @if (authStore.error(); as error) {
-    <div role="alert">
-      <p class="notice-error font-bold">{{ error | translate }}</p>
-    </div>
-  }
+<form
+  class="flex flex-col gap-[14px]"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  data-testid="login-form"
+>
+  <h1>{{ 'common.logIn' | translate }}</h1>
+  <p class="pg-mut" data-testid="auth-benefit">{{ 'auth.benefit' | translate }}</p>
 
-  <div class="flex flex-col gap-1">
-    <label for="login-username" class="auth-label">{{ 'auth.username' | translate }}</label>
+  <label class="pg-fld">
+    {{ 'auth.username' | translate }}
     <input
-      pInputText
       id="login-username"
+      class="pg-inp"
       formControlName="username"
       autocomplete="username"
-      [invalid]="form.controls.username.invalid && form.controls.username.touched"
+      [attr.aria-invalid]="form.controls.username.invalid && form.controls.username.touched"
     />
-    @if (form.controls.username.invalid && form.controls.username.touched) {
-      <small class="notice-error">{{ 'auth.enterUsername' | translate }}</small>
-    }
-  </div>
+  </label>
 
-  <div class="flex flex-col gap-1">
-    <label for="login-password" class="auth-label">{{ 'auth.password' | translate }}</label>
-    <p-password
-      inputId="login-password"
+  <label class="pg-fld">
+    {{ 'auth.password' | translate }}
+    <input
+      id="login-password"
+      class="pg-inp"
+      type="password"
       formControlName="password"
       autocomplete="current-password"
-      [feedback]="false"
-      [toggleMask]="true"
-      [fluid]="true"
-      [invalid]="form.controls.password.invalid && form.controls.password.touched"
+      [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
     />
-    @if (form.controls.password.invalid && form.controls.password.touched) {
-      <small class="notice-error">{{ 'auth.enterPassword' | translate }}</small>
+  </label>
+
+  <button
+    type="button"
+    class="pg-lnk"
+    style="align-self: flex-start; min-height: 30px"
+    data-testid="go-forgot"
+    (click)="authStore.openForgot()"
+  >
+    {{ 'account.forgotLink' | translate }}
+  </button>
+
+  <!-- Reserved: an error takes this place, nothing moves -->
+  <div class="-my-1.5 min-h-[36px] text-sm font-bold text-[#b3261e]" role="alert">
+    @if (authStore.error(); as error) {
+      <p>{{ error | translate }}</p>
+    } @else if (form.controls.username.invalid && form.controls.username.touched) {
+      <p>{{ 'auth.enterUsername' | translate }}</p>
+    } @else if (form.controls.password.invalid && form.controls.password.touched) {
+      <p>{{ 'auth.enterPassword' | translate }}</p>
     }
   </div>
-
-  <p class="-mt-2 text-right text-sm">
-    <button
-      type="button"
-      class="text-link"
-      data-testid="go-forgot"
-      (click)="authStore.openForgot()"
-    >
-      {{ 'account.forgotLink' | translate }}
-    </button>
-  </p>
 
   <button
     type="submit"
-    class="card-button"
+    class="pg-btn pg-lg pg-full"
     [disabled]="authStore.pending()"
     [attr.aria-busy]="authStore.pending()"
   >
     {{ 'common.logIn' | translate }}
+  </button>
+  <button
+    type="button"
+    class="pg-btn pg-lt pg-full"
+    data-testid="continue-guest"
+    (click)="authStore.closeDialog()"
+  >
+    {{ 'auth.continueGuest' | translate }}
   </button>
 
   <p class="text-center">
     {{ 'auth.newHere' | translate }}
     <button
       type="button"
-      class="text-link"
+      class="pg-lnk"
       data-testid="go-register"
       (click)="authStore.openRegister()"
     >

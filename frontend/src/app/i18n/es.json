@@ -1835,7 +1835,6 @@
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
     "nowIs": "{name} es ahora {evolution}",
-    "entryOver": "Contra entrenadores",
     "entryFight": "Combatir"
   },
   "battleErrors": {

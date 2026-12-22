@@ -26,7 +26,7 @@
 
 @if (phone && encounter.game()) {
   <!-- The game takes the whole screen on a phone: no title bar and no tabs -->
-  <div class="pg-screen block h-[100svh] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+  <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
     <ng-container [ngTemplateOutlet]="game" />
     <ng-container [ngTemplateOutlet]="extras" />
   </div>
@@ -39,7 +39,7 @@
       <ng-container [ngTemplateOutlet]="game" />
     } @else {
       <div
-        class="flex min-h-full flex-col gap-4 p-3 md:grid md:grid-cols-[minmax(0,1fr)_270px] md:px-6 md:pb-5 md:pt-4"
+        class="flex min-h-full flex-col gap-4 p-3 md:grid md:h-full md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] md:px-6 md:pb-5 md:pt-4"
         data-testid="story"
       >
         <section
@@ -49,19 +49,17 @@
           data-tall-grass
         >
           <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-[46%]"
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-[62%]"
             style="
               background: linear-gradient(
                 0deg,
-                color-mix(in srgb, var(--track) 92%, transparent) 20%,
+                color-mix(in srgb, var(--track) 96%, transparent) 30%,
                 transparent
               );
             "
           ></div>
-          <div
-            class="relative flex flex-col items-stretch gap-3.5 p-5 md:flex-row md:items-end md:gap-3.5"
-          >
-            <div class="min-w-0 flex-1">
+          <div class="relative flex flex-col gap-3 p-5">
+            <div class="min-w-0 md:min-h-[78px]">
               <h2 id="wild-title" class="m-0 text-[28px] font-extrabold leading-tight">
                 {{ 'minigames.wildTitle' | translate }}
               </h2>
@@ -82,13 +80,13 @@
               }
             </div>
             @if (retry(); as again) {
-              <button type="button" class="pg-btn pg-lg" (click)="again()" data-retry>
+              <button type="button" class="pg-btn pg-lg pg-full" (click)="again()" data-retry>
                 {{ 'common.retry' | translate }}
               </button>
             } @else {
               <button
                 type="button"
-                class="pg-btn pg-lg"
+                class="pg-btn pg-lg pg-full"
                 [class.pg-zz]="!encounter.available().length || encounter.searching()"
                 [disabled]="!encounter.available().length || encounter.searching()"
                 (click)="encounter.search()"
@@ -101,33 +99,33 @@
           </div>
         </section>
 
-        <div class="flex flex-col gap-3.5">
-          <app-battle-entry />
-          <section class="pg-panel flex flex-col gap-2.5" data-carry>
-            <h3 class="m-0">{{ 'minigames.carry' | translate }}</h3>
-            <ul class="m-0 flex max-h-[96px] list-none flex-col gap-2 overflow-y-auto p-0">
-              @for (line of carried(); track line.id) {
-                <li class="flex items-center justify-between gap-2">
-                  <span class="flex min-w-0 items-center gap-2">
-                    <img
-                      [src]="line.sprite"
-                      alt=""
-                      width="28"
-                      height="28"
-                      class="pg-pixel h-7 w-7 shrink-0"
-                    />
-                    <span class="truncate">{{ line.label }}</span>
-                  </span>
-                  <b class="tabular-nums">×{{ line.count }}</b>
-                </li>
-              }
-            </ul>
-            <app-active-berry />
-            <a routerLink="/bag" class="pg-btn pg-sec pg-s pg-full" data-open-bag>{{
-              'minigames.openBag' | translate
-            }}</a>
-          </section>
-        </div>
+        <app-battle-entry />
+        <section class="pg-panel flex min-h-0 flex-col gap-2.5" data-carry>
+          <h3 class="m-0">{{ 'minigames.carry' | translate }}</h3>
+          <ul
+            class="m-0 flex list-none flex-col gap-2 overflow-y-auto p-0 pr-2 max-md:max-h-[240px] md:min-h-0 md:flex-1"
+          >
+            @for (line of carried(); track line.id) {
+              <li class="flex items-center justify-between gap-2">
+                <span class="flex min-w-0 items-center gap-2">
+                  <img
+                    [src]="line.sprite"
+                    alt=""
+                    width="28"
+                    height="28"
+                    class="pg-pixel h-7 w-7 shrink-0"
+                  />
+                  <span class="truncate">{{ line.label }}</span>
+                </span>
+                <b class="tabular-nums">×{{ line.count }}</b>
+              </li>
+            }
+          </ul>
+          <app-active-berry />
+          <a routerLink="/bag" class="pg-btn pg-sec pg-s pg-full" data-open-bag>{{
+            'minigames.openBag' | translate
+          }}</a>
+        </section>
       </div>
     }
     <ng-container [ngTemplateOutlet]="extras" />

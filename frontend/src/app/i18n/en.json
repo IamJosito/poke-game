@@ -1835,7 +1835,6 @@
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
     "nowIs": "{name} is now {evolution}",
-    "entryOver": "Against trainers",
     "entryFight": "Battle"
   },
   "battleErrors": {

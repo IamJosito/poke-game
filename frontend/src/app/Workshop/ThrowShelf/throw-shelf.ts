@@ -36,7 +36,9 @@ import {
     SelectMenuComponent,
     ThrowPreviewComponent,
   ],
-  host: { class: 'grid min-w-0 shrink-0 items-start gap-4 lg:grid-cols-[330px_minmax(0,1fr)]' },
+  host: {
+    class: 'grid min-w-0 shrink-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+  },
 })
 export class ThrowShelfComponent {
   private readonly workshop = inject(WorkshopStore);

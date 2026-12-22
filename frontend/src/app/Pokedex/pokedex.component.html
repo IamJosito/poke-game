@@ -90,7 +90,7 @@
                     width="96"
                     height="96"
                     loading="eager"
-                    class="pg-pixel h-[84px] w-[84px] max-w-none md:h-24 md:w-24"
+                    class="pg-pixel h-[84px] w-[84px] max-w-none md:h-[76px] md:w-[76px]"
                     [class.pg-sil]="!known"
                   />
                 </span>
@@ -110,7 +110,7 @@
 
         <section
           [attr.aria-label]="'pokedex.selected' | translate"
-          class="pg-card pg-ghost hidden h-[430px] flex-col items-center justify-between text-center md:flex"
+          class="pg-card pg-ghost hidden h-[calc(430px+var(--tall))] flex-col items-center justify-between text-center md:flex"
         >
           <span class="pg-tag" [class.pg-gr]="discovered" data-status>
             {{ (discovered ? 'pokedex.caught' : 'pokedex.notCaught') | translate }}

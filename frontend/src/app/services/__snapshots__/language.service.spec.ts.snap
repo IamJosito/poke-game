@@ -1708,7 +1708,6 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battle.chooseHeading: ",
   "battle.forcedNote: {name}",
   "battle.nowIs: {evolution},{name}",
-  "battle.entryOver: ",
   "battle.entryFight: ",
   "battleErrors.gone: ",
   "battleErrors.failed: ",

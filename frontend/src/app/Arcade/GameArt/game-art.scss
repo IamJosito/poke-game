@@ -1,0 +1,285 @@
+/* Everything is measured in hundredths of the height of the card, or less if it is narrow, so it
+   looks the same at any size */
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  --u: min(1cqh, 0.62cqw);
+  image-rendering: pixelated;
+}
+
+img,
+.art-ring,
+.art-plat,
+.art-board,
+.art-alert {
+  position: absolute;
+}
+
+img {
+  max-width: none;
+  object-fit: contain;
+}
+
+.art-scene {
+  position: absolute;
+  inset: 0;
+  background: 50% 70% / cover;
+}
+
+.art-day {
+  background-image: url(/assets/ui/dia.png);
+}
+
+.art-grass {
+  background-image: url(/assets/ui/dia.png);
+  background-position: 20% 100%;
+  background-size: auto 260%;
+}
+
+.art-night {
+  background-image: url(/assets/ui/noche.png);
+}
+
+.art-field {
+  background-image: url(/assets/ui/combate.png);
+}
+
+/* The shrinking circle */
+.art-ring {
+  top: 50%;
+  left: 50%;
+  border: calc(4 * var(--u)) solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.art-ring-out {
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
+}
+
+.art-ring-in {
+  width: calc(62 * var(--u));
+  height: calc(62 * var(--u));
+  border-color: #f6c532;
+}
+
+.art-target {
+  top: 50%;
+  left: 50%;
+  height: calc(66 * var(--u));
+  transform: translate(-50%, -54%);
+}
+
+.art-ball {
+  bottom: calc(8 * var(--u));
+  left: calc(50% - 72 * var(--u));
+  height: calc(28 * var(--u));
+  transform: rotate(-18deg);
+}
+
+/* The lights, one of them on */
+.art-board {
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(2, calc(32 * var(--u)));
+  gap: calc(6 * var(--u));
+  padding: calc(6 * var(--u));
+  border: calc(2.5 * var(--u)) solid #fff;
+  border-radius: calc(12 * var(--u));
+  background: var(--deep);
+  transform: translate(-50%, -50%);
+
+  i {
+    height: calc(32 * var(--u));
+    border: calc(3 * var(--u)) solid rgb(255 255 255 / 40%);
+    border-radius: 50%;
+    background: var(--light);
+  }
+
+  .art-lit {
+    border-color: #fff;
+    box-shadow:
+      0 0 calc(20 * var(--u)) var(--light),
+      inset 0 0 calc(10 * var(--u)) rgb(255 255 255 / 75%);
+  }
+}
+
+/* A Pokémon that shows up, and the decoy behind it */
+.art-pop {
+  bottom: calc(-8 * var(--u));
+  left: calc(50% - 14 * var(--u));
+  height: calc(132 * var(--u));
+  transform: translateX(-50%);
+}
+
+.art-pop-far {
+  bottom: calc(14 * var(--u));
+  left: calc(50% + 62 * var(--u));
+  height: calc(74 * var(--u));
+}
+
+.art-alert {
+  position: absolute;
+}
+
+img {
+  max-width: none;
+  object-fit: contain;
+}
+
+.art-scene {
+  position: absolute;
+  inset: 0;
+  background: 50% 70% / cover;
+}
+
+.art-day {
+  background-image: url(/assets/ui/dia.png);
+}
+
+.art-grass {
+  background-image: url(/assets/ui/dia.png);
+  background-position: 20% 100%;
+  background-size: auto 260%;
+}
+
+.art-night {
+  background-image: url(/assets/ui/noche.png);
+}
+
+.art-field {
+  background-image: url(/assets/ui/combate.png);
+}
+
+/* The shrinking circle */
+.art-ring {
+  top: 50%;
+  left: 50%;
+  border: calc(4 * var(--u)) solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.art-ring-out {
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
+}
+
+.art-ring-in {
+  width: calc(62 * var(--u));
+  height: calc(62 * var(--u));
+  border-color: #f6c532;
+}
+
+.art-target {
+  top: 50%;
+  left: 50%;
+  height: calc(66 * var(--u));
+  transform: translate(-50%, -54%);
+}
+
+.art-ball {
+  bottom: calc(8 * var(--u));
+  left: calc(50% - 72 * var(--u));
+  height: calc(28 * var(--u));
+  transform: rotate(-18deg);
+}
+
+/* The lights, one of them on */
+.art-board {
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(2, calc(32 * var(--u)));
+  gap: calc(6 * var(--u));
+  padding: calc(6 * var(--u));
+  border: calc(2.5 * var(--u)) solid #fff;
+  border-radius: calc(12 * var(--u));
+  background: var(--deep);
+  transform: translate(-50%, -50%);
+
+  i {
+    height: calc(32 * var(--u));
+    border: calc(3 * var(--u)) solid rgb(255 255 255 / 40%);
+    border-radius: 50%;
+    background: var(--light);
+  }
+
+  .art-lit {
+    border-color: #fff;
+    box-shadow:
+      0 0 calc(20 * var(--u)) var(--light),
+      inset 0 0 calc(10 * var(--u)) rgb(255 255 255 / 75%);
+  }
+}
+
+/* A Pokémon that shows up, and the decoy behind it */
+.art-pop {
+  bottom: calc(6 * var(--u));
+  left: 50%;
+  height: calc(78 * var(--u));
+  transform: translateX(-62%);
+}
+
+.art-pop-far {
+  bottom: calc(26 * var(--u));
+  left: calc(50% + 62 * var(--u));
+  height: calc(50 * var(--u));
+  transform: translateX(-50%);
+}
+
+.art-alert {
+  top: calc(10 * var(--u));
+  left: calc(50% + 6 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border: calc(2.5 * var(--u)) solid #fff;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: calc(18 * var(--u));
+  line-height: 1;
+}
+
+.art-plat {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #a6dd84, #6cb857 60%, #4c9443);
+  box-shadow: 0 calc(2 * var(--u)) 0 #37763a;
+}
+
+.art-plat-own {
+  top: calc(50% + 28 * var(--u));
+  left: calc(50% - 82 * var(--u));
+  width: calc(78 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.art-plat-rival {
+  top: calc(50% - 4 * var(--u));
+  left: calc(50% + 12 * var(--u));
+  width: calc(66 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.art-own {
+  top: calc(50% - 32 * var(--u));
+  left: calc(50% - 43 * var(--u));
+  height: calc(74 * var(--u));
+  transform: translateX(-50%);
+}
+
+.art-rival {
+  top: calc(50% - 50 * var(--u));
+  left: calc(50% + 45 * var(--u));
+  height: calc(60 * var(--u));
+  transform: translateX(-50%);
+}

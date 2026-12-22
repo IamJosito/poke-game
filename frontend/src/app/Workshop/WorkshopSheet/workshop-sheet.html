@@ -3,7 +3,7 @@
 <dialog
   #dialog
   aria-labelledby="workshop-sheet-title"
-  class="pg-dlg fixed inset-0 z-50 max-h-[calc(100svh-1rem)] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  class="pg-dlg fixed inset-0 z-50 max-h-[calc(var(--svh)-1rem)] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   [class]="tall() ? 'h-[650px]' : 'h-[600px]'"
   (click)="onClick($event)"
   (cancel)="close($event)"

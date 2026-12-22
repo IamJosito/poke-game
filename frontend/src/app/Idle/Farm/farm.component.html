@@ -40,12 +40,12 @@
       >
         @for (tree of farm.trees(); track tree.slot) {
           <li
-            class="pg-card flex h-[222px] min-w-0 flex-col items-center justify-between gap-[5px] !px-2 !py-2.5 md:h-[272px]"
+            class="pg-card flex h-[222px] min-w-0 flex-col items-center justify-between gap-[5px] !px-2 !py-2.5 md:h-[calc(272px+var(--tall)*0.5)]"
             [attr.data-tree]="tree.slot"
           >
-            <span class="relative flex h-[92px] items-end md:h-[140px]">
+            <span class="relative flex h-[92px] items-end md:h-[calc(140px+var(--tall)*0.15)]">
               <span
-                class="relative block h-[90px] w-[69px] transition-[filter] duration-500 md:h-[136px] md:w-[105px]"
+                class="relative block h-[90px] w-[69px] transition-[filter] duration-500 md:h-[calc(136px+var(--tall)*0.15)] md:w-[calc(105px+var(--tall)*0.115)]"
                 [class.tree-shake]="leaving(tree.slot)"
                 [class.pg-gris]="!tree.ready && !leaving(tree.slot)"
                 [style.animation-delay.ms]="leaving(tree.slot)?.delay"
@@ -147,7 +147,7 @@
               <button
                 type="button"
                 class="pg-slot pg-vac w-full"
-                style="min-height: 110px"
+                style="min-height: calc(110px + var(--tall) * 0.5)"
                 [disabled]="busy()"
                 (click)="adding.set(true)"
                 data-add-slot

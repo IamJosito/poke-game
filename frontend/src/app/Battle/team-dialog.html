@@ -3,8 +3,8 @@
   #dialog
   [class]="
     phone()
-      ? 'pg-dlg fixed inset-x-0 bottom-0 top-auto z-50 m-0 h-[610px] max-h-[100svh] w-full max-w-none !rounded-b-none !rounded-t-[24px] pb-[max(34px,env(safe-area-inset-bottom))]'
-      : 'pg-dlg fixed inset-0 z-50 m-auto h-[580px] max-h-[100svh] w-[560px] overflow-hidden'
+      ? 'pg-dlg fixed inset-x-0 bottom-0 top-auto z-50 m-0 h-[610px] max-h-[var(--svh)] w-full max-w-none !rounded-b-none !rounded-t-[24px] pb-[max(34px,env(safe-area-inset-bottom))]'
+      : 'pg-dlg fixed inset-0 z-50 m-auto h-[580px] max-h-[var(--svh)] w-[560px] overflow-hidden'
   "
   [attr.aria-label]="'battle.team' | translate"
   aria-modal="true"

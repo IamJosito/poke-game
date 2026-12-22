@@ -8,6 +8,7 @@ import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { BURSTS, spread } from '../CircleCatch/capture-animator';
 import { Rarity, RARITY_COLORS } from '../rarity';
+import { pageCenter } from '../../shared/page-zoom';
 
 type Celebration = { seconds: number; coins: number; particles: number; jingle: SoundEffect };
 
@@ -271,12 +272,8 @@ export class VictoryAnimator {
 
   /** A curve from the Pokémon to the wallet that rises first */
   private path(from: Element, to: Element): (progress: number) => { x: number; y: number } {
-    const center = (element: Element) => {
-      const { left, top, width, height } = element.getBoundingClientRect();
-      return { x: left + width / 2, y: top + height / 2 };
-    };
-    const start = center(from);
-    const end = center(to);
+    const start = pageCenter(from);
+    const end = pageCenter(to);
     const middle = {
       x: (start.x + end.x) / 2 + (Math.random() - 0.5) * 90,
       y: Math.min(start.y, end.y) - 60 - Math.random() * 50,

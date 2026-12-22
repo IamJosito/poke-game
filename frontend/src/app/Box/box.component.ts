@@ -30,6 +30,7 @@ import { PokemonStore } from '../store/pokemon.store';
 import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
 import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
+import { pagePoint, pageRect } from '../shared/page-zoom';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -387,11 +388,7 @@ export class BoxComponent {
     } else {
       this.sound.play('open');
       const host = this.grid()!.nativeElement;
-      const place = menuPlace(
-        slot.getBoundingClientRect(),
-        host.getBoundingClientRect(),
-        host.parentElement!.getBoundingClientRect(),
-      );
+      const place = menuPlace(pageRect(slot), pageRect(host), pageRect(host.parentElement!));
       this.menu.set({ copy, team, place });
     }
   }
@@ -574,16 +571,17 @@ export class BoxComponent {
     if (!copy || !pokemon || event.button > 0 || copy.working || this.isReleasing(copy)) {
       return;
     }
+    const { x, y } = pagePoint(event);
     const group = !fromTeam && this.isSelected(copy) ? this.selectedCopies() : [copy];
     this.drag.set({
       copy,
       fromTeam,
       copies: group,
       pokemon,
-      startX: event.clientX,
-      startY: event.clientY,
-      x: event.clientX,
-      y: event.clientY,
+      startX: x,
+      startY: y,
+      x,
+      y,
       active: false,
     });
     this.document.addEventListener('pointermove', this.onPointerMove);
@@ -596,8 +594,8 @@ export class BoxComponent {
     if (!drag) {
       return;
     }
-    const far =
-      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= DRAG_THRESHOLD_PX;
+    const { x, y } = pagePoint(event);
+    const far = Math.hypot(x - drag.startX, y - drag.startY) >= DRAG_THRESHOLD_PX;
     if (!drag.active && !far) {
       return;
     }
@@ -605,7 +603,7 @@ export class BoxComponent {
       this.menu.set(null);
       this.trashRefused.set(false);
     }
-    this.drag.set({ ...drag, x: event.clientX, y: event.clientY, active: true });
+    this.drag.set({ ...drag, x, y, active: true });
 
     const { slot, arrow, trash, team } = this.targetAt(event.clientX, event.clientY);
     this.dropIndex.set(slot);

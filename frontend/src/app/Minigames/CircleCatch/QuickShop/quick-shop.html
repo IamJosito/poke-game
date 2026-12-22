@@ -3,7 +3,7 @@
 <dialog
   #dialog
   aria-labelledby="quick-shop-title"
-  class="pg-dlg fixed inset-0 z-50 h-[min(28.75rem,calc(100svh-1rem))] max-h-none w-[min(32.5rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-[min(28.75rem,calc(var(--svh)-1rem))] max-h-none w-[min(32.5rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"

@@ -1,4 +1,4 @@
-import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -16,7 +16,6 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TrainerStore } from '../store/trainer.store';
 import { findCardStyle } from './catalog/catalog';
 import { CharacterPickerComponent } from './CharacterPicker/character-picker';
-import { MEDAL_COUNT } from './TrainerCard/designs/card-design';
 import { ClassicCardComponent } from './TrainerCard/designs/classic-card';
 import { CollectorCardComponent } from './TrainerCard/designs/collector-card';
 import { HologramCardComponent } from './TrainerCard/designs/hologram-card';
@@ -26,20 +25,17 @@ import { PassportCardComponent } from './TrainerCard/designs/passport-card';
 import { PixelCardComponent } from './TrainerCard/designs/pixel-card';
 import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
 
-/** Places of the team on the screen, filled or not */
-const TEAM_PLACES = 6;
-
 /**
- * The trainer card as a page of its own, in the design worn, with the reputation, the team and the
- * medals next to it.
+ * The trainer card as a page of its own, in the design worn, which tells everything about the
+ * trainer.
  */
 @Component({
   selector: 'app-trainer-card-page',
   templateUrl: './trainer-card-page.component.html',
+  styleUrl: './trainer-card-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    NgOptimizedImage,
     NgTemplateOutlet,
     RouterLink,
     ScreenComponent,
@@ -62,10 +58,6 @@ export class TrainerCardPageComponent {
 
   protected readonly data = this.cardData.data;
   protected readonly layout = computed(() => findCardStyle(this.trainerStore.cardStyleId()).layout);
-  protected readonly team = computed(() =>
-    Array.from({ length: TEAM_PLACES }, (_, index) => this.data().team[index] ?? null),
-  );
-  protected readonly medals = Array.from({ length: MEDAL_COUNT }, (_, index) => index + 1);
   protected readonly pickingCharacter = signal(false);
 
   constructor() {

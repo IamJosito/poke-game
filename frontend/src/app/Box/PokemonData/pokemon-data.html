@@ -1,4 +1,4 @@
-<div class="grid gap-3.5 md:grid-cols-[320px_minmax(0,1fr)] md:items-start md:gap-4">
+<div class="grid gap-3.5 md:grid-cols-[320px_minmax(0,1fr)] md:gap-4">
   @if (phone) {
     <div class="pg-card pg-ghost flex h-[116px] items-center gap-3.5 !py-2">
       <span class="flex w-[92px] shrink-0 justify-center">
@@ -108,7 +108,7 @@
     </div>
   } @else {
     <div class="pg-card pg-ghost flex flex-col items-center gap-2.5">
-      <span class="flex h-[220px] items-center justify-center">
+      <span class="flex min-h-[220px] flex-1 items-center justify-center">
         <img
           [ngSrc]="sprite()"
           [alt]="pokemon().displayName"

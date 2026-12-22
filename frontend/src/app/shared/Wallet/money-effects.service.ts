@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { CALM_MOTION } from '../reduced-motion';
 import { SoundService } from '../../sound/sound.service';
+import { pageCenter, pageZoom } from '../page-zoom';
 
 type Point = { x: number; y: number };
 
@@ -26,11 +27,6 @@ export function coinsFor(pokedollars: number): number {
     return 0;
   }
   return Math.min(MAX_COINS, 3 + Math.floor(pokedollars / POKEDOLLARS_PER_COIN));
-}
-
-function centerOf(element: Element): Point {
-  const { left, top, width, height } = element.getBoundingClientRect();
-  return { x: left + width / 2, y: top + height / 2 };
 }
 
 /**
@@ -96,8 +92,8 @@ export class MoneyEffectsService {
     if (!this.canMove() || !this.wallet) {
       return;
     }
-    const start = from ? centerOf(from) : this.middle();
-    const end = centerOf(this.wallet);
+    const start = from ? pageCenter(from) : this.middle();
+    const end = pageCenter(this.wallet);
     this.fly(start, end, coinsFor(pokedollars), 'money-coin');
     this.fly(start, end, Math.min(shinyTokens, MAX_COINS), 'money-coin money-coin--shiny');
   }
@@ -117,7 +113,7 @@ export class MoneyEffectsService {
       { duration: 500, easing: 'ease-out' },
     );
     if (this.wallet) {
-      this.fly(centerOf(this.wallet), centerOf(item), coinsFor(pokedollars), 'money-coin');
+      this.fly(pageCenter(this.wallet), pageCenter(item), coinsFor(pokedollars), 'money-coin');
     }
   }
 
@@ -127,7 +123,8 @@ export class MoneyEffectsService {
 
   private middle(): Point {
     const view = this.document.defaultView;
-    return { x: (view?.innerWidth ?? 0) / 2, y: (view?.innerHeight ?? 0) / 2 };
+    const half = 2 * pageZoom();
+    return { x: (view?.innerWidth ?? 0) / half, y: (view?.innerHeight ?? 0) / half };
   }
 
   /** Each coin jumps up a little and then curves to the end, one after another */

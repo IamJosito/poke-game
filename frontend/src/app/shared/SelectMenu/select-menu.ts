@@ -15,6 +15,7 @@ import {
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { IconComponent } from '../Icon/icon';
 import { SelectOption } from '../SearchSelect/search-select';
+import { pageRect } from '../page-zoom';
 
 let nextId = 0;
 
@@ -183,7 +184,7 @@ export class SelectMenuComponent {
 
   /** Under the pill, or over it when there is more room there; always inside the window */
   private placeList(): Place {
-    const pill = this.trigger().nativeElement.getBoundingClientRect();
+    const pill = pageRect(this.trigger().nativeElement);
     const view = document.documentElement;
     const viewWidth = view.clientWidth || window.innerWidth;
     const viewHeight = view.clientHeight || window.innerHeight;

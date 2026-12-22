@@ -5,7 +5,7 @@
       <li class="flex">
         <div class="pg-card flex w-full flex-col !p-0">
           <div
-            class="pg-dia relative flex h-[130px] items-end justify-center pb-3.5 md:h-[430px]"
+            class="pg-dia relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
             style="background-size: cover; background-position: center; image-rendering: pixelated"
           >
             @if (authStore.isLoggedIn() && farm.loaded()) {
@@ -40,7 +40,7 @@
       <li class="flex">
         <div class="pg-card flex w-full flex-col !p-0">
           <div
-            class="pg-min relative flex h-[130px] items-end justify-center pb-3.5 md:h-[430px]"
+            class="pg-min relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
             style="background-size: cover; background-position: center; image-rendering: pixelated"
           >
             @if (authStore.isLoggedIn() && mine.loaded()) {

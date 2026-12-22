@@ -29,6 +29,7 @@ import { BonguriSpriteComponent } from './BonguriTree/bonguri-sprite';
 import { BonguriTreeComponent } from './BonguriTree/bonguri-tree';
 import { CollectedDialogComponent } from './CollectedDialog/collected-dialog';
 import { BASE_MINUTES, countdown, MINUTES_SAVED, roundMinutes } from './farm-rules';
+import { pageRect } from '../../shared/page-zoom';
 
 /** An apricorn on its way from its tree to the bag, in pixels of the window */
 type Flight = {
@@ -227,10 +228,10 @@ export class FarmComponent {
 
   private flightOf(itemId: string, delay: number): Flight {
     const slot = this.farm.trees().find((tree) => tree.itemId === itemId)?.slot ?? 0;
-    const tree = this.host.nativeElement
-      .querySelector(`[data-tree="${slot}"] app-bonguri-tree`)
-      ?.getBoundingClientRect();
-    const bag = this.bag()?.nativeElement.getBoundingClientRect();
+    const picture = this.host.nativeElement.querySelector(`[data-tree="${slot}"] app-bonguri-tree`);
+    const tree = picture && pageRect(picture);
+    const bagIcon = this.bag()?.nativeElement;
+    const bag = bagIcon && pageRect(bagIcon);
     // Where the picture of the tree has its apricorn
     const size = (tree?.width ?? 0) * 0.31;
     const x = (tree?.left ?? 0) + (tree?.width ?? 0) * 0.35;

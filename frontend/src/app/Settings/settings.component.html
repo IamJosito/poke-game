@@ -21,7 +21,7 @@
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto p-[3px] pb-4">
-      <div class="flex max-w-[860px] flex-col gap-[14px]">
+      <div class="flex flex-col gap-[14px]">
         @switch (section()) {
           @case ('visual') {
             <section class="pg-card flex flex-col gap-2.5" aria-labelledby="motion-heading">
@@ -56,56 +56,58 @@
             </section>
           }
           @case ('sound') {
-            <section
-              class="pg-card flex flex-col gap-2.5"
-              aria-labelledby="sound-heading"
-              data-sound-settings
-            >
-              @let settings = sound.settings();
-              <h2 id="sound-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
-                {{ 'sound.heading' | translate }}
-              </h2>
-              @for (toggle of switches; track toggle.id) {
-                <div class="flex items-center justify-between gap-2.5 py-1">
-                  <div class="min-w-0">
-                    <b>{{ toggle.name | translate }}</b>
-                    <p class="pg-mut m-0 text-[13px]">{{ toggle.hint | translate }}</p>
+            <div class="grid items-start gap-[14px] md:grid-cols-2">
+              <section
+                class="pg-card flex flex-col gap-2.5"
+                aria-labelledby="sound-heading"
+                data-sound-settings
+              >
+                @let settings = sound.settings();
+                <h2 id="sound-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+                  {{ 'sound.heading' | translate }}
+                </h2>
+                @for (toggle of switches; track toggle.id) {
+                  <div class="flex items-center justify-between gap-2.5 py-1">
+                    <div class="min-w-0">
+                      <b>{{ toggle.name | translate }}</b>
+                      <p class="pg-mut m-0 text-[13px]">{{ toggle.hint | translate }}</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="pg-sw"
+                      role="switch"
+                      [attr.aria-checked]="settings[toggle.id]"
+                      [attr.aria-label]="toggle.name | translate"
+                      (click)="flip(toggle.id)"
+                      [attr.data-switch]="toggle.id"
+                    >
+                      <i></i>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    class="pg-sw"
-                    role="switch"
-                    [attr.aria-checked]="settings[toggle.id]"
-                    [attr.aria-label]="toggle.name | translate"
-                    (click)="flip(toggle.id)"
-                    [attr.data-switch]="toggle.id"
-                  >
-                    <i></i>
-                  </button>
-                </div>
-              }
-              <label class="pg-fld">
-                {{ 'sound.volume' | translate }}
-                <span class="flex items-center gap-3">
-                  <app-pg-icon name="soundOn" [size]="20" />
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    class="h-11 min-w-0 flex-1 accent-[#cf2a41]"
-                    [value]="settings.volume * 100"
-                    (input)="volume.set(+$any($event.target).value)"
-                    (change)="setVolume($event)"
-                    data-volume
-                  />
-                  <b class="w-11 whitespace-nowrap tabular-nums">{{ volume() }} %</b>
-                </span>
-              </label>
-              <p class="pg-mut m-0">{{ 'sound.unlock' | translate }}</p>
-            </section>
+                }
+                <label class="pg-fld">
+                  {{ 'sound.volume' | translate }}
+                  <span class="flex items-center gap-3">
+                    <app-pg-icon name="soundOn" [size]="20" />
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      class="h-11 min-w-0 flex-1 accent-[#cf2a41]"
+                      [value]="settings.volume * 100"
+                      (input)="volume.set(+$any($event.target).value)"
+                      (change)="setVolume($event)"
+                      data-volume
+                    />
+                    <b class="w-11 whitespace-nowrap tabular-nums">{{ volume() }} %</b>
+                  </span>
+                </label>
+                <p class="pg-mut m-0">{{ 'sound.unlock' | translate }}</p>
+              </section>
 
-            <app-sound-style-settings />
+              <app-sound-style-settings />
+            </div>
           }
           @case ('account') {
             <app-account-settings />

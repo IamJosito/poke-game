@@ -6,7 +6,7 @@
     >
       <!-- Wide screens: the daytime scene fades out behind the greeting -->
       <div
-        class="pointer-events-none absolute inset-x-0 top-0 hidden h-[232px] [image-rendering:pixelated] [mask:linear-gradient(180deg,#000_72%,transparent)] md:block"
+        class="pointer-events-none absolute left-0 right-[calc((100%-var(--vw)+208px)/2)] top-0 hidden h-[232px] [image-rendering:pixelated] [mask:linear-gradient(180deg,#000_72%,transparent)] md:block"
         style="
           background: url(/assets/ui/dia.png) 100% 40% / 840px 260px;
           -webkit-mask: linear-gradient(180deg, #000 72%, transparent);
@@ -17,19 +17,19 @@
           class="absolute inset-0"
           style="
             background: linear-gradient(
-              90deg,
-              var(--bg) 34%,
-              color-mix(in srgb, var(--bg) 75%, transparent) 50%,
-              transparent 66%
+              270deg,
+              transparent 365px,
+              color-mix(in srgb, var(--bg) 75%, transparent) 536px,
+              var(--bg) 708px
             );
           "
         ></div>
+        <img
+          [src]="trainerSprite()"
+          alt=""
+          class="pg-pixel absolute right-[318px] top-5 hidden h-[150px] w-auto md:block"
+        />
       </div>
-      <img
-        [src]="trainerSprite()"
-        alt=""
-        class="pg-pixel absolute right-[318px] top-5 hidden h-[150px] w-auto md:block"
-      />
 
       <div class="relative hidden h-[122px] flex-col justify-center md:flex">
         <h1 class="text-[38px]">

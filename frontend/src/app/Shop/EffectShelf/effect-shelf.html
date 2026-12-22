@@ -2,112 +2,116 @@
   <p class="pg-well m-0 text-center font-bold" data-guest>{{ 'effects.guest' | translate }}</p>
 } @else {
   @let current = detail();
-  <section
-    class="pg-card grid shrink-0 !p-0 md:h-[150px] md:grid-cols-[260px_minmax(0,1fr)]"
-    data-preview-panel
+  <!-- Wide screens: the preview stays at the left while the effects go by -->
+  <div
+    class="flex flex-col gap-3 md:grid md:grid-cols-[280px_minmax(0,1fr)] md:items-start md:gap-4"
   >
-    <app-throw-preview
-      class="h-[150px]"
-      [ball]="current.effect.ball"
-      [effect]="current.effect.ball"
-      [replay]="replay()"
-    />
-    <div class="flex min-w-0 flex-col justify-between gap-1 px-3.5 py-3">
-      <div class="flex items-center justify-between gap-2">
-        <h3 class="m-0 min-w-0 truncate text-[17px] font-bold" data-effect-title>
-          {{ 'effects.effectOf' | translate: { ball: current.ballName } }}
-        </h3>
-        <span class="pg-tag shrink-0" [class.pg-gr]="current.effect.level === 1" data-level>
-          {{ 'effects.levelN' | translate: { level: current.effect.level } }}
-        </span>
-      </div>
-      <p class="pg-mut m-0 truncate text-sm" data-effect-detail>
-        {{ 'effects.flightLabel' | translate }}: {{ current.flight }} ·
-        {{ 'effects.impactLabel' | translate }}: {{ current.impact }}
-      </p>
-      <div class="flex items-center justify-between gap-2">
-        <b class="min-w-0 text-sm text-[#127a3f]" data-effect-bonus>
-          @if (current.effect.bonus) {
-            {{ 'effects.bonus' | translate: { percent: current.effect.bonus } }}
-          }
-        </b>
-        <button
-          type="button"
-          class="pg-btn pg-s pg-lt shrink-0"
-          (click)="replay.set(replay() + 1)"
-          data-replay
-        >
-          {{ 'effects.replayThrow' | translate }}
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
-    @for (item of items(); track item.effect.id) {
-      <li
-        class="pg-card flex h-[246px] min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center"
-        [class.pg-sel]="item.state === 'inCart'"
-        [attr.data-item]="item.effect.id"
-      >
-        <span class="flex h-14 items-center">
-          <img
-            [ngSrc]="spriteUrl(item.effect.ball)"
-            alt=""
-            width="46"
-            height="46"
-            class="pg-pixel h-[46px] w-[46px] object-contain"
-          />
-        </span>
-        <h3 class="m-0 w-full truncate text-base font-bold">
-          {{ 'effects.effectOf' | translate: { ball: item.ballName } }}
-        </h3>
-        <p class="pg-mut m-0 h-9 overflow-y-auto text-[13px] leading-[1.35]">
-          {{ item.flight }} · {{ item.impact }}
+    <section class="pg-card grid shrink-0 !p-0 md:sticky md:top-0" data-preview-panel>
+      <app-throw-preview
+        class="h-[150px] md:h-[340px]"
+        [ball]="current.effect.ball"
+        [effect]="current.effect.ball"
+        [replay]="replay()"
+      />
+      <div class="flex min-w-0 flex-col justify-between gap-1 px-3.5 py-3 md:gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="m-0 min-w-0 truncate text-[17px] font-bold" data-effect-title>
+            {{ 'effects.effectOf' | translate: { ball: current.ballName } }}
+          </h3>
+          <span class="pg-tag shrink-0" [class.pg-gr]="current.effect.level === 1" data-level>
+            {{ 'effects.levelN' | translate: { level: current.effect.level } }}
+          </span>
+        </div>
+        <p class="pg-mut m-0 text-sm max-md:truncate md:min-h-[2.8em]" data-effect-detail>
+          {{ 'effects.flightLabel' | translate }}: {{ current.flight }} ·
+          {{ 'effects.impactLabel' | translate }}: {{ current.impact }}
         </p>
-        <span class="pg-tag" [class.pg-gr]="item.effect.level === 1">
-          {{ 'effects.levelN' | translate: { level: item.effect.level } }}
-        </span>
-        <b class="tabular-nums" data-price>₽{{ item.price | amount }}</b>
-        <div class="grid w-full grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            class="pg-btn pg-s pg-lt !min-h-[40px] !px-0"
-            [attr.aria-label]="'shop.tryNamed' | translate: { name: item.ballName }"
-            (click)="select(item.effect)"
-            data-try
-          >
-            {{ 'shop.try' | translate }}
-          </button>
-          <button
-            type="button"
-            class="pg-btn pg-s !min-h-[40px] !px-0"
-            [class.pg-lt]="item.state !== 'owned' && item.state !== 'inUse'"
-            [attr.aria-pressed]="item.state === 'inCart' ? true : null"
-            [disabled]="item.state === 'owned' || item.state === 'inUse'"
-            (click)="press(item.effect)"
-            [attr.data-state]="item.state"
-          >
-            @switch (item.state) {
-              @case ('add') {
-                {{ 'shop.add' | translate }}
-              }
-              @case ('get') {
-                {{ 'effects.get' | translate }}
-              }
-              @case ('inCart') {
-                {{ 'shop.inCart' | translate }}
-              }
-              @case ('owned') {
-                {{ 'effects.yours' | translate }}
-              }
-              @default {
-                {{ 'shop.inUse' | translate }}
-              }
+        <div class="flex items-center justify-between gap-2">
+          <b class="min-w-0 text-sm text-[#127a3f]" data-effect-bonus>
+            @if (current.effect.bonus) {
+              {{ 'effects.bonus' | translate: { percent: current.effect.bonus } }}
             }
+          </b>
+          <button
+            type="button"
+            class="pg-btn pg-s pg-lt shrink-0"
+            (click)="replay.set(replay() + 1)"
+            data-replay
+          >
+            {{ 'effects.replayThrow' | translate }}
           </button>
         </div>
-      </li>
-    }
-  </ul>
+      </div>
+    </section>
+
+    <ul
+      class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]"
+    >
+      @for (item of items(); track item.effect.id) {
+        <li
+          class="pg-card flex h-[246px] min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center"
+          [class.pg-sel]="item.state === 'inCart'"
+          [attr.data-item]="item.effect.id"
+        >
+          <span class="flex h-14 items-center">
+            <img
+              [ngSrc]="spriteUrl(item.effect.ball)"
+              alt=""
+              width="46"
+              height="46"
+              class="pg-pixel h-[46px] w-[46px] object-contain"
+            />
+          </span>
+          <h3 class="m-0 w-full truncate text-base font-bold">
+            {{ 'effects.effectOf' | translate: { ball: item.ballName } }}
+          </h3>
+          <p class="pg-mut m-0 h-9 overflow-y-auto text-[13px] leading-[1.35]">
+            {{ item.flight }} · {{ item.impact }}
+          </p>
+          <span class="pg-tag" [class.pg-gr]="item.effect.level === 1">
+            {{ 'effects.levelN' | translate: { level: item.effect.level } }}
+          </span>
+          <b class="tabular-nums" data-price>₽{{ item.price | amount }}</b>
+          <div class="grid w-full grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              class="pg-btn pg-s pg-lt !min-h-[40px] !px-0"
+              [attr.aria-label]="'shop.tryNamed' | translate: { name: item.ballName }"
+              (click)="select(item.effect)"
+              data-try
+            >
+              {{ 'shop.try' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-s !min-h-[40px] !px-0"
+              [class.pg-lt]="item.state !== 'owned' && item.state !== 'inUse'"
+              [attr.aria-pressed]="item.state === 'inCart' ? true : null"
+              [disabled]="item.state === 'owned' || item.state === 'inUse'"
+              (click)="press(item.effect)"
+              [attr.data-state]="item.state"
+            >
+              @switch (item.state) {
+                @case ('add') {
+                  {{ 'shop.add' | translate }}
+                }
+                @case ('get') {
+                  {{ 'effects.get' | translate }}
+                }
+                @case ('inCart') {
+                  {{ 'shop.inCart' | translate }}
+                }
+                @case ('owned') {
+                  {{ 'effects.yours' | translate }}
+                }
+                @default {
+                  {{ 'shop.inUse' | translate }}
+                }
+              }
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
 }

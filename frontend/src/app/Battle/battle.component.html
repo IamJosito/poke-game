@@ -211,7 +211,7 @@
 
 @if (phone) {
   <!-- The game takes the whole screen on a phone: no title bar and no tabs -->
-  <div class="pg-screen block h-[100svh] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+  <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
     <ng-container [ngTemplateOutlet]="content" />
   </div>
 } @else {

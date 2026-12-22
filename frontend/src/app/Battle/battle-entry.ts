@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { GameArtComponent } from '../Arcade/GameArt/game-art';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { BattleStore } from '../store/battle.store';
@@ -9,7 +10,7 @@ import { BattleStore } from '../store/battle.store';
   selector: 'app-battle-entry',
   templateUrl: './battle-entry.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PgIconComponent],
+  imports: [TranslatePipe, PgIconComponent, GameArtComponent],
   host: { class: 'block' },
 })
 export class BattleEntryComponent {

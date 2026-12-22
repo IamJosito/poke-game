@@ -48,6 +48,7 @@ import {
   recipeItemId,
   workshopItemName,
 } from './workshop-items';
+import { pagePoint } from '../shared/page-zoom';
 
 /** A material under the pointer, in window coordinates */
 type Drag = {
@@ -240,7 +241,7 @@ export class WorkshopComponent {
     if (event.button > 0 || event.pointerType === 'touch' || this.busy()) {
       return;
     }
-    const { clientX: x, clientY: y } = event;
+    const { x, y } = pagePoint(event);
     this.drag.set({ id, startX: x, startY: y, x, y, active: false });
     this.document.addEventListener('pointermove', this.onPointerMove);
     this.document.addEventListener('pointerup', this.onPointerUp);
@@ -249,13 +250,15 @@ export class WorkshopComponent {
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     const drag = this.drag()!;
-    const { clientX: x, clientY: y } = event;
+    const { x, y } = pagePoint(event);
     if (!drag.active && Math.hypot(x - drag.startX, y - drag.startY) < DRAG_THRESHOLD_PX) {
       return;
     }
     this.document.body.classList.add('pg-dragging');
     this.drag.set({ ...drag, x, y, active: true });
-    const slot = this.document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-slot]');
+    const slot = this.document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-slot]');
     this.dropSlot.set(slot ? Number(slot.dataset['slot']) : null);
   };
 

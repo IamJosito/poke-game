@@ -68,7 +68,7 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
-  it('draws the classic card with the data of the trainer and what it is given', () => {
+  it('tells the data of the trainer in the classic card', () => {
     const { element } = render(ClassicCardComponent, {
       ...VETERAN,
       reputation: { level: 4, points: 20, next: 80 },
@@ -87,21 +87,16 @@ describe('trainer card designs', () => {
       'Adventure started 12/01/2026',
       'Hall of Fame —',
     ]);
-    // Those are panels of the screen of the card
-    expect(element.querySelector('[data-testid="team"]')).toBeNull();
-    expect(element.querySelector('[data-reputation]')).toBeNull();
-    expect(element.querySelector('[data-testid="change-character"]')).toBeNull();
-    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  describe.each(DESIGNS.slice(1))('%s', (layout, design) => {
+  describe.each(DESIGNS)('%s', (layout, design) => {
     it('draws the reputation of an account and leaves it out for a visitor', () => {
       const account = render(design, {
         ...VETERAN,
         reputation: { level: 4, points: 20, next: 80 },
       });
       expect(account.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
-        'Lv. 4',
+        '4',
       );
       expect(snapshotHtml(account.element)).toMatchSnapshot();
 

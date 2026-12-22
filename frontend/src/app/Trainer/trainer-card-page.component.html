@@ -1,140 +1,52 @@
 <app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
-  <div class="h-full overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
-    <div class="grid gap-3.5 md:grid-cols-[minmax(0,1fr)_300px] md:items-start md:gap-4">
-      <div class="card-face min-w-0" data-card [attr.data-layout-worn]="layout()">
-        @switch (layout()) {
-          @case ('journal') {
-            <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @case ('passport') {
-            <app-passport-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @case ('pixel') {
-            <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @case ('league-pass') {
-            <app-league-pass-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @case ('hologram') {
-            <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @case ('collector') {
-            <app-collector-card [data]="data()" (changeCharacter)="openPicker()" />
-          }
-          @default {
-            <app-classic-card [data]="data()">
-              <div class="flex flex-wrap gap-2.5 px-[18px] pb-[18px]">
-                <ng-container *ngTemplateOutlet="actions" />
-              </div>
-            </app-classic-card>
-          }
-        }
-        <!-- The other designs keep their look, with the buttons under them -->
-        @if (layout() !== 'classic') {
-          <div class="mt-3 flex flex-wrap gap-2.5">
-            <ng-container *ngTemplateOutlet="actions" />
-          </div>
-        }
-        <p class="m-0 h-6 truncate text-center font-bold" role="alert">
-          @if (trainerStore.saveError(); as error) {
-            {{ error | translate }}
-          }
-        </p>
-      </div>
+  <div screenTitle class="flex gap-2.5 max-md:hidden">
+    <ng-container *ngTemplateOutlet="actions" />
+  </div>
 
-      <div class="flex min-w-0 flex-col gap-3.5">
-        @if (data().reputation; as reputation) {
-          <section class="pg-card pg-ghost flex flex-col gap-2.5" data-reputation>
-            <div class="flex items-center gap-2.5">
-              <span class="pg-lvl !h-11 !w-11 !text-[22px]">{{ reputation.level }}</span>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-2.5 font-bold">
-                  <span>{{ 'reputation.label' | translate }}</span>
-                  <span class="whitespace-nowrap tabular-nums">{{
-                    reputation.next
-                      ? reputation.points + ' / ' + reputation.next
-                      : ('reputation.max' | translate)
-                  }}</span>
-                </div>
-                <span class="pg-bar" aria-hidden="true">
-                  <i
-                    [style.width.%]="
-                      reputation.next ? (reputation.points / reputation.next) * 100 : 100
-                    "
-                  ></i>
-                </span>
-              </div>
-            </div>
-            <a class="pg-btn pg-full" routerLink="/reputation">{{
-              'trainer.seeRewards' | translate
-            }}</a>
-          </section>
+  <div class="flex h-full flex-col gap-3 overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
+    <!-- One measure for every design, so nothing moves when it changes: it holds the team, the
+         medals and the reputation, which are nowhere else on the screen -->
+    <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
+      @switch (layout()) {
+        @case ('journal') {
+          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />
         }
-
-        <section class="pg-panel flex flex-col gap-2.5">
-          <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
-            {{ 'trainer.myTeam' | translate }}
-          </h3>
-          <ul
-            class="m-0 grid list-none grid-cols-6 gap-[9px] p-0 md:grid-cols-3"
-            data-testid="team"
-          >
-            @for (member of team(); track $index) {
-              <li class="pg-slot h-12 md:h-[62px]" [class.pg-vac]="!member">
-                @if (member) {
-                  <img
-                    [ngSrc]="member.spriteUrl"
-                    [alt]="member.name"
-                    width="96"
-                    height="96"
-                    loading="eager"
-                    class="pg-pixel h-12 w-12 object-contain"
-                  />
-                }
-              </li>
-            }
-          </ul>
-          @if (!data().team.length) {
-            <p class="pg-mut m-0 text-center" data-testid="team-empty">
-              {{ 'trainer.noPokemon' | translate }}
-              <a routerLink="/minigames" class="pg-lnk">{{ 'pokedex.catchIt' | translate }}</a>
-            </p>
-          }
-        </section>
-
-        <section class="pg-panel flex flex-col gap-2.5">
-          <div class="flex items-center justify-between gap-2.5">
-            <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
-              {{ 'trainer.medals' | translate }}
-            </h3>
-            <b class="pg-mut tabular-nums">0 / {{ medals.length }}</b>
-          </div>
-          <ul class="m-0 grid list-none grid-cols-8 gap-2 p-0 md:grid-cols-4">
-            @for (medal of medals; track medal) {
-              <li
-                class="pg-slot pg-dark aspect-square !rounded-full !p-0 text-[var(--avab)]"
-                [attr.aria-label]="'trainer.lockedMedal' | translate: { number: medal }"
-              >
-                <app-pg-icon name="lock" [size]="17" />
-              </li>
-            }
-          </ul>
-        </section>
-      </div>
+        @case ('passport') {
+          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+        @case ('pixel') {
+          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+        @case ('league-pass') {
+          <app-league-pass-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+        @case ('hologram') {
+          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+        @case ('collector') {
+          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+        @default {
+          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" />
+        }
+      }
     </div>
+    <div class="flex flex-wrap gap-2.5 md:hidden">
+      <ng-container *ngTemplateOutlet="actions" />
+    </div>
+    @if (trainerStore.saveError(); as error) {
+      <p class="m-0 text-center font-bold" role="alert">{{ error | translate }}</p>
+    }
   </div>
 
   <ng-template #actions>
-    <button
-      type="button"
-      class="pg-btn pg-lt"
-      data-testid="change-character"
-      (click)="openPicker()"
-    >
-      <app-pg-icon name="edit" [size]="18" />
-      {{ 'trainer.changeCharacter' | translate }}
-    </button>
-    <a class="pg-btn pg-lt" routerLink="/card/designs" data-testid="change-design">
+    @if (data().reputation) {
+      <a class="pg-btn pg-sec" routerLink="/reputation" data-see-rewards>
+        <app-pg-icon name="gift" [size]="18" />
+        {{ 'trainer.seeRewards' | translate }}
+      </a>
+    }
+    <a class="pg-btn" routerLink="/card/designs" data-testid="change-design">
       <app-pg-icon name="card" [size]="18" />
       {{ 'trainer.changeDesign' | translate }}
     </a>

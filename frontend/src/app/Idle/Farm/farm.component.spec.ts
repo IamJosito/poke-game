@@ -290,7 +290,7 @@ describe('FarmComponent', () => {
     expect(snapshotHtml(find('app-add-workers')!)).toMatchSnapshot();
 
     await click('app-add-workers [data-next]');
-    expect(text('app-add-workers [data-box-name]')).toBe('Box 2');
+    expect(text('app-add-workers [data-box-name]')).toMatch(/^Box 2 \/ \d+$/);
     await click('app-add-workers [data-previous]');
 
     await click('app-add-workers [data-add]');

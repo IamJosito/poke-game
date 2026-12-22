@@ -1,6 +1,4 @@
-import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
-import { faBolt } from '@fortawesome/free-solid-svg-icons/faBolt';
-import { IconComponent } from '../../shared/Icon/icon';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +12,8 @@ import {
 import { TranslationKey } from '../../i18n/translations';
 import { Pickaxe } from '../../models/mine.model';
 import { LanguageService } from '../../services/language.service';
+import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { CALM_MOTION } from '../../shared/reduced-motion';
@@ -23,7 +23,7 @@ import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { Finished, MineStore } from '../../store/mine.store';
-import { isOver } from './board';
+import { isOver, isUnearthed } from './board';
 import { DigBoardComponent } from './DigBoard/dig-board';
 import { LeaveMineDialogComponent } from './LeaveDialog/leave-dialog';
 import { mineralArt } from './mineral-art';
@@ -41,7 +41,9 @@ export const COLLAPSE_MS = 1100;
   templateUrl: './mine.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
+    NgTemplateOutlet,
+    PgIconComponent,
+    GameFrameComponent,
     TranslatePipe,
     ScreenComponent,
     PickaxeIconComponent,
@@ -52,12 +54,14 @@ export const COLLAPSE_MS = 1100;
   host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class MineComponent {
-  protected readonly icons = { time: faClock, energy: faBolt };
   protected readonly mine = inject(MineStore);
   protected readonly authStore = inject(AuthStore);
   private readonly toasts = inject(ToastService);
   private readonly language = inject(LanguageService);
-  private readonly phone = inject(PHONE_SCREEN);
+  private readonly isPhone = inject(PHONE_SCREEN);
+  /** The screen when the page opened: turning the device does not change the rock being dug */
+  protected readonly phone = this.isPhone();
+  protected readonly legend = [1, 2, 3];
   private readonly document = inject(DOCUMENT);
   private readonly calmMotion = inject(CALM_MOTION);
   private readonly sound = inject(SoundService);
@@ -79,6 +83,15 @@ export class MineComponent {
     return (
       finished?.result.reason === 'collapsed' && finished !== this.fallen() && !this.calmMotion()
     );
+  });
+  protected readonly minerals = computed(() => {
+    const board = this.board();
+    return (board?.minerals ?? []).map((mineral) => ({
+      id: `${mineral.x}-${mineral.y}`,
+      name: `materials.${mineral.itemId}` as TranslationKey,
+      image: mineralArt(mineral.itemId),
+      unearthed: isUnearthed(board!, mineral),
+    }));
   });
   protected readonly cost = computed(() => this.mine.mine()?.energyCost ?? 0);
   protected readonly regen = computed(() => this.mine.mine()?.energyRegen ?? 0);
@@ -162,7 +175,7 @@ export class MineComponent {
       return;
     }
     this.busy.set(true);
-    const outcome = await this.mine.start(this.phone() ? 'narrow' : 'wide');
+    const outcome = await this.mine.start(this.isPhone() ? 'narrow' : 'wide');
     if (outcome !== 'started') {
       this.fail(outcome === 'noEnergy' ? 'mine.noEnergy' : 'mine.startFailed');
     }

@@ -4,33 +4,30 @@
   role="alertdialog"
   aria-labelledby="leave-mine-title"
   aria-describedby="leave-mine-message"
-  class="fixed inset-0 z-50 m-auto h-fit w-[min(26rem,calc(100vw-2rem))] overflow-visible rounded-2xl border-4 border-dex-ink bg-white p-5 text-gray-900 shadow-2xl backdrop:bg-dex-ink/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(500px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="cancel($event)"
 >
-  <button
-    type="button"
-    class="close-button !absolute -right-3.5 -top-3.5 !border-[3px]"
-    [attr.aria-label]="'common.close' | translate"
-    (click)="cancelled.emit()"
-    data-close-x
-  >
-    ✕
-  </button>
-  <div class="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto">
-    <h2 id="leave-mine-title" class="text-xl text-dex-ink">{{ 'mine.leaveTitle' | translate }}</h2>
-    <p id="leave-mine-message" class="text-[15px] text-gray-700">
-      {{ 'mine.leaveMessage' | translate }}
-    </p>
-    <button type="button" class="game-button min-h-11 w-full" (click)="cancelled.emit()" data-keep>
-      {{ 'mine.keepDigging' | translate }}
-    </button>
+  <header>
+    <h2 id="leave-mine-title" class="min-w-0 flex-1">{{ 'mine.leaveTitle' | translate }}</h2>
     <button
       type="button"
-      class="danger-button min-h-11 w-full !bg-dex-red text-sm"
-      (click)="confirmed.emit()"
-      data-confirm
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="cancelled.emit()"
+      data-close-x
     >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <p id="leave-mine-message" class="m-0 text-base">{{ 'mine.leaveMessage' | translate }}</p>
+  </div>
+  <footer class="max-md:[&>*]:flex-1">
+    <button type="button" class="pg-btn pg-dan" (click)="confirmed.emit()" data-confirm>
       {{ 'mine.leave' | translate }}
     </button>
-  </div>
+    <button type="button" class="pg-btn" (click)="cancelled.emit()" data-keep>
+      {{ 'mine.keepDigging' | translate }}
+    </button>
+  </footer>
 </dialog>

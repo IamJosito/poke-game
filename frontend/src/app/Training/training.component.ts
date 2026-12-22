@@ -29,7 +29,9 @@ import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { SelectMenuComponent } from '../shared/SelectMenu/select-menu';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
+import { typeColor } from '../shared/TypeLabel/type-style';
 import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
@@ -48,6 +50,9 @@ import {
   pointsLeft,
   setPoints,
 } from './training-draft';
+
+/** Places of the team */
+const TEAM_SIZE = 6;
 
 /** The API answers these codes when it refuses a training */
 const ERROR_KEYS: Record<string, TranslationKey> = {
@@ -77,7 +82,7 @@ const STAT_LABELS: Record<(typeof TRAINING_STATS)[number], TranslationKey> = {
 @Component({
   selector: 'app-training',
   templateUrl: './training.component.html',
-  styleUrls: ['./training.component.scss', '../shared/stat-points.scss'],
+  styleUrl: './training.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ScreenComponent,
@@ -85,6 +90,7 @@ const STAT_LABELS: Record<(typeof TRAINING_STATS)[number], TranslationKey> = {
     DecimalPipe,
     NgOptimizedImage,
     TypeLabelComponent,
+    PgIconComponent,
     SelectMenuComponent,
     ConfirmDialogComponent,
     MoveModalComponent,
@@ -137,11 +143,11 @@ export class TrainingComponent implements CanLeave {
     return copy ? this.entry(copy) : null;
   });
 
-  /** The copy chosen from a Box is not in the team row, so it gets a place of its own there */
-  protected readonly extra = computed(() => {
-    const current = this.current();
-    return current && current.copy.teamSlot === null ? current : null;
-  });
+  /** The six places of the team, the empty ones as null; a copy chosen from a Box takes none */
+  protected readonly slots = computed(() =>
+    Array.from({ length: TEAM_SIZE }, (_, index) => this.team()[index] ?? null),
+  );
+  protected readonly teamSize = TEAM_SIZE;
 
   private readonly original = computed(
     () => {
@@ -254,6 +260,7 @@ export class TrainingComponent implements CanLeave {
         id,
         name: id ? (move?.[this.language.language()] ?? id.replaceAll('-', ' ')) : null,
         type: move?.type ?? null,
+        color: move?.type ? typeColor(move.type) : null,
         pp: move?.pp ?? null,
         isNew: isNewMove(original, id),
       };

@@ -15,8 +15,9 @@ import { TranslationKey } from '../../i18n/translations';
 import { PokemonType } from '../../models/pokemon-detail.model';
 import { LanguageService } from '../../services/language.service';
 import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
-import { POKEMON_TYPES } from '../TypeLabel/type-style';
+import { POKEMON_TYPES, typeColor } from '../TypeLabel/type-style';
 import { TypeLabelComponent } from '../TypeLabel/type-label';
 
 /** Without accents nor capitals, so a search finds "Fuerza Pura" as "fuerza" */
@@ -38,7 +39,7 @@ type Row = {
   id: string;
   name: string;
   move: CatalogMove;
-  description: string;
+  color: string;
   classKey: TranslationKey;
   taken: boolean;
 };
@@ -51,9 +52,8 @@ type Row = {
 @Component({
   selector: 'app-move-modal',
   templateUrl: './move-modal.html',
-  styleUrl: './move-modal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FilterChipsComponent, TypeLabelComponent],
+  imports: [PgIconComponent, TranslatePipe, FilterChipsComponent, TypeLabelComponent],
 })
 export class MoveModalComponent {
   private readonly language = inject(LanguageService);
@@ -100,7 +100,7 @@ export class MoveModalComponent {
         id,
         move,
         name: move[lang],
-        description: move.desc[lang],
+        color: typeColor(move.type),
         classKey: CLASS_KEYS[move.cls],
         taken: taken.has(id) && id !== this.selected(),
       }))

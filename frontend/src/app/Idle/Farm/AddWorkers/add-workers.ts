@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { PokemonCopy } from '../../../models/capture.model';
 import { Pokemon } from '../../../models/pokemon.model';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { RarityPillComponent } from '../../../shared/RarityPill/rarity-pill';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../../../shared/WorkBadge/work-badge';
@@ -29,7 +30,14 @@ type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null }
   selector: 'app-add-workers',
   templateUrl: './add-workers.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, RarityPillComponent, WorkBadgeComponent],
+  imports: [
+    PgIconComponent,
+    TranslatePipe,
+    DecimalPipe,
+    NgOptimizedImage,
+    RarityPillComponent,
+    WorkBadgeComponent,
+  ],
 })
 export class AddWorkersComponent {
   /** How many more Pokémon the farm takes */

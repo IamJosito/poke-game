@@ -1,225 +1,169 @@
 <app-screen [heading]="'farm.heading' | translate" backLink="/idle">
-  <svg
-    screenIcon
-    viewBox="0 0 14 15"
-    shape-rendering="crispEdges"
-    aria-hidden="true"
-    class="h-[26px] w-6 shrink-0"
-  >
-    <path
-      fill="#33384a"
-      d="M7 0h3v1H7zM6 1h1v1H6zM10 1h1v2h-1zM8 3h2v1H8zM6 4h2v1H6zM4 5h2v1H4zM8 5h2v1H8zM3 6h1v1H3zM10 6h1v1h-1zM2 7h1v5H2zM11 7h1v5h-1zM3 12h1v1H3zM10 12h1v1h-1zM4 13h2v1H4zM8 13h2v1H8zM6 14h2v1H6z"
-    />
-    <path fill="#3fa34d" d="M7 1h3v1H7zM6 2h4v1H6zM6 3h2v1H6z" />
-    <path fill="#e8403a" d="M6 5h2v1H6zM4 6h6v1H4zM3 7h8v5H3zM4 12h5v1H4zM6 13h2v1H6z" />
-    <path fill="#f4a09c" d="M5 6h2v1H5zM4 7h2v1H4z" />
-    <path fill="#ae302c" d="M10 11h1v1h-1zM9 12h1v1H9z" />
-  </svg>
-  <div class="mx-auto flex max-w-[1100px] flex-col gap-3 p-2 md:p-3">
+  <div class="flex flex-col gap-4 p-3 md:px-6 md:pb-5 md:pt-3">
     @if (!authStore.isLoggedIn()) {
-      <section
-        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center text-gray-900"
-        data-guest
-      >
-        <p class="font-bold text-dex-ink">{{ 'farm.guest' | translate }}</p>
-        <button type="button" class="game-button game-button--sm" (click)="authStore.openLogin()">
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'farm.guest' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="authStore.openLogin()">
           {{ 'common.logIn' | translate }}
         </button>
       </section>
     } @else if (farm.failed()) {
-      <section
-        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-6 text-center text-gray-900"
-        data-failed
-      >
-        <p class="font-bold text-dex-ink" role="alert">{{ 'farm.loadFailed' | translate }}</p>
-        <button type="button" class="game-button game-button--sm" (click)="retry()">
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-failed>
+        <p class="m-0 font-bold" role="alert">{{ 'farm.loadFailed' | translate }}</p>
+        <button type="button" class="pg-btn pg-s" (click)="retry()">
           {{ 'common.retry' | translate }}
         </button>
       </section>
     } @else if (!farm.loaded()) {
-      <p class="game-panel rounded-2xl p-4 text-center text-gray-700" role="status" data-loading>
+      <p class="pg-panel m-0 p-4 text-center" role="status" data-loading>
         {{ 'farm.loading' | translate }}
       </p>
     } @else {
-      <section
-        class="farm-field flex flex-col gap-3.5 rounded-2xl border-4 border-dex-ink p-3 shadow-lg shadow-dex-ink/40"
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div class="min-w-0">
+          <p class="pg-mut m-0">{{ 'farm.treesHint' | translate }}</p>
+        </div>
+        <button
+          type="button"
+          class="pg-btn max-md:!min-h-12 max-md:w-full max-md:!text-lg"
+          [disabled]="!farm.readyCount() || busy()"
+          (click)="collectAll()"
+          data-collect-all
+        >
+          {{ 'farm.collectAll' | translate: { count: farm.readyCount() } }}
+        </button>
+      </div>
+
+      <ul
+        class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-7"
         [attr.aria-label]="'farm.field' | translate"
       >
-        <div
-          class="flex flex-col gap-2 rounded-xl border-2 border-dex-ink bg-dex-cream px-3 py-2 sm:flex-row sm:items-center"
-        >
-          <div class="min-w-0 flex-1">
-            <h2 class="detail-heading mb-0">
-              {{ 'farm.trees' | translate: { count: farm.trees().length } }}
-            </h2>
-            <p class="text-sm text-gray-800">{{ 'farm.treesHint' | translate }}</p>
-          </div>
-          <button
-            type="button"
-            class="game-button game-button--sm min-h-11 disabled:cursor-not-allowed disabled:opacity-60"
-            [disabled]="!farm.readyCount() || busy()"
-            (click)="collectAll()"
-            data-collect-all
+        @for (tree of farm.trees(); track tree.slot) {
+          <li
+            class="pg-card flex h-[222px] min-w-0 flex-col items-center justify-between gap-[5px] !px-2 !py-2.5 md:h-[272px]"
+            [attr.data-tree]="tree.slot"
           >
-            {{ 'farm.collectAll' | translate: { count: farm.readyCount() } }}
-          </button>
-        </div>
-
-        <ul class="grid grid-cols-4 items-start gap-1.5 lg:grid-cols-7 lg:gap-2.5">
-          @for (tree of farm.trees(); track tree.slot) {
-            <li class="flex min-w-0 flex-col gap-1" [attr.data-tree]="tree.slot">
-              <div class="mx-auto mb-[18px] mt-1 w-[76%] max-w-[92px]">
-                <span
-                  class="relative block"
-                  [class.tree-shake]="leaving(tree.slot)"
-                  [style.animation-delay.ms]="leaving(tree.slot)?.delay"
-                >
-                  <app-bonguri-tree [itemId]="tree.itemId" [ripe]="tree.ready" />
-                  <!-- The full tree fades away over the bare one as it squashes -->
-                  @if (leaving(tree.slot); as flight) {
-                    <app-bonguri-tree
-                      class="tree-fade !absolute inset-0"
-                      [itemId]="flight.itemId"
-                      [ripe]="true"
-                      [style.animation-delay.ms]="flight.delay"
-                    />
-                  }
-                </span>
-              </div>
-              <div
-                class="flex flex-col gap-1 rounded-xl border-[3px] p-1.5 text-[13px]"
-                [class]="tree.ready ? 'border-[#f7941d] bg-[#fff7d6]' : 'border-[#c7d6f0] bg-white'"
-              >
-                <span class="text-center font-bold leading-tight text-dex-ink">
-                  {{ colorKey(tree.itemId) | translate }}
-                </span>
-                @if (tree.ready) {
-                  <span class="font-bold text-[#14532d]">{{ 'farm.ready' | translate }}</span>
-                } @else {
-                  <span class="text-center tabular-nums text-gray-700" data-countdown>{{
-                    countdown(tree.secondsLeft)
-                  }}</span>
-                }
-                <div
-                  class="h-3 overflow-hidden rounded-full border-2 border-dex-ink bg-[#dbe7fb]"
-                  aria-hidden="true"
-                >
-                  <div
-                    class="h-full"
-                    [class]="tree.ready ? 'bg-[#3fa34d]' : 'bg-[#f7941d]'"
-                    [style.width.%]="tree.progress"
-                  ></div>
-                </div>
-                @if (tree.ready) {
-                  <button
-                    type="button"
-                    class="screen-action min-h-11 w-full justify-center !px-1 text-xs sm:text-sm"
-                    [disabled]="busy()"
-                    [attr.aria-label]="
-                      'farm.collectNamed' | translate: { name: colorKey(tree.itemId) | translate }
-                    "
-                    (click)="collect(tree.slot)"
-                    data-collect
-                  >
-                    {{ 'farm.collect' | translate }}
-                  </button>
-                } @else {
-                  <span class="flex min-h-11 items-center justify-center text-xs text-gray-600">
-                    {{ 'farm.growing' | translate }}
-                  </span>
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      </section>
-
-      <section
-        class="flex flex-col gap-2 rounded-xl border-2 border-dex-ink bg-dex-cream p-3 text-gray-900"
-        aria-labelledby="farm-workers"
-      >
-        <h2 id="farm-workers" class="detail-heading mb-0">
-          {{ 'farm.workers' | translate: { count: workers().length, max: farm.maxWorkers() } }}
-        </h2>
-        <p
-          class="flex items-center gap-2 rounded-xl border-2 border-dex-ink bg-white px-3 py-2 text-sm text-dex-ink"
-          data-time
-        >
-          <app-icon [icon]="icons.time" class="h-4 w-4" />
-          <span>
-            {{ 'farm.timePerApricorn' | translate }}
-            <strong class="tabular-nums">{{
-              'farm.minutes' | translate: { count: minutes() }
-            }}</strong>
-            @if (savedMinutes() > 0) {
-              <span class="tabular-nums text-gray-700">
-                ({{ baseMinutes }} − {{ savedMinutes() }})
-              </span>
-            }
-          </span>
-        </p>
-        <ul class="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-          @for (worker of workers(); track worker.copyId) {
-            <li
-              class="relative flex h-20 items-center gap-2.5 rounded-xl border-2 border-dex-ink bg-white px-2.5"
-              [attr.data-worker]="worker.copyId"
-            >
+            <span class="relative flex h-[92px] items-end md:h-[140px]">
               <span
-                class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-dex-cream"
+                class="relative block h-[90px] w-[69px] md:h-[136px] md:w-[105px]"
+                [class.tree-shake]="leaving(tree.slot)"
+                [class.pg-gris]="!tree.ready"
+                [style.animation-delay.ms]="leaving(tree.slot)?.delay"
               >
+                <app-bonguri-tree
+                  class="block h-full w-full"
+                  [itemId]="tree.itemId"
+                  [ripe]="tree.ready"
+                />
+                <!-- The full tree fades away over the bare one as it squashes -->
+                @if (leaving(tree.slot); as flight) {
+                  <app-bonguri-tree
+                    class="tree-fade !absolute inset-0"
+                    [itemId]="flight.itemId"
+                    [ripe]="true"
+                    [style.animation-delay.ms]="flight.delay"
+                  />
+                }
+              </span>
+              @if (tree.ready) {
+                <app-bonguri-sprite
+                  class="absolute -right-3 bottom-0 h-[30px] w-[30px]"
+                  [itemId]="tree.itemId"
+                />
+              }
+            </span>
+            <h3 class="m-0">{{ colorKey(tree.itemId) | translate }}</h3>
+            @if (tree.ready) {
+              <span class="pg-tag pg-gr">{{ 'farm.ready' | translate }}</span>
+              <button
+                type="button"
+                class="pg-btn pg-s pg-full !min-h-10"
+                [disabled]="busy()"
+                [attr.aria-label]="
+                  'farm.collectNamed' | translate: { name: colorKey(tree.itemId) | translate }
+                "
+                (click)="collect(tree.slot)"
+                data-collect
+              >
+                {{ 'farm.collect' | translate }}
+              </button>
+            } @else {
+              <b class="tabular-nums text-lg" data-countdown>{{ countdown(tree.secondsLeft) }}</b>
+              <span class="pg-bar pg-gr" role="img" [attr.aria-label]="tree.progress + ' %'">
+                <i [style.width.%]="tree.progress"></i>
+              </span>
+              <span class="pg-mut text-[13px]">{{ 'farm.growing' | translate }}</span>
+            }
+          </li>
+        }
+      </ul>
+
+      <section class="pg-panel flex flex-col gap-3" aria-labelledby="farm-workers">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="farm-workers" class="m-0">
+            {{ 'farm.workers' | translate: { count: workers().length, max: farm.maxWorkers() } }}
+          </h3>
+          <p class="m-0" data-time>
+            {{ 'farm.timePerApricorn' | translate }}
+            <b class="tabular-nums">{{ 'farm.minutes' | translate: { count: minutes() } }}</b>
+            @if (savedMinutes() > 0) {
+              <span class="pg-mut tabular-nums"> ({{ baseMinutes }} − {{ savedMinutes() }})</span>
+            }
+          </p>
+        </div>
+        <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-5">
+          @for (worker of workers(); track worker.copyId) {
+            <li class="relative flex" [attr.data-worker]="worker.copyId">
+              <div class="pg-slot w-full !p-2">
                 <img
                   [ngSrc]="worker.image"
                   alt=""
-                  width="32"
-                  height="32"
-                  class="h-12 w-12 object-contain [image-rendering:pixelated]"
+                  width="56"
+                  height="56"
+                  class="pg-pixel h-14 w-14 object-contain"
                 />
-                <app-work-badge class="absolute -bottom-2 -right-2 h-6 w-6" />
-              </span>
-              <span class="flex min-w-0 flex-1 flex-col items-start leading-tight">
-                <span class="max-w-full truncate font-bold text-dex-ink">{{ worker.name }}</span>
-                <app-rarity-pill [rarity]="worker.rarity" />
-                <span class="text-sm font-bold tabular-nums text-green-700">{{
+                <span class="max-w-full truncate">{{ worker.name }}</span>
+                <small>{{ rarityKey(worker.rarity) | translate }}</small>
+                <span class="pg-tag pg-gr">{{
                   'farm.saved' | translate: { count: worker.minutes }
                 }}</span>
-              </span>
+              </div>
               <button
                 type="button"
-                class="close-button !absolute -right-1.5 -top-1.5 !h-6 !w-6 !text-xs"
+                class="pg-icb absolute right-1 top-1"
+                style="width: 30px; height: 30px; min-height: 0"
                 [disabled]="busy()"
                 [attr.aria-label]="'farm.remove' | translate: { name: worker.name }"
                 (click)="removeWorker(worker.copyId)"
                 data-remove
                 data-sound="close"
               >
-                ✕
+                <app-pg-icon name="close" [size]="16" />
               </button>
             </li>
           }
           @for (slot of freeSlots(); track slot) {
-            <li class="h-20">
+            <li class="flex">
               <button
                 type="button"
-                class="flex h-full w-full items-center gap-2.5 rounded-xl border-2 border-dashed border-dex-ink bg-white/60 px-2.5 text-left text-dex-ink hover:bg-white focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:opacity-60"
+                class="pg-slot pg-vac w-full"
+                style="min-height: 110px"
                 [disabled]="busy()"
                 (click)="adding.set(true)"
                 data-add-slot
                 data-silent
               >
-                <span
-                  aria-hidden="true"
-                  class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-dex-ink text-3xl font-bold"
-                  >+</span
-                >
-                <span class="flex flex-col leading-tight">
-                  <span class="font-bold">{{ 'farm.add' | translate }}</span>
-                  <span class="text-xs text-gray-700">{{ 'farm.fromBox' | translate }}</span>
-                </span>
+                <app-pg-icon name="gift" [size]="22" />
+                {{ 'farm.add' | translate }}
+                <small style="color: inherit">{{ 'farm.fromBox' | translate }}</small>
               </button>
             </li>
           }
         </ul>
-        <p class="text-xs text-gray-700">{{ 'farm.lockedNote' | translate }}</p>
+        <p class="pg-mut m-0 flex items-center gap-2 text-[13px]">
+          <app-pg-icon name="lock" [size]="16" />
+          {{ 'farm.lockedNote' | translate }}
+        </p>
       </section>
     }
   </div>

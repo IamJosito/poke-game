@@ -89,8 +89,13 @@ describe('MineComponent', () => {
 
     expect(text('[data-energy]')).toBe('75 / 100');
     expect(text('[data-refill]')).toBe('Next energy (+25) in 06:12');
-    expect(text('[data-odd="copper"]')).toBe('Copper 44 %');
-    expect(text('[data-odd="gold"]')).toBe('? ??? 1 %');
+    expect(text('[data-odd="copper"]')).toBe('Copper44 %');
+    // The six pickaxes use their own pictures, and the ones not bought show a lock
+    expect(find('[data-pickaxe="wood"] img')!.getAttribute('src')).toBe(
+      '/assets/ui/sprites/pico-madera.png',
+    );
+    expect(find('[data-pickaxe="iron"] [data-lock]')).not.toBeNull();
+    expect(text('[data-odd="gold"]')).toBe('???1 %');
     expect(find<HTMLButtonElement>('[data-pickaxe="iron"]')!.disabled).toBe(true);
     expect(snapshotHtml(main())).toMatchSnapshot();
   });

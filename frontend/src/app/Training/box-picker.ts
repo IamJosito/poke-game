@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { PokemonCopy } from '../models/capture.model';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
@@ -23,7 +24,7 @@ type Place = { index: number; copy: PokemonCopy | null; name: string };
   selector: 'app-box-picker',
   templateUrl: './box-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, NgOptimizedImage],
+  imports: [PgIconComponent, TranslatePipe, NgOptimizedImage],
 })
 export class BoxPickerComponent {
   private readonly captureStore = inject(CaptureStore);

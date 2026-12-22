@@ -6,7 +6,6 @@ import { BATTLE_SPEEDS, BattleStore } from '../store/battle.store';
 @Component({
   selector: 'app-speed-selector',
   templateUrl: './speed-selector.html',
-  styleUrl: './speed-selector.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
 })

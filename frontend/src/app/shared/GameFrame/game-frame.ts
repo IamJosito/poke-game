@@ -1,0 +1,35 @@
+import { ChangeDetectionStrategy, Component, input, ViewEncapsulation } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PgIconComponent } from '../PgIcon/pg-icon';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+
+/**
+ * The frame of a game, the same in the battle and in the minigames: a header, the scene and, under
+ * it, a block with the message and the actions. Its measures are fixed, so nothing in it changes
+ * size with its content: on a wide screen the scene is 1024 × 476 and the block 148 px; on a phone
+ * it takes the whole screen (`100svh` and the safe zones) and the scene is what is left over.
+ *
+ * Project the end of the header with `frameEnd`, what goes in the scene with `frameScene` and the
+ * block with the rest.
+ */
+@Component({
+  selector: 'app-game-frame',
+  templateUrl: './game-frame.html',
+  styleUrl: './game-frame.scss',
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, PgIconComponent, TranslatePipe],
+  host: { class: 'block' },
+})
+export class GameFrameComponent {
+  readonly heading = input.required<string>();
+  /** Under the title, on wide screens only */
+  readonly subtitle = input<string | null>(null);
+  readonly phone = input(false);
+  /** Where the round «Back» button of a phone goes */
+  readonly backLink = input('/');
+  /** Background of the scene: `pg-com` (battle), `pg-noc` (night), `pg-dia` or `pg-min` */
+  readonly scene = input('pg-com');
+  /** What the scene is, for those who cannot see it */
+  readonly label = input<string | null>(null);
+}

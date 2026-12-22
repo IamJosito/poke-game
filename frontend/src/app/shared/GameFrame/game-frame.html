@@ -1,0 +1,32 @@
+<div [class]="phone() ? 'pg-gm' : 'pg-gd'" data-testid="game-frame">
+  <div class="pg-gh">
+    @if (phone()) {
+      <a
+        class="pg-icb"
+        [routerLink]="backLink()"
+        [attr.aria-label]="'common.back' | translate"
+        data-sound="back"
+        data-testid="back"
+      >
+        <app-pg-icon name="back" [size]="20" />
+      </a>
+      <div class="min-w-0 flex-1">
+        <h1 class="pg-title">{{ heading() }}</h1>
+      </div>
+    } @else {
+      <div class="min-w-0 flex-1">
+        <h2 class="pg-title">{{ heading() }}</h2>
+        @if (subtitle(); as text) {
+          <p class="pg-mut text-[13px]">{{ text }}</p>
+        }
+      </div>
+    }
+    <ng-content select="[frameEnd]" />
+  </div>
+  <div [class]="'pg-scene ' + scene()" data-bt="scene" [attr.aria-label]="label()">
+    <ng-content select="[frameScene]" />
+  </div>
+  <div class="pg-blk">
+    <ng-content />
+  </div>
+</div>

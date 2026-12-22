@@ -4,26 +4,30 @@
   role="alertdialog"
   aria-labelledby="leave-battle-title"
   aria-describedby="leave-battle-text"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(440px,calc(100vw-2rem))] overflow-y-auto backdrop:bg-black/60 max-md:w-[min(358px,calc(100vw-1rem))]"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(500px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="cancel($event)"
 >
-  <h2 id="leave-battle-title" class="card-title">{{ 'battle.leaveHeading' | translate }}</h2>
-  <button
-    type="button"
-    class="close-button"
-    [attr.aria-label]="'common.close' | translate"
-    (click)="stayed.emit()"
-    data-close-x
-  >
-    ✕
-  </button>
-  <p id="leave-battle-text">{{ 'battle.leaveText' | translate }}</p>
-  <div class="actions">
-    <button type="button" class="danger-button" (click)="left.emit()" data-leave>
+  <header>
+    <h2 id="leave-battle-title" class="min-w-0 flex-1">{{ 'battle.leaveHeading' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="stayed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <p id="leave-battle-text" class="m-0 text-[17px]">{{ 'battle.leaveText' | translate }}</p>
+  </div>
+  <footer class="max-md:[&>*]:flex-1">
+    <button type="button" class="pg-btn pg-dan" (click)="left.emit()" data-leave>
       {{ 'battle.leave' | translate }}
     </button>
-    <button type="button" class="game-button" (click)="stayed.emit()" data-stay>
+    <button type="button" class="pg-btn" (click)="stayed.emit()" data-stay>
       {{ 'battle.keepBattling' | translate }}
     </button>
-  </div>
+  </footer>
 </dialog>

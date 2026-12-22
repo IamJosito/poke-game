@@ -1,55 +1,59 @@
-<div class="cb-nm">
-  <span class="cb-who">
-    {{ name() }}
-    <span class="cb-g" [class.f]="member().gender === 'female'">{{ gender() }}</span>
-    @if (!tagBesideStats()) {
-      <ng-container [ngTemplateOutlet]="statusTag" />
+<div class="flex items-center justify-between" [style.font-size.px]="phone() ? 15 : 17">
+  <span
+    >{{ name() }}
+    @if (gender()) {
+      <span [style.color]="member().gender === 'female' ? '#c4417c' : '#2a5cb8'">{{
+        gender()
+      }}</span>
     }
   </span>
-  <span class="cb-lv" data-bt="level">{{
+  <span class="whitespace-nowrap tabular-nums" data-bt="level">{{
     'battle.level' | translate: { level: member().level }
   }}</span>
 </div>
-<div class="cb-hpw">
-  <span class="cb-ps">{{ 'battle.hp' | translate }}</span>
-  <div class="cb-track">
-    <div
-      class="cb-fill"
-      [class.low]="own() && ratio() <= 0.2 && member().hp > 0"
-      [style.width.%]="ratio() * 100"
-      [style.background]="color()"
-    ></div>
-  </div>
+<div class="flex items-center gap-1.5">
+  <span class="text-xs font-extrabold">{{ 'battle.hp' | translate }}</span>
+  <span
+    [class]="'pg-bar ' + barClass()"
+    role="img"
+    [attr.aria-label]="'battle.hpLabel' | translate: { hp: member().hp, max: member().maxHp }"
+  >
+    <i [style.width.%]="ratio() * 100"></i>
+  </span>
+</div>
+<div class="pg-chp">
+  @for (chip of shown(); track chip.id) {
+    @if (chip.status) {
+      <span
+        class="pg-stg"
+        data-bt="status"
+        role="img"
+        [attr.aria-label]="chip.label"
+        [style.background]="chip.bg"
+        [style.color]="chip.fg"
+        >{{ chip.text }}</span
+      >
+    } @else {
+      <span class="pg-stg" [class.pg-up]="chip.up" role="img" [attr.aria-label]="chip.label">{{
+        chip.text
+      }}</span>
+    }
+  }
+  @if (more(); as rest) {
+    <span class="pg-stg" role="img" [attr.aria-label]="rest.label">+{{ rest.count }}</span>
+  }
+  <span class="min-w-0 flex-1"></span>
+  @if (own()) {
+    <span class="whitespace-nowrap text-[13px] tabular-nums" data-bt="hpnum">
+      {{ member().hp }}/{{ member().maxHp }}
+    </span>
+  }
 </div>
 @if (own()) {
-  <div class="cb-num">
-    <span class="cb-mods">
-      @if (tagBesideStats()) {
-        <ng-container [ngTemplateOutlet]="statusTag" />
-      }
-      <app-stat-chips [stages]="member().stages" />
+  <div class="flex items-center gap-1.5">
+    <span class="text-xs font-extrabold">EXP</span>
+    <span class="pg-bar pg-bl" style="height: 9px" role="img" aria-label="EXP">
+      <i [style.width.%]="exp()"></i>
     </span>
-    <span class="cb-hpn">{{ member().hp }}/{{ member().maxHp }}</span>
-  </div>
-  <div class="cb-exprow">
-    <span>EXP</span>
-    <div class="cb-exp"><i [style.width.%]="exp()"></i></div>
-  </div>
-} @else if (hasStages()) {
-  <div class="cb-mods under">
-    <app-stat-chips [stages]="member().stages" />
   </div>
 }
-<ng-template #statusTag>
-  @if (status(); as tag) {
-    <span
-      class="cb-st"
-      data-bt="status"
-      role="img"
-      [attr.aria-label]="tag.labelKey | translate"
-      [style.background]="tag.bg"
-      [style.color]="tag.fg"
-      >{{ tag.tagKey | translate }}</span
-    >
-  }
-</ng-template>

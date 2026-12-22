@@ -138,39 +138,21 @@ describe('BattleComponent', () => {
     expect(snapshotHtml(element.querySelector('[data-bt="scene"]')!)).toMatchSnapshot();
   });
 
-  it('grows on a big desktop screen and only shrinks on a phone', async () => {
-    let resize: ResizeObserverCallback = () => undefined;
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          resize = callback;
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
-    const room = (width: number, height: number) =>
-      resize([{ contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
-
-    for (const [phone, big, small] of [
-      [false, 'scale(1.25)', 'scale(0.5)'],
-      [true, 'scale(1)', 'scale(0.5)'],
-    ] as const) {
+  it('keeps the frame at its own measures, with nothing scaled to fit', async () => {
+    for (const phone of [false, true]) {
       TestBed.resetTestingModule();
-      const { fixture, element } = await started({ phone });
-      const arena = element.querySelector<HTMLElement>('.bt-arena')!;
+      const { element } = await started({ phone });
+      const frame = element.querySelector<HTMLElement>('[data-testid="game-frame"]')!;
 
-      room(2000, 2000);
-      await settle(fixture);
-      expect(arena.style.transform).toBe(big);
-
-      room(phone ? 187 : 326, 2000);
-      await settle(fixture);
-      expect(arena.style.transform).toBe(small);
+      expect(frame.classList.contains(phone ? 'pg-gm' : 'pg-gd')).toBe(true);
+      expect(element.querySelector('.bt-arena')).toBeNull();
+      for (const part of [frame, element.querySelector<HTMLElement>('[data-bt="scene"]')!]) {
+        expect(part.style.transform).toBe('');
+      }
+      // The block under the scene is there with its message and its two actions
+      expect(element.querySelectorAll('.pg-blk > .pg-say').length).toBe(1);
+      expect(element.querySelectorAll('.pg-blk > .pg-act > button').length).toBe(2);
     }
-    vi.unstubAllGlobals();
   });
 
   it('shows the HP they have from the start, with no filling', async () => {
@@ -193,7 +175,9 @@ describe('BattleComponent', () => {
 
     expect(new Set(drained)).toEqual(new Set([20]));
     expect(director.menu()).toBe('main');
-    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('20/41');
+    expect(element.querySelector('[data-bt="mebox"] [data-bt="hpnum"]')!.textContent).toContain(
+      '20/41',
+    );
   });
 
   it('lets Fight and Pokémon be used while the question is still being written', async () => {
@@ -318,7 +302,11 @@ describe('BattleComponent', () => {
 
     expect(messages).toMatchSnapshot();
     expect(banners).toMatchSnapshot();
-    expect(element.querySelector('.mebox .hb-sc')!.getAttribute('aria-label')).toBe('Attack −1');
+    expect(
+      [...element.querySelectorAll('.mebox .pg-stg')].map((chip) =>
+        chip.getAttribute('aria-label'),
+      ),
+    ).toContain('Attack −1');
   });
 
   it('tells the weather and the terrain, and keeps what the server says', async () => {
@@ -543,7 +531,9 @@ describe('BattleComponent', () => {
 
     expect(messages).toMatchSnapshot();
     expect(element.querySelector<HTMLElement>('[data-bt="mebox"]')!.style.opacity).not.toBe('0');
-    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('0/41');
+    expect(element.querySelector('[data-bt="mebox"] [data-bt="hpnum"]')!.textContent).toContain(
+      '0/41',
+    );
     expect(element.querySelector('app-team-dialog')).not.toBeNull();
   });
 
@@ -590,11 +580,10 @@ describe('BattleComponent', () => {
 
     expect(messages).toMatchSnapshot();
     expect(director.menu()).toBe('over');
-    expect(snapshotHtml(element.querySelector('app-stats-card')!)).toMatchSnapshot();
-    // Over the scene, so it covers neither the text nor the next battle
-    expect(element.querySelector('[data-bt="scene"] app-stats-card')).not.toBeNull();
-    expect(element.querySelector('[data-again]')).not.toBeNull();
-    expect(element.querySelector('app-result-card')).toBeNull();
+    // Once the new stats have been read, what the battle gave and the way on take the block
+    expect(element.querySelector('app-stats-card')).toBeNull();
+    expect(element.querySelector('app-evolution-layer')).toBeNull();
+    expect(element.querySelector<HTMLButtonElement>('[data-again]')!.disabled).toBe(false);
   });
 
   it('shows what a lost battle left and offers another one', async () => {
@@ -723,7 +712,9 @@ describe('BattleComponent', () => {
 
     http.expectNone(BATTLES_URL);
     expect(director.menu()).toBe('main');
-    expect(element.querySelector('[data-bt="mebox"] .cb-num')!.textContent).toContain('41/41');
+    expect(element.querySelector('[data-bt="mebox"] [data-bt="hpnum"]')!.textContent).toContain(
+      '41/41',
+    );
   });
 
   it('goes home when the battle of before a reload cannot be had back', async () => {

@@ -38,7 +38,10 @@ app-battle-field {
   background: linear-gradient(180deg, rgb(30 50 90 / 0.45), rgb(30 50 90 / 0.2));
 }
 
-.hb-rain,
+// Under the Pokémon and the boxes, which are over the rain
+.hb-rain {
+  z-index: 1;
+}
 .hb-sand,
 .hb-snow,
 .hb-wind {
@@ -133,46 +136,24 @@ app-battle-field {
   color: #c56cf0;
 }
 
-// Below the speed selector, one under the other
+// Under the box of the rival, one under the other
 .hb-inds {
   position: absolute;
-  top: 66px;
-  right: 20px;
-  z-index: 13;
+  top: 112px;
+  left: 28px;
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 6px;
 }
-// On the phone, at the bottom left of the scene
-.cb-phone .hb-inds {
-  top: auto;
-  right: auto;
-  bottom: 8px;
+.pg-gm .hb-inds {
+  top: 100px;
   left: 8px;
-  align-items: flex-start;
 }
 
 .hb-ind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 12px;
-  border: 3px solid #fff;
-  border-radius: 9999px;
-  background: #1f4f9e;
-  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  white-space: nowrap;
-
-  .t {
-    padding: 0 8px;
-    border-radius: 9999px;
-    background: #ad5a00;
-    font-size: 12px;
-  }
+  font-size: 14px;
 }
 
 .hb-back.end,

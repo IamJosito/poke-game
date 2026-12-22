@@ -10,12 +10,19 @@ import { SideId } from '../models/battle.model';
 import { LanguageService } from '../services/language.service';
 
 /** An ability being announced */
-export type AbilityBanner = { id: number; side: SideId; name: string; ability: string };
+export type AbilityBanner = {
+  id: number;
+  side: SideId;
+  name: string;
+  ability: string;
+  icon: string;
+};
 
 /** The card that slides in from the side of its Pokémon when an ability acts */
 @Component({
   selector: 'app-ability-banner',
-  template: '<span class="pk">{{ banner().name }}</span><b>{{ banner().ability }}</b>',
+  template:
+    '<img [src]="banner().icon" alt="" /><div><p class="pk">{{ banner().name }}</p><b>{{ banner().ability }}</b></div>',
   styleUrl: './ability-banner.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,

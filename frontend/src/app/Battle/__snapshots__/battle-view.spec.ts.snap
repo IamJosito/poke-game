@@ -2,14 +2,6 @@
 
 exports[`battle view > tells the gender, the colours of a move and the stats that go up 1`] = `
 [
-  {
-    "bg": "#fbd3ad",
-    "icon": "#d2601a",
-  },
-  {
-    "bg": "color-mix(in srgb, #2980ef 35%, #fff)",
-    "icon": "#2980ef",
-  },
   [
     {
       "after": 38,

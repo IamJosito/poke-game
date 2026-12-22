@@ -59,6 +59,7 @@ export const PG_ICONS = {
   ],
   chevron: [{ path: 'M9 5l7 7-7 7' }],
   back: [{ path: 'M20 12H5M11 6l-6 6 6 6' }],
+  fight: [{ path: 'M14.500 17.500L3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4' }],
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
   gift: [

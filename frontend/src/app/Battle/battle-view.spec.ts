@@ -1,5 +1,5 @@
 import { memberOf } from '../testing/battle';
-import { battleSprite, expPercent, genderSign, hpColor, moveColors, statRows } from './battle-view';
+import { battleSprite, expPercent, genderSign, hpClass, statRows } from './battle-view';
 import { statsOf } from '../testing/battle';
 
 describe('battle view', () => {
@@ -14,7 +14,7 @@ describe('battle view', () => {
   });
 
   it('colours the HP bar and fills the experience one', () => {
-    expect([1, 0.5, 0.2].map(hpColor)).toEqual(['#3cc46a', '#efb51c', '#e8483a']);
+    expect([1, 0.5, 0.2].map(hpClass)).toEqual(['pg-gr', '', 'pg-rd']);
     expect([expPercent(85, 15), expPercent(0, 0)]).toEqual([85, 0]);
   });
 
@@ -24,10 +24,6 @@ describe('battle view', () => {
       genderSign(memberOf({ gender: 'female' })),
       genderSign(memberOf({ gender: null })),
     ]).toEqual(['♂', '♀', '']);
-    expect([
-      moveColors('fire'),
-      moveColors('water'),
-      statRows(statsOf(20), statsOf(22)),
-    ]).toMatchSnapshot();
+    expect([statRows(statsOf(20), statsOf(22))]).toMatchSnapshot();
   });
 });

@@ -19,8 +19,8 @@
       @for (spot of layer.spots; track spot.left) {
         <span
           class="hb-spark motion-decor"
-          [style.left.px]="spot.left"
-          [style.top.px]="spot.top"
+          [style.left.%]="spot.left"
+          [style.top.%]="spot.top"
           [style.animation-delay]="spot.delay"
         >
           <svg viewBox="0 0 24 24" fill="currentColor"><path [attr.d]="layer.shape" /></svg>
@@ -43,7 +43,7 @@
             ? ('battle.fieldLastTurn' | translate)
             : ('battle.fieldTurns' | translate: { count: field.turns });
       <div
-        class="hb-ind"
+        class="hb-ind pg-tag pg-dk"
         [class.end]="field.ending"
         role="status"
         [attr.aria-label]="turns ? name + ', ' + turns : name"
@@ -63,7 +63,7 @@
         </svg>
         {{ name }}
         @if (turns) {
-          <span class="t">{{ turns }}</span>
+          <span class="t">· {{ turns }}</span>
         }
       </div>
     }

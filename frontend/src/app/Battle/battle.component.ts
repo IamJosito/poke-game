@@ -12,7 +12,7 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
@@ -21,6 +21,8 @@ import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CanLeave, PageLeaveService } from '../shared/can-leave.guard';
 import { playAt } from '../shared/game-speed';
+import { GameFrameComponent } from '../shared/GameFrame/game-frame';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -39,15 +41,6 @@ import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
-
-/**
- * Size of the arena of the design, which shrinks to fit smaller screens. On desktop it also grows
- * a little when there is room
- */
-const SIZES = {
-  desktop: { width: 652, height: 624, maxScale: 1.25 },
-  phone: { width: 374, height: 584, maxScale: 1 },
-};
 
 /**
  * Kept while a battle is being played. Leaving the screen removes it, so finding it means the page
@@ -70,6 +63,7 @@ function spriteOf(member: BattleMember, back = false): string {
   styleUrls: [
     './battle.component.scss',
     './battle-effects.scss',
+    './battle-parts.scss',
     '../Minigames/RoundEnd/round-end.scss',
     '../Minigames/minigame-fx.scss',
   ],
@@ -78,6 +72,9 @@ function spriteOf(member: BattleMember, back = false): string {
   providers: [BattleDirector],
   imports: [
     ScreenComponent,
+    GameFrameComponent,
+    PgIconComponent,
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     HpBoxComponent,
@@ -106,11 +103,11 @@ export class BattleComponent implements CanLeave {
   private readonly mode: BattleMode =
     inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'arcade' ? 'arcade' : 'story';
   protected readonly phone = inject(PHONE_SCREEN)();
-  protected readonly size = this.phone ? SIZES.phone : SIZES.desktop;
+  /** Where the way out goes: the minigames of the mode it was played from */
+  protected readonly exitLink = this.mode === 'arcade' ? '/arcade' : '/minigames';
   protected readonly ball = BALL_URL;
   protected readonly coins = Array.from({ length: COINS }, (_, index) => index);
   protected readonly anchors = [0, 1, 2];
-  protected readonly scale = signal(1);
   /** True while the warning asks whether to give the battle up */
   protected readonly leaving = signal(false);
   private leaveAnswer: { promise: Promise<boolean>; resolve: (left: boolean) => void } | null =
@@ -118,7 +115,6 @@ export class BattleComponent implements CanLeave {
   private abandoned = false;
   /** The experience won so far, which a reload must not lose */
   private gained = 0;
-  private readonly fit = viewChild<ElementRef<HTMLElement>>('fit');
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   protected readonly view = computed(() => {
@@ -140,6 +136,25 @@ export class BattleComponent implements CanLeave {
     };
   });
 
+  /** Under the title of a wide screen: who is fought and how long the series is */
+  protected readonly subtitle = computed(() => {
+    const battle = this.director.shown();
+    if (!battle) {
+      return null;
+    }
+    if (battle.mode === 'arcade') {
+      return `${this.language.translate('battle.run')} ×${battle.runWins}`;
+    }
+    if (!battle.trainer) {
+      return null;
+    }
+    const trainer = this.director
+      .trainerLabel()
+      .toLocaleLowerCase(this.language.language())
+      .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase(this.language.language()));
+    return `${this.language.translate('battle.versus', { trainer })} · ${this.language.translate('battle.streak')} ×${battle.streak}`;
+  });
+
   constructor() {
     // The animations are heavy, so they are asked for before the first move
     void inject(BattleAnimationsService).load();
@@ -154,22 +169,7 @@ export class BattleComponent implements CanLeave {
     effect(() => playAt(this.store.speed()));
     const unregister = inject(PageLeaveService).register(this);
 
-    let observer: ResizeObserver | null = null;
-    effect(() => {
-      const element = this.fit()?.nativeElement;
-      observer?.disconnect();
-      if (element && typeof ResizeObserver !== 'undefined') {
-        observer = new ResizeObserver(([{ contentRect }]) => {
-          const { width, height, maxScale } = this.size;
-          const fits = Math.min(contentRect.width / width, contentRect.height / height);
-          this.scale.set(Math.min(maxScale, fits) || 1);
-        });
-        observer.observe(element);
-      }
-    });
-
     inject(DestroyRef).onDestroy(() => {
-      observer?.disconnect();
       this.director.destroy();
       unregister();
       playAt(1);
@@ -266,6 +266,11 @@ export class BattleComponent implements CanLeave {
 
   private forget(): void {
     this.document.defaultView?.sessionStorage?.removeItem(ONGOING_KEY);
+  }
+
+  /** «Abandon» and the way back: a battle that is not over asks before it goes */
+  protected exit(): void {
+    void this.router.navigateByUrl(this.exitLink);
   }
 
   /** A lost or fled Arcade series is over: back to the minigames, where its ranking is */

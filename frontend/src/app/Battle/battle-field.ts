@@ -62,10 +62,10 @@ const ICONS: Record<WeatherId | TerrainId, string> = {
   psychic: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
 };
 
-/** Where the particles of the design are, over the ground */
+/** Where the particles are, over the ground, as a percentage of the scene, which has no fixed size on a phone */
 const SPOTS = {
-  desktop: { left: [20, 107, 194, 282, 369, 457, 544, 632], top: [380, 420, 460] },
-  phone: { left: [20, 67, 115, 163, 210, 258, 306, 354], top: [200, 220, 240] },
+  desktop: { left: [3, 16, 30, 43, 57, 70, 83, 97], top: [61, 67, 74] },
+  phone: { left: [5, 18, 31, 44, 57, 70, 82, 95], top: [66, 72, 79] },
 };
 
 /** The weather and the terrain in the scene, each with its indicator of the turns left */

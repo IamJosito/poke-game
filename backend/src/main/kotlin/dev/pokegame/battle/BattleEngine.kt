@@ -40,6 +40,7 @@ object BattleEngine {
         random: Random = Random.Default,
         next: (BattleState) -> Action = { BattleAi.action(it, random) },
     ): TurnResult {
+        require(!state.rules.versus) { "Each side of a versus battle chooses for itself" }
         require(state.phase == Phase.CHOOSING) { "The battle is not waiting for a turn" }
         check(state, SideId.PLAYER, player)
         check(state, SideId.RIVAL, rival)
@@ -73,12 +74,56 @@ object BattleEngine {
      * over, so what happens at its end happens to the one coming in.
      */
     fun replace(state: BattleState, index: Int, random: Random = Random.Default): TurnResult {
+        require(!state.rules.versus) { "Each side of a versus battle chooses for itself" }
         require(state.phase == Phase.REPLACING) { "There is nobody to replace" }
         require(index in state.player.bench) { "That Pokémon cannot come out" }
         val teleported = !state.player.current.fainted
         val turn = BattleTurn(state.copy(phase = Phase.CHOOSING), random)
         turn.switchTo(SideId.PLAYER, index)
         if (teleported) turn.endTurn()
+        return TurnResult(turn.state, turn.events)
+    }
+
+    /**
+     * Goes on with a versus battle with what each side in [BattleState.awaiting] has chosen, and
+     * nothing of the others: a turn, or who comes out. It plays one turn at most, also when both
+     * sides are locked and so [actions] is empty.
+     */
+    fun playVersus(state: BattleState, actions: Map<SideId, Action>, random: Random = Random.Default): TurnResult {
+        require(state.rules.versus) { "The rival of this battle is not a person" }
+        require(state.phase != Phase.ENDED) { "The battle is over" }
+        require(actions.keys == state.awaiting) { "Not the sides the battle is waiting for" }
+        if (state.phase == Phase.REPLACING) return replaceVersus(state, actions, random)
+        actions.forEach { (side, action) -> check(state, side, action) }
+        // Those of the locked sides are replaced by what they were doing
+        fun action(side: SideId) = actions[side] ?: Action.UseMove(checkNotNull(state.team(side).current.lock).move)
+        return singleTurn(state, action(SideId.PLAYER), action(SideId.RIVAL), random)
+    }
+
+    private fun replaceVersus(state: BattleState, actions: Map<SideId, Action>, random: Random): TurnResult {
+        val choices = actions.mapValues { (side, action) ->
+            require(action is Action.Switch && action.index in state.team(side).bench) {
+                "That Pokémon cannot come out"
+            }
+            action.index
+        }
+        // As in replace, a Teleport leaves the end of the turn for the one coming in
+        val teleported = choices.keys.any { !state.team(it).current.fainted }
+        val turn = BattleTurn(state.copy(phase = Phase.CHOOSING, replacing = emptySet()), random)
+        if (choices.size == 2) {
+            turn.switchBoth(choices)
+        } else {
+            choices.forEach { (side, index) -> turn.switchTo(side, index) }
+        }
+        if (teleported) turn.endTurn()
+        return TurnResult(turn.state, turn.events)
+    }
+
+    /** [side] gives up a versus battle, which the other one wins; it may do so at any moment */
+    fun forfeit(state: BattleState, side: SideId): TurnResult {
+        require(state.rules.versus && state.phase != Phase.ENDED) { "There is no versus battle to give up" }
+        val turn = BattleTurn(state, Random.Default)
+        turn.lose(side)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -89,7 +134,9 @@ object BattleEngine {
             is Action.Switch -> require(action.index in team.bench && !state.trapped(side)) {
                 "That Pokémon cannot come out"
             }
-            is Action.Flee -> require(side == SideId.PLAYER && state.rules.canFlee && !state.fleeBlocked()) {
+            is Action.Flee -> require(
+                side == SideId.PLAYER && state.rules.canFlee && !state.rules.versus && !state.fleeBlocked(),
+            ) {
                 "Nobody can flee"
             }
             is Action.UseMove -> {
@@ -112,7 +159,9 @@ object BattleEngine {
                 settleFaints(side)
             }
         }
-        if (state.phase == Phase.CHOOSING) endTurn()
+        if (state.phase != Phase.CHOOSING) return
+        // Somebody has used Teleport in a versus battle
+        if (state.replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING) else endTurn()
     }
 
     private fun BattleTurn.endTurn() {
@@ -143,7 +192,7 @@ object BattleEngine {
 
     /**
      * Switching goes before any move; moves go by their priority and then by speed. The Teleport
-     * of the player goes last, as the turn then waits for them to choose who comes out.
+     * of a person goes last, as the turn then waits for them to choose who comes out.
      */
     private fun BattleTurn.order(): List<SideId> {
         fun priority(side: SideId): Int {
@@ -152,7 +201,7 @@ object BattleEngine {
             return when {
                 lock?.kind == LockKind.RECHARGE -> 0
                 lock == null && state.team(side).usableMoves.isEmpty() -> 0
-                side == SideId.PLAYER && action.move == BattleConfig.TELEPORT -> Int.MIN_VALUE
+                action.move == BattleConfig.TELEPORT && (side == SideId.PLAYER || state.rules.versus) -> Int.MIN_VALUE
                 else -> Pokedex.move(action.move).priority
             }
         }
@@ -162,7 +211,8 @@ object BattleEngine {
 
     /**
      * Tells who has just fainted, pays the experience and ends the battle if a side has nobody
-     * left; losing goes first when both run out at once.
+     * left. When both run out at once the player loses or, in a versus battle, the [actor] that
+     * brought it about.
      */
     private fun BattleTurn.settleFaints(actor: SideId) {
         for (side in listOf(actor.other, actor)) {
@@ -174,17 +224,21 @@ object BattleEngine {
             if (side == actor.other && side in knockedOut && active(actor).ability == "moxie") {
                 trigger(actor, Stat.ATTACK, 1)
             }
-            if (side == SideId.RIVAL) awardExperience()
+            val gains = side == SideId.RIVAL || state.rules.versus
+            if (gains && state.rules.givesExperience) awardExperience(side.other)
         }
-        if (state.player.beaten) {
-            finish(Outcome.LOST)
-        } else if (state.rival.beaten) {
-            finish(Outcome.WON)
-        }
+        val beaten = SideId.entries.filter { state.team(it).beaten }
+        if (beaten.isEmpty()) return
+        lose(if (state.rules.versus && beaten.size == 2) actor else beaten.first())
     }
 
-    /** The rival sends the next one out by itself; the player has to choose it */
+    /** The AI sends the next one out by itself; people have to choose it */
     private fun BattleTurn.replaceFainted() {
+        if (state.rules.versus) {
+            val replacing = SideId.entries.filter { active(it).fainted }.toSet()
+            if (replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING, replacing = replacing)
+            return
+        }
         if (active(SideId.RIVAL).fainted) {
             switchTo(SideId.RIVAL, BattleAi.replacement(state))
         }
@@ -193,11 +247,18 @@ object BattleEngine {
         }
     }
 
+    private fun BattleTurn.lose(side: SideId) = finish(if (side == SideId.PLAYER) Outcome.LOST else Outcome.WON)
+
+    /** Nothing evolves for who loses, and a versus battle has no rewards here */
     private fun BattleTurn.finish(outcome: Outcome) {
         if (ended) return
-        if (outcome != Outcome.LOST) evolve()
-        if (outcome == Outcome.WON) emit(rewards(state))
-        state = state.copy(phase = Phase.ENDED, outcome = outcome)
+        if (outcome != Outcome.LOST) {
+            evolve(SideId.PLAYER)
+        } else if (state.rules.versus) {
+            evolve(SideId.RIVAL)
+        }
+        if (outcome == Outcome.WON && !state.rules.versus) emit(rewards(state))
+        state = state.copy(phase = Phase.ENDED, outcome = outcome, replacing = emptySet())
         emit(BattleEvent.Ended(outcome))
     }
 }

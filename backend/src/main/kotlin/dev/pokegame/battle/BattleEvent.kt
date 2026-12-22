@@ -174,19 +174,37 @@ sealed interface BattleEvent {
     @SerialName("switch")
     data class Switched(val side: SideId, val from: Int, val to: Int) : BattleEvent
 
-    /** [experience] is what it has inside [level] afterwards */
+    /** [experience] is what it has inside [level] afterwards. [side] is only told when it is the rival. */
     @Serializable
     @SerialName("experience")
-    data class Experience(val index: Int, val amount: Int, val level: Int, val experience: Int) : BattleEvent
+    data class Experience(
+        val index: Int,
+        val amount: Int,
+        val level: Int,
+        val experience: Int,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("levelUp")
-    data class LevelUp(val index: Int, val level: Int, val before: StatBlock, val after: StatBlock) : BattleEvent
+    data class LevelUp(
+        val index: Int,
+        val level: Int,
+        val before: StatBlock,
+        val after: StatBlock,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("evolution")
-    data class Evolved(val index: Int, val from: Int, val to: Int, val before: StatBlock, val after: StatBlock) :
-        BattleEvent
+    data class Evolved(
+        val index: Int,
+        val from: Int,
+        val to: Int,
+        val before: StatBlock,
+        val after: StatBlock,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("rewards")

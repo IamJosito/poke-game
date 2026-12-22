@@ -171,7 +171,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.terrain,
 )
 
-private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
+internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
     active,
     members.mapIndexed { index, it ->
         val showMoves = side == SideId.PLAYER

@@ -39,15 +39,15 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
     return (slots.getOrNull(index) ?: slots.firstOrNull() ?: after.first()).id
 }
 
-/** Gives the Pokémon fighting the experience of the rival that has just fainted */
-internal fun BattleTurn.awardExperience() {
-    val index = state.player.active
-    val member = state.player.current
+/** Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted */
+internal fun BattleTurn.awardExperience(side: SideId) {
+    val index = state.team(side).active
+    val member = active(side)
     val pokemon = member.pokemon
     if (member.fainted || pokemon.level >= MAX_LEVEL) {
         return
     }
-    val beaten = active(SideId.RIVAL).pokemon
+    val beaten = active(side.other).pokemon
     val amount = experienceFor(
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
@@ -60,18 +60,24 @@ internal fun BattleTurn.awardExperience() {
     while (level < MAX_LEVEL && total >= totals[level]) level++
     val experience = if (level >= MAX_LEVEL) 0 else total - totals[level - 1]
     val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
-    update(SideId.PLAYER) { grown }
-    emit(BattleEvent.Experience(index, amount, level, experience))
+    update(side) { grown }
+    emit(BattleEvent.Experience(index, amount, level, experience, side))
     if (level > pokemon.level) {
-        state = state.copy(levelledUp = state.levelledUp + index)
-        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats))
+        val levelledUp = state.levelledUp(side) + index
+        state = if (side == SideId.PLAYER) {
+            state.copy(levelledUp = levelledUp)
+        } else {
+            state.copy(rivalLevelledUp = levelledUp)
+        }
+        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats, side))
     }
 }
 
-/** Those that went up a level and have reached the one of their evolution, one step per battle */
-internal fun BattleTurn.evolve() {
-    for (index in state.levelledUp.sorted()) {
-        val member = state.player.members[index]
+/** Those of [side] that went up a level and have reached the one of their evolution, one step per battle */
+internal fun BattleTurn.evolve(side: SideId) {
+    for (index in state.levelledUp(side).sorted()) {
+        val team = state.team(side)
+        val member = team.members[index]
         val from = member.pokemon.pokemonId
         val to = Pokedex.species.firstOrNull {
             val evolution = it.evolution
@@ -80,9 +86,9 @@ internal fun BattleTurn.evolve() {
         } ?: continue
         val ability = evolvedAbility(member.pokemon.ability, from, to.id)
         val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability)).restated()
-        val members = state.player.members.mapIndexed { i, other -> if (i == index) evolved else other }
-        setTeam(SideId.PLAYER, state.player.copy(members = members))
-        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats))
+        val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }
+        setTeam(side, team.copy(members = members))
+        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats, side))
     }
 }
 

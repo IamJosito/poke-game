@@ -90,6 +90,17 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     }
 
     fun switchTo(side: SideId, index: Int) {
+        swap(side, index)
+        sentOut(side)
+    }
+
+    /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
+    fun switchBoth(choices: Map<SideId, Int>) {
+        bySpeed().forEach { swap(it, choices.getValue(it)) }
+        enterAll()
+    }
+
+    private fun swap(side: SideId, index: Int) {
         leaving(side)
         val team = state.team(side)
         setTeam(side, team.with(team.current.recalled()).copy(active = index))
@@ -103,6 +114,5 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         // Who trapped the other one has left
         free(side.other)
         emit(BattleEvent.Switched(side, team.active, index))
-        sentOut(side)
     }
 }

@@ -210,16 +210,17 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
     return true
 }
 
-/** The player then chooses who comes out; the rival does it at once */
+/** Whoever plays [side] then chooses who comes out; the AI does it at once */
 internal fun BattleTurn.teleport(side: SideId): Boolean {
     if (state.team(side).bench.isEmpty()) {
         message(MessageKey.FAILED, side)
         return false
     }
-    if (side == SideId.PLAYER) {
-        state = state.copy(phase = Phase.REPLACING)
-    } else {
-        switchTo(side, BattleAi.replacement(state))
+    when {
+        // The turn goes on, as the other side may be about to Teleport too
+        state.rules.versus -> state = state.copy(replacing = state.replacing + side)
+        side == SideId.PLAYER -> state = state.copy(phase = Phase.REPLACING)
+        else -> switchTo(side, BattleAi.replacement(state))
     }
     return true
 }
@@ -276,7 +277,9 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
             message(MessageKey.GROUNDED, target)
         }
         "dragon-tail" -> dragOut(target)
-        "pay-day" -> if (side == SideId.PLAYER && dealt > 0) {
+        "pay-day" -> if (state.rules.versus) {
+            if (dealt > 0) message(MessageKey.COINS, side)
+        } else if (side == SideId.PLAYER && dealt > 0) {
             state = state.copy(coins = state.coins + BattleConfig.PAY_DAY_COINS * active(side).pokemon.level)
             message(MessageKey.COINS, side)
         }

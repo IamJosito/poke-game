@@ -1,0 +1,129 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.Ability
+import dev.pokegame.battle.BattleEvent.Boost
+import dev.pokegame.battle.BattleEvent.Critical
+import dev.pokegame.battle.BattleEvent.Damage
+import dev.pokegame.battle.BattleEvent.Effectiveness
+import dev.pokegame.battle.BattleEvent.Ended
+import dev.pokegame.battle.BattleEvent.Evolved
+import dev.pokegame.battle.BattleEvent.Experience
+import dev.pokegame.battle.BattleEvent.Fainted
+import dev.pokegame.battle.BattleEvent.Heal
+import dev.pokegame.battle.BattleEvent.LevelUp
+import dev.pokegame.battle.BattleEvent.Message
+import dev.pokegame.battle.BattleEvent.Missed
+import dev.pokegame.battle.BattleEvent.MoveUsed
+import dev.pokegame.battle.BattleEvent.Rewards
+import dev.pokegame.battle.BattleEvent.StatChanged
+import dev.pokegame.battle.BattleEvent.StatusActive
+import dev.pokegame.battle.BattleEvent.StatusApplied
+import dev.pokegame.battle.BattleEvent.StatusCured
+import dev.pokegame.battle.BattleEvent.Switched
+import dev.pokegame.battle.BattleEvent.TerrainChanged
+import dev.pokegame.battle.BattleEvent.Transformed
+import dev.pokegame.battle.BattleEvent.WeatherChanged
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlin.random.Random
+
+/** The rules of a battle between two people; without [experience] nobody gains any nor evolves */
+fun versusRules(experience: Boolean) = BattleRules(OpponentKind.FRIEND, givesExperience = experience)
+
+/**
+ * The sides of a versus battle that have something to choose: those with somebody to send out or,
+ * for a turn, those that are not recharging, charging or in a rampage. It may be neither.
+ */
+val BattleState.awaiting: Set<SideId>
+    get() = when (phase) {
+        Phase.CHOOSING -> SideId.entries.filter { team(it).current.lock == null }.toSet()
+        Phase.REPLACING -> replacing
+        Phase.ENDED -> emptySet()
+    }
+
+/** What [side] does when its time runs out: any move it can use, Struggle with none, or who comes out */
+fun BattleState.randomAction(side: SideId, random: Random = Random.Default): Action {
+    require(side in awaiting) { "That side has nothing to choose" }
+    if (phase == Phase.REPLACING) return Action.Switch(team(side).bench.random(random))
+    return Action.UseMove(team(side).usableMoves.randomOrNull(random)?.id ?: BattleConfig.STRUGGLE)
+}
+
+/** A versus battle as one of its players sees it: they are always the player and the moves of the rival are not told */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class VersusView(
+    val turn: Int,
+    val phase: Phase,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val outcome: Outcome? = null,
+    /** Whether they have something to choose now */
+    val choosing: Boolean,
+    val player: SideResponse,
+    val rival: SideResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
+)
+
+fun BattleState.viewFor(side: SideId): VersusView {
+    val own = if (side == SideId.PLAYER) this else mirrored()
+    return VersusView(
+        own.turn,
+        own.phase,
+        own.outcome,
+        SideId.PLAYER in own.awaiting,
+        own.player.toResponse(own, SideId.PLAYER),
+        own.rival.toResponse(own, SideId.RIVAL),
+        own.weather,
+        own.terrain,
+    )
+}
+
+/** What happened as [side] sees it, without the progress of the Pokémon of the other one, which tells their stats */
+fun List<BattleEvent>.viewFor(side: SideId): List<BattleEvent> =
+    (if (side == SideId.PLAYER) this else map { it.mirrored() }).filterNot {
+        (it is Experience && it.side == SideId.RIVAL) ||
+            (it is LevelUp && it.side == SideId.RIVAL) ||
+            (it is Evolved && it.side == SideId.RIVAL)
+    }
+
+/** The same battle with the sides the other way round */
+internal fun BattleState.mirrored(): BattleState = copy(
+    player = rival,
+    rival = player,
+    outcome = outcome?.mirrored(),
+    levelledUp = rivalLevelledUp,
+    rivalLevelledUp = levelledUp,
+    replacing = replacing.map { it.other }.toSet(),
+    futures = futures.mapKeys { it.key.other },
+    faintTurns = faintTurns.mapKeys { it.key.other },
+)
+
+private fun Outcome.mirrored(): Outcome = when (this) {
+    Outcome.WON -> Outcome.LOST
+    Outcome.LOST -> Outcome.WON
+    Outcome.FLED -> Outcome.FLED
+}
+
+internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
+    is Message -> copy(side = side.other)
+    is Ability -> copy(side = side.other)
+    is Boost -> copy(side = side.other)
+    is MoveUsed -> copy(side = side.other)
+    is Damage -> copy(side = side.other)
+    is Heal -> copy(side = side.other)
+    is Missed -> copy(side = side.other)
+    is Critical -> copy(side = side.other)
+    is Effectiveness -> copy(side = side.other)
+    is StatusApplied -> copy(side = side.other)
+    is StatusActive -> copy(side = side.other)
+    is StatusCured -> copy(side = side.other)
+    is StatChanged -> copy(side = side.other)
+    is Fainted -> copy(side = side.other)
+    is Transformed -> copy(side = side.other)
+    is Switched -> copy(side = side.other)
+    is Experience -> copy(side = side.other)
+    is LevelUp -> copy(side = side.other)
+    is Evolved -> copy(side = side.other)
+    is Ended -> copy(outcome = outcome.mirrored())
+    is WeatherChanged, is TerrainChanged, is Rewards -> this
+}

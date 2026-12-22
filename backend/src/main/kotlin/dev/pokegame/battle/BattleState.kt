@@ -199,16 +199,25 @@ data class BattleRules(
     val trainer: TrainerCategory? = null,
     val canFlee: Boolean = false,
     val experience: ExperienceMultipliers = ExperienceMultipliers(),
-)
+    /** Without it nobody gains experience, and so nobody evolves */
+    val givesExperience: Boolean = true,
+) {
+    /** Both sides are played by people, so nothing is decided for the rival */
+    val versus: Boolean get() = opponent == OpponentKind.FRIEND
+}
 
 /** A Future Sight on its way, thrown by the member at [user] of the other side */
 @Serializable
 data class FutureSight(val turns: Int, val user: Int)
 
-/** [REPLACING] waits for the player to choose who comes out, after a fainted one or a Teleport */
+/**
+ * [REPLACING] waits for the player to choose who comes out, after a fainted one or a Teleport; in a
+ * versus battle, for the sides in [BattleState.replacing].
+ */
 @Serializable
 enum class Phase { CHOOSING, REPLACING, ENDED }
 
+/** For the player */
 @Serializable
 enum class Outcome { WON, LOST, FLED }
 
@@ -222,6 +231,10 @@ data class BattleState(
     val outcome: Outcome? = null,
     /** Members of the player that went up a level, and so may evolve at the end */
     val levelledUp: Set<Int> = emptySet(),
+    /** The same of the rival, only in a versus battle */
+    val rivalLevelledUp: Set<Int> = emptySet(),
+    /** In a versus battle, the sides that have to choose who comes out */
+    val replacing: Set<SideId> = emptySet(),
     /** Money of the Pay Days of the player, paid on winning */
     val coins: Int = 0,
     /** By the side they are going to hit */
@@ -235,6 +248,8 @@ data class BattleState(
     val terrain: TerrainState? = null,
 ) {
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
+
+    fun levelledUp(side: SideId): Set<Int> = if (side == SideId.PLAYER) levelledUp else rivalLevelledUp
 }
 
 /** What one side does in a turn */

@@ -48,23 +48,6 @@
       >
         <div #mover class="relative flex h-full w-full items-center justify-center">
           <div class="dp-rays" #rays></div>
-          @if (!caught() && wildNow) {
-            <span
-              class="pointer-events-none absolute inset-0 rounded-full"
-              style="
-                border: 4px solid rgba(255, 255, 255, 0.95);
-                box-shadow: 0 0 0 2px rgba(16, 24, 50, 0.55);
-              "
-            ></span>
-            <span class="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <span
-                #ring
-                class="h-36 w-36 rounded-full"
-                [style.border]="'5px solid ' + ringColor()"
-                data-ring
-              ></span>
-            </span>
-          }
           <div #target class="flex items-center justify-center" [style.height.px]="layout.art">
             <app-pokemon-artwork
               class="h-full"
@@ -73,6 +56,23 @@
               [discovered]="encounter.shown()"
             />
           </div>
+          <!-- In front of the Pokémon. The coloured ring closes from the white one, and landing
+               anywhere inside it is a try -->
+          @if (!caught() && wildNow) {
+            <span
+              class="pointer-events-none absolute inset-0 rounded-full"
+              style="
+                border: 4px solid rgba(255, 255, 255, 0.95);
+                box-shadow: 0 0 0 2px rgba(16, 24, 50, 0.55);
+              "
+            ></span>
+            <span
+              #ring
+              class="pointer-events-none absolute inset-0 rounded-full"
+              [style.border]="'5px solid ' + ringColor()"
+              data-ring
+            ></span>
+          }
         </div>
       </div>
       <div #overlay class="pointer-events-none absolute inset-0 opacity-0"></div>

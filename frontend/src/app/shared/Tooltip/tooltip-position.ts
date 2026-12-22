@@ -25,6 +25,8 @@ export function tooltipPosition(
     left: start,
     top: above ? top - MARGIN : bottom + MARGIN,
     arrow: middle - start,
+    /** The tooltip grows out of the tip of its arrow */
+    origin: `${middle - start}px ${above ? '100%' : '0'}`,
   };
 }
 

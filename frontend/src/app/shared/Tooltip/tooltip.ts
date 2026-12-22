@@ -28,19 +28,17 @@ let nextId = 0;
 @Component({
   selector: 'app-tooltip',
   template: `
-    <p class="effect-pop pg-menu !rounded-[12px] px-3 py-1 text-center text-xs font-bold">
-      {{ text() }}
-    </p>
-    <span
-      aria-hidden="true"
-      class="absolute h-3 w-3 -translate-x-1/2 rotate-45 border-pg-edge bg-white"
-      [class]="
-        position().above
-          ? '-bottom-1 border-b-[3px] border-r-[3px]'
-          : '-top-1 border-l-[3px] border-t-[3px]'
-      "
-      [style.left.px]="position().arrow"
-    ></span>
+    <div class="effect-pop relative" [style.transform-origin]="position().origin">
+      <p class="pg-menu !rounded-[12px] px-3 py-1 text-center text-xs font-bold">
+        {{ text() }}
+      </p>
+      <span
+        aria-hidden="true"
+        class="tooltip-arrow border-pg-edge bg-white"
+        [class]="position().above ? 'tooltip-arrow-down -bottom-1.5' : 'tooltip-arrow-up -top-1.5'"
+        [style.left.px]="position().arrow"
+      ></span>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

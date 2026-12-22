@@ -18,7 +18,6 @@ import { flushMine, mineOf } from '../testing/mine';
 import { MINE_URL } from '../services/mine.service';
 import { itemResponse } from '../testing/item';
 import { ASH_SESSION, storeSession } from '../testing/session';
-import { PHONE_SCREEN } from '../shared/phone-screen';
 import { BagComponent } from './bag.component';
 
 const CONFIRM = 'app-confirm-dialog [data-confirm]';
@@ -73,22 +72,19 @@ describe('BagComponent', () => {
     return { fixture, http, element, find, text, click, pick, rows, answer, toasts, main };
   }
 
-  it('describes the chosen item on a phone in a card from the bottom, until it is closed', async () => {
-    TestBed.overrideProvider(PHONE_SCREEN, { useValue: () => true });
+  it('keeps one card for the description, with or without a chosen item', async () => {
     const { pick, find, click, text } = await setup({
       pokeballs: [{ id: 'poke-ball', quantity: 2 }],
     });
     await click('[data-section="balls"]');
-    expect(find('app-workshop-sheet')).toBeNull();
+    const card = find('[data-detail]')!;
+    const size = card.className;
+    expect(find('[data-detail] [data-choose]')).not.toBeNull();
 
     await pick('poke-ball');
-    expect(text('app-workshop-sheet h2')).toBe('Item description');
-    expect(text('[data-detail-sheet] h3')).toBe('Poké Ball');
-    expect(find('[data-detail-sheet] [data-description]')).not.toBeNull();
 
-    await click('app-workshop-sheet [data-close-x]');
-    expect(find('app-workshop-sheet')).toBeNull();
-    expect(find('[data-item="poke-ball"] [aria-pressed="true"]')).toBeNull();
+    expect(find('[data-detail]')!.className).toBe(size);
+    expect(text('[data-detail] h2')).toBe('Poké Ball');
   });
 
   it('starts on the materials, empty without any', async () => {
@@ -96,7 +92,7 @@ describe('BagComponent', () => {
 
     expect(find('[data-section="materials"]')!.getAttribute('aria-pressed')).toBe('true');
     expect(rows()).toEqual([]);
-    expect(text('[data-empty] h3')).toBe('You have no materials');
+    expect(text('[data-empty] h2')).toBe('You have no materials');
     expect(find('[data-empty] a')!.getAttribute('href')).toBe('/shop');
     expect(text('[data-choose]')).toBe(
       'When you have something here, its description will show in this panel.',
@@ -335,9 +331,8 @@ describe('BagComponent', () => {
     const { http, rows, pick, text, find, fixture, main } = await setup({}, true, WORKSHOP);
 
     expect(rows()).toEqual(['red-apricorn', 'copper', 'recipe-great-ball', 'recipe-poke-ball']);
-    // As cards in a grid
-    expect(find('ul')!.classList).toContain('item-grid');
-    expect(find('[data-item="copper"] button')!.classList).toContain('flex-col');
+    // As slots in a grid
+    expect(find('[data-item="copper"] button')!.classList).toContain('pg-slot');
     expect(find('[data-item="copper"] img')!.getAttribute('src')).toBe('/assets/items/copper.png');
     expect(find('[data-item="recipe-great-ball"] img')!.getAttribute('src')).toBe(
       '/assets/items/recipe.png',

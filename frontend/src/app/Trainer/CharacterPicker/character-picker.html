@@ -3,79 +3,88 @@
 <dialog
   #dialog
   aria-labelledby="character-picker-title"
-  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 text-base backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-[min(690px,calc(100svh-1rem))] max-h-none w-[min(720px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (click)="onClick($event)"
   (cancel)="close($event)"
 >
-  <article
-    class="trainer-card flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border-8 border-black shadow-2xl"
-  >
-    <!-- Outside the scrolling list, so the way back is always in sight -->
-    <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-      <h2 id="character-picker-title" class="text-xl font-bold text-[var(--card-accent)]">
-        {{ 'trainer.chooseCharacter' | translate }}
-      </h2>
-      <button
-        type="button"
-        class="screen-action ml-auto border-2 border-white text-sm"
-        data-testid="back-to-card"
-        (click)="close()"
-      >
-        ◀ {{ 'trainer.backToCard' | translate }}
-      </button>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
-      @if (trainerStore.saveError(); as error) {
-        <p class="notice-error w-full text-center font-bold" role="alert">
-          {{ error | translate }}
-        </p>
-      }
-    </header>
-
-    <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pb-4 [scrollbar-gutter:stable]">
-      <ul class="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        @for (character of characters; track character.id) {
-          @let locked = character.price > 0 && !inventory.owns('trainer-sprite', character.id);
-          <li>
-            <button
-              type="button"
-              class="picker-option"
-              [attr.data-sprite]="character.id"
-              [attr.aria-pressed]="sprite().id === character.id"
-              [disabled]="locked"
-              [attr.title]="locked ? ('trainer.buyInShop' | translate) : null"
-              (click)="trainerStore.change({ trainerSprite: character.id })"
-            >
+  <header>
+    <h2 id="character-picker-title" class="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">
+      {{ 'trainer.chooseCharacter' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    <ul class="m-0 grid list-none grid-cols-3 gap-2.5 p-[3px] md:grid-cols-5">
+      @for (character of characters; track character.id) {
+        @let locked = character.price > 0 && !inventory.owns('trainer-sprite', character.id);
+        @let worn = sprite().id === character.id;
+        <li class="flex min-w-0">
+          <button
+            type="button"
+            class="pg-slot h-[152px] w-full !justify-between !px-1 !py-2"
+            [class.pg-sel]="worn"
+            [class.locked]="locked"
+            [attr.data-sprite]="character.id"
+            [attr.aria-pressed]="worn"
+            [disabled]="locked"
+            [attr.title]="locked ? ('trainer.buyInShop' | translate) : null"
+            (click)="trainerStore.change({ trainerSprite: character.id })"
+          >
+            <span class="flex h-20 items-end" [class.opacity-55]="locked">
               <img
                 [ngSrc]="character.url"
                 alt=""
                 width="80"
                 height="80"
-                class="h-20 w-20 object-contain [image-rendering:pixelated]"
+                class="pg-pixel h-20 w-20 object-contain"
               />
-              <span class="w-full truncate font-bold">{{ character.name }}</span>
-              @if (character.artist; as artist) {
-                <span class="w-full truncate text-xs text-gray-600">
+            </span>
+            <span class="w-full min-w-0 text-center">
+              <span class="block truncate">{{ character.name }}</span>
+              <small class="block h-4 truncate">
+                @if (character.artist; as artist) {
                   {{ 'credits.by' | translate: { artist } }}
-                </span>
+                }
+              </small>
+            </span>
+            <span class="h-[18px] text-[13px] tabular-nums">
+              @if (worn) {
+                {{ 'shop.inUse' | translate }}
+              } @else if (locked) {
+                ₽{{ prices.priceOf('trainer-sprite', character.id) | number }}
+              } @else {
+                {{ 'shop.owned' | translate }}
               }
-              @if (locked) {
-                <span class="text-xs font-bold"
-                  >🔒 ₽{{ prices.priceOf('trainer-sprite', character.id) | number }}</span
-                >
-              }
-            </button>
-          </li>
-        }
-      </ul>
-      <p class="text-center text-sm text-white">{{ 'trainer.moreInShop' | translate }}</p>
-    </div>
-  </article>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+  <footer class="!justify-between">
+    <!-- The place of the failed save is the one of the note -->
+    <p class="pg-mut m-0 min-w-0 flex-1 self-center text-[13px]">
+      @if (trainerStore.saveError(); as error) {
+        <span class="font-bold text-[#a81c32]" role="alert">{{ error | translate }}</span>
+      } @else {
+        {{ 'trainer.moreInShop' | translate }}
+      }
+    </p>
+    <button
+      type="button"
+      class="pg-btn pg-lt shrink-0"
+      data-testid="back-to-card"
+      (click)="close()"
+    >
+      {{ 'trainer.backToCard' | translate }}
+    </button>
+  </footer>
 </dialog>

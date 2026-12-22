@@ -9,6 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
 import { PriceStore } from '../../store/price.store';
@@ -16,12 +17,13 @@ import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
 
-/** Modal over the trainer card where the character is chosen, in the colours of the card */
+/** Modal over the trainer card where the character is chosen, over the card */
 @Component({
   selector: 'app-character-picker',
   templateUrl: './character-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage],
+  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, PgIconComponent],
+  styles: '.locked { background: #c6d1ea; }',
 })
 export class CharacterPickerComponent {
   protected readonly trainerStore = inject(TrainerStore);

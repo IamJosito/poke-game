@@ -11,7 +11,8 @@ type Gender = 'male' | 'female';
   templateUrl: './sprite-viewer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe],
-  host: { class: 'flex flex-col gap-3' },
+  // Its two blocks are cells of the grid of the screen: the picture, and the looks at the end
+  host: { class: 'contents' },
 })
 export class SpriteViewerComponent {
   readonly name = input.required<string>();

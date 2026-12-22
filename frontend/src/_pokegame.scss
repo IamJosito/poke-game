@@ -658,6 +658,95 @@
     background: #fff;
     border-color: var(--cline);
   }
+  /* Miniature of a design of the trainer card */
+  .pg-swatch {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    padding: 6px 10px;
+    color: #fff;
+  }
+  .pg-swatch::before {
+    content: '';
+    position: absolute;
+    right: -20px;
+    top: -20px;
+    width: 120px;
+    height: 120px;
+    background: url(/assets/ui/ghost.png) center/contain no-repeat;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .pg-swatch > img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+  }
+  @media (min-width: 768px) {
+    .pg-swatch > img {
+      width: 96px;
+      height: 96px;
+    }
+  }
+  /* A scene behind a panel, and the reward that is ready to claim */
+  .pg-scene {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r4);
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 3px var(--edge);
+    background-size: cover;
+    background-position: 50% 30%;
+    image-rendering: pixelated;
+  }
+  .pg-dia {
+    background-image: url(/assets/ui/dia.png);
+  }
+  .pg-noc {
+    background-image: url(/assets/ui/noche.png);
+  }
+  .pg-shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .pg-shine::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 34%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+    animation: brilla 3.2s ease-in-out infinite;
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  .pg-rays {
+    position: absolute;
+    inset: -30px 60px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      rgba(255, 233, 150, 0.55) 0 12deg,
+      transparent 12deg 30deg
+    );
+    -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+    mask: radial-gradient(circle, #000 20%, transparent 68%);
+    animation: gira 24s linear infinite;
+  }
+  .milestone {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pg-shine::after,
+    .pg-rays {
+      animation: none;
+    }
+  }
   .pg-sel {
     border-color: var(--gold) !important;
     box-shadow:
@@ -666,6 +755,33 @@
   }
   .pg-off {
     opacity: 0.62;
+  }
+  /* Pokédex: the slot of a Pokémon not caught yet, and its silhouette */
+  .pg-mv {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    text-align: left;
+    border-radius: var(--r2);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--edge);
+    background: linear-gradient(180deg, var(--cardt), var(--cardb));
+    color: var(--ink);
+    padding: 8px 12px;
+    font-weight: 700;
+    border-left: 10px solid var(--t, #777);
+    min-height: 58px;
+  }
+  .pg-slot.pg-unseen {
+    background: linear-gradient(180deg, #c3cde6, #aab8da);
+  }
+  .pg-sil {
+    filter: brightness(0) opacity(0.55);
+  }
+  .pg-seg button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
   .pg-lab {
     position: absolute;
@@ -1384,14 +1500,15 @@
 }
 @layer tailwind-base {
   /* A dialog shown as the page itself (Box, trainer card, Reputation): it fills the space under the title instead of the window */
-  dialog.page-dialog {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 1 !important;
+}
+@keyframes brilla {
+  to {
+    transform: translateX(330%);
   }
-  dialog.page-dialog.pass {
-    max-height: calc(100% - 16px) !important;
-    width: min(880px, calc(100% - 16px)) !important;
+}
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
   }
 }
 @keyframes flota {

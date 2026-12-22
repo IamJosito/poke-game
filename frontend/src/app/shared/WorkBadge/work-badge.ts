@@ -1,6 +1,5 @@
-import { faHammer } from '@fortawesome/free-solid-svg-icons/faHammer';
-import { IconComponent } from '../Icon/icon';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** Marks a Pokémon that is working in the farm, so it cannot be released or moved */
@@ -9,16 +8,14 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   template: `
     <span
       role="img"
-      class="flex h-full w-full items-center justify-center rounded-full border border-white bg-dex-ink text-white shadow"
+      class="flex h-full w-full items-center justify-center"
       [attr.aria-label]="'box.working' | translate"
     >
-      <app-icon [icon]="icons.work" class="h-3/4 w-3/4" />
+      <app-pg-icon name="work" [size]="13" />
     </span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe],
+  imports: [PgIconComponent, TranslatePipe],
   host: { class: 'pointer-events-none block' },
 })
-export class WorkBadgeComponent {
-  protected readonly icons = { work: faHammer };
-}
+export class WorkBadgeComponent {}

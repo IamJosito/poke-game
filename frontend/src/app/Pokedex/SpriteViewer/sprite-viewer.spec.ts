@@ -37,7 +37,7 @@ describe('SpriteViewerComponent', () => {
     const { element, button, image, note } = await setup();
 
     expect(image()).toBe('https://sprites.test/artwork.png');
-    expect(button('✨ Shiny').disabled).toBe(true);
+    expect(button('Shiny').disabled).toBe(true);
     expect(note()).toBe('This game has no shiny sprites.');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
@@ -50,7 +50,7 @@ describe('SpriteViewerComponent', () => {
       ['Gen I'],
       ['Gen IV'],
       ['♀ Female'],
-      ['✨ Shiny'],
+      ['Shiny'],
       ['♂ Male'],
       ['Gen V', 'Black / White (animated)'],
       ['Gen I'],

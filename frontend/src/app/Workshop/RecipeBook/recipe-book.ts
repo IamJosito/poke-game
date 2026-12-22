@@ -29,7 +29,7 @@ const SECTIONS: readonly { id: Section; label: TranslationKey }[] = [
   templateUrl: './recipe-book.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, ItemPictureComponent],
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'flex min-h-0 flex-col gap-2' },
 })
 export class RecipeBookComponent {
   /** The ball whose materials have to go on the table */

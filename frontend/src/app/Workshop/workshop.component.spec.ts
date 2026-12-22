@@ -80,7 +80,7 @@ describe('WorkshopComponent', () => {
       }
     };
     const left = (id: string) => text(`[data-material="${id}"] [data-item-quantity]`);
-    const count = (slot: number) => text(`[data-slot="${slot}"] [data-count]`);
+    const count = (slot: number) => text(`[data-slot="${slot}"] [data-count]`)?.replace('×', '');
     const craftButton = () => find<HTMLButtonElement>('[data-craft]')!;
     const answer = async () => {
       await settle();
@@ -442,28 +442,6 @@ describe('WorkshopComponent', () => {
     expect(count(4)).toBeUndefined();
     await click('app-workshop-sheet [data-close-x]');
     expect(find('app-workshop-sheet')).toBeNull();
-  });
-
-  it('uses an unused recipe from the picker', async () => {
-    const { http, click, press, find, answer } = await setup(
-      { recipeItems: [{ itemId: 'recipe-great-ball', quantity: 1 }] },
-      {},
-      true,
-      true,
-    );
-    await press(0);
-    expect(find('[data-no-materials]')).not.toBeNull();
-
-    await click('[data-use-recipe="recipe-great-ball"]');
-    await answer();
-    http
-      .expectOne(`${WORKSHOP_URL}/recipes/great-ball/unlock`)
-      .flush({ unlockedRecipes: ['poke-ball', 'great-ball'] });
-    await answer();
-    await flushWorkshop(http, { unlockedRecipes: ['poke-ball', 'great-ball'] });
-    await answer();
-
-    expect(find('[data-no-unused]')).not.toBeNull();
   });
 
   it('asks visitors to log in', async () => {

@@ -1,7 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`ItemRowComponent > can be shown as a card 1`] = `"<button type="button" class="pg-li flex-col gap-1 h-full justify-center min-h-28 p-2 text-center" aria-pressed="false"><span class="flex shrink-0 items-center justify-center h-14 w-14"></span><span data-item-name="" class="min-w-0 font-bold leading-tight break-words text-sm w-full">Poké Ball</span><span data-item-quantity="" class="font-bold tabular-nums">×3</span><!--container--><!--container--></button>"`;
-
-exports[`ItemRowComponent > marks what is in use, without a quantity 1`] = `"<button type="button" class="pg-li text-left" aria-pressed="false"><span class="flex shrink-0 items-center justify-center h-10 w-10"></span><span data-item-name="" class="min-w-0 font-bold leading-tight flex-1">Poké Ball</span><!--container--><span data-in-use="" class="pg-tag pg-dk">In use</span><!--container--></button>"`;
-
-exports[`ItemRowComponent > shows the name and how many there are, and says when it is chosen 1`] = `"<button type="button" class="pg-li text-left pg-sel" aria-pressed="true"><span class="flex shrink-0 items-center justify-center h-10 w-10"></span><span data-item-name="" class="min-w-0 font-bold leading-tight flex-1">Poké Ball</span><span data-item-quantity="" class="font-bold tabular-nums">×7</span><!--container--><!--container--></button>"`;

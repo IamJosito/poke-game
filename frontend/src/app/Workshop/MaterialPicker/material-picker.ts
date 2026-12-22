@@ -13,8 +13,6 @@ export type PickerSlot = {
 /** A material, with the units that are not on the table */
 export type PickerMaterial = { id: string; name: string; left: number };
 
-export type PickerRecipe = { id: string; name: string };
-
 /**
  * What the slot of a phone can take: the materials last used, all of them, and the recipe items
  * still to be used. Each tap adds a unit
@@ -30,9 +28,6 @@ export class MaterialPickerComponent {
   readonly slot = input.required<PickerSlot>();
   readonly recent = input.required<readonly PickerMaterial[]>();
   readonly materials = input.required<readonly PickerMaterial[]>();
-  readonly recipes = input.required<readonly PickerRecipe[]>();
   readonly busy = input(false);
   readonly pick = output<string>();
-  readonly emptied = output<void>();
-  readonly use = output<string>();
 }

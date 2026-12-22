@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { snapshotHtml } from '../../../testing/html';
 import { CardDesign, TrainerCardData } from './card-design';
 import { ClassicCardComponent } from './classic-card';
@@ -68,7 +68,33 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
-  describe.each(DESIGNS)('%s', (layout, design) => {
+  it('draws the classic card with the data of the trainer and what it is given', () => {
+    const { element } = render(ClassicCardComponent, {
+      ...VETERAN,
+      reputation: { level: 4, points: 20, next: 80 },
+    });
+
+    expect(element.querySelector('h2')!.textContent!.trim()).toBe('Trainer card');
+    expect(
+      [...element.querySelectorAll('.pg-kv')].map((row) =>
+        [...row.children].map((part) => part.textContent!.trim()).join(' '),
+      ),
+    ).toEqual([
+      'ID No. 000042',
+      'Money ₽12,450',
+      'Pokédex 6 / 151',
+      'Play time —',
+      'Adventure started 12/01/2026',
+      'Hall of Fame —',
+    ]);
+    // Those are panels of the screen of the card
+    expect(element.querySelector('[data-testid="team"]')).toBeNull();
+    expect(element.querySelector('[data-reputation]')).toBeNull();
+    expect(element.querySelector('[data-testid="change-character"]')).toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  describe.each(DESIGNS.slice(1))('%s', (layout, design) => {
     it('draws the reputation of an account and leaves it out for a visitor', () => {
       const account = render(design, {
         ...VETERAN,
@@ -120,17 +146,6 @@ describe('trainer card designs', () => {
 
       expect(changeCharacter).toHaveBeenCalledTimes(1);
     });
-  });
-
-  it('sends a new trainer from the classic card to catch some, closing it', async () => {
-    const { element, leave } = render(ClassicCardComponent, NEWCOMER);
-    const link = element.querySelector<HTMLAnchorElement>('[data-testid="team-empty"] a')!;
-
-    expect(link.getAttribute('href')).toBe('/minigames');
-    link.click();
-
-    expect(leave).toHaveBeenCalled();
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/minigames'));
   });
 
   it('writes the machine lines of the passport with the data of the trainer', () => {

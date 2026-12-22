@@ -1,4 +1,5 @@
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -115,7 +116,10 @@ export class TrainingComponent implements CanLeave {
   protected readonly menuIconUrl = menuIconUrl;
 
   protected readonly catalog = signal<PokedexCatalog | null>(null);
-  private readonly selectedId = signal<number | null>(null);
+  /** Who the data of a Pokémon sent here to be trained, if any */
+  private readonly selectedId = signal<number | null>(
+    Number(inject(ActivatedRoute).snapshot.queryParamMap.get('copy')) || null,
+  );
   protected readonly choosingFromBox = signal(false);
   protected readonly moveSlot = signal<number | null>(null);
   protected readonly choosingNature = signal(false);

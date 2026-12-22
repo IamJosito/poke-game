@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { storeSession } from '../testing/session';
 import { BoxPageComponent } from './box-page.component';
 
@@ -27,15 +27,7 @@ describe('BoxPageComponent', () => {
 
     expect(element.querySelector('.pg-ph h1')?.textContent).toBe('Pokémon Box');
     expect(element.querySelector('.pg-ph a')?.getAttribute('href')).toBe('/');
-    expect(element.querySelector('app-box dialog.page-dialog')).not.toBeNull();
-  });
-
-  it('goes back to the main menu when what it holds closes', async () => {
-    const { fixture } = setup();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-
-    fixture.componentInstance['leave']();
-
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(element.querySelector('app-box')).not.toBeNull();
+    expect(element.querySelector('app-box dialog')).toBeNull();
   });
 });

@@ -1,6 +1,4 @@
-import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
-import { faCube } from '@fortawesome/free-solid-svg-icons/faCube';
-import { IconComponent } from '../../shared/Icon/icon';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
@@ -32,24 +30,23 @@ export type PictureKind =
       <app-pickaxe-icon class="h-full w-full" [pickaxe]="$any(id())" />
     } @else if (kind() === 'theme') {
       <span
-        class="block h-4/5 w-4/5 rounded-full border-2 border-gray-900 bg-dex-sky"
+        class="block h-4/5 w-4/5 rounded-full border-2 border-[var(--edge)] bg-pg-bg"
         [attr.data-theme]="id()"
       ></span>
     } @else if (kind() === 'card-style') {
-      <app-icon [icon]="icons.card" class="h-full w-full text-dex-ink" />
+      <app-pg-icon name="card" [size]="36" />
     } @else if (kind() === 'material' || kind() === 'recipe') {
       <!-- A crate, for a material or a recipe without its picture -->
-      <app-icon [icon]="icons.crate" class="h-4/5 w-4/5 text-dex-ink" data-generic />
+      <app-pg-icon name="gift" [size]="30" data-generic />
     } @else {
       <app-poke-ball class="h-4/5 w-4/5" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, NgOptimizedImage, PokeBallComponent, PickaxeIconComponent],
+  imports: [PgIconComponent, NgOptimizedImage, PokeBallComponent, PickaxeIconComponent],
   host: { class: 'flex h-full w-full items-center justify-center', 'aria-hidden': 'true' },
 })
 export class ItemPictureComponent {
-  protected readonly icons = { card: faIdCard, crate: faCube };
   readonly kind = input.required<PictureKind>();
   readonly id = input.required<string>();
   readonly image = input<string | null>(null);

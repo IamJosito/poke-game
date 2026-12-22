@@ -53,7 +53,7 @@ describe('CharacterPickerComponent', () => {
     const { button, disabled } = await setup(['trainer-sprite:brock']);
 
     expect(disabled()).toEqual(paid.filter((id) => id !== 'brock'));
-    expect(button('[data-sprite="brock"]').textContent).not.toContain('🔒');
+    expect(button('[data-sprite="brock"]').textContent).toContain('Yours');
     expect(button('[data-sprite="misty"]').title).toBe('Buy it in the shop');
   });
 
@@ -76,17 +76,14 @@ describe('CharacterPickerComponent', () => {
       prices: [{ kind: 'trainer-sprite', id: 'brock', price: 1234 }],
     });
 
-    await vi.waitFor(() =>
-      expect(button('[data-sprite="brock"]').textContent).toContain('🔒 ₽1,234'),
-    );
+    await vi.waitFor(() => expect(button('[data-sprite="brock"]').textContent).toContain('₽1,234'));
     await settle();
   });
 
   it('keeps the way back outside the list that scrolls', async () => {
     const { element, button } = await setup();
-    const scrolling = element.querySelector('article > div')!;
+    const scrolling = element.querySelector('dialog > div')!;
 
-    expect(scrolling.classList).toContain('overflow-y-auto');
     expect(scrolling.contains(button('[data-testid="back-to-card"]'))).toBe(false);
   });
 
@@ -120,7 +117,7 @@ describe('CharacterPickerComponent', () => {
   it('closes with the back button, Escape or a click outside', async () => {
     const { element, dialog, press, closed } = await setup();
 
-    element.querySelector('article')!.click();
+    element.querySelector<HTMLElement>('footer')!.click();
     expect(closed).not.toHaveBeenCalled();
 
     await press('[data-testid="back-to-card"]');

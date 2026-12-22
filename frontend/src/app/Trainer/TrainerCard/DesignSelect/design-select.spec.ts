@@ -39,13 +39,13 @@ describe('DesignSelectComponent', () => {
 
   afterEach(() => document.body.replaceChildren());
 
-  it('is a white pill with the name of the design on the card, closed at first', async () => {
+  it('is a pill with the name of the design on the card, closed at first', async () => {
     const { trigger, list } = await setup('passport');
 
     expect(trigger().textContent!.trim()).toBe('Passport');
     expect(trigger().getAttribute('aria-haspopup')).toBe('listbox');
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
-    expect(trigger().classList).toContain('design-select');
+    expect(trigger().classList).toContain('pg-btn');
     expect(list()).toBeNull();
   });
 
@@ -62,11 +62,11 @@ describe('DesignSelectComponent', () => {
     expect(options).toEqual([
       'Classic',
       'Adventure journal In use ✓',
-      'Passport 🔒 ₽3,000',
-      'Retro pixel 🔒 ₽4,000',
-      'League pass 🔒 ₽5,000',
-      'Hologram 🔒 ₽6,000',
-      'Collector 🔒 ₽8,000',
+      'Passport ₽3,000',
+      'Retro pixel ₽4,000',
+      'League pass ₽5,000',
+      'Hologram ₽6,000',
+      'Collector ₽8,000',
     ]);
     expect(list()!.querySelector('[aria-selected="true"]')!.getAttribute('data-design')).toBe(
       'journal',

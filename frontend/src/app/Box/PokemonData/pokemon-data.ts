@@ -1,4 +1,9 @@
-import { DecimalPipe, isPlatformBrowser, NgOptimizedImage } from '@angular/common';
+import {
+  DecimalPipe,
+  isPlatformBrowser,
+  NgOptimizedImage,
+  NgTemplateOutlet,
+} from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -8,7 +13,7 @@ import {
   ElementRef,
   inject,
   input,
-  output,
+  linkedSignal,
   PLATFORM_ID,
   signal,
   viewChild,
@@ -21,10 +26,12 @@ import { Pokemon } from '../../models/pokemon.model';
 import { cleanNickname, setNickname } from '../../services/guest-team';
 import { LanguageService } from '../../services/language.service';
 import { TeamService } from '../../services/team.service';
-import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
+import { typeColor } from '../../shared/TypeLabel/type-style';
 import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
@@ -54,14 +61,22 @@ type Tab = 'info' | 'stats' | 'moves';
 
 /**
  * Everything about one copy: its nickname, which can be changed here, its nature, ability, stats,
- * experience and moves. It plays the cry of the Pokémon as it opens.
+ * experience and moves. It plays the cry of the Pokémon as it opens. A phone shows one section at
+ * a time.
  */
 @Component({
   selector: 'app-pokemon-data',
   templateUrl: './pokemon-data.html',
-  styleUrls: ['./data-row.scss', './pokemon-data.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, PokeBallComponent, TypeLabelComponent],
+  imports: [
+    TranslatePipe,
+    DecimalPipe,
+    NgOptimizedImage,
+    NgTemplateOutlet,
+    PgIconComponent,
+    TypeLabelComponent,
+  ],
+  host: { class: 'block' },
 })
 export class PokemonDataComponent {
   private readonly captureStore = inject(CaptureStore);
@@ -70,12 +85,10 @@ export class PokemonDataComponent {
   private readonly toasts = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly nicknameInput = viewChild<ElementRef<HTMLInputElement>>('nicknameInput');
 
   readonly copy = input.required<PokemonCopy>();
   readonly pokemon = input.required<Pokemon>();
-  readonly closed = output<void>();
 
   protected readonly nicknameMax = NICKNAME_MAX;
   protected readonly tabs: readonly { id: Tab; key: TranslationKey }[] = [
@@ -83,10 +96,13 @@ export class PokemonDataComponent {
     { id: 'stats', key: 'pokemonData.stats' },
     { id: 'moves', key: 'pokemonData.moves' },
   ];
-  /** Only phones show one section at a time */
-  protected readonly tab = signal<Tab>('stats');
+  protected readonly phone = inject(PHONE_SCREEN)();
+  protected readonly typeColor = typeColor;
+  protected readonly tab = signal<Tab>('info');
+  /** On a phone the nickname is only a field while it is being written */
   protected readonly editing = signal(false);
-  protected readonly draft = signal('');
+  /** What is written in the field of the nickname, which starts with the name on screen */
+  protected readonly draft = linkedSignal(() => this.copy().nickname ?? this.pokemon().displayName);
   private readonly names = signal<PokedexCatalog | null>(null);
 
   protected readonly sprite = computed(() =>
@@ -146,11 +162,7 @@ export class PokemonDataComponent {
 
   constructor() {
     void loadCatalog().then((loaded) => this.names.set(loaded));
-    afterNextRender(() => {
-      // A modal dialog traps the focus. `showModal` is missing in the test DOM
-      this.dialog().nativeElement.showModal?.();
-      this.playCry();
-    });
+    afterNextRender(() => this.playCry());
     inject(DestroyRef).onDestroy(() => this.cry?.pause());
   }
 
@@ -217,16 +229,13 @@ export class PokemonDataComponent {
     if (event.key === 'Enter') {
       event.preventDefault();
       void this.saveNickname();
+    } else if (event.key === 'Escape') {
+      this.cancelNickname();
     }
   }
 
-  /** Escape leaves the nickname first, then closes */
-  protected close(event?: Event): void {
-    event?.preventDefault();
-    if (event && this.editing()) {
-      this.editing.set(false);
-      return;
-    }
-    this.closed.emit();
+  protected cancelNickname(): void {
+    this.draft.set(this.copy().nickname ?? this.pokemon().displayName);
+    this.editing.set(false);
   }
 }

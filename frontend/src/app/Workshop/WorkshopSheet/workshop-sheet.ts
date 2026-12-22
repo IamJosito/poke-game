@@ -9,6 +9,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../sound/sound.service';
 
@@ -20,7 +21,7 @@ import { SoundService } from '../../sound/sound.service';
   selector: 'app-workshop-sheet',
   templateUrl: './workshop-sheet.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class WorkshopSheetComponent {
   readonly heading = input.required<string>();

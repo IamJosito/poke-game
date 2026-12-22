@@ -5,6 +5,7 @@ import { PokemonCopy } from '../../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
 import { ToastService } from '../../shared/Toast/toast.service';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { copyOf } from '../../testing/captures';
@@ -55,13 +56,17 @@ describe('PokemonDataComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(options: { loggedIn?: boolean; muted?: boolean } = {}) {
+  async function setup(options: { loggedIn?: boolean; muted?: boolean; phone?: boolean } = {}) {
     storeSession(options.loggedIn ? undefined : null);
     if (!options.loggedIn) {
       localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify({ copies: [COPY], trainer: {} }));
     }
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: PHONE_SCREEN, useValue: () => options.phone ?? false },
+      ],
     });
     const sound = TestBed.inject(SoundService);
     sound.update({ muted: options.muted ?? false });
@@ -69,8 +74,6 @@ describe('PokemonDataComponent', () => {
     const fixture = TestBed.createComponent(PokemonDataComponent);
     fixture.componentRef.setInput('copy', COPY);
     fixture.componentRef.setInput('pokemon', BULBASAUR);
-    const closed = vi.fn();
-    fixture.componentInstance.closed.subscribe(closed);
     const http = TestBed.inject(HttpTestingController);
     if (options.loggedIn) {
       const store = TestBed.inject(CaptureStore);
@@ -82,13 +85,13 @@ describe('PokemonDataComponent', () => {
     await loadCatalog();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    return { fixture, element, closed, cry, http };
+    return { fixture, element, cry, http };
   }
 
   it('shows everything about the copy, with the arrows of its nature, and plays its cry', async () => {
     const { element, cry } = await setup();
 
-    expect(element.querySelector('[data-testid="data-name"]')?.textContent?.trim()).toBe(
+    expect(element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!.value).toBe(
       'Bulbasaur',
     );
     const info = element.querySelector('[data-testid="data-info"]')!.textContent!;
@@ -98,10 +101,10 @@ describe('PokemonDataComponent', () => {
     expect(info).toContain('♂ Male');
     expect(info).toContain('ash');
     expect(element.querySelector('[data-stat="specialAttack"] [aria-label]')?.textContent).toBe(
-      '▲',
+      '+',
     );
     expect(element.querySelector('[data-stat="attack"] [aria-label]')?.textContent?.trim()).toBe(
-      '▼',
+      '−',
     );
     expect(element.querySelector('[data-stat="speed"] [aria-label]')).toBeNull();
     expect(element.querySelector('[data-testid="data-total"]')?.textContent).toBe('908');
@@ -134,18 +137,25 @@ describe('PokemonDataComponent', () => {
   });
 
   it('shows one section at a time on phones', async () => {
-    const { fixture, element } = await setup();
-    const hidden = (section: string) =>
-      element.querySelector(`[data-testid="data-${section}"]`)!.classList.contains('max-md:hidden');
+    const { fixture, element } = await setup({ phone: true });
+    const shown = () =>
+      ['info', 'stats', 'moves'].filter((section) =>
+        element.querySelector('[data-testid="data-' + section + '"]'),
+      );
 
-    expect([hidden('info'), hidden('stats'), hidden('moves')]).toEqual([true, false, true]);
+    expect(shown()).toEqual(['info']);
     element.querySelector<HTMLButtonElement>('[data-tab="moves"]')!.click();
     await fixture.whenStable();
-    expect([hidden('info'), hidden('stats'), hidden('moves')]).toEqual([true, true, false]);
+    expect(shown()).toEqual(['moves']);
+    element.querySelector<HTMLButtonElement>('[data-tab="stats"]')!.click();
+    await fixture.whenStable();
+    expect(shown()).toEqual(['stats']);
+    expect(element.querySelector('[data-stat="attack"] [aria-label]')?.textContent).toBe('▼');
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('changes the nickname of a visitor, up to 20 letters, and says so', async () => {
-    const { fixture, element } = await setup();
+    const { fixture, element } = await setup({ phone: true });
 
     element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
     await fixture.whenStable();
@@ -166,7 +176,7 @@ describe('PokemonDataComponent', () => {
   });
 
   it('sends the nickname of an account and leaves the editing with Escape', async () => {
-    const { fixture, element, http, closed } = await setup({ loggedIn: true });
+    const { fixture, element, http } = await setup({ loggedIn: true, phone: true });
     const store = TestBed.inject(CaptureStore);
 
     element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
@@ -185,12 +195,14 @@ describe('PokemonDataComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
     await fixture.whenStable();
-    const escape = new Event('cancel', { cancelable: true });
-    element.querySelector('dialog')!.dispatchEvent(escape);
+    element
+      .querySelector('[data-testid="nickname-input"]')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
     expect(element.querySelector('[data-testid="nickname-input"]')).toBeNull();
-    expect(closed).not.toHaveBeenCalled();
-    element.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
-    expect(closed).toHaveBeenCalledTimes(1);
+    // The screen gives it the copy of the store, which this test does not do
+    expect(element.querySelector('[data-testid="data-name"]')?.textContent?.trim()).toBe(
+      'Bulbasaur',
+    );
   });
 });

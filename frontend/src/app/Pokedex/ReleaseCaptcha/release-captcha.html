@@ -2,39 +2,34 @@
 <dialog
   #dialog
   aria-labelledby="release-captcha-title"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(460px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="cancel($event)"
 >
-  <div class="flex flex-col gap-3">
-    <div class="flex flex-col gap-2 text-center">
-      <div class="flex items-start gap-3">
-        <h2 id="release-captcha-title" class="card-title min-w-0 flex-1">
-          {{ 'captcha.title' | translate: { name: pokemon().displayName } }}
-        </h2>
-        <button
-          type="button"
-          class="close-button"
-          [attr.aria-label]="'common.close' | translate"
-          (click)="cancel()"
-          data-close-x
-        >
-          ✕
-        </button>
-      </div>
-      <p class="text-white/90">
-        {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
-      </p>
-      @if (failed()) {
-        <p class="font-bold notice-error" role="alert">{{ 'captcha.failed' | translate }}</p>
-      }
-    </div>
-
-    <ul class="grid grid-cols-3 gap-2">
+  <header>
+    <h2 id="release-captcha-title" class="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">
+      {{ 'captcha.title' | translate: { name: pokemon().displayName } }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="cancel()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <p class="m-0">
+      {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
+    </p>
+    <ul class="m-0 grid list-none grid-cols-3 gap-2.5 p-0">
       @for (entry of board(); track $index) {
-        <li>
+        <li class="flex">
           <button
             type="button"
-            class="picker-option aspect-square justify-center p-1 aria-pressed:border-dex-red"
+            class="pg-slot aspect-square w-full !p-1"
+            [class.pg-sel]="picked().has($index)"
             [attr.aria-pressed]="picked().has($index)"
             (click)="toggle($index)"
           >
@@ -42,7 +37,7 @@
               [ngSrc]="entry.spriteUrl"
               [alt]="entry.displayName"
               loading="eager"
-              class="[image-rendering:pixelated]"
+              class="pg-pixel h-20 w-20"
               width="80"
               height="80"
             />
@@ -50,14 +45,18 @@
         </li>
       }
     </ul>
-
-    <div class="flex flex-wrap justify-end gap-2">
-      <button type="button" class="card-button card-button--ghost" (click)="cancel()">
-        {{ 'common.cancel' | translate }}
-      </button>
-      <button type="button" class="danger-button" [disabled]="!picked().size" (click)="verify()">
-        {{ 'captcha.confirm' | translate: { name: pokemon().displayName } }}
-      </button>
-    </div>
+    <!-- Its place is kept, so a wrong answer moves nothing -->
+    <p class="m-0 min-h-5 text-sm font-bold text-[#a81c32]" [attr.role]="failed() ? 'alert' : null">
+      {{ failed() ? ('captcha.failed' | translate) : '' }}
+    </p>
   </div>
+  <footer>
+    <button type="button" class="pg-btn pg-lt" (click)="cancel()">
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button type="button" class="pg-btn pg-dan" [disabled]="!picked().size" (click)="verify()">
+      <app-pg-icon name="trash" [size]="18" />
+      {{ 'captcha.confirm' | translate: { name: pokemon().displayName } }}
+    </button>
+  </footer>
 </dialog>

@@ -15,6 +15,7 @@ import { TranslationKey } from '../i18n/translations';
 import { Friend, FriendRequest } from '../models/friend.model';
 import { FriendService } from '../services/friend.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { SoundService } from '../sound/sound.service';
 
 /** How many friends anyone can have, until the server says it */
 export const FRIEND_LIMIT = 50;
@@ -71,6 +72,7 @@ export const FriendStore = signalStore(
   withProps(() => ({
     _service: inject(FriendService),
     _session: inject(SessionStorageService),
+    _sound: inject(SoundService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** The last time everything was asked for: an older answer that comes later is dropped */
     _asked: { last: 0 },
@@ -93,6 +95,10 @@ export const FriendStore = signalStore(
           forkJoin([store._service.list(), store._service.inbox()]),
         );
         if (current()) {
+          // What was already waiting when the page opened is not news
+          if (store.status() === 'loaded' && count > store.pending()) {
+            store._sound.play('friendNotice');
+          }
           patchState(store, {
             friends,
             limit,

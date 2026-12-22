@@ -89,6 +89,12 @@ class MigrationTest {
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null
+                friend_offers.id bigint not null
+                friend_offers.sender_id bigint not null
+                friend_offers.receiver_id bigint not null
+                friend_offers.copy_id bigint not null
+                friend_offers.wanted_pokemon_id integer null
+                friend_offers.created_at timestamp with time zone not null
                 friend_requests.id bigint not null
                 friend_requests.sender_id bigint not null
                 friend_requests.receiver_id bigint not null
@@ -155,6 +161,7 @@ class MigrationTest {
                 pokemon_copies.from_admin boolean not null
                 pokemon_copies.team_slot integer null
                 pokemon_copies.from_reward boolean not null
+                pokemon_copies.from_friend boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null

@@ -108,6 +108,9 @@ async function start(system, { docker }) {
     }
   }
 
+  // With the API port free, a database still running in .local-db belongs to no one
+  if (!docker) await system.stopLeftoverDatabase();
+
   await installFrontend(system);
 
   const running = [];

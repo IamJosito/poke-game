@@ -3,6 +3,7 @@ exports[`main > can be stopped while the API starts 1`] = `
   "code": 0,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Starting the API with an embedded PostgreSQL...",
     "start [backend]: sh ./gradlew runLocal --console=plain",
     "log: Stopping...",
@@ -27,6 +28,7 @@ exports[`main > gives up if the API never answers 1`] = `
   "code": 1,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Starting the API with an embedded PostgreSQL...",
     "start [backend]: sh ./gradlew runLocal --console=plain",
     "log: Stopping...",
@@ -42,6 +44,7 @@ exports[`main > installs the frontend dependencies when missing 1`] = `
   "code": 0,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Installing frontend dependencies...",
     "run [frontend]: npm ci",
     "log: Starting the API with an embedded PostgreSQL...",
@@ -171,6 +174,7 @@ exports[`main > starts everything with the embedded database 1`] = `
   "code": 0,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Starting the API with an embedded PostgreSQL...",
     "start [backend]: sh ./gradlew runLocal --console=plain",
     "log: Starting the frontend...",
@@ -189,6 +193,7 @@ exports[`main > stops everything if the frontend dies later 1`] = `
   "code": 1,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Starting the API with an embedded PostgreSQL...",
     "start [backend]: sh ./gradlew runLocal --console=plain",
     "log: Starting the frontend...",
@@ -208,6 +213,7 @@ exports[`main > stops if the API dies while starting 1`] = `
   "code": 1,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Starting the API with an embedded PostgreSQL...",
     "start [backend]: sh ./gradlew runLocal --console=plain",
     "log: Stopping...",
@@ -238,6 +244,7 @@ exports[`main > stops if the dependencies cannot be installed 1`] = `
   "code": 1,
   "trace": [
     "run [.]: java -version",
+    "stop leftover database",
     "log: Installing frontend dependencies...",
     "run [frontend]: npm ci",
     "log: Error: npm ci failed"

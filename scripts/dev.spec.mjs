@@ -42,6 +42,7 @@ function fakeSystem({
     isPortFree: async (port) => !busyPorts.includes(port),
     isUp: async (url) => !down.includes(url),
     sleep: async () => {},
+    stopLeftoverDatabase: async () => void trace.push('stop leftover database'),
     stopEmbeddedDatabase: async () => void trace.push('stop embedded database'),
   };
 }

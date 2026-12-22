@@ -1,6 +1,4 @@
-import { IconComponent } from '../shared/Icon/icon';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
@@ -11,11 +9,9 @@ import { TranslationKey } from '../i18n/translations';
 import { PickaxeId } from '../models/mine.model';
 import { ItemDescriptionService, ItemTexts } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
-import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
-import { ItemRowComponent } from '../shared/ItemRow/item-row';
-import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -40,8 +36,6 @@ import {
   recipeItemId,
   workshopItemName,
 } from '../Workshop/workshop-items';
-import { WorkshopSheetComponent } from '../Workshop/WorkshopSheet/workshop-sheet';
-import { BAG_ICONS } from './bag-icons';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
 export type BagSection = 'materials' | 'balls' | 'berries' | 'keys';
@@ -79,17 +73,14 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
   templateUrl: './bag.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
-    NgTemplateOutlet,
+    PgIconComponent,
     RouterLink,
     TranslatePipe,
     ScreenComponent,
-    ItemRowComponent,
     ItemPictureComponent,
     ActiveBerryComponent,
     ConfirmDialogComponent,
     QuantityStepperComponent,
-    WorkshopSheetComponent,
   ],
 })
 export class BagComponent {
@@ -103,14 +94,9 @@ export class BagComponent {
   private readonly descriptions = inject(ItemDescriptionService);
   private readonly language = this.languageService.language;
 
-  protected readonly icons = BAG_ICONS;
-  protected readonly linePaths = SECTION_LINE_PATHS;
   protected readonly sections: readonly BagSection[] = ['materials', 'balls', 'berries', 'keys'];
   protected readonly section = signal<BagSection>('materials');
   private readonly selectedKey = signal<string | null>(null);
-  private readonly phoneScreen = inject(PHONE_SCREEN);
-  /** Whether the chosen item is described in a card from the bottom */
-  protected readonly onPhone = signal(false);
   /** While the server answers to a use */
   protected readonly using = signal(false);
   /** The item being thrown away and how many units of it were chosen */
@@ -132,9 +118,6 @@ export class BagComponent {
         return this.group(null, this.materialItems());
     }
   });
-
-  /** What is counted is shown as cards; card designs and themes, as rows */
-  protected readonly asCards = computed(() => this.section() !== 'keys');
 
   /** Balls, berries and materials are only known once the server answers; visitors have none */
   protected readonly loading = computed(() => {
@@ -266,13 +249,7 @@ export class BagComponent {
   }
 
   protected select(item: BagItem): void {
-    this.onPhone.set(this.phoneScreen());
     this.selectedKey.set(keyOf(item));
-    this.drop.set(null);
-  }
-
-  protected deselect(): void {
-    this.selectedKey.set(null);
     this.drop.set(null);
   }
 

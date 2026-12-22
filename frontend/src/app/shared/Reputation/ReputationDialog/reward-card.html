@@ -1,69 +1,89 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
 <dialog
   #dialog
-  class="card fixed inset-0 z-[60] m-auto"
+  class="pg-dlg fixed inset-0 z-[60] h-fit !w-[460px]"
   [attr.aria-label]="'reputation.rewardLabel' | translate: { level: reward().level }"
   (cancel)="close($event)"
   data-reward-card
 >
-  <span class="rays-clip" aria-hidden="true">
-    <span class="rays motion-decor"></span>
-  </span>
-  <button
-    type="button"
-    class="close-button cross"
-    [attr.aria-label]="'common.close' | translate"
-    (click)="close()"
-    data-close-x
-  >
-    ✕
-  </button>
-  <h2 tabindex="-1" autofocus>
-    {{ 'reputation.rewardTitle' | translate: { level: reward().level } }}
-  </h2>
-  <div class="items" [class.many]="reward().parts.length > 3">
-    @for (part of reward().parts; track part.key) {
-      <div class="item motion-decor">
-        <span class="icon">
-          @if (part.sprite) {
-            <img [src]="part.sprite" alt="" />
-          } @else {
-            <span class="coin" [class.coin--token]="part.symbol === '✦'" aria-hidden="true">{{
-              part.symbol
-            }}</span>
-          }
-        </span>
-        <b>{{ part.label }}</b>
-      </div>
-    }
-    @if (reward().legends.length) {
-      <div class="legends" role="img" [attr.aria-label]="reward().name">
-        @for (sprite of reward().legends; track sprite) {
-          <img class="item motion-decor" [src]="sprite" alt="" />
-        }
-      </div>
-    }
-  </div>
-  <p data-saved>
-    {{ saved() | translate }}
-    @if (pending() > 1) {
-      {{ 'reputation.remaining' | translate: { count: pending() } }}
-    } @else {
-      {{ (pending() ? 'reputation.remainingOne' : 'reputation.remainingNone') | translate }}
-    }
-  </p>
-  @if (pending()) {
+  <header>
+    <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold" tabindex="-1" autofocus>
+      {{ 'reputation.rewardTitle' | translate: { level: reward().level } }}
+    </h2>
     <button
       type="button"
-      class="card-button main"
-      [disabled]="busy()"
-      (click)="next.emit()"
-      data-next
+      class="pg-icb shrink-0"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
     >
-      {{ 'reputation.claimNext' | translate }}
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  } @else {
-    <button type="button" class="card-button main" (click)="close()" data-ok>
+  </header>
+  <div class="min-h-0 text-center">
+    <div class="relative flex h-[190px] shrink-0 items-center justify-center gap-2 overflow-hidden">
+      <span class="pg-rays motion-decor" aria-hidden="true"></span>
+      @if (reward().legends.length) {
+        <span class="relative flex" role="img" [attr.aria-label]="reward().name">
+          @for (sprite of reward().legends; track sprite) {
+            <img [ngSrc]="sprite" alt="" width="72" height="72" class="pg-pixel pg-flota" />
+          }
+        </span>
+      }
+      @for (part of reward().parts; track part.key) {
+        @if (part.sprite) {
+          <img
+            [ngSrc]="part.sprite"
+            alt=""
+            width="110"
+            height="110"
+            class="pg-pixel pg-flota relative object-contain"
+            [class]="reward().parts.length > 1 ? 'h-[70px] w-[70px]' : 'h-[110px] w-[110px]'"
+          />
+        } @else {
+          <span class="pg-flota relative text-[54px] font-extrabold" aria-hidden="true">{{
+            part.symbol
+          }}</span>
+        }
+      }
+    </div>
+    <h2 class="m-0 text-[24px] font-bold leading-[1.15]">
+      @if (reward().legends.length) {
+        {{ 'reputation.legendaries' | translate }}
+      }
+      @for (part of reward().parts; track part.key) {
+        <span class="block">{{ part.label }}</span>
+      }
+    </h2>
+    <p class="pg-mut m-0" data-saved>
+      {{ saved() | translate }}
+      @if (pending() > 1) {
+        {{ 'reputation.remaining' | translate: { count: pending() } }}
+      } @else {
+        {{ (pending() ? 'reputation.remainingOne' : 'reputation.remainingNone') | translate }}
+      }
+    </p>
+  </div>
+  <footer>
+    <button
+      type="button"
+      class="pg-btn max-md:flex-1"
+      [class.pg-lt]="pending()"
+      (click)="close()"
+      data-ok
+    >
       {{ 'reputation.ok' | translate }}
     </button>
-  }
+    @if (pending()) {
+      <button
+        type="button"
+        class="pg-btn !px-2.5 max-md:flex-1"
+        [disabled]="busy()"
+        (click)="next.emit()"
+        data-next
+      >
+        {{ 'reputation.claimNext' | translate }}
+      </button>
+    }
+  </footer>
 </dialog>

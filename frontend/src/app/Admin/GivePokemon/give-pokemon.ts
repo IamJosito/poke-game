@@ -91,11 +91,7 @@ type GenderChoice = 'random' | 'male' | 'female';
 @Component({
   selector: 'app-give-pokemon',
   templateUrl: './give-pokemon.html',
-  styleUrls: [
-    '../../Box/PokemonData/data-row.scss',
-    '../../Box/PokemonData/pokemon-data.scss',
-    '../../shared/stat-points.scss',
-  ],
+  styleUrls: ['./data-row.scss', './pokemon-data.scss', '../../shared/stat-points.scss'],
   host: { class: 'flex flex-col gap-2' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [

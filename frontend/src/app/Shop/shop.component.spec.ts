@@ -84,18 +84,20 @@ describe('ShopComponent', () => {
     return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
   }
 
-  it('turns the pages of the sections that do not fit a phone', async () => {
-    const { click, find } = await setup({}, 20000, { section: 'themes' });
-    const hidden = (section: string) =>
-      find(`[data-section="${section}"]`)!.classList.contains('max-md:hidden');
-    // It starts on the page of the open section
-    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+  it('has its seven sections in a row that scrolls', async () => {
+    const { all, find } = await setup({}, 20000, { section: 'themes' });
 
-    await click('[data-more-sections]');
-    expect([hidden('pokeballs'), hidden('themes')]).toEqual([false, true]);
-
-    await click('[data-more-sections]');
-    expect([hidden('pokeballs'), hidden('themes')]).toEqual([true, false]);
+    expect(all('[data-section]').map((chip) => chip.dataset['section'])).toEqual([
+      'pokeballs',
+      'berries',
+      'pickaxes',
+      'card',
+      'themes',
+      'characters',
+      'effects',
+    ]);
+    // The open one stays in sight while the others scroll
+    expect(find('[data-section="themes"]')!.classList).toContain('sticky');
   });
 
   it('opens on the section a link asks for, and ignores the unknown ones', async () => {
@@ -139,69 +141,52 @@ describe('ShopComponent', () => {
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
 
-  it('opens the cart in a drawer from the title bar, with how many items it holds', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  it('opens the cart in a dialog from the bar at the bottom, with what it holds', async () => {
     const { click, find, text, fixture } = await setup({
       pokeballs: [{ id: 'poke-ball', quantity: 7 }],
     });
-    const drawer = () => find<HTMLDialogElement>('[data-cart-drawer]');
+    const dialog = () => find<HTMLDialogElement>('[data-cart-drawer]');
+    const bar = () => text('[data-open-cart]');
 
-    expect(find('app-screen header [data-open-cart]')).not.toBeNull();
-    expect(find('[data-cart-badge]')).toBeNull();
-    expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 0 items');
+    expect(bar()).toBe('See cart');
     expect(find('[data-open-cart]')!.getAttribute('aria-expanded')).toBe('false');
-    // Below lg the side panels are hidden, since the drawer has them
-    expect(find('[data-side]')!.classList).toContain('hidden');
-    expect(find('[data-side]')!.classList).toContain('lg:flex');
-    expect(drawer()).toBeNull();
+    // Below lg the cart beside the shelves is hidden, since the dialog has it
+    expect(find('[data-side]')!.classList).toContain('lg:block');
+    expect(dialog()).toBeNull();
 
     await click('[data-item="poke-ball"] [data-add]');
     await click('[data-item="poke-ball"] [data-more]');
     await click('[data-item="great-ball"] [data-add]');
-    expect(text('[data-cart-badge]')).toBe('3');
-    expect(find('[data-open-cart]')!.getAttribute('aria-label')).toBe('See the cart: 3 items');
+    expect(text('app-screen')).toContain('Cart · 3 items');
 
     await click('[data-open-cart]');
-    expect(find('[data-open-cart]')!.getAttribute('aria-expanded')).toBe('true');
-    expect(drawer()!.querySelectorAll('[data-line]').length).toBe(2);
-    expect(drawer()!.querySelector('[data-buy]')).not.toBeNull();
-    expect(snapshotHtml(drawer()!)).toMatchSnapshot();
+    expect(dialog()!.querySelectorAll('[data-line]').length).toBe(2);
+    expect(snapshotHtml(dialog()!)).toMatchSnapshot();
 
-    // What is changed in the drawer is the same cart
-    (drawer()!.querySelector('[data-line="great-ball"] [data-remove-line]') as HTMLElement).click();
+    // What is changed in the dialog is the same cart
+    (dialog()!.querySelector('[data-line="great-ball"] [data-remove-line]') as HTMLElement).click();
     await fixture.whenStable();
-    expect(text('[data-cart-badge]')).toBe('2');
+    expect(text('app-screen')).toContain('Cart · 2 items');
 
-    // The close button slides it out and then removes it
+    // A click inside it is not one on the backdrop
+    (dialog()!.querySelector('[data-cart]') as HTMLElement).click();
+    await fixture.whenStable();
+    expect(dialog()).not.toBeNull();
+
     await click('[data-close-cart]');
-    expect(drawer()!.classList).toContain('cart-drawer-leaving');
-    vi.advanceTimersByTime(200);
-    await fixture.whenStable();
-    expect(drawer()).toBeNull();
+    expect(dialog()).toBeNull();
 
     // A click on the backdrop, which is the dialog itself, and Escape close it as well
     await click('[data-open-cart]');
-    drawer()!.click();
+    dialog()!.click();
     await fixture.whenStable();
-    expect(drawer()!.classList).toContain('cart-drawer-leaving');
-    // Opening it again while it slides out keeps it
+    expect(dialog()).toBeNull();
     await click('[data-open-cart]');
-    vi.advanceTimersByTime(200);
-    await fixture.whenStable();
-    expect(drawer()!.classList).not.toContain('cart-drawer-leaving');
-    // A click inside the drawer is not a click on the backdrop
-    (drawer()!.querySelector('[data-cart]') as HTMLElement).click();
-    await fixture.whenStable();
-    expect(drawer()!.classList).not.toContain('cart-drawer-leaving');
     const cancel = new Event('cancel', { cancelable: true });
-    drawer()!.dispatchEvent(cancel);
+    dialog()!.dispatchEvent(cancel);
     await fixture.whenStable();
     expect(cancel.defaultPrevented).toBe(true);
-    // A second Escape while it slides out changes nothing
-    drawer()!.dispatchEvent(new Event('cancel', { cancelable: true }));
-    vi.advanceTimersByTime(200);
-    await fixture.whenStable();
-    expect(drawer()).toBeNull();
+    expect(dialog()).toBeNull();
   });
 
   it('fills the cart with buttons and typed quantities, with the total always in sight', async () => {
@@ -209,28 +194,26 @@ describe('ShopComponent', () => {
 
     await click('[data-item="poke-ball"] [data-add]');
     await click('[data-item="poke-ball"] [data-more]');
-    expect(lines()).toEqual(['Poké Ball ✕ − + ₽400']);
-    // The name has a row of its own, cut after two lines
-    expect(find('[data-line-name]')!.classList).toContain('line-clamp-2');
+    expect(lines()).toEqual(['Poké Ball ×2₽400']);
     await type(find<HTMLInputElement>('[data-item="poke-ball"] [data-quantity]')!, '25');
     await click('[data-item="great-ball"] [data-add]');
 
     expect(text('[data-total]')).toBe('Total₽5,600');
-    expect(text('[data-gifts]')).toBe('🎁 Gift: 2 × Premier Ball');
-    expect(text('[data-after]')).toBe('Left after buying: ₽400');
+    expect(text('[data-gifts]')).toBe('Gift: 2 × Premier Ball');
+    expect(text('[data-after]')).toBe('You will have left₽400');
 
     await click('[data-item="ultra-ball"] [data-add]');
     expect(text('[data-short]')).toBe('Not enough money: ₽400 short.');
     expect(find<HTMLButtonElement>('[data-buy]')!.disabled).toBe(true);
 
     await click('[data-line="ultra-ball"] [data-remove-line]');
-    await click('[data-line="poke-ball"] [data-less]');
+    await click('[data-item="poke-ball"] [data-less]');
     expect(TestBed.inject(CartStore).quantity('ball', 'poke-ball')).toBe(24);
     // Anything that is not a number goes back to what there was
-    await type(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!, 'many');
-    expect(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!.value).toBe('24');
-    await type(find<HTMLInputElement>('[data-line="poke-ball"] [data-quantity]')!, '0');
-    expect(lines()).toEqual(['Great Ball ✕ − + ₽600']);
+    await type(find<HTMLInputElement>('[data-item="poke-ball"] [data-quantity]')!, 'many');
+    expect(find<HTMLInputElement>('[data-item="poke-ball"] [data-quantity]')!.value).toBe('24');
+    await type(find<HTMLInputElement>('[data-item="poke-ball"] [data-quantity]')!, '0');
+    expect(lines()).toEqual(['Great Ball ×1₽600']);
   });
 
   it('marks the card styles and characters already bought, and can hide them', async () => {
@@ -262,7 +245,7 @@ describe('ShopComponent', () => {
     expect(shelf()).not.toContain('brock');
     expect(shelf()).toContain('misty');
     await click('[data-item="misty"] [data-add]');
-    expect(text('[data-item="misty"] [data-remove]')).toBe('✓ Cart');
+    expect(text('[data-item="misty"] [data-remove]')).toBe('In the cart');
     await click('[data-item="misty"] [data-remove]');
     expect(find('[data-item="misty"] [data-add]')).not.toBeNull();
   });
@@ -284,7 +267,7 @@ describe('ShopComponent', () => {
       'Lasts 3 min in Story mode. Only one berry works at a time.',
     );
     expect(text('[data-item="rawst-berry"]')).toBe(
-      'Rawst BerryShiny Pokémon: 1 in 50 instead of 1 in 100.₽2,000 Add',
+      'Rawst Berry Shiny Pokémon: 1 in 50 instead of 1 in 100. ₽2,000 Add',
     );
     expect(text('[data-item="occa-berry"] [data-berry-effect]')).toBe(
       'Fire-type Pokémon show up more often.',
@@ -293,7 +276,7 @@ describe('ShopComponent', () => {
 
     await click('[data-item="chilan-berry"] [data-add]');
     await click('[data-item="chilan-berry"] [data-more]');
-    expect(lines()).toEqual(['Chilan Berry ✕ − + ₽1,200']);
+    expect(lines()).toEqual(['Chilan Berry ×2₽1,200']);
     // Berries do not count for the gift ball
     expect(find('[data-gifts]')).toBeNull();
     expect(text('[data-total]')).toBe('Total₽1,200');
@@ -309,8 +292,8 @@ describe('ShopComponent', () => {
     await click('[data-section="card"]');
     await click('[data-only-not-owned]');
 
-    expect(text('[data-all-owned] [data-empty-state]')).toBe(
-      '✓All yoursYou already have everything in this section. Show everything',
+    expect(text('[data-all-owned]')).toBe(
+      'All yours You already have everything in this section. Show everything',
     );
 
     await click('[data-all-owned] button');
@@ -346,7 +329,7 @@ describe('ShopComponent', () => {
 
     expect(lines()).toEqual([]);
     expect(text('[data-status]')).toBe(
-      'Bought! ₽2,200 spent. 🎁 Gift: 1 × Premier Ball Press “Use” on whatever you want to wear.',
+      'Bought! ₽2,200 spent. Gift: 1 × Premier Ball Press “Use” on whatever you want to wear.',
     );
     expect(text('[data-item="journal"] [data-price]')).toBe('Yours');
     expect(text('[data-item="journal"] [data-state]')).toBe('Use');
@@ -369,7 +352,7 @@ describe('ShopComponent', () => {
     expect(spend).not.toHaveBeenCalled();
 
     // A change to the cart clears the message
-    await click('[data-line="poke-ball"] [data-more]');
+    await click('[data-item="poke-ball"] [data-more]');
     expect(text('[data-status]')).toBe('');
   });
 
@@ -430,14 +413,14 @@ describe('ShopComponent', () => {
       expect(snapshotHtml(find('[data-item="poke-ball"]')!)).toMatchSnapshot();
 
       await click('[data-item="great-ball"] [data-add]');
-      await type(find<HTMLInputElement>('[data-line="great-ball"] [data-quantity]')!, '50');
+      await type(find<HTMLInputElement>('[data-item="great-ball"] [data-quantity]')!, '50');
       expect(TestBed.inject(CartStore).quantity('ball', 'great-ball')).toBe(3);
-      expect(text('[data-line-fits]')).toBe('Only 3 more fit');
+      expect(text('[data-item="great-ball"] [data-fits]')).toBe('Only 3 more fit');
       expect(lines()).toEqual([expect.stringContaining('Great Ball')]);
 
       // Ten balls bring a Premier Ball, which does not fit either
       await click('[data-item="net-ball"] [data-add]');
-      await type(find<HTMLInputElement>('[data-line="net-ball"] [data-quantity]')!, '7');
+      await type(find<HTMLInputElement>('[data-item="net-ball"] [data-quantity]')!, '7');
       expect(text('[data-gift-no-room]')).toBe('The gift Premier Ball does not fit');
       expect(element.querySelector('[data-gift-no-room]')).not.toBeNull();
     });
@@ -447,7 +430,7 @@ describe('ShopComponent', () => {
         pokeballs: [{ id: 'great-ball', quantity: 990 }],
       });
       await click('[data-item="great-ball"] [data-add]');
-      await type(find<HTMLInputElement>('[data-line="great-ball"] [data-quantity]')!, '9');
+      await type(find<HTMLInputElement>('[data-item="great-ball"] [data-quantity]')!, '9');
       await click('[data-item="poke-ball"] [data-add]');
 
       await click('[data-buy]');
@@ -466,17 +449,13 @@ describe('ShopComponent', () => {
   });
 
   describe('throw effects', () => {
-    it('sells effects by level from their own section, with the preview beside', async () => {
-      const { http, element, click, find, all } = await setup({}, 20000, { section: 'effects' });
+    it('sells the effects from their own section, with the preview on top', async () => {
+      const { http, find, all } = await setup({}, 20000, { section: 'effects' });
       await flushEffects(http, ['poke-ball']);
 
       expect(find('[data-section="effects"]')!.getAttribute('aria-pressed')).toBe('true');
       expect(all('[data-item]')).toHaveLength(38);
       expect(find('[data-effect-title]')!.textContent).toContain('Poké Ball effect');
-
-      await click('[data-filter="2"]');
-      expect(all('[data-item]').map((item) => item.dataset['item'])).toContain('ultra-ball');
-      expect(element.querySelector('[data-item="poke-ball"]')).toBeNull();
     });
 
     it('buys an effect with the cart, once, and asks for the effects again', async () => {
@@ -505,25 +484,20 @@ describe('ShopComponent', () => {
       await fixture.whenStable();
 
       expect(lines()).toEqual([]);
-      expect(text('[data-item="ultra-ball"] [data-state]')).toBe('Yours ✓');
+      expect(text('[data-item="ultra-ball"] [data-state]')).toBe('Yours');
     });
   });
 
   describe('card designs', () => {
     afterEach(() => document.body.replaceChildren());
 
-    it('draws each design with its own component, small and hidden from screen readers', async () => {
-      const { click, all, find, element } = await setup();
+    it('draws the miniature of each design, hidden from screen readers', async () => {
+      const { click, all, element } = await setup();
       await click('[data-section="card"]');
 
-      const thumbnails = all('[data-item] app-card-thumbnail');
-      expect(thumbnails).toHaveLength(6);
-      expect(
-        thumbnails.every((thumbnail) => thumbnail.getAttribute('aria-hidden') === 'true'),
-      ).toBe(true);
-      expect(find('[data-item="pixel"] app-card-thumbnail [data-layout="pixel"]')).not.toBeNull();
-      // Wearing the classic one, there is no design in use to see
-      expect(find('[data-design-in-use]')).toBeNull();
+      const miniatures = all('[data-item] app-design-swatch');
+      expect(miniatures).toHaveLength(6);
+      expect(miniatures.every((one) => one.getAttribute('aria-hidden') === 'true')).toBe(true);
       expect(snapshotHtml(element.querySelector('section')!)).toMatchSnapshot();
     });
 
@@ -532,15 +506,15 @@ describe('ShopComponent', () => {
       await click('[data-section="card"]');
 
       await click('[data-item="hologram"] [data-state="add"]');
-      expect(text('[data-item="hologram"] [data-state]')).toBe('In the cart ✓');
-      expect(find('[data-item="hologram"]')!.classList).toContain('shop-item--in-cart');
-      expect(lines()).toEqual(['Hologram ✕ ₽6,000']);
+      expect(text('[data-item="hologram"] [data-state]')).toBe('In the cart');
+      expect(find('[data-item="hologram"]')!.classList).toContain('pg-sel');
+      expect(lines()).toEqual(['Hologram ₽6,000']);
 
       await click('[data-item="hologram"] [data-state="inCart"]');
       expect(lines()).toEqual([]);
     });
 
-    it('wears a design bought and says which one is in use', async () => {
+    it('wears a design bought', async () => {
       const { http, click, text, find, fixture } = await setup({
         cosmetics: ['card-style:passport', 'card-style:hologram'],
       });
@@ -552,36 +526,24 @@ describe('ShopComponent', () => {
       await settle();
       await fixture.whenStable();
 
-      expect(text('[data-item="hologram"] [data-state]')).toBe('In use ✓');
+      expect(text('[data-item="hologram"] [data-state]')).toBe('In use');
       expect(find<HTMLButtonElement>('[data-item="hologram"] [data-state]')!.disabled).toBe(true);
-      expect(text('[data-design-in-use]')).toBe('Design in use: Hologram See my card');
     });
 
-    it('opens the card worn, or the one tried in the mode of the shop', async () => {
-      const { http, click, find, fixture } = await setup(
-        { cosmetics: ['card-style:pixel'] },
-        20000,
-        {},
-        {
-          cardStyle: 'pixel',
-        },
-      );
+    it('opens the card on the design tried', async () => {
+      const { http, click, find, fixture } = await setup({ cosmetics: ['card-style:pixel'] });
       await click('[data-section="card"]');
 
       // The card asks for the dates of the captures, once
-      find('[data-see-card]')!.click();
+      find('[data-item="collector"] [data-try]')!.click();
       TestBed.tick();
       http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
       await fixture.whenStable();
-      expect(find('app-trainer-card [data-style="pixel"]')).not.toBeNull();
-      expect(find('app-trainer-card [data-shop-action]')).toBeNull();
-      await click('[data-testid="close-card"]');
-      expect(find('app-trainer-card')).toBeNull();
-
-      await click('[data-item="collector"] [data-try]');
-      await fixture.whenStable();
       expect(find('app-trainer-card [data-style="collector"]')).not.toBeNull();
       expect(find('app-trainer-card [data-shop-action="add"]')).not.toBeNull();
+
+      await click('[data-testid="close-card"]');
+      expect(find('app-trainer-card')).toBeNull();
     });
 
     it('also hides the designs the trainer has', async () => {
@@ -612,8 +574,10 @@ describe('ShopComponent', () => {
         'safari',
         'rocket',
       ]);
-      expect(text('[data-item="kanto"] [data-price]')).toBe('Yours');
-      expect(text('[data-item="kanto"] [data-state]')).toBe('In use ✓');
+      expect(text('[data-item="kanto"] [data-price]')).toBe('In use');
+      expect(text('[data-item="kanto"] [data-state]')).toBe('In use');
+      // Wearing it already, there is nothing to try
+      expect(find('[data-item="kanto"] [data-try]')).toBeNull();
       expect(text('[data-item="league"]')).toContain('Pokémon League');
       expect(text('[data-item="league"] [data-price]')).toBe('₽10,000');
       expect(find('[data-item="league"] [data-theme-swatch]')!.getAttribute('data-theme')).toBe(
@@ -637,7 +601,7 @@ describe('ShopComponent', () => {
 
       // The same button as on the shelf puts it in the cart
       await click('[data-trying-action]');
-      expect(text('[data-item="cinnabar"] [data-state]')).toBe('In the cart ✓');
+      expect(text('[data-item="cinnabar"] [data-state]')).toBe('In the cart');
 
       await click('[data-stop-trying]');
       expect(root.getAttribute('data-theme')).toBe('kanto');
@@ -664,7 +628,7 @@ describe('ShopComponent', () => {
       await fixture.whenStable();
 
       expect(document.documentElement.getAttribute('data-theme')).toBe('league');
-      expect(text('[data-item="league"] [data-state]')).toBe('In use ✓');
+      expect(text('[data-item="league"] [data-state]')).toBe('In use');
       expect(text('[data-item="kanto"] [data-state]')).toBe('Use');
     });
 

@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { BoxComponent } from './box.component';
@@ -9,16 +8,10 @@ import { BoxComponent } from './box.component';
   selector: 'app-box-page',
   template: `
     <app-screen [heading]="'box.heading' | translate" backLink="/">
-      <app-box [page]="true" (closed)="leave()" />
+      <app-box />
     </app-screen>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ScreenComponent, TranslatePipe, BoxComponent],
 })
-export class BoxPageComponent {
-  private readonly router = inject(Router);
-
-  protected leave(): void {
-    void this.router.navigateByUrl('/');
-  }
-}
+export class BoxPageComponent {}

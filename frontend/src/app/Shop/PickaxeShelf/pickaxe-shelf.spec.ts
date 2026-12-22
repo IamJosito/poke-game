@@ -102,7 +102,7 @@ describe('PickaxeShelfComponent', () => {
     expect(toasts()).toEqual([
       'The price has changed and nothing was charged. Check it and buy again.',
     ]);
-    expect(find('[data-item="iron"] [data-price]')!.textContent).toBe('₽2,500');
+    expect(find('[data-item="iron"] [data-price]')!.textContent!.trim()).toBe('₽2,500');
     expect(find('[data-item="iron"] [data-buy-pickaxe]')).not.toBeNull();
   });
 

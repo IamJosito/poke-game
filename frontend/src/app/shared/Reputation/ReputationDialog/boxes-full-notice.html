@@ -1,33 +1,42 @@
 <dialog
   #dialog
   role="alertdialog"
-  class="trainer-card notice fixed inset-0 z-[60] m-auto h-fit"
+  class="pg-dlg fixed inset-0 z-[60] h-fit !w-[460px]"
   aria-labelledby="boxes-full-title"
   aria-describedby="boxes-full-text"
   (cancel)="close($event)"
   data-boxes-full
 >
-  <h2 id="boxes-full-title" tabindex="-1" autofocus>
-    {{ 'reputation.cannotTitle' | translate }}
-  </h2>
-  <button
-    type="button"
-    class="close-button cross"
-    [attr.aria-label]="'common.close' | translate"
-    (click)="close()"
-    data-close-x
-  >
-    ✕
-  </button>
-  <div class="legends" aria-hidden="true">
-    @for (sprite of sprites(); track sprite) {
-      <img [src]="sprite" alt="" />
-    }
+  <header>
+    <h2
+      id="boxes-full-title"
+      class="m-0 min-w-0 flex-1 text-[20px] font-bold"
+      tabindex="-1"
+      autofocus
+    >
+      {{ 'reputation.cannotTitle' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb shrink-0"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 items-center text-center">
+    <div class="flex justify-center" aria-hidden="true">
+      @for (sprite of sprites(); track sprite) {
+        <img [ngSrc]="sprite" alt="" width="72" height="72" class="pg-pixel h-[72px] w-[72px]" />
+      }
+    </div>
+    <p id="boxes-full-text" class="m-0">{{ 'reputation.cannotText' | translate }}</p>
   </div>
-  <p id="boxes-full-text">{{ 'reputation.cannotText' | translate }}</p>
-  <div class="actions">
-    <button type="button" class="card-button main" (click)="close()" data-ok>
+  <footer>
+    <button type="button" class="pg-btn max-md:flex-1" (click)="close()" data-ok>
       {{ 'reputation.ok' | translate }}
     </button>
-  </div>
+  </footer>
 </dialog>

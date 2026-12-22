@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { loadCatalog } from '../catalog/pokedex-catalog';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
@@ -9,9 +10,9 @@ import { SoundService } from '../sound/sound.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
-import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { storeSession } from '../testing/session';
 import { logOutFromSidebar } from '../testing/sidebar';
+import { PHONE_SCREEN } from '../shared/phone-screen';
 import { PokedexComponent } from './pokedex.component';
 import { capturesOf } from '../testing/captures';
 
@@ -29,6 +30,7 @@ describe('PokedexComponent', () => {
   });
 
   function setup(captured: number[] = []) {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PokedexComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -39,14 +41,16 @@ describe('PokedexComponent', () => {
       [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
     const load = async (...names: string[]) => {
       http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+      // The types of the preview come with the catalog, which is loaded on demand
+      await loadCatalog();
       await fixture.whenStable();
     };
-    const click = async (label: string) => {
-      button(label)!.click();
-      await fixture.whenStable();
-    };
-
-    const heading = () => element.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim();
+    const heading = () =>
+      element
+        .querySelector('section')
+        ?.querySelector('p, h2')
+        ?.parentElement?.textContent?.replace(/\s+/g, ' ')
+        .trim();
     const rows = () => [...element.querySelectorAll<HTMLElement>('[role="option"]')];
     const press = async (key: string) => {
       const event = new KeyboardEvent('keydown', { key, cancelable: true });
@@ -55,7 +59,7 @@ describe('PokedexComponent', () => {
       return event;
     };
 
-    return { fixture, element, http, button, load, click, heading, rows, press };
+    return { fixture, element, http, button, load, heading, rows, press, navigate };
   }
 
   it('lists every pokemon and shows the first one', async () => {
@@ -66,8 +70,7 @@ describe('PokedexComponent', () => {
 
     expect(rows()).toHaveLength(2);
     expect(heading()).toBe('No. 001 Bulbasaur');
-    expect(element.querySelector('[data-testid="caught-count"]')?.textContent).toBe('1');
-    expect(element.querySelector('[data-testid="total-count"]')?.textContent).toBe('2');
+    expect(element.querySelector('[data-testid="caught-count"]')?.textContent).toBe('1 / 2');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -80,7 +83,8 @@ describe('PokedexComponent', () => {
 
     expect(heading()).toBe('No. 002 ???');
     expect(rows().map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
-    expect(element.querySelector('section a')?.getAttribute('href')).toBe('/minigames');
+    expect(element.querySelector('[data-status]')?.textContent?.trim()).toBe('Not caught');
+    expect(element.querySelector<HTMLButtonElement>('[data-view]')!.disabled).toBe(true);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -98,49 +102,62 @@ describe('PokedexComponent', () => {
 
     expect(visited).toMatchSnapshot();
     // A blip for every move, but not against the top of the list
-    expect(play.mock.calls).toEqual(Array(6).fill(['cursor']));
+    expect(play.mock.calls).toEqual(Array(5).fill(['cursor']));
     expect((await press('a')).defaultPrevented).toBe(false);
   });
 
-  it('opens the details of a caught pokemon and closes them', async () => {
-    const { fixture, element, http, button, load, rows, press } = setup([1]);
+  it('opens the screen of a caught pokemon, and of no other', async () => {
+    const { button, load, rows, press, navigate } = setup([1]);
     await load('bulbasaur', 'ivysaur');
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
-    const modal = () => element.querySelector('app-pokemon-detail');
-    const close = async () => {
-      element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
-      await fixture.whenStable();
-    };
 
-    // Stable only once the requests are answered, hence no `click` helper here
     button('View details')!.click();
-    TestBed.tick();
-    flushPokemonDetail(http, 1);
-    await fixture.whenStable();
-    expect(modal()?.querySelector('h2')?.textContent).toContain('Bulbasaur');
-    await close();
-    expect(modal()).toBeNull();
-
     await press('Enter');
-    expect(modal()).not.toBeNull();
-    await close();
-
     rows()[0].dispatchEvent(new MouseEvent('dblclick'));
-    await fixture.whenStable();
-    expect(modal()).not.toBeNull();
-    await close();
 
-    expect(play.mock.calls.flat()).toEqual(['open', 'close', 'open', 'close', 'open', 'close']);
+    expect(navigate.mock.calls).toEqual(Array(3).fill([['/pokedex', 1]]));
+    expect(play.mock.calls.flat()).toEqual(['open', 'open', 'open']);
 
     // An undiscovered Pokémon keeps its secrets
-    await press('ArrowDown');
+    await press('ArrowRight');
     await press('Enter');
-    expect(button('View details')).toBeUndefined();
-    expect(modal()).toBeNull();
+    rows()[1].dispatchEvent(new MouseEvent('dblclick'));
+    expect(navigate).toHaveBeenCalledTimes(3);
+  });
+
+  it('opens the screen with a tap on a phone, and does nothing for one not caught', async () => {
+    TestBed.overrideProvider(PHONE_SCREEN, { useValue: () => true });
+    const { load, rows, navigate } = setup([1]);
+    await load('bulbasaur', 'ivysaur');
+    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+    rows()[1].click();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(play).not.toHaveBeenCalled();
+
+    rows()[0].click();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/pokedex', 1]);
+  });
+
+  it('comes back to the pokemon and the place it was left at', async () => {
+    const first = setup([1, 2]);
+    await first.load('bulbasaur', 'ivysaur');
+    first.rows()[1].click();
+    const list = first.element.querySelector<HTMLElement>('[role="listbox"]')!;
+    list.scrollTop = 40;
+    list.dispatchEvent(new Event('scroll'));
+    first.fixture.destroy();
+
+    const fixture = TestBed.createComponent(PokedexComponent);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('[aria-selected="true"]')?.id).toBe('pokedex-entry-2');
+    expect(element.querySelector<HTMLElement>('[role="listbox"]')!.scrollTop).toBe(40);
   });
 
   it('lets the user retry when the pokemon cannot be loaded', async () => {
-    const { fixture, element, http, click } = setup();
+    const { fixture, element, http } = setup();
 
     http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();

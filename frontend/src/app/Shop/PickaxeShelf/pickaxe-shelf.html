@@ -1,73 +1,97 @@
-<p class="text-center text-sm font-bold text-dex-ink">{{ 'shop.pickaxeRule' | translate }}</p>
+<div class="pg-well flex h-14 shrink-0 items-center !px-3 !py-0 leading-[1.2]">
+  <p class="m-0 line-clamp-2 text-sm">{{ 'shop.pickaxeRule' | translate }}</p>
+</div>
 
 @if (!authStore.isLoggedIn()) {
-  <div class="flex flex-col items-center gap-2 text-center" data-guest>
-    <p class="font-bold text-dex-ink">{{ 'shop.pickaxeGuest' | translate }}</p>
-    <button type="button" class="game-button game-button--sm" (click)="authStore.openLogin()">
+  <div class="flex min-h-[212px] flex-col items-center justify-center gap-3 text-center" data-guest>
+    <p class="m-0 font-bold">{{ 'shop.pickaxeGuest' | translate }}</p>
+    <button type="button" class="pg-btn" (click)="authStore.openLogin()">
       {{ 'common.logIn' | translate }}
     </button>
   </div>
 } @else if (mine.failed()) {
-  <div class="flex flex-col items-center gap-2 text-center" data-failed>
-    <p class="font-bold text-dex-ink" role="alert">{{ 'mine.loadFailed' | translate }}</p>
-    <button type="button" class="game-button game-button--sm" (click)="retry()">
+  <div
+    class="flex min-h-[212px] flex-col items-center justify-center gap-3 text-center"
+    data-failed
+  >
+    <p class="m-0 font-bold" role="alert">{{ 'mine.loadFailed' | translate }}</p>
+    <button type="button" class="pg-btn pg-lt" (click)="retry()">
       {{ 'common.retry' | translate }}
     </button>
   </div>
 } @else if (!mine.loaded()) {
-  <p class="text-center text-gray-700" role="status" data-loading>
-    {{ 'mine.loading' | translate }}
-  </p>
+  <div
+    class="flex min-h-[212px] flex-col items-center justify-center gap-3 text-center"
+    data-loading
+  >
+    <p class="pg-mut m-0" role="status">{{ 'mine.loading' | translate }}</p>
+  </div>
 } @else {
-  <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+  <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
     @for (pickaxe of pickaxes(); track pickaxe.id) {
-      <li class="shop-item min-w-0 justify-start" [attr.data-item]="pickaxe.id">
-        <app-pickaxe-icon class="h-12 w-12" [pickaxe]="pickaxe.id" />
-        <span class="font-bold">{{ pickaxe.name | translate }}</span>
-        @if (!pickaxe.owned) {
-          <span class="tabular-nums" data-price>₽{{ pickaxe.price | number }}</span>
-          @for (need of pickaxe.needs; track need.itemId) {
-            <span
-              class="text-xs leading-tight"
-              [class.text-red-700]="need.owned < need.quantity"
-              [attr.data-need]="need.itemId"
-            >
-              {{
-                'shop.pickaxeNeed'
-                  | translate
-                    : { quantity: need.quantity, name: (need.name | translate), owned: need.owned }
-              }}
-            </span>
-          }
-        }
-        <span class="mt-auto flex justify-center pt-1">
-          @if (pickaxe.owned) {
-            <button
-              type="button"
-              class="screen-action px-3 text-sm"
-              [disabled]="pickaxe.equipped || busy()"
-              [attr.aria-pressed]="pickaxe.equipped"
-              (click)="equip(pickaxe.id)"
-              data-use
-            >
-              {{ (pickaxe.equipped ? 'shop.inUse' : 'shop.use') | translate }}
-            </button>
-          } @else if (pickaxe.after) {
-            <span class="text-xs font-bold" data-locked>
-              🔒 {{ 'shop.pickaxeAfter' | translate: { name: (pickaxe.after | translate) } }}
-            </span>
-          } @else {
-            <button
-              type="button"
-              class="screen-action px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-              [disabled]="!pickaxe.affordable || busy()"
-              (click)="confirming.set(pickaxe.id)"
-              data-buy-pickaxe
-            >
-              {{ 'shop.buy' | translate }}
-            </button>
-          }
+      <li
+        class="pg-card flex h-[212px] min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center"
+        [class.pg-sel]="pickaxe.equipped"
+        [attr.data-item]="pickaxe.id"
+      >
+        <span class="flex h-14 items-center">
+          <app-pickaxe-icon class="h-[52px] w-[52px]" [pickaxe]="pickaxe.id" />
         </span>
+        <h3 class="m-0 w-full truncate text-base font-bold">{{ pickaxe.name | translate }}</h3>
+        <!-- One line for what it needs, also when there is nothing -->
+        <p class="pg-mut m-0 h-[18px] w-full overflow-x-auto whitespace-nowrap text-[13px]">
+          @if (!pickaxe.owned) {
+            @for (need of pickaxe.needs; track need.itemId; let last = $last) {
+              <span
+                [class.!text-[#a81c32]]="need.owned < need.quantity"
+                [attr.data-need]="need.itemId"
+                >{{
+                  'shop.pickaxeNeed'
+                    | translate
+                      : {
+                          quantity: need.quantity,
+                          name: (need.name | translate),
+                          owned: need.owned,
+                        }
+                }}{{ last ? '' : ' · ' }}</span
+              >
+            }
+          }
+        </p>
+        <b class="tabular-nums" data-price>
+          @if (pickaxe.owned) {
+            {{ 'shop.owned' | translate }}
+          } @else {
+            ₽{{ pickaxe.price | number }}
+          }
+        </b>
+        @if (pickaxe.owned) {
+          <button
+            type="button"
+            class="pg-btn pg-s pg-full !min-h-[40px]"
+            [class.pg-lt]="!pickaxe.equipped"
+            [disabled]="pickaxe.equipped || busy()"
+            [attr.aria-pressed]="pickaxe.equipped"
+            (click)="equip(pickaxe.id)"
+            data-use
+          >
+            {{ (pickaxe.equipped ? 'shop.inUse' : 'shop.use') | translate }}
+          </button>
+        } @else if (pickaxe.after) {
+          <button type="button" class="pg-btn pg-s pg-full !min-h-[40px]" disabled data-locked>
+            {{ 'shop.pickaxeAfter' | translate: { name: (pickaxe.after | translate) } }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
+            [disabled]="!pickaxe.affordable || busy()"
+            (click)="confirming.set(pickaxe.id)"
+            data-buy-pickaxe
+          >
+            {{ 'shop.buy' | translate }}
+          </button>
+        }
       </li>
     }
   </ul>

@@ -1,7 +1,7 @@
 @if (active(); as working) {
   @if (compact()) {
     <p
-      class="flex items-center gap-1 rounded-full border-2 border-white bg-dex-ink px-2 text-sm font-bold tabular-nums text-white"
+      class="pg-tag pg-dk m-0 gap-1 !text-sm tabular-nums"
       [attr.aria-label]="'berry.chip' | translate: { name: working.name, time: working.time }"
       data-active-berry
     >
@@ -16,7 +16,7 @@
     </p>
   } @else {
     <div
-      class="flex items-center gap-2 rounded-xl border-2 border-dex-ink bg-white/70 p-2"
+      class="pg-well flex items-center gap-2 !p-2 text-white"
       role="timer"
       [attr.aria-label]="'berry.chip' | translate: { name: working.name, time: working.time }"
       data-active-berry

@@ -36,7 +36,7 @@ import {
     SelectMenuComponent,
     ThrowPreviewComponent,
   ],
-  host: { class: 'flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row' },
+  host: { class: 'grid min-w-0 shrink-0 items-start gap-4 lg:grid-cols-[330px_minmax(0,1fr)]' },
 })
 export class ThrowShelfComponent {
   private readonly workshop = inject(WorkshopStore);
@@ -87,7 +87,6 @@ export class ThrowShelfComponent {
     );
     const text = ({ nameKey }: { nameKey: TranslationKey }) => this.languages.translate(nameKey);
     return {
-      title: this.optionOf(shown.effect).label,
       flight: text(flight),
       impact: text(impact),
       burst: text(burst),

@@ -1,141 +1,166 @@
-<app-screen [heading]="'pokedex.heading' | translate" backLink="/">
-  <div screenStatus class="flex gap-2 font-bold text-white sm:gap-3">
-    <p class="flex items-center gap-3 rounded-full bg-dex-ink py-1 pl-2 pr-5">
-      <app-poke-ball class="h-6 w-6" />
-      <span class="sr-only">{{ 'pokedex.caughtCount' | translate }}</span>
-      <span data-testid="caught-count">{{ captureStore.capturedIds().size }}</span>
-    </p>
-    <p class="flex items-center gap-3 rounded-full bg-dex-ink py-1 pl-2 pr-5">
-      <app-poke-ball class="h-6 w-6" [filled]="false" />
-      <span class="sr-only">{{ 'pokedex.totalCount' | translate }}</span>
-      <span data-testid="total-count">{{ pokemonStore.pokemons().length }}</span>
-    </p>
-  </div>
-
-  <div class="mx-auto flex h-full max-w-6xl flex-col gap-2 p-2 sm:gap-3 sm:p-3">
-    @if (captureStore.loadError(); as error) {
-      <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-        <button
-          type="button"
-          class="game-button game-button--sm"
-          data-retry
-          (click)="captureStore.reload()"
-        >
-          {{ 'common.retry' | translate }}
-        </button>
-      </div>
-    }
-
+<app-screen [heading]="'common.pokedex' | translate" backLink="/">
+  <div class="flex h-full flex-col p-3 md:px-6 md:pb-5 md:pt-3.5">
     @if (pokemonStore.loading()) {
-      <p class="m-auto text-xl font-bold text-white" role="status">
+      <p class="pg-panel m-auto text-xl font-bold" role="status">
         {{ 'common.loadingPokemon' | translate }}
       </p>
     } @else if (pokemonStore.error(); as error) {
-      <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-        <button
-          type="button"
-          class="game-button game-button--sm"
-          data-retry
-          (click)="pokemonStore.reload()"
-        >
+      <div class="pg-panel m-auto flex flex-col items-center gap-3 p-6 text-center">
+        <p class="m-0 font-bold" role="alert">{{ error | translate }}</p>
+        <button type="button" class="pg-btn pg-s" data-retry (click)="pokemonStore.reload()">
           {{ 'common.retry' | translate }}
         </button>
       </div>
     } @else if (selected(); as pokemon) {
       @let discovered = captureStore.capturedIds().has(pokemon.id);
       @let copies = captureStore.capturedCounts().get(pokemon.id) ?? 0;
-      <div
-        class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-2 md:gap-4 md:grid-cols-[20rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
-      >
-        <section
-          [attr.aria-label]="'pokedex.selected' | translate"
-          class="flex w-full items-center gap-2 self-center justify-self-center rounded-3xl border-4 border-dex-frame bg-dex-stripes p-2 shadow-lg md:max-w-xs md:flex-col md:gap-6 md:px-8 md:py-8"
-        >
-          <app-pokemon-artwork
-            class="h-24 w-24 shrink-0 md:h-48 md:w-full"
-            [pokemon]="pokemon"
-            [discovered]="discovered"
-          />
-          <div
-            class="game-panel flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl p-2 text-center md:w-full md:flex-none"
-          >
-            <h2 class="text-base font-bold text-dex-ink md:text-2xl">
-              <span class="mr-2 tabular-nums"
-                >{{ 'pokedex.number' | translate }} {{ pokemon.id | number: '3.0-0' }}</span
-              >
-              {{ discovered ? pokemon.displayName : '???' }}
-            </h2>
-            @if (discovered) {
-              <p class="text-sm font-bold text-green-700 md:text-base">
-                {{ 'pokedex.caught' | translate }}
-                @if (copies > 1) {
-                  <span data-copies>{{ 'pokedex.copies' | translate: { count: copies } }}</span>
-                }
-              </p>
-              <div class="flex flex-wrap justify-center gap-1 md:flex-col md:items-center">
-                <button
-                  type="button"
-                  class="screen-action text-sm md:text-base"
-                  (click)="openDetail(pokemon)"
-                  data-silent
-                >
-                  {{ 'pokedex.viewDetails' | translate }}
-                </button>
-              </div>
+      @let caught = captureStore.capturedIds().size;
+      @let total = pokemonStore.pokemons().length;
+      <div class="grid min-h-0 flex-1 gap-3 md:grid-cols-[minmax(0,1fr)_280px] md:gap-4">
+        <div class="flex min-h-0 flex-col gap-3 md:gap-3.5">
+          <!-- The notice of a failed load takes the place of the progress, at its size -->
+          <div class="pg-card pg-ghost flex h-[78px] shrink-0 items-center gap-4 !px-4 !py-3">
+            @if (captureStore.loadError(); as error) {
+              <p class="m-0 min-w-0 flex-1 font-bold" role="alert">{{ error | translate }}</p>
+              <button type="button" class="pg-btn pg-s" data-retry (click)="captureStore.reload()">
+                {{ 'common.retry' | translate }}
+              </button>
             } @else {
-              <a routerLink="/minigames" class="text-link">
-                {{ 'pokedex.catchIt' | translate }}
-              </a>
+              <img
+                src="/assets/ui/sprites/pokedex.png"
+                alt=""
+                width="48"
+                height="48"
+                class="pg-pixel h-12 w-12 shrink-0"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2.5">
+                  <h2 class="m-0 truncate text-[17px] font-bold leading-[1.15]">
+                    {{ 'pokedex.heading' | translate }}
+                  </h2>
+                  <b class="whitespace-nowrap text-xl tabular-nums" data-testid="caught-count"
+                    >{{ caught }} / {{ total }}</b
+                  >
+                </div>
+                <span
+                  class="pg-bar pg-gr mt-[5px]"
+                  role="img"
+                  [attr.aria-label]="'home.pokedexProgress' | translate: { caught, total }"
+                >
+                  <i [style.width.%]="total ? (caught / total) * 100 : 0"></i>
+                </span>
+              </div>
             }
           </div>
-        </section>
 
-        <!-- The listbox handles the keyboard for its options -->
-        <ul
-          #list
-          role="listbox"
-          tabindex="0"
-          [attr.aria-label]="'pokedex.list' | translate"
-          [attr.aria-activedescendant]="'pokedex-entry-' + pokemon.id"
-          class="min-h-0 overflow-y-auto rounded-xl pr-1 [scrollbar-color:rgb(var(--dex-red))_rgb(var(--dex-ink))] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
-          (keydown)="onKeydown($event)"
+          <!-- The listbox handles the keyboard for its options -->
+          <ul
+            #list
+            role="listbox"
+            tabindex="0"
+            [attr.aria-label]="'pokedex.list' | translate"
+            [attr.aria-activedescendant]="'pokedex-entry-' + pokemon.id"
+            class="m-0 grid min-h-0 flex-1 list-none auto-rows-max grid-cols-3 gap-2.5 overflow-y-auto p-[5px] md:grid-cols-6 md:gap-3"
+            (keydown)="onKeydown($event)"
+            (scroll)="remember(list)"
+          >
+            @for (entry of pokemonStore.pokemons(); track entry.id) {
+              @let known = captureStore.capturedIds().has(entry.id);
+              <li
+                role="option"
+                [id]="'pokedex-entry-' + entry.id"
+                [attr.aria-selected]="entry.id === pokemon.id"
+                [attr.aria-label]="
+                  ('pokedex.number' | translate) +
+                  ' ' +
+                  (entry.id | number: '3.0-0') +
+                  ', ' +
+                  (known ? entry.displayName : ('pokedex.notCaught' | translate))
+                "
+                class="pg-slot cursor-pointer !px-1 !py-[7px]"
+                [class.pg-sel]="entry.id === pokemon.id"
+                [class.pg-unseen]="!known"
+                (click)="press(entry)"
+                (dblclick)="openDetail(entry)"
+              >
+                <span class="flex h-14 w-full items-center justify-center md:h-[62px]">
+                  <img
+                    [ngSrc]="entry.spriteUrl"
+                    alt=""
+                    width="96"
+                    height="96"
+                    loading="eager"
+                    class="pg-pixel h-[84px] w-[84px] max-w-none md:h-24 md:w-24"
+                    [class.pg-sil]="!known"
+                  />
+                </span>
+                <span class="max-w-full truncate">{{ known ? entry.displayName : '???' }}</span>
+                <small class="tabular-nums"
+                  >{{ 'pokedex.number' | translate }} {{ entry.id | number: '3.0-0' }}</small
+                >
+                @if (known) {
+                  <span class="pg-tl text-[#127a3f]" data-caught>
+                    <app-pg-icon name="check" [size]="15" />
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+
+        <section
+          [attr.aria-label]="'pokedex.selected' | translate"
+          class="pg-card pg-ghost hidden h-[430px] flex-col items-center justify-between text-center md:flex"
         >
-          @for (entry of pokemonStore.pokemons(); track entry.id) {
-            <li
-              role="option"
-              [id]="'pokedex-entry-' + entry.id"
-              [attr.aria-selected]="entry.id === pokemon.id"
-              class="mb-1 cursor-pointer"
-              (click)="select($index)"
-              (dblclick)="openDetail(entry)"
+          <span class="pg-tag" [class.pg-gr]="discovered" data-status>
+            {{ (discovered ? 'pokedex.caught' : 'pokedex.notCaught') | translate }}
+            @if (copies > 1) {
+              <span data-copies>· {{ 'pokedex.copies' | translate: { count: copies } }}</span>
+            }
+          </span>
+          <span class="flex h-[180px] items-center justify-center">
+            <img
+              [src]="pokemon.spriteUrl"
+              [alt]="discovered ? pokemon.displayName : ('pokedex.unknownPokemon' | translate)"
+              width="192"
+              height="192"
+              class="pg-pixel h-48 w-48"
+              [class.pg-sil]="!discovered"
+            />
+          </span>
+          <div class="w-full min-w-0">
+            <p class="pg-mut m-0 tabular-nums">
+              {{ 'pokedex.number' | translate }} {{ pokemon.id | number: '3.0-0' }}
+            </p>
+            <h2 class="m-0 truncate text-[26px] font-bold leading-[1.15]">
+              {{ discovered ? pokemon.displayName : '???' }}
+            </h2>
+          </div>
+          @if (discovered) {
+            <ul
+              class="m-0 flex h-10 list-none items-center gap-[5px] p-0"
+              [attr.aria-label]="'detail.types' | translate"
             >
-              <app-pokedex-entry
-                [pokemon]="entry"
-                [discovered]="captureStore.capturedIds().has(entry.id)"
-                [copies]="captureStore.capturedCounts().get(entry.id) ?? 0"
-                [selected]="entry.id === pokemon.id"
-              />
-            </li>
+              @for (type of types(); track type) {
+                <li><app-type-label [type]="type" /></li>
+              }
+            </ul>
+          } @else {
+            <p class="pg-mut m-0 h-10">{{ 'pokedex.catchIt' | translate }}</p>
           }
-        </ul>
+          <button
+            type="button"
+            class="pg-btn pg-full"
+            [disabled]="!discovered"
+            (click)="openDetail(pokemon)"
+            data-silent
+            data-view
+          >
+            <app-pg-icon name="eye" [size]="18" />
+            {{ 'pokedex.viewDetails' | translate }}
+          </button>
+        </section>
       </div>
     }
-  </div>
-
-  @if (detailed(); as pokemon) {
-    <app-pokemon-detail
-      [pokemon]="pokemon"
-      [pool]="pokemonStore.pokemons()"
-      [capturedIds]="captureStore.capturedIds()"
-      (closed)="closeDetail()"
-    />
-  }
-
-  <div screenActions class="flex flex-wrap items-center gap-3">
-    <span class="hidden font-bold text-white sm:inline"
-      >↑ ↓ {{ 'pokedex.choose' | translate }} · Enter {{ 'pokedex.details' | translate }}</span
-    >
   </div>
 </app-screen>

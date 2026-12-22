@@ -2,8 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { NO_MOTION } from '../shared/reduced-motion';
+import { provideRouter, Router } from '@angular/router';
 import { PokemonCopy } from '../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
@@ -30,22 +29,12 @@ describe('BoxComponent', () => {
   /** Two Bulbasaur and an Ivysaur in the first box, and one more Bulbasaur in the second */
   const COPIES = [copy(1, 1, 1, 0), copy(2, 2, 1, 1), copy(3, 1, 1, 7), copy(4, 1, 2, 0)];
 
-  function setup(options: { reducedMotion?: boolean; page?: boolean } = {}) {
+  function setup(options: {} = {}) {
     storeSession();
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: NO_MOTION, useValue: () => options.reducedMotion ?? false },
-      ],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(BoxComponent);
-    if (options.page) {
-      fixture.componentRef.setInput('page', true);
-    }
-    const closed = vi.fn();
-    fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
     const element = fixture.nativeElement as HTMLElement;
@@ -64,16 +53,20 @@ describe('BoxComponent', () => {
       button(label)!.click();
       await fixture.whenStable();
     };
-    const boxName = () => element.querySelector('[data-testid="box-name"]')?.textContent?.trim();
+    const boxName = () =>
+      element
+        .querySelector('[data-testid="box-name"]')
+        ?.textContent?.replace('Box', '')
+        .replace(/\s+/g, ' ')
+        .trim();
     const slot = (index: number) =>
       element.querySelectorAll<HTMLElement>('[data-testid="slots"] > li')[index];
     const filled = () =>
       [...element.querySelectorAll('[data-testid="slots"] > li')].flatMap((item, index) =>
         item.querySelector('button') ? [index] : [],
       );
-    const dialog = () => element.querySelector('dialog')!;
     const press = async (key: string, init: KeyboardEventInit = {}) => {
-      dialog().dispatchEvent(
+      document.dispatchEvent(
         new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...init }),
       );
       await fixture.whenStable();
@@ -88,14 +81,12 @@ describe('BoxComponent', () => {
       fixture,
       element,
       http,
-      closed,
       load,
       button,
       click,
       boxName,
       slot,
       filled,
-      dialog,
       press,
       choose,
     };
@@ -112,7 +103,7 @@ describe('BoxComponent', () => {
     expect(boxName()).toBe('1 / 40');
     expect(element.querySelectorAll('[data-testid="slots"] > li')).toHaveLength(30);
     expect(filled()).toEqual([0, 1, 7]);
-    expect(element.querySelector('[data-testid="team"] h3')?.textContent?.trim()).toBe('Team 0/6');
+    expect(element.querySelector('[data-testid="team-count"]')?.textContent?.trim()).toBe('0 / 6');
     expect(
       element.querySelector('button[aria-label^="Bulbasaur"]')?.getAttribute('aria-label'),
     ).toBe('Bulbasaur, No. 001, slot 1');
@@ -136,7 +127,7 @@ describe('BoxComponent', () => {
     );
     await choose(0);
     expect(element.querySelector('[data-testid="preview-working"]')).not.toBeNull();
-    const release = element.querySelector<HTMLButtonElement>('[data-menu] .text-dex-red')!;
+    const release = element.querySelector<HTMLButtonElement>('[data-release]')!;
     expect(release.disabled).toBe(true);
     expect(release.title).toBe('Take it out of the farm to release it');
 
@@ -225,7 +216,7 @@ describe('BoxComponent', () => {
   });
 
   it('opens a menu on a click and closes it on a second click, outside or with Escape', async () => {
-    const { fixture, element, load, slot, choose, dialog, press } = setup();
+    const { fixture, element, load, slot, choose, press } = setup();
     await load();
     const menu = () => element.querySelector('[data-menu]');
 
@@ -244,18 +235,18 @@ describe('BoxComponent', () => {
     expect(menu()).toBeNull();
 
     await choose(0);
-    expect(slot(0).querySelector('[data-menu]')).not.toBeNull();
+    expect(slot(0).querySelector('button')!.getAttribute('aria-expanded')).toBe('true');
     // Another copy takes the menu
     await choose(7);
-    expect(slot(0).querySelector('[data-menu]')).toBeNull();
-    expect(slot(7).querySelector('[data-menu]')).not.toBeNull();
+    expect(slot(0).querySelector('button')!.getAttribute('aria-expanded')).toBe('false');
+    expect(slot(7).querySelector('button')!.getAttribute('aria-expanded')).toBe('true');
 
-    element.querySelector('article')!.click();
+    element.querySelector<HTMLElement>('[data-testid="box-name"]')!.click();
     await fixture.whenStable();
     expect(menu()).toBeNull();
 
     await choose(0);
-    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await press('Escape');
     await fixture.whenStable();
     expect(menu()).toBeNull();
     await choose(0);
@@ -263,63 +254,15 @@ describe('BoxComponent', () => {
     expect(menu()).toBeNull();
   });
 
-  it('closes with the button, the backdrop and Escape', async () => {
-    const { fixture, element, closed, load, click, dialog } = setup();
+  it('opens the screen with the data of a copy from the menu', async () => {
+    const { element, load, choose } = setup();
     await load();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    await click('Close');
-    expect(closed).toHaveBeenCalledTimes(1);
-
-    dialog().click();
-    expect(closed).toHaveBeenCalledTimes(2);
-
-    const escape = new Event('cancel', { cancelable: true });
-    dialog().dispatchEvent(escape);
-    await fixture.whenStable();
-    expect(closed).toHaveBeenCalledTimes(3);
-    expect(escape.defaultPrevented).toBe(true);
-    // A click inside the box is not a click on the backdrop
-    element.querySelector('article')!.click();
-    expect(closed).toHaveBeenCalledTimes(3);
-  });
-
-  it('has a single close button, at the top, also on phones', async () => {
-    const { element, load } = setup();
-    await load();
-
-    expect(element.querySelectorAll('[data-close-x]')).toHaveLength(1);
-    expect(
-      [...element.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Close'),
-    ).toHaveLength(0);
-  });
-
-  it('opens the data of a copy from the menu, plays its cry and closes it again', async () => {
-    const context = setup();
-    const { fixture, element, load, choose, press, boxName } = context;
-    await load();
-    const play = vi.spyOn(TestBed.inject(SoundService), 'play');
-    const cry = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
-
-    await choose(1);
+    await choose(0);
     element.querySelector<HTMLButtonElement>('[data-menu] button')!.click();
-    await fixture.whenStable();
-    expect(element.querySelector('[data-menu]')).toBeNull();
-    const data = () => element.querySelector('app-pokemon-data');
-    expect(data()?.textContent).toContain('Ivysaur');
-    expect(cry).toHaveBeenCalledTimes(1);
 
-    // The keys of the data are not the keys of the box
-    await press('d');
-    expect(boxName()).toBe('1 / 40');
-
-    data()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
-    await fixture.whenStable();
-    expect(data()).toBeNull();
-    expect(
-      play.mock.calls
-        .map(([effect]) => effect)
-        .filter((effect) => ['open', 'close'].includes(effect)),
-    ).toEqual(['open', 'open', 'close']);
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/box', expect.any(Number)]);
   });
 
   /** Releases the copy of the menu, solving the captcha of Bulbasaur; the answer of the API is up to the test */
@@ -422,7 +365,7 @@ describe('BoxComponent', () => {
   });
 
   it('picks several copies with clicks and leaves the selection with Done or Escape', async () => {
-    const { fixture, element, load, click, choose, slot, dialog, button } = setup();
+    const { fixture, element, load, click, choose, slot, button, press } = setup();
     await load();
     const count = () =>
       element.querySelector('[data-testid="selected-count"]')?.textContent?.trim();
@@ -441,7 +384,7 @@ describe('BoxComponent', () => {
 
     await choose(7);
     expect(count()).toBe('1 selected');
-    dialog().dispatchEvent(new Event('cancel', { cancelable: true }));
+    await press('Escape');
     await fixture.whenStable();
     expect(count()).toBeUndefined();
     expect(pressed()).toEqual([null, null, null]);
@@ -514,23 +457,6 @@ describe('BoxComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelectorAll('[data-testid="slots"] button')).toHaveLength(3);
-  });
-
-  it('skips the hover movement when the user prefers reduced motion', async () => {
-    const still = setup({ reducedMotion: true });
-    await still.load();
-    expect(still.element.querySelector('[data-testid="slots"] button')?.className).not.toContain(
-      'transition',
-    );
-  });
-
-  it('moves the slots on hover otherwise', async () => {
-    const { element, load } = setup();
-    await load();
-
-    expect(element.querySelector('[data-testid="slots"] button')?.className).toContain(
-      'transition',
-    );
   });
 
   describe('sorting', () => {
@@ -680,7 +606,7 @@ describe('BoxComponent', () => {
       expect(
         element.querySelector<HTMLElement>('[data-testid="drag-ghost"]')?.getAttribute('style'),
       ).toBe('left: 40px; top: 40px;');
-      expect(slot(5).className).toContain('bg-white/40');
+      expect(slot(5).querySelector('.pg-slot')!.className).toContain('pg-sel');
       expect(element.querySelector('[data-testid="preview-name"]')?.textContent).toContain(
         'Bulbasaur',
       );
@@ -744,7 +670,7 @@ describe('BoxComponent', () => {
       const { fixture, element, http, load, filled } = context;
       await load();
 
-      await drag(context, 0, element.querySelector('article'));
+      await drag(context, 0, element.querySelector('[data-testid="box-name"]'));
       await fixture.whenStable();
 
       expect(filled()).toEqual([0, 1, 7]);
@@ -881,7 +807,6 @@ describe('BoxComponent', () => {
 
       await drag(context, 7, trash(element), false);
       expect(lid(element)).toBe('open');
-      expect(element.querySelector('[data-testid="trash-inside"]')).not.toBeNull();
       expect(snapshotHtml(trash(element))).toMatchSnapshot();
       fire('pointerup', document, 40, 40);
       await fixture.whenStable();
@@ -949,7 +874,8 @@ describe('BoxComponent', () => {
       expect(element.querySelector('#confirm-dialog-message')?.textContent).toContain(
         'The 1 protected ones will stay in the Box.',
       );
-      await click('Release');
+      element.querySelector<HTMLButtonElement>('app-confirm-dialog [data-confirm]')!.click();
+      await fixture.whenStable();
       const request = http.expectOne(`${COPIES_URL}/release`);
       expect(request.request.body).toEqual({ copyIds: [2] });
       expect(element.querySelector('[data-testid="selected-count"]')).toBeNull();
@@ -982,11 +908,9 @@ describe('BoxComponent', () => {
       const remove = vi.spyOn(document, 'removeEventListener');
       fixture.destroy();
 
-      expect(remove.mock.calls.map(([type]) => type)).toEqual([
-        'pointermove',
-        'pointerup',
-        'pointercancel',
-      ]);
+      expect(
+        remove.mock.calls.map(([type]) => type).filter((type) => type.startsWith('pointer')),
+      ).toEqual(['pointermove', 'pointerup', 'pointercancel']);
     });
   });
 
@@ -1050,8 +974,8 @@ describe('BoxComponent', () => {
         copy(1, 1, 1, 0),
       ]);
 
-      expect(element.querySelector('[data-testid="team"] h3')?.textContent?.trim()).toBe(
-        'Team 2/6',
+      expect(element.querySelector('[data-testid="team-count"]')?.textContent?.trim()).toBe(
+        '2 / 6',
       );
       expect(places(element)).toEqual([
         'Ivysaur, level 60',
@@ -1064,7 +988,7 @@ describe('BoxComponent', () => {
       const members = element.querySelectorAll('[data-testid="team-member"]');
       expect(members[0].querySelector('img')?.getAttribute('src')).toContain('/pokemon/2.png');
       expect(members[1].querySelector('img')?.getAttribute('src')).toContain('/shiny/1.png');
-      expect(members[1].querySelector('[data-testid="team-level"]')?.textContent?.trim()).toBe(
+      expect(members[1].querySelector('[data-testid="team-level"] span')?.textContent?.trim()).toBe(
         'Lv.20',
       );
       expect(filled()).toEqual([0]);
@@ -1189,16 +1113,5 @@ describe('BoxComponent', () => {
         expect(element.querySelector('[data-testid="team-member"]')).toBeNull();
       });
     });
-  });
-
-  it('as a page has no cross and does not close with a click outside the box', async () => {
-    const { element, load, closed } = setup({ page: true });
-    await load();
-
-    const dialog = element.querySelector('dialog')!;
-    expect(dialog.classList).toContain('page-dialog');
-    expect(element.querySelector('[data-close-x]')).toBeNull();
-    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(closed).not.toHaveBeenCalled();
   });
 });

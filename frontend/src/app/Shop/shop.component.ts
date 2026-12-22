@@ -1,10 +1,5 @@
-import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
-import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
-import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
-import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
-import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons/faWandMagicSparkles';
-import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { IconComponent } from '../shared/Icon/icon';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { DesignSwatchComponent } from '../Trainer/DesignSwatch/design-swatch';
 import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -25,7 +20,6 @@ import { CardLayout, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
-import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -35,7 +29,6 @@ import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
 import { ThemeService } from '../theme/theme.service';
 import { findCardStyle, findTheme, THEMES } from '../Trainer/catalog/catalog';
-import { CardThumbnailComponent } from '../Trainer/TrainerCard/designs/card-thumbnail';
 import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
 import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
@@ -53,30 +46,9 @@ import {
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
-import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
 export type ShopSection =
   'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
-
-/** How long the cart drawer takes to slide out, the same as in `styles.scss` */
-export const DRAWER_SLIDE_MS = 200;
-
-/** Chips of sections that fit a phone, beside the one that turns the page */
-const SECTIONS_PER_PAGE = 4;
-
-/** Line drawings of the chips that change section, on a 24 px grid */
-/** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
-const LINE_ICONS: Partial<Record<ShopSection, string>> = {
-  pokeballs: SECTION_LINE_PATHS.balls,
-  berries: SECTION_LINE_PATHS.berries,
-  pickaxes: 'M4 10c3-5 9-7 16-4-1 1-1 2-1 3-4-3-9-3-15 1zM13 8l-8 12',
-};
-const SECTION_ICONS: Partial<Record<ShopSection, IconDefinition>> = {
-  card: faIdCard,
-  themes: faPalette,
-  characters: faUser,
-  effects: faWandMagicSparkles,
-};
 
 /** What the button of a design or a theme does: in the cart or not, worn or not */
 export type CosmeticState = 'add' | 'inCart' | 'use' | 'inUse';
@@ -93,9 +65,6 @@ type Entry = {
   /** The design that draws a card style */
   layout: CardLayout | null;
 };
-
-/** The trainer card open over the shop: to try designs on, or the one worn */
-type OpenCard = { shopMode: boolean; design: string | null };
 
 /** What a purchase came to, said until the cart changes */
 type Status =
@@ -121,8 +90,8 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
   templateUrl: './shop.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
-    EmptyStateComponent,
+    PgIconComponent,
+    DesignSwatchComponent,
     TranslatePipe,
     ScreenComponent,
     NgOptimizedImage,
@@ -130,14 +99,12 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
-    CardThumbnailComponent,
     TrainerCardComponent,
     PickaxeShelfComponent,
     EffectShelfComponent,
   ],
 })
 export class ShopComponent {
-  protected readonly icons = { cart: faCartShopping };
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
@@ -150,9 +117,6 @@ export class ShopComponent {
   private readonly language = this.languageService.language;
   protected readonly stacks = stacks;
   protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
-  protected readonly lineIcons = LINE_ICONS;
-
-  protected readonly sectionIcons = SECTION_ICONS;
   protected readonly sections: readonly ShopSection[] = [
     'pokeballs',
     'berries',
@@ -163,31 +127,18 @@ export class ShopComponent {
     'effects',
   ];
   protected readonly section = signal<ShopSection>('pokeballs');
-  /** On phones the chips are shown by pages; it follows the chosen section */
-  protected readonly sectionPage = linkedSignal(() =>
-    Math.floor(this.sections.indexOf(this.section()) / SECTIONS_PER_PAGE),
-  );
-  protected readonly sectionsPerPage = SECTIONS_PER_PAGE;
   /** Hides the designs, themes and characters already had; off at first */
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
-  /** The cart drawer of the screens without the cart beside the shelves */
+  /** The cart of the screens without it beside the shelves */
   protected readonly cartOpen = signal(false);
-  protected readonly cartLeaving = signal(false);
   private readonly cartDialog = viewChild<ElementRef<HTMLDialogElement>>('cartDialog');
-  private cartTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly ballsForAGift = BALLS_FOR_A_GIFT;
   /** The trainer card over the shop, if it is open */
-  protected readonly card = signal<OpenCard | null>(null);
+  protected readonly card = signal<string | null>(null);
   /** The theme being tried on the whole app, never saved */
   protected readonly trying = signal<ThemeId | null>(null);
-
-  /** The design worn, when it is not the classic one everybody has */
-  protected readonly wornDesign = computed(() => {
-    const style = findCardStyle(this.trainer.cardStyleId());
-    return style.price > 0 ? { id: style.id, name: style.name[this.language()] } : null;
-  });
 
   protected readonly tryingName = computed(() => {
     const id = this.trying();
@@ -235,7 +186,6 @@ export class ShopComponent {
       }
     });
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.cartTimer);
       // A theme tried here is not taken away from the shop
       this.theme.stopTrying();
     });
@@ -272,6 +222,12 @@ export class ShopComponent {
     }
   }
 
+  /** What the button of a design or a theme says */
+  protected stateKey(state: CosmeticState) {
+    const keys = { add: 'shop.add', inCart: 'shop.inCart', use: 'shop.use', inUse: 'shop.inUse' };
+    return keys[state] as `shop.${'add' | 'inCart' | 'use' | 'inUse'}`;
+  }
+
   /** What a screen reader hears for the button of a design or a theme */
   protected stateAriaKey(state: CosmeticState) {
     const keys = {
@@ -296,11 +252,7 @@ export class ShopComponent {
 
   /** The design on the trainer card, in the mode of the shop */
   protected tryDesign(id: string): void {
-    this.card.set({ shopMode: true, design: id });
-  }
-
-  protected openMyCard(): void {
-    this.card.set({ shopMode: false, design: null });
+    this.card.set(id);
   }
 
   /** The theme on the whole app, until another one is tried or it is stopped */
@@ -390,11 +342,6 @@ export class ShopComponent {
       }
       this.status.set({ kind: outcome.status });
     }
-  }
-
-  protected nextSectionPage(): void {
-    const pages = Math.ceil(this.sections.length / SECTIONS_PER_PAGE);
-    this.sectionPage.update((page) => (page + 1) % pages);
   }
 
   protected sectionKey(section: ShopSection) {
@@ -497,31 +444,21 @@ export class ShopComponent {
   }
 
   protected openCart(): void {
-    clearTimeout(this.cartTimer);
-    this.cartLeaving.set(false);
     this.cartOpen.set(true);
   }
 
-  /** Slides out to the right and then leaves the page */
   protected closeCart(): void {
-    if (!this.cartOpen() || this.cartLeaving()) {
-      return;
-    }
-    this.cartLeaving.set(true);
-    this.cartTimer = setTimeout(() => {
-      this.cartOpen.set(false);
-      this.cartLeaving.set(false);
-    }, DRAWER_SLIDE_MS);
+    this.cartOpen.set(false);
   }
 
-  /** The drawer is the dialog itself, so a click on the dialog is a click on the backdrop */
+  /** The dialog is the whole backdrop, so a click on the dialog is a click on the backdrop */
   protected onCartClick(event: MouseEvent): void {
     if (event.target === this.cartDialog()?.nativeElement) {
       this.closeCart();
     }
   }
 
-  /** Escape slides it out like the close button */
+  /** Escape closes it like the close button */
   protected onCartCancel(event: Event): void {
     event.preventDefault();
     this.closeCart();

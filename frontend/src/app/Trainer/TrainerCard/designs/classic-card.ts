@@ -1,17 +1,18 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { PokeBallComponent } from '../../../shared/PokeBall/poke-ball';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { CardDesign } from './card-design';
-import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
 
-/** Classic: the trainer card of always, painted in the colours of the theme */
+/**
+ * Classic: the card of the app, with what it is given at its foot. The team, the medals and the
+ * reputation are panels of the screen of the card, not of this design.
+ */
 @Component({
   selector: 'app-classic-card',
   templateUrl: './classic-card.html',
   styleUrl: './classic-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, RouterLink, PokeBallComponent, TranslatePipe, ReputationBarComponent],
+  imports: [NgOptimizedImage, PgIconComponent, TranslatePipe],
 })
 export class ClassicCardComponent extends CardDesign {}

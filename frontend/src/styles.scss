@@ -162,11 +162,6 @@
       @apply h-5 w-5 shrink-0 md:h-[22px] md:w-[22px];
     }
 
-    /* The items of the bag and the Workshop as cards, as many per line as fit */
-    .item-grid {
-      @apply grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-1.5;
-    }
-
     /* Closes a dialog, a sheet, a menu or a notice, at its top right */
     .close-button {
       @apply relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-red p-0 text-lg font-bold leading-none text-white shadow hover:brightness-125;
@@ -261,42 +256,6 @@
 
     .card-who-pen {
       @apply absolute bottom-2 right-[30px] flex h-[30px] w-[30px] items-center justify-center rounded-full border-2 border-dex-ink bg-white text-base font-bold leading-none text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)];
-    }
-
-    /* List of the designs of the trainer card: a white pill, and its options under it */
-    .design-select {
-      @apply flex min-h-10 w-full cursor-pointer items-center justify-between gap-1.5 rounded-full border-2 border-dex-ink bg-white py-0.5 pl-4 pr-3 text-left text-[15px] font-bold leading-tight text-dex-ink shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:bg-dex-cream focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:pl-3 max-[939.98px]:pr-2 max-[939.98px]:text-[13px];
-    }
-
-    .design-select-arrow {
-      @apply h-4 w-4 flex-none transition-transform;
-    }
-
-    .design-select-menu {
-      @apply absolute left-0 top-[calc(100%+6px)] z-30 flex w-[max(100%,280px)] max-w-[calc(100vw-1rem)] flex-col gap-0.5 rounded-[18px] border-2 border-dex-ink bg-white p-1.5 shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus:outline-none;
-    }
-
-    .design-select-option {
-      @apply flex min-h-[38px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-1 text-left text-sm font-bold text-dex-ink hover:bg-dex-cream aria-selected:bg-dex-ink aria-selected:text-white;
-    }
-
-    /* The option the keyboard is on */
-    .design-select-option--active {
-      @apply bg-dex-cream outline outline-2 -outline-offset-2 outline-dex-orange;
-    }
-
-    .design-select-status {
-      @apply whitespace-nowrap text-[13px] font-normal;
-    }
-
-    /* Leads to the shop to buy the design being previewed */
-    .card-buy {
-      @apply inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-[3px] border-white bg-dex-red px-4 text-[15px] font-bold text-white shadow-[0_2px_6px_rgba(0,0,0,0.35)] hover:brightness-110 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange max-[939.98px]:px-3 max-[939.98px]:text-sm;
-    }
-
-    /* The design is already in the cart: pressing it again takes it out */
-    .card-buy--done {
-      @apply bg-dex-ink;
     }
 
     .card-buy app-icon {
@@ -429,34 +388,6 @@
     }
 
     /* Cart of the shop on phones: the same drawer, from the right */
-    .cart-drawer {
-      animation: cart-drawer-in 0.2s ease-out;
-    }
-
-    .cart-drawer::backdrop {
-      animation: drawer-fade 0.2s ease-out;
-    }
-
-    .cart-drawer-leaving {
-      animation: cart-drawer-out 0.2s ease-in forwards;
-    }
-
-    .cart-drawer-leaving::backdrop {
-      animation: drawer-fade 0.2s ease-in reverse forwards;
-    }
-
-    @keyframes cart-drawer-in {
-      from {
-        transform: translateX(100%);
-      }
-    }
-
-    @keyframes cart-drawer-out {
-      to {
-        transform: translateX(100%);
-      }
-    }
-
     /* The ranking of the arcade on phones: a sheet that comes up from the bottom */
     .bottom-sheet {
       animation: sheet-in 0.25s ease-out;

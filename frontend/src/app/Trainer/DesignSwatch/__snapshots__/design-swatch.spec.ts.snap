@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`DesignSwatchComponent > draws the colours of the design with the character and the name 1`] = `"<span class="pg-swatch" style="background: linear-gradient(130deg, rgb(63, 143, 90), rgb(31, 90, 54));"><img alt="" width="96" height="96" class="pg-pixel" loading="lazy" fetchpriority="auto" decoding="auto" ng-img="true" src="/assets/trainers/red.png"><span class="min-w-0 flex-1 pb-1"><b class="block truncate">Ash</b><span class="mt-[5px] block h-1.5 rounded-full bg-white/55"></span><span class="mt-[5px] block h-1.5 w-[70%] rounded-full bg-white/35"></span></span></span>"`;

@@ -16,6 +16,16 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battle',
     renderMode: RenderMode.Client,
   },
+  // Which Pokémon has a screen depends on what the trainer caught
+  {
+    path: 'pokedex/:id',
+    renderMode: RenderMode.Client,
+  },
+  // The copies are the ones of the trainer, which only the browser knows
+  {
+    path: 'box/:copyId',
+    renderMode: RenderMode.Client,
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender,

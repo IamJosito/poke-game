@@ -12,7 +12,7 @@
     (keydown)="onTriggerKey($event)"
   >
     <span class="truncate">{{ current()?.label }}</span>
-    <app-icon [icon]="icons.open" class="shrink-0" [class.rotate-180]="open()" />
+    <app-icon [icon]="icons.open" class="h-4 w-4 shrink-0" [class.rotate-180]="open()" />
   </button>
 
   @if (open()) {

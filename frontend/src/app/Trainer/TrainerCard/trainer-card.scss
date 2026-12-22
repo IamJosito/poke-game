@@ -81,14 +81,6 @@
   justify-self: end;
 }
 
-.buy-short {
-  display: none;
-}
-
-.error {
-  max-width: 100%;
-}
-
 @include vertical {
   .controls,
   .frame {
@@ -97,13 +89,5 @@
 
   .frame {
     min-height: 940px;
-  }
-
-  .buy-long {
-    display: none;
-  }
-
-  .buy-short {
-    display: inline;
   }
 }

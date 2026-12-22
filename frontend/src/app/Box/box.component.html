@@ -1,171 +1,121 @@
-<!-- Without `showModal` the dialog still has to be visible, hence the fixed position.
-     Escape already closes it from the keyboard, so the click needs no key handler of its own -->
-<dialog
-  #dialog
-  [attr.aria-label]="'box.heading' | translate"
-  [class.page-dialog]="page()"
-  class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 backdrop:bg-black/60 sm:p-4"
-  (click)="onDialogClick($event)"
-  (cancel)="onCancel($event)"
-  (keydown)="onKeydown($event)"
->
-  <article
-    class="box-frame flex max-h-full w-full flex-col gap-2 overflow-y-auto rounded-3xl border-4 border-dex-ink bg-dex-sky p-2 shadow-2xl"
-  >
-    <div class="flex shrink-0 items-center justify-between gap-2">
-      <h2 class="game-title rounded-full bg-dex-ink px-4 py-0.5 text-lg font-bold text-white">
-        {{ 'box.heading' | translate }}
-      </h2>
-      @if (!page()) {
-        <button
-          type="button"
-          class="close-button"
-          [attr.aria-label]="'common.close' | translate"
-          (click)="close()"
-          data-close-x
-        >
-          ✕
-        </button>
-      }
+<div class="h-full overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
+  @if (pokemonStore.loading() || opening()) {
+    <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+      {{ 'box.loading' | translate }}
+    </p>
+  } @else if (pokemonStore.error(); as error) {
+    <div class="pg-panel mx-auto flex w-fit flex-col items-center gap-3 p-6 text-center">
+      <p class="m-0 font-bold" role="alert">{{ error | translate }}</p>
+      <button type="button" class="pg-btn pg-s" (click)="pokemonStore.reload()" data-retry>
+        {{ 'common.retry' | translate }}
+      </button>
     </div>
-
-    @if (captureStore.copiesError(); as error) {
-      <div class="game-panel flex items-center justify-center gap-3 rounded-xl p-2">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-        <button type="button" class="screen-action" (click)="captureStore.reloadCopies()">
-          {{ 'common.retry' | translate }}
-        </button>
-      </div>
-    }
-
-    @if (trashRefused()) {
-      <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="notice-error" role="alert">{{ 'box.trashProtected' | translate }}</p>
-      </div>
-    }
-
-    @if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
-      <div class="game-panel flex justify-center rounded-xl p-2">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-      </div>
-    }
-
-    @if (pokemonStore.loading() || opening()) {
-      <p class="m-auto p-8 text-xl font-bold text-white" role="status">
-        {{ 'box.loading' | translate }}
-      </p>
-    } @else if (pokemonStore.error(); as error) {
-      <div class="m-auto flex flex-col items-center gap-4 rounded-xl bg-white p-6">
-        <p class="notice-error" role="alert">{{ error | translate }}</p>
-        <button type="button" class="screen-action" (click)="pokemonStore.reload()">
-          {{ 'common.retry' | translate }}
-        </button>
-      </div>
-    } @else if (!captureStore.copiesError()) {
-      <div class="flex flex-col gap-2 md:flex-row md:gap-3">
-        <!-- The team: a column on wide screens, a row on phones. The first ones fight first -->
-        <section
-          class="flex shrink-0 flex-col gap-1.5 rounded-2xl border-4 border-dex-frame bg-dex-ink p-1.5 text-white md:items-center md:p-2"
-          [attr.aria-label]="'box.team' | translate"
-          data-testid="team"
-        >
-          <h3 class="text-center text-[13px] font-bold">
-            {{ 'box.teamCount' | translate: { count: teamCount(), max: teamSize } }}
-          </h3>
-          <ul class="grid grid-cols-6 gap-1 md:flex md:flex-col md:gap-2">
-            @for (place of team(); track place.index) {
-              <li
-                class="team-place relative rounded-xl"
-                [class]="place.copy ? '' : 'border-[3px] border-dashed border-white/70'"
-                [class.bg-white/40]="dropTeam() === place.index"
-                [attr.data-team-slot]="place.index"
-              >
-                @if (place.copy; as copy) {
-                  @if (place.pokemon; as pokemon) {
-                    <button
-                      type="button"
-                      class="team-member relative flex h-full w-full touch-none select-none items-center justify-center rounded-xl border-4 border-dex-frame bg-dex-stripes p-0 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-50"
-                      [class.opacity-30]="isDragged(copy)"
-                      [attr.aria-pressed]="preview()?.copy?.id === copy.id"
-                      [attr.aria-haspopup]="'menu'"
-                      [attr.aria-expanded]="menu()?.copy?.id === copy.id"
-                      [disabled]="isReleasing(copy)"
-                      [attr.aria-label]="
-                        'box.teamLabel'
-                          | translate
-                            : { name: copy.nickname ?? pokemon.displayName, level: copy.level }
+  } @else if (captureStore.copiesError(); as error) {
+    <div class="pg-panel mx-auto flex w-fit flex-col items-center gap-3 p-6 text-center">
+      <p class="m-0 font-bold" role="alert">{{ error | translate }}</p>
+      <button type="button" class="pg-btn pg-s" (click)="captureStore.reloadCopies()" data-retry>
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div
+      class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
+    >
+      <!-- The team: the first ones fight first -->
+      <section
+        class="pg-panel h-[72px] !px-2.5 !py-1.5 md:col-start-2 md:row-start-1 md:h-auto md:!p-3.5"
+        [attr.aria-label]="'box.team' | translate"
+        data-testid="team"
+      >
+        <div class="mb-2.5 hidden items-center justify-between md:flex">
+          <h3 class="m-0 text-[17px] font-bold leading-[1.15]">{{ 'trainer.team' | translate }}</h3>
+          <b class="pg-mut tabular-nums" data-testid="team-count"
+            >{{ teamCount() }} / {{ teamSize }}</b
+          >
+        </div>
+        <ul class="m-0 grid list-none grid-cols-6 gap-2 p-0 md:grid-cols-3">
+          @for (place of team(); track place.index) {
+            <li class="flex h-14 min-w-0 md:h-[84px]" [attr.data-team-slot]="place.index">
+              @if (place.copy && place.pokemon) {
+                @let copy = place.copy;
+                <button
+                  type="button"
+                  class="pg-slot w-full touch-none select-none !px-0.5 !py-1 disabled:cursor-wait disabled:opacity-50"
+                  [class.pg-sel]="dropTeam() === place.index || preview()?.copy?.id === copy.id"
+                  [class.opacity-30]="isDragged(copy)"
+                  [attr.aria-pressed]="preview()?.copy?.id === copy.id"
+                  aria-haspopup="menu"
+                  [attr.aria-expanded]="menu()?.copy?.id === copy.id"
+                  [disabled]="isReleasing(copy)"
+                  [attr.aria-label]="
+                    'box.teamLabel'
+                      | translate
+                        : {
+                            name: copy.nickname ?? place.pokemon.displayName,
+                            level: copy.level,
+                          }
+                  "
+                  (click)="onTeamClick($event, place)"
+                  (pointerdown)="onPointerDown($event, place, true)"
+                  (pointerenter)="hover(copy)"
+                  (pointerleave)="hover(null)"
+                  (focus)="hover(copy)"
+                  (blur)="hover(null)"
+                  data-slot-button
+                  data-silent
+                  data-testid="team-member"
+                >
+                  <span class="flex h-8 w-full items-center justify-center md:h-[50px]">
+                    <img
+                      [ngSrc]="
+                        copy.shiny ? shinySpriteUrl(place.pokemon.id) : spriteUrl(place.pokemon.id)
                       "
-                      (click)="onTeamClick($event, place)"
-                      (pointerdown)="onPointerDown($event, place, true)"
-                      (pointerenter)="hover(copy)"
-                      (pointerleave)="hover(null)"
-                      (focus)="hover(copy)"
-                      (blur)="hover(null)"
-                      data-slot-button
-                      data-silent
-                      data-testid="team-member"
-                    >
-                      <img
-                        [ngSrc]="copy.shiny ? shinySpriteUrl(pokemon.id) : spriteUrl(pokemon.id)"
-                        alt=""
-                        width="96"
-                        height="96"
-                        draggable="false"
-                        class="team-sprite object-contain [image-rendering:pixelated]"
-                      />
-                      @if (copy.shiny) {
-                        <span
-                          aria-hidden="true"
-                          class="shiny-star pointer-events-none absolute left-1 top-0 font-bold"
-                          data-testid="shiny-mark"
-                          >✦</span
-                        >
-                      }
-                      @if (copy.protected) {
-                        <ng-container *ngTemplateOutlet="lock; context: { size: 'h-3 w-3' }" />
-                      }
-                      <span
-                        class="team-level pointer-events-none absolute rounded-full bg-dex-ink px-1.5 text-[10px] font-bold text-white"
-                        data-testid="team-level"
-                      >
-                        {{ 'box.level' | translate: { level: copy.level } }}
-                      </span>
-                    </button>
-                    @if (menu(); as open) {
-                      @if (open.team && open.copy.id === copy.id) {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            options;
-                            context: {
-                              $implicit: copy,
-                              pokemon,
-                              placement: menuPlacement(place.index, true),
-                              team: true,
-                            }
-                          "
-                        />
-                      }
-                    }
+                      alt=""
+                      width="96"
+                      height="96"
+                      draggable="false"
+                      class="pg-pixel h-12 w-12 max-w-none object-contain md:h-[72px] md:w-[72px]"
+                    />
+                  </span>
+                  <small class="tabular-nums" data-testid="team-level"
+                    ><span class="hidden md:inline">{{
+                      'box.level' | translate: { level: copy.level }
+                    }}</span
+                    ><span class="md:hidden">{{ copy.level }}</span></small
+                  >
+                  @if (copy.shiny) {
+                    <span class="pg-tr" aria-hidden="true" data-testid="shiny-mark">✦</span>
                   }
-                } @else {
-                  <span class="sr-only">{{ 'box.teamEmpty' | translate }}</span>
-                }
-              </li>
-            }
-          </ul>
-        </section>
+                  @if (copy.protected) {
+                    <span class="pg-tl" data-testid="lock">
+                      <app-pg-icon name="lock" [size]="13" />
+                    </span>
+                  }
+                </button>
+              } @else {
+                <span
+                  class="pg-slot pg-vac w-full"
+                  [class.pg-sel]="dropTeam() === place.index"
+                  role="img"
+                  [attr.aria-label]="'box.teamEmpty' | translate"
+                ></span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
 
-        <!-- The Pokémon under the pointer, or the last one chosen -->
-        <aside
-          class="chosen-panel game-panel flex shrink-0 max-md:h-[14.5rem] max-md:overflow-hidden gap-2 rounded-2xl border-4 border-dex-frame p-2 text-dex-ink md:flex-col"
-          [attr.aria-label]="'box.preview' | translate"
-          data-testid="preview"
-        >
-          @if (preview(); as shown) {
-            <div
-              class="preview-art relative flex shrink-0 items-center justify-center self-stretch rounded-xl bg-dex-stripes"
-            >
-              <!-- The sprite as it is, not mirrored like the walkers of the loading screen -->
+      <!-- The Pokémon under the pointer, or the last one chosen -->
+      <aside
+        class="pg-card pg-ghost h-[116px] !px-3 !py-2 md:col-start-2 md:row-start-2 md:h-[342px] md:!p-3.5"
+        [attr.aria-label]="'box.preview' | translate"
+        data-testid="preview"
+      >
+        @if (preview(); as shown) {
+          <div
+            class="grid h-full grid-cols-[84px_minmax(0,1fr)] grid-rows-[auto_auto_1fr] gap-x-3 md:grid-cols-[110px_minmax(0,1fr)] md:grid-rows-[auto_auto_auto_1fr] md:content-between md:gap-x-3.5"
+          >
+            <div class="relative row-span-3 flex items-center justify-center md:row-span-1">
               <img
                 [ngSrc]="
                   shown.copy.shiny ? shinySpriteUrl(shown.pokemon.id) : spriteUrl(shown.pokemon.id)
@@ -173,497 +123,471 @@
                 alt=""
                 width="96"
                 height="96"
-                class="h-24 w-24 [image-rendering:pixelated] md:h-40 md:w-40"
+                class="pg-pixel h-[84px] w-[84px] object-contain md:h-[104px] md:w-[104px]"
                 data-testid="preview-sprite"
               />
-              <!-- Over the art, so the rows under it never move -->
               @if (shown.copy.working) {
-                <span
-                  class="absolute bottom-1 left-1 flex"
-                  role="img"
-                  [attr.aria-label]="'box.working' | translate"
-                  data-testid="preview-working"
-                >
-                  <app-work-badge class="h-5 w-5 md:h-7 md:w-7" />
+                <span class="absolute bottom-0 left-0" data-testid="preview-working">
+                  <app-work-badge class="h-5 w-5" />
                 </span>
               }
               @if (shown.copy.protected) {
                 <span
-                  class="absolute bottom-1 right-1 flex"
+                  class="absolute bottom-0 right-0 flex"
                   role="img"
                   [attr.aria-label]="'box.protected' | translate"
                   data-testid="preview-protected"
                 >
-                  <ng-container
-                    *ngTemplateOutlet="
-                      lock;
-                      context: { size: 'h-5 w-5 md:h-7 md:w-7', inline: true }
-                    "
-                  />
+                  <app-pg-icon name="lock" [size]="18" />
                 </span>
               }
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1 md:gap-2" data-testid="preview-info">
-              <div class="flex items-center justify-center gap-1.5 md:flex-wrap">
-                <p
-                  class="preview-name game-title min-w-0 max-w-full truncate rounded-full bg-dex-red px-4 py-0.5 text-[15px] font-bold text-white"
-                  data-testid="preview-name"
-                >
-                  {{ shown.copy.nickname ?? shown.pokemon.displayName }}
-                </p>
+            <div class="min-w-0 self-center" data-testid="preview-info">
+              <h2
+                class="m-0 truncate text-[20px] font-bold leading-[1.15] md:text-[23px]"
+                data-testid="preview-name"
+              >
+                {{ shown.copy.nickname ?? shown.pokemon.displayName }}
+              </h2>
+              <div class="mt-[5px] flex h-[22px] items-center gap-[5px] overflow-hidden">
+                @for (type of types(); track type) {
+                  <app-type-label [type]="type" />
+                }
+                <span class="pg-tag">{{
+                  'box.level' | translate: { level: shown.copy.level }
+                }}</span>
                 @if (shown.copy.shiny) {
-                  <span class="shiny-star shrink-0 text-[13px] font-bold"
+                  <span class="pg-tag pg-gold" data-testid="preview-shiny"
                     >✦ {{ 'detail.shiny' | translate }}</span
                   >
                 }
               </div>
-              <div class="preview-rows">
-                <p class="data-row">
-                  <span>{{ 'box.species' | translate }}</span><b>{{ shown.pokemon.displayName }}</b>
-                </p>
-                <p class="data-row">
-                  <span>{{ 'box.levelLabel' | translate }}</span><b>{{ shown.copy.level }}</b>
-                </p>
-                <div class="data-row experience-row">
-                  <span>{{ 'box.experience' | translate }}</span>
-                  <div
-                    role="img"
-                    class="h-2.5 overflow-hidden rounded-full border-2 border-dex-ink bg-white"
-                    [attr.aria-label]="
-                      'box.experienceLabel'
-                        | translate
-                          : { has: shown.copy.experience, left: shown.copy.experienceToNext }
-                    "
-                  >
-                    <i
-                      class="block h-full bg-dex-sky"
-                      [style.width.%]="shown.experiencePercent"
-                    ></i>
-                  </div>
-                  <span
-                    class="experience-numbers flex justify-between gap-1 tabular-nums"
-                    data-testid="preview-experience"
-                  >
-                    <span>{{
-                      'box.experienceHas'
-                        | translate: { amount: (shown.copy.experience | number) ?? '' }
-                    }}</span>
-                    <span>{{
-                      'box.experienceLeft'
-                        | translate: { amount: (shown.copy.experienceToNext | number) ?? '' }
-                    }}</span>
-                  </span>
-                </div>
-                <p class="data-row" data-testid="preview-place">
-                  <span>{{ 'box.place' | translate }}</span>
-                  <b>{{
-                    shown.copy.teamSlot !== null
-                      ? ('box.teamPlace' | translate: { place: shown.copy.teamSlot + 1 })
-                      : ('box.position'
-                        | translate: { box: shown.copy.box ?? 0, slot: (shown.copy.slot ?? 0) + 1 })
-                  }}</b>
-                </p>
+            </div>
+            <div class="col-start-2 md:col-span-2 md:col-start-1">
+              <div
+                class="flex justify-between gap-2 text-[13px] tabular-nums"
+                data-testid="preview-experience"
+              >
+                <span>{{
+                  'box.experienceHas'
+                    | translate: { amount: (shown.copy.experience | number) ?? '' }
+                }}</span>
+                <span>{{
+                  'box.experienceLeft'
+                    | translate: { amount: (shown.copy.experienceToNext | number) ?? '' }
+                }}</span>
               </div>
-              <div class="flex flex-wrap gap-1.5 md:mt-auto md:flex-col">
+              <span
+                class="pg-bar pg-bl max-md:!h-2.5"
+                role="img"
+                [attr.aria-label]="
+                  'box.experienceLabel'
+                    | translate: { has: shown.copy.experience, left: shown.copy.experienceToNext }
+                "
+              >
+                <i [style.width.%]="shown.experiencePercent"></i>
+              </span>
+            </div>
+            @let place =
+              shown.copy.teamSlot !== null
+                ? ('box.teamPlace' | translate: { place: shown.copy.teamSlot + 1 })
+                : ('box.position'
+                  | translate: { box: shown.copy.box ?? 0, slot: (shown.copy.slot ?? 0) + 1 });
+            <dl class="col-span-2 m-0 hidden md:block">
+              <div class="pg-kv">
+                <span>{{ 'box.species' | translate }}</span>
+                <b>{{
+                  'pokemonData.speciesValue'
+                    | translate
+                      : {
+                          name: shown.pokemon.displayName,
+                          number: (shown.pokemon.id | number: '3.0-0') ?? '',
+                        }
+                }}</b>
+              </div>
+              <div class="pg-kv" data-testid="preview-place">
+                <span>{{ 'box.place' | translate }}</span>
+                <b>{{ place }}</b>
+              </div>
+            </dl>
+            <div
+              class="col-start-2 flex items-end justify-between gap-2 md:col-span-2 md:col-start-1"
+            >
+              @if (shown.copy.teamSlot !== null) {
                 <button
                   type="button"
-                  class="preview-action screen-action px-4 text-[15px] md:flex-1"
-                  [class.flex-1]="shown.copy.teamSlot === null"
-                  (click)="openDetail(shown.copy)"
+                  class="pg-btn pg-lt pg-s min-w-0 md:!min-h-10 md:flex-1"
+                  (click)="leaveTeam(shown.copy)"
                   data-silent
-                  data-testid="preview-data"
+                  data-testid="preview-leave-team"
                 >
-                  {{ 'box.data' | translate }}
+                  {{ 'box.leaveTeam' | translate }}
                 </button>
-                @if (shown.copy.teamSlot !== null) {
-                  <button
-                    type="button"
-                    class="preview-action screen-action flex-1 px-4 text-sm"
-                    (click)="leaveTeam(shown.copy)"
-                    data-silent
-                    data-testid="preview-leave-team"
-                  >
-                    {{ 'box.leaveTeam' | translate }}
-                  </button>
-                }
-              </div>
+              } @else {
+                <span class="pg-mut truncate text-[13px] md:hidden">{{ place }}</span>
+              }
+              <a
+                class="pg-btn pg-s shrink-0 md:!min-h-10 md:flex-1 md:!text-base"
+                [routerLink]="['/box', shown.copy.id]"
+                data-testid="preview-data"
+              >
+                <app-pg-icon name="eye" [size]="18" />
+                {{ 'box.data' | translate }}
+              </a>
             </div>
+          </div>
+        } @else {
+          <p
+            class="pg-mut m-0 flex h-full items-center justify-center text-[17px] font-bold"
+            data-testid="preview-empty"
+          >
+            {{ 'box.nothing' | translate }}
+          </p>
+        }
+      </aside>
+
+      <section
+        class="pg-panel flex min-w-0 flex-col gap-2.5 md:col-start-1 md:row-span-2 md:row-start-1"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            class="pg-icb max-md:!h-11 max-md:!w-11"
+            [disabled]="boxCount() <= 1"
+            [attr.aria-label]="'box.previous' | translate"
+            (click)="goTo(box() - 1)"
+            data-arrow="-1"
+            data-silent
+          >
+            <app-pg-icon name="chevron" [size]="20" class="rotate-180" />
+          </button>
+          <h2
+            class="m-0 text-[20px] font-bold leading-[1.15] tabular-nums"
+            aria-live="polite"
+            data-testid="box-name"
+          >
+            {{ 'box.name' | translate: { number: box() } }} / {{ boxCount() }}
+          </h2>
+          <button
+            type="button"
+            class="pg-icb max-md:!h-11 max-md:!w-11"
+            [disabled]="boxCount() <= 1"
+            [attr.aria-label]="'box.next' | translate"
+            (click)="goTo(box() + 1)"
+            data-arrow="1"
+            data-silent
+          >
+            <app-pg-icon name="chevron" [size]="20" />
+          </button>
+        </div>
+
+        <ul
+          class="m-0 grid list-none auto-rows-[39px] grid-cols-6 gap-1.5 p-0 md:auto-rows-[78px] md:gap-2.5"
+          [attr.aria-label]="'box.grid' | translate"
+          data-testid="slots"
+        >
+          @for (slot of slots(); track slot.index) {
+            <li class="flex min-w-0" [attr.data-slot]="slot.index">
+              @if (slot.copy && slot.pokemon) {
+                @let copy = slot.copy;
+                <button
+                  type="button"
+                  class="pg-slot w-full touch-none select-none !p-[3px] disabled:cursor-wait disabled:opacity-50"
+                  [class.pg-sel]="
+                    dropIndex() === slot.index ||
+                    isSelected(copy) ||
+                    (!selecting() && preview()?.copy?.id === copy.id)
+                  "
+                  [class.opacity-30]="isDragged(copy)"
+                  [attr.aria-haspopup]="selecting() ? null : 'menu'"
+                  [attr.aria-expanded]="selecting() ? null : menu()?.copy?.id === copy.id"
+                  [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
+                  [disabled]="isReleasing(copy)"
+                  [attr.aria-label]="
+                    (copy.working
+                      ? 'box.copyLabelWorking'
+                      : copy.protected
+                        ? 'box.copyLabelProtected'
+                        : 'box.copyLabel'
+                    )
+                      | translate
+                        : {
+                            name: copy.nickname ?? slot.pokemon.displayName,
+                            number: (slot.pokemon.id | number: '3.0-0') ?? '',
+                            slot: slot.index + 1,
+                          }
+                  "
+                  (click)="onSlotClick($event, slot)"
+                  (pointerdown)="onPointerDown($event, slot)"
+                  (pointerenter)="hover(copy)"
+                  (pointerleave)="hover(null)"
+                  (focus)="hover(copy)"
+                  (blur)="hover(null)"
+                  data-slot-button
+                  data-silent
+                >
+                  <img
+                    [ngSrc]="menuIconUrl(slot.pokemon.id)"
+                    alt=""
+                    width="32"
+                    height="32"
+                    draggable="false"
+                    class="pg-pixel h-9 w-9 scale-125 object-contain md:h-[58px] md:w-[58px] md:scale-150"
+                  />
+                  @if (isSelected(copy)) {
+                    <span class="pg-tl" data-testid="picked">
+                      <app-pg-icon name="check" [size]="14" />
+                    </span>
+                  } @else if (copy.working) {
+                    <span class="pg-tl" data-testid="working">
+                      <app-work-badge class="h-[13px] w-[13px]" />
+                    </span>
+                  }
+                  @if (copy.protected) {
+                    <span
+                      [class]="
+                        copy.working || isSelected(copy)
+                          ? 'absolute bottom-0.5 right-0.5 leading-none'
+                          : 'pg-tl'
+                      "
+                      data-testid="lock"
+                    >
+                      <app-pg-icon name="lock" [size]="13" />
+                    </span>
+                  }
+                  @if (copy.shiny) {
+                    <span class="pg-tr" aria-hidden="true" data-testid="shiny-mark">✦</span>
+                  }
+                </button>
+              } @else {
+                <span
+                  class="pg-slot pg-dark w-full"
+                  [class.pg-sel]="dropIndex() === slot.index"
+                  role="img"
+                  [attr.aria-label]="'box.empty' | translate"
+                ></span>
+              }
+            </li>
+          }
+        </ul>
+
+        <div class="flex h-11 items-center gap-2">
+          @if (selecting()) {
+            <b class="min-w-0 flex-1 truncate" role="status" data-testid="selected-count">
+              {{ 'box.selectedCount' | translate: { count: selectedCopies().length } }}
+            </b>
+            <button
+              type="button"
+              class="pg-btn pg-dan pg-s !min-h-11"
+              [attr.aria-disabled]="!selectedCopies().length"
+              [class.pg-sel]="trashOpen()"
+              (click)="onTrashClick()"
+              (pointerenter)="overTrash.set(true)"
+              (pointerleave)="overTrash.set(false)"
+              data-trash
+              data-silent
+            >
+              <span
+                data-testid="trash-bin"
+                [attr.data-state]="trashRefusing() ? 'refusing' : trashOpen() ? 'open' : 'closed'"
+              >
+                <app-pg-icon name="trash" [size]="18" />
+              </span>
+              {{ 'box.release' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-s !min-h-11"
+              (click)="stopSelecting()"
+              data-silent
+            >
+              {{ 'box.done' | translate }}
+            </button>
           } @else {
-            <p class="m-auto p-4 text-center text-sm font-bold" data-testid="preview-empty">
-              {{ 'box.nothing' | translate }}
+            <button
+              type="button"
+              class="pg-btn pg-sec pg-s !min-h-11"
+              [disabled]="!captureStore.copies().length"
+              (click)="sortBox()"
+              data-silent
+              data-sort-box
+            >
+              <app-pg-icon name="filter" [size]="18" />
+              {{ 'box.sortBox' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-sec pg-s !min-h-11"
+              [disabled]="!captureStore.copies().length"
+              (click)="askToSortAll()"
+              data-sort-all
+            >
+              <app-pg-icon name="filter" [size]="18" />
+              {{ 'box.sortAll' | translate }}
+            </button>
+            <span class="min-w-0 flex-1"></span>
+            <!-- The bin takes what is dropped on it -->
+            <button
+              type="button"
+              class="pg-icb !h-11 !w-11 aria-disabled:cursor-default"
+              [class.pg-sel]="trashOpen()"
+              [class.opacity-50]="trashRefusing()"
+              [attr.aria-label]="'box.trash' | translate"
+              aria-disabled="true"
+              (pointerenter)="overTrash.set(true)"
+              (pointerleave)="overTrash.set(false)"
+              data-trash
+              data-silent
+            >
+              <span
+                data-testid="trash-bin"
+                [attr.data-state]="trashRefusing() ? 'refusing' : trashOpen() ? 'open' : 'closed'"
+              >
+                <app-pg-icon name="trash" [size]="22" />
+              </span>
+            </button>
+          }
+        </div>
+
+        <!-- The place of the notices and of the changes being saved is kept -->
+        <div class="flex h-5 items-center gap-2 text-sm font-bold">
+          <p class="m-0 flex shrink-0 items-center gap-2" role="status" data-testid="saving">
+            @if (saving()) {
+              <span
+                class="h-4 w-4 animate-spin rounded-full border-4 border-current border-t-transparent"
+                aria-hidden="true"
+              ></span>
+              {{ 'box.saving' | translate }}
+            }
+          </p>
+          @if (trashRefused()) {
+            <p class="m-0 min-w-0 truncate" role="alert">{{ 'box.trashProtected' | translate }}</p>
+          } @else if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
+            <p class="m-0 min-w-0 truncate" role="alert" [title]="error | translate">
+              {{ error | translate }}
             </p>
           }
-        </aside>
+        </div>
+      </section>
 
-        <section class="flex min-w-0 flex-1 flex-col gap-2">
-          <div
-            class="flex items-center justify-between gap-2 rounded-xl border-4 border-dex-frame bg-dex-ink px-1.5 py-0.5 text-white"
-          >
-            <button
-              type="button"
-              class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink p-0 text-2xl font-bold text-white hover:brightness-125 disabled:opacity-40"
-              [disabled]="boxCount() <= 1"
-              [attr.aria-label]="'box.previous' | translate"
-              (click)="goTo(box() - 1)"
-              data-arrow="-1"
-              data-silent
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            <h2
-              class="box-title font-pokefont tabular-nums"
-              aria-live="polite"
-              data-testid="box-name"
-            >
-              {{ 'box.title' | translate: { number: box(), count: boxCount() } }}
-            </h2>
-            <button
-              type="button"
-              class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white bg-dex-ink p-0 text-2xl font-bold text-white hover:brightness-125 disabled:opacity-40"
-              [disabled]="boxCount() <= 1"
-              [attr.aria-label]="'box.next' | translate"
-              (click)="goTo(box() + 1)"
-              data-arrow="1"
-              data-silent
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          </div>
-
-          <!-- The grass of the box is its wallpaper, the same in every theme -->
-          <ul
-            class="grid grid-cols-6 gap-0.5 rounded-xl border-4 border-dex-ink bg-[#78c258] p-1.5"
-            [attr.aria-label]="'box.grid' | translate"
-            data-testid="slots"
-          >
-            @for (slot of slots(); track slot.index) {
-              <li
-                class="slot-cell relative min-w-0 rounded-xl"
-                [class]="dropIndex() === slot.index ? 'bg-white/40' : ''"
-                [attr.data-slot]="slot.index"
-              >
-                @if (slot.copy; as copy) {
-                  @if (slot.pokemon; as pokemon) {
-                    <button
-                      type="button"
-                      class="flex h-full w-full touch-none select-none items-center justify-center rounded-xl border-4 border-transparent hover:bg-white/30 focus-visible:bg-white/30 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-50"
-                      [class]="still() ? '' : 'transition hover:-translate-y-0.5'"
-                      [class.opacity-30]="isDragged(copy)"
-                      [class.slot-chosen]="isSelected(copy) || preview()?.copy?.id === copy.id"
-                      [class.bg-white/40]="isSelected(copy)"
-                      [class.ring-4]="isSelected(copy)"
-                      [class.ring-inset]="isSelected(copy)"
-                      [class.ring-yellow-300]="isSelected(copy)"
-                      [attr.aria-haspopup]="selecting() ? null : 'menu'"
-                      [attr.aria-expanded]="selecting() ? null : menu()?.copy?.id === copy.id"
-                      [attr.aria-pressed]="selecting() ? isSelected(copy) : null"
-                      [disabled]="isReleasing(copy)"
-                      [attr.aria-label]="
-                        (copy.working
-                          ? 'box.copyLabelWorking'
-                          : copy.protected
-                            ? 'box.copyLabelProtected'
-                            : 'box.copyLabel'
-                        )
-                          | translate
-                            : {
-                                name: copy.nickname ?? pokemon.displayName,
-                                number: (pokemon.id | number: '3.0-0') ?? '',
-                                slot: slot.index + 1,
-                              }
-                      "
-                      (click)="onSlotClick($event, slot)"
-                      (pointerdown)="onPointerDown($event, slot)"
-                      (pointerenter)="hover(copy)"
-                      (pointerleave)="hover(null)"
-                      (focus)="hover(copy)"
-                      (blur)="hover(null)"
-                      data-slot-button
-                      data-silent
-                    >
-                      <img
-                        [ngSrc]="menuIconUrl(pokemon.id)"
-                        alt=""
-                        width="32"
-                        height="32"
-                        draggable="false"
-                        class="slot-icon object-contain [image-rendering:pixelated]"
-                      />
-                      @if (copy.shiny) {
-                        <span
-                          aria-hidden="true"
-                          class="slot-star pointer-events-none absolute left-1 top-0 font-bold text-white"
-                          data-testid="shiny-mark"
-                          >✦</span
-                        >
-                      }
-                      @if (copy.working) {
-                        <app-work-badge
-                          class="absolute bottom-0.5 left-0.5 h-4 w-4 sm:h-5 sm:w-5"
-                          data-testid="working"
-                        />
-                      }
-                      @if (copy.protected) {
-                        <ng-container
-                          *ngTemplateOutlet="lock; context: { size: 'h-3 w-3 sm:h-4 sm:w-4' }"
-                        />
-                      }
-                    </button>
-
-                    @if (menu(); as open) {
-                      @if (!open.team && open.copy.id === copy.id) {
-                        <ng-container
-                          *ngTemplateOutlet="
-                            options;
-                            context: {
-                              $implicit: copy,
-                              pokemon,
-                              placement: menuPlacement(slot.index),
-                              team: false,
-                            }
-                          "
-                        />
-                      }
-                    }
-                  }
-                } @else {
-                  <span
-                    class="block h-full w-full"
-                    role="img"
-                    [attr.aria-label]="'box.empty' | translate"
-                  ></span>
-                }
-              </li>
-            }
-          </ul>
-
-          <div class="flex flex-wrap items-center gap-2">
-            @if (selecting()) {
-              <p
-                class="rounded-full bg-dex-frame px-3 py-0.5 text-sm font-bold text-dex-ink"
-                role="status"
-                data-testid="selected-count"
-              >
-                {{ 'box.selectedCount' | translate: { count: selectedCopies().length } }}
-              </p>
-              <button
-                type="button"
-                class="screen-action min-h-11 px-3 text-sm"
-                (click)="stopSelecting()"
-                data-silent
-              >
-                {{ 'box.done' | translate }}
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="screen-action min-h-11 px-3 text-sm"
-                [disabled]="!captureStore.copies().length"
-                (click)="sortBox()"
-                data-silent
-              >
-                <app-icon [icon]="icons.sortBox" class="h-4 w-4 rotate-90" />
-                {{ 'box.sortBox' | translate }}
-              </button>
-              <button
-                type="button"
-                class="screen-action min-h-11 px-3 text-sm"
-                [disabled]="!captureStore.copies().length"
-                (click)="askToSortAll()"
-              >
-                <app-icon [icon]="icons.sortAll" class="h-4 w-4" />
-                {{ 'box.sortAll' | translate }}
-              </button>
-            }
-            <div class="ml-auto flex items-center gap-2">
-              <!-- Inside the box, so the rest of the app keeps working while the changes are saved -->
-              <p
-                class="flex items-center gap-2 text-sm font-bold text-white"
-                role="status"
-                data-testid="saving"
-              >
-                @if (saving()) {
-                  <span
-                    class="h-4 w-4 rounded-full border-4 border-white border-t-transparent animate-spin"
-                    aria-hidden="true"
-                  ></span>
-                  {{ 'box.saving' | translate }}
-                }
-              </p>
-              <!-- The bin takes what is dropped on it, and the selected copies when it is clicked -->
-              <button
-                type="button"
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[3px] border-white bg-dex-ink p-0 aria-disabled:cursor-default"
-                [class.trash-open]="trashOpen()"
-                [attr.aria-label]="'box.trash' | translate"
-                [attr.aria-disabled]="!selectedCopies().length"
-                (click)="onTrashClick()"
-                (pointerenter)="overTrash.set(true)"
-                (pointerleave)="overTrash.set(false)"
-                data-trash
-                data-silent
-              >
-                <app-trash-bin class="h-8 w-8" [open]="trashOpen()" [refusing]="trashRefusing()" />
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-    }
-  </article>
-
-  <!-- The Pokémon follows the pointer while it is dragged. It is inside the dialog, which covers the rest of the page -->
-  @if (drag(); as dragged) {
-    @if (dragged.active) {
-      <div
-        class="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2"
-        [style.left.px]="dragged.x"
-        [style.top.px]="dragged.y"
-        data-testid="drag-ghost"
-      >
-        <img
-          [ngSrc]="menuIconUrl(dragged.pokemon.id)"
-          alt=""
-          width="32"
-          height="32"
-          class="h-16 w-16 drop-shadow-lg [image-rendering:pixelated]"
-        />
-        @if (dragged.copy.shiny) {
-          <span
-            aria-hidden="true"
-            class="pointer-events-none absolute -left-1 -top-1 font-bold text-white drop-shadow"
-            data-testid="drag-shiny"
-            >✦</span
-          >
-        }
-        @if (dragged.copies.length > 1) {
-          <span
-            class="absolute -right-1 -top-1 rounded-full bg-dex-red px-2 text-sm font-bold text-white"
-            data-testid="drag-count"
-          >
-            {{ dragged.copies.length }}
-          </span>
-        }
-      </div>
-    }
-  }
-</dialog>
-
-<!-- The options of a copy, next to its slot or its place in the team -->
-<ng-template #options let-copy let-pokemon="pokemon" let-placement="placement" let-team="team">
-  <ul
-    role="menu"
-    data-menu
-    class="absolute z-30 flex w-40 flex-col rounded-xl border-4 border-dex-ink bg-white p-1 text-sm text-dex-ink shadow-lg"
-    [class]="placement"
-    [attr.aria-label]="'box.menu' | translate: { name: copy.nickname ?? pokemon.displayName }"
-  >
-    <li role="none">
-      <button
-        #firstOption
-        type="button"
-        role="menuitem"
-        class="menu-option w-full"
-        (click)="openDetail(copy)"
-      >
-        {{ 'box.data' | translate }}
-      </button>
-    </li>
-    @if (team) {
-      <li role="none">
-        <button
-          type="button"
-          role="menuitem"
-          class="menu-option w-full"
-          (click)="leaveTeam(copy)"
-          data-testid="menu-leave-team"
-        >
-          {{ 'box.leaveTeam' | translate }}
-        </button>
-      </li>
-    } @else {
-      <li role="none">
-        <button
-          type="button"
-          role="menuitem"
-          class="menu-option w-full disabled:cursor-not-allowed disabled:opacity-40"
-          [disabled]="copy.working || teamCount() >= teamSize"
-          [attr.title]="
-            copy.working
-              ? ('box.teamWorking' | translate)
-              : teamCount() >= teamSize
-                ? ('box.teamFull' | translate)
-                : null
+      <!-- The options of the chosen copy, over the top right corner -->
+      @if (menuOf(); as open) {
+        @let copy = open.copy;
+        <div
+          class="pg-menu absolute right-0 top-0 z-30 w-[210px] md:top-2"
+          role="menu"
+          data-menu
+          [attr.aria-label]="
+            'box.menu' | translate: { name: copy.nickname ?? open.pokemon.displayName }
           "
-          (click)="joinTeam(copy)"
-          data-testid="menu-join-team"
         >
-          {{ 'box.joinTeam' | translate }}
-        </button>
-      </li>
-    }
-    <li role="none">
-      <button
-        type="button"
-        role="menuitem"
-        class="menu-option w-full"
-        (click)="toggleProtection(copy)"
-      >
-        {{ (copy.protected ? 'box.unprotect' : 'box.protect') | translate }}
-      </button>
-    </li>
-    @if (!team) {
-      <li role="none">
-        <button
-          type="button"
-          role="menuitem"
-          class="menu-option w-full"
-          (click)="startSelecting(copy)"
-        >
-          {{ 'box.select' | translate }}
-        </button>
-      </li>
-    }
-    <li role="none">
-      <button
-        type="button"
-        role="menuitem"
-        class="menu-option w-full text-dex-red disabled:cursor-not-allowed disabled:opacity-40"
-        [disabled]="copy.protected || copy.working"
-        [attr.title]="
-          copy.working
-            ? ('box.releaseWorking' | translate)
-            : copy.protected
-              ? ('box.releaseLocked' | translate)
-              : null
-        "
-        (click)="askToRelease(copy)"
-      >
-        {{ 'box.release' | translate }}
-      </button>
-    </li>
-  </ul>
-</ng-template>
+          <button
+            #firstOption
+            type="button"
+            role="menuitem"
+            class="!min-h-11"
+            (click)="openData(copy)"
+          >
+            <app-pg-icon name="eye" [size]="19" />
+            {{ 'box.data' | translate }}
+          </button>
+          @if (open.team) {
+            <button
+              type="button"
+              role="menuitem"
+              class="!min-h-11"
+              (click)="leaveTeam(copy)"
+              data-testid="menu-leave-team"
+            >
+              <app-pg-icon name="team" [size]="19" />
+              {{ 'box.leaveTeam' | translate }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              role="menuitem"
+              class="!min-h-11 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="copy.working || teamCount() >= teamSize"
+              [attr.title]="
+                copy.working
+                  ? ('box.teamWorking' | translate)
+                  : teamCount() >= teamSize
+                    ? ('box.teamFull' | translate)
+                    : null
+              "
+              (click)="joinTeam(copy)"
+              data-testid="menu-join-team"
+            >
+              <app-pg-icon name="team" [size]="19" />
+              {{ 'box.joinTeam' | translate }}
+            </button>
+          }
+          <button type="button" role="menuitem" class="!min-h-11" (click)="toggleProtection(copy)">
+            <app-pg-icon name="lock" [size]="19" />
+            {{ (copy.protected ? 'box.unprotect' : 'box.protect') | translate }}
+          </button>
+          @if (!open.team) {
+            <button type="button" role="menuitem" class="!min-h-11" (click)="startSelecting(copy)">
+              <app-pg-icon name="check" [size]="19" />
+              {{ 'box.select' | translate }}
+            </button>
+          }
+          <button
+            type="button"
+            role="menuitem"
+            class="!min-h-11 text-[#a81c32] disabled:cursor-not-allowed disabled:opacity-40"
+            [disabled]="copy.protected || copy.working"
+            [attr.title]="
+              copy.working
+                ? ('box.releaseWorking' | translate)
+                : copy.protected
+                  ? ('box.releaseLocked' | translate)
+                  : null
+            "
+            (click)="askToRelease(copy)"
+            data-release
+          >
+            <app-pg-icon name="trash" [size]="19" />
+            {{ 'box.release' | translate }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>
 
-<!-- Pixel art padlock, drawn square by square like the sprites -->
-<ng-template #lock let-size="size" let-inline="inline">
-  <svg
-    viewBox="0 0 7 8"
-    shape-rendering="crispEdges"
-    aria-hidden="true"
-    class="pointer-events-none drop-shadow"
-    [class]="size + (inline ? '' : ' absolute bottom-0.5 right-0.5')"
-    [attr.data-testid]="inline ? 'preview-lock' : 'lock'"
-  >
-    <rect x="1" y="0" width="5" height="1" fill="#3d4650" />
-    <rect x="1" y="1" width="1" height="2" fill="#3d4650" />
-    <rect x="5" y="1" width="1" height="2" fill="#3d4650" />
-    <rect x="0" y="3" width="7" height="5" fill="#5a3d10" />
-    <rect x="1" y="4" width="5" height="3" fill="#f2c230" />
-    <rect x="1" y="4" width="5" height="1" fill="#fff1a8" />
-    <rect x="3" y="5" width="1" height="1" fill="#5a3d10" />
-  </svg>
-</ng-template>
+<!-- The Pokémon follows the pointer while it is dragged -->
+@if (drag(); as dragged) {
+  @if (dragged.active) {
+    <div
+      class="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2"
+      [style.left.px]="dragged.x"
+      [style.top.px]="dragged.y"
+      data-testid="drag-ghost"
+    >
+      <img
+        [ngSrc]="menuIconUrl(dragged.pokemon.id)"
+        alt=""
+        width="32"
+        height="32"
+        class="pg-pixel h-16 w-16 drop-shadow-lg"
+      />
+      @if (dragged.copy.shiny) {
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute -left-1 -top-1 font-bold text-white drop-shadow"
+          data-testid="drag-shiny"
+          >✦</span
+        >
+      }
+      @if (dragged.copies.length > 1) {
+        <span class="pg-dot absolute -right-1 -top-1" data-testid="drag-count">
+          {{ dragged.copies.length }}
+        </span>
+      }
+    </div>
+  }
+}
 
 @if (confirmingSortAll()) {
   <app-confirm-dialog
@@ -702,8 +626,4 @@
       (cancelled)="cancelRelease()"
     />
   }
-}
-
-@if (detailed(); as shown) {
-  <app-pokemon-data [copy]="shown.copy" [pokemon]="shown.pokemon" (closed)="closeDetail()" />
 }

@@ -33,15 +33,35 @@ export const routes: Routes = [
       withTheme(import('./Pokedex/pokedex.component')).then((m) => m.PokedexComponent),
   },
   {
+    path: 'pokedex/:id',
+    title: 'titles.pokedex',
+    loadComponent: () =>
+      withTheme(import('./Pokedex/PokemonDetail/pokemon-detail')).then(
+        (m) => m.PokemonDetailComponent,
+      ),
+  },
+  {
     path: 'box',
     title: 'titles.box',
     loadComponent: () => import('./Box/box-page.component').then((m) => m.BoxPageComponent),
+  },
+  {
+    path: 'box/:copyId',
+    title: 'titles.box',
+    loadComponent: () =>
+      import('./Box/PokemonData/pokemon-data-page').then((m) => m.PokemonDataPageComponent),
   },
   {
     path: 'card',
     title: 'titles.card',
     loadComponent: () =>
       import('./Trainer/trainer-card-page.component').then((m) => m.TrainerCardPageComponent),
+  },
+  {
+    path: 'card/designs',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/card-designs-page.component').then((m) => m.CardDesignsPageComponent),
   },
   {
     path: 'reputation',

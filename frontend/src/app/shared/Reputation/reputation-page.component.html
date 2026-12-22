@@ -1,0 +1,235 @@
+<app-screen [heading]="'reputation.title' | translate" backLink="/">
+  <p screenSubtitle class="pg-mut m-0 max-md:hidden">{{ 'reputation.intro' | translate }}</p>
+  <div screenTitle class="max-md:hidden">
+    <ng-container *ngTemplateOutlet="claimEvery" />
+  </div>
+
+  <ng-template #claimEvery>
+    <!-- It keeps its place with nothing to claim, so nothing moves -->
+    <button
+      type="button"
+      class="pg-btn max-md:pg-full max-md:w-full"
+      [class.invisible]="!pending()"
+      [disabled]="busy()"
+      (click)="claimAll()"
+      data-claim-all
+    >
+      <app-pg-icon name="gift" [size]="18" />
+      {{ 'reputation.claimAll' | translate: { count: pending() } }}
+    </button>
+  </ng-template>
+
+  <div class="flex h-full min-h-0 flex-col gap-2.5 p-3 md:px-6 md:pb-5 md:pt-3">
+    <div class="pg-card pg-ghost flex h-[104px] shrink-0 items-center gap-4 !px-[18px] !py-4">
+      @if (status(); as status) {
+        <span class="pg-lvl !h-16 !w-16 !text-[32px]">{{ status.level }}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2.5">
+            <h2 class="m-0 text-[20px] font-bold leading-[1.15]">
+              {{ 'reputation.levelN' | translate: { level: status.level } }}
+            </h2>
+            <b class="whitespace-nowrap tabular-nums">
+              {{
+                status.maxed
+                  ? ('reputation.barMax' | translate)
+                  : ('reputation.nextLevel' | translate: { level: status.level + 1 })
+              }}
+            </b>
+          </div>
+          <div
+            class="relative mt-[7px]"
+            role="progressbar"
+            [attr.aria-label]="
+              status.maxed
+                ? ('reputation.progressMax' | translate: { level: status.level })
+                : ('reputation.progress'
+                  | translate: { level: status.level, points: status.points, next: status.next })
+            "
+            aria-valuemin="0"
+            [attr.aria-valuenow]="status.level"
+            aria-valuemax="100"
+            data-bar
+          >
+            <span class="pg-bar !h-7" aria-hidden="true">
+              <i [style.width.%]="status.percent"></i>
+            </span>
+            @if (!status.maxed) {
+              <b class="absolute inset-0 flex items-center justify-center tabular-nums">
+                {{ status.points }} / {{ status.next }}
+              </b>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="shrink-0 md:hidden">
+      <ng-container *ngTemplateOutlet="claimEvery" />
+    </div>
+
+    <div class="flex h-7 shrink-0 items-center justify-between gap-2.5">
+      <h2 class="m-0 truncate text-[20px] font-bold leading-[1.15]">
+        {{ 'reputation.rewardsTitle' | translate }}
+      </h2>
+      @if (store.claimFailed()) {
+        <span class="min-w-0 truncate font-bold" role="alert">{{
+          'reputation.claimError' | translate
+        }}</span>
+      } @else if (pending()) {
+        <span class="pg-tag pg-rd shrink-0" data-pending>{{
+          'reputation.toClaim' | translate: { count: pending() }
+        }}</span>
+      }
+    </div>
+
+    @if (store.list()) {
+      <ul
+        #list
+        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3.5 overflow-auto p-1 md:flex-none md:flex-row md:pb-3"
+        tabindex="0"
+        [attr.aria-label]="'reputation.rewardsTitle' | translate"
+      >
+        @for (reward of levels(); track reward.level) {
+          <li
+            class="pg-card flex min-h-[62px] shrink-0 items-center gap-3 !p-2.5 md:min-h-[206px] md:w-[132px] md:flex-col md:justify-between md:gap-2"
+            [class.opacity-70]="reward.state === 'claimed'"
+            [class.pg-sel]="reward.state === 'claimable'"
+            [class.pg-shine]="reward.state === 'claimable'"
+            [class.milestone]="reward.milestone && reward.state !== 'claimable'"
+            [attr.data-level]="reward.level"
+            [attr.data-state]="reward.state"
+            [attr.aria-label]="
+              ('reputation.levelN' | translate: { level: reward.level }) + ': ' + reward.name
+            "
+          >
+            <b class="shrink-0 whitespace-nowrap tabular-nums">{{
+              'reputation.level' | translate: { level: reward.level }
+            }}</b>
+            <span class="flex shrink-0 items-center justify-center gap-0.5" aria-hidden="true">
+              @for (part of reward.parts; track part.key) {
+                @if (part.sprite) {
+                  <img
+                    [ngSrc]="part.sprite"
+                    alt=""
+                    width="64"
+                    height="64"
+                    [title]="part.label"
+                    class="pg-pixel object-contain"
+                    [class]="
+                      reward.parts.length > 1
+                        ? 'h-7 w-7 md:h-9 md:w-9'
+                        : 'h-11 w-11 md:h-16 md:w-16'
+                    "
+                  />
+                } @else {
+                  <span class="font-extrabold md:text-[26px]" [title]="part.label">{{
+                    part.symbol
+                  }}</span>
+                }
+              }
+            </span>
+            <b
+              class="min-w-0 flex-1 text-sm leading-tight md:flex-none md:text-center"
+              [title]="reward.name"
+            >
+              @if (reward.milestone) {
+                {{ 'reputation.milestoneShort' | translate }}
+              } @else {
+                @for (line of reward.lines; track $index) {
+                  <span class="block">{{ line }}</span>
+                }
+              }
+            </b>
+            @switch (reward.state) {
+              @case ('claimed') {
+                <span class="pg-tag shrink-0">{{ 'reputation.claimed' | translate }}</span>
+              }
+              @case ('claimable') {
+                <button
+                  type="button"
+                  class="pg-btn pg-s !min-h-[44px] shrink-0 !px-3"
+                  [disabled]="busy()"
+                  (click)="claim(reward.level)"
+                  data-claim
+                >
+                  {{ 'reputation.claim' | translate }}
+                </button>
+              }
+              @default {
+                <span class="pg-mut flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px]">
+                  <app-pg-icon name="lock" [size]="14" />
+                  {{ 'reputation.levelN' | translate: { level: reward.level } }}
+                </span>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        @if (store.loadFailed()) {
+          <p class="m-0" role="alert">{{ 'reputation.loadError' | translate }}</p>
+          <button type="button" class="pg-btn pg-lt" (click)="store.load()" data-retry>
+            {{ 'common.retry' | translate }}
+          </button>
+        } @else {
+          <p class="pg-mut m-0" role="status">{{ 'reputation.loading' | translate }}</p>
+        }
+      </div>
+    }
+
+    @if (last(); as reward) {
+      <div
+        class="pg-scene pg-noc flex shrink-0 flex-col items-center gap-2 !px-5 !py-3 md:mt-auto md:flex-row md:justify-between md:gap-4 md:!py-4"
+        data-last
+      >
+        <div class="min-w-0 text-center text-white md:text-left">
+          <span class="pg-tag pg-gold">{{
+            'reputation.lastRow' | translate: { level: reward.level }
+          }}</span>
+          <h2 class="m-0 mt-2 text-[23px] font-bold leading-[1.15]">
+            {{ 'reputation.legendaries' | translate }}
+          </h2>
+          <p class="m-0 text-sm">{{ 'reputation.legendariesList' | translate }}.</p>
+        </div>
+        <div class="flex shrink-0 items-center gap-1 md:gap-3.5">
+          @for (sprite of reward.legends; track sprite) {
+            <img
+              [ngSrc]="sprite"
+              alt=""
+              width="96"
+              height="96"
+              class="pg-pixel h-12 w-12 object-contain md:h-[86px] md:w-[86px]"
+            />
+          }
+          @if (reward.state === 'claimed') {
+            <span class="pg-tag pg-gr">{{ 'reputation.claimed' | translate }}</span>
+          } @else if (reward.state === 'claimable') {
+            <button
+              type="button"
+              class="pg-btn pg-s !min-h-[44px]"
+              [disabled]="busy()"
+              (click)="claim(reward.level)"
+              data-claim
+            >
+              {{ 'reputation.claim' | translate }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @for (reward of claimed(); track reward.level) {
+    <app-reward-card
+      [reward]="reward"
+      [pending]="pending()"
+      [busy]="busy()"
+      (next)="claimNext()"
+      (closed)="closeCard()"
+    />
+  }
+  @if (refused()) {
+    <app-boxes-full-notice [sprites]="last()?.legends ?? []" (closed)="refused.set(false)" />
+  }
+</app-screen>

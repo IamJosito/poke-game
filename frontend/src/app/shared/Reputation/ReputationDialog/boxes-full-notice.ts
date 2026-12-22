@@ -1,3 +1,5 @@
+import { NgOptimizedImage } from '@angular/common';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -13,9 +15,8 @@ import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 @Component({
   selector: 'app-boxes-full-notice',
   templateUrl: './boxes-full-notice.html',
-  styleUrl: './boxes-full-notice.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [NgOptimizedImage, PgIconComponent, TranslatePipe],
 })
 export class BoxesFullNoticeComponent {
   readonly sprites = input.required<string[]>();

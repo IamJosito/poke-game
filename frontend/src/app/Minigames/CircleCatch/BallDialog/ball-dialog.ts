@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../services/language.service';
-import { SIDEBAR_ICONS } from '../../../shared/Sidebar/sidebar';
+import { faShop } from '@fortawesome/free-solid-svg-icons/faShop';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { ballSpriteUrl, DEFAULT_BALL, throwAnimation } from '../balls/ball-catalog';
 import { BallDefinition } from '../balls/ball.model';
@@ -50,7 +50,7 @@ export class BallDialogComponent {
   protected readonly language = inject(LanguageService).language;
   protected readonly spriteUrl = ballSpriteUrl;
   protected readonly basicBall = DEFAULT_BALL;
-  protected readonly shopIcon = SIDEBAR_ICONS.shop;
+  protected readonly shopIcon = faShop;
 
   readonly balls = input.required<readonly BallDefinition[]>();
   readonly selected = input.required<BallDefinition>();

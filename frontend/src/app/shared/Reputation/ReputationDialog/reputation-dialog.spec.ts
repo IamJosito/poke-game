@@ -17,6 +17,7 @@ describe('ReputationDialogComponent', () => {
     reputation = { level: 8, points: 160, next: 2150 } as Reputation,
     list = rewardList() as RewardList | null,
     phone = false,
+    page = false,
   } = {}) {
     storeSession();
     TestBed.configureTestingModule({
@@ -30,6 +31,9 @@ describe('ReputationDialogComponent', () => {
     });
     const fixture = TestBed.createComponent(ReputationDialogComponent);
     fixture.componentRef.setInput('reputation', reputation);
+    if (page) {
+      fixture.componentRef.setInput('page', true);
+    }
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
     const http = TestBed.inject(HttpTestingController);
@@ -195,5 +199,24 @@ describe('ReputationDialogComponent', () => {
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
     expect(closed).toHaveBeenCalledTimes(3);
+  });
+
+  it('as a page has no cross, and a click outside does not close it', async () => {
+    const { element, closed } = await setup({ page: true });
+    const dialog = element.querySelector('dialog')!;
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      right: 300,
+      top: 100,
+      bottom: 300,
+    } as DOMRect);
+
+    expect(dialog.classList).toContain('page-dialog');
+    expect(element.querySelector('[data-close-x]')).toBeNull();
+    dialog.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50 }),
+    );
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 50, clientY: 50 }));
+    expect(closed).not.toHaveBeenCalled();
   });
 });

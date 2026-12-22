@@ -141,6 +141,63 @@
               }
             </ul>
           </section>
+
+          <!-- The code, the author, the version and what changed in it -->
+          <section
+            class="flex flex-col gap-3"
+            aria-labelledby="credits-project-heading"
+            data-project
+          >
+            <h3 id="credits-project-heading" class="card-row font-bold">
+              {{ 'credits.project' | translate }}
+            </h3>
+            <ul class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <li>
+                <a
+                  [href]="projectUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-link"
+                  data-testid="project-link"
+                  >{{ 'footer.project' | translate }}</a
+                >
+              </li>
+              <li>
+                <a
+                  [href]="authorGithubUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-link"
+                  data-testid="github-link"
+                  >{{ 'footer.github' | translate }}</a
+                >
+              </li>
+              <li>
+                <a
+                  [href]="authorInstagramUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-link"
+                  data-testid="instagram-link"
+                  >{{ 'footer.instagram' | translate }}</a
+                >
+              </li>
+              <li class="font-bold tabular-nums" data-version>
+                {{ 'footer.version' | translate: { version } }}
+              </li>
+              <li>
+                <button
+                  type="button"
+                  class="text-link"
+                  (click)="patchNotes.show()"
+                  data-testid="patch-notes-button"
+                  data-silent
+                >
+                  {{ 'patch.heading' | translate }}
+                </button>
+              </li>
+            </ul>
+          </section>
         </app-card>
       }
     }

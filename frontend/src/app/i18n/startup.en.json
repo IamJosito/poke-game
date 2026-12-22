@@ -18,7 +18,10 @@
     "farm": "Apricorn farm | PokeGame",
     "mine": "Mine | PokeGame",
     "adminSets": "Saved batches | PokeGame",
-    "training": "Training | PokeGame"
+    "training": "Training | PokeGame",
+    "box": "Pokémon Box | PokeGame",
+    "card": "Trainer card | PokeGame",
+    "reputation": "Reputation | PokeGame"
   },
   "loading": {
     "heading": "Loading",
@@ -42,10 +45,5 @@
     "unlock": "Sound starts with your first tap or key press.",
     "mute": "Mute sound",
     "unmute": "Turn sound on"
-  },
-  "fullscreen": {
-    "enter": "Full screen",
-    "exit": "Exit full screen",
-    "help": "To play without the browser bars, add PokeGame to your home screen: open the share or browser menu and choose “Add to Home Screen”."
   }
 }

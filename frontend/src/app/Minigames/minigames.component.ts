@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -35,11 +36,11 @@ export class MinigamesComponent {
   protected readonly encounter = inject(WildEncounter);
   protected readonly background = habitatImage('meadow');
   protected readonly ground = habitatGround('meadow');
-  private readonly screen = viewChild.required(ScreenComponent);
+  private readonly router = inject(Router);
 
   /** Leaves the warning of the full Boxes for the Box, where Pokémon can be released */
   protected openBox(): void {
     this.captureStore.closeFullBoxes();
-    this.screen().openBox();
+    void this.router.navigateByUrl('/box');
   }
 }

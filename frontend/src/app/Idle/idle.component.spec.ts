@@ -32,7 +32,9 @@ describe('IdleComponent', () => {
   it('offers the farm and the mine, with the hunt to come', async () => {
     const { main, http } = await setup(false);
 
+    // The back button of the title comes first
     expect([...main.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/',
       '/idle/farm',
       '/idle/mine',
     ]);

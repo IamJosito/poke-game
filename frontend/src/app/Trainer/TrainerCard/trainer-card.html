@@ -3,6 +3,7 @@
 <dialog
   #dialog
   class="card-dialog"
+  [class.page-dialog]="page()"
   [attr.aria-label]="'trainer.cardTitle' | translate"
   (click)="onClick($event)"
   (cancel)="close($event)"
@@ -20,7 +21,7 @@
           [queryParams]="{ section: 'card' }"
           data-testid="buy-design"
           [attr.aria-label]="'trainer.buyDesign' | translate: { price }"
-          (click)="close()"
+          (click)="leave()"
         >
           <app-icon [icon]="icons.cart" />
           <span class="buy-long" aria-hidden="true">{{
@@ -66,15 +67,17 @@
         </button>
       }
 
-      <button
-        type="button"
-        class="close-button controls-close"
-        data-testid="close-card"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-      >
-        ✕
-      </button>
+      @if (!page()) {
+        <button
+          type="button"
+          class="close-button controls-close"
+          data-testid="close-card"
+          [attr.aria-label]="'common.close' | translate"
+          (click)="close()"
+        >
+          ✕
+        </button>
+      }
     </div>
 
     @if (trainerStore.saveError(); as error) {
@@ -86,29 +89,29 @@
     <div class="frame" [attr.data-style]="shown().id" [attr.data-preview]="preview() ? '' : null">
       @switch (shown().layout) {
         @case ('journal') {
-          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
         @case ('passport') {
-          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
         @case ('pixel') {
-          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
         @case ('league-pass') {
           <app-league-pass-card
             [data]="data()"
             (changeCharacter)="openPicker()"
-            (leave)="close()"
+            (leave)="leave()"
           />
         }
         @case ('hologram') {
-          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
         @case ('collector') {
-          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
         @default {
-          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" (leave)="leave()" />
         }
       }
     </div>

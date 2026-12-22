@@ -1,11 +1,49 @@
-<nav
-  [attr.aria-label]="'nav.label' | translate"
-  class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 text-base"
->
-  <div class="mb-1 flex items-center gap-2 rounded-xl bg-dex-ink p-2 text-white">
-    <span
-      class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-dex-cream"
-    >
+<nav [attr.aria-label]="'nav.label' | translate" class="pg-nav">
+  <a routerLink="/" class="pg-brand">
+    <img
+      src="/assets/ui/sprites/logo-pokeball.png"
+      alt=""
+      width="32"
+      height="32"
+      class="pg-pixel h-8 w-8"
+    />
+    PokeGame
+  </a>
+
+  <a
+    [routerLink]="home.path"
+    routerLinkActive
+    ariaCurrentWhenActive="page"
+    [routerLinkActiveOptions]="{ exact: true }"
+    class="pg-ni"
+  >
+    <app-pg-icon [name]="home.icon" />
+    <span class="min-w-0 flex-1">{{ home.label | translate }}</span>
+  </a>
+
+  @for (group of groups(); track group.id) {
+    <h4>{{ group.label | translate }}</h4>
+    @for (item of group.items; track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        class="pg-ni"
+        [attr.data-testid]="'nav-' + item.icon"
+      >
+        <app-pg-icon [name]="item.icon" />
+        <span class="min-w-0 flex-1">{{ item.label | translate }}</span>
+        @if (item.path === adminItem.path && authStore.isAdmin()) {
+          <span class="pg-tag pg-gold" style="padding: 0 6px; font-size: 11px; margin-right: -4px"
+            >Admin</span
+          >
+        }
+      </a>
+    }
+  }
+
+  <div class="pg-me">
+    <span class="pg-ava" style="width: 42px; height: 42px">
       <!-- Zoomed in on the upper half of the sprite, where the face is -->
       <img
         [ngSrc]="spriteUrl()"
@@ -15,157 +53,48 @@
         class="h-[3.25rem] w-[3.25rem] max-w-none translate-y-2 object-contain [image-rendering:pixelated]"
       />
     </span>
-    <span class="min-w-0 truncate font-bold" data-testid="sidebar-user">{{
-      authStore.user()?.username ?? ('nav.guest' | translate)
-    }}</span>
-  </div>
-
-  <a
-    routerLink="/"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-    [routerLinkActiveOptions]="{ exact: true }"
-    class="sidebar-item"
-    (click)="navigated.emit()"
-  >
-    <app-icon [icon]="icons.home" class="sidebar-icon" />
-    {{ 'nav.home' | translate }}
-  </a>
-  <a
-    routerLink="/pokedex"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-    class="sidebar-item"
-    (click)="navigated.emit()"
-  >
-    <app-icon [icon]="icons.pokedex" class="sidebar-icon" />
-    {{ 'common.pokedex' | translate }}
-  </a>
-  <button
-    type="button"
-    class="sidebar-item"
-    aria-controls="sidebar-supplies-sections"
-    [attr.aria-expanded]="suppliesOpen()"
-    data-testid="supplies"
-    (click)="suppliesOpen.set(!suppliesOpen())"
-  >
-    <app-icon [icon]="icons.supplies" class="sidebar-icon" />
-    <span>{{ 'nav.supplies' | translate }}</span>
-    <app-icon
-      [icon]="icons.chevron"
-      class="sidebar-icon ml-auto h-[18px] w-[18px] transition-transform"
-      [class.rotate-180]="suppliesOpen()"
-    />
-  </button>
-  @if (suppliesOpen()) {
-    <div
-      id="sidebar-supplies-sections"
-      class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
-    >
-      @for (section of supplySections; track section.path) {
-        <a
-          [routerLink]="section.path"
-          routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-          class="sidebar-item text-sm"
-          (click)="navigated.emit()"
-        >
-          <app-icon [icon]="section.icon" class="sidebar-icon h-5 w-5" />
-          {{ section.label | translate }}
-        </a>
-      }
-    </div>
-  }
-  <a
-    routerLink="/bag"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-    class="sidebar-item"
-    (click)="navigated.emit()"
-  >
-    <app-icon [icon]="icons.bag" class="sidebar-icon" />
-    {{ 'nav.bag' | translate }}
-  </a>
-  <a
-    routerLink="/training"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-    class="sidebar-item"
-    (click)="navigated.emit()"
-  >
-    <app-icon [icon]="icons.training" class="sidebar-icon" />
-    {{ 'nav.training' | translate }}
-  </a>
-  <button type="button" class="sidebar-item" data-testid="open-box" (click)="boxRequested.emit()">
-    <app-icon [icon]="icons.box" class="sidebar-icon" />
-    {{ 'box.heading' | translate }}
-  </button>
-  <button type="button" class="sidebar-item" data-testid="open-card" (click)="cardRequested.emit()">
-    <app-icon [icon]="icons.card" class="sidebar-icon" />
-    {{ 'menu.trainerCard' | translate }}
-  </button>
-  @if (authStore.isAdmin() || authStore.isTester()) {
-    <button
-      type="button"
-      class="sidebar-item"
-      aria-controls="sidebar-admin-sections"
-      [attr.aria-expanded]="adminOpen()"
-      data-testid="admin-panel"
-      (click)="adminOpen.set(!adminOpen())"
-    >
-      <app-icon [icon]="icons.admin" class="sidebar-icon" />
-      <span>{{ 'admin.heading' | translate }}</span>
-      <app-icon
-        [icon]="icons.chevron"
-        class="sidebar-icon ml-auto h-[18px] w-[18px] transition-transform"
-        [class.rotate-180]="adminOpen()"
-      />
-    </button>
-    @if (adminOpen()) {
-      <!-- The line at the left ties the sections to the panel -->
+    <div class="min-w-0 flex-1">
       <div
-        id="sidebar-admin-sections"
-        class="ml-5 flex flex-col gap-1 border-l-[3px] border-white/70 pl-2"
+        class="truncate font-bold"
+        style="font-size: 16px; line-height: 1.1"
+        data-testid="sidebar-user"
       >
-        @for (section of adminSections(); track section.path) {
-          <a
-            [routerLink]="section.path"
-            routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-            class="sidebar-item text-sm"
-            (click)="navigated.emit()"
-          >
-            {{ section.label | translate }}
-          </a>
+        {{ authStore.user()?.username ?? ('nav.guest' | translate) }}
+      </div>
+      <div class="pg-mut text-[13px]" style="white-space: nowrap" data-testid="sidebar-subtitle">
+        @if (authStore.isLoggedIn()) {
+          @if (level(); as current) {
+            {{ 'nav.trainerLevel' | translate: { level: current } }}
+          } @else {
+            {{ 'nav.trainer' | translate }}
+          }
+        } @else {
+          {{ 'nav.noAccount' | translate }}
         }
       </div>
+    </div>
+    @if (authStore.isLoggedIn()) {
+      <button
+        type="button"
+        class="pg-icb"
+        style="border: 0; background: none; width: 30px"
+        [attr.aria-label]="'common.logOut' | translate"
+        data-testid="log-out"
+        (click)="logOut()"
+      >
+        <app-pg-icon name="logOut" [size]="21" />
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-icb"
+        style="border: 0; background: none; width: 30px"
+        [attr.aria-label]="'common.logIn' | translate"
+        data-testid="log-in"
+        (click)="logIn()"
+      >
+        <app-pg-icon name="logOut" [size]="21" />
+      </button>
     }
-  }
-  <a
-    routerLink="/settings"
-    routerLinkActive="bg-dex-orange !text-dex-orange-ink"
-    class="sidebar-item"
-    (click)="navigated.emit()"
-  >
-    <app-icon [icon]="icons.settings" class="sidebar-icon" />
-    {{ 'menu.settings' | translate }}
-  </a>
-
-  <!-- On wide screens it floats over the page instead -->
-  <app-sound-toggle [item]="true" class="mt-auto block md:hidden" />
-  @if (authStore.isLoggedIn()) {
-    <button
-      type="button"
-      class="sidebar-item mt-1 bg-dex-red/80 hover:bg-dex-red md:mt-auto"
-      data-testid="log-out"
-      (click)="logOut()"
-    >
-      <app-icon [icon]="icons.logOut" class="sidebar-icon" />
-      {{ 'common.logOut' | translate }}
-    </button>
-  } @else {
-    <button
-      type="button"
-      class="sidebar-item mt-1 bg-dex-orange text-dex-orange-ink hover:brightness-110 md:mt-auto"
-      data-testid="log-in"
-      (click)="logIn()"
-    >
-      <app-icon [icon]="icons.logIn" class="sidebar-icon" />
-      {{ 'common.logIn' | translate }}
-    </button>
-  }
+  </div>
 </nav>

@@ -96,15 +96,14 @@ describe('MinigamesComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-testid="keep-playing"]')!.click();
     TestBed.tick();
     expect(element.querySelector('app-full-boxes')).toBeNull();
-    expect(element.querySelector('app-box')).toBeNull();
 
     await catchOne();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     element.querySelector<HTMLButtonElement>('[data-testid="to-box"]')!.click();
     TestBed.tick();
-    // The Box is loaded on demand
-    await vi.waitFor(() => expect(element.querySelector('app-box')).not.toBeNull());
+    // The Box is a page of its own
+    expect(navigate).toHaveBeenCalledWith('/box');
     expect(element.querySelector('app-full-boxes')).toBeNull();
-    expect(element.querySelector('app-box')).not.toBeNull();
   });
 
   it('always brings the capture minigame, whatever the draw says', async () => {

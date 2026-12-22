@@ -3,6 +3,7 @@
 <dialog
   #dialog
   [attr.aria-label]="'box.heading' | translate"
+  [class.page-dialog]="page()"
   class="fixed inset-0 z-50 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-transparent p-2 backdrop:bg-black/60 sm:p-4"
   (click)="onDialogClick($event)"
   (cancel)="onCancel($event)"
@@ -15,15 +16,17 @@
       <h2 class="game-title rounded-full bg-dex-ink px-4 py-0.5 text-lg font-bold text-white">
         {{ 'box.heading' | translate }}
       </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="close()"
-        data-close-x
-      >
-        ✕
-      </button>
+      @if (!page()) {
+        <button
+          type="button"
+          class="close-button"
+          [attr.aria-label]="'common.close' | translate"
+          (click)="close()"
+          data-close-x
+        >
+          ✕
+        </button>
+      }
     </div>
 
     @if (captureStore.copiesError(); as error) {

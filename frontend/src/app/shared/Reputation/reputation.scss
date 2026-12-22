@@ -1,108 +1,55 @@
-// As drawn in docs/design/referencias/reputacion; in the app the animations play once
+// The header bar of the new style; the animations play once
 $gold: #f2b942;
 $shine:
-  0 0 0 3px rgb(242 185 66 / 55%),
-  0 4px 8px rgb(0 0 0 / 25%);
-$fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
+  0 0 0 2px #7b5208,
+  0 0 0 0 transparent;
+$fill: linear-gradient(180deg, #ffdb6b, #efb21e);
 
 .rp {
   position: relative;
-  display: inline-flex;
-  height: 40px;
+  display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
   gap: 8px;
-  border: 2px solid #fff;
-  border-radius: 9999px;
-  background: rgb(var(--dex-ink));
-  box-shadow: $shine;
   color: #fff;
-  font-weight: 700;
-  padding: 0 12px 0 3px;
+  text-decoration: none;
 
-  &::after {
-    position: absolute;
-    inset: -4px;
-    content: '';
+  &:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 4px;
+    border-radius: 12px;
   }
 }
 
 .rp-badge {
   position: relative;
   z-index: 1;
-  display: flex;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #fff;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, #fff6c4, $gold 55%, rgb(var(--dex-orange)));
-  color: #3b2500;
-  font-size: 14px;
-  font-weight: 800;
 }
 
-.rp-track {
-  position: relative;
-  width: 92px;
-  height: 14px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border: 2px solid #fff;
-  border-radius: 9999px;
-  background: #12122a;
+@media (min-width: 768px) {
+  .rp {
+    gap: 12px;
+  }
 
-  > i {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: $fill;
-
-    &::after {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: -40%;
-      width: 30%;
-      background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
-      content: '';
-      animation: shine 2.6s ease-in-out infinite;
-    }
+  .rp-badge {
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
   }
 }
 
-.rp-txt {
-  display: none;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rp-dot {
-  position: absolute;
-  z-index: 2;
-  top: -8px;
-  right: -8px;
-  display: flex;
-  min-width: 22px;
-  height: 22px;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #fff;
-  border-radius: 9999px;
-  background: rgb(var(--dex-red));
-  box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
-  font-size: 12px;
-  font-weight: 800;
-  padding: 0 5px;
+/* The fill is a plain bar of the style; it only moves while a gain or a level is told */
+.rp-track > i {
+  position: relative;
+  overflow: hidden;
+  transition: width 0.4s ease-out;
 }
 
 .rp-gain {
-  animation: glow 2.8s ease-out both;
+  .rp-badge {
+    animation: glow 2.8s ease-out both;
+  }
 
   .rp-track > i {
     animation: fill 2.8s ease-out both;
@@ -148,7 +95,7 @@ $fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
     animation: level 2.4s ease-out both;
   }
 
-  .rp-dot {
+  .pg-dot {
     animation: dot 2.4s ease-out both;
   }
 }
@@ -164,26 +111,6 @@ $fill: linear-gradient(90deg, $gold, rgb(var(--dex-orange)));
   opacity: 0;
   pointer-events: none;
   animation: rays 2.4s ease-out both;
-}
-
-@media (min-width: 768px) {
-  .rp-track {
-    width: 128px;
-  }
-
-  .rp-txt {
-    display: inline;
-  }
-}
-
-@keyframes shine {
-  0% {
-    left: -40%;
-  }
-  60%,
-  100% {
-    left: 110%;
-  }
 }
 
 @keyframes fill {

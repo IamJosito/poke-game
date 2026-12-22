@@ -13,7 +13,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
@@ -78,6 +78,7 @@ function spriteOf(member: BattleMember, back = false): string {
   providers: [BattleDirector],
   imports: [
     ScreenComponent,
+    RouterLink,
     TranslatePipe,
     HpBoxComponent,
     AbilityBannerComponent,
@@ -244,13 +245,6 @@ export class BattleComponent implements CanLeave {
     // Nothing goes on behind what was opened
     this.director.destroy();
     this.answerLeave(true);
-  }
-
-  /** The Box or the card was opened by giving the battle up: there is nothing to come back to */
-  protected backHome(): void {
-    if (this.abandoned) {
-      void this.router.navigateByUrl('/');
-    }
   }
 
   private answerLeave(left: boolean): void {

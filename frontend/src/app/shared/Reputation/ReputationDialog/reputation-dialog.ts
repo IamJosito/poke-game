@@ -42,6 +42,8 @@ import { injectRewardView } from './reward-view';
 })
 export class ReputationDialogComponent {
   readonly reputation = input.required<Reputation>();
+  /** On a page of its own instead of over another one: no backdrop, and no way to close it */
+  readonly page = input(false);
   readonly closed = output<void>();
 
   protected readonly store = inject(ReputationRewardsStore);
@@ -87,7 +89,10 @@ export class ReputationDialogComponent {
   constructor() {
     void this.store.load();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
-    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+    afterNextRender(() => {
+      const dialog = this.dialog().nativeElement;
+      return this.page() ? dialog.show?.() : dialog.showModal?.();
+    });
   }
 
   protected measure(): void {
@@ -137,7 +142,7 @@ export class ReputationDialogComponent {
 
   /** A click on the backdrop closes; a drag that merely ends there does not */
   protected clickOutside(event: MouseEvent): void {
-    if (this.pressedOutside && this.isOutside(event)) {
+    if (!this.page() && this.pressedOutside && this.isOutside(event)) {
       this.close();
     }
   }

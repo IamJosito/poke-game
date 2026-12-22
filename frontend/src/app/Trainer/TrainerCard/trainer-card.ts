@@ -82,6 +82,8 @@ export class TrainerCardComponent {
   readonly shopMode = input(false);
   /** The design the shop opens it with */
   readonly design = input<string | null>(null);
+  /** On a page of its own instead of over another one: no backdrop, and no way to close it */
+  readonly page = input(false);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -133,7 +135,10 @@ export class TrainerCardComponent {
     // A failure from the last time the card was open is old news
     this.trainerStore.dismissError();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
-    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+    afterNextRender(() => {
+      const dialog = this.dialog().nativeElement;
+      return this.page() ? dialog.show?.() : dialog.showModal?.();
+    });
   }
 
   /** Wears a design the trainer has at once; one not bought is only previewed */
@@ -196,8 +201,18 @@ export class TrainerCardComponent {
 
   /** The dialog covers the whole window, so a click on it is a click outside the card */
   protected onClick(event: MouseEvent): void {
+    if (this.page()) {
+      return;
+    }
     const target = event.target as HTMLElement;
     if (target === this.dialog().nativeElement || target.dataset['backdrop'] !== undefined) {
+      this.close();
+    }
+  }
+
+  /** A link of the card was followed: a page has nothing to close, since the link leaves it */
+  protected leave(): void {
+    if (!this.page()) {
       this.close();
     }
   }

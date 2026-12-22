@@ -244,9 +244,6 @@
     "rangerDescription": "Circle the Pokémon with your capture line before its attacks break it.",
     "newsTitle": "In future updates"
   },
-  "upcoming": {
-    "label": "Coming soon"
-  },
   "news": {
     "pokemonName": "More Pokémon",
     "pokemonDescription": "New Pokémon to catch.",
@@ -535,7 +532,8 @@
     "cannotText": "Your boxes are full. Free up space in the Pokémon Box to claim Mew, Mewtwo, Articuno, Zapdos and Moltres.",
     "loading": "Loading rewards…",
     "loadError": "The rewards could not be loaded.",
-    "claimError": "It could not be claimed. Try again."
+    "claimError": "It could not be claimed. Try again.",
+    "points": "{points} / {next} REP"
   },
   "quickShop": {
     "title": "Quick shop",
@@ -678,7 +676,8 @@
     "pokemonImages": "Pokémon data and images from",
     "trademarks": "Pokémon and the material of its games belong to Nintendo, Game Freak and Creatures. This is a non-commercial fan project.",
     "artists": "Trainer sprite artists",
-    "spriteCount": "Sprites: {count}"
+    "spriteCount": "Sprites: {count}",
+    "project": "Code and author"
   },
   "effects": {
     "label": "Throw effect",
@@ -901,15 +900,30 @@
   },
   "nav": {
     "label": "Navigation",
-    "open": "Open the menu",
-    "close": "Close the menu",
     "home": "Home",
     "guest": "Guest trainer",
     "shop": "Shop",
     "bag": "Bag",
-    "supplies": "Supplies",
     "workshop": "Workshop",
-    "training": "Training"
+    "training": "Training",
+    "story": "Story mode",
+    "storyShort": "Story",
+    "arcade": "Arcade mode",
+    "arcadeShort": "Arcade",
+    "gathering": "Gathering",
+    "boxShort": "Box",
+    "cardShort": "Card",
+    "admin": "Administration",
+    "groupAdventure": "Adventure",
+    "groupPokemon": "Pokémon",
+    "groupResources": "Resources",
+    "groupSystem": "System",
+    "more": "More",
+    "main": "Main navigation",
+    "sections": "Sections",
+    "trainer": "Trainer",
+    "trainerLevel": "Trainer · Lv. {level}",
+    "noAccount": "No account"
   },
   "footer": {
     "project": "Project code on GitHub",

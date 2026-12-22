@@ -30,7 +30,7 @@ describe('BoxComponent', () => {
   /** Two Bulbasaur and an Ivysaur in the first box, and one more Bulbasaur in the second */
   const COPIES = [copy(1, 1, 1, 0), copy(2, 2, 1, 1), copy(3, 1, 1, 7), copy(4, 1, 2, 0)];
 
-  function setup(options: { reducedMotion?: boolean } = {}) {
+  function setup(options: { reducedMotion?: boolean; page?: boolean } = {}) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [
@@ -41,6 +41,9 @@ describe('BoxComponent', () => {
       ],
     });
     const fixture = TestBed.createComponent(BoxComponent);
+    if (options.page) {
+      fixture.componentRef.setInput('page', true);
+    }
     const closed = vi.fn();
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
@@ -1186,5 +1189,16 @@ describe('BoxComponent', () => {
         expect(element.querySelector('[data-testid="team-member"]')).toBeNull();
       });
     });
+  });
+
+  it('as a page has no cross and does not close with a click outside the box', async () => {
+    const { element, load, closed } = setup({ page: true });
+    await load();
+
+    const dialog = element.querySelector('dialog')!;
+    expect(dialog.classList).toContain('page-dialog');
+    expect(element.querySelector('[data-close-x]')).toBeNull();
+    dialog.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(closed).not.toHaveBeenCalled();
   });
 });

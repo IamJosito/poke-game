@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './Admin/admin.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
+import { reputationGuard } from './shared/Reputation/reputation.guard';
 import { withTheme } from './theme/with-theme';
 
 export const routes: Routes = [
@@ -17,6 +18,26 @@ export const routes: Routes = [
     title: 'titles.pokedex',
     loadComponent: () =>
       withTheme(import('./Pokedex/pokedex.component')).then((m) => m.PokedexComponent),
+  },
+  {
+    path: 'box',
+    title: 'titles.box',
+    loadComponent: () => import('./Box/box-page.component').then((m) => m.BoxPageComponent),
+  },
+  {
+    path: 'card',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/trainer-card-page.component').then((m) => m.TrainerCardPageComponent),
+  },
+  {
+    path: 'reputation',
+    title: 'titles.reputation',
+    canMatch: [reputationGuard],
+    loadComponent: () =>
+      import('./shared/Reputation/reputation-page.component').then(
+        (m) => m.ReputationPageComponent,
+      ),
   },
   {
     path: 'minigames',

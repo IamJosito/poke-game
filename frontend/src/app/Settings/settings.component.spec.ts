@@ -33,6 +33,16 @@ describe('SettingsComponent', () => {
     );
     expect(element.querySelector('main app-language-selector')).toBeNull();
     expect(element.querySelectorAll('app-language-selector')).toHaveLength(1);
+    // What the bottom bar held: the code, the author, the version and the patch notes
+    expect(
+      [...element.querySelectorAll('[data-project] a')].map((link) => link.getAttribute('href')),
+    ).toEqual([
+      'https://github.com/IamJosito/poke-game',
+      'https://github.com/IamJosito',
+      'https://www.instagram.com/i.am.josito/',
+    ]);
+    expect(element.querySelector('[data-version]')?.textContent).toMatch(/v\d+\.\d+\.\d+/);
+    expect(element.querySelector('[data-testid="patch-notes-button"]')).not.toBeNull();
     // The list of sprites of each artist is too long for the snapshot
     element.querySelectorAll('details p').forEach((names) => names.replaceChildren('…'));
     expect(snapshotHtml(element)).toMatchSnapshot();

@@ -26,7 +26,6 @@ import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
 import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
-import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -58,6 +57,9 @@ import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
 
 export type ShopSection =
   'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
+
+/** How long the cart drawer takes to slide out, the same as in `styles.scss` */
+export const DRAWER_SLIDE_MS = 200;
 
 /** Chips of sections that fit a phone, beside the one that turns the page */
 const SECTIONS_PER_PAGE = 4;

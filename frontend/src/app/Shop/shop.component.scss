@@ -1,0 +1,24 @@
+/* A line already paid: it waits for the coins, shines and leaves */
+.shop-paid {
+  animation: shop-paid 1.3s ease-in both;
+}
+
+@keyframes shop-paid {
+  0%,
+  55% {
+    opacity: 1;
+    transform: none;
+  }
+
+  65% {
+    border-color: var(--gold);
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    border-color: var(--gold);
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}

@@ -35,6 +35,35 @@
   body {
     @apply bg-[var(--bg)] font-barlow text-[var(--txt)];
   }
+
+  /* The titles of the style, which the reset of Tailwind leaves as plain text */
+  h1 {
+    font-weight: 800;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  /* Thin bars in the colours of the theme instead of those of the browser */
+  * {
+    scrollbar-color: var(--line2) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* The hand stays closed over anything while something is dragged */
+  .pg-dragging,
+  .pg-dragging * {
+    cursor: grabbing !important;
+  }
 }
 
 @layer tailwind-utilities {
@@ -121,7 +150,7 @@
 
     /* Line of the guide of effects, which plays its example */
     .effect-entry {
-      @apply flex w-full items-start gap-2 rounded-xl border-2 border-transparent p-1 text-left text-xs text-[var(--txt)] hover:bg-[var(--inner)] aria-pressed:border-[var(--effect)] aria-pressed:bg-[var(--inner)];
+      @apply flex w-full items-start gap-2 rounded-xl border-2 border-transparent p-1 text-left text-sm text-[var(--txt)] hover:bg-[var(--inner)] aria-pressed:border-[var(--effect)] aria-pressed:bg-[var(--inner)];
     }
 
     .effect-entry-text {

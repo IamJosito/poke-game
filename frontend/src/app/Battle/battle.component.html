@@ -10,7 +10,7 @@
       @if (phone) {
         <app-speed-selector frameEnd />
       } @else {
-        <button type="button" class="pg-btn pg-sec pg-s" data-abandon (click)="exit()">
+        <button type="button" frameEnd class="pg-btn pg-sec pg-s" data-abandon (click)="exit()">
           {{ 'battle.leave' | translate }}
         </button>
       }

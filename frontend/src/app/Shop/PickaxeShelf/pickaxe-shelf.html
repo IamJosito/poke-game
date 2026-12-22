@@ -62,7 +62,7 @@
           @if (pickaxe.owned) {
             {{ 'shop.owned' | translate }}
           } @else {
-            ₽{{ pickaxe.price | number }}
+            ₽{{ pickaxe.price | amount }}
           }
         </b>
         @if (pickaxe.owned) {
@@ -100,7 +100,7 @@
 @if (asked(); as pickaxe) {
   <app-confirm-dialog
     [heading]="'shop.pickaxeConfirmTitle' | translate: { name: (pickaxe.name | translate) }"
-    [message]="'shop.pickaxeConfirm' | translate: { price: (pickaxe.price | number) ?? '' }"
+    [message]="'shop.pickaxeConfirm' | translate: { price: (pickaxe.price | amount) }"
     [confirmLabel]="'shop.buy' | translate"
     [centered]="true"
     (confirmed)="buy(pickaxe.id)"

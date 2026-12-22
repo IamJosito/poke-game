@@ -13,9 +13,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { formatNumber } from '@angular/common';
 import { CardStyle } from '../../models/trainer.model';
 import { LanguageService } from '../../services/language.service';
+import { formatAmount } from '../../shared/Reputation/format-amount';
 import { CartStore } from '../../Shop/cart.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
@@ -187,7 +187,7 @@ export class TrainerCardComponent {
 
   /** Written as the shop writes its prices, so both say the same */
   private price(style: CardStyle): string {
-    return `₽${formatNumber(this.priceValue(style), 'en-US')}`;
+    return `₽${formatAmount(this.priceValue(style), this.language())}`;
   }
 
   private priceValue(style: CardStyle): number {

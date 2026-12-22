@@ -17,6 +17,9 @@
       }
     </div>
 
+    <!-- The berry at work counts in every section, so it is over all of them -->
+    <app-active-berry class="block shrink-0 empty:hidden" />
+
     <div
       class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:gap-4"
     >
@@ -97,10 +100,6 @@
         class="pg-panel flex min-h-0 flex-1 flex-col gap-2.5 md:h-[560px] md:max-h-full"
         [attr.aria-label]="sectionKey(section()) | translate"
       >
-        @if (section() === 'berries') {
-          <!-- The place of the berry at work, taken or not -->
-          <app-active-berry class="block h-[60px] shrink-0 overflow-y-auto" />
-        }
         @if (loading()) {
           <p class="pg-mut m-auto" role="status" data-loading>{{ 'bag.loading' | translate }}</p>
         } @else if (!groups().length) {

@@ -24,15 +24,26 @@
         @if (step()?.kind === 'up' && decor()) {
           <span class="rp-rays" aria-hidden="true"></span>
         }
-        <span class="pg-lvl rp-badge" data-level>{{ bar.level }}</span>
+        <span class="pg-lvl rp-badge">
+          <span data-level>{{ bar.level }}</span>
+          @if (pending()) {
+            <span class="pg-dot" aria-hidden="true" data-pending>{{ pending() }}</span>
+          }
+        </span>
         <span class="min-w-0 flex-1">
           <span
-            class="mb-[2px] flex items-center justify-between gap-2 text-xs font-bold md:mb-[3px] md:text-[13px]"
+            class="relative mb-[2px] flex items-center justify-between gap-2 text-xs font-bold md:mb-[3px] md:text-[13px]"
           >
-            <span class="max-md:hidden">{{
-              'reputation.level' | translate: { level: bar.level }
-            }}</span>
-            <span class="pg-num md:text-[var(--mut)] md:font-medium" data-points>
+            <span class="max-md:hidden">{{ 'reputation.label' | translate }}</span>
+            <!-- What was won takes the place of the points for a moment, so it covers nothing -->
+            @if (step(); as running) {
+              @if (running.kind === 'gain') {
+                <span class="rp-plus" aria-hidden="true" data-gain>{{
+                  'reputation.gain' | translate: { amount: running.gained }
+                }}</span>
+              }
+            }
+            <span class="rp-points pg-num md:text-[var(--mut)] md:font-medium" data-points>
               @if (bar.maxed) {
                 {{ 'reputation.barMax' | translate }}
               } @else {
@@ -46,20 +57,14 @@
             [style.--from]="bar.from + '%'"
             [style.--to]="bar.to + '%'"
           >
-            <i [style.width.%]="bar.to" data-fill></i>
+            <i [style.width.%]="bar.to" data-fill><span class="rp-light motion-decor"></span></i>
           </span>
         </span>
-        @if (pending()) {
-          <span class="pg-dot" aria-hidden="true" data-pending>{{ pending() }}</span>
-        }
       }
     </a>
     @if (step(); as running) {
       @if (running.kind === 'gain') {
         @for (run of [running.id]; track run) {
-          <span class="rp-plus" aria-hidden="true" data-gain>{{
-            'reputation.gain' | translate: { amount: running.gained }
-          }}</span>
           @if (decor()) {
             @for (spark of sparks; track $index) {
               <span

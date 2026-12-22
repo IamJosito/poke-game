@@ -2,7 +2,7 @@
 <dialog
   #dialog
   aria-labelledby="collected-title"
-  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(500px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(560px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="cancel($event)"
 >
   <header>
@@ -19,7 +19,9 @@
   </header>
   <div>
     <p class="m-0">{{ 'farm.collectedText' | translate: { count: rows().length } }}</p>
-    <ul class="m-0 flex h-[190px] list-none flex-col gap-2 overflow-y-auto p-0">
+    <ul
+      class="m-0 grid max-h-[45svh] shrink-0 list-none gap-2 overflow-y-auto p-[3px] md:grid-cols-2"
+    >
       @for (row of rows(); track row.itemId) {
         <li class="pg-li h-14 !min-h-0" [attr.data-collected]="row.itemId">
           <app-bonguri-sprite class="h-9 w-9 shrink-0" [itemId]="row.itemId" />

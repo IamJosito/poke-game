@@ -1,6 +1,7 @@
 import { computed, Directive, inject, input, output } from '@angular/core';
 import { Reputation } from '../../../models/reputation.model';
 import { LanguageService } from '../../../services/language.service';
+import { formatAmount } from '../../../shared/Reputation/format-amount';
 
 /** One of the Pokémon of the team, as every design draws it */
 export type TeamMember = { id: number; name: string; spriteUrl: string };
@@ -51,9 +52,7 @@ export abstract class CardDesign {
   protected readonly starCount = STAR_COUNT;
   protected readonly medalCount = MEDAL_COUNT;
 
-  protected readonly money = computed(
-    () => `₽${new Intl.NumberFormat(this.language()).format(this.data().money)}`,
-  );
+  protected readonly money = computed(() => `₽${formatAmount(this.data().money, this.language())}`);
   /** Share of the Pokédex caught, from 0 to 1 */
   protected readonly completion = computed(() => {
     const { caught, total } = this.data();

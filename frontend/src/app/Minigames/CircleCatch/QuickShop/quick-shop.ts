@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -24,6 +24,7 @@ import { InventoryStore } from '../../../store/inventory.store';
 import { PriceStore } from '../../../store/price.store';
 import { WalletStore } from '../../../store/wallet.store';
 import { ballSpriteUrl } from '../balls/ball-catalog';
+import { AmountPipe } from '../../../shared/AmountPipe/amount.pipe';
 
 type Tab = 'pokeballs' | 'berries';
 
@@ -44,7 +45,7 @@ type Failure =
   templateUrl: './quick-shop.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DecimalPipe,
+    AmountPipe,
     PgIconComponent,
     NgOptimizedImage,
     QuantityStepperComponent,

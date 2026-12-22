@@ -26,15 +26,12 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-2.5">
             <h2 class="m-0 text-[20px] font-bold leading-[1.15]">
-              {{ 'reputation.levelN' | translate: { level: status.level } }}
-            </h2>
-            <b class="whitespace-nowrap tabular-nums">
               {{
                 status.maxed
                   ? ('reputation.barMax' | translate)
                   : ('reputation.nextLevel' | translate: { level: status.level + 1 })
               }}
-            </b>
+            </h2>
           </div>
           <div
             class="relative mt-[7px]"

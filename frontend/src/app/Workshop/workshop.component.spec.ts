@@ -178,28 +178,81 @@ describe('WorkshopComponent', () => {
     expect(left('iron')).toBe('×1');
   });
 
-  it('places the material dragged onto a slot', async () => {
-    const { fixture, find, count } = await setup();
-    const row = find('[data-material="copper"]')!;
-    const slot = find('[data-slot="4"]')!;
-    const over = () => {
-      const event = new Event('dragover', { cancelable: true });
-      slot.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
+  describe('dragging', () => {
+    afterEach(() => {
+      // Missing in the test DOM, so these tests put it there
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    });
 
-    expect(over()).toBe(false);
-    row.dispatchEvent(new Event('dragstart'));
-    expect(over()).toBe(true);
-    slot.dispatchEvent(new Event('drop', { cancelable: true }));
-    await fixture.whenStable();
-    expect(count(4)).toBe('1');
+    const pointer = (type: string, x: number, y: number, pointerType = 'mouse') =>
+      Object.assign(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true }), {
+        pointerType,
+      });
+    const under = (element: Element | null) =>
+      Object.defineProperty(document, 'elementFromPoint', {
+        value: () => element,
+        configurable: true,
+      });
 
-    row.dispatchEvent(new Event('dragstart'));
-    row.dispatchEvent(new Event('dragend'));
-    slot.dispatchEvent(new Event('drop', { cancelable: true }));
-    await fixture.whenStable();
-    expect(count(4)).toBe('1');
+    it('places the material dropped onto a slot, with only its picture under the pointer', async () => {
+      const { fixture, find, count } = await setup();
+      const material = find('[data-material="copper"]')!;
+      const slot = find('[data-slot="4"]')!;
+      const ghost = () => document.querySelector<HTMLElement>('[data-drag-ghost]');
+      under(slot);
+
+      material.dispatchEvent(pointer('pointerdown', 10, 10));
+      document.dispatchEvent(pointer('pointermove', 12, 12));
+      await fixture.whenStable();
+      expect(ghost()).toBeNull();
+
+      document.dispatchEvent(pointer('pointermove', 90, 60));
+      await fixture.whenStable();
+      expect(ghost()!.style.left).toBe('90px');
+      expect(ghost()!.textContent!.trim()).toBe('');
+      expect(slot.classList).toContain('pg-sel');
+      expect(document.body.classList).toContain('pg-dragging');
+
+      document.dispatchEvent(pointer('pointerup', 90, 60));
+      await fixture.whenStable();
+      expect(count(4)).toBe('1');
+      expect(ghost()).toBeNull();
+      expect(slot.classList).not.toContain('pg-sel');
+      expect(document.body.classList).not.toContain('pg-dragging');
+
+      // The click that ends a drag on its own material does not choose it
+      material.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
+      await fixture.whenStable();
+      expect(material.classList).not.toContain('pg-sel');
+    });
+
+    it('places nothing when it is dropped out of the slots or cancelled', async () => {
+      const { fixture, find, count } = await setup();
+      const material = find('[data-material="copper"]')!;
+
+      under(find('h1'));
+      material.dispatchEvent(pointer('pointerdown', 10, 10));
+      document.dispatchEvent(pointer('pointermove', 90, 60));
+      document.dispatchEvent(pointer('pointerup', 90, 60));
+      under(find('[data-slot="4"]'));
+      material.dispatchEvent(pointer('pointerdown', 10, 10));
+      document.dispatchEvent(pointer('pointermove', 90, 60));
+      document.dispatchEvent(pointer('pointercancel', 90, 60));
+      await fixture.whenStable();
+
+      expect(count(4)).toBeUndefined();
+    });
+
+    it('lets a finger scroll the list', async () => {
+      const { fixture, find } = await setup();
+      under(find('[data-slot="4"]'));
+
+      find('[data-material="copper"]')!.dispatchEvent(pointer('pointerdown', 10, 10, 'touch'));
+      document.dispatchEvent(pointer('pointermove', 90, 60, 'touch'));
+      await fixture.whenStable();
+
+      expect(document.querySelector('[data-drag-ghost]')).toBeNull();
+    });
   });
 
   it('crafts a batch, says so and reloads what there is', async () => {

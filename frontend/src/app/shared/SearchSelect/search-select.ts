@@ -15,6 +15,8 @@ export type SelectOption = {
   id: string;
   /** Already translated; the search looks in it */
   label: string;
+  /** What it does, under its name; only `SelectMenu` shows it */
+  hint?: string;
 };
 
 /** Options shown at first, and added each time the list is scrolled to its end */

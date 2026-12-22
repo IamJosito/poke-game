@@ -55,6 +55,9 @@ const SECTIONS: Section[] = [
   },
 ];
 
+/** Part of the way from which the next level is said to be close */
+const CLOSE_PERCENT = 75;
+
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
@@ -92,6 +95,14 @@ export class HomeComponent {
     const { points, next } = this.reputation();
     return next ? Math.min(100, Math.max(0, Math.round((points / next) * 100))) : 100;
   });
+  /** Cheers only when the next level is really near */
+  protected readonly levelHint = computed(() =>
+    !this.reputation().next
+      ? 'reputation.barMax'
+      : this.reputationPercent() >= CLOSE_PERCENT
+        ? 'home.nextLevelClose'
+        : 'home.nextLevelFar',
+  );
   protected readonly pending = this.reputationStore.pending;
 
   /** The species registered last in the Pokédex: the one whose first copy is the newest */

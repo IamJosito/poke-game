@@ -19,6 +19,7 @@
     </div>
   } @else {
     <div
+      #grid
       class="relative grid gap-3 md:grid-cols-[minmax(0,1fr)_330px] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4 md:gap-y-3.5"
     >
       <!-- The team: the first ones fight first -->
@@ -87,7 +88,7 @@
                     <span class="pg-tr" aria-hidden="true" data-testid="shiny-mark">✦</span>
                   }
                   @if (copy.protected) {
-                    <span class="pg-tl" data-testid="lock">
+                    <span class="pg-br" data-testid="lock">
                       <app-pg-icon name="lock" [size]="13" />
                     </span>
                   }
@@ -107,7 +108,7 @@
 
       <!-- The Pokémon under the pointer, or the last one chosen -->
       <aside
-        class="pg-card pg-ghost h-[116px] !px-3 !py-2 md:col-start-2 md:row-start-2 md:h-[342px] md:!p-3.5"
+        class="pg-card pg-ghost h-[138px] !px-3 !py-2 md:col-start-2 md:row-start-2 md:h-[342px] md:!p-3.5"
         [attr.aria-label]="'box.preview' | translate"
         data-testid="preview"
       >
@@ -127,7 +128,7 @@
                 data-testid="preview-sprite"
               />
               @if (shown.copy.working) {
-                <span class="absolute bottom-0 left-0" data-testid="preview-working">
+                <span class="absolute left-0 top-0" data-testid="preview-working">
                   <app-work-badge class="h-5 w-5" />
                 </span>
               }
@@ -149,7 +150,7 @@
               >
                 {{ shown.copy.nickname ?? shown.pokemon.displayName }}
               </h2>
-              <div class="mt-[5px] flex h-[22px] items-center gap-[5px] overflow-hidden">
+              <div class="mt-[5px] flex h-[22px] items-center gap-[5px] md:h-auto md:flex-wrap">
                 @for (type of types(); track type) {
                   <app-type-label [type]="type" />
                 }
@@ -158,7 +159,7 @@
                 }}</span>
                 @if (shown.copy.shiny) {
                   <span class="pg-tag pg-gold" data-testid="preview-shiny"
-                    >✦ {{ 'detail.shiny' | translate }}</span
+                    >✦<span class="max-md:sr-only">{{ 'detail.shiny' | translate }}</span></span
                   >
                 }
               </div>
@@ -169,12 +170,11 @@
                 data-testid="preview-experience"
               >
                 <span>{{
-                  'box.experienceHas'
-                    | translate: { amount: (shown.copy.experience | number) ?? '' }
+                  'box.experienceHas' | translate: { amount: (shown.copy.experience | amount) }
                 }}</span>
                 <span>{{
                   'box.experienceLeft'
-                    | translate: { amount: (shown.copy.experienceToNext | number) ?? '' }
+                    | translate: { amount: (shown.copy.experienceToNext | amount) }
                 }}</span>
               </div>
               <span
@@ -344,14 +344,7 @@
                     </span>
                   }
                   @if (copy.protected) {
-                    <span
-                      [class]="
-                        copy.working || isSelected(copy)
-                          ? 'absolute bottom-0.5 right-0.5 leading-none'
-                          : 'pg-tl'
-                      "
-                      data-testid="lock"
-                    >
+                    <span class="pg-br" data-testid="lock">
                       <app-pg-icon name="lock" [size]="13" />
                     </span>
                   }
@@ -388,6 +381,7 @@
               data-silent
             >
               <span
+                class="flex"
                 data-testid="trash-bin"
                 [attr.data-state]="trashRefusing() ? 'refusing' : trashOpen() ? 'open' : 'closed'"
               >
@@ -440,6 +434,7 @@
               data-silent
             >
               <span
+                class="flex"
                 data-testid="trash-bin"
                 [attr.data-state]="trashRefusing() ? 'refusing' : trashOpen() ? 'open' : 'closed'"
               >
@@ -449,32 +444,44 @@
           }
         </div>
 
-        <!-- The place of the notices and of the changes being saved is kept -->
-        <div class="flex h-5 items-center gap-2 text-sm font-bold">
-          <p class="m-0 flex shrink-0 items-center gap-2" role="status" data-testid="saving">
+        <!-- The notices and the changes being saved float over the edge, so they take no room -->
+        <div
+          class="pointer-events-none absolute inset-x-3 -bottom-3 z-20 flex justify-center gap-2 text-sm font-bold"
+        >
+          <p class="m-0 flex shrink-0" role="status" data-testid="saving">
             @if (saving()) {
-              <span
-                class="h-4 w-4 animate-spin rounded-full border-4 border-current border-t-transparent"
-                aria-hidden="true"
-              ></span>
-              {{ 'box.saving' | translate }}
+              <span class="pg-tag pg-dk flex items-center gap-2 !px-3 !py-1 !text-sm">
+                <span
+                  class="h-4 w-4 animate-spin rounded-full border-4 border-current border-t-transparent"
+                  aria-hidden="true"
+                ></span>
+                {{ 'box.saving' | translate }}
+              </span>
             }
           </p>
           @if (trashRefused()) {
-            <p class="m-0 min-w-0 truncate" role="alert">{{ 'box.trashProtected' | translate }}</p>
+            <p class="pg-tag pg-rd m-0 min-w-0 !px-3 !py-1 !text-sm" role="alert">
+              <span class="truncate">{{ 'box.trashProtected' | translate }}</span>
+            </p>
           } @else if (captureStore.releaseError() ?? captureStore.moveError(); as error) {
-            <p class="m-0 min-w-0 truncate" role="alert" [title]="error | translate">
-              {{ error | translate }}
+            <p
+              class="pg-tag pg-rd m-0 min-w-0 !px-3 !py-1 !text-sm"
+              role="alert"
+              [title]="error | translate"
+            >
+              <span class="truncate">{{ error | translate }}</span>
             </p>
           }
         </div>
       </section>
 
-      <!-- The options of the chosen copy, over the top right corner -->
+      <!-- The options of the chosen copy, next to it -->
       @if (menuOf(); as open) {
         @let copy = open.copy;
         <div
-          class="pg-menu absolute right-0 top-0 z-30 w-[210px] md:top-2"
+          class="pg-menu absolute z-30 w-[210px]"
+          [style.left.px]="open.place.left"
+          [style.top.px]="open.place.top"
           role="menu"
           data-menu
           [attr.aria-label]="

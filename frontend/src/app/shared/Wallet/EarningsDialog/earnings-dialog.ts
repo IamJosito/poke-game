@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,6 +13,7 @@ import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { Rarity, RARITY_COLORS, rarityKey } from '../../../Minigames/rarity';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { REWARDS } from '../rewards';
+import { AmountPipe } from '../../AmountPipe/amount.pipe';
 
 const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
@@ -25,7 +25,7 @@ const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
   selector: 'app-earnings-dialog',
   templateUrl: './earnings-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, RouterLink, PgIconComponent],
+  imports: [TranslatePipe, AmountPipe, RouterLink, PgIconComponent],
 })
 export class EarningsDialogComponent {
   readonly closed = output<void>();

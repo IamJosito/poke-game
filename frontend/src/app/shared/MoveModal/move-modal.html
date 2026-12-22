@@ -45,7 +45,7 @@
         <li class="shrink-0">
           <button
             type="button"
-            class="pg-li !h-[62px] !min-h-0 disabled:opacity-50"
+            class="pg-li !min-h-[62px] disabled:opacity-50"
             [style.border-left]="'8px solid ' + row.color"
             [class.pg-sel]="selected() === row.id"
             [disabled]="row.taken"
@@ -59,8 +59,11 @@
                 <app-type-label [type]="row.move.type" />
                 <span class="pg-mut text-sm">{{ row.classKey | translate }}</span>
               </span>
+              <span class="mt-1 block text-sm font-medium leading-tight" data-move-description>{{
+                row.description
+              }}</span>
             </span>
-            <span class="text-right text-sm tabular-nums">
+            <span class="shrink-0 text-right text-sm tabular-nums">
               {{ 'moveModal.powerShort' | translate }} {{ row.move.power ?? '—' }} ·
               {{ 'moveModal.accuracyShort' | translate }} {{ row.move.accuracy ?? '—' }}<br />
               {{ 'moveModal.pp' | translate }} {{ row.move.pp }}

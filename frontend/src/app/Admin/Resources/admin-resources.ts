@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -36,6 +35,7 @@ import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store'
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** The most Pokémon copies the API takes in one batch */
 export const MAX_BATCH_POKEMON = 2000;
@@ -63,7 +63,7 @@ type Confirming = 'lockAll' | 'reset';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TranslatePipe,
-    DecimalPipe,
+    AmountPipe,
     SearchSelectComponent,
     ResourcePickerComponent,
     ConfirmDialogComponent,

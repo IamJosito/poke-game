@@ -110,9 +110,9 @@ export class MoneyEffectsService {
     }
     item.animate?.(
       [
-        { filter: 'brightness(1)', transform: 'scale(1)' },
-        { filter: 'brightness(1.6) drop-shadow(0 0 10px #ffd84a)', transform: 'scale(1.06)' },
-        { filter: 'brightness(1)', transform: 'scale(1)' },
+        { filter: 'brightness(1)' },
+        { filter: 'brightness(1.3) drop-shadow(0 0 10px #ffd84a)' },
+        { filter: 'brightness(1)' },
       ],
       { duration: 500, easing: 'ease-out' },
     );

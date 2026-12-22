@@ -1,8 +1,12 @@
-// The header bar of the new style; the animations play once
+// The header bar of the new style; the animations play once, but the light that crosses the bar
 $gold: #f2b942;
 $shine:
   0 0 0 2px #7b5208,
   0 0 0 0 transparent;
+/* The level glows a little at rest too */
+$rest:
+  0 0 0 2px #7b5208,
+  0 0 12px 1px rgb(255 216 74 / 45%);
 $fill: linear-gradient(180deg, #ffdb6b, #efb21e);
 
 .rp {
@@ -39,14 +43,32 @@ $fill: linear-gradient(180deg, #ffdb6b, #efb21e);
   }
 }
 
-/* The fill is a plain bar of the style; it only moves while a gain or a level is told */
+/* A light crosses the fill now and then, so the bar looks alive at rest */
 .rp-track > i {
   position: relative;
   overflow: hidden;
   transition: width 0.4s ease-out;
 }
 
+.rp-light {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+  animation: shine 2.6s ease-in-out infinite;
+}
+
+.rp-badge {
+  box-shadow: $rest;
+}
+
 .rp-gain {
+  .rp-points {
+    visibility: hidden;
+  }
+
   .rp-badge {
     animation: glow 2.8s ease-out both;
   }
@@ -59,11 +81,12 @@ $fill: linear-gradient(180deg, #ffdb6b, #efb21e);
 .rp-plus {
   position: absolute;
   z-index: 5;
-  top: 46px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: -3px;
+  right: 0;
+  transform-origin: 100% 50%;
   color: #ffd84a;
-  font-size: 20px;
+  font-size: 18px;
+  line-height: 1.1;
   font-weight: 800;
   pointer-events: none;
   text-shadow:
@@ -113,6 +136,17 @@ $fill: linear-gradient(180deg, #ffdb6b, #efb21e);
   animation: rays 2.4s ease-out both;
 }
 
+@keyframes shine {
+  0%,
+  35% {
+    left: -40%;
+  }
+  75%,
+  100% {
+    left: 110%;
+  }
+}
+
 @keyframes fill {
   0%,
   8% {
@@ -141,21 +175,21 @@ $fill: linear-gradient(180deg, #ffdb6b, #efb21e);
 @keyframes plus {
   0% {
     opacity: 0;
-    transform: translate(-50%, 16px) scale(0.6);
+    transform: translateY(10px) scale(0.6);
   }
   15% {
     opacity: 1;
-    transform: translate(-50%, 0) scale(1.15);
+    transform: translateY(0) scale(1.15);
   }
   30% {
-    transform: translate(-50%, 0) scale(1);
+    transform: translateY(0) scale(1);
   }
   70% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -10px);
+    transform: translateY(-6px);
   }
 }
 

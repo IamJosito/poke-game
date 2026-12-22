@@ -613,9 +613,12 @@
   }
   .pg-chips {
     display: flex;
+    flex-shrink: 0;
     gap: 8px;
     overflow: auto;
     padding-bottom: 2px;
+    /* A chip cut at the edge already says there is more, as in the tabs of the group */
+    scrollbar-width: none;
   }
   .pg-card {
     background: linear-gradient(180deg, var(--cardt), var(--cardb));
@@ -658,6 +661,13 @@
     border-radius: var(--r3);
     padding: 14px;
     position: relative;
+  }
+  /* A dark panel inside a light dialog keeps its light texts */
+  .pg-dlg .pg-panel {
+    color: var(--txt);
+  }
+  .pg-dlg .pg-panel .pg-mut {
+    color: var(--mut);
   }
   .pg-well {
     background: var(--inner);
@@ -720,6 +730,9 @@
   }
   .pg-noc {
     background-image: url(/assets/ui/noche.png);
+  }
+  .pg-min {
+    background-image: url(/assets/ui/mina.png);
   }
   .pg-shine {
     position: relative;
@@ -1010,6 +1023,12 @@
     position: absolute;
     left: 5px;
     top: 5px;
+    line-height: 0;
+  }
+  .pg-slot .pg-br {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
     line-height: 0;
   }
   .pg-fld {

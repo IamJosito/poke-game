@@ -128,7 +128,7 @@
                         @if (isOwned(item)) {
                           {{ 'shop.owned' | translate }}
                         } @else {
-                          ₽{{ item.price | number }}
+                          ₽{{ item.price | amount }}
                         }
                       </b>
                     </div>
@@ -154,7 +154,7 @@
                       } @else if (isOwned(item)) {
                         {{ 'shop.owned' | translate }}
                       } @else {
-                        ₽{{ item.price | number }}
+                        ₽{{ item.price | amount }}
                       }
                     </b>
                   }
@@ -230,7 +230,7 @@
                       @if (owned) {
                         {{ 'shop.owned' | translate }}
                       } @else {
-                        ₽{{ item.price | number }}
+                        ₽{{ item.price | amount }}
                       }
                     </b>
                     @if (!owned && stacks(item.kind) && fits === 0) {
@@ -310,7 +310,7 @@
         <span class="pg-mut block truncate text-sm">{{
           'shop.cartItems' | translate: { count: cart.count() }
         }}</span>
-        <b class="text-[20px] tabular-nums">₽{{ cart.total() | number }}</b>
+        <b class="text-[20px] tabular-nums">₽{{ cart.total() | amount }}</b>
       </div>
       <button
         type="button"
@@ -328,7 +328,7 @@
   <!-- The cart, beside the shelves from lg and in the dialog below -->
   <ng-template #panels>
     <section
-      class="pg-panel flex h-[446px] flex-col gap-2.5"
+      class="pg-panel flex h-[470px] flex-col gap-2.5"
       appPurchaseEffect
       #effect="purchaseEffect"
       data-cart
@@ -338,8 +338,29 @@
         {{ 'shop.cart' | translate }}
       </h2>
       <div class="flex h-[176px] shrink-0 flex-col gap-2 overflow-y-auto">
-        @if (!lines().length) {
+        @if (!lines().length && !paid().length) {
           <p class="pg-mut m-0 py-3.5" data-empty-cart>{{ 'shop.emptyCart' | translate }}</p>
+        }
+        <!-- What was just bought leaves one by one while the coins arrive -->
+        @for (line of paid(); track line.kind + line.id) {
+          <div
+            class="shop-paid pg-li !min-h-0 h-[52px] shrink-0"
+            [style.animation-delay.ms]="$index * paidStep"
+            aria-hidden="true"
+            data-paid
+          >
+            @if (line.image) {
+              <img
+                [ngSrc]="line.image"
+                alt=""
+                width="30"
+                height="30"
+                class="pg-pixel object-contain"
+              />
+            }
+            <span class="min-w-0 flex-1 truncate">{{ line.name }}</span>
+            <app-pg-icon name="check" [size]="20" />
+          </div>
         }
         @for (line of lines(); track line.kind + line.id) {
           <div class="pg-li !min-h-0 h-[52px] shrink-0" [attr.data-line]="line.id">
@@ -358,7 +379,7 @@
                 <span class="pg-mut tabular-nums">×{{ line.quantity }}</span>
               }
             </span>
-            <b class="whitespace-nowrap tabular-nums">₽{{ line.price * line.quantity | number }}</b>
+            <b class="whitespace-nowrap tabular-nums">₽{{ line.price * line.quantity | amount }}</b>
             <button
               type="button"
               class="pg-stp"
@@ -382,11 +403,11 @@
       <div class="flex flex-col gap-2 border-t-2 border-[var(--line)] pt-2.5">
         <div class="flex justify-between gap-2" data-after>
           <span class="pg-mut">{{ 'shop.willHaveLeft' | translate }}</span>
-          <b class="tabular-nums">{{ left() >= 0 ? '₽' + (left() | number) : '—' }}</b>
+          <b class="tabular-nums">{{ left() >= 0 ? '₽' + (left() | amount) : '—' }}</b>
         </div>
         <div class="flex justify-between gap-2 text-[20px]" data-total>
           <b>{{ 'shop.total' | translate }}</b>
-          <b class="tabular-nums">₽{{ cart.total() | number }}</b>
+          <b class="tabular-nums">₽{{ cart.total() | amount }}</b>
         </div>
       </div>
       <button
@@ -399,7 +420,11 @@
         {{ (buying() ? 'shop.buying' : 'shop.buy') | translate }}
       </button>
       <!-- The place of whatever the purchase has to say -->
-      <div class="h-[52px] shrink-0 overflow-y-auto text-sm font-bold" role="status" data-status>
+      <div
+        class="-mx-1 h-[80px] shrink-0 overflow-y-auto p-1 text-sm font-bold"
+        role="status"
+        data-status
+      >
         @if (status(); as done) {
           <p
             class="pg-toast m-0 min-h-full"
@@ -408,7 +433,7 @@
           >
             <span>
               @if (done.kind === 'bought') {
-                {{ 'shop.bought' | translate: { amount: (done.charged | number) ?? '' } }}
+                {{ 'shop.bought' | translate: { amount: (done.charged | amount) } }}
                 @if (done.gifts) {
                   {{ 'shop.gifts' | translate: { count: done.gifts } }}
                 }
@@ -422,7 +447,7 @@
           </p>
         } @else if (left() < 0) {
           <p class="m-0" data-short>
-            {{ 'shop.shortBy' | translate: { amount: (-left() | number) ?? '' } }}
+            {{ 'shop.shortBy' | translate: { amount: (-left() | amount) } }}
           </p>
         } @else if (giftNoRoom(); as noRoom) {
           <p class="m-0" data-gift-no-room>{{ 'shop.giftNoRoom' | translate: { name: noRoom } }}</p>

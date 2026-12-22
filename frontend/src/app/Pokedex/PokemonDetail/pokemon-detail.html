@@ -138,7 +138,7 @@
               <li class="flex flex-wrap justify-center gap-1">
                 @for (member of stage; track member.id) {
                   @let known = captureStore.capturedIds().has(member.id);
-                  <figure class="m-0 flex w-16 flex-col items-center md:w-[76px]">
+                  <figure class="m-0 flex w-[84px] flex-col items-center md:w-[104px]">
                     <img
                       [ngSrc]="member.spriteUrl"
                       alt=""
@@ -148,7 +148,9 @@
                       width="96"
                       height="96"
                     />
-                    <figcaption class="w-full truncate text-center font-bold">
+                    <figcaption
+                      class="w-full text-center font-bold leading-tight [overflow-wrap:anywhere]"
+                    >
                       {{ known ? member.displayName : '???' }}
                     </figcaption>
                   </figure>

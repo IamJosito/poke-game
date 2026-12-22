@@ -75,7 +75,7 @@
           {{ 'mine.open' | translate }}
         </li>
       </ul>
-      <p class="pg-mut m-0 overflow-auto text-[13px]" [style.height.px]="phone ? 70 : 52">
+      <p class="pg-mut m-0 overflow-auto text-[13px]" [style.height.px]="phone ? 70 : 60">
         {{ 'mine.rules' | translate }}
       </p>
       <button
@@ -111,7 +111,8 @@
   </div>
 } @else {
   <app-screen [heading]="'mine.heading' | translate" [backLink]="board() ? null : '/idle'">
-    <div class="flex flex-col gap-4 p-3 md:px-6 md:pb-5 md:pt-3">
+    <!-- The frame of the game brings its own margins -->
+    <div class="flex flex-col gap-4" [class]="board() ? '' : 'p-3 md:px-6 md:pb-5 md:pt-3'">
       @if (!authStore.isLoggedIn()) {
         <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
           <p class="m-0 font-bold">{{ 'mine.guest' | translate }}</p>

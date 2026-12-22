@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -32,6 +31,7 @@ import { CaptureStore } from '../../store/capture.store';
 import { Rarity, rarityKey } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { VictoryAnimator, VictoryRun } from './victory-animator';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** How long the bar to the next Pokémon takes */
 export const NEXT_MS = 1300;
@@ -55,7 +55,7 @@ const EXIT_MS = 250;
   styleUrls: ['./round-end.scss', '../minigame-fx.scss'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, RouterLink, PgIconComponent, TypeLabelComponent],
+  imports: [TranslatePipe, AmountPipe, RouterLink, PgIconComponent, TypeLabelComponent],
   host: { class: 'pg-ovl cursor-pointer', '(click)': 'skip()' },
 })
 export class RoundEndComponent {

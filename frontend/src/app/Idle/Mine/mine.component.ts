@@ -39,6 +39,7 @@ export const COLLAPSE_MS = 1100;
 @Component({
   selector: 'app-mine',
   templateUrl: './mine.component.html',
+  styleUrl: './mine.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
@@ -102,11 +103,15 @@ export class MineComponent {
     return `${two(Math.floor(seconds / 60))}:${two(seconds % 60)}`;
   });
   protected readonly odds = computed(() =>
-    this.mine.odds().map((odd) => ({
-      ...odd,
-      name: `materials.${odd.itemId}` as TranslationKey,
-      image: mineralArt(odd.itemId),
-    })),
+    this.mine
+      .odds()
+      // What this pickaxe never finds is only listed once it is known
+      .filter((odd) => odd.discovered || odd.percent > 0)
+      .map((odd) => ({
+        ...odd,
+        name: `materials.${odd.itemId}` as TranslationKey,
+        image: mineralArt(odd.itemId),
+      })),
   );
 
   constructor() {

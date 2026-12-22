@@ -1,6 +1,6 @@
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { DesignSwatchComponent } from '../Trainer/DesignSwatch/design-swatch';
-import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,6 +21,7 @@ import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
+import { CALM_MOTION } from '../shared/reduced-motion';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../store/inventory.store';
@@ -55,6 +56,7 @@ import {
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
+import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
 
 export type ShopSection =
   'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects' | 'music';
@@ -82,6 +84,10 @@ type Status =
       kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
     };
 
+/** Time between a paid line leaving the cart and the next one, and until the first coins arrive */
+export const PAID_STEP_MS = 90;
+export const PAID_MS = 1300;
+
 /** With fewer free units than this, the card of a ball or a berry says how many still fit */
 export const FEW_LEFT = 100;
 
@@ -97,6 +103,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 @Component({
   selector: 'app-shop',
   templateUrl: './shop.component.html',
+  styleUrl: './shop.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     PgIconComponent,
@@ -104,7 +111,7 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
     TranslatePipe,
     ScreenComponent,
     NgOptimizedImage,
-    DecimalPipe,
+    AmountPipe,
     NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
@@ -123,6 +130,7 @@ export class ShopComponent {
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
   private readonly sound = inject(SoundService);
+  private readonly calmMotion = inject(CALM_MOTION);
   protected readonly cardData = inject(TrainerCardDataService).data;
   private readonly languageService = inject(LanguageService);
   private readonly language = this.languageService.language;
@@ -179,6 +187,11 @@ export class ShopComponent {
       .map((line) => ({ ...this.entry(line.kind, line.id), quantity: line.quantity })),
   );
 
+  /** The lines just paid, which stay in sight while the coins fly to them */
+  protected readonly paid = signal<ReturnType<typeof this.lines>>([]);
+  protected readonly paidStep = PAID_STEP_MS;
+  private paidTimer: ReturnType<typeof setTimeout> | null = null;
+
   /** The name of the gift ball when those of the cart would not fit */
   protected readonly giftNoRoom = computed(() => {
     const owned = this.unitsOf('ball', GIFT_BALL);
@@ -210,6 +223,9 @@ export class ShopComponent {
     inject(DestroyRef).onDestroy(() => {
       // A theme tried here is not taken away from the shop
       this.theme.stopTrying();
+      if (this.paidTimer) {
+        clearTimeout(this.paidTimer);
+      }
     });
   }
 
@@ -368,6 +384,7 @@ export class ShopComponent {
       if (this.cart.lines().some(({ kind }) => kind === 'effect')) {
         void this.effects.load();
       }
+      this.sendOff();
       this.cart.clear();
       this.status.set({ kind: 'bought', charged: outcome.charged, gifts, cosmetics });
       effect.play(outcome.charged);
@@ -381,6 +398,19 @@ export class ShopComponent {
 
   protected sectionKey(section: ShopSection) {
     return `shop.${section}` as const;
+  }
+
+  /** Keeps the lines just paid on screen until the last one has left; with calm motion they go at once */
+  private sendOff(): void {
+    if (this.calmMotion()) {
+      return;
+    }
+    const lines = this.lines();
+    this.paid.set(lines);
+    if (this.paidTimer) {
+      clearTimeout(this.paidTimer);
+    }
+    this.paidTimer = setTimeout(() => this.paid.set([]), PAID_MS + lines.length * PAID_STEP_MS);
   }
 
   protected statusKey(kind: Exclude<Status['kind'], 'bought'>) {

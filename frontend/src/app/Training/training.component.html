@@ -256,7 +256,14 @@
               <div class="grid grid-cols-2 gap-3">
                 @if (nature(); as info) {
                   <div data-nature>
-                    <h3 class="mb-1.5 mt-0">{{ 'training.nature' | translate }}</h3>
+                    <h3 class="mb-1.5 mt-0 flex items-center gap-2">
+                      {{ 'training.nature' | translate }}
+                      @if (info.isNew) {
+                        <span class="pg-tag pg-gold" data-new>{{
+                          'training.new' | translate
+                        }}</span>
+                      }
+                    </h3>
                     <button
                       type="button"
                       class="pg-li !h-14 !min-h-0 !px-2.5 !py-1"
@@ -265,11 +272,6 @@
                     >
                       <span class="min-w-0 flex-1 truncate">
                         <b>{{ info.name }}</b>
-                        @if (info.isNew) {
-                          <span class="pg-tag pg-gold ml-1" data-new>{{
-                            'training.new' | translate
-                          }}</span>
-                        }
                         <br />
                         <span class="text-xs">
                           @if (info.raised && info.lowered) {
@@ -322,17 +324,17 @@
           data-total
         >
           <div class="flex min-w-0 flex-col gap-0.5 md:flex-row md:items-center md:gap-[18px]">
-            <div class="flex items-center justify-between gap-4.5 md:justify-start">
+            <div class="flex items-center justify-between gap-5 md:justify-start">
               <span class="flex items-center gap-2">
                 <span class="pg-mut">{{ 'training.total' | translate }}</span>
                 <b class="text-[22px] tabular-nums" style="color: var(--gold)" data-total-value
-                  >₽{{ cost().total | number }}</b
+                  >₽{{ cost().total | amount }}</b
                 >
               </span>
               <span class="pg-mut"
                 >{{ 'training.balance' | translate }}
                 <b class="tabular-nums" style="color: #fff"
-                  >₽{{ walletPokedollars() | number }}</b
+                  >₽{{ walletPokedollars() | amount }}</b
                 ></span
               >
             </div>
@@ -343,7 +345,7 @@
             >
               @if (missing() > 0) {
                 <span style="color: #ff8a9a" data-missing>{{
-                  'training.missing' | translate: { amount: (missing() | number) ?? '' }
+                  'training.missing' | translate: { amount: (missing() | amount) }
                 }}</span>
               } @else if (error(); as key) {
                 <span style="color: #ff8a9a" data-error>{{ key | translate }}</span>

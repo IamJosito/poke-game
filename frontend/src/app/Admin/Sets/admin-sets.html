@@ -106,7 +106,7 @@
             }
           </span>
           <b class="min-w-0 flex-1">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</b>
-          <b class="whitespace-nowrap tabular-nums">×{{ line.quantity | number }}</b>
+          <b class="whitespace-nowrap tabular-nums">×{{ line.quantity | amount }}</b>
         </li>
       } @empty {
         <li class="pg-mut" data-nothing>{{ 'adminSets.startingEmpty' | translate }}</li>

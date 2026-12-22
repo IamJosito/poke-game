@@ -28,12 +28,12 @@
     <p class="flex justify-between gap-3">
       <span>{{ 'wallet.pokedollars' | translate }}</span>
       <b class="tabular-nums" data-testid="full-pokedollars"
-        >+{{ capture().pokedollars | number }} ₽</b
+        >+{{ capture().pokedollars | amount }} ₽</b
       >
     </p>
     <p class="flex justify-between gap-3">
       <span>{{ 'wallet.shinyTokens' | translate }}</span>
-      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | number }} ✦</b>
+      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | amount }} ✦</b>
     </p>
     <div class="pg-well flex items-center justify-between gap-3">
       <b>{{ 'fullBoxes.occupied' | translate }}</b>

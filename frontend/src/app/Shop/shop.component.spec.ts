@@ -21,7 +21,8 @@ import { ASH_SESSION, storeSession } from '../testing/session';
 import { User } from '../models/auth.model';
 import { SoundService } from '../sound/sound.service';
 import { CartStore } from './cart.store';
-import { ShopComponent } from './shop.component';
+import { CALM_MOTION } from '../shared/reduced-motion';
+import { PAID_MS, PAID_STEP_MS, ShopComponent } from './shop.component';
 
 describe('ShopComponent', () => {
   afterEach(() => {
@@ -336,6 +337,39 @@ describe('ShopComponent', () => {
     expect(text('[data-item="journal"] [data-price]')).toBe('Yours');
     expect(text('[data-item="journal"] [data-state]')).toBe('Use');
     expect(spend).toHaveBeenCalledWith(find('[data-cart]'), 2200);
+  });
+
+  it('sends off what was paid while the coins fly, and at once with calm motion', async () => {
+    const calm = vi.fn(() => false);
+    TestBed.overrideProvider(CALM_MOTION, { useValue: calm });
+    const { fixture, http, click, all, lines, find } = await setup();
+    const buy = async () => {
+      await click('[data-item="poke-ball"] [data-add]');
+      await click('[data-buy]');
+      http.expectOne(CHECKOUT_URL).flush({
+        charged: 200,
+        gifts: [],
+        wallet: { pokedollars: 19800, shinyTokens: 0 },
+        inventory: inventoryOf({}),
+      });
+      await settle();
+      await fixture.whenStable();
+    };
+    const paid = () => all('[data-paid]').map((line) => line.textContent!.trim());
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await buy();
+    expect(paid()).toEqual(['Poké Ball']);
+    expect(lines()).toEqual([]);
+    vi.advanceTimersByTime(PAID_MS + PAID_STEP_MS);
+    vi.useRealTimers();
+    await fixture.whenStable();
+    expect(paid()).toEqual([]);
+    expect(find('[data-cart]')!.textContent).toContain('empty');
+
+    calm.mockReturnValue(true);
+    await buy();
+    expect(paid()).toEqual([]);
   });
 
   it('keeps the cart and says why when the server refuses the purchase', async () => {

@@ -68,7 +68,7 @@
         <span class="pg-tag" [class.pg-gr]="item.effect.level === 1">
           {{ 'effects.levelN' | translate: { level: item.effect.level } }}
         </span>
-        <b class="tabular-nums" data-price>₽{{ item.price | number }}</b>
+        <b class="tabular-nums" data-price>₽{{ item.price | amount }}</b>
         <div class="grid w-full grid-cols-2 gap-1.5">
           <button
             type="button"

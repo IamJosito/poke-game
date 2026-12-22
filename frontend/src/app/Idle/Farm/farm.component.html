@@ -45,9 +45,9 @@
           >
             <span class="relative flex h-[92px] items-end md:h-[140px]">
               <span
-                class="relative block h-[90px] w-[69px] md:h-[136px] md:w-[105px]"
+                class="relative block h-[90px] w-[69px] transition-[filter] duration-500 md:h-[136px] md:w-[105px]"
                 [class.tree-shake]="leaving(tree.slot)"
-                [class.pg-gris]="!tree.ready"
+                [class.pg-gris]="!tree.ready && !leaving(tree.slot)"
                 [style.animation-delay.ms]="leaving(tree.slot)?.delay"
               >
                 <app-bonguri-tree

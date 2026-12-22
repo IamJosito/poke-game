@@ -1,3 +1,5 @@
+@use '../rock';
+
 /* The wall with the crack over the board of the mine */
 .pg-gri {
   position: relative;
@@ -24,20 +26,6 @@
   background: #2a2440;
   image-rendering: pixelated;
   overflow: hidden;
-}
-
-/* The rock over a cell by the hits it still takes: --h from 1 to 3, --v the shade of the chessboard */
-.pg-til {
-  border: 0;
-  padding: 0;
-  min-width: 0;
-  min-height: 0;
-  background-color: transparent;
-  background-image: url(/assets/ui/casillas.png);
-  background-size: 400% 200%;
-  background-position: calc(var(--h) * 33.3333%) calc(var(--v) * 100%);
-  image-rendering: pixelated;
-  position: relative;
 }
 
 .pg-til:hover:not(:disabled) {

@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -18,6 +17,7 @@ import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store'
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** What the modal is open for: editing a set or editing the starting batch */
 type Editing =
@@ -37,7 +37,7 @@ const HEADINGS: Record<Editing['kind'], TranslationKey> = {
   templateUrl: './admin-sets.html',
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, SetModalComponent, ConfirmDialogComponent],
+  imports: [TranslatePipe, AmountPipe, SetModalComponent, ConfirmDialogComponent],
 })
 export class AdminSetsComponent {
   private readonly adminStore = inject(AdminStore);

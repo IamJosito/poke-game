@@ -1025,6 +1025,10 @@
     top: 5px;
     line-height: 0;
   }
+  /* A label with words in that corner needs its height; the icons do not */
+  .pg-slot .pg-tl.pg-tag {
+    line-height: 1.3;
+  }
   .pg-slot .pg-br {
     position: absolute;
     right: 4px;

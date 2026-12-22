@@ -98,7 +98,8 @@ export class VictoryAnimator {
       },
     });
 
-    gsap.set(card, { opacity: 0, y: 40 });
+    // Little enough to stay over the page, which would show its scroll bar
+    gsap.set(card, { opacity: 0, y: 16 });
     gsap.set(stamp, { opacity: 0, scale: 2.4, rotation: -14 });
 
     // The freeze of the hit

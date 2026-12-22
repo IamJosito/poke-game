@@ -8,6 +8,7 @@ import { Temper, wildPosition } from './temper';
 import { flightFrame, flightSeconds, Point } from './throw-physics';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { CONFETTI } from '../../shared/Feedback/effects-tokens';
+import { pageCenter } from '../../shared/page-zoom';
 
 /** A hit that neither shakes, flashes nor throws sparks */
 const CALM_FEEDBACK = { shake: 0, flash: 0, particles: 0 };
@@ -222,10 +223,10 @@ export class CaptureAnimator {
     };
   }
 
-  /** Vector from the middle of one element to the middle of another, as shown right now */
+  /** Vector from the middle of one element to the middle of another, in the pixels of the page */
   offset(from: Element, to: Element): Point {
-    const start = center(from);
-    const end = center(to);
+    const start = pageCenter(from);
+    const end = pageCenter(to);
     return { x: end.x - start.x, y: end.y - start.y };
   }
 

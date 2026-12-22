@@ -60,6 +60,23 @@
 
   body {
     @apply bg-[var(--bg)] font-barlow text-[var(--txt)];
+    /* It is a game, not a document: neither the texts nor the pictures are selected */
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* What is written can always be selected, to copy it or to correct it */
+  input,
+  textarea,
+  [contenteditable] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Nor does the browser drag a copy of them; what the game drags follows the pointer by itself */
+  img,
+  a {
+    -webkit-user-drag: none;
   }
 
   /* The titles of the style, which the reset of Tailwind leaves as plain text */

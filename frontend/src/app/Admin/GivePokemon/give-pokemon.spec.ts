@@ -186,10 +186,14 @@ describe('GivePokemonComponent', () => {
     await click('[data-add-to-batch]');
     await type('[data-nickname]', 'Big', 'input');
     await click('[data-add-to-batch]');
+    expect(find('[data-open-batch]').textContent).toContain('(2)');
+    expect(element.querySelector('[data-line]')).toBeNull();
+
+    await click('[data-open-batch]');
     expect(element.querySelectorAll('[data-line]')).toHaveLength(2);
     expect(snapshotHtml(element)).toMatchSnapshot();
 
-    await click('[data-send-batch]');
+    await click('[data-confirm]');
     const batch = http.expectOne(`${USERS_URL}/3/batch`);
     expect(batch.request.body).toEqual({
       operation: 'give',
@@ -204,5 +208,29 @@ describe('GivePokemonComponent', () => {
     await vi.waitFor(() => expect(toasts.toasts().at(-1)?.message).toBe('Batch sent to brock'));
     expect(find('[data-give]')).not.toBeNull();
     expect(element.querySelector('[data-line]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-open-batch]').disabled).toBe(true);
+  });
+
+  it('closes the batch when it is saved, deleted or left without Pokémon', async () => {
+    const { element, click, pick } = await setup();
+    const isOpen = () => !!element.querySelector('app-confirm-dialog');
+    await pick('[data-species]', '#003 Venusaur');
+
+    await click('[data-add-to-batch]');
+    await click('[data-open-batch]');
+    await click('[data-take-out]');
+    expect(isOpen()).toBe(false);
+
+    await click('[data-add-to-batch]');
+    expect(isOpen()).toBe(false);
+    await click('[data-open-batch]');
+    await click('[data-clear]');
+    expect(isOpen()).toBe(false);
+
+    await click('[data-add-to-batch]');
+    await click('[data-open-batch]');
+    await click('[data-save-set]');
+    expect(isOpen()).toBe(false);
+    expect(element.querySelector('app-set-modal')).not.toBeNull();
   });
 });

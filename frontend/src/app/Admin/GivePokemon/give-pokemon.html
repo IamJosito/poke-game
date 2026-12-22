@@ -1,14 +1,30 @@
-<div class="flex flex-col gap-[14px]">
-  <div class="pg-fld relative w-full has-[[role=listbox]]:z-30 md:w-[260px]">
-    <span>{{ 'adminResources.account' | translate }}</span>
-    <app-search-select
-      [options]="accountOptions()"
-      [label]="'adminResources.account' | translate"
-      [placeholder]="'adminUsers.searchPlaceholder' | translate"
-      [value]="target() ? '' + target()!.id : null"
-      (selected)="chooseAccount($event)"
-      data-account
-    />
+<!-- From 1180px everything fits at once: the cards share the height that is left -->
+<div class="flex flex-col gap-3 min-[1180px]:min-h-full">
+  <div class="flex shrink-0 flex-wrap items-end justify-between gap-3">
+    <div
+      class="pg-fld relative w-full has-[[role=listbox]]:z-30 md:w-auto md:!flex-row md:items-center md:!gap-3"
+    >
+      <span>{{ 'adminResources.account' | translate }}</span>
+      <app-search-select
+        class="md:w-[260px]"
+        [options]="accountOptions()"
+        [label]="'adminResources.account' | translate"
+        [placeholder]="'adminUsers.searchPlaceholder' | translate"
+        [value]="target() ? '' + target()!.id : null"
+        (selected)="chooseAccount($event)"
+        data-account
+      />
+    </div>
+    <button
+      type="button"
+      class="pg-btn pg-s pg-sec !min-h-11 max-md:w-full"
+      aria-haspopup="dialog"
+      [disabled]="!batch().length"
+      (click)="reviewing.set(true)"
+      data-open-batch
+    >
+      {{ 'adminGive.batch' | translate: { count: batch().length } }}
+    </button>
   </div>
   @if (accountsFailed()) {
     <p class="font-bold" role="alert" data-accounts-error>
@@ -20,12 +36,12 @@
   }
 
   <div
-    class="grid items-start gap-[14px] lg:grid-cols-2 min-[1180px]:grid-cols-[220px_290px_minmax(0,1fr)]"
+    class="grid items-start gap-3 lg:grid-cols-2 min-[1180px]:flex-1 min-[1180px]:grid-cols-[220px_290px_minmax(0,1fr)] min-[1180px]:items-stretch"
   >
     <div
-      class="pg-card pg-ghost flex min-w-0 flex-col items-center gap-2.5 !overflow-visible has-[[role=listbox]]:z-30"
+      class="pg-card pg-ghost flex min-w-0 flex-col items-center gap-2.5 !overflow-x-clip !overflow-y-visible has-[[role=listbox]]:z-30"
     >
-      <div class="flex h-[130px] items-center justify-center">
+      <div class="flex h-[112px] items-center justify-center min-[1180px]:flex-1">
         @if (sprite(); as src) {
           <img
             [ngSrc]="src"
@@ -85,7 +101,9 @@
       </label>
     </div>
 
-    <div class="pg-card flex min-w-0 flex-col gap-2.5 !overflow-visible has-[[role=listbox]]:z-20">
+    <div
+      class="pg-card flex min-w-0 flex-col gap-2.5 !overflow-x-clip !overflow-y-visible has-[[role=listbox]]:z-20"
+    >
       <div class="pg-fld">
         <span id="give-level-label">{{ 'adminResources.level' | translate }}</span>
         <span class="flex items-center gap-1.5" role="group" aria-labelledby="give-level-label">
@@ -205,10 +223,12 @@
           {{ 'training.left' | translate: { left: pointsLeft(), total: totalMax } }}
         </span>
       </div>
-      <ul class="grid list-none gap-2 p-0 md:grid-cols-2">
+      <ul
+        class="grid list-none gap-2 p-0 md:grid-cols-2 min-[1180px]:flex-1 min-[1180px]:auto-rows-fr"
+      >
         @for (stat of statViews(); track stat.key) {
           <li
-            class="pg-well flex h-[84px] flex-col justify-between !px-2.5 !py-1.5"
+            class="pg-well flex min-h-[72px] flex-col justify-between !px-2.5 !py-1.5"
             [attr.data-stat]="stat.key"
           >
             <div class="flex items-center justify-between gap-2 text-[13px]">
@@ -275,13 +295,29 @@
         }
       </ul>
 
-      <h3>{{ 'training.moves' | translate }}</h3>
+      <div class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap">
+        <h3 class="max-md:flex-1">{{ 'training.moves' | translate }}</h3>
+        <p
+          class="pg-mut min-w-0 text-[13px] leading-[1.25] max-md:order-last max-md:w-full md:flex-1"
+        >
+          {{ 'adminGive.movesNote' | translate }}
+        </p>
+        <button
+          type="button"
+          class="pg-btn pg-s pg-lt shrink-0 max-md:!min-h-11"
+          [class.invisible]="!moves()"
+          (click)="moves.set(null)"
+          data-moves-auto
+        >
+          {{ 'adminGive.automatic' | translate }}
+        </button>
+      </div>
       <ul class="grid list-none grid-cols-2 gap-2 p-0">
         @for (move of moveViews(); track move.slot) {
           <li class="min-w-0">
             <button
               type="button"
-              class="pg-li h-full !min-h-[58px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              class="pg-li h-full !min-h-[54px] cursor-pointer !py-1 disabled:cursor-not-allowed disabled:opacity-60"
               [disabled]="!learnable().length"
               (click)="moveSlot.set(move.slot)"
               [attr.data-pick-move]="move.slot"
@@ -304,22 +340,10 @@
           </li>
         }
       </ul>
-      <div class="flex items-center justify-between gap-2">
-        <p class="pg-mut text-[13px]">{{ 'adminGive.movesNote' | translate }}</p>
-        <button
-          type="button"
-          class="pg-btn pg-s pg-lt !min-h-11"
-          [class.invisible]="!moves()"
-          (click)="moves.set(null)"
-          data-moves-auto
-        >
-          {{ 'adminGive.automatic' | translate }}
-        </button>
-      </div>
     </div>
   </div>
 
-  <div class="pg-panel flex flex-wrap items-center gap-2.5 !px-3.5 !py-3">
+  <div class="pg-panel flex shrink-0 flex-wrap items-center gap-2.5 !px-3.5 !py-1.5 max-md:!py-3">
     <b id="give-quantity-label">{{ 'adminGive.quantity' | translate }}</b>
     <app-quantity-stepper
       class="flex items-center gap-1.5"
@@ -349,48 +373,44 @@
       {{ 'adminGive.give' | translate }}
     </button>
   </div>
-
-  @if (batch().length) {
-    <section class="pg-panel flex flex-col gap-2.5" aria-labelledby="give-batch-heading">
-      <h2 id="give-batch-heading">
-        {{ 'adminGive.batch' | translate: { count: batch().length } }}
-      </h2>
-      <app-batch-lines
-        class="max-h-[250px] overflow-y-auto"
-        [resources]="batch()"
-        labelledBy="give-batch-heading"
-        (changed)="batch.set($event)"
-      />
-      <div class="flex flex-wrap justify-end gap-2.5">
-        <button
-          type="button"
-          class="pg-btn pg-s pg-sec !min-h-11"
-          (click)="batch.set([])"
-          data-clear
-        >
-          {{ 'adminResources.deleteBatch' | translate }}
-        </button>
-        <button
-          type="button"
-          class="pg-btn pg-s pg-sec !min-h-11"
-          (click)="openSaveSet()"
-          data-save-set
-        >
-          {{ 'adminSets.saveAsSet' | translate }}
-        </button>
-        <button
-          type="button"
-          class="pg-btn pg-s !min-h-11"
-          [disabled]="!target() || sending()"
-          (click)="sendBatch()"
-          data-send-batch
-        >
-          {{ 'adminGive.sendBatch' | translate }}
-        </button>
-      </div>
-    </section>
-  }
 </div>
+
+@if (reviewing()) {
+  <app-confirm-dialog
+    [heading]="'adminGive.batch' | translate: { count: batch().length }"
+    [message]="'adminResources.reviewNote' | translate"
+    [confirmLabel]="'adminGive.sendBatch' | translate"
+    [cancelLabel]="'common.back' | translate"
+    [warning]="false"
+    (confirmed)="reviewing.set(false); sendBatch()"
+    (cancelled)="reviewing.set(false)"
+  >
+    <app-batch-lines
+      class="max-h-[max(250px,calc(var(--svh)-400px))] overflow-y-auto"
+      [resources]="batch()"
+      labelledBy="confirm-dialog-title"
+      (changed)="batch.set($event); reviewing.set(!!$event.length)"
+    />
+    <div class="flex flex-wrap justify-end gap-2.5">
+      <button
+        type="button"
+        class="pg-btn pg-s pg-lt !min-h-11"
+        (click)="reviewing.set(false); batch.set([])"
+        data-clear
+      >
+        {{ 'adminResources.deleteBatch' | translate }}
+      </button>
+      <button
+        type="button"
+        class="pg-btn pg-s pg-lt !min-h-11"
+        (click)="reviewing.set(false); openSaveSet()"
+        data-save-set
+      >
+        {{ 'adminSets.saveAsSet' | translate }}
+      </button>
+    </div>
+  </app-confirm-dialog>
+}
 
 @if (savingSet(); as draft) {
   <app-set-modal

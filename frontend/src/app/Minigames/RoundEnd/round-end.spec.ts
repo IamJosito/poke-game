@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { SoundService } from '../../sound/sound.service';
@@ -44,6 +45,7 @@ describe('RoundEndComponent', () => {
     const feedback = { pop: vi.fn(), sparks: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: WildEncounter, useValue: encounter },
         { provide: VictoryAnimator, useValue: animator },
         { provide: SoundService, useValue: sound },
@@ -84,22 +86,10 @@ describe('RoundEndComponent', () => {
     };
   }
 
-  it('brings the card into view, as the scene can be taller than the window', async () => {
-    const scroll = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scroll;
-    const game = await setup();
-    expect(scroll).not.toHaveBeenCalled();
-
-    await game.tap();
-
-    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
-    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
-  });
-
   it('tells the bonus of the throw effect only when there is one', async () => {
     const earned = { ...EARNED, effectBonus: 125 };
     const bonus = await setup({ result: { earned, record: false, copy: 1 } });
-    expect(bonus.find('[data-line="effect"]')!.textContent).toContain('+₽125');
+    expect(bonus.find('[data-line="effect"]')!.textContent).toContain('₽125');
     expect(bonus.find('[data-line="effect"]')!.textContent).toContain('Throw effect');
 
     TestBed.resetTestingModule();

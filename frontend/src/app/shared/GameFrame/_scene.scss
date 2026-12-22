@@ -1,0 +1,33 @@
+// The picture of a scene and its frame: the game frame and the entry to the story share it
+.pg-scene {
+  position: relative;
+  border-radius: var(--r4);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 3px var(--edge);
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+}
+.pg-dia {
+  background-image: url(/assets/ui/dia.png);
+}
+.pg-com {
+  background-image: url(/assets/ui/combate.png);
+}
+.pg-noc {
+  background-image: url(/assets/ui/noche.png);
+}
+.pg-min {
+  background-image: url(/assets/ui/mina.png);
+}
+.pg-plat {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #a6dd84, #6cb857 60%, #4c9443);
+  box-shadow: 0 5px 0 #37763a;
+}
+
+.pg-scene {
+  isolation: isolate;
+}

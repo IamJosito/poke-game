@@ -263,7 +263,9 @@
     "captureBarDescription": "Detén el marcador en la zona correcta de la barra.",
     "rangerName": "Pokémon Ranger",
     "rangerDescription": "Rodea al Pokémon con tu lazo antes de que sus ataques lo rompan.",
-    "newsTitle": "En próximas actualizaciones"
+    "newsTitle": "En próximas actualizaciones",
+    "carry": "Lo que llevas",
+    "openBag": "Abrir mochila"
   },
   "news": {
     "pokemonName": "Más Pokémon",
@@ -368,7 +370,9 @@
     "legendaryOwned": "Ya tienes este Pokémon legendario: no se ha guardado otra copia.",
     "importLeftOut": "{count} Pokémon no se han guardado en tu cuenta (cajas llenas o legendario repetido): siguen en este navegador.",
     "almost": "¡Casi! Se ha escapado tras 3 sacudidas. Era un {name}.",
-    "almostShout": "¡Casi!"
+    "almostShout": "¡Casi!",
+    "noBalls": "No te quedan Poké Balls.",
+    "seeInPokedex": "Ver en la Pokédex"
   },
   "memory": {
     "title": "Secuencia de memoria",
@@ -560,7 +564,8 @@
     "title": "Tienda rápida",
     "open": "Comprar Poké Balls",
     "pay": "Pagar ₽{amount}",
-    "missing": "Faltan ₽{amount}"
+    "missing": "Faltan ₽{amount}",
+    "balance": "Tu dinero"
   },
   "wallet": {
     "label": "Monedero",
@@ -1788,7 +1793,8 @@
     "copy": "Copia n.º {count} en tu Caja",
     "total": "Total",
     "saving": "Guardando…",
-    "effect": "Efecto de lanzamiento"
+    "effect": "Efecto de lanzamiento",
+    "caught": "¡Capturado!"
   },
   "battle": {
     "abilityBanner": "Habilidad {ability} de {name}",
@@ -1817,10 +1823,10 @@
     "next": "Siguiente combate",
     "backToArcade": "Volver al Arcade",
     "run": "Serie de victorias",
-    "entryTitle": "Combate Pokémon",
+    "entryTitle": "Combate",
     "entryNeedsLogin": "Inicia sesión para combatir.",
     "entryNeedsTeam": "Pon un Pokémon en el equipo para combatir.",
-    "entryStory": "Combate contra entrenadores: gana para empezar una racha.",
+    "entryStory": "Gana experiencia, reputación y dinero con tu equipo.",
     "entryStreak": "Combate contra entrenadores. Tu racha: ×{count}.",
     "team": "Tu equipo",
     "choose": "Elige un Pokémon.",
@@ -1887,7 +1893,9 @@
     "backToStory": "Volver al modo historia",
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
-    "nowIs": "{name} es ahora {evolution}"
+    "nowIs": "{name} es ahora {evolution}",
+    "entryOver": "Contra entrenadores",
+    "entryFight": "Combatir"
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",

@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { WildEncounter } from '../../Minigames/wild-encounter';
+import { ArcadeStore } from '../../store/arcade.store';
+import { AuthStore } from '../../store/auth.store';
+
+/**
+ * The tags at the top of the scene of a minigame: in the arcade, the streak of the game, what the
+ * next capture pays and the record. What is projected goes after them, in any mode.
+ */
+@Component({
+  selector: 'app-arcade-pills',
+  imports: [TranslatePipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-wrap items-center justify-center gap-1.5', 'data-pills': '' },
+  template: `
+    @if (arcade) {
+      <span class="pg-tag pg-gold" data-pill="streak">{{
+        'arcade.pillStreak' | translate: { count: store.gameCaptures() }
+      }}</span>
+      <span class="pg-tag pg-dk" data-pill="next">
+        @if (store.nextReward(); as amount) {
+          {{ 'arcade.pillNext' | translate: { amount } }}
+        } @else {
+          {{ 'arcade.pillCapped' | translate }}
+        }
+      </span>
+      @if (authStore.isLoggedIn() && store.personalBest() !== null) {
+        <span class="pg-tag pg-dk" data-pill="record">{{
+          'arcade.pillRecord' | translate: { best: store.personalBest()! }
+        }}</span>
+      }
+    }
+    <ng-content />
+  `,
+})
+export class ArcadePillsComponent {
+  protected readonly arcade = inject(WildEncounter).mode === 'arcade';
+  // Only the arcade needs them, so the story mode does not start them for nothing
+  protected readonly store = this.arcade ? inject(ArcadeStore) : null!;
+  protected readonly authStore = this.arcade ? inject(AuthStore) : null!;
+}

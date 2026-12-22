@@ -15,17 +15,21 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
+import { PokemonType } from '../../models/pokemon-detail.model';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { MONEY_BONUS_PERCENT } from '../../shared/Wallet/berries';
 import { MoneyEffectsService } from '../../shared/Wallet/money-effects.service';
 import { REWARDS } from '../../shared/Wallet/rewards';
 import { SoundService } from '../../sound/sound.service';
 import { ArcadeStore } from '../../store/arcade.store';
 import { CaptureStore } from '../../store/capture.store';
-import { Rarity, RARITY_COLORS, rarityKey } from '../rarity';
+import { Rarity, rarityKey } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { VictoryAnimator, VictoryRun } from './victory-animator';
 
@@ -51,8 +55,8 @@ const EXIT_MS = 250;
   styleUrls: ['./round-end.scss', '../minigame-fx.scss'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
-  host: { class: 'absolute inset-0 z-30 block cursor-pointer', '(click)': 'skip()' },
+  imports: [TranslatePipe, DecimalPipe, RouterLink, PgIconComponent, TypeLabelComponent],
+  host: { class: 'pg-ovl cursor-pointer', '(click)': 'skip()' },
 })
 export class RoundEndComponent {
   /** The whole minigame */
@@ -63,6 +67,8 @@ export class RoundEndComponent {
   readonly name = input.required<string>();
   readonly rarity = input.required<Rarity>();
   readonly shiny = input(false);
+  /** Types of the Pokémon, shown on the card */
+  readonly types = input<readonly PokemonType[]>([]);
 
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcade = inject(ArcadeStore);
@@ -73,10 +79,8 @@ export class RoundEndComponent {
   private readonly sound = inject(SoundService);
   private readonly calmMotion = inject(CALM_MOTION);
   private readonly noMotion = inject(NO_MOTION);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly overlay = viewChild.required<ElementRef<HTMLElement>>('overlay');
-  private readonly stampRow = viewChild<ElementRef<HTMLElement>>('stampRow');
   private readonly stamp = viewChild<ElementRef<HTMLElement>>('stamp');
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
   private readonly record = viewChild<ElementRef<HTMLElement>>('record');
@@ -86,7 +90,6 @@ export class RoundEndComponent {
   protected readonly arcadeMode = this.encounter.mode === 'arcade';
   protected readonly cap = REWARDS.arcadeMax;
   protected readonly berryPercent = MONEY_BONUS_PERCENT;
-  protected readonly color = computed(() => RARITY_COLORS[this.rarity()]);
   protected readonly rarityKey = computed(() => rarityKey(this.rarity()));
   /** What the capture itself paid, without what comes on top */
   protected readonly base = computed(() => {
@@ -129,16 +132,6 @@ export class RoundEndComponent {
         untracked(() => this.wait());
       }
     });
-    // The scene can be taller than the window, so the card is brought into view
-    afterRenderEffect(() => {
-      const card = this.card()?.nativeElement;
-      // It grows when the answer arrives
-      this.encounter.result();
-      if (card && (this.cardShown() || !this.won)) {
-        const behavior = this.calmMotion() ? 'auto' : 'smooth';
-        card.scrollIntoView?.({ block: 'nearest', behavior });
-      }
-    });
     // The streak of the arcade beats once, as it just grew
     afterRenderEffect(() => {
       const streak = this.streak()?.nativeElement;
@@ -177,16 +170,11 @@ export class RoundEndComponent {
 
   private celebrate(): void {
     const mon = this.mon();
-    const stampRow = this.stampRow()?.nativeElement;
     const stamp = this.stamp()?.nativeElement;
     const card = this.card()?.nativeElement;
-    if (!mon || !stampRow || !stamp || !card) {
+    if (!mon || !stamp || !card) {
       return;
     }
-    // Under the Pokémon, wherever this minigame draws it
-    const top =
-      mon.getBoundingClientRect().bottom - this.element.nativeElement.getBoundingClientRect().top;
-    stampRow.style.top = `${Math.max(0, top - 8)}px`;
     this.run = this.animator.play(
       {
         scene: this.scene(),

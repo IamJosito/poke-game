@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, ViewEncapsulation } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+  ViewEncapsulation,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
@@ -9,8 +16,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
  * size with its content: on a wide screen the scene is 1024 × 476 and the block 148 px; on a phone
  * it takes the whole screen (`100svh` and the safe zones) and the scene is what is left over.
  *
- * Project the end of the header with `frameEnd`, what goes in the scene with `frameScene` and the
- * block with the rest.
+ * Project the end of the header with `frameEnd`, what goes in the scene with `frameScene`, what
+ * covers the scene and the block (the end of a round) with `frameOverlay` and the block with the rest.
  */
 @Component({
   selector: 'app-game-frame',
@@ -18,7 +25,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   styleUrl: './game-frame.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, PgIconComponent, TranslatePipe],
+  imports: [NgTemplateOutlet, RouterLink, PgIconComponent, TranslatePipe],
   host: { class: 'block' },
 })
 export class GameFrameComponent {
@@ -28,8 +35,15 @@ export class GameFrameComponent {
   readonly phone = input(false);
   /** Where the round «Back» button of a phone goes */
   readonly backLink = input('/');
+  /** On wide screens the round «Back» button is shown too, as the minigames do */
+  readonly backButton = input(false);
+  /** The «Back» button asks for it with `back` instead of going to `backLink` */
+  readonly backAction = input(false);
+  readonly back = output<void>();
   /** Background of the scene: `pg-com` (battle), `pg-noc` (night), `pg-dia` or `pg-min` */
   readonly scene = input('pg-com');
+  /** Where the picture of the scene is held, as a CSS `background-position` */
+  readonly scenePosition = input<string | null>(null);
   /** What the scene is, for those who cannot see it */
   readonly label = input<string | null>(null);
 }

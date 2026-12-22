@@ -3,72 +3,51 @@
   #dialog
   aria-labelledby="full-boxes-title"
   aria-describedby="full-boxes-heading"
-  style="width: min(28.75rem, calc(100vw - 1rem))"
-  class="trainer-card fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-3xl border-8 border-black p-0 text-white shadow-2xl backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(31.25rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   data-testid="full-boxes"
 >
-  <div class="flex items-center gap-2.5 px-5 py-3">
-    <app-poke-ball class="h-6 w-6" />
-    <h2 id="full-boxes-title" class="card-title min-w-0 flex-1">
-      {{ 'fullBoxes.title' | translate }}
+  <header>
+    <h2 id="full-boxes-title" class="g">
+      {{ 'fullBoxes.heading' | translate: { count: boxes() } }}
     </h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
     >
-      ✕
+      <app-pg-icon name="close" />
     </button>
-  </div>
-  <div class="flex flex-col gap-2.5 px-5 pb-5 text-center">
-    <div class="flex justify-center">
-      <img
-        [ngSrc]="sprite()"
-        alt=""
-        width="96"
-        height="96"
-        class="h-32 w-32 [image-rendering:pixelated]"
-      />
-    </div>
-    <p id="full-boxes-heading" class="text-lg font-bold">
-      {{ 'fullBoxes.heading' | translate: { count: boxes() } }}
+  </header>
+  <div class="g fxh">
+    <p id="full-boxes-heading" class="text-[17px]">
+      {{ 'fullBoxes.message' | translate: { name: name() } }}
     </p>
-    <p class="text-sm">{{ 'fullBoxes.message' | translate: { name: name() } }}</p>
-    <div class="flex flex-col gap-0.5 text-left text-sm">
-      <p class="data-row">
-        <span>{{ 'wallet.pokedollars' | translate }}</span>
-        <b data-testid="full-pokedollars">+{{ capture().pokedollars | number }} ₽</b>
-      </p>
-      <p class="data-row">
-        <span>{{ 'wallet.shinyTokens' | translate }}</span>
-        <b data-testid="full-tokens">+{{ capture().shinyTokens | number }} ✦</b>
-      </p>
-      <p class="data-row">
-        <span>{{ 'fullBoxes.occupied' | translate }}</span>
-        <b>{{ boxes() }}/{{ boxes() }}</b>
-      </p>
-    </div>
-    <p class="text-[13px]">{{ 'fullBoxes.hint' | translate }}</p>
-    <div class="flex flex-wrap justify-end gap-2">
-      <button
-        type="button"
-        class="card-button card-button--ghost min-h-11"
-        (click)="close()"
-        data-testid="keep-playing"
+    <p class="flex justify-between gap-3">
+      <span>{{ 'wallet.pokedollars' | translate }}</span>
+      <b class="tabular-nums" data-testid="full-pokedollars"
+        >+{{ capture().pokedollars | number }} ₽</b
       >
-        {{ 'fullBoxes.keepPlaying' | translate }}
-      </button>
-      <button
-        type="button"
-        class="card-button min-h-11"
-        (click)="boxRequested.emit()"
-        data-testid="to-box"
-      >
-        {{ 'fullBoxes.toBox' | translate }}
-      </button>
+    </p>
+    <p class="flex justify-between gap-3">
+      <span>{{ 'wallet.shinyTokens' | translate }}</span>
+      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | number }} ✦</b>
+    </p>
+    <div class="pg-well flex items-center justify-between gap-3">
+      <b>{{ 'fullBoxes.occupied' | translate }}</b>
+      <b class="tabular-nums">{{ boxes() }} / {{ boxes() }}</b>
     </div>
+    <p class="pg-mut">{{ 'fullBoxes.hint' | translate }}</p>
   </div>
+  <footer>
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-testid="keep-playing">
+      {{ 'fullBoxes.keepPlaying' | translate }}
+    </button>
+    <button type="button" class="pg-btn" (click)="boxRequested.emit()" data-testid="to-box">
+      <app-pg-icon name="box" />
+      {{ 'fullBoxes.toBox' | translate }}
+    </button>
+  </footer>
 </dialog>

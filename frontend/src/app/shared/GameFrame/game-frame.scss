@@ -1,33 +1,6 @@
 // The frame of a game: measures that never depend on the content. Loaded with the pages that play
 // (the battle and the minigames), so the first screen does not carry it
-.pg-scene {
-  position: relative;
-  border-radius: var(--r4);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 3px var(--edge);
-  overflow: hidden;
-  background-size: cover;
-  background-position: center;
-  image-rendering: pixelated;
-}
-.pg-dia {
-  background-image: url(/assets/ui/dia.png);
-}
-.pg-com {
-  background-image: url(/assets/ui/combate.png);
-}
-.pg-noc {
-  background-image: url(/assets/ui/noche.png);
-}
-.pg-min {
-  background-image: url(/assets/ui/mina.png);
-}
-.pg-plat {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 35%, #a6dd84, #6cb857 60%, #4c9443);
-  box-shadow: 0 5px 0 #37763a;
-}
+@use './scene';
 
 // Wide screens: header 44, scene 1024 × 476 and block 148
 .pg-gd {
@@ -201,4 +174,92 @@
 .pg-fxh {
   overflow: auto;
   min-height: 0;
+}
+
+.pg-gd,
+.pg-gm {
+  position: relative;
+}
+
+// A message with a second line of tags under it, as in the minigames
+.pg-say.pg-stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-content: center;
+}
+.pg-say.pg-stack > span:last-child {
+  justify-content: flex-start;
+}
+.pg-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  height: 24px;
+  overflow: hidden;
+  font-size: 14px;
+}
+// The hint of the actions: a row of 44 px over the two buttons
+.pg-act.pg-hinted {
+  grid-template-rows: 44px 1fr;
+}
+.pg-act > .pg-hint {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+.pg-act > .pg-btn.pg-tall {
+  font-size: 17px;
+}
+
+// What covers the scene and the block (the end of a round): the same places and measures as the
+// frame, so nothing moves
+.pg-ovl {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.pg-gd > .pg-ovl {
+  top: 76px;
+  left: 24px;
+  right: 24px;
+  bottom: 20px;
+  gap: 14px;
+}
+.pg-gm > .pg-ovl {
+  top: calc(env(safe-area-inset-top) + 60px);
+  left: 12px;
+  right: 12px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  gap: 8px;
+}
+.pg-ovl > .pg-ovl-scene {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  pointer-events: auto;
+  border-radius: var(--r4);
+  overflow: hidden;
+}
+.pg-ovl > .pg-ovl-blk {
+  position: relative;
+  flex: none;
+  pointer-events: auto;
+}
+.pg-gd > .pg-ovl > .pg-ovl-blk {
+  height: 148px;
+}
+.pg-gm > .pg-ovl > .pg-ovl-blk {
+  height: 272px;
+}
+
+.pg-act > .pg-h2 {
+  grid-row: span 2;
 }

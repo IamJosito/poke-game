@@ -14,6 +14,7 @@ import { ITEM_MAX, ItemKind, stacks } from '../../../models/inventory.model';
 import { LanguageService } from '../../../services/language.service';
 import { CartStore } from '../../../Shop/cart.store';
 import { BALLS_ON_SALE, MAX_QUANTITY } from '../../../Shop/shop-catalog';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { QuantityStepperComponent } from '../../../shared/QuantityStepper/quantity-stepper';
 import { SegmentedControlComponent } from '../../../shared/SegmentedControl/segmented-control';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
@@ -44,6 +45,7 @@ type Failure =
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
+    PgIconComponent,
     NgOptimizedImage,
     QuantityStepperComponent,
     SegmentedControlComponent,

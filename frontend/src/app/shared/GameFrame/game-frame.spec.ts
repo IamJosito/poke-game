@@ -58,3 +58,44 @@ describe('GameFrameComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 });
+
+@Component({
+  imports: [GameFrameComponent],
+  template: `
+    <app-game-frame
+      heading="Lanzamiento"
+      [phone]="false"
+      [backButton]="true"
+      [backAction]="true"
+      scenePosition="20% 80%"
+      (back)="backs = backs + 1"
+    >
+      <div frameOverlay class="pg-ovl" data-testid="overlay"></div>
+      <p data-testid="in-block">Mensaje</p>
+    </app-game-frame>
+  `,
+})
+class BackHostComponent {
+  backs = 0;
+}
+
+describe('GameFrameComponent with its own back button', () => {
+  it('asks to go back instead of navigating, and places the scene and an overlay', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(BackHostComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const back = element.querySelector<HTMLButtonElement>('button[data-testid="back"]')!;
+    back.click();
+    expect(fixture.componentInstance.backs).toBe(1);
+    expect(element.querySelector('a[data-testid="back"]')).toBeNull();
+    expect(element.querySelector<HTMLElement>('[data-bt="scene"]')!.style.backgroundPosition).toBe(
+      '20% 80%',
+    );
+    expect(
+      element.querySelector('[data-testid="game-frame"] > [data-testid="overlay"]'),
+    ).not.toBeNull();
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+});

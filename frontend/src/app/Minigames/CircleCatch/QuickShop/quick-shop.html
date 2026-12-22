@@ -3,7 +3,7 @@
 <dialog
   #dialog
   aria-labelledby="quick-shop-title"
-  class="pg-dlg fixed inset-0 z-50 h-[min(28.75rem,calc(100svh-1rem))] max-h-none w-[min(32.5rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-[min(28.75rem,calc(var(--svh)-1rem))] max-h-none w-[min(32.5rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
@@ -51,7 +51,7 @@
           />
           <span class="min-w-0 flex-1">
             <b>{{ item.name }}</b><br /><span class="pg-mut tabular-nums" data-price
-              >₽{{ item.price | number }}</span
+              >₽{{ item.price | amount }}</span
             >
           </span>
           @if (cap(item.kind, item.id) === 0) {
@@ -91,7 +91,7 @@
           height="24"
           class="h-6 w-6 [image-rendering:pixelated]"
         />
-        {{ balance() | number }}
+        {{ balance() | amount }}
       </span>
     </div>
     @if (failure(); as failed) {
@@ -99,7 +99,7 @@
         {{ failureKey(failed) | translate }}
       </p>
     }
-    <p class="sr-only" data-total>₽{{ cart.total() | number }}</p>
+    <p class="sr-only" data-total>₽{{ cart.total() | amount }}</p>
   </div>
   <footer>
     <button type="button" class="pg-btn pg-lt" (click)="close()" data-close>
@@ -115,9 +115,9 @@
       @if (buying()) {
         {{ 'shop.buying' | translate }}
       } @else if (lines().length && missing() > 0) {
-        {{ 'quickShop.missing' | translate: { amount: (missing() | number) ?? '' } }}
+        {{ 'quickShop.missing' | translate: { amount: (missing() | amount) } }}
       } @else {
-        {{ 'quickShop.pay' | translate: { amount: (cart.total() | number) ?? '' } }}
+        {{ 'quickShop.pay' | translate: { amount: (cart.total() | amount) } }}
       }
     </button>
   </footer>

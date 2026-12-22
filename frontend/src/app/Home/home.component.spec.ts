@@ -10,6 +10,7 @@ import { capturesOf, copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { storeSession } from '../testing/session';
+import { TranslationKey } from '../i18n/translations';
 import { LanguageService } from '../services/language.service';
 import { AuthStore } from '../store/auth.store';
 import { HomeComponent } from './home.component';
@@ -49,6 +50,7 @@ describe('HomeComponent', () => {
   async function answerAccount(
     { fixture, http }: Awaited<ReturnType<typeof setup>>,
     copies: ReturnType<typeof copyOf>[],
+    reputation = { level: 3, points: 47, next: 120 as number | null },
   ) {
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
     http
@@ -57,9 +59,7 @@ describe('HomeComponent', () => {
         request.flush(capturesOf([...new Set(copies.map((c) => c.pokemonId))])),
       );
     http.match(COPIES_URL).forEach((request) => request.flush({ copies, boxSize: 30, boxes: 8 }));
-    http
-      .match(REPUTATION_URL)
-      .forEach((request) => request.flush({ level: 3, points: 47, next: 120 }));
+    http.match(REPUTATION_URL).forEach((request) => request.flush(reputation));
     // The rewards are asked for once the reputation is there
     let rewards: ReturnType<typeof http.match> = [];
     await vi.waitFor(() => {
@@ -104,6 +104,20 @@ describe('HomeComponent', () => {
     expect(element.querySelector('img[alt="Bulbasaur"]')).not.toBeNull();
     expect(links()).toContain('/reputation');
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it.each([
+    [{ level: 3, points: 89, next: 120 }, 'home.nextLevelFar'],
+    [{ level: 3, points: 90, next: 120 }, 'home.nextLevelClose'],
+    [{ level: 100, points: 0, next: null }, 'reputation.barMax'],
+  ])('says how far the next level is with %o', async (reputation, key) => {
+    storeSession();
+    const context = await setup();
+    await answerAccount(context, [], reputation);
+
+    expect(context.element.querySelector('[data-testid="progress"]')!.textContent).toContain(
+      TestBed.inject(LanguageService).translate(key as TranslationKey),
+    );
   });
 
   it('asks for the first capture and keeps the place of the partner when there is none', async () => {

@@ -271,11 +271,13 @@
   }
 
   @if (shopping()) {
-    <app-quick-shop (closed)="shopping.set(false)" />
+    <app-quick-shop class="contents" (closed)="shopping.set(false)" />
   }
 
   @if (choosing()) {
+    <!-- Without a box of its own: as one more row of the block, it squashed the buttons -->
     <app-ball-dialog
+      class="contents"
       [balls]="offered()"
       [counts]="free ? null : inventory.counts()"
       [selected]="ball()"

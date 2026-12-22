@@ -3,7 +3,7 @@
 <dialog
   #dialog
   aria-labelledby="character-picker-title"
-  class="pg-dlg fixed inset-0 z-50 h-[min(690px,calc(100svh-1rem))] max-h-none w-[min(720px,calc(100vw-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  class="pg-dlg fixed inset-0 z-50 h-[min(690px,calc(var(--svh)-1rem))] max-h-none w-[min(720px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (click)="onClick($event)"
   (cancel)="close($event)"
 >
@@ -59,7 +59,7 @@
               @if (worn) {
                 {{ 'shop.inUse' | translate }}
               } @else if (locked) {
-                ₽{{ prices.priceOf('trainer-sprite', character.id) | number }}
+                ₽{{ prices.priceOf('trainer-sprite', character.id) | amount }}
               } @else {
                 {{ 'shop.owned' | translate }}
               }

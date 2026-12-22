@@ -64,7 +64,7 @@
               height="24"
               class="pg-pixel"
             />
-            +₽{{ earned.pokedollars | number }}
+            +₽{{ earned.pokedollars | amount }}
           </b>
         }
       </div>
@@ -84,7 +84,7 @@
           </div>
           <div class="pg-well flex items-center justify-between" data-next-reward>
             <span class="pg-mut text-sm">{{ 'roundEnd.nextReward' | translate }}</span>
-            <b class="tabular-nums">₽{{ arcade.nextReward() | number }}</b>
+            <b class="tabular-nums">₽{{ arcade.nextReward() | amount }}</b>
           </div>
         </div>
       } @else {
@@ -94,26 +94,26 @@
               <span class="pg-mut text-sm">{{
                 'roundEnd.capture' | translate: { rarity: (rarityKey() | translate) }
               }}</span>
-              <b class="tabular-nums">₽{{ base() | number }}</b>
+              <b class="tabular-nums">₽{{ base() | amount }}</b>
             </div>
             @if (earned.berryBonus; as bonus) {
               <div class="pg-well flex items-center justify-between" data-line="berry">
                 <span class="pg-mut text-sm">{{
                   'roundEnd.berry' | translate: { percent: berryPercent }
                 }}</span>
-                <b class="tabular-nums">₽{{ bonus | number }}</b>
+                <b class="tabular-nums">₽{{ bonus | amount }}</b>
               </div>
             }
             @if (earned.effectBonus; as amount) {
               <div class="pg-well flex items-center justify-between" data-line="effect">
                 <span class="pg-mut text-sm">{{ 'roundEnd.effect' | translate }}</span>
-                <b class="tabular-nums">₽{{ amount | number }}</b>
+                <b class="tabular-nums">₽{{ amount | amount }}</b>
               </div>
             }
             @if (earned.firstCaptureBonus; as bonus) {
               <div class="pg-well flex items-center justify-between" data-line="first">
                 <span class="pg-mut text-sm">{{ 'roundEnd.newEntry' | translate }}</span>
-                <b class="tabular-nums">₽{{ bonus | number }}</b>
+                <b class="tabular-nums">₽{{ bonus | amount }}</b>
               </div>
             } @else if (result.copy !== null) {
               <div class="pg-well flex items-center justify-between" data-line="copy">

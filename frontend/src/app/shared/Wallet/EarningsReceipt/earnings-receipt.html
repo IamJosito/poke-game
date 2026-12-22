@@ -27,18 +27,18 @@
           >
         }
       </dt>
-      <dd class="font-bold tabular-nums">₽{{ capture() | number }}</dd>
+      <dd class="font-bold tabular-nums">₽{{ capture() | amount }}</dd>
     </div>
     @if (earnings().berryBonus; as bonus) {
       <div class="flex items-center justify-between gap-2" data-receipt-line="berry">
         <dt>{{ 'receipt.berry' | translate: { percent: berryPercent } }}</dt>
-        <dd class="font-bold tabular-nums">+₽{{ bonus | number }}</dd>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | amount }}</dd>
       </div>
     }
     @if (earnings().firstCaptureBonus; as bonus) {
       <div class="flex items-center justify-between gap-2" data-receipt-line="first">
         <dt>{{ 'receipt.firstCapture' | translate }}</dt>
-        <dd class="font-bold tabular-nums">+₽{{ bonus | number }}</dd>
+        <dd class="font-bold tabular-nums">+₽{{ bonus | amount }}</dd>
       </div>
     }
     @if (earnings().shinyTokens; as tokens) {
@@ -57,7 +57,7 @@
   >
     <span>{{ 'receipt.total' | translate }}</span>
     <span class="tabular-nums"
-      >₽{{ earnings().pokedollars | number }}
+      >₽{{ earnings().pokedollars | amount }}
       @if (earnings().shinyTokens; as tokens) {
         · +{{ tokens }} <span aria-hidden="true">✦</span>
       }

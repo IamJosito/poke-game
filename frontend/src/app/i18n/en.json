@@ -31,6 +31,7 @@
     "gather": "Gather",
     "completed": "completed",
     "nextLevelClose": "Your next level is close!",
+    "nextLevelFar": "Catch and battle to level up.",
     "latestActivity": "Latest activity",
     "lastRegistered": "Last Pokémon registered in the Pokédex",
     "pendingRewards": "Pending rewards",
@@ -1834,7 +1835,6 @@
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
     "nowIs": "{name} is now {evolution}",
-    "entryOver": "Against trainers",
     "entryFight": "Battle"
   },
   "battleErrors": {

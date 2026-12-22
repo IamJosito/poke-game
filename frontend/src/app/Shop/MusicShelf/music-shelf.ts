@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +17,7 @@ import { SoundSample, SoundService } from '../../sound/sound.service';
 import { TrainerStore } from '../../store/trainer.store';
 import { findSoundStyle, soundStyleTape } from '../../Trainer/catalog/catalog';
 import type { CosmeticState } from '../shop.component';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** A sound pack as its card shows it */
 export type SoundPack = {
@@ -40,7 +41,7 @@ const BARS = [14, 26, 34, 20, 30, 12, 24, 34, 18, 28, 10, 22];
   templateUrl: './music-shelf.html',
   styleUrl: './music-shelf.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, SegmentedControlComponent, NgOptimizedImage, DecimalPipe],
+  imports: [TranslatePipe, SegmentedControlComponent, NgOptimizedImage, AmountPipe],
   host: { class: 'flex flex-col gap-3' },
 })
 export class MusicShelfComponent {

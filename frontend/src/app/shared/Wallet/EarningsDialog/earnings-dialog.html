@@ -2,7 +2,7 @@
 <dialog
   #dialog
   aria-labelledby="earnings-title"
-  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(480px,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(480px,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"
@@ -31,7 +31,7 @@
           class="pg-pixel h-8 w-8"
         />
         <span class="sr-only">{{ 'wallet.pokedollars' | translate }}:</span>
-        <span data-pokedollars>{{ pokedollars() | number }}</span>
+        <span data-pokedollars>{{ pokedollars() | amount }}</span>
       </span>
       <span class="pg-coin">
         <img
@@ -42,7 +42,7 @@
           class="pg-pixel h-8 w-8"
         />
         <span class="sr-only">{{ 'wallet.shinyTokens' | translate }}:</span>
-        <span data-shiny-tokens>{{ shinyTokens() | number }}</span>
+        <span data-shiny-tokens>{{ shinyTokens() | amount }}</span>
       </span>
     </div>
 
@@ -52,12 +52,12 @@
           <span>{{
             'wallet.storyCapture' | translate: { rarity: (capture.key | translate) }
           }}</span>
-          <b>₽{{ capture.amount | number }}</b>
+          <b>₽{{ capture.amount | amount }}</b>
         </div>
       }
       <div class="pg-kv" data-earn="first">
         <span>{{ 'earnings.firstTitle' | translate }}</span>
-        <b>+₽{{ rewards.firstCaptureBonus | number }}</b>
+        <b>+₽{{ rewards.firstCaptureBonus | amount }}</b>
       </div>
       <div class="pg-kv" data-earn="arcade">
         <span>{{ 'wallet.arcadeCapture' | translate }}</span>
@@ -65,8 +65,8 @@
           'wallet.arcadeAmount'
             | translate
               : {
-                  perCapture: (rewards.arcadePerCapture | number) ?? '',
-                  max: (rewards.arcadeMax | number) ?? '',
+                  perCapture: (rewards.arcadePerCapture | amount),
+                  max: (rewards.arcadeMax | amount),
                 }
         }}</b>
       </div>

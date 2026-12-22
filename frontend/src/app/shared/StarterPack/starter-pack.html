@@ -5,7 +5,7 @@
     role="alertdialog"
     aria-labelledby="starter-pack-title"
     aria-describedby="starter-pack-message"
-    class="pg-dlg pg-text fixed inset-0 z-50 m-auto h-fit max-h-[calc(100svh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-hidden"
+    class="pg-dlg pg-text fixed inset-0 z-50 m-auto h-fit max-h-[calc(var(--svh)-1rem)] w-[min(24rem,calc(var(--vw)-1rem))] overflow-hidden"
     (cancel)="close($event)"
     data-starter-pack
   >
@@ -48,7 +48,7 @@
                 <span [attr.aria-label]="'notices.shiny' | translate" data-shiny>✨</span>
               }
             </b>
-            <b class="tabular-nums">×{{ line.quantity | number }}</b>
+            <b class="tabular-nums">×{{ line.quantity | amount }}</b>
           </li>
         }
       </ul>

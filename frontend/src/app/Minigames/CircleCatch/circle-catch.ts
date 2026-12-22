@@ -72,6 +72,7 @@ import {
   releaseVelocity,
   Sample,
 } from './throw-physics';
+import { pagePoint } from '../../shared/page-zoom';
 
 /** Chance of a shiny wild Pokémon in the arcade, which can be changed for events or tests */
 export const SHINY_ODDS = new InjectionToken<number>('SHINY_ODDS', {
@@ -458,7 +459,7 @@ export class CircleCatchComponent {
     event.preventDefault();
     // Keeps receiving the drag outside the ball; missing in the test DOM
     (event.target as Element).setPointerCapture?.(event.pointerId);
-    const start = { x: event.clientX, y: event.clientY };
+    const start = pagePoint(event);
     this.drag = {
       pointer: event.pointerId,
       start,
@@ -474,9 +475,10 @@ export class CircleCatchComponent {
       return;
     }
     const { start, samples } = this.drag;
-    const moved = { x: event.clientX - start.x, y: event.clientY - start.y };
+    const at = pagePoint(event);
+    const moved = { x: at.x - start.x, y: at.y - start.y };
     this.drag.offset = clampDrag(moved, stage.scene.clientWidth / 2);
-    samples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
+    samples.push({ ...at, time: event.timeStamp });
     this.animator.drag(stage.ball, this.drag.offset);
   }
 

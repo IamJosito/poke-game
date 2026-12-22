@@ -68,7 +68,7 @@
     </p>
   }
 
-  <main class="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
+  <main class="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
     @if (navigation() && !immersive() && shortcuts().length > 1) {
       <nav class="pg-sub md:hidden" [attr.aria-label]="'nav.sections' | translate">
         @for (item of shortcuts(); track item.path) {
@@ -86,7 +86,7 @@
       </nav>
     }
     @if (backLink(); as link) {
-      <div class="pg-ph px-3 pb-0 pt-3 md:px-6 md:pt-[18px]">
+      <div class="pg-ph pg-page px-3 pb-0 pt-3 md:px-6 md:pt-[18px]">
         <a
           [routerLink]="link"
           class="pg-icb"
@@ -105,12 +105,12 @@
     } @else {
       <h1 class="sr-only">{{ heading() }}</h1>
     }
-    <div class="relative min-h-0 flex-1">
+    <div class="pg-page relative min-h-0 flex-1">
       <ng-content />
     </div>
     <!-- Wide screens only: what a page has to tell under its content -->
     <div
-      class="hidden min-h-11 shrink-0 items-center justify-end gap-3 border-t-2 border-[var(--line)] bg-[var(--panel)] px-6 py-1.5 md:flex md:empty:hidden"
+      class="hidden min-h-11 shrink-0 items-center justify-end gap-3 border-t-2 border-[var(--line)] bg-[var(--panel)] px-[max(24px,calc((100%-var(--page))/2+24px))] py-1.5 md:flex md:empty:hidden"
     >
       <ng-content select="[screenActions]" />
     </div>

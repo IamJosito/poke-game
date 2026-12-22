@@ -3,7 +3,7 @@
   #dialog
   aria-labelledby="gift-notice-title"
   aria-describedby="gift-notice-message"
-  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(460px,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(460px,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   data-gift-notice
 >
@@ -45,7 +45,7 @@
               <span [attr.aria-label]="'notices.shiny' | translate" data-shiny>✨</span>
             }
           </b>
-          <b class="tabular-nums">×{{ line.quantity | number }}</b>
+          <b class="tabular-nums">×{{ line.quantity | amount }}</b>
         </li>
       }
     </ul>

@@ -1,4 +1,4 @@
-<div class="grid gap-3.5 md:grid-cols-[320px_minmax(0,1fr)] md:items-start md:gap-4">
+<div class="grid gap-3.5 md:grid-cols-[320px_minmax(0,1fr)] md:gap-4">
   @if (phone) {
     <div class="pg-card pg-ghost flex h-[116px] items-center gap-3.5 !py-2">
       <span class="flex w-[92px] shrink-0 justify-center">
@@ -62,7 +62,7 @@
                 'pokemonData.levelUp' | translate: { level: copy().level, next: experience().next }
               }}</span>
               <span>{{
-                'pokemonData.left' | translate: { amount: (copy().experienceToNext | number) ?? '' }
+                'pokemonData.left' | translate: { amount: (copy().experienceToNext | amount) }
               }}</span>
             }
           </div>
@@ -108,7 +108,7 @@
     </div>
   } @else {
     <div class="pg-card pg-ghost flex flex-col items-center gap-2.5">
-      <span class="flex h-[220px] items-center justify-center">
+      <span class="flex min-h-[220px] flex-1 items-center justify-center">
         <img
           [ngSrc]="sprite()"
           [alt]="pokemon().displayName"
@@ -166,7 +166,7 @@
               'pokemonData.levelUp' | translate: { level: copy().level, next: experience().next }
             }}</span>
             <span>{{
-              'pokemonData.left' | translate: { amount: (copy().experienceToNext | number) ?? '' }
+              'pokemonData.left' | translate: { amount: (copy().experienceToNext | amount) }
             }}</span>
           }
         </div>
@@ -290,7 +290,7 @@
 <ng-template #movesList>
   <ul class="m-0 grid list-none gap-2.5 p-0 md:grid-cols-2 md:gap-3" data-testid="data-moves">
     @for (move of moves(); track $index) {
-      <li class="pg-mv h-[58px]" [style.--t]="move.type ? typeColor(move.type) : null">
+      <li class="pg-mv" [style.--t]="move.type ? typeColor(move.type) : null">
         <span class="flex items-center justify-between gap-2">
           <b class="truncate md:text-base">{{ move.name }}</b>
           <span class="shrink-0 text-[13px] tabular-nums md:hidden">{{
@@ -305,6 +305,11 @@
             'pokemonData.pp' | translate: { pp: move.pp }
           }}</span>
         </span>
+        @if (move.description) {
+          <span class="text-[13px] font-medium leading-tight" data-move-description>{{
+            move.description
+          }}</span>
+        }
       </li>
     }
   </ul>

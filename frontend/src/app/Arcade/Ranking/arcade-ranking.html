@@ -11,7 +11,11 @@
     </button>
   </p>
 } @else {
-  <div class="pg-chips" role="group" [attr.aria-label]="'arcade.rankingGames' | translate">
+  <div
+    class="pg-chips flex-wrap"
+    role="group"
+    [attr.aria-label]="'arcade.rankingGames' | translate"
+  >
     @for (game of games; track game.id) {
       <button
         type="button"

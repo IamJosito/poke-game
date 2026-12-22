@@ -88,16 +88,15 @@ describe('TrainerCardPageComponent', () => {
     return { fixture, element, find, press, team, http };
   }
 
-  it('shows the classic card with its buttons, the team and the medals', async () => {
+  it('shows the classic card with its team, its medals and its buttons', async () => {
     const { element, find, team } = await setup();
 
     expect(element.querySelector('.pg-ph h1')?.textContent).toBe('Trainer card');
     expect(element.querySelector('.pg-ph a')?.getAttribute('href')).toBe('/');
     expect(find('[data-testid="change-design"]')!.getAttribute('href')).toBe('/card/designs');
     expect(find('app-classic-card [data-testid="change-character"]')).not.toBeNull();
-    // The latest captures first, and six places
+    // The latest captures first
     expect(team()).toEqual(['Bulbasaur', 'Venusaur', 'Ivysaur']);
-    expect(element.querySelectorAll('[data-testid="team"] li')).toHaveLength(6);
     expect(element.querySelectorAll('[aria-label^="Medal"]')).toHaveLength(8);
     expect(snapshotHtml(find('[data-card]')!.parentElement!)).toMatchSnapshot();
   });
@@ -118,14 +117,16 @@ describe('TrainerCardPageComponent', () => {
     ]);
   });
 
-  it('puts another design in the place of the card, with the buttons under it', async () => {
-    const { find } = await setup({
+  it('puts another design in the place of the card, without telling anything twice', async () => {
+    const { element, find } = await setup({
       user: { ...ASH, cardStyle: 'hologram' },
       cosmetics: ['card-style:hologram'],
     });
 
     expect(find('[data-card] app-hologram-card')).not.toBeNull();
-    expect(find('[data-card] > div [data-testid="change-design"]')).not.toBeNull();
+    expect(element.querySelectorAll('[data-testid="team"]')).toHaveLength(1);
+    expect(element.querySelectorAll('[aria-label^="Medal"]')).toHaveLength(8);
+    expect(element.querySelectorAll('[data-testid="change-character"]')).toHaveLength(1);
   });
 
   it('tells a trainer without Pokémon how to catch some', async () => {

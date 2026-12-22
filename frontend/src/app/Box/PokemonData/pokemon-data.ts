@@ -36,6 +36,7 @@ import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 type StatKey = keyof StatValues;
 type Names = { es: string; en: string };
@@ -69,6 +70,7 @@ type Tab = 'info' | 'stats' | 'moves';
   templateUrl: './pokemon-data.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AmountPipe,
     TranslatePipe,
     DecimalPipe,
     NgOptimizedImage,
@@ -154,7 +156,13 @@ export class PokemonDataComponent {
   protected readonly moves = computed(() =>
     this.copy().moves.map(({ id, pp }) => {
       const move = this.names()?.moves[id];
-      return { id, pp, name: this.nameOf(move, id), type: move?.type ?? null };
+      return {
+        id,
+        pp,
+        name: this.nameOf(move, id),
+        type: move?.type ?? null,
+        description: move?.desc[this.language.language()] ?? '',
+      };
     }),
   );
 

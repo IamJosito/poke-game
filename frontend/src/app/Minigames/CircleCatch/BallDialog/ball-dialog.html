@@ -2,7 +2,7 @@
 <dialog
   #dialog
   aria-labelledby="ball-dialog-title"
-  class="pg-dlg fixed inset-0 z-50 h-[640px] max-h-[calc(100svh-1rem)] w-[min(42.5rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-[640px] max-h-[calc(var(--svh)-1rem)] w-[min(42.5rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   (pointerdown)="press($event)"
   (click)="clickOutside($event)"

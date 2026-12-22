@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { ballEffects } from '../../Minigames/CircleCatch/BallDialog/ball-effects';
@@ -11,6 +11,7 @@ import { EffectStore } from '../../store/effect.store';
 import { PriceStore } from '../../store/price.store';
 import { CartStore } from '../cart.store';
 import { EFFECT_LEVELS, EFFECTS, ThrowEffect } from '../effect-catalog';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** What the button of an effect does: into the cart, out of it, nothing because it is the account's */
 export type EffectState = 'add' | 'get' | 'inCart' | 'owned' | 'inUse';
@@ -20,7 +21,7 @@ export type EffectState = 'add' | 'get' | 'inCart' | 'owned' | 'inUse';
   selector: 'app-effect-shelf',
   templateUrl: './effect-shelf.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, ThrowPreviewComponent],
+  imports: [TranslatePipe, AmountPipe, NgOptimizedImage, ThrowPreviewComponent],
   host: { class: 'flex min-w-0 flex-col gap-3' },
 })
 export class EffectShelfComponent {

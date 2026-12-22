@@ -55,7 +55,7 @@ const TABS = [
     StarterPackComponent,
     MoreSheetComponent,
   ],
-  host: { class: 'pg-screen flex h-[100svh] bg-[var(--bg)] text-[var(--txt)]' },
+  host: { class: 'pg-screen flex h-[var(--svh)] bg-[var(--bg)] text-[var(--txt)]' },
 })
 export class ScreenComponent {
   protected readonly authStore = inject(AuthStore);

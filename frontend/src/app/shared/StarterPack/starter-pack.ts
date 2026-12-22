@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -20,6 +19,7 @@ import { WalletStore } from '../../store/wallet.store';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { resourceView } from '../resources/resource-view';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { AmountPipe } from '../AmountPipe/amount.pipe';
 
 /**
  * Tells a new trainer what they were given to start with, once: the server gives the starting batch
@@ -29,7 +29,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-starter-pack',
   templateUrl: './starter-pack.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, PgIconComponent],
+  imports: [TranslatePipe, AmountPipe, PgIconComponent],
 })
 export class StarterPackComponent {
   private readonly inventory = inject(InventoryStore);

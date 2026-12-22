@@ -226,10 +226,10 @@
                 'training.statNow' | translate: { value: stat.value }
               }}</span>
             </div>
-            <div class="flex items-center justify-between gap-[5px]">
+            <div class="flex items-center justify-between gap-1">
               <button
                 type="button"
-                class="pg-stp pg-w disabled:opacity-45"
+                class="pg-stp pg-w !px-1 disabled:opacity-45"
                 [disabled]="!stat.canRemove"
                 (click)="setPoints(stat.index, 0)"
                 [attr.data-min]="stat.key"
@@ -263,7 +263,7 @@
               </button>
               <button
                 type="button"
-                class="pg-stp pg-w disabled:opacity-45"
+                class="pg-stp pg-w !px-1 disabled:opacity-45"
                 [disabled]="!stat.canAdd"
                 (click)="setPoints(stat.index, pointsMax)"
                 [attr.data-max]="stat.key"
@@ -281,7 +281,7 @@
           <li class="min-w-0">
             <button
               type="button"
-              class="pg-li h-full !min-h-12 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+              class="pg-li h-full !min-h-[58px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
               [disabled]="!learnable().length"
               (click)="moveSlot.set(move.slot)"
               [attr.data-pick-move]="move.slot"

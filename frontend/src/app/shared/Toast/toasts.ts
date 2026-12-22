@@ -10,7 +10,7 @@ import { ToastService } from './toast.service';
   selector: 'app-toasts',
   template: `
     <div
-      class="pointer-events-none fixed right-2 top-2 z-[60] flex w-[min(20rem,calc(100vw-1rem))] flex-col gap-2"
+      class="pointer-events-none fixed right-2 top-2 z-[60] flex w-[min(20rem,calc(var(--vw)-1rem))] flex-col gap-2"
       aria-live="polite"
       role="status"
     >

@@ -10,17 +10,20 @@
       <app-effect-demo [kind]="current.effect.kind" [animation]="current.animation" />
     }
     <p class="flex items-center justify-center gap-2 text-sm font-bold">
-      <app-effect-icon [symbol]="current.effect.symbol" class="text-[var(--effect)]" />
+      <app-effect-icon
+        [symbol]="current.effect.symbol"
+        class="text-[color-mix(in_srgb,var(--effect)_45%,white)]"
+      />
       <!-- The trail is the only effect of its kind, and both are called the same -->
       @if (current.effect.kind !== 'trail') {
         {{ keys().name | translate }}:
       }
       {{ current.effect.nameKey | translate }}
     </p>
-    <p class="pg-mut text-xs" data-description>
+    <p class="pg-mut text-sm" data-description>
       {{ current.effect.descriptionKey | translate }}
     </p>
-    <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+    <div class="flex flex-wrap items-center justify-center gap-2 text-sm">
       <span data-example-ball>{{
         'effects.exampleWith' | translate: { name: exampleBall.label[language()] }
       }}</span>
@@ -31,10 +34,10 @@
   </div>
 
   <div class="flex flex-col gap-3 sm:w-1/2">
-    <p class="pg-well text-center text-xs">
+    <p class="pg-well text-center text-sm">
       {{ 'effects.cosmetic' | translate }}
     </p>
-    <p class="pg-well text-center text-xs" data-collected>
+    <p class="pg-well text-center text-sm" data-collected>
       {{ 'effects.collected' | translate }}
     </p>
     @for (group of groups(); track group.kind) {
@@ -42,7 +45,7 @@
         <h3 class="rounded-xl bg-[var(--effect)] px-3 py-1 text-sm font-bold text-white">
           {{ group.name | translate }}
         </h3>
-        <p class="pg-mut px-1 py-1 text-xs">{{ group.when | translate }}</p>
+        <p class="pg-mut px-1 py-1 text-sm">{{ group.when | translate }}</p>
         <ul class="flex flex-col gap-1">
           @for (example of group.examples; track example.effect.style) {
             <li>
@@ -54,7 +57,7 @@
               >
                 <app-effect-icon
                   [symbol]="example.effect.symbol"
-                  class="mt-0.5 text-[var(--effect)]"
+                  class="mt-0.5 text-[color-mix(in_srgb,var(--effect)_45%,white)]"
                 />
                 <span class="effect-entry-text">
                   <strong class="block">{{ example.effect.nameKey | translate }}</strong>

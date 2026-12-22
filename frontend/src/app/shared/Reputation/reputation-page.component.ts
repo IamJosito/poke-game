@@ -105,7 +105,6 @@ export class ReputationPageComponent {
       const start = list.children[
         index < 0 ? this.levels().length - 1 : Math.max(0, index - 2)
       ] as HTMLElement;
-      list.scrollLeft = start.offsetLeft - first.offsetLeft;
       list.scrollTop = start.offsetTop - first.offsetTop;
     });
   }

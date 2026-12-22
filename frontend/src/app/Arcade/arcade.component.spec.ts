@@ -168,6 +168,25 @@ describe('ArcadeComponent', () => {
     http.expectOne(rankingUrl(game)).flush({ entries: [], me: null });
   });
 
+  it('says that a minigame is loading on its own card', async () => {
+    const { fixture, element, http } = await setup();
+    const loading = () =>
+      [...element.querySelectorAll('[data-opening]')].map((mark) =>
+        mark.closest('[data-game]')!.getAttribute('data-game'),
+      );
+    expect(loading()).toEqual([]);
+
+    element.querySelector<HTMLButtonElement>('[data-game="memory"]')!.click();
+    TestBed.tick();
+    expect(loading()).toEqual(['memory']);
+
+    http.expectOne(`${ARCADE_URL}/games`).flush(standing(50, 4));
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(loading()).toEqual([]);
+    expect(element.querySelector('app-memory-lights')).not.toBeNull();
+  });
+
   it('never saves what is caught', async () => {
     const { fixture, http, play } = await setup();
     await play('circle', 1);
@@ -316,7 +335,9 @@ describe('ArcadeComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-ranking-retry]')!.click();
     TestBed.tick();
-    expect(element.querySelector('[role="status"]')!.textContent).toContain('Loading the ranking');
+    expect(element.querySelector('[data-ranking] [role="status"]')!.textContent).toContain(
+      'Loading the ranking',
+    );
     http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 1)], me: place(1, 'ash', 1) });
     await fixture.whenStable();
     TestBed.tick();

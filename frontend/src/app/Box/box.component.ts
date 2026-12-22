@@ -27,7 +27,10 @@ import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
+import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
+import { pagePoint, pageRect } from '../shared/page-zoom';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -52,6 +55,9 @@ type Drag = {
 /** A place of the team on screen: empty when the copy is null */
 type TeamPlace = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
 
+/** The menu of a copy, and where it is drawn next to it */
+type OpenMenu = { copy: PokemonCopy; team: boolean; place: { left: number; top: number } };
+
 /** How far the pointer has to travel before a press becomes a drag, so a click still opens the menu */
 const DRAG_THRESHOLD_PX = 6;
 
@@ -68,6 +74,7 @@ export const ARROW_HOVER_MS = 700;
   styleUrl: './box.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AmountPipe,
     TranslatePipe,
     DecimalPipe,
     NgOptimizedImage,
@@ -151,13 +158,14 @@ export class BoxComponent {
   });
 
   /** Menu with the options of a copy, open next to its slot or its place in the team */
-  protected readonly menu = signal<{ copy: PokemonCopy; team: boolean } | null>(null);
+  protected readonly menu = signal<OpenMenu | null>(null);
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
   /** The menu follows the copy, so it shows its new protection at once */
   protected readonly menuOf = computed(() => {
     const open = this.menu();
     const copy = open && this.captureStore.copies().find(({ id }) => id === open.copy.id);
     const pokemon = copy ? this.pokemonById().get(copy.pokemonId) : undefined;
-    return open && copy && pokemon ? { copy, pokemon, team: open.team } : null;
+    return open && copy && pokemon ? { copy, pokemon, team: open.team, place: open.place } : null;
   });
 
   private readonly catalog = signal<PokedexCatalog | null>(null);
@@ -357,7 +365,7 @@ export class BoxComponent {
       this.selectedIds.set(ids);
       return;
     }
-    this.toggleMenu(copy, false);
+    this.toggleMenu(copy, false, event.currentTarget as HTMLElement);
   }
 
   /** A click or the keyboard on a member of the team opens its options, as in the slots */
@@ -370,16 +378,18 @@ export class BoxComponent {
     this.selectedId.set(copy.id);
     this.trashRefused.set(false);
     if (!this.selecting()) {
-      this.toggleMenu(copy, true);
+      this.toggleMenu(copy, true, event.currentTarget as HTMLElement);
     }
   }
 
-  private toggleMenu(copy: PokemonCopy, team: boolean): void {
+  private toggleMenu(copy: PokemonCopy, team: boolean, slot: HTMLElement): void {
     if (this.menu()?.copy.id === copy.id) {
       this.menu.set(null);
     } else {
       this.sound.play('open');
-      this.menu.set({ copy, team });
+      const host = this.grid()!.nativeElement;
+      const place = menuPlace(pageRect(slot), pageRect(host), pageRect(host.parentElement!));
+      this.menu.set({ copy, team, place });
     }
   }
 
@@ -561,16 +571,17 @@ export class BoxComponent {
     if (!copy || !pokemon || event.button > 0 || copy.working || this.isReleasing(copy)) {
       return;
     }
+    const { x, y } = pagePoint(event);
     const group = !fromTeam && this.isSelected(copy) ? this.selectedCopies() : [copy];
     this.drag.set({
       copy,
       fromTeam,
       copies: group,
       pokemon,
-      startX: event.clientX,
-      startY: event.clientY,
-      x: event.clientX,
-      y: event.clientY,
+      startX: x,
+      startY: y,
+      x,
+      y,
       active: false,
     });
     this.document.addEventListener('pointermove', this.onPointerMove);
@@ -583,8 +594,8 @@ export class BoxComponent {
     if (!drag) {
       return;
     }
-    const far =
-      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= DRAG_THRESHOLD_PX;
+    const { x, y } = pagePoint(event);
+    const far = Math.hypot(x - drag.startX, y - drag.startY) >= DRAG_THRESHOLD_PX;
     if (!drag.active && !far) {
       return;
     }
@@ -592,7 +603,7 @@ export class BoxComponent {
       this.menu.set(null);
       this.trashRefused.set(false);
     }
-    this.drag.set({ ...drag, x: event.clientX, y: event.clientY, active: true });
+    this.drag.set({ ...drag, x, y, active: true });
 
     const { slot, arrow, trash, team } = this.targetAt(event.clientX, event.clientY);
     this.dropIndex.set(slot);

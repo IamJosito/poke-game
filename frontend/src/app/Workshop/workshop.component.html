@@ -86,8 +86,7 @@
                               | translate: { row: slot.row, column: slot.column })
                         "
                         (click)="press(slot.index)"
-                        (dragover)="dragOver($event)"
-                        (drop)="dropOn($event, slot.index)"
+                        [class.pg-sel]="dropSlot() === slot.index"
                         [attr.data-slot]="slot.index"
                         data-silent
                       >
@@ -95,7 +94,10 @@
                           <span class="h-[46px] w-[46px]">
                             <app-item-picture kind="material" [id]="item.id" />
                           </span>
-                          <span class="pg-tr tabular-nums" aria-hidden="true" data-count
+                          <span
+                            class="absolute bottom-1 right-1.5 text-[13px] font-bold leading-none tabular-nums"
+                            aria-hidden="true"
+                            data-count
                             >×{{ item.count }}</span
                           >
                         }
@@ -192,19 +194,19 @@
                 <ul class="m-0 grid list-none grid-cols-4 gap-2.5 p-[3px] md:grid-cols-6">
                   @for (material of materials(); track material.id) {
                     <li
-                      class="min-w-0 cursor-grab"
-                      draggable="true"
-                      (dragstart)="startDrag($event, material.id)"
-                      (dragend)="endDrag()"
+                      class="min-w-0"
+                      (pointerdown)="startDrag($event, material.id)"
+                      (dragstart)="$event.preventDefault()"
                       [attr.data-material]="material.id"
                     >
                       <button
                         type="button"
-                        class="pg-slot h-[78px] w-full"
+                        class="pg-slot h-[78px] w-full !cursor-grab select-none"
                         [class.pg-sel]="chosen() === material.id"
+                        [class.opacity-40]="drag()?.active && drag()?.id === material.id"
                         [attr.aria-pressed]="chosen() === material.id"
                         [title]="material.name"
-                        (click)="choose(material.id)"
+                        (click)="choose(material.id, $event)"
                       >
                         <span class="h-[38px] w-[38px] shrink-0">
                           <app-item-picture kind="material" [id]="material.id" />
@@ -248,7 +250,7 @@
           </div>
 
           <aside
-            class="pg-panel flex h-[590px] flex-col gap-2.5 max-md:hidden"
+            class="pg-panel sticky top-0 flex h-[calc(590px+var(--tall))] flex-col gap-2.5 max-md:hidden"
             aria-labelledby="workshop-book"
           >
             <h2
@@ -294,4 +296,19 @@
       </button>
     }
   </app-workshop-sheet>
+}
+
+<!-- Only the picture of the material follows the pointer -->
+@if (drag(); as dragged) {
+  @if (dragged.active) {
+    <span
+      class="pointer-events-none fixed z-[70] h-14 w-14 -translate-x-1/2 -translate-y-1/2 drop-shadow-lg"
+      [style.left.px]="dragged.x"
+      [style.top.px]="dragged.y"
+      aria-hidden="true"
+      data-drag-ghost
+    >
+      <app-item-picture kind="material" [id]="dragged.id" />
+    </span>
+  }
 }

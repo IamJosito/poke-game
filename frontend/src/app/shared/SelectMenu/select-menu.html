@@ -45,7 +45,16 @@
           (click)="choose(index)"
           (pointerenter)="active.set(index)"
         >
-          <span class="min-w-0">{{ option.label }}</span>
+          <span class="min-w-0" [class.py-1]="option.hint">
+            {{ option.label }}
+            @if (option.hint) {
+              <small
+                class="block text-[13px] font-medium leading-tight text-[var(--ink2)]"
+                data-hint
+                >{{ option.hint }}</small
+              >
+            }
+          </span>
         </li>
       }
     </ul>

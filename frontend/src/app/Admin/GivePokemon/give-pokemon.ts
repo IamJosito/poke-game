@@ -223,12 +223,13 @@ export class GivePokemonComponent {
       : (data.speciesAbilities[id] ?? []).map((ability) => ({
           id: ability,
           name: data.abilities[ability]?.[lang] ?? ability,
+          hint: data.abilities[ability]?.desc[lang],
         }));
   });
 
   protected readonly abilityOptions = computed((): SelectOption[] => [
     { id: '', label: this.language.translate('adminGive.random') },
-    ...this.abilities().map(({ id, name }) => ({ id, label: name })),
+    ...this.abilities().map(({ id, name, hint }) => ({ id, label: name, hint })),
   ]);
 
   protected readonly sprite = computed(() => {

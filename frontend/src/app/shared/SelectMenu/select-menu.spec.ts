@@ -4,7 +4,7 @@ import { SelectMenuComponent } from './select-menu';
 
 const OPTIONS = [
   { id: 'overgrow', label: 'Overgrow' },
-  { id: 'chlorophyll', label: 'Chlorophyll' },
+  { id: 'chlorophyll', label: 'Chlorophyll', hint: 'Doubles the speed under the sun.' },
 ];
 
 describe('SelectMenuComponent', () => {
@@ -41,6 +41,14 @@ describe('SelectMenuComponent', () => {
     await fixture.whenStable();
     expect(selected).toEqual(['chlorophyll']);
     expect(list()).toBeNull();
+  });
+
+  it('says what an option does under its name', async () => {
+    const { element, open } = await setup();
+    await open();
+    expect([...element.querySelectorAll('[data-hint]')].map((hint) => hint.textContent)).toEqual([
+      'Doubles the speed under the sun.',
+    ]);
   });
 
   it('is used from the keyboard', async () => {

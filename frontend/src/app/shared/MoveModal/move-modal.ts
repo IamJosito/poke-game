@@ -38,6 +38,7 @@ const CLASS_KEYS: Record<MoveClass, TranslationKey> = {
 type Row = {
   id: string;
   name: string;
+  description: string;
   move: CatalogMove;
   color: string;
   classKey: TranslationKey;
@@ -100,6 +101,7 @@ export class MoveModalComponent {
         id,
         move,
         name: move[lang],
+        description: move.desc[lang],
         color: typeColor(move.type),
         classKey: CLASS_KEYS[move.cls],
         taken: taken.has(id) && id !== this.selected(),

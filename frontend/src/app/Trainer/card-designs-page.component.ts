@@ -1,4 +1,3 @@
-import { formatNumber } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CardStyle } from '../models/trainer.model';
 import { CartStore } from '../Shop/cart.store';
@@ -8,6 +7,7 @@ import { InventoryStore } from '../store/inventory.store';
 import { PriceStore } from '../store/price.store';
 import { TrainerStore } from '../store/trainer.store';
 import { LanguageService } from '../services/language.service';
+import { formatAmount } from '../shared/Reputation/format-amount';
 import { CARD_STYLES, findCardStyle } from './catalog/catalog';
 import { DesignSwatchComponent } from './DesignSwatch/design-swatch';
 import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
@@ -98,7 +98,7 @@ export class CardDesignsPageComponent {
     CARD_STYLES.map((style) => ({
       style,
       state: this.stateOf(style),
-      price: `₽${formatNumber(this.prices.priceOf('card-style', style.id) ?? style.price, 'en-US')}`,
+      price: `₽${formatAmount(this.prices.priceOf('card-style', style.id) ?? style.price, this.language())}`,
     })),
   );
 

@@ -40,6 +40,7 @@ import {
   StatsView,
   STATUS_STYLES,
 } from './battle-view';
+import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
 
@@ -1032,12 +1033,8 @@ export class BattleDirector {
     }
     const hold = this.money.hold();
     this.store.settle(answer);
-    const centre = (element: Element) => {
-      const { left, top, width, height } = element.getBoundingClientRect();
-      return { x: left + width / 2, y: top + height / 2 };
-    };
-    const start = centre(from);
-    const end = centre(wallet);
+    const start = pageCenter(from);
+    const end = pageCenter(wallet);
     const timeline = gsap.timeline();
     this.document.querySelectorAll('[data-bt="coin"]').forEach((coin, index) => {
       const middle = {

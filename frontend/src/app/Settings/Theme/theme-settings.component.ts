@@ -24,7 +24,7 @@ import { THEMES } from '../../Trainer/catalog/catalog';
       </h2>
       <p class="pg-mut m-0" id="theme-hint">{{ 'settings.themeHint' | translate }}</p>
       <ul
-        class="m-0 grid list-none grid-cols-2 gap-3 p-[2px] md:grid-cols-3"
+        class="m-0 grid list-none grid-cols-2 gap-3 p-[2px] md:grid-cols-4"
         aria-describedby="theme-hint"
       >
         @for (theme of owned(); track theme.id) {

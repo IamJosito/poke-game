@@ -50,7 +50,7 @@
                     alt=""
                     width="64"
                     height="64"
-                    class="pg-pixel h-[46px] w-[46px] object-contain"
+                    class="pg-pixel h-[46px] w-[46px] object-contain md:-mx-2.5 md:h-[66px] md:w-[66px] md:max-w-none"
                   />
                   <span class="min-w-0 text-left leading-[1.2] md:w-full">
                     <span class="block truncate max-md:hidden">{{ member.name }}</span>
@@ -84,7 +84,7 @@
       </section>
 
       @if (current(); as chosen) {
-        <div class="grid gap-3.5 md:grid-cols-[minmax(0,1fr)_420px]">
+        <div class="grid gap-3.5 md:flex-1 md:grid-cols-[minmax(0,1fr)_420px]">
           <section class="pg-card flex flex-col gap-3" data-stats>
             <div class="flex h-14 items-center gap-3">
               <img
@@ -105,10 +105,12 @@
               </span>
             </div>
 
-            <ul class="m-0 grid list-none grid-cols-1 gap-2.5 p-0 md:grid-cols-2">
+            <ul
+              class="m-0 grid list-none grid-cols-1 gap-2.5 p-0 md:flex-1 md:auto-rows-fr md:grid-cols-2"
+            >
               @for (stat of stats(); track stat.key) {
                 <li
-                  class="pg-well flex h-[102px] flex-col justify-between !px-2.5 !py-2 md:h-[98px]"
+                  class="pg-well flex h-[102px] flex-col justify-between !px-2.5 !py-2 md:h-auto md:min-h-[98px]"
                   [style.border-color]="stat.changed ? 'var(--gold)' : null"
                   [style.box-shadow]="stat.changed ? '0 0 0 2px var(--gold)' : null"
                   [attr.data-stat]="stat.key"
@@ -252,11 +254,20 @@
               </ul>
             </section>
 
-            <section class="pg-card flex h-[196px] flex-col gap-2">
+            <section
+              class="pg-card flex h-[196px] flex-col gap-2 md:h-auto md:min-h-[196px] md:flex-1"
+            >
               <div class="grid grid-cols-2 gap-3">
                 @if (nature(); as info) {
                   <div data-nature>
-                    <h3 class="mb-1.5 mt-0">{{ 'training.nature' | translate }}</h3>
+                    <h3 class="mb-1.5 mt-0 flex items-center gap-2">
+                      {{ 'training.nature' | translate }}
+                      @if (info.isNew) {
+                        <span class="pg-tag pg-gold" data-new>{{
+                          'training.new' | translate
+                        }}</span>
+                      }
+                    </h3>
                     <button
                       type="button"
                       class="pg-li !h-14 !min-h-0 !px-2.5 !py-1"
@@ -265,11 +276,6 @@
                     >
                       <span class="min-w-0 flex-1 truncate">
                         <b>{{ info.name }}</b>
-                        @if (info.isNew) {
-                          <span class="pg-tag pg-gold ml-1" data-new>{{
-                            'training.new' | translate
-                          }}</span>
-                        }
                         <br />
                         <span class="text-xs">
                           @if (info.raised && info.lowered) {
@@ -300,7 +306,7 @@
               </div>
               <!-- A fixed height, so a long description never moves the rest -->
               <div
-                class="pg-mut h-[66px] overflow-auto text-sm"
+                class="pg-mut h-[66px] overflow-auto text-sm md:flex-1"
                 tabindex="0"
                 data-ability-description
               >
@@ -317,22 +323,22 @@
 
         <!-- What is about to be paid, at the foot of the screen while the rest scrolls -->
         <section
-          class="pg-panel sticky bottom-0 z-10 flex h-[118px] shrink-0 flex-col items-stretch justify-between gap-2 overflow-hidden max-md:-mx-3 max-md:-mb-3 max-md:!rounded-b-none max-md:!rounded-t-2xl md:h-[72px] md:flex-row md:items-center"
+          class="pg-panel sticky bottom-0 z-10 flex h-[136px] shrink-0 flex-col items-stretch justify-between gap-2 overflow-hidden max-md:-mx-3 max-md:-mb-3 max-md:!rounded-b-none max-md:!rounded-t-2xl md:h-[72px] md:flex-row md:items-center"
           style="box-shadow: 0 -8px 20px rgba(8, 13, 32, 0.35)"
           data-total
         >
           <div class="flex min-w-0 flex-col gap-0.5 md:flex-row md:items-center md:gap-[18px]">
-            <div class="flex items-center justify-between gap-4.5 md:justify-start">
+            <div class="flex items-center justify-between gap-5 md:justify-start">
               <span class="flex items-center gap-2">
                 <span class="pg-mut">{{ 'training.total' | translate }}</span>
                 <b class="text-[22px] tabular-nums" style="color: var(--gold)" data-total-value
-                  >₽{{ cost().total | number }}</b
+                  >₽{{ cost().total | amount }}</b
                 >
               </span>
-              <span class="pg-mut"
+              <span class="pg-mut md:border-l-2 md:border-[var(--line)] md:pl-5"
                 >{{ 'training.balance' | translate }}
                 <b class="tabular-nums" style="color: #fff"
-                  >₽{{ walletPokedollars() | number }}</b
+                  >₽{{ walletPokedollars() | amount }}</b
                 ></span
               >
             </div>
@@ -343,7 +349,7 @@
             >
               @if (missing() > 0) {
                 <span style="color: #ff8a9a" data-missing>{{
-                  'training.missing' | translate: { amount: (missing() | number) ?? '' }
+                  'training.missing' | translate: { amount: (missing() | amount) }
                 }}</span>
               } @else if (error(); as key) {
                 <span style="color: #ff8a9a" data-error>{{ key | translate }}</span>
@@ -374,7 +380,7 @@
         </section>
       } @else {
         <p
-          class="pg-card pg-ghost m-0 flex h-[430px] items-center justify-center text-center text-lg"
+          class="pg-card pg-ghost m-0 flex min-h-[430px] flex-1 items-center justify-center text-center text-lg"
           data-none
         >
           {{ 'training.none' | translate }}

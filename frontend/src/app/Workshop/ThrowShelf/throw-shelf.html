@@ -7,7 +7,7 @@
   @let info = detail()!;
   <section class="pg-card flex min-w-0 flex-col !p-0" data-preview-panel>
     <app-throw-preview
-      class="h-[170px] md:h-[330px]"
+      class="h-[170px] md:h-[calc(350px+var(--tall))]"
       [ball]="current.ball"
       [effect]="current.effect.ball"
       [replay]="replay()"

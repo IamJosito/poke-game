@@ -93,7 +93,7 @@
       </button>
     </div>
     <ul
-      class="grid max-h-60 list-none gap-2 overflow-y-auto p-0 md:grid-cols-2"
+      class="grid max-h-60 md:max-h-[max(240px,calc(var(--svh)-560px))] list-none gap-2 overflow-y-auto p-0 md:grid-cols-2"
       aria-labelledby="admin-starting-heading"
     >
       @for (line of lines; track line.key) {
@@ -106,7 +106,7 @@
             }
           </span>
           <b class="min-w-0 flex-1">{{ line.name }}{{ line.shiny ? ' ✨' : '' }}</b>
-          <b class="whitespace-nowrap tabular-nums">×{{ line.quantity | number }}</b>
+          <b class="whitespace-nowrap tabular-nums">×{{ line.quantity | amount }}</b>
         </li>
       } @empty {
         <li class="pg-mut" data-nothing>{{ 'adminSets.startingEmpty' | translate }}</li>

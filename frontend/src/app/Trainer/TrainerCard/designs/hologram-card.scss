@@ -137,8 +137,8 @@ $small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 10
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 130px;
-  height: 130px;
+  width: 100px;
+  height: 100px;
   border-radius: 50%;
   background: conic-gradient($cyan 0 var(--done), rgba(94, 242, 255, 0.16) var(--done));
   box-shadow: 0 0 24px rgba(94, 242, 255, 0.35);
@@ -149,13 +149,13 @@ $small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 10
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 104px;
-  height: 104px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   background: $deep;
 
   strong {
-    font-size: 30px;
+    font-size: 24px;
     line-height: 1;
   }
 
@@ -166,7 +166,7 @@ $small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 10
 }
 
 .panel {
-  padding: 12px 14px;
+  padding: 9px 14px;
   border: 1px solid rgba(94, 242, 255, 0.45);
   background: rgba(94, 242, 255, 0.08);
   clip-path: $small-cut;
@@ -205,7 +205,7 @@ $small-cut: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 10
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  padding: 5px 0;
+  padding: 3px 0;
   border-bottom: 1px solid rgba(94, 242, 255, 0.2);
   font-size: 14px;
   white-space: nowrap;

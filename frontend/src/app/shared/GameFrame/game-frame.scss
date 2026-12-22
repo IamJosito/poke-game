@@ -2,7 +2,8 @@
 // (the battle and the minigames), so the first screen does not carry it
 @use './scene';
 
-// Wide screens: header 44, scene 1024 × 476 and block 148
+// Wide screens: header 44, scene 1024 × 476 and block 148. The scene takes the height left over,
+// up to the same proportion
 .pg-gd {
   display: flex;
   flex-direction: column;
@@ -17,7 +18,7 @@
   gap: 12px;
 }
 .pg-gd > .pg-scene {
-  height: 476px;
+  height: clamp(476px, calc(var(--svh) - 324px), 540px);
   flex: none;
 }
 .pg-gd > .pg-blk {
@@ -30,7 +31,7 @@
 .pg-gm {
   display: flex;
   flex-direction: column;
-  height: 100svh;
+  height: var(--svh);
   padding: env(safe-area-inset-top) 12px max(8px, env(safe-area-inset-bottom));
   gap: 8px;
   background: var(--bg);

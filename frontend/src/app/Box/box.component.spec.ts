@@ -155,6 +155,10 @@ describe('BoxComponent', () => {
     expect(element.querySelector('[data-testid="preview-sprite"]')?.className).not.toContain(
       'scale-x',
     );
+    // The types come with a catalog that is loaded apart
+    await vi.waitFor(() =>
+      expect(element.querySelectorAll('[data-testid="preview"] app-type-label')).toHaveLength(2),
+    );
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     slot(1).querySelector('button')!.dispatchEvent(new MouseEvent('pointerleave'));

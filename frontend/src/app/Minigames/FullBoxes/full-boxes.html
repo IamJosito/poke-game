@@ -3,7 +3,7 @@
   #dialog
   aria-labelledby="full-boxes-title"
   aria-describedby="full-boxes-heading"
-  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(100svh-1rem)] w-[min(31.25rem,calc(100vw-1rem))] overflow-hidden max-md:!w-full"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(31.25rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
   (cancel)="close($event)"
   data-testid="full-boxes"
 >
@@ -28,12 +28,12 @@
     <p class="flex justify-between gap-3">
       <span>{{ 'wallet.pokedollars' | translate }}</span>
       <b class="tabular-nums" data-testid="full-pokedollars"
-        >+{{ capture().pokedollars | number }} ₽</b
+        >+{{ capture().pokedollars | amount }} ₽</b
       >
     </p>
     <p class="flex justify-between gap-3">
       <span>{{ 'wallet.shinyTokens' | translate }}</span>
-      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | number }} ✦</b>
+      <b class="tabular-nums" data-testid="full-tokens">+{{ capture().shinyTokens | amount }} ✦</b>
     </p>
     <div class="pg-well flex items-center justify-between gap-3">
       <b>{{ 'fullBoxes.occupied' | translate }}</b>

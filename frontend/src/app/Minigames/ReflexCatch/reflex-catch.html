@@ -166,7 +166,13 @@
             ></i>
           }
         </span>
-        <app-hearts #hearts [left]="attempts()" [total]="maxAttempts" label="reflex.attempts" />
+        <app-hearts
+          #hearts
+          class="mx-1.5"
+          [left]="attempts()"
+          [total]="maxAttempts"
+          label="reflex.attempts"
+        />
       }
       @if (encounter.detail(); as detail) {
         @for (type of detail.types; track type) {
@@ -189,8 +195,7 @@
   <div class="pg-act pg-hinted" [class.opacity-25]="!!encounter.closing()">
     <p class="pg-hint pg-mut" data-hint>
       <span
-        >{{ 'reflex.goal' | translate }}
-        <b>{{ 'reflex.decoyHint' | translate }}.</b>
+        >{{ 'reflex.goal' | translate }} <b>{{ 'reflex.decoyHint' | translate }}.</b>&ngsp;
         <!-- Of no use on a touch screen -->
         <span class="[@media(pointer:coarse)]:hidden">{{ 'reflex.keys' | translate }}</span>
       </span>

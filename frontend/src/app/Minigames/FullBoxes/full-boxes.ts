@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,6 +13,7 @@ import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { FullBoxes } from '../../store/capture.store';
 import { PokemonStore } from '../../store/pokemon.store';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /**
  * A Pokémon was caught with every Box full: it was paid but not kept. It says so, with what the
@@ -23,7 +23,7 @@ import { PokemonStore } from '../../store/pokemon.store';
   selector: 'app-full-boxes',
   templateUrl: './full-boxes.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, PgIconComponent],
+  imports: [TranslatePipe, AmountPipe, PgIconComponent],
 })
 export class FullBoxesComponent {
   private readonly pokemonStore = inject(PokemonStore);

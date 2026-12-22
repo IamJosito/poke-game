@@ -1,5 +1,13 @@
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ITEM_MAX } from '../models/inventory.model';
 import { LanguageService } from '../services/language.service';
@@ -40,6 +48,20 @@ import {
   recipeItemId,
   workshopItemName,
 } from './workshop-items';
+import { pagePoint } from '../shared/page-zoom';
+
+/** A material under the pointer, in window coordinates */
+type Drag = {
+  id: string;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  active: boolean;
+};
+
+/** How far the pointer has to travel before a press becomes a drag */
+const DRAG_THRESHOLD_PX = 6;
 
 /** A new result sounds right after what led to it */
 const RESULT_DELAY = 0.08;
@@ -79,6 +101,7 @@ export class WorkshopComponent {
   private readonly languageService = inject(LanguageService);
   private readonly sound = inject(SoundService);
   private readonly isPhone = inject(PHONE_SCREEN);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly max = ITEM_MAX;
   protected readonly tab = signal<'table' | 'throws'>('table');
@@ -92,7 +115,12 @@ export class WorkshopComponent {
   protected readonly empty = computed(() => this.table().every((slot) => !slot));
   /** The material that pressing a slot places */
   protected readonly chosen = signal<string | null>(null);
-  private dragged: string | null = null;
+  /** The material that follows the pointer, once it has moved enough not to be a click */
+  protected readonly drag = signal<Drag | null>(null);
+  /** The slot under it */
+  protected readonly dropSlot = signal<number | null>(null);
+  /** A drag can end with a click on the material it started from, which must not choose it */
+  private afterDrag = false;
   /** While the server crafts or unlocks */
   protected readonly busy = signal(false);
   /** The recipe book of phones is open */
@@ -177,9 +205,15 @@ export class WorkshopComponent {
   constructor() {
     this.workshop.show();
     this.inventory.show();
+    inject(DestroyRef).onDestroy(this.endDrag);
   }
 
-  protected choose(id: string): void {
+  protected choose(id: string, event?: MouseEvent): void {
+    // `detail` is 0 for the keyboard, which never drags
+    if (this.afterDrag && event && event.detail > 0) {
+      this.afterDrag = false;
+      return;
+    }
     this.chosen.update((chosen) => (chosen === id ? null : id));
   }
 
@@ -198,29 +232,54 @@ export class WorkshopComponent {
     }
   }
 
-  protected startDrag(event: DragEvent, id: string): void {
-    this.dragged = id;
-    // Some browsers only drag what carries data
-    event.dataTransfer?.setData('text/plain', id);
-  }
-
-  protected endDrag(): void {
-    this.dragged = null;
-  }
-
-  protected dragOver(event: Event): void {
-    if (this.dragged) {
-      event.preventDefault();
+  /**
+   * A press on a material, which becomes a drag once the pointer moves. Not the drag of the browser,
+   * which carries the picture of the whole card and has its own cursors. A finger scrolls instead
+   */
+  protected startDrag(event: PointerEvent, id: string): void {
+    this.afterDrag = false;
+    if (event.button > 0 || event.pointerType === 'touch' || this.busy()) {
+      return;
     }
+    const { x, y } = pagePoint(event);
+    this.drag.set({ id, startX: x, startY: y, x, y, active: false });
+    this.document.addEventListener('pointermove', this.onPointerMove);
+    this.document.addEventListener('pointerup', this.onPointerUp);
+    this.document.addEventListener('pointercancel', this.endDrag);
   }
 
-  protected dropOn(event: Event, index: number): void {
-    event.preventDefault();
-    if (this.dragged) {
-      this.place(index, this.dragged);
-      this.dragged = null;
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const drag = this.drag()!;
+    const { x, y } = pagePoint(event);
+    if (!drag.active && Math.hypot(x - drag.startX, y - drag.startY) < DRAG_THRESHOLD_PX) {
+      return;
     }
-  }
+    this.document.body.classList.add('pg-dragging');
+    this.drag.set({ ...drag, x, y, active: true });
+    const slot = this.document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-slot]');
+    this.dropSlot.set(slot ? Number(slot.dataset['slot']) : null);
+  };
+
+  private readonly onPointerUp = (): void => {
+    const drag = this.drag();
+    const slot = this.dropSlot();
+    this.endDrag();
+    this.afterDrag = !!drag?.active;
+    if (drag?.active && slot !== null) {
+      this.place(slot, drag.id);
+    }
+  };
+
+  private readonly endDrag = (): void => {
+    this.document.removeEventListener('pointermove', this.onPointerMove);
+    this.document.removeEventListener('pointerup', this.onPointerUp);
+    this.document.removeEventListener('pointercancel', this.endDrag);
+    this.document.body.classList.remove('pg-dragging');
+    this.drag.set(null);
+    this.dropSlot.set(null);
+  };
 
   protected remove(index: number): void {
     if (!this.busy() && this.table()[index]) {

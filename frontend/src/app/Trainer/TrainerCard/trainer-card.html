@@ -73,19 +73,7 @@
           <app-collector-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @default {
-          <app-classic-card [data]="data()">
-            <div class="px-[18px] pb-[18px]">
-              <button
-                type="button"
-                class="pg-btn pg-lt"
-                data-testid="change-character"
-                (click)="openPicker()"
-              >
-                <app-pg-icon name="edit" [size]="18" />
-                {{ 'trainer.changeCharacter' | translate }}
-              </button>
-            </div>
-          </app-classic-card>
+          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" />
         }
       }
     </div>

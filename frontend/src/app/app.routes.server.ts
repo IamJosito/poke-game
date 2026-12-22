@@ -16,6 +16,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battle',
     renderMode: RenderMode.Client,
   },
+  // Its guard asks for a session, which only the browser has
+  {
+    path: 'reputation',
+    renderMode: RenderMode.Client,
+  },
   // Which Pokémon has a screen depends on what the trainer caught
   {
     path: 'pokedex/:id',

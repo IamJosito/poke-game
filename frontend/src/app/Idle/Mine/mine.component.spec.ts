@@ -100,6 +100,21 @@ describe('MineComponent', () => {
     expect(snapshotHtml(main())).toMatchSnapshot();
   });
 
+  it('leaves out what the pickaxe never finds until it is known', async () => {
+    const { find } = await setup({
+      mine: {
+        odds: [
+          { itemId: 'copper', percent: 100, discovered: true },
+          { itemId: 'gold', percent: 0, discovered: true },
+          { itemId: 'diamond', percent: 0, discovered: false },
+        ],
+      },
+    });
+
+    expect(find('[data-odd="gold"]')).not.toBeNull();
+    expect(find('[data-odd="diamond"]')).toBeNull();
+  });
+
   it('cannot start without 5 of energy', async () => {
     const { find, text } = await setup({ mine: { energy: 4, secondsToNext: 30 } });
 

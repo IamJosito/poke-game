@@ -24,6 +24,7 @@ import { EffectGuideComponent } from './EffectGuide/effect-guide';
 import { EffectTooltipComponent, TooltipAnchor } from './EffectTooltip/effect-tooltip';
 import { SeenEffectsService } from './seen-effects.service';
 import { EmptyStateComponent } from '../../../shared/EmptyState/empty-state';
+import { anchorOf } from '../../../shared/Tooltip/tooltip-position';
 
 /**
  * Modal where the trainer picks the Poké Ball to throw, with how many are left of each, and where
@@ -101,8 +102,7 @@ export class BallDialogComponent {
   }
 
   protected explain({ target }: Event, effect: BallEffect, ball: BallDefinition): void {
-    const { left, top, width, bottom } = (target as Element).getBoundingClientRect();
-    this.tip.set({ effect, ball, anchor: { left, top, width, bottom } });
+    this.tip.set({ effect, ball, anchor: anchorOf(target as Element) });
   }
 
   protected isExplained(effect: BallEffect, ball: BallDefinition): boolean {

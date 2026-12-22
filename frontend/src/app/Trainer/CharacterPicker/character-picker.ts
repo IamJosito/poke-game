@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -16,13 +16,14 @@ import { PriceStore } from '../../store/price.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { findSprite, TRAINER_SPRITES } from '../catalog/catalog';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** Modal over the trainer card where the character is chosen, over the card */
 @Component({
   selector: 'app-character-picker',
   templateUrl: './character-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, PgIconComponent],
+  imports: [TranslatePipe, AmountPipe, NgOptimizedImage, PgIconComponent],
   styles: '.locked { background: var(--cline); }',
 })
 export class CharacterPickerComponent {

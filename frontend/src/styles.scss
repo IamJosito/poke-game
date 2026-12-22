@@ -29,11 +29,72 @@
     U+A720-A7FF;
 }
 
+/* The design is drawn at 1280 × 800. On bigger screens everything grows in the same proportion,
+   from the texts to the scenes of the games, as much as fits both ways. Media queries still count
+   the pixels of the window; what is placed by hand uses `shared/page-zoom.ts` */
+:root {
+  --zoom: 1;
+  /* The window in the pixels of the page, as `100svh` and `100vw` do not know about the zoom */
+  --svh: calc(100svh / var(--zoom));
+  --vw: calc(100vw / var(--zoom));
+  /* What a page that is short on its own may grow to fill a big screen */
+  --tall: 0px;
+  /* The most a page takes; what is left goes to its sides */
+  --page: 1200px;
+  zoom: var(--zoom);
+}
+
+@for $step from 1 through 16 {
+  $zoom: 1 + $step * 0.1;
+
+  @media (min-width: #{1280px * $zoom}) and (min-height: #{800px * $zoom}) {
+    :root {
+      --zoom: #{$zoom};
+      --tall: clamp(0px, calc(100svh / #{$zoom} - 750px), 130px);
+    }
+  }
+}
+
 @layer tailwind-base {
   @tailwind base;
 
   body {
     @apply bg-[var(--bg)] font-barlow text-[var(--txt)];
+  }
+
+  /* The titles of the style, which the reset of Tailwind leaves as plain text */
+  h1 {
+    font-weight: 800;
+  }
+
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  h3 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  /* Thin bars in the colours of the theme instead of those of the browser */
+  * {
+    scrollbar-color: var(--line2) transparent;
+    scrollbar-width: thin;
+  }
+
+  .pg-page {
+    width: 100%;
+    max-width: var(--page);
+    margin-inline: auto;
+  }
+
+  /* The hand stays closed over anything while something is dragged */
+  .pg-dragging,
+  .pg-dragging * {
+    cursor: grabbing !important;
   }
 }
 
@@ -121,7 +182,7 @@
 
     /* Line of the guide of effects, which plays its example */
     .effect-entry {
-      @apply flex w-full items-start gap-2 rounded-xl border-2 border-transparent p-1 text-left text-xs text-[var(--txt)] hover:bg-[var(--inner)] aria-pressed:border-[var(--effect)] aria-pressed:bg-[var(--inner)];
+      @apply flex w-full items-start gap-2 rounded-xl border-2 border-transparent p-1 text-left text-sm text-[var(--txt)] hover:bg-[var(--inner)] aria-pressed:border-[var(--effect)] aria-pressed:bg-[var(--inner)];
     }
 
     .effect-entry-text {

@@ -34,7 +34,7 @@
 
 @if (phone && encounter.game()) {
   <!-- The game takes the whole screen on a phone: no title bar and no tabs -->
-  <div class="pg-screen block h-[100svh] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+  <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
     <ng-container [ngTemplateOutlet]="game" />
     <ng-container [ngTemplateOutlet]="extras" />
   </div>
@@ -69,9 +69,12 @@
             </button>
           </div>
         }
-        @if (encounter.searching()) {
-          <p class="m-0" role="status">{{ 'detail.loading' | translate }}</p>
-        }
+        <!-- On the card of the minigame, so nothing on the page moves -->
+        <p class="sr-only" role="status">
+          @if (encounter.searching()) {
+            {{ 'detail.loading' | translate }}
+          }
+        </p>
 
         <div class="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_380px]">
           <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:gap-4">
@@ -97,16 +100,19 @@
                 >
                   <span
                     class="relative flex h-[92px] items-center justify-center overflow-hidden md:h-auto md:flex-1"
-                    [style.background]="game.color"
                   >
-                    <span
-                      class="absolute -inset-5 bg-[url(/assets/ui/ghost.png)] bg-center bg-no-repeat opacity-30 [background-size:150px] md:-inset-[30px] md:opacity-35 md:[background-size:220px]"
-                    ></span>
-                    <span
-                      class="relative block h-[62px] w-[62px] overflow-hidden rounded-xl md:h-[92px] md:w-[92px]"
-                    >
-                      <app-game-art [game]="game.id" />
-                    </span>
+                    <app-game-art [game]="game.id" />
+                    @if (encounter.searching() && opening() === game.id) {
+                      <span
+                        class="absolute inset-0 flex items-center justify-center bg-black/40"
+                        aria-hidden="true"
+                        data-opening
+                      >
+                        <span
+                          class="h-11 w-11 animate-spin rounded-full border-4 border-white border-t-transparent"
+                        ></span>
+                      </span>
+                    }
                     @if (record(game.id); as best) {
                       <span class="pg-tag absolute right-2.5 top-2.5 max-md:hidden">{{
                         'arcade.pillRecord' | translate: { best }
@@ -117,7 +123,7 @@
                     class="flex min-h-0 flex-col px-2.5 py-2 md:h-[72px] md:flex-row md:items-center md:gap-3 md:p-3.5"
                   >
                     <b
-                      class="flex h-9 min-w-0 flex-1 items-center text-base leading-[1.1] md:h-auto md:text-xl"
+                      class="flex h-9 min-w-0 items-center text-base leading-[1.1] md:h-auto md:flex-1 md:text-xl"
                       data-game-title
                       >{{ game.nameKey | translate }}</b
                     >

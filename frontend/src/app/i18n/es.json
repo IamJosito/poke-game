@@ -31,6 +31,7 @@
     "gather": "Recolectar",
     "completed": "completado",
     "nextLevelClose": "¡Tu próximo nivel está cerca!",
+    "nextLevelFar": "Captura y combate para subir de nivel.",
     "latestActivity": "Última actividad",
     "lastRegistered": "Último Pokémon registrado en la Pokédex",
     "pendingRewards": "Recompensas pendientes",
@@ -1834,7 +1835,6 @@
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
     "nowIs": "{name} es ahora {evolution}",
-    "entryOver": "Contra entrenadores",
     "entryFight": "Combatir"
   },
   "battleErrors": {

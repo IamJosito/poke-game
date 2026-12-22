@@ -26,15 +26,12 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-2.5">
             <h2 class="m-0 text-[20px] font-bold leading-[1.15]">
-              {{ 'reputation.levelN' | translate: { level: status.level } }}
-            </h2>
-            <b class="whitespace-nowrap tabular-nums">
               {{
                 status.maxed
                   ? ('reputation.barMax' | translate)
                   : ('reputation.nextLevel' | translate: { level: status.level + 1 })
               }}
-            </b>
+            </h2>
           </div>
           <div
             class="relative mt-[7px]"
@@ -85,13 +82,13 @@
     @if (store.list()) {
       <ul
         #list
-        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3.5 overflow-auto p-1 md:flex-none md:flex-row md:pb-3"
+        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3.5 overflow-auto p-1 md:grid md:auto-rows-[max(178px,calc(50%-7px))] md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]"
         tabindex="0"
         [attr.aria-label]="'reputation.rewardsTitle' | translate"
       >
         @for (reward of levels(); track reward.level) {
           <li
-            class="pg-card flex min-h-[62px] shrink-0 items-center gap-3 !p-2.5 md:min-h-[206px] md:w-[132px] md:flex-col md:justify-between md:gap-2"
+            class="pg-card flex min-h-[62px] shrink-0 items-center gap-3 !p-2.5 md:min-h-[178px] md:flex-col md:justify-between md:gap-1"
             [class.opacity-70]="reward.state === 'claimed'"
             [class.pg-sel]="reward.state === 'claimable'"
             [class.pg-shine]="reward.state === 'claimable'"
@@ -118,7 +115,7 @@
                     [class]="
                       reward.parts.length > 1
                         ? 'h-7 w-7 md:h-9 md:w-9'
-                        : 'h-11 w-11 md:h-16 md:w-16'
+                        : 'h-11 w-11 md:h-14 md:w-14'
                     "
                   />
                 } @else {
@@ -147,7 +144,7 @@
               @case ('claimable') {
                 <button
                   type="button"
-                  class="pg-btn pg-s !min-h-[44px] shrink-0 !px-3"
+                  class="pg-btn pg-s !min-h-[44px] shrink-0 !px-3 md:!min-h-[36px]"
                   [disabled]="busy()"
                   (click)="claim(reward.level)"
                   data-claim
@@ -180,7 +177,7 @@
 
     @if (last(); as reward) {
       <div
-        class="pg-scene pg-noc flex shrink-0 flex-col items-center gap-2 !px-5 !py-3 md:mt-auto md:flex-row md:justify-between md:gap-4 md:!py-4"
+        class="pg-scene pg-noc flex shrink-0 flex-col items-center gap-2 !px-5 !py-3 md:flex-row md:justify-between md:gap-4 md:!py-4"
         data-last
       >
         <div class="min-w-0 text-center text-white md:text-left">

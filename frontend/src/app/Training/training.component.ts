@@ -1,4 +1,4 @@
-import { DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -51,6 +51,7 @@ import {
   pointsLeft,
   setPoints,
 } from './training-draft';
+import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
 
 /** Places of the team */
 const TEAM_SIZE = 6;
@@ -88,7 +89,7 @@ const STAT_LABELS: Record<(typeof TRAINING_STATS)[number], TranslationKey> = {
   imports: [
     ScreenComponent,
     TranslatePipe,
-    DecimalPipe,
+    AmountPipe,
     NgOptimizedImage,
     TypeLabelComponent,
     PgIconComponent,

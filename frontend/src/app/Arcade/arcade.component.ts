@@ -5,6 +5,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  signal,
   untracked,
 } from '@angular/core';
 import { CircleCatchComponent } from '../Minigames/CircleCatch/circle-catch';
@@ -80,10 +81,14 @@ export class ArcadeComponent {
   }
 
   /** The battle is its own screen; the minigames are played here */
+  /** The minigame pressed last, whose card says it is loading */
+  protected readonly opening = signal<Minigame | null>(null);
+
   protected choose(game: Minigame): void {
     if (game === 'battle') {
       void this.router.navigate(['/battle'], { queryParams: { mode: 'arcade' } });
     } else {
+      this.opening.set(game);
       this.encounter.play(game);
     }
   }

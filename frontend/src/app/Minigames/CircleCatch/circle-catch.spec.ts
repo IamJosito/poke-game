@@ -478,7 +478,7 @@ describe('CircleCatchComponent', () => {
   it('misses when the ball arrives away from the pokemon', async () => {
     const { animator, find, ball, meet, flick, until, sounds, vibrate } = await setup();
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
 
     await flick();
 
@@ -492,11 +492,22 @@ describe('CircleCatchComponent', () => {
     expect(ball().disabled).toBe(false);
   });
 
+  it('draws the ring in front of the pokemon, as wide as the white circle', async () => {
+    const { find, meet } = await setup();
+    await meet();
+
+    const ring = find('[data-ring]')!;
+    const artwork = find('app-pokemon-artwork')!;
+    expect(artwork.compareDocumentPosition(ring)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(ring.previousElementSibling!.className).toBe(ring.className);
+  });
+
   it('gives no bonus for hitting outside the ring, and the pokemon can break free', async () => {
     const { animator, find, meet, flick, until, sounds } = await setup();
     const random = vi.mocked(Math.random);
     await meet();
-    animator.gap.x = 55;
+    // On the very edge of the white circle, with the help of the margin
+    animator.gap.x = 130;
     random.mockReturnValue(0.99);
 
     await flick();
@@ -581,7 +592,7 @@ describe('CircleCatchComponent', () => {
     const { element, animator, ball, button, find, meet, until } = await setup();
     document.body.append(element);
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
     const press = (target: EventTarget, key: string, repeat = false) => {
       const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
       target.dispatchEvent(event);
@@ -607,7 +618,7 @@ describe('CircleCatchComponent', () => {
   it('can be thrown straight from the ball itself', async () => {
     const { animator, ball, meet, until } = await setup();
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
 
     ball().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 

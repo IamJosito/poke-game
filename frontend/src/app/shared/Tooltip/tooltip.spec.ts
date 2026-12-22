@@ -84,12 +84,14 @@ describe('TooltipDirective', () => {
       left: 390,
       top: 492,
       arrow: 50,
+      origin: '50px 100%',
     });
     expect(tooltipPosition({ left: 0, top: 20, width: 20, bottom: 40 }, 100, 60)).toEqual({
       above: false,
       left: 8,
       top: 48,
       arrow: 2,
+      origin: '2px 0',
     });
   });
 });

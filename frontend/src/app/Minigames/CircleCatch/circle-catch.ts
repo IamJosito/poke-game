@@ -64,7 +64,6 @@ import { habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
   clampDrag,
-  HIT_RADIUS,
   IDEAL_FLICK,
   isThrow,
   landingPoint,
@@ -85,12 +84,11 @@ type Phase = 'aiming' | 'flying' | 'catching' | 'landed' | 'fled';
 /** What the last throw did, until the next one */
 type Feedback = 'brokeFree' | 'missed' | 'tooSoft';
 
-/** Radius of the ring at its largest, and how much of the ball counts as inside it */
 /** A Pokémon that gets away after this many shakes was nearly caught */
 const ALMOST_SHAKES = 3;
 const BREAK_VIBRATION = [60];
-const RING_RADIUS = 72;
-const BALL_EDGE = 16;
+/** Pixels past a ring that still count as inside it: a bit of help that is not drawn */
+const RING_MARGIN = 16;
 
 const RING_COLORS: Record<Difficulty, string> = {
   easy: '#2ecc71',
@@ -583,7 +581,8 @@ export class CircleCatchComponent {
 
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
-    if (distance > HIT_RADIUS) {
+    const ringRadius = this.layouts.wild.box / 2;
+    if (distance > ringRadius + RING_MARGIN) {
       this.streak.set(0);
       this.sound.play('miss');
       this.vibrate(MISS_VIBRATION);
@@ -595,7 +594,7 @@ export class CircleCatchComponent {
     }
 
     const ringSize = this.ring?.size() ?? 1;
-    const insideRing = distance <= ringSize * RING_RADIUS + BALL_EDGE;
+    const insideRing = distance <= ringSize * ringRadius + RING_MARGIN;
     const quality = throwQuality(insideRing ? ringSize : 1);
     const streak = streakAfter(this.streak(), quality.name);
     this.streak.set(streak);

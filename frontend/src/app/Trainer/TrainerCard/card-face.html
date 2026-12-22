@@ -1,0 +1,51 @@
+@switch (layout()) {
+  @case ('journal') {
+    <app-journal-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @case ('passport') {
+    <app-passport-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @case ('pixel') {
+    <app-pixel-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @case ('league-pass') {
+    <app-league-pass-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @case ('hologram') {
+    <app-hologram-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @case ('collector') {
+    <app-collector-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+  @default {
+    <app-classic-card
+      [data]="data()"
+      [readOnly]="readOnly()"
+      (changeCharacter)="changeCharacter.emit()"
+    />
+  }
+}

@@ -16,13 +16,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { TrainerStore } from '../store/trainer.store';
 import { findCardStyle } from './catalog/catalog';
 import { CharacterPickerComponent } from './CharacterPicker/character-picker';
-import { ClassicCardComponent } from './TrainerCard/designs/classic-card';
-import { CollectorCardComponent } from './TrainerCard/designs/collector-card';
-import { HologramCardComponent } from './TrainerCard/designs/hologram-card';
-import { JournalCardComponent } from './TrainerCard/designs/journal-card';
-import { LeaguePassCardComponent } from './TrainerCard/designs/league-pass-card';
-import { PassportCardComponent } from './TrainerCard/designs/passport-card';
-import { PixelCardComponent } from './TrainerCard/designs/pixel-card';
+import { CardFaceComponent } from './TrainerCard/card-face';
 import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
 
 /**
@@ -41,13 +35,7 @@ import { TrainerCardDataService } from './TrainerCard/trainer-card-data';
     ScreenComponent,
     PgIconComponent,
     CharacterPickerComponent,
-    ClassicCardComponent,
-    JournalCardComponent,
-    PassportCardComponent,
-    PixelCardComponent,
-    LeaguePassCardComponent,
-    HologramCardComponent,
-    CollectorCardComponent,
+    CardFaceComponent,
   ],
 })
 export class TrainerCardPageComponent {

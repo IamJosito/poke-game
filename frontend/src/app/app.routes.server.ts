@@ -21,6 +21,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'reputation',
     renderMode: RenderMode.Client,
   },
+  // The friends are the ones of the account, which only the browser knows
+  {
+    path: 'friends/:id/card',
+    renderMode: RenderMode.Client,
+  },
   // Which Pokémon has a screen depends on what the trainer caught
   {
     path: 'pokedex/:id',

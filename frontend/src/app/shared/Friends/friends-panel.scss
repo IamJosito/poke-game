@@ -1,0 +1,108 @@
+/* The drawer of the design, as a modal dialog. It keeps still while the page under it does too */
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 350px;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 12px 0;
+  border: 0;
+  border-left: 2px solid var(--line);
+  overflow: hidden;
+  color: var(--txt);
+  animation: enter 0.18s ease-out;
+}
+
+.panel::backdrop {
+  background: color-mix(in srgb, var(--scr) 72%, transparent);
+}
+
+/* While it asks whether to remove a friend, only the question is on screen */
+.panel.away {
+  visibility: hidden;
+}
+
+.panel.away::backdrop {
+  background: none;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 3px 3px max(34px, env(safe-area-inset-bottom));
+}
+
+.segments button {
+  min-height: 40px;
+}
+
+.menu {
+  position: absolute;
+  z-index: 40;
+  left: 20px;
+  right: 14px;
+}
+
+.option {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Under the title bar, which stays lit: 60 px and the line of the menu */
+@media (min-width: 768px) {
+  .panel {
+    top: 62px;
+    width: 360px;
+    padding: 16px 16px 0;
+  }
+
+  .panel::backdrop {
+    background: linear-gradient(
+      transparent 60px,
+      color-mix(in srgb, var(--scr) 45%, transparent) 60px
+    );
+  }
+
+  .list {
+    padding-bottom: 16px;
+  }
+
+  .segments button {
+    min-height: 30px;
+  }
+
+  .menu {
+    left: 24px;
+    right: 16px;
+  }
+
+  .option {
+    min-height: 40px;
+  }
+}
+
+@keyframes enter {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.empty {
+  min-height: 300px;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.empty p {
+  font-weight: 500;
+  font-size: 15px;
+}

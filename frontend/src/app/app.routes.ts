@@ -60,6 +60,12 @@ export const routes: Routes = [
       import('./Trainer/card-designs-page.component').then((m) => m.CardDesignsPageComponent),
   },
   {
+    path: 'friends/:id/card',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/friend-card-page.component').then((m) => m.FriendCardPageComponent),
+  },
+  {
     path: 'reputation',
     title: 'titles.reputation',
     canMatch: [reputationGuard],

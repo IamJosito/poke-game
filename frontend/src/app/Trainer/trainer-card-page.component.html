@@ -7,29 +7,7 @@
     <!-- One measure for every design, so nothing moves when it changes: it holds the team, the
          medals and the reputation, which are nowhere else on the screen -->
     <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
-      @switch (layout()) {
-        @case ('journal') {
-          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @case ('passport') {
-          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @case ('pixel') {
-          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @case ('league-pass') {
-          <app-league-pass-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @case ('hologram') {
-          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @case ('collector') {
-          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-        @default {
-          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" />
-        }
-      }
+      <app-card-face [layout]="layout()" [data]="data()" (changeCharacter)="openPicker()" />
     </div>
     <div class="flex flex-wrap gap-2.5 md:hidden">
       <ng-container *ngTemplateOutlet="actions" />

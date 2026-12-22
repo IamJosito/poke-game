@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
@@ -36,6 +37,12 @@ fun reputationOf(userId: Long): ReputationState {
         .singleOrNull() ?: return ReputationState(1, 0)
     return ReputationState(row[Reputations.level], row[Reputations.points])
 }
+
+/** The level of each of [userIds] that has any reputation; the rest are at level 1. Runs inside the caller's transaction. */
+fun levelsOf(userIds: List<Long>): Map<Long, Int> = Reputations
+    .select(Reputations.userId, Reputations.level)
+    .where { Reputations.userId inList userIds }
+    .associate { it[Reputations.userId] to it[Reputations.level] }
 
 /** Adds [gained] points to the user and returns where they stand. Runs inside the caller's transaction. */
 fun awardReputation(userId: Long, gained: Int): ReputationState {

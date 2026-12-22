@@ -1,4 +1,4 @@
-import { NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ReputationBarComponent } from '../../../shared/Reputation/reputation-bar';
@@ -12,6 +12,13 @@ import { CardDesign } from './card-design';
   templateUrl: './classic-card.html',
   styleUrl: './classic-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgOptimizedImage, PgIconComponent, ReputationBarComponent, RouterLink, TranslatePipe],
+  imports: [
+    NgOptimizedImage,
+    NgTemplateOutlet,
+    PgIconComponent,
+    ReputationBarComponent,
+    RouterLink,
+    TranslatePipe,
+  ],
 })
 export class ClassicCardComponent extends CardDesign {}

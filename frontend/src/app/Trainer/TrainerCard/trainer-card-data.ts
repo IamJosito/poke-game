@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { FriendCard } from '../../models/friend.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { CaptureStore } from '../../store/capture.store';
@@ -7,7 +8,11 @@ import { PokemonStore } from '../../store/pokemon.store';
 import { ReputationStore } from '../../store/reputation.store';
 import { TrainerStore } from '../../store/trainer.store';
 import { WalletStore } from '../../store/wallet.store';
-import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import {
+  DEFAULT_SPRITE_ID,
+  trainerSpriteName,
+  trainerSpriteUrl,
+} from '../../transformer/trainer.transformer';
 import { findSprite } from '../catalog/catalog';
 import { TeamMember, TrainerCardData } from './designs/card-design';
 
@@ -32,9 +37,12 @@ export class TrainerCardDataService {
 
   private readonly caughtIds = this.captureStore.capturedIds;
 
+  private readonly pokemons = computed(
+    () => new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon])),
+  );
+
   /** The species caught most recently, the latest first */
   private readonly team = computed((): TeamMember[] => {
-    const pokemons = new Map(this.pokemonStore.pokemons().map((pokemon) => [pokemon.id, pokemon]));
     const latest = new Map<number, number>();
     for (const { pokemonId, capturedAt } of this.captureStore.copies()) {
       latest.set(pokemonId, Math.max(latest.get(pokemonId) ?? 0, Date.parse(capturedAt)));
@@ -43,18 +51,11 @@ export class TrainerCardDataService {
     const ids = latest.size
       ? [...latest].sort((a, b) => b[1] - a[1]).map(([id]) => id)
       : [...this.caughtIds()].sort((a, b) => b - a);
-    return ids
-      .filter((id) => this.caughtIds().has(id) && pokemons.has(id))
-      .slice(0, TEAM_SIZE)
-      .map((id) => {
-        const { displayName, spriteUrl } = pokemons.get(id)!;
-        return { id, name: displayName, spriteUrl };
-      });
+    return this.members(ids.filter((id) => this.caughtIds().has(id)));
   });
 
   readonly data = computed((): TrainerCardData => {
     const user = this.user();
-    const sprite = findSprite(this.trainerStore.spriteId());
     return {
       name: user?.username ?? this.languageService.translate('nav.guest'),
       trainerId: String(user?.id ?? 0).padStart(6, '0'),
@@ -62,11 +63,7 @@ export class TrainerCardDataService {
       caught: this.caughtIds().size,
       total: POKEDEX_SIZE,
       startedAt: user?.createdAt ? this.formatDate(user.createdAt) : null,
-      sprite: {
-        url: trainerSpriteUrl(sprite.id),
-        name: trainerSpriteName(sprite.id),
-        artist: sprite.artist,
-      },
+      sprite: this.sprite(this.trainerStore.spriteId()),
       team: this.team(),
       reputation: this.user() ? this.reputation.reputation() : null,
     };
@@ -78,6 +75,38 @@ export class TrainerCardDataService {
     this.wallet.show();
     this.reputation.show();
     this.captureStore.loadCopies();
+  }
+
+  /** What the card of a friend shows. Their team comes once the Pokémon are loaded */
+  ofFriend(card: FriendCard): TrainerCardData {
+    return {
+      name: card.username,
+      trainerId: String(card.id).padStart(6, '0'),
+      money: null,
+      caught: card.caught,
+      total: POKEDEX_SIZE,
+      startedAt: this.formatDate(card.createdAt),
+      sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
+      team: this.members(card.team),
+      reputation: card.reputation,
+    };
+  }
+
+  /** The first [ids] that are known, as the card draws them */
+  private members(ids: number[]): TeamMember[] {
+    const pokemons = this.pokemons();
+    return ids
+      .filter((id) => pokemons.has(id))
+      .slice(0, TEAM_SIZE)
+      .map((id) => {
+        const { displayName, spriteUrl } = pokemons.get(id)!;
+        return { id, name: displayName, spriteUrl };
+      });
+  }
+
+  private sprite(id: string): TrainerCardData['sprite'] {
+    const { artist } = findSprite(id);
+    return { url: trainerSpriteUrl(id), name: trainerSpriteName(id), artist };
   }
 
   private formatDate(iso: string): string {

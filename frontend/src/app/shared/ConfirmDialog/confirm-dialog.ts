@@ -7,6 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent, PgIconName } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 /** Modal that warns about something that cannot be undone and asks to go on or to cancel */
@@ -14,7 +15,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [PgIconComponent, TranslatePipe],
 })
 export class ConfirmDialogComponent {
   readonly heading = input.required<string>();
@@ -28,6 +29,10 @@ export class ConfirmDialogComponent {
   readonly centered = input(false);
   /** For what cannot be undone: the button to go on is the danger one */
   readonly danger = input(false);
+  /** An icon on the button to go on */
+  readonly icon = input<PgIconName | null>(null);
+  /** A narrower dialog for a short question; on phones the two buttons share its width */
+  readonly compact = input(false);
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 

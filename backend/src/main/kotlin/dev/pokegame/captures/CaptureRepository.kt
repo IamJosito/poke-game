@@ -21,6 +21,7 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -175,6 +176,26 @@ sealed interface ReleaseCopyResult {
 
 /** What happened when several copies were released: either all of them or none. */
 enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING }
+
+/** How many species the user has. Runs inside the caller's transaction. */
+fun speciesCountOf(userId: Long): Int = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .count()
+    .toInt()
+
+/** The [limit] species the user caught most recently, the latest first. Runs inside the caller's transaction. */
+fun latestSpeciesOf(userId: Long, limit: Int): List<Int> {
+    val latest = PokemonCopies.capturedAt.max()
+    return PokemonCopies
+        .select(PokemonCopies.pokemonId, latest)
+        .where { PokemonCopies.userId eq userId }
+        .groupBy(PokemonCopies.pokemonId)
+        .orderBy(latest to SortOrder.DESC, PokemonCopies.pokemonId to SortOrder.DESC)
+        .limit(limit)
+        .map { it[PokemonCopies.pokemonId] }
+}
 
 /** Every user has their own copies, each one in a slot of their Boxes or in their team. */
 class CaptureRepository(private val database: Database) {

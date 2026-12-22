@@ -47,6 +47,8 @@ Run them in `frontend/`.
 
 Create a `Task-N` branch from `dev`, commit as `Task-N: Description` and open a pull request to `dev`. To publish, open a pull request from `dev` to `master` and use a merge commit (no squash or rebase).
 
+In a pull request, CI only runs the jobs of the parts it changes (`frontend/`, `backend/`); the rest show as skipped, which counts as passed. Some tests read files from the other part: if you add one that does, add the file to the `changes` job in `.github/workflows/ci.yml`. After merging to `dev` or `master`, everything runs.
+
 Pull requests from other contributors need the code owner's approval.
 
 Tasks are listed in [docs/roadmap.md](docs/roadmap.md).

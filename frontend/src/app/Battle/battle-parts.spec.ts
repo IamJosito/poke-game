@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Type } from '@angular/core';
+import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
@@ -12,6 +13,7 @@ import { BattleSayComponent } from './battle-say';
 import { statRows } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
 import { HpBoxComponent } from './hp-box';
+import { ItemBannerComponent } from './item-banner';
 import { MoveCardComponent } from './move-card';
 import { ResultCardComponent } from './result-card';
 import { StatsCardComponent } from './stats-card';
@@ -44,6 +46,36 @@ describe('parts of the battle screen', () => {
     const rival = await render(HpBoxComponent, { member: memberOf(), name: 'RATTATA' });
     expect(rival.element.querySelector('[data-bt="hpnum"]')).toBeNull();
     expect(rival.element.querySelector('.pg-chp')).not.toBeNull();
+  });
+
+  it('hangs what the Pokémon holds from its HP box, and tells when it goes off', async () => {
+    await loadHeldItems();
+    const { fixture, element } = await render(HpBoxComponent, {
+      member: memberOf({ heldItem: 'fire-gem' }),
+      name: 'CHARMANDER',
+      own: true,
+    });
+    const item = () => element.querySelector('[data-held-item]');
+    expect(item()!.getAttribute('aria-label')).toBe('Item: Fire Gem');
+    expect(item()!.classList).not.toContain('pg-on');
+    expect(snapshotHtml(item() as HTMLElement)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('itemState', 'gone');
+    await fixture.whenStable();
+    expect(item()!.className).toBe('pg-obj pg-on pg-gone');
+
+    fixture.componentRef.setInput('member', memberOf());
+    await fixture.whenStable();
+    expect(item()).toBeNull();
+  });
+
+  it('announces an item with its icon, its name and who holds it', async () => {
+    await loadHeldItems();
+    const { element } = await render(ItemBannerComponent, {
+      banner: { id: 1, item: 'fire-gem', name: 'Fire Gem', holder: 'CHARMANDER' },
+    });
+    expect(element.textContent).toContain('CHARMANDER’s item');
+    expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('slides the banner of an ability from the side of its Pokémon', async () => {

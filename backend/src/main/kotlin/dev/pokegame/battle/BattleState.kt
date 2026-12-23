@@ -153,6 +153,10 @@ data class Combatant(
     /** Ends of turn left without missing who is in front */
     val lockTurns: Int = 0,
     val mimicked: Mimicked? = null,
+    /** The item it holds now, which is gone for the rest of the battle once it is spent */
+    val heldItem: String? = null,
+    /** The other side knows what it holds */
+    val itemSeen: Boolean = false,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -232,7 +236,8 @@ fun combatant(pokemon: NewPokemon): Combatant {
     val moves = pokemon.moves.filter { it !in Pokedex.disabledMoves }
         .ifEmpty { Pokedex.movesAt(pokemon.pokemonId, pokemon.level) }
     val stats = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
-    return Combatant(pokemon, stats, stats.hp, moves.map { BattleMove(it, Pokedex.move(it).pp, Pokedex.move(it).pp) })
+    val slots = moves.map { BattleMove(it, Pokedex.move(it).pp, Pokedex.move(it).pp) }
+    return Combatant(pokemon, stats, stats.hp, slots, heldItem = pokemon.heldItem)
 }
 
 @Serializable

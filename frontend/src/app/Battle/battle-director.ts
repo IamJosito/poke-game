@@ -1,6 +1,7 @@
 import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
+import { heldItem, loadHeldItems } from '../catalog/held-items';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey, TranslationParams } from '../i18n/translations';
 import {
@@ -27,18 +28,23 @@ import {
   EffectId,
   StatusMoment,
 } from '../shared/BattleAnimations/battle-animations.service';
+import type { ItemPart } from '../shared/BattleAnimations/item-animations';
 import { Stage } from '../shared/BattleAnimations/stage';
 import { PageClock } from '../shared/Standby/page-clock';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import type { MoveSound } from '../sound/move-sounds';
 import { Music } from '../sound/music';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
+import { ItemState } from './hp-box';
+import { ItemBanner } from './item-banner';
+import { showOf } from './item-shows';
 import {
   battleSprite,
   EvolutionView,
@@ -60,7 +66,7 @@ const TYPE_MS = 24;
 const READ_MS = 520;
 export const COINS = 7;
 const STRUGGLE = 'struggle';
-/** How long the banner of an ability stays, at x1 */
+/** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
 /** How long a weather or a terrain takes to fade away, at x1 */
 const FADE_MS = 3000;
@@ -181,6 +187,9 @@ export class BattleDirector {
   readonly catalog = signal<PokedexCatalog | null>(null);
   /** The abilities being announced, one per side at most */
   readonly banners = signal<AbilityBanner[]>([]);
+  /** The item being announced, and whose it is while it goes off */
+  readonly itemBanner = signal<ItemBanner | null>(null);
+  readonly actingItem = signal<{ side: SideId; state: ItemState } | null>(null);
   readonly weather = signal<FieldView<WeatherId> | null>(null);
   readonly terrain = signal<FieldView<TerrainId> | null>(null);
   /** The move whose card is being shown */
@@ -279,6 +288,8 @@ export class BattleDirector {
     this.evolution.set(null);
     this.heal.set(null);
     this.banners.set([]);
+    this.itemBanner.set(null);
+    this.actingItem.set(null);
     this.weather.set(null);
     this.terrain.set(null);
     this.message.set('');
@@ -493,6 +504,9 @@ export class BattleDirector {
         return this.useMove(event, rest);
       case 'ability':
         return this.useAbility(event, rest);
+      case 'item':
+        await this.useItem(event);
+        return 0;
       case 'weather':
         await this.field(this.weather, event);
         return 0;
@@ -577,7 +591,7 @@ export class BattleDirector {
     }
   }
 
-  private async useMove(event: EventOf<'move'>, rest: BattleEvent[]): Promise<number> {
+  private async useMove(event: EventOf<'move'>, after: BattleEvent[]): Promise<number> {
     const { side, move, called } = event;
     const user = this.active(side);
     this.used[side] = move;
@@ -589,11 +603,18 @@ export class BattleDirector {
       ),
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
+    // What its own item does to the move is seen before the move itself
+    let told = 0;
+    for (let own = after[0]; own?.type === 'item' && own.side === side; own = after[told]) {
+      await this.useItem(own);
+      told++;
+    }
+    const rest = after.slice(told);
     if (rest[0]?.type !== 'miss') {
       const sunny = ['sun', 'extremeSun'].includes(this.weather()?.id ?? '');
       const blow = this.blowOn(this.other(side), rest);
       this.struck = await this.hold(this.turns.play(side, move, rest[0], sunny, blow));
-      return 0;
+      return told;
     }
     if (this.catalog()?.moves[move]?.cls === 'status') {
       await this.playMove(side, move);
@@ -617,7 +638,7 @@ export class BattleDirector {
     }
     this.float(this.wrap(target), this.text('battle.floatMissed'), 'normal', 30);
     await this.say('battle.missed', { name: this.name(user) });
-    return 1;
+    return told + 1;
   }
 
   /**
@@ -630,6 +651,7 @@ export class BattleDirector {
   ): Promise<number> {
     const name = this.sideName(side);
     const abilityName = this.abilityName(ability);
+    await this.itemBannerGone();
     this.announce(side, name, abilityName);
     const next = rest[0];
     if (!(await this.showAbility(side, ability, rest))) {
@@ -675,6 +697,75 @@ export class BattleDirector {
       return 1;
     }
     return 0;
+  }
+
+  /**
+   * The banner of the item, with what it does and what is said of it at once; then it bursts, if it
+   * does so, and is seen no more if it is spent
+   */
+  private async useItem({ side, item, spent }: EventOf<'item'>): Promise<void> {
+    await this.hold(loadHeldItems().catch(() => []));
+    await this.abilityBannersGone();
+    await this.itemBannerGone();
+    const show = showOf(item);
+    const name = heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
+    const holder = this.sideName(side);
+    const move = this.used[side];
+    // That of the rival is seen from now on
+    this.patch(side, { heldItem: item });
+    this.actingItem.set({ side, state: 'on' });
+    this.announceItem({ id: ++this.bannerId, item, name, holder });
+    this.render();
+    const type = move ? this.catalog()?.moves[move]?.type : undefined;
+    const play = (part: ItemPart, sound: MoveSound) =>
+      this.hold(this.animations.playItem(part, sound, this.stage(side), this.abort.signal, type));
+    const seen = async () => {
+      if (!show.part || !(await play(show.part, show.sound))) {
+        this.animations.soundItem(show.sound);
+      }
+    };
+    await Promise.all([
+      seen(),
+      this.say(show.said, { item: name, name: holder, move: move ? this.moveName(move) : '' }),
+    ]);
+    if (spent && show.bursts) {
+      this.actingItem.set({ side, state: 'gone' });
+      if (!(await play('break', 'itemBreak'))) {
+        this.animations.soundItem('itemBreak');
+      }
+    }
+    this.actingItem.set(null);
+    if (spent) {
+      this.patch(side, { heldItem: undefined });
+    }
+  }
+
+  private announceItem(banner: ItemBanner): void {
+    this.itemBanner.set(banner);
+    this.later(BANNER_MS, () => {
+      if (this.itemBanner() === banner) {
+        this.itemBanner.set(null);
+      }
+    });
+  }
+
+  /** An item and an ability are never announced at once: each one waits for the other to go away */
+  private async abilityBannersGone(): Promise<void> {
+    if (this.calm()) {
+      this.banners.set([]);
+    }
+    while (this.banners().length) {
+      await this.wait(50);
+    }
+  }
+
+  private async itemBannerGone(): Promise<void> {
+    if (this.calm()) {
+      this.itemBanner.set(null);
+    }
+    while (this.itemBanner()) {
+      await this.wait(50);
+    }
   }
 
   /** The animation of an ability. Tells whether it is seen, and with it some of what comes next */

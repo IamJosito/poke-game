@@ -10,6 +10,7 @@ import {
   BattleAnimationsService,
   ABILITIES_LOADER,
   EFFECTS_LOADER,
+  ITEMS_LOADER,
   OWN_FIELD_LOADER,
   OWN_SCENE_LOADER,
 } from './battle-animations.service';
@@ -50,7 +51,7 @@ describe('BattleAnimationsService', () => {
         { provide: FeedbackService, useValue: feedback },
         { provide: OWN_SCENE_LOADER, useValue: loadScene },
         ...(offline
-          ? [EFFECTS_LOADER, ABILITIES_LOADER, OWN_FIELD_LOADER].map((provide) => ({
+          ? [EFFECTS_LOADER, ABILITIES_LOADER, OWN_FIELD_LOADER, ITEMS_LOADER].map((provide) => ({
               provide,
               useValue: () => Promise.reject(new Error('offline')),
             }))
@@ -137,6 +138,42 @@ describe('BattleAnimationsService', () => {
       const heard = [...sound.prepareMoves.mock.calls[0][0]];
       expect(heard).toContain('typeFlying');
       expect(heard).not.toContain('typeDragon');
+    });
+
+    it('plays what an item does, with the sound it is given', async () => {
+      const { service, sound } = setup();
+      const stage = battleStage();
+
+      expect(
+        await finishAnimations(service.playItem('protect', 'berryBite', stage, undefined, 'water')),
+      ).toBe(true);
+      service.soundItem('itemUse');
+
+      expect(sound.playMove.mock.calls).toEqual([
+        ['berryBite', 1],
+        ['itemUse', 1],
+      ]);
+      expect(stage.root.querySelector('.own-front')).toBeNull();
+    });
+
+    it('only sounds without motion, and tells when the items cannot be shown', async () => {
+      const still = setup({ still: true });
+      expect(await still.service.playItem('break', 'itemBreak', battleStage())).toBe(true);
+      expect(still.sound.playMove).toHaveBeenCalledWith('itemBreak', 1);
+
+      TestBed.resetTestingModule();
+      const { service, sound } = setup({ offline: true });
+      expect(await service.playItem('break', 'itemBreak', battleStage())).toBe(false);
+      expect(sound.playMove).not.toHaveBeenCalled();
+    });
+
+    it('fetches ahead the sounds of the items only when somebody holds one', async () => {
+      const { service, sound } = setup();
+      await service.prepare([]);
+      const heard = () => sound.prepareMoves.mock.calls.flatMap(([sounds]) => [...sounds]);
+      expect(heard()).not.toContain('itemUse');
+      await service.prepare([], [], true);
+      expect(heard()).toEqual(expect.arrayContaining(['itemUse', 'berryBite', 'itemBreak']));
     });
 
     it('shows how the blow was when the move lands, over it', async () => {

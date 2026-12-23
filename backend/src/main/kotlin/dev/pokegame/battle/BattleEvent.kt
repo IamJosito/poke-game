@@ -181,6 +181,11 @@ sealed interface BattleEvent {
     @SerialName("ability")
     data class Ability(val side: SideId, val pokemonId: Int, val ability: String) : BattleEvent
 
+    /** The same of the item held by the Pokémon of [side], which has it no more when it is [spent] */
+    @Serializable
+    @SerialName("item")
+    data class Item(val side: SideId, val pokemonId: Int, val item: String, val spent: Boolean) : BattleEvent
+
     /** The moves of [moveType] of [side] are stronger from now on */
     @Serializable
     @SerialName("boost")

@@ -74,6 +74,8 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val transformedInto: TransformedResponse? = null,
     /** Only those that are not 0 */
     val stages: Map<Stat, Int>,
+    /** The item it holds; that of the rival is only told once it has been seen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heldItem: String? = null,
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -229,6 +231,7 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             if (index == active) state.trapped(side) else it.trapped,
             it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
             it.stages.filterValues { stage -> stage != 0 },
+            it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
         )
     },
     state.side(side).hazards,

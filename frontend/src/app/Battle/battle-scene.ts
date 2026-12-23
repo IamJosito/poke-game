@@ -6,14 +6,15 @@ import {
   input,
   ViewEncapsulation,
 } from '@angular/core';
-import { BattleMember } from '../models/battle.model';
+import { BattleMember, SideId } from '../models/battle.model';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector } from './battle-director';
 import { BattleFieldComponent } from './battle-field';
 import { BALL_URL, battleSprite } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
-import { HpBoxComponent } from './hp-box';
+import { HpBoxComponent, ItemState } from './hp-box';
+import { ItemBannerComponent } from './item-banner';
 import { SpeedSelectorComponent } from './speed-selector';
 
 /** Transform only changes what is seen */
@@ -36,6 +37,7 @@ function spriteOf(member: BattleMember, back = false): string {
     BattleFieldComponent,
     EvolutionLayerComponent,
     HpBoxComponent,
+    ItemBannerComponent,
     SpeedSelectorComponent,
     TranslatePipe,
   ],
@@ -53,4 +55,9 @@ export class BattleSceneComponent {
 
   protected readonly playerImage = computed(() => spriteOf(this.player(), true));
   protected readonly rivalImage = computed(() => spriteOf(this.rival()));
+
+  protected itemState(side: SideId): ItemState | null {
+    const acting = this.director.actingItem();
+    return acting?.side === side ? acting.state : null;
+  }
 }

@@ -980,12 +980,7 @@ const PIECES = {
   },
   winds(
     p: Material,
-    o: Omit<PieceOptions, 'w'> & {
-      back?: number | boolean;
-      y0?: number;
-      y1?: number;
-      w?: number;
-    } = {},
+    o: Omit<PieceOptions, 'w'> & { y0?: number; y1?: number; w?: number } = {},
   ): void {
     const {
         n = 6,

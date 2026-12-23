@@ -11,6 +11,8 @@ export type FieldState<T extends string> = { id: T; turns?: number };
 export type FieldPhase = 'start' | 'turn' | 'end';
 
 export type BattleMode = 'story' | 'arcade';
+/** The one against a friend is played apart, over the live connection */
+export type PlayedMode = BattleMode | 'friend';
 export type SideId = 'PLAYER' | 'RIVAL';
 export type BattlePhase = 'CHOOSING' | 'REPLACING' | 'ENDED';
 export type BattleOutcome = 'WON' | 'LOST' | 'FLED';
@@ -57,13 +59,19 @@ export type BattleTeam = { active: number; members: BattleMember[] };
 
 export type Battle = {
   id: number | string;
-  mode: BattleMode;
+  mode: PlayedMode;
   version: number;
   turn: number;
   phase: BattlePhase;
   outcome?: BattleOutcome | null;
   canFlee: boolean;
   trainer?: TrainerCategory | null;
+  /** The friend fought, only in a battle against one */
+  friend?: string;
+  /** False when the other one is who has to choose now; the server always waits otherwise */
+  choosing?: boolean;
+  /** Who gave up a battle between friends */
+  forfeit?: SideId | null;
   streak: number;
   /** Arcade battles won in a row in the series; 0 in the story */
   runWins: number;

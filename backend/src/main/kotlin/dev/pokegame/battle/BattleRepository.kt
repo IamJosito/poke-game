@@ -2,6 +2,7 @@ package dev.pokegame.battle
 
 import dev.pokegame.arcade.saveBattleRun
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.teamCopies
 import dev.pokegame.reputation.ReputationState
@@ -83,6 +84,13 @@ sealed interface PlayResult {
     data object Invalid : PlayResult
 }
 
+/** A copy as it goes into a battle */
+private fun PokemonCopy.toBattle() =
+    NewPokemon(pokemonId, shiny, level, nature, ability, gender, moves, experience, nickname, statPoints)
+
+/** The team of the user, ready for a battle; empty when they have none. Inside a transaction only. */
+fun battleTeam(userId: Long): List<NewPokemon> = teamCopies(userId).map { it.toBattle() }
+
 /** Forgets the battle of the user, without saving anything of it. Inside a transaction only. */
 fun dropBattle(userId: Long) {
     Battles.deleteWhere { Battles.userId eq userId }
@@ -105,12 +113,7 @@ class BattleRepository(private val database: Database, private val random: Rando
             resetBattleStreak(userId)
         }
 
-        val team = copies.map {
-            NewPokemon(
-                it.pokemonId, it.shiny, it.level, it.nature, it.ability, it.gender, it.moves,
-                it.experience, it.nickname, it.statPoints,
-            )
-        }
+        val team = copies.map { it.toBattle() }
         // A series goes on only from an arcade battle that was won; any other way out ends it
         var runWins = 0
         if (before != null && before[Battles.mode] == BattleMode.ARCADE.id) {

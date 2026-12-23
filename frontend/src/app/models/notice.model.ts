@@ -3,6 +3,9 @@ import { AdminCurrency, AdminResource } from './admin.model';
 /** What a friend answered to a trade or a gift */
 export type AnswerKind = 'TRADE_ACCEPTED' | 'TRADE_REJECTED' | 'GIFT_ACCEPTED' | 'GIFT_REJECTED';
 
+/** What a friend answered to a challenge, which is only told if it is seen at once */
+export type ChallengeAnswerKind = 'CHALLENGE_ACCEPTED' | 'CHALLENGE_REJECTED';
+
 /**
  * What an admin did to the account (gave something, or reset all its progress) or what a friend
  * answered

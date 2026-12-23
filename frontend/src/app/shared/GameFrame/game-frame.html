@@ -28,6 +28,9 @@
       <ng-container [ngTemplateOutlet]="backButtonTemplate" />
       <div class="min-w-0 flex-1">
         <h1 class="pg-title">{{ heading() }}</h1>
+        @if (phoneSubtitle(); as text) {
+          <p class="pg-mut truncate text-[13px]">{{ text }}</p>
+        }
       </div>
     } @else {
       @if (backButton()) {

@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
 import { Friend } from '../../models/friend.model';
 import { FriendStore, InboxItem } from '../../store/friend.store';
+import { FriendBattleStore } from '../../store/friend-battle.store';
 import { LiveTradeStore } from '../../store/live-trade.store';
 import { ConfirmDialogComponent } from '../ConfirmDialog/confirm-dialog';
 import { pagePoint, pageRect } from '../page-zoom';
@@ -22,6 +23,8 @@ import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { FriendAvatarComponent } from './friend-avatar';
 import { friendMenuTop } from './friend-menu-place';
+import { ChallengeButtonsComponent } from './Challenges/challenge-buttons';
+import { ChallengeDialogComponent } from './Challenges/challenge-dialog';
 import { OfferCardComponent } from './offer-card';
 import { AcceptDialogComponent } from './Trades/accept-dialog';
 import { GiftDialogComponent } from './Trades/gift-dialog';
@@ -45,6 +48,8 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AcceptDialogComponent,
+    ChallengeButtonsComponent,
+    ChallengeDialogComponent,
     ConfirmDialogComponent,
     FriendAvatarComponent,
     GiftDialogComponent,
@@ -58,6 +63,7 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 })
 export class FriendsPanelComponent {
   protected readonly store = inject(FriendStore);
+  protected readonly battles = inject(FriendBattleStore);
   private readonly live = inject(LiveTradeStore);
   private readonly injector = inject(Injector);
 
@@ -67,6 +73,8 @@ export class FriendsPanelComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
 
+  /** A dialog over it has to open after it, or it could not be pressed */
+  protected readonly shown = signal(false);
   protected readonly tab = signal<'friends' | 'requests'>('friends');
   protected readonly adding = signal(false);
   protected readonly outcome = signal<AddMessage | null>(null);
@@ -106,14 +114,27 @@ export class FriendsPanelComponent {
   protected readonly scene = signal<TradeScene | null>(null);
   /** Only the dialog on it is on screen */
   protected readonly away = computed(
-    () => !!(this.removing() || this.sending() || this.accepting() || this.scene()),
+    () =>
+      !!(
+        this.removing() ||
+        this.sending() ||
+        this.accepting() ||
+        this.scene() ||
+        this.battles.challenging() ||
+        this.battles.accepting()
+      ),
   );
 
   constructor() {
     this.store.clearAnswerError();
+    // Back from editing the teams to challenge someone: the menu that opened the dialog is there again
+    this.menuId.set(this.battles.challenging()?.id ?? null);
     void this.store.load();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
-    afterNextRender(() => this.dialog().nativeElement.showModal?.());
+    afterNextRender(() => {
+      this.dialog().nativeElement.showModal?.();
+      this.shown.set(true);
+    });
     // Next to the row of its friend, which moves when someone comes online or goes offline
     afterRenderEffect(() => {
       this.sections();
@@ -244,10 +265,27 @@ export class FriendsPanelComponent {
     });
   }
 
+  protected challenge(friend: Friend): void {
+    if (friend.online) {
+      this.battles.startChallenge(friend.id);
+    }
+  }
+
+  protected keepChallenge(): void {
+    this.battles.dropDraft();
+    this.focusOption(1);
+  }
+
+  protected challengeSent(friend: Friend): void {
+    this.battles.dropDraft();
+    this.closeMenu();
+    this.outcome.set({ key: 'friends.challengeSent', name: friend.username, error: false });
+  }
+
   /** Nothing was sent: back to the menu, on the option that opened the dialog */
   protected backToMenu(kind: 'trade' | 'gift'): void {
     this.sendingTo.set(null);
-    this.focusOption(kind === 'trade' ? 2 : 3);
+    this.focusOption(kind === 'trade' ? 3 : 4);
   }
 
   /** Back to the list */

@@ -289,7 +289,8 @@ export class OwnField {
       pointerEvents: 'none',
       zIndex,
     });
-    this.root.append(element);
+    // Under a move that is on the scene already, as one that waits for its next turn
+    this.root.insertBefore(element, this.root.querySelector(':scope > .own-cover'));
     return element;
   }
 }

@@ -21,6 +21,7 @@ import {
   SentOffer,
   TradeOffer,
 } from '../models/friend.model';
+import { Challenge } from '../models/friend-battle.model';
 import { FriendService } from '../services/friend.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { CaptureStore } from './capture.store';
@@ -41,6 +42,8 @@ type FriendState = {
   gifts: GiftOffer[];
   /** The trades and gifts that friends have not answered */
   sent: SentOffer[];
+  /** The battles that friends ask for */
+  challenges: Challenge[];
   /** Everything that waits for an answer, for the badge */
   pending: number;
   /** Whether the server has said who the friends are, or could not be asked */
@@ -58,6 +61,7 @@ const initialState: FriendState = {
   trades: [],
   gifts: [],
   sent: [],
+  challenges: [],
   pending: 0,
   status: 'loading',
   answering: null,
@@ -117,7 +121,7 @@ export const FriendStore = signalStore(
       const asked = ++store._asked.last;
       const current = () => store._asked.last === asked && store._session.token() === token;
       try {
-        const [{ friends, limit }, { friendRequests, trades, gifts, sent, count }] =
+        const [{ friends, limit }, { friendRequests, trades, gifts, sent, challenges, count }] =
           await firstValueFrom(forkJoin([store._service.list(), store._service.inbox()]));
         if (current()) {
           const before = idsOf(store.sent());
@@ -133,6 +137,7 @@ export const FriendStore = signalStore(
             trades,
             gifts,
             sent,
+            challenges,
             pending: count,
             status: 'loaded',
           });

@@ -1,5 +1,9 @@
 package dev.pokegame.friends
 
+import dev.pokegame.battle.Action
+import dev.pokegame.battle.BattleEvent
+import dev.pokegame.battle.SideId
+import dev.pokegame.battle.VersusView
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.SerializationException
@@ -35,6 +39,19 @@ sealed interface LiveCommand {
     @Serializable
     @SerialName("cancel")
     data object Cancel : LiveCommand
+
+    /**
+     * What to do in a battle: a move, a change or who comes out. [version] is the one of the battle
+     * on screen, so what was chosen too late is not taken for the next turn.
+     */
+    @Serializable
+    @SerialName("act")
+    data class Act(val version: Int, val action: Action) : LiveCommand
+
+    /** Gives the battle up. */
+    @Serializable
+    @SerialName("forfeit")
+    data object Forfeit : LiveCommand
 }
 
 /** A copy on the table. [copyId] is only told to its owner. */
@@ -81,6 +98,34 @@ sealed interface LiveEvent {
         val received: ReceivedResponse,
     ) : LiveEvent
 
+    /** A battle that starts as soon as [friend] arrives. */
+    @Serializable
+    @SerialName("waiting")
+    data class Waiting(val room: String, val mode: FriendBattleMode, val friend: FriendResponse) : LiveEvent
+
+    /**
+     * A battle as one of the players sees it: sent whole when it starts, with each turn, when it
+     * ends and on coming back.
+     */
+    @Serializable
+    @SerialName("battle")
+    data class Battle(
+        val room: String,
+        /** Grows with each turn, and each time someone comes out */
+        val version: Int,
+        val mode: FriendBattleMode,
+        val friend: FriendResponse,
+        val view: VersusView,
+        /** What has just happened, to be played on screen; null on coming back */
+        val events: List<BattleEvent>?,
+        /** Whether they have already chosen for this turn. That of the other one is not told */
+        val chosen: Boolean,
+        val remainingMs: Long,
+        val totalMs: Long,
+        /** Who gave it up or did not come back, as [view] tells sides; null when it was fought to the end */
+        val forfeit: SideId?,
+    ) : LiveEvent
+
     /** The room is closed and nothing changed. */
     @Serializable
     @SerialName("cancelled")
@@ -111,6 +156,12 @@ enum class LiveError {
 
     /** Someone has not chosen a Pokémon */
     NOTHING_OFFERED,
+
+    /** The turn is over, or they had chosen already */
+    TOO_LATE,
+
+    /** That move or that change is not possible now */
+    NOT_ALLOWED,
     FAILED,
 }
 

@@ -19,6 +19,7 @@ import {
 } from './battle-animations.service';
 import { DESIGN_MOVE_ANIMS } from './design-anims';
 import { OWN_FILES } from './own/moves';
+import type { Wait } from './own/own-scene';
 import { ShowdownScene } from './scene';
 import { AnimData, SpriteData } from './scene-types';
 import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/anims';
@@ -79,7 +80,7 @@ describe('BattleAnimationsService', () => {
     const stage = battleStage();
 
     await finishAnimations(service.playMove('scratch', stage));
-    await finishAnimations(service.playMove('thunderbolt', stage));
+    await finishAnimations(service.playMove('psybeam', stage));
     await finishAnimations(service.playMove('not-a-move', stage));
 
     expect(sound.play.mock.calls).toEqual([['slash'], ['throw'], ['throw']]);
@@ -110,7 +111,7 @@ describe('BattleAnimationsService', () => {
       const { service, sound } = setup();
       const stage = battleStage();
 
-      const playing = service.playMove('thunderbolt', stage);
+      const playing = service.playMove('psybeam', stage);
       await vi.waitFor(() => expect(stage.root.querySelector('.bt-effects')).not.toBeNull());
       expect(stage.root.querySelector('.own-front')).toBeNull();
       await finishAnimations(playing);
@@ -161,9 +162,21 @@ describe('BattleAnimationsService', () => {
       expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
     });
 
+    it('shows it over a part of a move of several turns too', async () => {
+      const { service, sound } = setup();
+      const struck = vi.fn();
+
+      await finishAnimations(
+        service.playOwn('dive:2', battleStage(), undefined, { blow: 'blow:critical', struck }),
+      );
+
+      expect(struck).toHaveBeenCalledTimes(1);
+      expect(sound.playMove).toHaveBeenCalledWith('criticalHit', 1);
+    });
+
     it('leaves the blow for later when the move is not an own one, or does not land', async () => {
       const { service } = setup();
-      for (const move of ['thunderbolt', 'sunny-day']) {
+      for (const move of ['psybeam', 'sunny-day']) {
         expect(
           await finishAnimations(service.playMove(move, battleStage(), undefined, 'blow:normal')),
         ).toBe(false);
@@ -263,10 +276,74 @@ describe('BattleAnimationsService', () => {
       ]);
     });
 
+    it('leaves on the scene what waits between two turns, until the next one is there', async () => {
+      const { service } = setup();
+      const stage = battleStage();
+      const place = document.createElement('div');
+      stage.attacker.replaceWith(place);
+      place.append(stage.attacker);
+      const before = stage.root.outerHTML;
+      const fronts = () => stage.root.querySelectorAll('.own-front').length;
+
+      const start = await service.prepareWait('dive:wait', stage);
+      expect(fronts()).toBe(0);
+      let wait: Wait | undefined;
+      await finishAnimations(
+        service.playOwn('dive:1', stage, undefined, { over: () => (wait = start?.()) }),
+      );
+      // The place is hidden, so that nothing done to the sprite shows it
+      expect([fronts(), place.style.opacity, stage.attacker.style.opacity]).toEqual([1, '0', '']);
+
+      const shown = vi.fn(() => wait?.stop());
+      await finishAnimations(service.playOwn('dive:2', stage, undefined, { shown }));
+
+      expect(shown).toHaveBeenCalledTimes(1);
+      expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
+    });
+
+    it('draws again what waits when the scene changes its size', async () => {
+      let resized = () => undefined as void;
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = vi.fn();
+          disconnect = disconnect;
+          constructor(told: () => void) {
+            resized = told;
+          }
+        },
+      );
+      const { service } = setup();
+      const stage = battleStage();
+      const wait = (await service.prepareWait('dive:wait', stage))!();
+      const first = stage.root.querySelector('.own-front');
+
+      resized();
+      expect(stage.root.querySelector('.own-front')).toBe(first);
+      Object.defineProperty(stage.root, 'clientWidth', { value: 366 });
+      resized();
+      expect(stage.root.querySelectorAll('.own-front').length).toBe(1);
+      expect(stage.root.querySelector('.own-front')).not.toBe(first);
+
+      const settled = wait.settled();
+      wait.stop();
+      await settled;
+      expect(disconnect).toHaveBeenCalled();
+      expect(stage.root.querySelector('.own-front')).toBeNull();
+      vi.unstubAllGlobals();
+    });
+
+    it('does not wait on the scene with nothing to show or when nothing may move', async () => {
+      const { service } = setup({ still: true });
+      expect(await service.prepareWait('dive:wait', battleStage())).toBeNull();
+      expect(await service.prepareWait('ember:wait', battleStage())).toBeNull();
+    });
+
     it('fetches ahead the sounds of the moves of a battle', async () => {
       const { service, sound } = setup();
 
-      await service.prepare(['fire-spin', 'thunderbolt', 'fire-spin']);
+      await service.prepare(['fire-spin', 'psybeam', 'fire-spin']);
 
       expect([...sound.prepareMoves.mock.calls[0][0]].slice(0, 4)).toEqual([
         'typeFire',

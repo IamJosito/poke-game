@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`FriendBattleComponent > tells who has won (LOST), and goes back to the page 1`] = `"<div class="flex min-w-0 items-center gap-2.5 w-[270px] shrink-0"><!--container--><app-pg-icon name="close" class="inline-flex shrink-0"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" width="48" height="48"><path d="M6 6l12 12M18 6L6 18"></path><!--container--><!--container--><!--container--><!--container--></svg></app-pg-icon><!--container--><h2 class="m-0 min-w-0 break-words font-extrabold leading-tight" style="font-size: 23px;"> You lost to Brock! </h2></div><div class="min-h-0 min-w-0 flex-1"></div><button type="button" data-close-battle="" class="pg-btn w-[180px]" style="min-height: 48px;"> Back </button>"`;
+
+exports[`FriendBattleComponent > tells who has won (WON), and goes back to the page 1`] = `"<div class="flex min-w-0 items-center gap-2.5 w-[270px] shrink-0"><img src="/assets/ui/sprites/trofeo.png" alt="" width="48" height="48" class="pg-pixel h-12 w-12 shrink-0"><!--container--><!--container--><h2 class="m-0 min-w-0 break-words font-extrabold leading-tight" style="font-size: 23px;"> You beat Brock! </h2></div><div class="min-h-0 min-w-0 flex-1"></div><button type="button" data-close-battle="" class="pg-btn w-[180px]" style="min-height: 48px;"> Back </button>"`;
+
+exports[`FriendBattleComponent > waits for the friend, and then shows the battle with its clock and its mode 1`] = `
+[
+  "<!--container--><!--container--><div class="min-w-0 flex-1"><h2 class="pg-title">Battle</h2><p class="pg-mut text-[13px]">Against Brock · Even</p><!--container--></div><!--container--><!--container--><button type="button" frameend="" data-abandon="" class="pg-btn pg-sec pg-s"> Leave </button><!--container-->",
+  "<span class="truncate">Even · vs Brock</span>",
+  "<span class="pg-bar" style="height: 10px; margin-top: 4px; background: var(--track); border-color: var(--line2);"><i></i></span>",
+]
+`;

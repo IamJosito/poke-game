@@ -17,64 +17,7 @@
 
       <div frameScene class="contents">
         @if (view(); as view) {
-          <app-battle-field
-            [weather]="director.weather()"
-            [terrain]="director.terrain()"
-            [phone]="phone"
-          />
-          <span class="pg-plat plat-rival"></span>
-          <span class="pg-plat plat-own"></span>
-          <div class="cb-mon foe" data-bt="foe">
-            <img
-              [src]="view.rivalImage"
-              [alt]="'battle.rivalImage' | translate: { name: director.name(view.rival) }"
-            />
-          </div>
-          <div class="cb-mon me" data-bt="me">
-            <img
-              [src]="view.playerImage"
-              [alt]="'battle.ownImage' | translate: { name: director.name(view.player) }"
-            />
-          </div>
-          <app-hp-box
-            class="foebox"
-            data-bt="foebox"
-            [member]="view.rival"
-            [name]="director.name(view.rival)"
-            [phone]="phone"
-          />
-          <app-hp-box
-            class="mebox"
-            data-bt="mebox"
-            [own]="true"
-            [phone]="phone"
-            [member]="view.player"
-            [name]="director.name(view.player)"
-            [exp]="director.exp()"
-          />
-          @for (banner of director.banners(); track banner.id) {
-            <app-ability-banner [banner]="banner" />
-          }
-          <span class="cb-fx cb-beam" data-bt="beam" aria-hidden="true"></span>
-          <img class="cb-fx cb-ball" data-bt="ball" [src]="ball" alt="" />
-          @if (director.evolution(); as evolution) {
-            <app-evolution-layer [evolution]="evolution" />
-          }
-          @if (director.heal(); as heal) {
-            <span
-              class="cx-plus"
-              [class.rival]="heal.side === 'RIVAL'"
-              data-bt="heal"
-              aria-hidden="true"
-              >+{{ heal.amount }}</span
-            >
-          }
-          @if (!phone) {
-            <app-speed-selector class="bt-speed" />
-          }
-          <div class="cb-wipe" data-bt="wipeT" aria-hidden="true"></div>
-          <div class="cb-wipe b" data-bt="wipeB" aria-hidden="true"></div>
-          <div class="dp-ov" data-bt="overlay"></div>
+          <app-battle-scene [player]="view.player" [rival]="view.rival" [phone]="phone" />
         } @else if (authStore.isLoggedIn() && !store.error()) {
           <div class="bt-wait" data-loading>
             <img

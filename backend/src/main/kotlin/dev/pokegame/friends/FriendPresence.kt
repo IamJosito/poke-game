@@ -6,10 +6,18 @@ import io.ktor.server.application.log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Tells the friends of a user, through [hub], when they come online or go offline, and [live] who left. */
-fun Application.tellFriendsOfPresence(hub: NoticeHub, friends: FriendRepository, live: LiveTrades) {
+/** Tells the friends of a user, through [hub], when they come online or go offline, and [live] and [battles] who left. */
+fun Application.tellFriendsOfPresence(
+    hub: NoticeHub,
+    friends: FriendRepository,
+    live: LiveTrades,
+    battles: LiveBattles,
+) {
     hub.presenceChanged = { userId ->
-        if (!hub.isOnline(userId)) live.wentOffline(userId)
+        if (!hub.isOnline(userId)) {
+            live.wentOffline(userId)
+            battles.wentOffline(userId)
+        }
         launch {
             try {
                 hub.friendsChanged(*friends.friendIds(userId).toLongArray())

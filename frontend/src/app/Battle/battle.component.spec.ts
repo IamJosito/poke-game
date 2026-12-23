@@ -763,6 +763,48 @@ describe('BattleComponent', () => {
     expect([...written].slice(0, 4)).toMatchSnapshot();
   });
 
+  it('plays a move of two turns part by part, and leaves nothing when the battle is left', async () => {
+    const { turn, fixture } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const wait = { settled: vi.fn(() => Promise.resolve()), stop: vi.fn() };
+    vi.spyOn(animations, 'prepareWait').mockResolvedValue(() => wait);
+    const own = vi
+      .spyOn(animations, 'playOwn')
+      .mockImplementation(async (_id, _stage, _signal, links) => {
+        links?.shown?.();
+        links?.over?.();
+        return true;
+      });
+    const dives: BattleEvent = { type: 'message', key: 'DIVED', side: 'RIVAL' };
+
+    // It hides while the player chooses
+    await turn([dives]);
+    expect(wait.stop).not.toHaveBeenCalled();
+    await turn([
+      { type: 'move', side: 'RIVAL', move: 'dive' },
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 20, source: 'MOVE' },
+    ]);
+    expect(wait.settled).toHaveBeenCalled();
+    expect(wait.stop).toHaveBeenCalled();
+
+    await turn([dives]);
+    await turn([
+      { type: 'move', side: 'RIVAL', move: 'dive' },
+      { type: 'miss', side: 'RIVAL' },
+    ]);
+    expect(own.mock.calls.map(([id, stage]) => [id, stage.attackerIsRival])).toEqual([
+      ['dive:1', true],
+      ['dive:2', true],
+      ['dive:1', true],
+      ['dive:fail', true],
+    ]);
+
+    await turn([dives]);
+    wait.stop.mockClear();
+    fixture.destroy();
+    expect(wait.stop).toHaveBeenCalled();
+  });
+
   it('plays what a trapping move does each turn and when it lets go', async () => {
     const { turn } = await started();
     const own = vi.spyOn(TestBed.inject(BattleAnimationsService), 'playOwn');

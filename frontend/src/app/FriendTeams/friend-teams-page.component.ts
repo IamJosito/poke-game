@@ -1,6 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { FRIEND_TEAM_SIZE } from '../models/friend-team.model';
 import { LanguageService } from '../services/language.service';
@@ -12,6 +12,7 @@ import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../sound/sound.service';
 import { AuthStore } from '../store/auth.store';
+import { FriendBattleStore } from '../store/friend-battle.store';
 import { FriendTeamStore } from '../store/friend-team.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
@@ -35,6 +36,8 @@ import { teamNames } from './team-draft';
 export class FriendTeamsPageComponent {
   protected readonly authStore = inject(AuthStore);
   protected readonly store = inject(FriendTeamStore);
+  private readonly battles = inject(FriendBattleStore);
+  private readonly router = inject(Router);
   private readonly pokemonStore = inject(PokemonStore);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -80,6 +83,11 @@ export class FriendTeamsPageComponent {
   constructor() {
     void this.store.load();
     void loadCatalog().then((loaded) => this.catalog.set(loaded));
+  }
+
+  /** To the page where a challenge waits for its team, or to the start */
+  protected back(): void {
+    void this.router.navigateByUrl(this.battles.draft()?.from ?? '/');
   }
 
   protected askDelete(teamId: number): void {

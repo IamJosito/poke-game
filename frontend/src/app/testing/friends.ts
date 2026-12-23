@@ -68,9 +68,10 @@ export const SENT_GIFT: SentOffer = {
 
 /** An inbox with only what a test cares about */
 export function inboxOf(parts: Partial<FriendInbox> = {}): FriendInbox {
-  const inbox = { friendRequests: [], trades: [], gifts: [], sent: [], ...parts };
-  const { friendRequests, trades, gifts } = inbox;
-  return { count: friendRequests.length + trades.length + gifts.length, ...inbox };
+  const inbox = { friendRequests: [], trades: [], gifts: [], sent: [], challenges: [], ...parts };
+  const { friendRequests, trades, gifts, challenges } = inbox;
+  const count = friendRequests.length + trades.length + gifts.length + challenges.length;
+  return { count, ...inbox };
 }
 
 export const BROCK_CARD: FriendCard = {

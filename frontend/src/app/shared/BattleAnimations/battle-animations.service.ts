@@ -11,6 +11,7 @@ import type { EffectId } from './own/effects';
 import { OwnMove, withOver } from './own/frame';
 import { ownAnimation, ownAnimations } from './own/moves';
 import type { OwnField } from './own/own-field';
+import type { Wait } from './own/own-scene';
 import { DESIGN_MOVE_ANIMS, DESIGN_STATUS_ANIMS } from './design-anims';
 import { Playback, ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
@@ -105,6 +106,17 @@ export const OWN_FIELD_LOADER = new InjectionToken<() => Promise<typeof import('
   { providedIn: 'root', factory: () => () => import('./own/own-field') },
 );
 
+/** What is linked to a part of a move with no picture in between */
+export interface PartLinks {
+  /** It is already on the scene: whatever was there can go */
+  shown?: () => void;
+  /** It has just ended, unless it was cut */
+  over?: () => void;
+  /** How the blow was, to be shown over it when it lands, and what is called if it is */
+  blow?: BlowId;
+  struck?: () => void;
+}
+
 /** The animations of a battle: those of moves and statuses, the blow, the stats and abilities */
 @Injectable({ providedIn: 'root' })
 export class BattleAnimationsService {
@@ -164,16 +176,10 @@ export class BattleAnimationsService {
     blow?: BlowId,
   ): Promise<boolean> {
     const animation = await ownAnimation(move);
-    const lands = animation?.sounds.filter(([, sound]) => LANDINGS.has(sound)).at(-1)?.[0];
-    const over = blow && lands !== undefined && !this.noMotion() ? await this.own(blow) : null;
-    if (animation && over) {
-      const [at, sound] = over.sounds[0];
-      const whole = withOver(animation, over, Math.max(0, lands! - at));
-      if (await this.playAnimation(whole, stage, signal, sound)) {
-        return true;
-      }
-    } else if (animation && (await this.playAnimation(animation, stage, signal))) {
-      return false;
+    let struck = false;
+    const links = { blow, struck: () => (struck = true) };
+    if (animation && (await this.playLanding(animation, stage, signal, links))) {
+      return struck;
     }
     const id = showdownId(move);
     const [sound, at] = MOVE_SOUNDS[id] ?? ['throw', 0];
@@ -192,16 +198,42 @@ export class BattleAnimationsService {
    * An own animation: that of a move by its id, or that of one of its turns (`fire-spin:n`). Gives
    * false when there is none or it cannot be painted, as its files did not arrive
    */
-  async playOwn(id: string, stage: Stage, signal?: AbortSignal): Promise<boolean> {
+  async playOwn(
+    id: string,
+    stage: Stage,
+    signal?: AbortSignal,
+    links: PartLinks = {},
+  ): Promise<boolean> {
     const animation = await ownAnimation(id);
-    return !!animation && this.playAnimation(animation, stage, signal);
+    return !!animation && this.playLanding(animation, stage, signal, links);
+  }
+
+  /** An own animation with how its blow was over it, if it is known and it lands */
+  private async playLanding(
+    animation: OwnMove,
+    stage: Stage,
+    signal: AbortSignal | undefined,
+    { blow, struck, ...links }: PartLinks,
+  ): Promise<boolean> {
+    const lands = animation.sounds.filter(([, sound]) => LANDINGS.has(sound)).at(-1)?.[0];
+    const over = blow && lands !== undefined && !this.noMotion() ? await this.own(blow) : null;
+    if (!over) {
+      return this.playAnimation(animation, stage, signal, links);
+    }
+    const [at, felt] = over.sounds[0];
+    const whole = withOver(animation, over, Math.max(0, lands! - at));
+    const seen = await this.playAnimation(whole, stage, signal, { ...links, felt });
+    if (seen) {
+      struck?.();
+    }
+    return seen;
   }
 
   /** An own effect. Gives false when it cannot be shown, as with `playOwn` */
   async playEffect(id: EffectId, stage: Stage, signal?: AbortSignal): Promise<boolean> {
     const animation = await this.own(id);
-    const blow = id.startsWith('blow:') ? animation?.sounds[0][1] : undefined;
-    return !!animation && this.playAnimation(animation, stage, signal, blow);
+    const felt = id.startsWith('blow:') ? animation?.sounds[0][1] : undefined;
+    return !!animation && this.playAnimation(animation, stage, signal, { felt });
   }
 
   private async own(id: EffectId): Promise<OwnMove | null> {
@@ -214,7 +246,7 @@ export class BattleAnimationsService {
     animation: OwnMove,
     stage: Stage,
     signal?: AbortSignal,
-    felt?: MoveSound,
+    { shown, over, felt }: Pick<PartLinks, 'shown' | 'over'> & { felt?: MoveSound } = {},
   ): Promise<boolean> {
     if (signal?.aborted) {
       return true;
@@ -244,9 +276,56 @@ export class BattleAnimationsService {
           return this.sound.playMove(sound, gsap.globalTimeline.timeScale());
         },
       });
-      await this.finish(scene.play(), signal);
+      const playback = scene.play(over);
+      shown?.();
+      await this.finish(playback, signal);
     }
     return true;
+  }
+
+  /**
+   * Gets ready what is seen between two turns of a move (`dive:wait`), which goes on until it is
+   * stopped once the function given is called. Nothing when there is none or nothing moves
+   */
+  async prepareWait(id: string, stage: Stage): Promise<(() => Wait) | null> {
+    const animation = await ownAnimation(id);
+    const painter = animation && !this.noMotion() && (await this.loadScene().catch(() => null));
+    if (!painter) {
+      return null;
+    }
+    const start = () =>
+      new painter.OwnScene(stage, animation, {
+        calm: this.calmMotion(),
+        sound: () => () => undefined,
+        waiting: true,
+      }).loop();
+    return () => {
+      let current = start();
+      // The player may take long to choose, and turn the phone meanwhile
+      const size = () => `${stage.root.clientWidth} ${stage.root.clientHeight}`;
+      let drawn = size();
+      const Observer = this.document.defaultView?.ResizeObserver;
+      const observer =
+        Observer &&
+        new Observer(() => {
+          if (size() !== drawn) {
+            drawn = size();
+            current.stop();
+            current = start();
+          }
+        });
+      observer?.observe(stage.root);
+      return {
+        settled: () => {
+          observer?.disconnect();
+          return current.settled();
+        },
+        stop: () => {
+          observer?.disconnect();
+          current.stop();
+        },
+      };
+    };
   }
 
   /**

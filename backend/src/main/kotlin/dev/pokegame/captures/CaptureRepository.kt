@@ -384,7 +384,7 @@ class CaptureRepository(private val database: Database) {
             return@query TrainResult.Reserved
         }
         val species = Pokedex.species(copy.pokemonId)
-        val learnable = Pokedex.learnableMovesUpTo(copy.pokemonId, copy.level)
+        val learnable = Pokedex.learnableMoves(copy.pokemonId, copy.level)
         if (training.moves.any { it !in learnable && it !in copy.moves }) {
             return@query TrainResult.InvalidMove
         }

@@ -7,7 +7,7 @@ import {
   model,
   signal,
 } from '@angular/core';
-import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { learnableMoves, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { StatValues } from '../models/capture.model';
 import { MOVE_SLOTS, STAT_POINTS_MAX, TRAINING_STATS } from '../models/training.model';
@@ -57,7 +57,7 @@ export class PokemonEditorComponent {
 
   readonly catalog = input.required<PokedexCatalog | null>();
   readonly speciesId = input.required<number>();
-  /** It can learn what its species learns up to this level */
+  /** The moves its species learns by level are those up to this one; the rest ask for none */
   readonly learnLevel = input.required<number>();
   readonly stats = input.required<StatValues>();
   /** Whether [stats] are those it has now, whatever the draft says, or already those of the draft */
@@ -125,11 +125,11 @@ export class PokemonEditorComponent {
     });
   });
 
-  /** The moves the species learns by level up to its own, and those it had */
+  /** The moves the species can be taught at its level, and those it had */
   protected readonly learnable = computed(() => {
     const data = this.catalog();
     return data
-      ? movesUpTo(
+      ? learnableMoves(
           data,
           this.speciesId(),
           this.learnLevel(),

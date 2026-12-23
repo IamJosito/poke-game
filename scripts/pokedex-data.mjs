@@ -1,5 +1,7 @@
-// Downloads from PokeAPI what the backend needs to know about the first generation and writes it to
-// backend/src/main/resources/pokedex/pokedex.json. Run it with `node scripts/pokedex-data.mjs`.
+// Downloads from PokeAPI what the backend needs to know about the first generation, with every move
+// of the main games, and writes it to backend/src/main/resources/pokedex/: pokedex.json and, what
+// each species can be taught, learnable-moves.json. Run it with `node scripts/pokedex-data.mjs` and,
+// after it, `node scripts/pokedex-catalog.mjs` for the frontend.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +14,43 @@ const PARALLEL = 8;
 const OUTPUT = fileURLToPath(
   new URL('../backend/src/main/resources/pokedex/pokedex.json', import.meta.url),
 );
+const LEARNABLE_OUTPUT = fileURLToPath(
+  new URL('../backend/src/main/resources/pokedex/learnable-moves.json', import.meta.url),
+);
+/** Moves of the main games, without Struggle, the Z-Moves, the Max Moves nor those of Shadow Pokémon */
+const MOVES = 847;
+const STRUGGLE = 165;
+/** The numbers of the Z-Moves and the Max Moves in PokeAPI; those of Shadow Pokémon go from 10001 */
+const LEFT_OUT_MOVES = [
+  [622, 658],
+  [695, 703],
+  [719, 719],
+  [723, 728],
+  [743, 743],
+  [757, 774],
+  [10001, Infinity],
+];
+/** Games that are not of the main series, or where moves are learnt in another way */
+const LEFT_OUT_GAMES = /^(legends-.*|mega-dimension|colosseum|xd|champions)$/;
+/** The ways of learning a move that ask for no level, the one told first when there are several */
+const FREE_METHODS = ['machine', 'tutor', 'egg'];
 const PREFERRED_GAME = 'scarlet-violet';
 // PokeAPI has no detailed effect in Spanish, so those are our own translations of the English ones
 const SPANISH_EFFECTS = JSON.parse(
   await readFile(new URL('./ability-effects.es.json', import.meta.url), 'utf8'),
 );
-// Text PokeAPI repeats for the moves a game left out, which describes nothing
-const MISSING_TEXT = /can.?t be used|no se puede (usar|utilizar)|no puede usarse/i;
+// The descriptions of the moves PokeAPI has none of, written by us in both languages
+const MOVE_TEXTS = JSON.parse(await readFile(new URL('./move-texts.json', import.meta.url), 'utf8'));
+// The effects of the moves PokeAPI has no detail of, by hand and like those of `effectOf`; empty when
+// the rules of the battle need nothing from here. A move missing here too is marked with
+// `effectMissing`, and a test of the backend keeps it disabled
+const MOVE_EFFECTS = JSON.parse(
+  await readFile(new URL('./move-effects.json', import.meta.url), 'utf8'),
+);
+// Text PokeAPI repeats for the moves a game left out, which describes nothing. That of a move that
+// cannot be used twice in a row is a real one
+const MISSING_TEXT =
+  /can.?t be used(?! twice)|no se puede (usar|utilizar)|no puede usarse(?! dos veces)/i;
 
 const cache = new Map();
 
@@ -164,6 +196,51 @@ async function learnsetOf(pokemon) {
   return { learnsetGame: game, moves };
 }
 
+/**
+ * Every move the species learns in any of the main games. By level, at the one of the newest game
+ * that has it, 0 being on evolving; and by TM, tutor or as an egg move, which ask for no level.
+ * Each move is only in the way that allows it before, so by level only from the start or when there
+ * is no other.
+ */
+async function learnableOf(pokemon) {
+  const learnable = { level: {}, machine: [], tutor: [], egg: [] };
+  for (const { move, version_group_details: details } of pokemon.moves) {
+    const main = details.filter(({ version_group: game }) => !LEFT_OUT_GAMES.test(game.name));
+    const byLevel = await each(
+      main.filter((detail) => detail.move_learn_method.name === 'level-up'),
+      async (detail) => ({
+        level: detail.level_learned_at,
+        game: (await get(`version-group/${detail.version_group.name}`)).order,
+      }),
+    );
+    const newest = Math.max(...byLevel.map(({ game }) => game));
+    const levels = byLevel.filter(({ game }) => game === newest).map(({ level }) => level);
+    const level = levels.includes(1) ? 1 : Math.min(...levels);
+    const free = FREE_METHODS.find((method) =>
+      main.some((detail) => detail.move_learn_method.name === method),
+    );
+    if (levels.length && (level <= 1 || !free)) {
+      learnable.level[move.name] = level;
+    } else if (free) {
+      learnable[free].push(move.name);
+    }
+  }
+  const byName = ([a], [b]) => a.localeCompare(b);
+  return {
+    level: Object.fromEntries(
+      Object.entries(learnable.level).sort((a, b) => a[1] - b[1] || byName(a, b)),
+    ),
+    machine: learnable.machine.sort(),
+    tutor: learnable.tutor.sort(),
+    egg: learnable.egg.sort(),
+  };
+}
+
+const learnable = await each(range(SPECIES), async (id) => ({
+  id,
+  ...(await learnableOf(await get(`pokemon/${id}`))),
+}));
+
 const species = await each(range(SPECIES), async (id) => {
   const [pokemon, info] = await Promise.all([get(`pokemon/${id}`), get(`pokemon-species/${id}`)]);
   const { chain } = await get(info.evolution_chain.url);
@@ -209,9 +286,34 @@ function effectOf({ meta, stat_changes: changes }) {
   );
 }
 
-const moveIds = [...new Set(species.flatMap(({ moves }) => moves.map((move) => move.id)))].sort();
+const moveIds = (await get('move?limit=2000')).results
+  .filter((move) => {
+    const number = idOf(move);
+    return (
+      number !== STRUGGLE &&
+      !LEFT_OUT_MOVES.some(([first, last]) => number >= first && number <= last)
+    );
+  })
+  .map((move) => move.name)
+  .sort();
+if (moveIds.length !== MOVES) {
+  throw new Error(`${moveIds.length} moves instead of ${MOVES}`);
+}
+const known = new Set(moveIds);
+for (const { id, level, machine, tutor, egg } of learnable) {
+  const unknown = [...Object.keys(level), ...machine, ...tutor, ...egg].find(
+    (move) => !known.has(move),
+  );
+  if (unknown) {
+    throw new Error(`${id} learns ${unknown}, which is not a move of the main games`);
+  }
+}
 const moves = await each(moveIds, async (id) => {
   const move = await get(`move/${id}`);
+  const description = MOVE_TEXTS[id] ?? descriptions(move.flavor_text_entries);
+  if (!description.es || !description.en) {
+    throw new Error(`No description for the move ${id}`);
+  }
   return {
     id,
     name: names(move.names, id),
@@ -222,8 +324,9 @@ const moves = await each(moveIds, async (id) => {
     pp: move.pp,
     priority: move.priority,
     target: move.target.name,
-    effect: effectOf(move),
-    description: descriptions(move.flavor_text_entries),
+    effect: MOVE_EFFECTS[id] ?? effectOf(move),
+    ...(!move.meta && !MOVE_EFFECTS[id] && { effectMissing: true }),
+    description,
   };
 });
 console.log(`${moves.length} moves`);
@@ -272,3 +375,5 @@ const json = `{
 await mkdir(dirname(OUTPUT), { recursive: true });
 await writeFile(OUTPUT, json);
 console.log(`Written ${OUTPUT}`);
+await writeFile(LEARNABLE_OUTPUT, `${list(learnable)}\n`);
+console.log(`Written ${LEARNABLE_OUTPUT}`);

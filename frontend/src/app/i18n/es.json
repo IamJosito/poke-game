@@ -1153,7 +1153,7 @@
     "automatic": "Automático",
     "nickname": "Mote",
     "nicknamePlaceholder": "Opcional, hasta {max} letras",
-    "movesNote": "Solo los que aprende por nivel hasta el suyo. Sin elegir, tiene los últimos de su nivel.",
+    "movesNote": "Los que aprende por nivel hasta el suyo, y por MT, tutor o huevo. Sin elegir, tiene los últimos de su nivel.",
     "points": "Puntos de stat",
     "quantity": "Cantidad",
     "addToBatch": "Añadir al lote",
@@ -1769,7 +1769,16 @@
     "none": "Ningún movimiento coincide.",
     "classPhysical": "Físico",
     "classSpecial": "Especial",
-    "classStatus": "Estado"
+    "classStatus": "Estado",
+    "allMethods": "Todos",
+    "methods": "Filtrar por cómo se aprende",
+    "level": "Nivel",
+    "atLevel": "Nivel {level}",
+    "evolving": "Al evolucionar",
+    "machine": "MT",
+    "tutor": "Tutor",
+    "egg": "Huevo",
+    "known": "Ya lo sabe"
   },
   "natureModal": {
     "title": "Elige una naturaleza",

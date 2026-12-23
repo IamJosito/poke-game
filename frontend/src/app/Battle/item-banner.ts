@@ -9,7 +9,7 @@ export type ItemBanner = { id: number; item: string; name: string; holder: strin
 @Component({
   selector: 'app-item-banner',
   template: `
-    <span class="ic"><app-held-item-icon [id]="banner().item" [size]="phone() ? 40 : 48" /></span>
+    <span class="ic"><app-held-item-icon [id]="banner().item" [size]="phone() ? 44 : 54" /></span>
     <div>
       <p class="pk">{{ 'battle.itemOf' | translate: { name: banner().holder } }}</p>
       <b>{{ banner().name }}</b>

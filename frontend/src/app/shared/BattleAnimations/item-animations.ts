@@ -42,7 +42,7 @@ const SHIELD: Point[] = [
   [-53, -30],
 ];
 
-/** Its middle, wherever it has been moved, with a line of points around or over it */
+/** A line of points around or over it, as parts of its height */
 function outline(A: Fighter, points: Point[], scale: number, closed = true): Point[] {
   const all = closed ? [...points, points[0]] : points;
   return all.map(([x, y]) => [A.x + (x * scale * A.h) / 100, A.y + (y * scale * A.h) / 100]);
@@ -105,10 +105,10 @@ function protect(sound: MoveSound): OwnMove {
     const e = K.env(0.1, 1.3, 0.15, 0.25);
     const size = mix(0.7, 1, out(span(t, 0.1, 0.35))) + 0.05 * Math.sin(span(t, 0.4, 1) * Math.PI);
     K.dk(0.2);
-    K.lz('A', 'aural', 130, 0.7 * e);
-    K.gl('hexa', A.x, A.y, 0.66 * size * A.h, 0, 'aural', 0.28 * e);
-    K.ln(outline(A, SHIELD, size), 4 * e, 'luz', e);
-    K.ln(outline(A, SHIELD, size * 0.84), 3 * e, 'aural', 0.9 * e);
+    K.lz('A', 'aural', 130, 0.35 * e);
+    K.gl('hexa', A.x, A.y, 0.66 * size * A.h, 0, 'aural', 0.16 * e);
+    K.ln(outline(A, SHIELD, size), 3 * e, 'luz', e);
+    K.ln(outline(A, SHIELD, size * 0.84), 2 * e, 'aural', 0.9 * e);
     for (const shine of [
       [
         [-35, -18],
@@ -119,7 +119,7 @@ function protect(sound: MoveSound): OwnMove {
         [9, -32],
       ],
     ] as Point[][]) {
-      K.ln(outline(A, shine, size, false), 3 * e, 'luz', e);
+      K.ln(outline(A, shine, size, false), 2 * e, 'luz', 0.8 * e);
     }
   });
 }

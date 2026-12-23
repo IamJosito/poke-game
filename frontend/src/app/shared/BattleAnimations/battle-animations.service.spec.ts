@@ -9,7 +9,12 @@ import { snapshotHtml } from '../../testing/html';
 import catalog from '../../catalog/pokedex-catalog.json';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
-import { BattleAnimationsService, BattleStatus, showdownId } from './battle-animations.service';
+import {
+  BattleAnimationsService,
+  BattleStatus,
+  OWN_SCENE_LOADER,
+  showdownId,
+} from './battle-animations.service';
 import { DESIGN_MOVE_ANIMS } from './design-anims';
 import { OWN_FILES } from './own/moves';
 import { ShowdownScene } from './scene';
@@ -17,13 +22,19 @@ import { AnimData, SpriteData } from './scene-types';
 import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/anims';
 import { BattleMoveAnims } from './showdown/moves';
 
+type OwnSceneModule = typeof import('./own/own-scene');
+
 describe('BattleAnimationsService', () => {
   afterEach(() => {
     gsap.globalTimeline.clear();
     document.body.innerHTML = '';
   });
 
-  function setup({ calm = false, still = false } = {}) {
+  function setup({
+    calm = false,
+    still = false,
+    loadScene = () => import('./own/own-scene'),
+  }: { calm?: boolean; still?: boolean; loadScene?: () => Promise<OwnSceneModule> } = {}) {
     const stop = vi.fn();
     const sound = { play: vi.fn(), playMove: vi.fn(() => stop), prepareMoves: vi.fn() };
     const feedback = { vibrate: vi.fn(), sparks: vi.fn() };
@@ -31,6 +42,7 @@ describe('BattleAnimationsService', () => {
       providers: [
         { provide: SoundService, useValue: sound },
         { provide: FeedbackService, useValue: feedback },
+        { provide: OWN_SCENE_LOADER, useValue: loadScene },
         { provide: CALM_MOTION, useValue: () => calm },
         { provide: NO_MOTION, useValue: () => still },
       ],
@@ -97,6 +109,28 @@ describe('BattleAnimationsService', () => {
       expect(sound.prepareMoves).toHaveBeenCalledWith([]);
       expect(sound.play.mock.calls).toEqual([['ember']]);
       vi.restoreAllMocks();
+    });
+
+    it('fetches ahead what paints it, only for a battle that needs it', async () => {
+      const loadScene = vi.fn(() => import('./own/own-scene'));
+      const { service } = setup({ loadScene });
+
+      await service.prepare(['thunderbolt']);
+      expect(loadScene).not.toHaveBeenCalled();
+      await service.prepare(['thunderbolt', 'ember']);
+      expect(loadScene).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses that of Showdown when what paints it does not arrive', async () => {
+      const loadScene = vi.fn(() => Promise.reject(new Error('offline')));
+      const { service, sound } = setup({ loadScene });
+
+      await service.prepare(['ember']);
+      await finishAnimations(service.playMove('ember', battleStage()));
+      expect(await service.playOwn('fire-spin:n', battleStage())).toBe(false);
+
+      expect(sound.play.mock.calls).toEqual([['ember']]);
+      expect(sound.playMove).not.toHaveBeenCalled();
     });
 
     it('stops it when aborted, with its sounds, and leaves the scene as it was', async () => {

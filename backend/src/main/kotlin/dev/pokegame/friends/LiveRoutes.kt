@@ -206,22 +206,23 @@ private suspend fun DefaultWebSocketServerSession.serveLive(
         // Asked again once it is watched: it may have logged out meanwhile
         if (sessions.findExpiry(first.token) == null) return@watch refuse("login required")
         val room = live.room(session.userId, join.room)
-        val refused = when {
-            room == null -> LiveError.NO_ROOM
-            !room.join(connection) -> LiveError.ALREADY_OPEN
-            else -> null
-        }
-        if (room == null || refused != null) {
-            send(Frame.Text(LiveEvent.Failed(checkNotNull(refused)).toText()))
-            return@watch close()
-        }
         var settled = false
         try {
+            // Coming back may finish a trade, which ends even if the connection is cut meanwhile
+            val refused = when {
+                room == null -> LiveError.NO_ROOM
+                !withContext(NonCancellable) { room.join(connection) } -> LiveError.ALREADY_OPEN
+                else -> null
+            }
+            if (room == null || refused != null) {
+                send(Frame.Text(LiveEvent.Failed(checkNotNull(refused)).toText()))
+                return@watch close()
+            }
             withTimeoutOrNull(session.lifetime()) { talk(connection, room, live) }
             settled = withTimeoutOrNull(CLOSE_WAIT) { closeReason.await() }?.knownReason == CloseReason.Codes.NORMAL
         } finally {
-            // Also when the connection was cut, which cancels this
-            withContext(NonCancellable) { room.leave(connection, settled) }
+            // Also when the connection was cut. It does nothing for one that did not get in
+            withContext(NonCancellable) { room?.leave(connection, settled) }
         }
     }
 }

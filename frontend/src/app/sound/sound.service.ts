@@ -159,6 +159,8 @@ export class SoundService {
   private readonly sounds = new Map<string, Sound>();
   /** Those of the moves of the battle, fetched ahead too */
   private readonly moveSounds = new Set<MoveSound>();
+  /** The sounds of moves being heard, which stop halfway when the page waits */
+  private readonly moving = new Set<{ pause(): void; resume(): void }>();
   private tunes: string[] = [];
   /** The tune of the current page, which waits for the first tap */
   private page: Music | null = null;
@@ -259,26 +261,63 @@ export class SoundService {
     volume.connect(effectsBus);
     let source: AudioBufferSourceNode | null = null;
     let stopped = false;
+    /** Seconds already heard before the page waited, and when it went on */
+    let heard = 0;
+    let since = 0;
+    /** The page waits: what there is to play when it is back, if it has arrived */
+    let waiting: { buffer: AudioBuffer | null } | null = null;
     const asked = context.currentTime;
     const start = (buffer: AudioBuffer) => {
       const now = context.currentTime;
       const length = buffer.duration / Math.max(1, speed);
-      source = context.createBufferSource();
-      source.buffer = buffer;
-      source.connect(volume);
+      const node = context.createBufferSource();
+      source = node;
+      since = now;
+      node.buffer = buffer;
+      node.connect(volume);
       if (speed > 1) {
-        volume.gain.setValueAtTime(1, now + length * TAIL_FROM);
-        volume.gain.linearRampToValueAtTime(0, now + length);
+        volume.gain.setValueAtTime(1, Math.max(now, now + length * TAIL_FROM - heard));
+        volume.gain.linearRampToValueAtTime(0, now + length - heard);
       }
-      source.start(now, 0, length);
+      node.onended = () => {
+        if (source === node) {
+          this.moving.delete(move);
+        }
+      };
+      node.start(now, heard, length - heard);
     };
+    const move = {
+      pause: () => {
+        waiting = { buffer: source?.buffer ?? null };
+        if (source) {
+          heard += context.currentTime - since;
+          source.stop();
+          source = null;
+          volume.gain.cancelScheduledValues(context.currentTime);
+        }
+      },
+      resume: () => {
+        const buffer = waiting?.buffer;
+        waiting = null;
+        if (buffer && !stopped && heard < buffer.duration / Math.max(1, speed)) {
+          start(buffer);
+        } else {
+          this.moving.delete(move);
+        }
+      },
+    };
+    this.moving.add(move);
     const file = this.fetch(effectUrl(this.style(), sound));
     if (file.buffer) {
       start(file.buffer);
     } else {
       void file.loading.then((buffer) => {
-        if (buffer && !stopped && context.currentTime - asked <= LATE / speed) {
+        if (waiting) {
+          waiting.buffer = buffer;
+        } else if (buffer && !stopped && context.currentTime - asked <= LATE / speed) {
           start(buffer);
+        } else {
+          this.moving.delete(move);
         }
       });
     }
@@ -287,6 +326,7 @@ export class SoundService {
         return;
       }
       stopped = true;
+      this.moving.delete(move);
       const now = context.currentTime;
       volume.gain.cancelScheduledValues(now);
       volume.gain.setTargetAtTime(0, now, CUT / 4);
@@ -319,7 +359,7 @@ export class SoundService {
 
   /**
    * The page goes quiet under something else, which starts without music and can hold its own. The
-   * returned function brings the tune back where it was.
+   * returned function brings the tune, and the sound of a move, back where they were.
    */
   standBy(): () => void {
     const { playing, context, page } = this;
@@ -330,6 +370,8 @@ export class SoundService {
             at: (playing.from + Math.max(0, context.currentTime - playing.at)) % playing.loop,
           }
         : null;
+    const moves = [...this.moving];
+    moves.forEach((move) => move.pause());
     this.aside = this.held;
     this.held = [];
     this.page = null;
@@ -342,6 +384,7 @@ export class SoundService {
       this.halfway = halfway;
       this.syncMusic();
       this.halfway = null;
+      moves.forEach((move) => move.resume());
     };
   }
 

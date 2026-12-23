@@ -56,6 +56,10 @@ export const MOVE_SOUNDS = [
   'moveFailed',
   'locked',
   'jump',
+  // The items the Pokémon hold
+  'itemUse',
+  'berryBite',
+  'itemBreak',
 ] as const;
 
 export type MoveSound = (typeof MOVE_SOUNDS)[number];

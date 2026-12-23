@@ -7,6 +7,7 @@ import dev.pokegame.admin.BatchResource
 import dev.pokegame.captures.CopyResponse
 import dev.pokegame.captures.UNIQUE_POKEMON
 import dev.pokegame.captures.newPokemon
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
@@ -380,7 +381,8 @@ private fun GuestWallet.withStartingBatch(batch: List<BatchResource>): Pair<Gues
     var next = copy(starterGiven = true)
     val given = batch.map { resource ->
         val applied = when (resource) {
-            is BatchResource.Item -> {
+            // A visitor has no items to hold: they come with the account
+            is BatchResource.Item -> if (HeldItemCatalog.isObject(resource.itemId)) 0L else {
                 val before = next.items[resource.itemId] ?: 0
                 next = next.withItems(mapOf(resource.itemId to resource.quantity.toInt()))
                 (next.items.getValue(resource.itemId) - before).toLong()

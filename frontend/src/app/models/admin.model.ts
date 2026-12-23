@@ -20,6 +20,9 @@ export type AdminUsersPage = {
   total: number;
 };
 
+/** Response of `GET /api/admin/users/{id}/items`: the ids of the items to hold but the berries */
+export type AdminOwnedObjects = { objects: string[] };
+
 /** The roles the panel can give; ADMIN is only given from the database */
 export type AssignableRole = Exclude<Role, 'ADMIN'>;
 
@@ -30,7 +33,7 @@ export type AdminOperation = 'give' | 'remove';
 export type AdminCurrency = 'pokedollars' | 'shinyTokens';
 
 /**
- * One line of a batch: an item (a ball, a berry or a Workshop item), a currency or a Pokémon.
+ * One line of a batch: an item (a ball, a berry, a Workshop item or an item to hold), a currency or a Pokémon.
  * Exactly one of `itemId`, `currency` and `pokemonId` is there.
  */
 export type AdminResource = {

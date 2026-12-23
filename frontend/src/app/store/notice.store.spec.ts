@@ -22,6 +22,7 @@ import { ASH_SESSION, storeSession } from '../testing/session';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { FriendStore } from './friend.store';
+import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { nextView, NoticeStore } from './notice.store';
 import { PriceStore } from './price.store';
@@ -86,6 +87,7 @@ describe('NoticeStore', () => {
     const reloads = {
       wallet: vi.spyOn(TestBed.inject(WalletStore), 'load'),
       inventory: vi.spyOn(TestBed.inject(InventoryStore), 'load'),
+      heldItems: vi.spyOn(TestBed.inject(HeldItemStore), 'load'),
       auth: vi.spyOn(TestBed.inject(AuthStore), 'refresh'),
       captures: vi.spyOn(TestBed.inject(CaptureStore), 'reload'),
     };
@@ -132,6 +134,7 @@ describe('NoticeStore', () => {
 
     expect(reloads.wallet).toHaveBeenCalledTimes(1);
     expect(reloads.inventory).toHaveBeenCalledTimes(1);
+    expect(reloads.heldItems).toHaveBeenCalledTimes(1);
     expect(reloads.auth).toHaveBeenCalledTimes(1);
     expect(reloads.captures).toHaveBeenCalledTimes(1);
   });

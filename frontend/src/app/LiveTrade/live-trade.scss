@@ -89,6 +89,10 @@
     order: 2;
   }
 
+  .items {
+    order: 0;
+  }
+
   .box {
     order: 1;
     flex: 1;
@@ -109,7 +113,7 @@
   }
 
   .offer {
-    height: calc(452px + var(--tall) * 0.7);
+    height: calc(380px + var(--tall) * 0.7);
     padding: 18px;
   }
 
@@ -130,6 +134,7 @@
   .words {
     position: static;
     flex: 1;
+    gap: 10px;
     height: auto;
     margin: 0;
     padding: 18px;

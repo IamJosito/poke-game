@@ -84,6 +84,22 @@ class AdminBatchTest {
     }
 
     @Test
+    fun `a batch gives and takes items to hold, one of each`() = withApi(clock) { dataSource ->
+        val ash = adminToken(dataSource)
+        registerAndGetToken("brock")
+        val lines = arrayOf("""{"itemId":"leftovers","quantity":1}""", """{"itemId":"oran-berry","quantity":3}""")
+        fun applied(leftovers: Int, oran: Int) =
+            """200 {"resources":[{"itemId":"leftovers","quantity":1,"applied":$leftovers},""" +
+                """{"itemId":"oran-berry","quantity":3,"applied":$oran}]}"""
+
+        assertEquals(applied(1, 3), batch(ash, 2, "give", *lines))
+        assertEquals(applied(0, 3), batch(ash, 2, "give", *lines))
+        assertEquals(applied(1, 3), batch(ash, 2, "remove", *lines))
+        assertEquals(applied(0, 3), batch(ash, 2, "remove", *lines))
+        assertEquals(0, count(dataSource, "SELECT count(*) FROM held_items"))
+    }
+
+    @Test
     fun `removing takes what there is, shiny or not, and leaves protected copies`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         registerAndGetToken("brock")
@@ -127,7 +143,8 @@ class AdminBatchTest {
         val invalid = """400 {"error":"a resource or its quantity is not valid"}"""
 
         for (resource in listOf(
-            """{"itemId":"oran-berry","quantity":1}""",
+            """{"itemId":"potion","quantity":1}""",
+            """{"itemId":"leftovers","quantity":2}""",
             """{"itemId":"poke-ball","quantity":0}""",
             """{"itemId":"poke-ball","quantity":1000}""",
             """{"currency":"gold","quantity":1}""",

@@ -39,6 +39,7 @@ class AdminResourcesTest {
         promoteLocalAdmins(dataSource, "ash")
         val routes = listOf<suspend (String?) -> String>(
             { items(it, 2, "poke-ball", 1, "give") },
+            { objects(it, 2) },
             { money(it, 2, "pokedollars", 1, "give") },
             { pokemon(it, 2, 25, false) },
             { post(it, "/api/admin/users/2/reset") },
@@ -106,6 +107,50 @@ class AdminResourcesTest {
     }
 
     @Test
+    fun `admins give one of each item to hold, and any amount of its berries`() = withApi(clock) { dataSource ->
+        val ash = adminToken(dataSource)
+        val brock = registerAndGetToken("brock")
+        assertEquals("""404 {"error":"user not found"}""", objects(ash, 99))
+        assertEquals("""200 {"objects":[]}""", objects(ash, 2))
+
+        assertEquals("""200 {"applied":1,"total":1,"max":1}""", items(ash, 2, "leftovers", 1, "give"))
+        assertEquals("""200 {"applied":0,"total":1,"max":1}""", items(ash, 2, "leftovers", 1, "give"))
+        assertEquals("""200 {"applied":1,"total":1,"max":1}""", items(ash, 2, "charcoal", 1, "give"))
+        assertEquals("""200 {"applied":5,"total":5,"max":999}""", items(ash, 2, "sitrus-berry", 5, "give"))
+        assertEquals("""200 {"objects":["charcoal","leftovers"]}""", objects(ash, 2))
+        assertEquals(
+            """200 {"items":[{"id":"charcoal","quantity":1,"copyIds":[]},{"id":"leftovers","quantity":1,"copyIds":[]},""" +
+                """{"id":"sitrus-berry","quantity":5,"copyIds":[]}]}""",
+            client.get("/api/held-items") { bearerAuth(brock) }.describe(),
+        )
+        // The three that changed something
+        assertEquals(3, count(dataSource, "SELECT count(*) FROM user_notices WHERE user_id = 2"))
+        assertEquals(3, count(dataSource, "SELECT count(*) FROM admin_audit_log"))
+
+        assertEquals("""200 {"applied":1,"total":0,"max":1}""", items(ash, 2, "charcoal", 1, "remove"))
+        assertEquals("""200 {"applied":0,"total":0,"max":1}""", items(ash, 2, "charcoal", 1, "remove"))
+        assertEquals("""200 {"objects":["leftovers"]}""", objects(ash, 2))
+    }
+
+    @Test
+    fun `taking an equipped item also takes it from its holder`() = withApi(clock) { dataSource ->
+        val ash = adminToken(dataSource)
+        val brock = registerAndGetToken("brock")
+        pokemon(ash, 2, 25, false)
+        items(ash, 2, "leftovers", 1, "give")
+        client.put("/api/captures/copies/1/held-item") {
+            bearerAuth(brock)
+            contentType(ContentType.Application.Json)
+            setBody("""{"itemId":"leftovers"}""")
+        }
+        assertEquals("leftovers", query(dataSource, "SELECT held_item FROM pokemon_copies"))
+
+        assertEquals("""200 {"applied":1,"total":0,"max":1}""", items(ash, 2, "leftovers", 1, "remove"))
+        assertEquals(1, count(dataSource, "SELECT count(*) FROM pokemon_copies WHERE held_item IS NULL"))
+        assertEquals("""200 {"items":[]}""", client.get("/api/held-items") { bearerAuth(brock) }.describe())
+    }
+
+    @Test
     fun `unlock-all unlocks every recipe without items, and lock-all and reset lock them again`() =
         withApi(clock) { dataSource ->
             val ash = adminToken(dataSource)
@@ -148,8 +193,10 @@ class AdminResourcesTest {
         val ash = adminToken(dataSource)
         registerAndGetToken("brock")
 
-        val itemError = """400 {"error":"itemId must be a ball, a berry or a Workshop item and quantity between 1 and 999"}"""
-        assertEquals(itemError, items(ash, 2, "oran-berry", 1, "give"))
+        val itemError = """400 {"error":"itemId must be a ball, a berry, a Workshop item or an item to hold """ +
+            """and quantity between 1 and 999, or 1 for an item to hold that is not a berry"}"""
+        assertEquals(itemError, items(ash, 2, "potion", 1, "give"))
+        assertEquals(itemError, items(ash, 2, "leftovers", 2, "give"))
         assertEquals(itemError, items(ash, 2, "recipe-cherish-ball", 1, "give"))
         assertEquals(itemError, items(ash, 2, "copper", 1000, "give"))
         assertEquals(itemError, items(ash, 2, "poke-ball", 0, "give"))
@@ -357,6 +404,9 @@ class AdminResourcesTest {
     private suspend fun ApplicationTestBuilder.login(username: String) = Regex(""""token":"([^"]+)"""").find(
         postJson("/api/auth/login", """{"username":"$username","password":"$TEST_PASSWORD"}""").bodyAsText(),
     )!!.groupValues[1]
+
+    private suspend fun ApplicationTestBuilder.objects(token: String?, id: Long) =
+        client.get("/api/admin/users/$id/items") { token?.let { bearerAuth(it) } }.describe()
 
     private suspend fun ApplicationTestBuilder.items(token: String?, id: Long, item: String, quantity: Int, operation: String) =
         postJson("/api/admin/users/$id/items", """{"itemId":"$item","quantity":$quantity,"operation":"$operation"}""", token).describe()

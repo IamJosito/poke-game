@@ -75,7 +75,7 @@ describe('SoundService', () => {
 
   it('names the sounds of the moves unlike any other, whatever the case', () => {
     const names = [...SOUND_EFFECTS, ...MOVE_SOUNDS].map((name) => name.toLowerCase());
-    expect(MOVE_SOUNDS).toHaveLength(50);
+    expect(MOVE_SOUNDS).toHaveLength(53);
     expect(new Set(names).size).toBe(names.length);
   });
 

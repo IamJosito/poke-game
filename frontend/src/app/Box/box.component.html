@@ -637,13 +637,16 @@
     [danger]="true"
     (confirmed)="confirmTrash()"
     (cancelled)="cancelTrash()"
-  />
+  >
+    <app-leaving-items [copies]="trashReleasable()" />
+  </app-confirm-dialog>
 }
 
 @if (candidatePokemon(); as pokemon) {
   @if (releaseCandidate(); as copy) {
     <app-release-captcha
       [pokemon]="pokemon"
+      [copy]="copy"
       [pool]="pokemonStore.pokemons()"
       (solved)="release(copy)"
       (cancelled)="cancelRelease()"

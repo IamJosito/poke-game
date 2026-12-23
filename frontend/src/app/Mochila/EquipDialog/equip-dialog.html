@@ -1,0 +1,101 @@
+<app-friend-dialog
+  [heading]="'heldItems.equipNamed' | translate: { name: names.item(itemId()) }"
+  [width]="500"
+  (closed)="closed.emit()"
+  data-testid="equip-dialog"
+>
+  <app-held-item-icon dialogIcon [id]="itemId()" [size]="40" />
+  <div class="min-h-0">
+    <div
+      class="pg-seg pg-full shrink-0"
+      role="group"
+      [attr.aria-label]="'heldItems.where' | translate"
+    >
+      @for (option of places; track option.id) {
+        <button
+          type="button"
+          class="!min-h-10"
+          [attr.aria-pressed]="place() === option.id"
+          (click)="place.set(option.id)"
+          [attr.data-place]="option.id"
+        >
+          {{ option.key | translate }}
+        </button>
+      }
+    </div>
+    <!-- As tall for the team as for the Boxes, which scroll inside -->
+    <div
+      class="-m-[3px] flex h-[min(418px,calc(var(--svh)-330px))] shrink-0 flex-col gap-2 overflow-y-auto p-[3px]"
+    >
+      @for (row of rows(); track row.copy.id) {
+        @let copy = row.copy;
+        <button
+          type="button"
+          class="pg-li !h-[62px] shrink-0 !px-2.5 !py-1.5 [contain-intrinsic-height:62px] [content-visibility:auto] disabled:cursor-not-allowed"
+          [class.pg-sel]="chosen()?.id === copy.id"
+          [attr.aria-pressed]="chosen()?.id === copy.id"
+          [disabled]="!!row.reason"
+          [style.background]="row.reason ? 'var(--card2)' : null"
+          (click)="choose(copy)"
+          [attr.data-copy]="copy.id"
+        >
+          <app-mini-sprite
+            [pokemonId]="copy.pokemonId"
+            [shiny]="!!copy.shiny"
+            [size]="44"
+            [style.opacity]="row.reason ? 0.5 : null"
+          />
+          <span class="min-w-0 flex-1 leading-[1.25]">
+            <b class="block truncate">{{ names.pokemon(copy) }}</b>
+            <span class="pg-mut block text-[13px] tabular-nums"
+              >{{ 'heldItems.level' | translate: { level: copy.level } }}
+              @if (row.reason; as reason) {
+                · <span data-reason>{{ reason | translate }}</span>
+              }
+            </span>
+          </span>
+          @if (copy.heldItem; as held) {
+            <span
+              class="max-w-[45%] text-right text-[13px] leading-[1.1] [overflow-wrap:anywhere]"
+              >{{ names.item(held) }}</span
+            >
+            <app-held-item-icon [id]="held" [size]="40" />
+          } @else {
+            <span class="pg-mut text-[13px]">{{ 'heldItems.none' | translate }}</span>
+          }
+        </button>
+      } @empty {
+        <p class="pg-mut m-auto text-center" role="status">
+          {{ (place() === 'team' ? 'heldItems.emptyTeam' : 'heldItems.emptyBox') | translate }}
+        </p>
+      }
+    </div>
+    <!-- Its place is kept, whatever it says -->
+    <div
+      class="pg-well flex h-[58px] shrink-0 items-center gap-2.5 overflow-y-auto !px-3 !py-1.5 text-sm leading-[1.3]"
+      aria-live="polite"
+      data-summary
+    >
+      <app-pg-icon name="swap" [size]="18" />
+      @if (error(); as message) {
+        <b class="text-[#a81c32]" role="alert">{{ message | translate }}</b>
+      } @else if (chosen(); as copy) {
+        <app-hold-summary class="min-w-0 flex-1" [copy]="copy" [itemId]="itemId()" />
+      } @else {
+        <span class="pg-mut">{{ 'heldItems.noRepeat' | translate }}</span>
+      }
+    </div>
+  </div>
+  <button
+    dialogFooter
+    type="button"
+    class="pg-btn max-md:min-h-12 max-md:flex-1 max-md:!px-2.5"
+    [disabled]="!chosen() || store.saving()"
+    (click)="equip()"
+    data-silent
+    data-equip
+  >
+    <app-pg-icon name="check" [size]="18" />
+    {{ 'heldItems.equip' | translate }}
+  </button>
+</app-friend-dialog>

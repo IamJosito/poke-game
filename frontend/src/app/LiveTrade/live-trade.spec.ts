@@ -8,6 +8,7 @@ import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { PageClock } from '../shared/Standby/page-clock';
 import { LiveTradeStore } from '../store/live-trade.store';
+import { loadHeldItems } from '../catalog/held-items';
 import { copyOf } from '../testing/captures';
 import { BROCK, settleFriends } from '../testing/friends';
 import { snapshotHtml } from '../testing/html';
@@ -31,7 +32,7 @@ describe('LiveTradeComponent', () => {
 
   const NAMES: Record<number, string> = { 25: 'pikachu', 93: 'haunter', 94: 'gengar' };
   const COPIES = [
-    copyOf({ id: 1, pokemonId: 25, level: 34, slot: 0 }),
+    copyOf({ id: 1, pokemonId: 25, level: 34, slot: 0, heldItem: 'electric-gem' }),
     copyOf({ id: 2, pokemonId: 94, level: 40, slot: 1, protected: true }),
     copyOf({ id: 3, pokemonId: 93, level: 12, slot: 2 }),
   ];
@@ -122,6 +123,25 @@ describe('LiveTradeComponent', () => {
     await settle();
     expect(find('[role="alert"]').textContent).toContain('can’t be sent any more');
     expect(find('[data-copy="1"]').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('says which item stays, by name once both have chosen', async () => {
+    await loadHeldItems();
+    const note = (element: HTMLElement) =>
+      element.querySelector('[data-items-note]')!.textContent!.trim();
+    const { element, tell } = await setup();
+    expect(note(element)).toBe(
+      'Pokémon travel without their items: what they hold stays with its owner.',
+    );
+
+    await tell(tableOf({ pokemon: PIKACHU_OFFER }));
+    expect(note(element)).toBe(
+      'They travel without items. Your Electric Gem goes back to the Bag.',
+    );
+    await tell(tableOf({ pokemon: PIKACHU_OFFER }, { pokemon: HAUNTER_OFFER }));
+    expect(note(element)).toBe(
+      'Pokémon travel without their items. Your Electric Gem goes back to your Bag and what Haunter holds stays with Brock.',
+    );
   });
 
   it('shows both offers, and waits for the friend after confirming', async () => {

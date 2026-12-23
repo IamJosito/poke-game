@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { loadHeldItems } from '../../catalog/held-items';
 import { provideRouter } from '@angular/router';
 import { ItemPrice } from '../../models/price.model';
 import { AUTH_URL } from '../../services/auth.service';
@@ -31,6 +32,8 @@ describe('AdminPricesComponent', () => {
   afterEach(() => localStorage.clear());
 
   async function setup(items: ItemPrice[] | null = ITEMS) {
+    // The names of the items to hold
+    await loadHeldItems();
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],

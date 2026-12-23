@@ -188,7 +188,13 @@
 </div>
 
 @if (picking()) {
-  <app-resource-picker [pokemon]="false" (added)="addResources($event)" (closed)="closePicker()" />
+  <app-resource-picker
+    [pokemon]="false"
+    [owned]="ownedObjects()"
+    [batch]="batch()"
+    (added)="addResources($event)"
+    (closed)="closePicker()"
+  />
 }
 
 @if (savingSet(); as draft) {

@@ -52,7 +52,7 @@ const ACCOUNTS_PAGE = 50;
 type Confirming = 'lockAll' | 'reset';
 
 /**
- * Gives or takes a batch of resources at once: balls, berries, Workshop materials and recipes,
+ * Gives or takes a batch of resources at once: balls, berries, items to hold, Workshop materials and recipes,
  * money and Pokémon. On the admin's own account it also turns «always shiny» on and unlocks or
  * locks everything. Another ADMIN cannot be chosen.
  */
@@ -136,6 +136,8 @@ export class AdminResourcesComponent {
   protected readonly savingSet = signal<BatchSetDraft | null>(null);
   protected readonly setError = signal<TranslationKey | null>(null);
   protected readonly picking = signal(false);
+  /** Items to hold the account has, which cannot be given again */
+  protected readonly ownedObjects = signal<ReadonlySet<string>>(new Set());
   protected readonly reviewing = signal(false);
   protected readonly sent = signal<readonly AdminSentBatch[]>([]);
 
@@ -159,6 +161,25 @@ export class AdminResourcesComponent {
 
   protected openPicker(): void {
     this.picking.set(true);
+    void this.loadOwned();
+  }
+
+  /** Only to say it: without it the API still gives nothing twice */
+  private async loadOwned(): Promise<void> {
+    const target = this.target();
+    this.ownedObjects.set(new Set());
+    // What is taken away has to be there
+    if (!target || this.operation() === 'remove') {
+      return;
+    }
+    try {
+      const { objects } = await this.adminStore.run(() => this.service.ownedObjects(target.id));
+      if (this.target()?.id === target.id) {
+        this.ownedObjects.set(new Set(objects));
+      }
+    } catch {
+      // Asked again the next time it opens
+    }
   }
 
   protected closePicker(): void {

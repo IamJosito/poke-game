@@ -1,0 +1,98 @@
+<app-friend-dialog
+  [heading]="'heldItems.chooseFor' | translate: { name: names.pokemon(copy()) }"
+  [width]="770"
+  [tall]="true"
+  (closed)="closed.emit()"
+  data-testid="item-picker"
+>
+  <div class="min-h-0 flex-1 !overflow-hidden md:h-[min(520px,calc(var(--svh)-180px))]">
+    <label class="relative block shrink-0">
+      <span class="absolute left-3 top-[13px] leading-[0] text-[var(--ink2)]">
+        <app-pg-icon name="search" [size]="18" />
+      </span>
+      <input
+        #field
+        type="search"
+        class="pg-inp !pl-[38px]"
+        autocomplete="off"
+        [placeholder]="'heldItems.search' | translate"
+        [attr.aria-label]="'heldItems.search' | translate"
+        [value]="search()"
+        (input)="search.set(field.value)"
+        data-search
+      />
+    </label>
+    <app-held-item-filters
+      [berries]="true"
+      [filter]="search().trim() ? null : filter()"
+      (filterChange)="filterBy($event!)"
+    />
+    <ul
+      class="-m-1 grid min-h-0 flex-1 list-none auto-rows-[106px] grid-cols-3 content-start gap-2.5 overflow-y-auto p-1 md:grid-cols-7"
+    >
+      @for (choice of visible(); track choice.item.id) {
+        <li class="flex min-w-0">
+          <button
+            type="button"
+            class="pg-slot w-full disabled:cursor-not-allowed"
+            [class.pg-sel]="chosen()?.id === choice.item.id"
+            [attr.aria-pressed]="chosen()?.id === choice.item.id"
+            [disabled]="!!choice.reason"
+            (click)="choose(choice.item.id)"
+            [attr.data-item]="choice.item.id"
+          >
+            <app-held-item-slot
+              [id]="choice.item.id"
+              [iconSize]="40"
+              [holder]="choice.holder"
+              [quantity]="choice.quantity"
+              [reason]="choice.reason ? (choice.reason | translate) : null"
+            />
+          </button>
+        </li>
+      } @empty {
+        <li class="pg-mut col-span-full p-6 text-center" role="status" data-none>
+          {{
+            (!store.loaded()
+              ? 'bag.loading'
+              : choices().length
+                ? 'heldItems.noMatch'
+                : 'heldItems.empty'
+            ) | translate
+          }}
+        </li>
+      }
+    </ul>
+    <!-- Its place is kept, whatever is chosen -->
+    <div
+      class="pg-well flex h-[92px] shrink-0 items-center gap-3 !py-2 text-sm leading-[1.3]"
+      aria-live="polite"
+      data-summary
+    >
+      @if (error(); as message) {
+        <b class="text-[#a81c32]" role="alert">{{ message | translate }}</b>
+      } @else if (chosen(); as item) {
+        <app-held-item-icon [id]="item.id" [size]="52" />
+        <div class="max-h-full min-w-0 flex-1 overflow-y-auto">
+          <b class="block text-base">{{ names.item(item.id) }}</b>
+          <app-hold-summary class="block" [copy]="copy()" [itemId]="item.id" />
+          <span data-description>{{ names.description(item.id) }}</span>
+        </div>
+      } @else {
+        <span class="pg-mut">{{ 'heldItems.noRepeat' | translate }}</span>
+      }
+    </div>
+  </div>
+  <button
+    dialogFooter
+    type="button"
+    class="pg-btn max-md:min-h-12 max-md:flex-1 max-md:!px-2.5"
+    [disabled]="!chosen() || store.saving()"
+    (click)="equip()"
+    data-silent
+    data-equip
+  >
+    <app-pg-icon name="check" [size]="18" />
+    {{ 'heldItems.equip' | translate }}
+  </button>
+</app-friend-dialog>

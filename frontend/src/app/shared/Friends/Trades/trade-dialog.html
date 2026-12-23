@@ -16,6 +16,7 @@
         [selected]="offered()"
         (selectedChange)="choose($event)"
       />
+      <app-leaving-items [copies]="offered() ? [offered()!] : []" [travels]="true" />
     </section>
     <section class="flex min-w-0 shrink-0 flex-col gap-2">
       <h3>{{ 'friends.youAskFor' | translate }}</h3>

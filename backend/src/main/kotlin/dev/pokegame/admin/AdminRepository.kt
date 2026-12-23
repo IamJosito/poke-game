@@ -87,7 +87,7 @@ enum class AdminAction {
 sealed interface BatchResource {
     val quantity: Long
 
-    /** A ball, a berry or a Workshop item */
+    /** A ball, a berry, a Workshop item or an item to hold */
     data class Item(val itemId: String, override val quantity: Long) : BatchResource
 
     data class Money(val currency: Currency, override val quantity: Long) : BatchResource
@@ -272,7 +272,7 @@ class AdminRepository(
         }
     }
 
-    /** Gives or takes a ball, a berry or a Workshop item: [Applied] says how many really changed hands. */
+    /** Gives or takes a ball, a berry, a Workshop item or an item to hold: [Applied] says how many really changed hands. */
     suspend fun changeItem(adminId: Long, targetId: Long, itemId: String, quantity: Int, give: Boolean) =
         onTarget(adminId, targetId) { admin, target ->
             val applied = changeInventoryItem(target.id, itemId, quantity, give)

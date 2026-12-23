@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { loadHeldItems } from '../../catalog/held-items';
 import { provideRouter } from '@angular/router';
 import { AdminHistoryEntry } from '../../models/admin.model';
 import { ADMIN_URL } from '../../services/admin.service';
@@ -71,6 +72,8 @@ describe('AdminHistoryComponent', () => {
   });
 
   async function setup() {
+    // The names of the items to hold
+    await loadHeldItems();
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],

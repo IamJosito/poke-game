@@ -78,6 +78,7 @@
         </button>
       }
     </div>
+    <app-leaving-items [copies]="chosen() ? [chosen()!] : []" [travels]="true" />
     @if (error(); as message) {
       <p
         class="pg-tag pg-rd self-start"

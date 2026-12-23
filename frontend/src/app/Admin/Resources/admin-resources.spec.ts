@@ -27,7 +27,11 @@ describe('AdminResourcesComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(query: Record<string, string> = {}, before?: () => void) {
+  async function setup(
+    query: Record<string, string> = {},
+    before?: () => void,
+    owned: string[] = [],
+  ) {
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [
@@ -56,6 +60,9 @@ describe('AdminResourcesComponent', () => {
       TestBed.tick();
       http.match(`${AUTH_URL}/me`).forEach((request) => request.flush(OAK_ADMIN_SESSION.user));
       http.match(CAPTURES_URL).forEach((request) => request.flush({ captures: [] }));
+      http
+        .match((request) => request.url.endsWith('/items'))
+        .forEach((request) => request.flush({ objects: owned }));
       http.match('/api/wallet').forEach((request) => request.flush({}));
     };
     TestBed.tick();
@@ -90,7 +97,9 @@ describe('AdminResourcesComponent', () => {
     };
     /** Opens the selector and adds what those tiles show, choosing each filter first */
     const addToBatch = async (...chosen: (readonly [filter: string, tile: string])[]) => {
-      await click('[data-add-resources]');
+      find('[data-add-resources]').click();
+      background();
+      await settle();
       for (const [filter, tile] of chosen) {
         await click(`[data-filter="${filter}"]`);
         await click(`[data-tile="${tile}"]`);
@@ -409,5 +418,30 @@ describe('AdminResourcesComponent', () => {
     );
 
     expect(quantity('item:poke-ball')).toBe('7');
+  });
+
+  it('does not offer again an item the account has, but takes it away', async () => {
+    const { find, click, addToBatch, background, settle } = await setup({}, undefined, [
+      'leftovers',
+    ]);
+    const open = async () => {
+      find('[data-add-resources]').click();
+      background();
+      await settle();
+      await click('[data-filter="objects"]');
+    };
+    const leftovers = () => find<HTMLButtonElement>('[data-tile="item:leftovers"]');
+
+    await open();
+    expect(leftovers().disabled).toBe(true);
+    await click('[data-cancel]');
+    await click('[data-mode="remove"]');
+    await open();
+    expect(leftovers().disabled).toBe(false);
+    await click('[data-cancel]');
+
+    await addToBatch(['objects', 'item:leftovers']);
+    const field = find<HTMLInputElement>('[data-line="item:leftovers"] [data-quantity]');
+    expect([field.value, field.max]).toEqual(['1', '1']);
   });
 });

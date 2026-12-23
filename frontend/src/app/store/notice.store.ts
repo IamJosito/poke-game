@@ -17,6 +17,7 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { FriendStore } from './friend.store';
+import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { LiveTradeStore } from './live-trade.store';
 import { PriceStore } from './price.store';
@@ -60,6 +61,7 @@ export const NoticeStore = signalStore(
     _auth: inject(AuthStore),
     _wallet: inject(WalletStore),
     _inventory: inject(InventoryStore),
+    _heldItems: inject(HeldItemStore),
     _captures: inject(CaptureStore),
     _prices: inject(PriceStore),
     _friends: inject(FriendStore),
@@ -105,6 +107,7 @@ export const NoticeStore = signalStore(
     function reloadAll(): void {
       void store._wallet.load();
       void store._inventory.load();
+      void store._heldItems.load();
       void store._auth.refresh();
       store._captures.reload();
     }

@@ -13,6 +13,7 @@ import { PokemonCopy } from '../../../models/capture.model';
 import { Friend } from '../../../models/friend.model';
 import { FriendStore } from '../../../store/friend.store';
 import { PokemonStore } from '../../../store/pokemon.store';
+import { LeavingItemsComponent } from '../../HeldItems/leaving-items';
 import { PHONE_SCREEN } from '../../phone-screen';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
@@ -30,6 +31,7 @@ import { SpeciesNames } from './trade-names';
     CopyGridComponent,
     DecimalPipe,
     FriendDialogComponent,
+    LeavingItemsComponent,
     MiniSpriteComponent,
     PgIconComponent,
     TranslatePipe,

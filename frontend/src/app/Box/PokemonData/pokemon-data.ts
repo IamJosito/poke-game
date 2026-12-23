@@ -10,13 +10,11 @@ import {
   Component,
   computed,
   DestroyRef,
-  ElementRef,
   inject,
   input,
   linkedSignal,
   PLATFORM_ID,
   signal,
-  viewChild,
 } from '@angular/core';
 import { map } from 'rxjs';
 import { TranslationKey } from '../../i18n/translations';
@@ -26,7 +24,6 @@ import { Pokemon } from '../../models/pokemon.model';
 import { cleanNickname, setNickname } from '../../services/guest-team';
 import { LanguageService } from '../../services/language.service';
 import { TeamService } from '../../services/team.service';
-import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
@@ -34,9 +31,11 @@ import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { typeColor } from '../../shared/TypeLabel/type-style';
 import { loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { SoundService } from '../../sound/sound.service';
+import { AuthStore } from '../../store/auth.store';
 import { CaptureStore } from '../../store/capture.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
+import { HeldItemCardComponent } from './HeldItemCard/held-item-card';
 
 type StatKey = keyof StatValues;
 type Names = { es: string; en: string };
@@ -58,12 +57,9 @@ const STATS: readonly { key: StatKey; label: TranslationKey }[] = [
 /** The highest stat fills this much of its bar, so the bars can be compared */
 const TOP_BAR = 0.88;
 
-type Tab = 'info' | 'stats' | 'moves';
-
 /**
  * Everything about one copy: its nickname, which can be changed here, its nature, ability, stats,
- * experience and moves. It plays the cry of the Pokémon as it opens. A phone shows one section at
- * a time.
+ * experience, moves and the item it holds. It plays the cry of the Pokémon as it opens.
  */
 @Component({
   selector: 'app-pokemon-data',
@@ -73,9 +69,9 @@ type Tab = 'info' | 'stats' | 'moves';
     AmountPipe,
     TranslatePipe,
     DecimalPipe,
+    HeldItemCardComponent,
     NgOptimizedImage,
     NgTemplateOutlet,
-    PgIconComponent,
     TypeLabelComponent,
   ],
   host: { class: 'block' },
@@ -87,22 +83,15 @@ export class PokemonDataComponent {
   private readonly toasts = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly nicknameInput = viewChild<ElementRef<HTMLInputElement>>('nicknameInput');
 
   readonly copy = input.required<PokemonCopy>();
   readonly pokemon = input.required<Pokemon>();
 
   protected readonly nicknameMax = NICKNAME_MAX;
-  protected readonly tabs: readonly { id: Tab; key: TranslationKey }[] = [
-    { id: 'info', key: 'pokemonData.info' },
-    { id: 'stats', key: 'pokemonData.stats' },
-    { id: 'moves', key: 'pokemonData.moves' },
-  ];
+  /** Visitors have no items to hold */
+  protected readonly isLoggedIn = inject(AuthStore).isLoggedIn;
   protected readonly phone = inject(PHONE_SCREEN)();
   protected readonly typeColor = typeColor;
-  protected readonly tab = signal<Tab>('info');
-  /** On a phone the nickname is only a field while it is being written */
-  protected readonly editing = signal(false);
   /** What is written in the field of the nickname, which starts with the name on screen */
   protected readonly draft = linkedSignal(() => this.copy().nickname ?? this.pokemon().displayName);
   private readonly names = signal<PokedexCatalog | null>(null);
@@ -190,12 +179,6 @@ export class PokemonDataComponent {
     return names?.[this.language.language()] ?? slug.replaceAll('-', ' ');
   }
 
-  protected editNickname(): void {
-    this.draft.set(this.copy().nickname ?? this.pokemon().displayName);
-    this.editing.set(true);
-    setTimeout(() => this.nicknameInput()?.nativeElement.select());
-  }
-
   protected typeDraft(event: Event): void {
     this.draft.set((event.target as HTMLInputElement).value);
   }
@@ -207,7 +190,6 @@ export class PokemonDataComponent {
     if (nickname === this.pokemon().displayName) {
       nickname = null;
     }
-    this.editing.set(false);
     if (nickname === copy.nickname) {
       return;
     }
@@ -244,6 +226,5 @@ export class PokemonDataComponent {
 
   protected cancelNickname(): void {
     this.draft.set(this.copy().nickname ?? this.pokemon().displayName);
-    this.editing.set(false);
   }
 }

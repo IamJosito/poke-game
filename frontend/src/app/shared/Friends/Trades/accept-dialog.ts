@@ -14,6 +14,7 @@ import { TradeOffer } from '../../../models/friend.model';
 import { LanguageService } from '../../../services/language.service';
 import { CaptureStore } from '../../../store/capture.store';
 import { FriendStore } from '../../../store/friend.store';
+import { LeavingItemsComponent } from '../../HeldItems/leaving-items';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { FriendDialogComponent } from './friend-dialog';
@@ -26,7 +27,13 @@ import { TradeScene } from './trade-animation';
   selector: 'app-accept-dialog',
   templateUrl: './accept-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FriendDialogComponent, MiniSpriteComponent, PgIconComponent, TranslatePipe],
+  imports: [
+    FriendDialogComponent,
+    LeavingItemsComponent,
+    MiniSpriteComponent,
+    PgIconComponent,
+    TranslatePipe,
+  ],
 })
 export class AcceptDialogComponent {
   private readonly friends = inject(FriendStore);

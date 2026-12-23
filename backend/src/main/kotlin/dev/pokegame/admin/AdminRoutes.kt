@@ -7,6 +7,8 @@ import dev.pokegame.auth.PasswordHasher
 import dev.pokegame.auth.respondLimit
 import dev.pokegame.captures.PokemonDetails
 import dev.pokegame.captures.errorCode
+import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.items.HeldItemRepository
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.sessions.ADMIN_CONFIRMATION
 import dev.pokegame.sessions.SessionRepository
@@ -57,6 +59,7 @@ private const val DEFAULT_USERS_PAGE = 20
 /** What the admin routes need besides users and sessions. */
 class AdminAccess(
     val admins: AdminRepository,
+    val heldItems: HeldItemRepository,
     /** Wrong passwords of each admin, keyed by user id */
     val confirmations: LoginLimiter,
     val clock: Clock,
@@ -135,23 +138,31 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
             }
         }
 
-        // Gives or takes a ball, a berry or a Workshop item, as much as fits or as there is
+        // The items to hold of an account that are not berries, as there is only one of each to give
+        get("/users/{id}/items") {
+            call.requireAdmin(sessions, clock) ?: return@get
+            val userId = call.targetId()?.takeIf { users.findById(it) != null }
+                ?: return@get call.respond(HttpStatusCode.NotFound, ErrorResponse("user not found"))
+            call.respond(OwnedObjectsResponse(access.heldItems.objects(userId)))
+        }
+
+        // Gives or takes a ball, a berry, a Workshop item or an item to hold, as much as fits or as there is
         post("/users/{id}/items") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<ItemRequest>()
             val give = call.requireOperation(request.operation) ?: return@post
-            val known = BallCatalog.isGameItem(request.itemId) || WorkshopCatalog.isWorkshopItem(request.itemId)
-            if (!known || request.quantity !in 1..Limits.MAX_ITEMS) {
+            if (request.quantity !in 1..maxItemsOf(request.itemId)) {
                 call.respond(
                     HttpStatusCode.BadRequest,
                     ErrorResponse(
-                        "itemId must be a ball, a berry or a Workshop item and quantity between 1 and ${Limits.MAX_ITEMS}",
+                        "itemId must be a ball, a berry, a Workshop item or an item to hold and quantity between 1 " +
+                            "and ${Limits.MAX_ITEMS}, or 1 for an item to hold that is not a berry",
                     ),
                 )
                 return@post
             }
             val outcome = call.targetId()?.let { admins.changeItem(admin.userId, it, request.itemId, request.quantity, give) }
-            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, Limits.MAX_ITEMS.toLong())) }
+            call.respondOutcome(outcome) { call.respond(AppliedResponse(it.applied, it.total, maxItemsOf(request.itemId).toLong())) }
         }
 
         // Gives or takes pokédollars or shiny tokens, as much as fits or as there is
@@ -274,6 +285,18 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
 @Serializable
 data class ItemRequest(val itemId: String, val quantity: Int, val operation: String)
 
+/** The ids of the items to hold but the berries */
+@Serializable
+data class OwnedObjectsResponse(val objects: List<String>)
+
+/** The most of [itemId] an account can have, 0 when there is no such item. */
+private fun maxItemsOf(itemId: String): Int = when {
+    HeldItemCatalog.isObject(itemId) -> 1
+    BallCatalog.isGameItem(itemId) || WorkshopCatalog.isWorkshopItem(itemId) || HeldItemCatalog.item(itemId) != null ->
+        Limits.MAX_ITEMS
+    else -> 0
+}
+
 @Serializable
 data class MoneyRequest(val currency: String, val quantity: Long, val operation: String)
 
@@ -343,10 +366,7 @@ fun List<BatchLine>.toResponse() = BatchResponse(
 internal fun BatchResourceRequest.toResource(giving: Boolean = true): BatchResource? {
     if (listOfNotNull(itemId, currency, pokemonId).size != 1) return null
     return when {
-        itemId != null -> BatchResource.Item(itemId, quantity).takeIf {
-            (BallCatalog.isGameItem(itemId) || WorkshopCatalog.isWorkshopItem(itemId)) &&
-                quantity in 1..Limits.MAX_ITEMS
-        }
+        itemId != null -> BatchResource.Item(itemId, quantity).takeIf { quantity in 1..maxItemsOf(itemId) }
         currency != null -> Currency.of(currency)?.let { found ->
             BatchResource.Money(found, quantity).takeIf { quantity in 1..found.max }
         }

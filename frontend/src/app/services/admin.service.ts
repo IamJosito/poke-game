@@ -7,6 +7,7 @@ import {
   AdminConfirmation,
   AdminHistoryFilter,
   AdminHistoryPage,
+  AdminOwnedObjects,
   AdminSentBatches,
   AdminUsersPage,
   AssignableRole,
@@ -56,6 +57,11 @@ export class AdminService {
 
   changeRole(userId: number, role: AssignableRole): Observable<void> {
     return this.http.put<void>(`${ADMIN_URL}/users/${userId}/role`, { role });
+  }
+
+  /** The items to hold the account has, but the berries: there is only one of each to give */
+  ownedObjects(userId: number): Observable<AdminOwnedObjects> {
+    return this.http.get<AdminOwnedObjects>(`${ADMIN_URL}/users/${userId}/items`);
   }
 
   /** Gives or takes everything at once: one line of the history and one gift for the account */

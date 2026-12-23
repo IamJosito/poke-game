@@ -1,11 +1,13 @@
 package dev.pokegame.items
 
 import dev.pokegame.captures.holdersOf
+import dev.pokegame.captures.takeOff
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -35,11 +37,20 @@ internal fun ownedObjectsOf(userId: Long): Set<String> = HeldItems
  * only one of each. Inside a transaction only.
  */
 fun giveObject(userId: Long, itemId: String): Boolean {
-    require(HeldItemCatalog.item(itemId) != null && !HeldItemCatalog.isBerry(itemId)) { "$itemId is not an object" }
+    require(HeldItemCatalog.isObject(itemId)) { "$itemId is not an object" }
     return HeldItems.insertIgnore {
         it[HeldItems.userId] = userId
         it[HeldItems.itemId] = itemId
     }.insertedCount > 0
+}
+
+/**
+ * Takes an item to hold that is not a berry from the user, also from the copy that holds it. False
+ * when they do not have it. Inside a transaction only.
+ */
+fun takeObject(userId: Long, itemId: String): Boolean {
+    takeOff(userId, itemId)
+    return HeldItems.deleteWhere { (HeldItems.userId eq userId) and (HeldItems.itemId eq itemId) } > 0
 }
 
 /** Takes away every item to hold but the berries. Inside a transaction only. */
@@ -49,6 +60,11 @@ internal fun clearObjects(userId: Long) {
 
 /** The items to hold of each user. */
 class HeldItemRepository(private val database: Database) {
+    /** The ids of the items that are not berries, also the held ones, in alphabetical order. */
+    suspend fun objects(userId: Long): List<String> = withContext(Dispatchers.IO) {
+        transaction(database) { ownedObjectsOf(userId).sorted() }
+    }
+
     /** What the user has, in the order of the catalog. */
     suspend fun owned(userId: Long): List<OwnedHeldItem> = withContext(Dispatchers.IO) {
         transaction(database) {

@@ -14,19 +14,18 @@ import { PokemonDataComponent } from './pokemon-data';
   selector: 'app-pokemon-data-page',
   template: `
     <app-screen [heading]="'pokemonData.title' | translate" backLink="/box">
-      @if (shown(); as data) {
-        @if (!data.copy.reserved) {
-          <a
-            screenTitle
-            class="pg-btn max-md:!min-h-[34px] max-md:!px-3.5 max-md:!text-sm"
-            routerLink="/training"
-            [queryParams]="{ copy: data.copy.id }"
-            data-testid="train"
-          >
-            <app-pg-icon name="training" [size]="18" />
-            {{ 'training.train' | translate }}
-          </a>
-        }
+      <!-- Alone in its block: nested in another one it would not go beside the title -->
+      @if (trainable(); as copy) {
+        <a
+          screenTitle
+          class="pg-btn max-md:!min-h-[34px] max-md:!px-3.5 max-md:!text-sm"
+          routerLink="/training"
+          [queryParams]="{ copy: copy.id }"
+          data-testid="train"
+        >
+          <app-pg-icon name="training" [size]="18" />
+          {{ 'training.train' | translate }}
+        </a>
       }
       <div class="h-full overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
         @if (error(); as message) {
@@ -61,6 +60,11 @@ export class PokemonDataPageComponent {
     const copy = this.captureStore.copies().find((other) => other.id === id);
     const pokemon = this.pokemonStore.pokemons().find(({ id }) => id === copy?.pokemonId);
     return copy && pokemon ? { copy, pokemon } : null;
+  });
+
+  protected readonly trainable = computed(() => {
+    const copy = this.shown()?.copy;
+    return copy?.reserved ? null : copy;
   });
 
   protected readonly error = computed(

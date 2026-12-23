@@ -3,7 +3,6 @@ import catalog from '../../catalog/pokedex-catalog.json';
 import type { PokemonType } from '../../models/pokemon-detail.model';
 import { battleStage } from '../../testing/battle-stage';
 import { fakeCanvas } from '../../testing/fake-canvas';
-import { frameByFrame } from '../../testing/frame-by-frame';
 import { itemAnimation, ItemPart } from './item-animations';
 import { frameAt, Frame } from './own/frame';
 import { OwnScene } from './own/own-scene';
@@ -62,16 +61,20 @@ describe('the animations of the items', () => {
     }
   });
 
-  it('leave the scene as it was, from either side', async () => {
+  it.each(PARTS)('leaves the scene as it was after %s, from either side', (part) => {
+    // GSAP's clock is moved by hand
+    gsap.ticker.remove(gsap.updateRoot);
     for (const attackerIsRival of [false, true]) {
-      for (const part of PARTS) {
-        const stage = battleStage({ attackerIsRival });
-        const before = stage.root.outerHTML;
-        const scene = new OwnScene(stage, itemAnimation(part, 'itemUse'), options);
-        await frameByFrame(scene.play().finished);
-        expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
-        stage.root.remove();
+      const stage = battleStage({ attackerIsRival });
+      const before = stage.root.outerHTML;
+      new OwnScene(stage, itemAnimation(part, 'itemUse'), options).play();
+      expect(stage.root.querySelector('.own-front')).not.toBeNull();
+      for (let time = gsap.ticker.time, frame = 1; frame <= 60; frame++) {
+        gsap.updateRoot(time + frame / 30);
       }
+      expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
+      stage.root.remove();
     }
+    gsap.ticker.add(gsap.updateRoot);
   });
 });

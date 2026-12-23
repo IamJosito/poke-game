@@ -1,0 +1,155 @@
+package dev.pokegame.friends
+
+import dev.pokegame.captures.Training
+import dev.pokegame.pokedex.StatBlock
+import dev.pokegame.users.Users
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.batchInsert
+import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+
+/** How many teams for the even battles a user can save. */
+const val MAX_FRIEND_TEAMS = 8
+
+/** How many Pokémon each of those teams has. */
+const val FRIEND_TEAM_SIZE = 3
+
+private object FriendTeams : Table("friend_teams") {
+    val id = long("id").autoIncrement()
+    val userId = long("user_id")
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+private object FriendTeamPokemon : Table("friend_team_pokemon") {
+    val teamId = long("team_id")
+    val position = integer("position")
+    val pokemonId = integer("pokemon_id")
+    val shiny = bool("shiny")
+    val nature = varchar("nature", 16)
+    val ability = varchar("ability", 32)
+    val hpPoints = integer("hp_points")
+    val attackPoints = integer("attack_points")
+    val defensePoints = integer("defense_points")
+    val specialAttackPoints = integer("special_attack_points")
+    val specialDefensePoints = integer("special_defense_points")
+    val speedPoints = integer("speed_points")
+    val moves = varchar("moves", 160)
+
+    override val primaryKey = PrimaryKey(teamId, position)
+}
+
+/** A Pokémon of a team: any species, had or not, set up as in the training zone. */
+data class TeamPokemon(val pokemonId: Int, val shiny: Boolean, val training: Training)
+
+/** A saved team; the first of its [pokemon] gives it its name in the app. */
+data class FriendTeam(val id: Long, val pokemon: List<TeamPokemon>)
+
+/** The teams for the even battles. Every call only sees and changes the teams of its user. */
+class FriendTeamRepository(private val database: Database) {
+    /** The teams of [userId], the oldest first. */
+    suspend fun teams(userId: Long): List<FriendTeam> = query {
+        val ids = FriendTeams
+            .select(FriendTeams.id)
+            .where { FriendTeams.userId eq userId }
+            .orderBy(FriendTeams.id, SortOrder.ASC)
+            .map { it[FriendTeams.id] }
+        if (ids.isEmpty()) return@query emptyList()
+        val pokemon = FriendTeamPokemon
+            .selectAll()
+            .where { FriendTeamPokemon.teamId inList ids }
+            .orderBy(FriendTeamPokemon.position, SortOrder.ASC)
+            .groupBy({ it[FriendTeamPokemon.teamId] }) {
+                TeamPokemon(
+                    it[FriendTeamPokemon.pokemonId],
+                    it[FriendTeamPokemon.shiny],
+                    Training(
+                        StatBlock(
+                            it[FriendTeamPokemon.hpPoints],
+                            it[FriendTeamPokemon.attackPoints],
+                            it[FriendTeamPokemon.defensePoints],
+                            it[FriendTeamPokemon.specialAttackPoints],
+                            it[FriendTeamPokemon.specialDefensePoints],
+                            it[FriendTeamPokemon.speedPoints],
+                        ),
+                        it[FriendTeamPokemon.moves].split(","),
+                        it[FriendTeamPokemon.nature],
+                        it[FriendTeamPokemon.ability],
+                    ),
+                )
+            }
+        ids.map { FriendTeam(it, pokemon.getValue(it)) }
+    }
+
+    /** Saves another team, or answers null when there is no room for it. */
+    suspend fun create(userId: Long, pokemon: List<TeamPokemon>): FriendTeam? = query {
+        lock(userId)
+        val saved = FriendTeams.select(FriendTeams.id).where { FriendTeams.userId eq userId }.count()
+        if (saved >= MAX_FRIEND_TEAMS) return@query null
+        val id = FriendTeams.insert { it[FriendTeams.userId] = userId }[FriendTeams.id]
+        write(id, pokemon)
+        FriendTeam(id, pokemon)
+    }
+
+    /** Changes the Pokémon of a team; null when [userId] has no such team. */
+    suspend fun replace(userId: Long, teamId: Long, pokemon: List<TeamPokemon>): FriendTeam? = query {
+        lock(userId)
+        val exists = FriendTeams
+            .select(FriendTeams.id)
+            .where { (FriendTeams.id eq teamId) and (FriendTeams.userId eq userId) }
+            .any()
+        if (!exists) return@query null
+        FriendTeamPokemon.deleteWhere { FriendTeamPokemon.teamId eq teamId }
+        write(teamId, pokemon)
+        FriendTeam(teamId, pokemon)
+    }
+
+    /** False when [userId] has no such team. */
+    suspend fun delete(userId: Long, teamId: Long): Boolean = query {
+        lock(userId)
+        FriendTeams.deleteWhere { (FriendTeams.id eq teamId) and (FriendTeams.userId eq userId) } > 0
+    }
+
+    private fun write(id: Long, pokemon: List<TeamPokemon>) {
+        FriendTeamPokemon.batchInsert(pokemon.withIndex()) { (index, member) ->
+            val (points, moves, nature, ability) = member.training
+            this[FriendTeamPokemon.teamId] = id
+            this[FriendTeamPokemon.position] = index
+            this[FriendTeamPokemon.pokemonId] = member.pokemonId
+            this[FriendTeamPokemon.shiny] = member.shiny
+            this[FriendTeamPokemon.nature] = nature
+            this[FriendTeamPokemon.ability] = ability
+            this[FriendTeamPokemon.hpPoints] = points.hp
+            this[FriendTeamPokemon.attackPoints] = points.attack
+            this[FriendTeamPokemon.defensePoints] = points.defense
+            this[FriendTeamPokemon.specialAttackPoints] = points.specialAttack
+            this[FriendTeamPokemon.specialDefensePoints] = points.specialDefense
+            this[FriendTeamPokemon.speedPoints] = points.speed
+            this[FriendTeamPokemon.moves] = moves.joinToString(",")
+        }
+    }
+
+    /** One change of the teams of a user at a time, so two at once cannot pass the limit. */
+    private fun lock(userId: Long) {
+        Users
+            .select(Users.id)
+            .where { Users.id eq userId }
+            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
+            .toList()
+    }
+
+    private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {
+        transaction(database) { block() }
+    }
+}

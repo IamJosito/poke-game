@@ -1,0 +1,221 @@
+<div class="grid gap-3.5 md:flex-1 md:grid-cols-[minmax(0,1fr)_420px]">
+  <section class="pg-card flex flex-col gap-3" data-stats>
+    <ng-content select="[editorHeader]" />
+
+    <ul class="m-0 grid list-none grid-cols-1 gap-2.5 p-0 md:flex-1 md:auto-rows-fr md:grid-cols-2">
+      @for (stat of statRows(); track stat.key) {
+        <li
+          class="pg-well flex h-[102px] flex-col justify-between !px-2.5 !py-2 md:h-auto md:min-h-[98px]"
+          [style.border-color]="stat.changed ? 'var(--gold)' : null"
+          [style.box-shadow]="stat.changed ? '0 0 0 2px var(--gold)' : null"
+          [attr.data-stat]="stat.key"
+        >
+          <div class="flex items-center justify-between text-sm">
+            <b class="flex items-center gap-1 text-[15px]">
+              {{ stat.label | translate }}
+              @if (stat.effect === 'up') {
+                <span style="color: #127a3f" [attr.aria-label]="'pokemonData.raised' | translate"
+                  >▲</span
+                >
+              } @else if (stat.effect === 'down') {
+                <span style="color: #a81c32" [attr.aria-label]="'pokemonData.lowered' | translate"
+                  >▼</span
+                >
+              }
+              @if (stat.changed) {
+                <span class="pg-tag pg-gold" data-new>{{ 'training.new' | translate }}</span>
+              }
+            </b>
+            <span class="pg-mut tabular-nums">{{
+              statsAreCurrent()
+                ? ('training.statNow' | translate: { value: stat.value })
+                : stat.value
+            }}</span>
+          </div>
+          <span
+            class="flex h-2.5 gap-0.5"
+            role="img"
+            [attr.aria-label]="
+              'training.pointsOf' | translate: { points: stat.points, max: pointsMax }
+            "
+          >
+            @for (segment of stat.segments; track $index) {
+              <i class="tr-pip min-w-0 flex-1" [attr.data-segment]="segment"></i>
+            }
+          </span>
+          <div class="flex items-center justify-between gap-1.5">
+            <button
+              type="button"
+              class="pg-stp"
+              style="width: auto; padding: 0 9px; font-size: 13px"
+              [style.opacity]="stat.canRemove ? null : '.45'"
+              [disabled]="!stat.canRemove"
+              [attr.aria-label]="'training.minOf' | translate: { stat: (stat.label | translate) }"
+              (click)="setStat(stat.index, 0)"
+              [attr.data-min]="stat.key"
+            >
+              {{ 'training.min' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-stp"
+              [style.opacity]="stat.canRemove ? null : '.45'"
+              [disabled]="!stat.canRemove"
+              [attr.aria-label]="'training.remove' | translate: { stat: (stat.label | translate) }"
+              (click)="add(stat.index, -1)"
+              [attr.data-minus]="stat.key"
+            >
+              −
+            </button>
+            <b class="min-w-0 flex-1 text-center tabular-nums" data-points>
+              {{ stat.points }} / {{ pointsMax }}
+            </b>
+            <button
+              type="button"
+              class="pg-stp"
+              [style.opacity]="stat.canAdd ? null : '.45'"
+              [disabled]="!stat.canAdd"
+              [attr.aria-label]="'training.add' | translate: { stat: (stat.label | translate) }"
+              (click)="add(stat.index, 1)"
+              [attr.data-plus]="stat.key"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              class="pg-stp"
+              style="width: auto; padding: 0 9px; font-size: 13px"
+              [style.opacity]="stat.canAdd ? null : '.45'"
+              [disabled]="!stat.canAdd"
+              [attr.aria-label]="'training.maxOf' | translate: { stat: (stat.label | translate) }"
+              (click)="setStat(stat.index, pointsMax)"
+              [attr.data-max]="stat.key"
+            >
+              {{ 'training.max' | translate }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <div class="flex flex-col gap-3.5">
+    <section class="pg-card flex flex-col gap-2" data-moves>
+      <h3 class="m-0">{{ 'training.moves' | translate }}</h3>
+      <ul class="m-0 grid list-none grid-cols-2 gap-2.5 p-0">
+        @for (move of moves(); track move.slot) {
+          <li class="flex">
+            <button
+              type="button"
+              class="tr-mv h-[62px] w-full"
+              [class.tr-mv-empty]="!move.id"
+              [style.--t]="move.color"
+              (click)="moveSlot.set(move.slot)"
+              [attr.data-slot]="move.slot"
+            >
+              <span class="flex w-full items-center justify-between gap-1.5 text-base">
+                <span class="min-w-0 truncate">{{
+                  move.name ?? ('training.noMove' | translate)
+                }}</span>
+                @if (move.isNew) {
+                  <span class="pg-tag pg-gold" data-new>{{ 'training.new' | translate }}</span>
+                }
+              </span>
+              @if (move.type; as type) {
+                <span class="flex w-full items-center justify-between gap-2 text-sm">
+                  <app-type-label [type]="type" />
+                  <span class="tabular-nums">{{
+                    'pokemonData.pp' | translate: { pp: move.pp ?? 0 }
+                  }}</span>
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="pg-card flex h-[196px] flex-col gap-2 md:h-auto md:min-h-[196px] md:flex-1">
+      <div class="grid grid-cols-2 gap-3">
+        @if (nature(); as info) {
+          <div data-nature>
+            <h3 class="mb-1.5 mt-0 flex items-center gap-2">
+              {{ 'training.nature' | translate }}
+              @if (info.isNew) {
+                <span class="pg-tag pg-gold" data-new>{{ 'training.new' | translate }}</span>
+              }
+            </h3>
+            <button
+              type="button"
+              class="pg-li !h-14 !min-h-0 !px-2.5 !py-1"
+              (click)="choosingNature.set(true)"
+              data-nature-button
+            >
+              <span class="min-w-0 flex-1 truncate">
+                <b>{{ info.name }}</b>
+                <br />
+                <span class="text-xs">
+                  @if (info.raised && info.lowered) {
+                    ▲ {{ info.raised | translate }} ▼ {{ info.lowered | translate }}
+                  } @else {
+                    {{ 'training.neutral' | translate }}
+                  }
+                </span>
+              </span>
+            </button>
+          </div>
+        }
+        <div data-ability>
+          <h3 class="mb-1.5 mt-0 flex items-center gap-2">
+            {{ 'training.ability' | translate }}
+            @if (abilityIsNew()) {
+              <span class="pg-tag pg-gold" data-new>{{ 'training.new' | translate }}</span>
+            }
+          </h3>
+          <app-select-menu
+            [options]="abilityOptions()"
+            [label]="'training.ability' | translate"
+            [value]="draft().ability"
+            (selected)="pickAbility($event)"
+            data-ability-select
+          />
+        </div>
+      </div>
+      <!-- A fixed height, so a long description never moves the rest -->
+      <div
+        class="pg-mut h-[66px] overflow-auto text-sm md:flex-1"
+        tabindex="0"
+        data-ability-description
+      >
+        <p class="m-0">{{ abilityTexts().description }}</p>
+        <p
+          class="m-0 whitespace-pre-line"
+          [textContent]="abilityTexts().effect"
+          data-ability-effect
+        ></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (catalog(); as data) {
+  @if (moveSlot() !== null) {
+    <app-move-modal
+      [catalog]="data"
+      [moves]="learnable()"
+      [selected]="slotMove()"
+      [taken]="takenMoves()"
+      [allowEmpty]="emptyAllowed()"
+      (picked)="pickMove($event)"
+      (closed)="moveSlot.set(null)"
+    />
+  }
+  @if (choosingNature()) {
+    <app-nature-modal
+      [catalog]="data"
+      [selected]="draft().nature"
+      (picked)="pickNature($event)"
+      (closed)="choosingNature.set(false)"
+    />
+  }
+}

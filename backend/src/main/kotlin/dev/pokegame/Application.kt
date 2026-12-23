@@ -33,6 +33,7 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.friends.FriendRepository
+import dev.pokegame.friends.FriendTeamRepository
 import dev.pokegame.friends.LiveSessions
 import dev.pokegame.friends.LiveTimes
 import dev.pokegame.friends.LiveTrades
@@ -40,6 +41,7 @@ import dev.pokegame.friends.LOCAL_ORIGINS
 import dev.pokegame.friends.MAX_LIVE_MESSAGE
 import dev.pokegame.friends.OfferRepository
 import dev.pokegame.friends.friendRoutes
+import dev.pokegame.friends.friendTeamRoutes
 import dev.pokegame.friends.liveOriginsOf
 import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
@@ -186,5 +188,6 @@ fun Application.configureApi(
         friendRoutes(friends, offers, sessions, noticeHub, liveTrades)
         offerRoutes(offers, sessions, noticeHub)
         liveRoutes(liveTrades, sessions, liveSessions, noticeHub, liveOrigins)
+        friendTeamRoutes(FriendTeamRepository(database), sessions)
     }
 }

@@ -99,6 +99,21 @@ class MigrationTest {
                 friend_requests.sender_id bigint not null
                 friend_requests.receiver_id bigint not null
                 friend_requests.created_at timestamp with time zone not null
+                friend_team_pokemon.team_id bigint not null
+                friend_team_pokemon.position integer not null
+                friend_team_pokemon.pokemon_id integer not null
+                friend_team_pokemon.shiny boolean not null
+                friend_team_pokemon.nature character varying not null
+                friend_team_pokemon.ability character varying not null
+                friend_team_pokemon.hp_points integer not null
+                friend_team_pokemon.attack_points integer not null
+                friend_team_pokemon.defense_points integer not null
+                friend_team_pokemon.special_attack_points integer not null
+                friend_team_pokemon.special_defense_points integer not null
+                friend_team_pokemon.speed_points integer not null
+                friend_team_pokemon.moves character varying not null
+                friend_teams.id bigint not null
+                friend_teams.user_id bigint not null
                 friendships.user_id bigint not null
                 friendships.friend_id bigint not null
                 friendships.created_at timestamp with time zone not null

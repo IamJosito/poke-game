@@ -115,7 +115,8 @@
           </button>
         }
         <div class="min-w-0 flex-1">
-          <h1 class="max-md:!text-[23px]" data-testid="screen-heading">{{ heading() }}</h1>
+          <!-- prettier-ignore -->
+          <h1 class="max-md:!text-[23px]" data-testid="screen-heading">{{ heading() }}<ng-content select="[screenHeadingNote]" /></h1>
           <ng-content select="[screenSubtitle]" />
         </div>
         <ng-content select="[screenTitle]" />

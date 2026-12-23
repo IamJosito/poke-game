@@ -194,7 +194,13 @@ private suspend fun ApplicationCall.respondInvalidAction() =
     respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
 
 private fun PlayResult.Played.toResponse() =
-    TurnResponse(events, battle.toResponse(), balance?.toResponse(), reputation?.toResponse(), berries?.map { it.toResponse() })
+    TurnResponse(
+        events,
+        battle.toResponse(),
+        balance?.toResponse(),
+        reputation?.toResponse(),
+        berries?.map { it.toResponse() },
+    )
 
 private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
 

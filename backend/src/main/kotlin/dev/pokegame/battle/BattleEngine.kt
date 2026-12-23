@@ -261,7 +261,8 @@ object BattleEngine {
 
     /**
      * Switching goes before any move; moves go by their priority, by what the items held do, which
-     * may be eaten for it, and then by speed. The Teleport of a person goes last, as the turn then waits for them to choose who comes out.
+     * may be eaten for it, and then by speed. The Teleport of a person goes last, as the turn then
+     * waits for them to choose who comes out.
      */
     private fun BattleTurn.order(): List<SideId> {
         fun priority(side: SideId): Int {
@@ -288,8 +289,9 @@ object BattleEngine {
 
     /**
      * Tells who has just fainted, pays the experience and ends the battle if a side has nobody
-     * left; if it goes on, those that are out eat the berries they need after what has happened. When both run out at once the player loses or, in a versus battle, the [actor] that
-     * brought it about.
+     * left; if it goes on, those that are out eat the berries they need after what has happened.
+     * When both run out at once the player loses or, in a versus battle, the [actor] that brought it
+     * about.
      */
     private fun BattleTurn.settleFaints(actor: SideId) {
         var bonder: SideId? = null

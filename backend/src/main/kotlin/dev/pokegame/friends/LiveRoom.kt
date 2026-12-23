@@ -113,6 +113,9 @@ abstract class LiveRoom(
 
     protected val everyoneConnected: Boolean get() = connections.keys.containsAll(players)
 
+    /** [block] in its turn, for what happens by itself, like the end of a wait. Nothing once it is over. */
+    protected suspend fun alone(block: suspend () -> Unit) = turn.withLock { if (!isOver) block() }
+
     protected fun tell(userId: Long, event: LiveEvent) {
         connections[userId]?.tell(event)
     }

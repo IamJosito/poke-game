@@ -1,0 +1,159 @@
+<ng-template #content>
+  <div #root class="bt-root" [style.--bt-speed]="battles.speed()">
+    <app-game-frame
+      [heading]="'battle.headingShort' | translate"
+      [subtitle]="subtitle()"
+      [phoneSubtitle]="'friendBattle.against' | translate: { name: friend() }"
+      [phone]="phone"
+      [backAction]="true"
+      (back)="leave()"
+      [label]="'battle.heading' | translate"
+    >
+      @if (phone) {
+        <app-speed-selector frameEnd />
+      } @else {
+        <button type="button" frameEnd class="pg-btn pg-sec pg-s" data-abandon (click)="leave()">
+          {{ 'battle.leave' | translate }}
+        </button>
+      }
+
+      <div frameScene class="contents">
+        @if (view(); as view) {
+          <app-battle-scene
+            [player]="view.player"
+            [rival]="view.rival"
+            [phone]="phone"
+            [experience]="mode() === 'normal'"
+          >
+            <span class="pg-tag pg-dk fb-tag" data-mode>
+              <span class="truncate">{{
+                (mode() === 'even' ? 'friendBattle.tagEven' : 'friendBattle.tagNormal')
+                  | translate: { name: friend() }
+              }}</span>
+            </span>
+            @if (turn(); as turn) {
+              @if (!over()) {
+                <app-turn-timer [endsAt]="turn.endsAt" [total]="turn.totalMs" />
+              }
+            }
+          </app-battle-scene>
+        } @else {
+          <div class="bt-wait" data-loading>
+            <img
+              src="/assets/ui/sprites/logo-pokeball.png"
+              alt=""
+              width="96"
+              height="96"
+              class="pg-pixel h-24 w-24"
+            />
+          </div>
+        }
+      </div>
+
+      @if (view(); as view) {
+        @if (director.result(); as result) {
+          <app-friend-result
+            [friend]="friend()"
+            [won]="result.outcome === 'WON'"
+            [ready]="director.menu() === 'over'"
+            [phone]="phone"
+            (closed)="store.leave()"
+          />
+        } @else {
+          <div class="pg-say" role="status" aria-live="polite" data-message>
+            <span>{{
+              store.connected() || over()
+                ? director.message()
+                : ('friends.reconnecting' | translate)
+            }}</span>
+            <span>
+              @if (director.menu() === 'moves') {
+                <button
+                  type="button"
+                  class="pg-btn pg-sec pg-s"
+                  style="min-height: 44px; padding: 0 12px"
+                  data-back
+                  [attr.inert]="replacing() ? '' : null"
+                  (click)="director.back()"
+                >
+                  <app-pg-icon name="back" [size]="20" />{{ 'battle.back' | translate }}
+                </button>
+              }
+            </span>
+          </div>
+          <app-battle-menu
+            [menu]="director.menu()"
+            [moves]="view.player.moves"
+            [catalog]="director.catalog()"
+            [language]="language.language()"
+            [name]="director.name(view.player)"
+            [trapped]="view.player.trapped"
+            [attr.inert]="replacing() ? '' : null"
+            [disabled]="director.busy() || !store.connected()"
+            (fight)="director.openMoves()"
+            (party)="director.openParty()"
+            (picked)="act({ type: 'move', move: $event })"
+          />
+        }
+      } @else {
+        <div class="pg-say" role="status" data-loading-message>
+          <span>{{ 'friends.waitingFor' | translate: { name: friend() } }}</span>
+          <span></span>
+        </div>
+        <div class="pg-act">
+          <span class="pg-btn pg-w2 pg-zz" aria-hidden="true">
+            <app-pg-icon name="fight" [size]="24" />{{ 'battle.fight' | translate }}
+          </span>
+          <span class="pg-btn pg-sec pg-w2 pg-zz" aria-hidden="true">
+            <app-pg-icon name="box" [size]="24" />{{ 'battle.pokemon' | translate }}
+          </span>
+        </div>
+      }
+    </app-game-frame>
+
+    @if (director.party()) {
+      @if (view(); as view) {
+        <app-team-dialog
+          [team]="view.battle.player"
+          [names]="teamNames()"
+          [disabled]="director.busy() || !store.connected()"
+          [closable]="!replacing()"
+          [phone]="phone"
+          [teleporting]="replacing() && view.player.hp > 0 ? director.name(view.player) : null"
+          (picked)="act({ type: 'switch', index: $event })"
+          (closed)="director.closeParty()"
+        />
+      }
+    }
+    @for (anchor of anchors; track anchor) {
+      <span class="bt-anchor" [attr.data-bt]="'float' + anchor" aria-hidden="true"></span>
+    }
+    @if (leaving()) {
+      <app-leave-dialog
+        [text]="'friendBattle.leaveText' | translate: { name: friend() }"
+        (left)="abandon()"
+        (stayed)="stay()"
+      />
+    }
+  </div>
+</ng-template>
+
+<dialog
+  #dialog
+  class="fb-over pg-text"
+  tabindex="-1"
+  [attr.aria-label]="subtitle()"
+  (cancel)="onEscape($event)"
+  data-testid="friend-battle"
+>
+  @if (phone) {
+    <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+      <ng-container [ngTemplateOutlet]="content" />
+    </div>
+  } @else {
+    <app-screen [heading]="'battle.headingShort' | translate" [guestNotice]="false">
+      <ng-container [ngTemplateOutlet]="content" />
+    </app-screen>
+  }
+  <canvas class="fb-sparks" aria-hidden="true"></canvas>
+</dialog>

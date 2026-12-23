@@ -11,11 +11,13 @@ import {
   ReceivedPokemon,
   SentOffer,
 } from '../models/friend.model';
+import { FriendBattleMode } from '../models/friend-battle.model';
 import { LiveSituation } from '../models/live-trade.model';
 
 export const FRIENDS_URL = '/api/friends';
 export const FRIEND_INBOX_URL = `${FRIENDS_URL}/inbox`;
 export const FRIEND_REQUESTS_URL = `${FRIENDS_URL}/requests`;
+export const CHALLENGES_URL = `${FRIENDS_URL}/challenges`;
 export const LIVE_TRADES_URL = `${FRIENDS_URL}/live-trades`;
 
 /** The friends of the account; the notice stream says when to ask for them again */
@@ -76,7 +78,7 @@ export class FriendService {
     return this.http.delete<void>(`${FRIENDS_URL}/${kind}/${offerId}`);
   }
 
-  /** The invitation to a trade in person, the room to be in and what was called off */
+  /** The invitation to a trade in person, the trade or battle to be in and what friends answered */
   liveSituation(): Observable<LiveSituation> {
     return this.http.get<LiveSituation>(LIVE_TRADES_URL);
   }
@@ -93,6 +95,20 @@ export class FriendService {
 
   rejectLiveTrade(invitationId: string): Observable<void> {
     return this.http.post<void>(`${LIVE_TRADES_URL}/${invitationId}/reject`, null);
+  }
+
+  /** 404: they are not a friend; 409: they are offline, one of the two is busy or there is no team */
+  challenge(friendId: number, mode: FriendBattleMode, teamId: number | null): Observable<unknown> {
+    return this.http.post(`${FRIENDS_URL}/${friendId}/challenges`, { mode, teamId });
+  }
+
+  /** 404: answered or called off already; 409: one of the two is busy or has no team */
+  acceptChallenge(challengeId: string, teamId: number | null): Observable<{ room: string }> {
+    return this.http.post<{ room: string }>(`${CHALLENGES_URL}/${challengeId}/accept`, { teamId });
+  }
+
+  rejectChallenge(challengeId: string): Observable<void> {
+    return this.http.post<void>(`${CHALLENGES_URL}/${challengeId}/reject`, null);
   }
 
   /** 404: they are not a friend */

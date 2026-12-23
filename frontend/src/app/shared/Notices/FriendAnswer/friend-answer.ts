@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { TranslationKey } from '../../../i18n/translations';
 import { Friend } from '../../../models/friend.model';
-import { AnswerKind, Notice } from '../../../models/notice.model';
+import { AnswerKind, ChallengeAnswerKind, Notice } from '../../../models/notice.model';
 import { FriendStore } from '../../../store/friend.store';
 import { FriendAvatarComponent } from '../../Friends/friend-avatar';
 import { SpeciesNames } from '../../Friends/Trades/trade-names';
@@ -17,14 +17,21 @@ import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TOAST_DURATION_MS } from '../../Toast/toast.service';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 
-const TEXTS: Record<AnswerKind, TranslationKey> = {
+const TEXTS: Record<AnswerKind | ChallengeAnswerKind, TranslationKey> = {
   TRADE_ACCEPTED: 'friends.tradeAccepted',
   TRADE_REJECTED: 'friends.tradeRejected',
   GIFT_ACCEPTED: 'friends.giftAccepted',
   GIFT_REJECTED: 'friends.giftRejected',
+  CHALLENGE_ACCEPTED: 'friends.challengeAccepted',
+  CHALLENGE_REJECTED: 'friends.challengeRejected',
 };
 
-/** What a friend answered to a trade or a gift: green when they accepted, red when not */
+/** What is told of an answer: that to a challenge is not kept as a notice */
+export type AnswerNotice = Omit<Notice, 'id' | 'createdAt' | 'kind'> & {
+  kind: Notice['kind'] | ChallengeAnswerKind;
+};
+
+/** What a friend answered to a trade, a gift or a challenge: green when they accepted, red when not */
 @Component({
   selector: 'app-friend-answer',
   template: `
@@ -59,7 +66,7 @@ export class FriendAnswerComponent {
   private readonly friends = inject(FriendStore).friends;
   private readonly names = inject(SpeciesNames);
 
-  readonly notice = input.required<Notice>();
+  readonly notice = input.required<AnswerNotice>();
   readonly closed = output<void>();
 
   protected readonly accepted = computed(() => this.notice().kind.endsWith('ACCEPTED'));
@@ -78,7 +85,9 @@ export class FriendAnswerComponent {
   });
   protected readonly text = computed((): TranslationKey => {
     const { kind, evolvedTo } = this.notice();
-    return evolvedTo ? 'friends.tradeAcceptedEvolved' : TEXTS[kind as AnswerKind];
+    return evolvedTo
+      ? 'friends.tradeAcceptedEvolved'
+      : TEXTS[kind as AnswerKind | ChallengeAnswerKind];
   });
   protected readonly params = computed(() => ({
     pokemon: this.names.of(this.notice().pokemonId ?? 0),

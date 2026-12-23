@@ -33,6 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toKotlinDuration
 
@@ -64,12 +65,17 @@ data class LiveInvitationResponse(val id: String, val from: FriendResponse, val 
 @Serializable
 data class LiveCancelledResponse(val id: String, val friend: FriendResponse)
 
-/** What there is about the live trades of a user right now. */
+/** What there is about the live trades and battles of a user right now. */
 @Serializable
 data class LiveSituationResponse(
     val invitation: LiveInvitationResponse?,
+    /** The room of a trade where they have to be */
     val room: String?,
     val cancelled: List<LiveCancelledResponse>,
+    /** The room of a battle where they have to be */
+    val battle: String?,
+    /** What their friends have just answered to their challenges */
+    val answers: List<ChallengeAnswerResponse>,
 )
 
 /** The connections that are open, to close them with their session. */
@@ -106,10 +112,12 @@ private fun originCheck(origins: Set<String>) = createRouteScopedPlugin("LiveOri
 
 /**
  * The live trades between friends. Inviting and answering go over HTTP, and the notice stream says
- * when to ask for the situation again; the room itself is a WebSocket, open only while in it.
+ * when to ask for the situation again; the room itself, also that of a battle, is a WebSocket, open
+ * only while in it.
  */
 fun Route.liveRoutes(
     live: LiveTrades,
+    battles: LiveBattles,
     sessions: SessionRepository,
     liveSessions: LiveSessions,
     hub: NoticeHub,
@@ -119,6 +127,7 @@ fun Route.liveRoutes(
         get("/live-trades") {
             val userId = call.requireUserId(sessions) ?: return@get
             val (invitation, room, cancelled) = live.situation(userId)
+            val (battle, answers) = battles.situation(userId)
             call.respond(
                 LiveSituationResponse(
                     invitation?.let {
@@ -131,6 +140,8 @@ fun Route.liveRoutes(
                     },
                     room,
                     cancelled.map { LiveCancelledResponse(it.id, it.friend.toResponse(hub)) },
+                    battle,
+                    answers.map { it.toResponse(hub) },
                 ),
             )
         }
@@ -176,7 +187,11 @@ fun Route.liveRoutes(
 
         route("/live") {
             install(originCheck(origins))
-            webSocket { serveLive(live, sessions, liveSessions) }
+            webSocket {
+                serveLive(live.times, sessions, liveSessions) { userId, room ->
+                    live.room(userId, room) ?: battles.room(userId, room)
+                }
+            }
         }
     }
 }
@@ -189,15 +204,16 @@ private suspend fun DefaultWebSocketServerSession.refuse(why: String) =
     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, why))
 
 private suspend fun DefaultWebSocketServerSession.serveLive(
-    live: LiveTrades,
+    times: LiveTimes,
     sessions: SessionRepository,
     liveSessions: LiveSessions,
+    roomOf: (userId: Long, room: String) -> LiveRoom?,
 ) {
     // Who does not say who they are at once is not waited for
-    val first = withTimeoutOrNull(live.times.authentication) { nextCommand() as? LiveCommand.Authenticate }
+    val first = withTimeoutOrNull(times.authentication) { nextCommand() as? LiveCommand.Authenticate }
         ?: return refuse("login required")
     val session = sessions.findExpiry(first.token) ?: return refuse("login required")
-    val join = withTimeoutOrNull(live.times.authentication) { nextCommand() as? LiveCommand.Join }
+    val join = withTimeoutOrNull(times.authentication) { nextCommand() as? LiveCommand.Join }
         ?: return refuse("room required")
     if (join.client.isEmpty() || join.client.length > MAX_CLIENT_NAME) return refuse("room required")
 
@@ -205,10 +221,10 @@ private suspend fun DefaultWebSocketServerSession.serveLive(
     liveSessions.watch(session.userId, SessionToken.hash(first.token), connection::close) {
         // Asked again once it is watched: it may have logged out meanwhile
         if (sessions.findExpiry(first.token) == null) return@watch refuse("login required")
-        val room = live.room(session.userId, join.room)
+        val room = roomOf(session.userId, join.room)
         var settled = false
         try {
-            // Coming back may finish a trade, which ends even if the connection is cut meanwhile
+            // Coming back may finish a trade or start a battle, even if the connection is cut meanwhile
             val refused = when {
                 room == null -> LiveError.NO_ROOM
                 !withContext(NonCancellable) { room.join(connection) } -> LiveError.ALREADY_OPEN
@@ -218,7 +234,7 @@ private suspend fun DefaultWebSocketServerSession.serveLive(
                 send(Frame.Text(LiveEvent.Failed(checkNotNull(refused)).toText()))
                 return@watch close()
             }
-            withTimeoutOrNull(session.lifetime()) { talk(connection, room, live) }
+            withTimeoutOrNull(session.lifetime()) { talk(connection, room, times.ping) }
             settled = withTimeoutOrNull(CLOSE_WAIT) { closeReason.await() }?.knownReason == CloseReason.Codes.NORMAL
         } finally {
             // Also when the connection was cut. It does nothing for one that did not get in
@@ -233,11 +249,11 @@ private val CLOSE_WAIT = 1.seconds
 private fun SessionExpiry.lifetime() = java.time.Duration.between(Instant.now(), expiresAt).toKotlinDuration()
 
 /** Until the browser goes or the server has nothing else to say. */
-private suspend fun DefaultWebSocketServerSession.talk(connection: LiveConnection, room: LiveRoom, live: LiveTrades) =
+private suspend fun DefaultWebSocketServerSession.talk(connection: LiveConnection, room: LiveRoom, ping: Duration) =
     coroutineScope {
         val pings = launch {
             while (isActive) {
-                delay(live.times.ping)
+                delay(ping)
                 connection.tell(LiveEvent.Ping)
             }
         }
@@ -247,7 +263,7 @@ private suspend fun DefaultWebSocketServerSession.talk(connection: LiveConnectio
                 if (command == null) {
                     connection.tell(LiveEvent.Failed(LiveError.INVALID))
                 } else {
-                    // A trade that started ends, even if who confirmed it last goes meanwhile
+                    // What started ends, even if who caused it goes meanwhile
                     withContext(NonCancellable) { room.receive(connection, command) }
                 }
             }

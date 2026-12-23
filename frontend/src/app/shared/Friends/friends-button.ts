@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FriendBattleStore } from '../../store/friend-battle.store';
 import { FriendStore } from '../../store/friend.store';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
@@ -45,4 +54,17 @@ export class FriendsButtonComponent {
         ? 'friends.pendingOne'
         : 'friends.pendingMany';
   });
+
+  constructor() {
+    // Back from editing the teams: the challenge goes on where it was
+    const battles = inject(FriendBattleStore);
+    effect(() => {
+      if (battles.returned()) {
+        untracked(() => {
+          battles.takeReturn();
+          this.open.set(true);
+        });
+      }
+    });
+  }
 }

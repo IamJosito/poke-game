@@ -1,5 +1,8 @@
 package dev.pokegame.friends
 
+import dev.pokegame.battle.battleTeam
+import dev.pokegame.captures.NewPokemon
+import dev.pokegame.captures.randomGender
 import dev.pokegame.captures.Training
 import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.users.Users
@@ -56,6 +59,20 @@ data class TeamPokemon(val pokemonId: Int, val shiny: Boolean, val training: Tra
 /** A saved team; the first of its [pokemon] gives it its name in the app. */
 data class FriendTeam(val id: Long, val pokemon: List<TeamPokemon>)
 
+/** The level of every Pokémon in the even battles. */
+const val EVEN_LEVEL = 50
+
+private fun TeamPokemon.toBattle() = NewPokemon(
+    pokemonId,
+    shiny,
+    EVEN_LEVEL,
+    training.nature,
+    training.ability,
+    randomGender(pokemonId),
+    training.moves,
+    points = training.points,
+)
+
 /** The teams for the even battles. Every call only sees and changes the teams of its user. */
 class FriendTeamRepository(private val database: Database) {
     /** The teams of [userId], the oldest first. */
@@ -90,6 +107,15 @@ class FriendTeamRepository(private val database: Database) {
                 )
             }
         ids.map { FriendTeam(it, pokemon.getValue(it)) }
+    }
+
+    /**
+     * The Pokémon [userId] fights a friend with: their team or, in an even battle, the saved one
+     * with [teamId]. Empty when they have none.
+     */
+    suspend fun forBattle(userId: Long, mode: FriendBattleMode, teamId: Long?): List<NewPokemon> = when (mode) {
+        FriendBattleMode.NORMAL -> query { battleTeam(userId) }
+        FriendBattleMode.EVEN -> teams(userId).find { it.id == teamId }?.pokemon.orEmpty().map { it.toBattle() }
     }
 
     /** Saves another team, or answers null when there is no room for it. */

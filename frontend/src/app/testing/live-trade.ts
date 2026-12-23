@@ -13,7 +13,7 @@ import { BROCK } from './friends';
 
 /** What there is about the trades in person; pass only what a test cares about */
 export function situationOf(parts: Partial<LiveSituation> = {}): LiveSituation {
-  return { invitation: null, room: null, cancelled: [], ...parts };
+  return { invitation: null, room: null, cancelled: [], battle: null, answers: [], ...parts };
 }
 
 export function invitationFrom(from: Friend = BROCK, id = 'invitation') {

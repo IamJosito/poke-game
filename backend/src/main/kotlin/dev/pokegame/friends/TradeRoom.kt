@@ -41,7 +41,7 @@ class TradeRoom(
             is LiveCommand.Offer -> offer(userId, command.copyId)
             is LiveCommand.Confirm -> confirm(userId, command.revision)
             LiveCommand.Cancel -> abandoned(userId)
-            is LiveCommand.Authenticate, is LiveCommand.Join -> tell(userId, LiveEvent.Failed(LiveError.INVALID))
+            else -> tell(userId, LiveEvent.Failed(LiveError.INVALID))
         }
     }
 

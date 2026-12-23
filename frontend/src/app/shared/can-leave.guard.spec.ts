@@ -39,6 +39,12 @@ describe('PageLeaveService', () => {
     unregister();
     service.leave(go);
 
+    // What is over the page is asked instead of it, until it is gone
+    const page = service.register({ canLeave: () => false });
+    service.register({ canLeave: () => true })();
+    service.leave(go);
+    page();
+
     // Before registering, once the player agreed and after leaving the screen
     expect(go).toHaveBeenCalledTimes(3);
   });

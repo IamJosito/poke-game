@@ -16,7 +16,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadCatalog } from '../catalog/pokedex-catalog';
-import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
+import { BattleAction, BattleMode } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -26,17 +26,15 @@ import { GameFrameComponent } from '../shared/GameFrame/game-frame';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
+import { PageClock } from '../shared/Standby/page-clock';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
-import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector, COINS } from './battle-director';
-import { BattleFieldComponent } from './battle-field';
 import { BattleMenuComponent } from './battle-menu';
-import { BALL_URL, battleSprite, likelyMoves } from './battle-view';
-import { EvolutionLayerComponent } from './evolution-layer';
-import { HpBoxComponent } from './hp-box';
+import { BattleSceneComponent } from './battle-scene';
+import { likelyMoves } from './battle-view';
 import { LeaveDialogComponent } from './leave-dialog';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
@@ -50,12 +48,6 @@ import { TeamDialogComponent } from './team-dialog';
 export const ONGOING_KEY = 'pokegame.battle';
 
 type Ongoing = { mode: BattleMode; gained: number };
-
-/** Transform only changes what is seen */
-function spriteOf(member: BattleMember, back = false): string {
-  const { pokemonId, shiny } = member.transformedInto ?? member;
-  return battleSprite(pokemonId, { back, shiny });
-}
 
 /** The battle screen, reached by URL: `/battle?mode=story|arcade` */
 @Component({
@@ -78,14 +70,11 @@ function spriteOf(member: BattleMember, back = false): string {
     NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
-    HpBoxComponent,
-    AbilityBannerComponent,
-    BattleFieldComponent,
+    BattleSceneComponent,
     BattleMenuComponent,
     TeamDialogComponent,
     StatsCardComponent,
     ResultCardComponent,
-    EvolutionLayerComponent,
     LeaveDialogComponent,
     SpeedSelectorComponent,
   ],
@@ -101,13 +90,13 @@ export class BattleComponent implements CanLeave {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly clock = inject(PageClock);
 
   private readonly mode: BattleMode =
     inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'arcade' ? 'arcade' : 'story';
   protected readonly phone = inject(PHONE_SCREEN)();
   /** Where the way out goes: the minigames of the mode it was played from */
   protected readonly exitLink = this.mode === 'arcade' ? '/arcade' : '/minigames';
-  protected readonly ball = BALL_URL;
   protected readonly coins = Array.from({ length: COINS }, (_, index) => index);
   protected readonly anchors = [0, 1, 2];
   /** True while the warning asks whether to give the battle up */
@@ -133,8 +122,6 @@ export class BattleComponent implements CanLeave {
       ending,
       player,
       rival,
-      playerImage: spriteOf(player, true),
-      rivalImage: spriteOf(rival),
     };
   });
 
@@ -168,7 +155,12 @@ export class BattleComponent implements CanLeave {
       }
     });
 
-    effect(() => playAt(this.store.speed()));
+    // While the page waits, the speed is that of what is over it
+    effect(() => {
+      if (!this.clock.paused()) {
+        playAt(this.store.speed());
+      }
+    });
     const unregister = inject(PageLeaveService).register(this);
 
     inject(DestroyRef).onDestroy(() => {
@@ -208,6 +200,10 @@ export class BattleComponent implements CanLeave {
     this.director.names = names;
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());
     this.remember();
+    // It may have come back to a page that waits under something else, as after a reload
+    if (this.clock.paused()) {
+      await new Promise<void>((resolve) => this.clock.after(0, resolve));
+    }
     if (ongoing) {
       await this.director.resume(battle, this.gained);
     } else {

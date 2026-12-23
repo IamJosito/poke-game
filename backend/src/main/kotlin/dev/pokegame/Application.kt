@@ -34,12 +34,14 @@ import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.friends.FriendRepository
 import dev.pokegame.friends.FriendTeamRepository
+import dev.pokegame.friends.LiveBattles
 import dev.pokegame.friends.LiveSessions
 import dev.pokegame.friends.LiveTimes
 import dev.pokegame.friends.LiveTrades
 import dev.pokegame.friends.LOCAL_ORIGINS
 import dev.pokegame.friends.MAX_LIVE_MESSAGE
 import dev.pokegame.friends.OfferRepository
+import dev.pokegame.friends.challengeRoutes
 import dev.pokegame.friends.friendRoutes
 import dev.pokegame.friends.friendTeamRoutes
 import dev.pokegame.friends.liveOriginsOf
@@ -115,7 +117,7 @@ fun Application.module() {
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
  * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
  * picks the wild Pokémon and decides what happens in battles. [liveOrigins] are the pages that can open
- * a live trade, which waits as [liveTimes] says.
+ * a live trade or battle, which waits as [liveTimes] says.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -144,9 +146,12 @@ fun Application.configureApi(
     val noticeHub = NoticeHub(this)
     val friends = FriendRepository(database, clock)
     val offers = OfferRepository(database, clock)
-    val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes)
+    val friendTeams = FriendTeamRepository(database)
+    lateinit var liveBattles: LiveBattles
+    val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes) { liveBattles.isFighting(it) }
+    liveBattles = LiveBattles(friends, friendTeams, liveTrades, noticeHub, this, clock, random)
     val liveSessions = LiveSessions()
-    tellFriendsOfPresence(noticeHub, friends, liveTrades)
+    tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
@@ -185,9 +190,10 @@ fun Application.configureApi(
         adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
-        friendRoutes(friends, offers, sessions, noticeHub, liveTrades)
+        friendRoutes(friends, offers, sessions, noticeHub, liveTrades, liveBattles)
+        challengeRoutes(liveBattles, sessions)
         offerRoutes(offers, sessions, noticeHub)
-        liveRoutes(liveTrades, sessions, liveSessions, noticeHub, liveOrigins)
-        friendTeamRoutes(FriendTeamRepository(database), sessions)
+        liveRoutes(liveTrades, liveBattles, sessions, liveSessions, noticeHub, liveOrigins)
+        friendTeamRoutes(friendTeams, sessions)
     }
 }

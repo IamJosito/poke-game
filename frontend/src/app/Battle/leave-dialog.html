@@ -20,7 +20,9 @@
     </button>
   </header>
   <div>
-    <p id="leave-battle-text" class="m-0 text-[17px]">{{ 'battle.leaveText' | translate }}</p>
+    <p id="leave-battle-text" class="m-0 text-[17px]">
+      {{ text() ?? ('battle.leaveText' | translate) }}
+    </p>
   </div>
   <footer class="max-md:[&>*]:flex-1">
     <button type="button" class="pg-btn pg-dan" (click)="left.emit()" data-leave>

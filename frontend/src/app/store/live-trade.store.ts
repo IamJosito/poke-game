@@ -26,6 +26,7 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { ToastService } from '../shared/Toast/toast.service';
 import { SoundService } from '../sound/sound.service';
 import { CaptureStore } from './capture.store';
+import { FriendBattleStore } from './friend-battle.store';
 
 type LiveTradeState = {
   /** The one to answer, until it is closed or its time runs out */
@@ -82,6 +83,8 @@ export const LiveTradeStore = signalStore(
     _toasts: inject(ToastService),
     _language: inject(LanguageService),
     _sound: inject(SoundService),
+    /** The battles, whose situation comes with that of the trades */
+    _battles: inject(FriendBattleStore),
     /** What has been closed or seen already: a later answer does not bring it back */
     _seen: new Set<string>(),
     /** The room this tab is in, or on its way to */
@@ -165,7 +168,7 @@ export const LiveTradeStore = signalStore(
       }
       const asked = ++store._asked.last;
       try {
-        const { invitation, room, cancelled } = await firstValueFrom(
+        const { invitation, room, cancelled, battle, answers } = await firstValueFrom(
           store._service.liveSituation(),
         );
         if (store._asked.last !== asked || store._session.token() !== token) {
@@ -175,7 +178,8 @@ export const LiveTradeStore = signalStore(
         const shown = new Set(store.cancelled().map(({ id }) => id));
         const fresh = unseen.some(({ id }) => !shown.has(id));
         const waiting = invitation && !store._seen.has(invitation.id) ? invitation : null;
-        if (fresh || (waiting && waiting.id !== store.invitation()?.id)) {
+        const answered = store._battles.hear(answers);
+        if (fresh || answered || (waiting && waiting.id !== store.invitation()?.id)) {
           store._sound.play('friendNotice');
         }
         patchState(store, ({ cancelled: before }) => ({
@@ -185,6 +189,9 @@ export const LiveTradeStore = signalStore(
         }));
         if (room) {
           enter(room);
+        }
+        if (battle) {
+          store._battles.enter(battle);
         }
       } catch {
         // The next signal of the stream asks again

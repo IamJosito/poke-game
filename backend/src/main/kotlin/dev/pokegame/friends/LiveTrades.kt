@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** How long each thing of the live trades waits. */
+/** How long each thing of the live trades and battles waits. */
 data class LiveTimes(
     /** To answer an invitation */
     val invitation: Duration = 60.seconds,
@@ -23,6 +23,10 @@ data class LiveTimes(
     val ping: Duration = 5.seconds,
     /** That someone can be told that a trade was called off */
     val cancellation: Duration = 30.seconds,
+    /** That the notice of a challenge is on screen, before it is only among the requests */
+    val challengeNotice: Duration = 10.seconds,
+    /** To choose in each turn of a battle */
+    val turn: Duration = 60.seconds,
 )
 
 sealed interface InviteResult {
@@ -48,8 +52,9 @@ data class LiveSituation(val invitation: ReceivedInvitation?, val room: String?,
  * instance), so a restart calls them all off without changes. [hub] tells the browsers to ask for
  * their [situation]; the waits run in [scope].
  *
- * [inFriendBattle] says who is in a battle against a friend: an invitation waits for it to end, and
- * its time starts when [friendBattleEnded] is called.
+ * [inFriendBattle] says who is in a battle against a friend: the invitations they sent or received
+ * wait for it to end, and their time starts when [friendBattleEnded] is called. This object is also
+ * the lock of the battles, so nobody can be in a trade and in a battle at once.
  */
 class LiveTrades(
     private val friends: FriendRepository,
@@ -60,7 +65,7 @@ class LiveTrades(
     private val inFriendBattle: (Long) -> Boolean = { false },
 ) {
     private class Invitation(val id: String, val from: Friend, val to: Friend) {
-        /** Null while it waits for the battle of who received it to end */
+        /** Null while it waits for a battle of one of the two to end */
         var startedAt: TimeMark? = null
         var expiry: Job? = null
 
@@ -78,7 +83,7 @@ class LiveTrades(
         val invitation = Invitation(newId(), self, friend)
         synchronized(this) {
             if (!hub.isOnline(friendId)) return InviteResult.Offline
-            if (isBusy(userId)) return InviteResult.Busy(self = true)
+            if (isBusy(userId) || inFriendBattle(userId)) return InviteResult.Busy(self = true)
             if (isBusy(friendId)) return InviteResult.Busy(self = false)
             invitations[invitation.id] = invitation
             if (!inFriendBattle(friendId)) start(invitation)
@@ -132,14 +137,30 @@ class LiveTrades(
         synchronized(this) { rooms.values.filter { it.players == setOf(by, otherId) } }.forEach { it.close(by) }
     }
 
+    /** The invitations of [userId] wait from now on, out of sight. */
+    fun friendBattleStarted(userId: Long) = synchronized(this) {
+        invitations.values.filter { it.involves(userId) && it.startedAt != null }.forEach {
+            it.expiry?.cancel()
+            it.startedAt = null
+            hub.liveChanged(it.to.id)
+        }
+    }
+
     /** The invitations that waited for the battle of [userId] against a friend get their time now. */
     fun friendBattleEnded(userId: Long) = synchronized(this) {
-        invitations.values.filter { it.to.id == userId && it.startedAt == null }.forEach { start(it) }
+        invitations.values
+            .filter { it.involves(userId) && it.startedAt == null }
+            .filterNot { inFriendBattle(it.from.id) || inFriendBattle(it.to.id) }
+            .forEach { start(it) }
     }
+
+    /** Whether [userId] is in a trade that goes on. */
+    fun isTrading(userId: Long): Boolean =
+        synchronized(this) { rooms.values.any { !it.isOver && userId in it.players } }
 
     /** Holding this object only. */
     private fun isBusy(userId: Long): Boolean =
-        invitations.values.any { it.involves(userId) } || rooms.values.any { !it.isOver && userId in it.players }
+        invitations.values.any { it.involves(userId) } || isTrading(userId)
 
     /** Holding this object only. */
     private fun start(invitation: Invitation) {

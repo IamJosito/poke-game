@@ -156,7 +156,7 @@ const ARROWS: Floating[] = [
   [0.22, 0.3, 0.5],
   [0.43, 0.06, 0.12],
 ];
-const FLOATING = 0.65;
+const FLOATING = 0.85;
 
 /** They come up around it, one after another, and go away as they rise */
 function floating(
@@ -181,16 +181,16 @@ function floating(
 
 /** It recovers something */
 function heal(cues: OwnMove['sounds']): OwnMove {
-  return ofPieces(1.6, 5387, cues, (t: number, _s: Frame, A: Fighter) => {
-    K.lz('A', 'cura', 120, 0.8 * K.env(0.1, 1.55, 0.2, 0.3));
+  return ofPieces(1.8, 5387, cues, (t: number, _s: Frame, A: Fighter) => {
+    K.lz('A', 'cura', 120, 0.8 * K.env(0.1, 1.75, 0.2, 0.3));
     floating(t, A, 'mas', CROSSES, 0.07, 'cura');
   });
 }
 
 /** It gets stronger, for itself and not for a move */
 function raise(cues: OwnMove['sounds']): OwnMove {
-  return ofPieces(1.3, 5639, cues, (t: number, _s: Frame, A: Fighter) => {
-    K.lz('A', 'lucha', 120, 0.7 * K.env(0.1, 1.25, 0.2, 0.3));
+  return ofPieces(1.5, 5639, cues, (t: number, _s: Frame, A: Fighter) => {
+    K.lz('A', 'lucha', 120, 0.7 * K.env(0.1, 1.45, 0.2, 0.3));
     floating(t, A, 'flecha', ARROWS, 0.12, 'lucha');
   });
 }

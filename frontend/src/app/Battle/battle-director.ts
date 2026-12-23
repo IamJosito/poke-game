@@ -1510,6 +1510,10 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
+    if (answer.berries?.length) {
+      // Their names are in it
+      await this.hold(loadHeldItems().catch(() => []));
+    }
     const trainer = !!battle.trainer;
     const view: ResultView = {
       outcome: won ? 'WON' : 'LOST',
@@ -1529,9 +1533,6 @@ export class BattleDirector {
           }
         : {}),
     };
-    if (view.berries) {
-      await this.hold(loadHeldItems().catch(() => []));
-    }
     this.result.set(view);
     this.render();
     const card = this.el('card');

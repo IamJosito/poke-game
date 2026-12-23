@@ -226,6 +226,10 @@
   height: 230px;
 }
 
+.pg-gm .pg-out.pg-tight {
+  gap: 6px;
+  padding: 10px 12px;
+}
 // The berries eaten in the battle, in its result: with many of them it scrolls
 .pg-eaten {
   display: flex;
@@ -253,7 +257,7 @@
 .pg-eaten li:last-child {
   margin-bottom: auto;
 }
-.pg-eaten.pg-ph {
+.pg-gm .pg-eaten {
   flex: 0 0 62px;
   gap: 2px;
   padding: 4px 10px;

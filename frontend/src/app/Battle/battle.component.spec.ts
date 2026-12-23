@@ -1,3 +1,5 @@
+import { loadHeldItems } from '../catalog/held-items';
+import { ToastService } from '../shared/Toast/toast.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -151,9 +153,9 @@ describe('BattleComponent', () => {
       for (const part of [frame, element.querySelector<HTMLElement>('[data-bt="scene"]')!]) {
         expect(part.style.transform).toBe('');
       }
-      // The block under the scene is there with its message and its two actions
+      // The block under the scene is there with its message and its three actions
       expect(element.querySelectorAll('.pg-blk > .pg-say').length).toBe(1);
-      expect(element.querySelectorAll('.pg-blk > .pg-act > button').length).toBe(2);
+      expect(element.querySelectorAll('.pg-blk > .pg-act > button').length).toBe(3);
     }
   });
 
@@ -663,11 +665,16 @@ describe('BattleComponent', () => {
     const answer = fixture.componentInstance.canLeave() as Promise<boolean>;
     await settle(fixture);
     await click('[data-leave]');
+    // The notices close at once here
+    const notice = vi.spyOn(TestBed.inject(ToastService), 'success');
     const request = http.expectOne(`${BATTLES_URL}/7`);
     expect(request.request.method).toBe('DELETE');
-    request.flush(null, { status: 204, statusText: 'No Content' });
+    request.flush({ berries: [{ index: 0, berry: 'sitrus-berry', left: 0, holds: true }] });
 
     expect(await answer).toBe(true);
+    await loadHeldItems();
+    await settle(fixture);
+    expect(notice.mock.calls).toEqual([['#4’s Sitrus Berry: it holds the last one.']]);
     expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
     expect(fixture.componentInstance.canLeave()).toBe(true);
   });
@@ -1399,6 +1406,117 @@ describe('BattleComponent', () => {
 
     expect(sound.mock.calls).toEqual([['itemUse'], ['itemBreak']]);
     expect(held('player')).toBe('nothing');
+  });
+
+  it('tells what a berry gives, or the stat it raises, along with the berry', async () => {
+    const { turn, director, messages, held, seen, animations } = await withItems();
+    const eats = (item: string): BattleEvent => ({ ...GEM, item }) as BattleEvent;
+    const after = battleOf({ version: 2 });
+
+    await turn(
+      [
+        { type: 'damage', side: 'PLAYER', amount: 21, hp: 20, source: 'MOVE' },
+        eats('sitrus-berry'),
+        { type: 'heal', side: 'PLAYER', amount: 10, hp: 30 },
+        eats('salac-berry'),
+        { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 1 },
+        eats('starf-berry'),
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: 2, stage: 2 },
+        eats('cheri-berry'),
+        { type: 'statusCured', side: 'PLAYER', status: 'PARALYSIS' },
+        eats('lansat-berry'),
+        { type: 'message', side: 'PLAYER', key: 'PUMPED' },
+        eats('jaboca-berry'),
+        { type: 'damage', side: 'RIVAL', amount: 4, hp: 28, source: 'ITEM' },
+      ],
+      after,
+    );
+
+    const parts = vi.mocked(animations.playItem).mock.calls.map((call) => [call[0], call[5]]);
+    expect(parts).toEqual([
+      ['heal', 'healing'],
+      ['raise', 'statRise'],
+      ['raise', 'statRiseHigh'],
+      ['heal', 'statusHealed'],
+      ['raise', 'statRise'],
+    ]);
+    expect(seen[0]).toBe('heal berryBite undefined player');
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        '#4 restored HP thanks to its Sitrus Berry!',
+        '#4 ate its Salac Berry and its Speed rose!',
+        '#4 ate its Starf Berry and its Attack rose sharply!',
+        '#4 ate its Cheri Berry!',
+        '#4 was cured of paralysis!',
+        '#4 ate its Jaboca Berry!',
+        '#19 was hurt by #4’s item!',
+      ]),
+    );
+    expect(messages).not.toContain('#4 regained health!');
+    expect(director.heal()).toBeNull();
+    expect(held('player')).toBe('nothing');
+  });
+
+  it('keeps the types and the PP up to date while the turn is told', async () => {
+    const { turn, director } = await started();
+    const types: string[] = [];
+    let pp = 0;
+    const set = director.shown.set.bind(director.shown);
+    vi.spyOn(director.shown, 'set').mockImplementation((battle) => {
+      set(battle);
+      const [own] = battle!.player.members;
+      types.push(own.types.join());
+      pp = Math.max(pp, own.moves[3].pp);
+    });
+    await turn([
+      { type: 'message', side: 'PLAYER', key: 'SOAKED' },
+      { type: 'message', side: 'PLAYER', key: 'TYPE_CHANGED', pokemonType: 'ice' },
+      { type: 'message', side: 'PLAYER', key: 'TYPE_COPIED' },
+      { type: 'message', side: 'PLAYER', key: 'PP_RESTORED', move: 'smokescreen', amount: 10 },
+    ]);
+    expect([...new Set(types)]).toEqual(expect.arrayContaining(['fire', 'water', 'ice', 'normal']));
+    expect(pp).toBe(10);
+    // The server is what counts at the end
+    expect(director.shown()!.player.members[0].types).toEqual(['fire']);
+  });
+
+  it('shows the changes of stats from the menu or a box of HP, only while the player chooses', async () => {
+    const { click, element, director } = await started();
+    const panel = () => element.querySelector('[data-stats-panel]');
+    await click('[data-stats]');
+    expect(director.panel()).toBe('PLAYER');
+    await click('[data-segment="RIVAL"]');
+    expect(director.panel()).toBe('RIVAL');
+    await click('[data-stats-panel] [data-close]');
+    expect(panel()).toBeNull();
+    await click('[data-bt="foebox"] [data-hp-stats]');
+    expect(director.panel()).toBe('RIVAL');
+    director.waitForFriend();
+    expect(director.panel()).toBeNull();
+    director.openStats('PLAYER');
+    expect(director.panel()).toBeNull();
+  });
+
+  it.each([
+    [2, true, '2 left, and it holds another.'],
+    [1, true, '1 left, and it holds another.'],
+    [0, true, 'it holds the last one.'],
+    [2, false, '2 left.'],
+    [1, false, '1 left.'],
+    [0, false, 'you have none left.'],
+  ])('tells in the result a berry with %i left, held %s', async (left, holds, told) => {
+    const { element, http, click, fixture, director } = await started();
+    await click('[data-fight]');
+    await click('[data-move="scratch"]');
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush({
+      ...turnOf([], battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' })),
+      wallet: { pokedollars: 14, shinyTokens: 0 },
+      berries: [{ index: 1, berry: 'sitrus-berry', left, holds }],
+    });
+    await play(fixture, director);
+    expect(element.querySelector('[data-berries]')!.textContent!.trim()).toBe(
+      `#25’s Sitrus Berry: ${told}`,
+    );
   });
 
   it('goes on, with a sound and what happened, when no animation arrives', async () => {

@@ -10,13 +10,17 @@
       alt=""
       width="48"
       height="48"
-      class="pg-pixel h-12 w-12 shrink-0"
+      class="pg-pixel shrink-0"
+      [class]="tight() ? 'h-10 w-10' : 'h-12 w-12'"
     />
   } @else {
     <app-pg-icon name="close" [size]="40" />
   }
   <div class="min-w-0">
-    <h2 class="m-0 font-extrabold leading-tight" [class]="phone() ? 'text-[24px]' : 'text-[23px]'">
+    <h2
+      class="m-0 font-extrabold leading-tight"
+      [class]="phone() && !tight() ? 'text-[24px]' : tight() ? 'text-[22px]' : 'text-[23px]'"
+    >
       {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
     </h2>
     <p class="pg-mut m-0 text-[13px]">{{ text() }}</p>
@@ -29,7 +33,7 @@
     phone()
       ? 'repeat(2, minmax(0, 1fr))'
       : view.berries
-        ? 'repeat(auto-fit, minmax(92px, 1fr))'
+        ? 'repeat(' + (cells().length > 2 ? 2 : 1) + ', minmax(0, 1fr))'
         : 'repeat(' + cells().length + ', minmax(0, 1fr))'
   "
 >
@@ -37,7 +41,9 @@
     <div
       class="pg-well"
       [class]="phone() ? 'pg-well flex items-center justify-between' : 'pg-well text-center'"
-      [style.padding]="phone() ? '7px 10px' : '10px 6px'"
+      [style.padding]="
+        phone() ? (view.berries ? '3px 9px' : '7px 10px') : view.berries ? '3px 6px' : '10px 6px'
+      "
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
       [attr.data-money]="cell.key === 'money' ? '' : null"
       [attr.data-run]="cell.key === 'run' ? '' : null"
@@ -55,7 +61,7 @@
   }
 </div>
 @if (view.berries; as berries) {
-  <ul class="pg-well pg-eaten" [class.pg-ph]="phone()" data-berries>
+  <ul class="pg-well pg-eaten" data-berries>
     @for (berry of berries; track $index) {
       <li>
         <app-held-item-icon [id]="berry.item" [size]="phone() ? 24 : 30" />
@@ -74,7 +80,7 @@
   @if (phone() && ending() !== 'arcade' && story()) {
     <a
       class="pg-btn pg-lt"
-      style="min-height: 48px"
+      [style.min-height.px]="height()"
       routerLink="/minigames"
       [class.pg-zz]="!ready()"
       data-story
@@ -85,7 +91,8 @@
     <button
       type="button"
       class="pg-btn"
-      style="min-height: 48px; padding: 0 10px"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
       [class.pg-zz]="!ready()"
       [disabled]="!ready()"
       data-leave
@@ -97,7 +104,8 @@
     <button
       type="button"
       class="pg-btn"
-      style="min-height: 48px; padding: 0 10px"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
       [class.pg-zz]="!ready()"
       [disabled]="!ready()"
       data-again

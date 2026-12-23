@@ -15,6 +15,7 @@ import {
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { BattleAction, BattleMember, BattleMode, EatenBerry } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
@@ -254,7 +255,7 @@ export class BattleComponent implements CanLeave {
       return;
     }
     this.abandoned = true;
-    this.tellBerries(berries, members);
+    void this.tellBerries(berries, members);
     this.forget();
     // Nothing goes on behind what was opened
     this.director.destroy();
@@ -262,7 +263,9 @@ export class BattleComponent implements CanLeave {
   }
 
   /** Where no result is shown, as after giving up or fleeing */
-  private tellBerries(berries: EatenBerry[], members: BattleMember[]): void {
+  private async tellBerries(berries: EatenBerry[], members: BattleMember[]): Promise<void> {
+    // Their names are in it
+    await loadHeldItems().catch(() => []);
     for (const eaten of berries) {
       const { key, params } = this.director.eatenBerry(eaten, members[eaten.index]);
       this.toasts.success(this.language.translate(key, params));
@@ -325,7 +328,7 @@ export class BattleComponent implements CanLeave {
       }
       await this.director.playTurn(answer);
       if (answer.battle.outcome === 'FLED') {
-        this.tellBerries(answer.berries ?? [], answer.battle.player.members);
+        void this.tellBerries(answer.berries ?? [], answer.battle.player.members);
       }
     } else if (this.store.error() === 'gone') {
       // Nothing to come back to: what is asked next is a new battle

@@ -23,7 +23,7 @@ import { ResultView } from './battle-view';
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [BoldTextComponent, HeldItemIconComponent, TranslatePipe, RouterLink, PgIconComponent],
-  host: { class: 'pg-out', role: 'status', 'data-bt': 'card' },
+  host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })
 export class ResultCardComponent {
   private readonly language = inject(LanguageService);
@@ -71,6 +71,10 @@ export class ResultCardComponent {
     }
     return cells;
   });
+
+  /** On phones the berries only fit with everything closer together */
+  protected readonly tight = computed(() => this.phone() && !!this.result().berries);
+  protected readonly height = computed(() => (this.tight() ? 44 : 48));
 
   /** Buttons of the phone, side by side */
   protected readonly buttons = computed(() => (this.ending() !== 'arcade' && this.story() ? 2 : 1));

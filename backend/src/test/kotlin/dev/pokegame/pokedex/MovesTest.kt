@@ -11,10 +11,9 @@ private const val CHARIZARD = 6
 private const val MEW = 151
 
 class MovesTest {
-    /** The moves that nobody learnt by level before, all of them without rules yet */
-    private val pending = Pokedex.disabledMoves - setOf(
-        "after-you", "ally-switch", "fling", "follow-me", "helping-hand", "rage-powder", "recycle", "switcheroo",
-    )
+    /** The moves of items and double battles, disabled since before the 457 came */
+    private val itemsAndDoubles =
+        setOf("after-you", "ally-switch", "fling", "follow-me", "helping-hand", "rage-powder", "recycle", "switcheroo")
 
     @Test
     fun `the moves of the main games are there, named and described in both languages`() {
@@ -28,7 +27,8 @@ class MovesTest {
 
     @Test
     fun `the 457 without rules are disabled, so nobody gets them`() {
-        assertEquals(457, pending.size)
+        assertTrue(Pokedex.disabledMoves.containsAll(itemsAndDoubles))
+        assertEquals(457, (Pokedex.disabledMoves - itemsAndDoubles).size)
         assertTrue(Pokedex.moveIds.containsAll(Pokedex.disabledMoves))
         assertTrue(METRONOME_MOVES.none { it in Pokedex.disabledMoves })
         for ((id) in Pokedex.species) {

@@ -9,7 +9,6 @@ import dev.pokegame.battle.BattleEvent.StatChanged
 import dev.pokegame.battle.BattleEvent.StatusApplied
 import dev.pokegame.battle.BattleEvent.StatusCured
 import dev.pokegame.battle.BattleEvent.Switched
-import dev.pokegame.pokedex.Pokedex
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
@@ -456,13 +455,5 @@ class OwnMovesTest : DuelTest() {
             state.copy(rival = state.rival.copy(members = listOf(members[0], members[1].copy(hp = 1))))
         }
         assertEquals("healing-wish", picks(bench))
-    }
-
-    @Test
-    fun `only the moves of items and doubles are still disabled`() {
-        assertEquals(
-            setOf("after-you", "ally-switch", "fling", "follow-me", "helping-hand", "rage-powder", "recycle", "switcheroo"),
-            Pokedex.disabledMoves,
-        )
     }
 }

@@ -55,7 +55,6 @@ type Ongoing = { mode: BattleMode; gained: number };
   templateUrl: './battle.component.html',
   styleUrls: [
     './battle.component.scss',
-    './battle-effects.scss',
     './battle-parts.scss',
     '../Minigames/RoundEnd/round-end.scss',
     '../Minigames/minigame-fx.scss',
@@ -145,8 +144,6 @@ export class BattleComponent implements CanLeave {
   });
 
   constructor() {
-    // The animations are heavy, so they are asked for before the first move
-    void this.animations.load();
     let started = false;
     effect(() => {
       if (this.authStore.isLoggedIn() && !started) {

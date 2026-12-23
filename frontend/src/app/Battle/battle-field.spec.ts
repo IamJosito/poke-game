@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { OWN_FIELD_LOADER } from '../shared/BattleAnimations/battle-animations.service';
 import { SoundService } from '../sound/sound.service';
-import { snapshotHtml } from '../testing/html';
 import { BattleFieldComponent } from './battle-field';
 
 describe('BattleFieldComponent', () => {
   afterEach(() => localStorage.clear());
 
-  /** `drawn` when the file that draws them arrives; without it, those of Showdown are used */
+  /** `drawn` when the file that draws them arrives; without it, nothing is drawn */
   async function render(inputs: Record<string, unknown>, drawn = false) {
     const field = { set: vi.fn(), close: vi.fn() };
     const OwnField = vi.fn(function () {
@@ -51,7 +50,6 @@ describe('BattleFieldComponent', () => {
       ['terrain', null],
     ]);
     expect(labels(element)).toEqual(['Rain, 5 turns']);
-    expect(element.querySelectorAll('.hb-rain, .hb-tint, .hb-back')).toHaveLength(0);
     expect(play).not.toHaveBeenCalled();
     fixture.destroy();
     expect(field.close).toHaveBeenCalledTimes(1);
@@ -64,49 +62,18 @@ describe('BattleFieldComponent', () => {
     expect(play.mock.calls).toEqual([['whoosh']]);
   });
 
-  it('draws the rain and the Electric Terrain, and fades them when they end', async () => {
+  it('shows how long each one lasts, and fades it when it ends', async () => {
     const { fixture, element } = await render({
       weather: { id: 'rain', turns: 5 },
       terrain: { id: 'electric', turns: 1 },
     });
-
     expect(labels(element)).toEqual(['Rain, 5 turns', 'Electric Terrain, Last turn']);
-    expect(element.querySelector('.hb-back')).toBeNull();
-    expect(snapshotHtml(element)).toMatchSnapshot();
 
     fixture.componentRef.setInput('weather', { id: 'rain', turns: 1, ending: true });
     await fixture.whenStable();
 
-    for (const selector of ['.hb-tint', '.hb-rain', '.hb-ind']) {
-      expect(element.querySelector(selector)!.classList).toContain('end');
-    }
-    expect(element.querySelector('.hb-field')!.classList).not.toContain('end');
-  });
-
-  it('puts the background of Showdown behind the others', async () => {
-    const { fixture, element } = await render({
-      weather: { id: 'extremeSun' },
-      terrain: { id: 'grassy', turns: 3 },
-      phone: true,
-    });
-    expect(snapshotHtml(element)).toMatchSnapshot();
-
-    for (const [id, file] of [
-      ['sun', 'sunnyday.jpg'],
-      ['heavyRain', 'raindance.jpg'],
-      ['sandstorm', 'sandstorm.png'],
-      ['snow', 'hail.png'],
-      ['strongWinds', 'strongwind.png'],
-    ]) {
-      fixture.componentRef.setInput('weather', { id, turns: 2 });
-      await fixture.whenStable();
-      const back = element.querySelector<HTMLElement>(`.hb-back.${id}`)!;
-      expect(back.style.backgroundImage).toContain(`weather-${file}`);
-    }
-    for (const id of ['misty', 'psychic']) {
-      fixture.componentRef.setInput('terrain', { id, turns: 2 });
-      await fixture.whenStable();
-      expect(element.querySelector<HTMLElement>(`.hb-back.${id}`)).not.toBeNull();
-    }
+    const [rain, electric] = element.querySelectorAll('.hb-ind');
+    expect(rain.classList).toContain('end');
+    expect(electric.classList).not.toContain('end');
   });
 });

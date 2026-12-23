@@ -1,39 +1,3 @@
-@if (plain()) {
-  @for (layer of layers(); track layer.id) {
-    @if (layer.background) {
-      <span
-        class="hb-back"
-        [class]="layer.id"
-        [class.end]="layer.ending"
-        [style.background-image]="layer.background"
-        aria-hidden="true"
-      ></span>
-    }
-    @if (layer.id === 'rain' || layer.id === 'heavyRain') {
-      <span class="hb-tint" [class.end]="layer.ending" aria-hidden="true"></span>
-    }
-    @if (layer.id === 'electric') {
-      <span class="hb-field" [class.end]="layer.ending" aria-hidden="true"></span>
-    }
-    @if (layer.shape) {
-      <span class="hb-parts" [class]="layer.id" [class.end]="layer.ending" aria-hidden="true">
-        @for (spot of layer.spots; track spot.left) {
-          <span
-            class="hb-spark motion-decor"
-            [style.left.%]="spot.left"
-            [style.top.%]="spot.top"
-            [style.animation-delay]="spot.delay"
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor"><path [attr.d]="layer.shape" /></svg>
-          </span>
-        }
-      </span>
-    }
-    @if (layer.overlay) {
-      <span [class]="layer.overlay" [class.end]="layer.ending" aria-hidden="true"></span>
-    }
-  }
-}
 @if (indicators().length) {
   <div class="hb-inds">
     @for (field of indicators(); track field.id) {

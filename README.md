@@ -82,7 +82,7 @@ Items with a price are bought once in the shop, which keeps the purchases in the
 
 ## Battle animations
 
-The battle animations (`frontend/src/app/shared/BattleAnimations/`) and their images (`frontend/public/assets/battle/fx/`) come from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown-client) and are mostly CC0 and MIT. The exceptions and their authors are in `showdown/LICENSE.md` and `fx/NOTICE.md`.
+The battle animations (`frontend/src/app/shared/BattleAnimations/`) are our own: moves, abilities, statuses, weathers and terrains are drawn on canvases in pixel art, with no images, and their sounds are in every sound pack. Their files are fetched as each battle needs them; if one does not arrive, the battle goes on with the sound of a blow and what happened.
 
 ## Battle abilities
 

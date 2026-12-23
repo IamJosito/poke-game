@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
 import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
@@ -913,7 +914,6 @@ describe('BattleComponent', () => {
       return true;
     });
     const hit = vi.spyOn(animations, 'hit');
-    const glow = vi.spyOn(animations, 'glow');
     const on = (side: 'PLAYER' | 'RIVAL', ability: string): BattleEvent => ({
       type: 'ability',
       side,
@@ -957,25 +957,27 @@ describe('BattleComponent', () => {
     // It takes the place of that of the animation, already there
     expect(seen[1]).toBe('weather {"id":"sun","turns":5}');
     expect(hit).toHaveBeenCalledTimes(1);
-    expect(glow).not.toHaveBeenCalled();
   });
 
-  it('goes on with the effects there were when the own ones do not arrive', async () => {
+  it('goes on, with a sound and what happened, when no animation arrives', async () => {
     const { turn, messages, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);
-    vi.spyOn(animations, 'playEffect').mockResolvedValue(false);
-    vi.spyOn(animations, 'playMove').mockResolvedValue(false);
-    vi.spyOn(animations, 'playStatus').mockResolvedValue(false);
-    vi.spyOn(animations, 'playAbility').mockResolvedValue(false);
-    const [hit, arrows, zap] = (['hit', 'statArrows', 'zap'] as const).map((name) =>
-      vi.spyOn(animations, name),
-    );
+    const sound = vi.spyOn(TestBed.inject(SoundService), 'play');
+    for (const play of ['playEffect', 'playMove', 'playStatus', 'playAbility'] as const) {
+      vi.spyOn(animations, play).mockResolvedValue(false);
+    }
+    const hit = vi.spyOn(animations, 'hit');
 
-    await turn(EVERYTHING);
+    await turn([
+      ...EVERYTHING,
+      { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'blaze' },
+      { type: 'boost', side: 'PLAYER', moveType: 'fire' },
+    ]);
 
     expect(hit.mock.calls.map(([, , power]) => power)).toEqual([2, 2, 1, 1, 1, 1]);
-    expect(arrows).toHaveBeenCalledTimes(4);
-    expect(zap).toHaveBeenCalledTimes(1);
+    const heard = sound.mock.calls.map(([effect]) => effect);
+    expect(heard.filter((it) => it === 'statdown')).toHaveLength(2);
+    expect(heard.filter((it) => it === 'statup').length).toBeGreaterThanOrEqual(3);
     expect(messages.length).toBeGreaterThan(EVERYTHING.length / 2);
     expect(director.menu()).toBe('main');
   });

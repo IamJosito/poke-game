@@ -17,7 +17,6 @@ import {
   TurnResponse,
   WeatherId,
 } from '../models/battle.model';
-import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
@@ -26,9 +25,8 @@ import {
   EffectId,
   StatusMoment,
 } from '../shared/BattleAnimations/battle-animations.service';
-import { Stage } from '../shared/BattleAnimations/scene';
+import { Stage } from '../shared/BattleAnimations/stage';
 import { PageClock } from '../shared/Standby/page-clock';
-import { typeColor } from '../shared/TypeLabel/type-style';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
 import { CALM_MOTION } from '../shared/reduced-motion';
@@ -450,7 +448,7 @@ export class BattleDirector {
         await this.field(this.terrain, event);
         return 0;
       case 'boost':
-        await this.glow(event);
+        this.boost(event);
         return 0;
       case 'damage':
         await this.damage(event, rest);
@@ -593,11 +591,7 @@ export class BattleDirector {
     }
     if (next?.type === 'statusApplied' && next.side === foe) {
       if (!this.seen.has(next)) {
-        if (next.status !== 'PARALYSIS') {
-          await this.playStatus(foe, STATUS_STYLES[next.status].anim);
-        } else if (!(await this.playEffect('start:paralysis', foe))) {
-          await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
-        }
+        await this.playStatus(foe, STATUS_STYLES[next.status].anim);
       }
       this.showStatus(next);
       await this.say(`battleAbilityStatus.${next.status}`, {
@@ -608,7 +602,7 @@ export class BattleDirector {
       return 1;
     }
     if (next?.type === 'boost' && next.side === side) {
-      await this.glow(next);
+      this.boost(next);
       await this.say('battle.abilityBoost', {
         ability: abilityName,
         name,
@@ -713,13 +707,11 @@ export class BattleDirector {
     }
   }
 
-  private async glow(event: EventOf<'boost'>): Promise<void> {
-    if (this.seen.has(event)) {
-      return;
+  /** Its move gets stronger, which is seen with the ability that does it */
+  private boost(event: EventOf<'boost'>): void {
+    if (!this.seen.has(event)) {
+      this.play('statup');
     }
-    const { side, moveType: type } = event;
-    const color = type === 'fire' ? undefined : typeColor(type);
-    await this.hold(this.animations.glow(this.el('scene'), this.wrap(side), color));
   }
 
   private abilityName(id: string): string {
@@ -936,9 +928,7 @@ export class BattleDirector {
           ? 'stat:down-low'
           : 'stat:down';
     if (!this.seen.has(event) && !(await this.playEffect(effect, side)) && change !== 0) {
-      const down = change < 0;
-      const label = `${this.statName(stat).toLocaleUpperCase()} ${down ? '↓' : '↑'}`;
-      await this.hold(this.animations.statArrows(this.el('scene'), this.wrap(side), label, down));
+      this.play(change < 0 ? 'statdown' : 'statup');
     }
     const stages = { ...this.active(side).stages };
     if (stage) {

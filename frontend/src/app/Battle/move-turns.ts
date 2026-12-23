@@ -4,7 +4,7 @@ import {
   BlowId,
 } from '../shared/BattleAnimations/battle-animations.service';
 import type { Wait } from '../shared/BattleAnimations/own/own-scene';
-import { Stage } from '../shared/BattleAnimations/scene';
+import { Stage } from '../shared/BattleAnimations/stage';
 
 /** The moves that take a turn to get ready, by what is told in it, and whether they hide the user */
 const CHARGES: Partial<Record<MessageKey, { move: string; hides: boolean }>> = {

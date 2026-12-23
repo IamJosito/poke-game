@@ -1,4 +1,4 @@
-<app-battle-field [weather]="director.weather()" [terrain]="director.terrain()" [phone]="phone()" />
+<app-battle-field [weather]="director.weather()" [terrain]="director.terrain()" />
 <span class="pg-plat plat-rival"></span>
 <span class="pg-plat plat-own"></span>
 <div class="cb-mon foe" data-bt="foe">
@@ -13,18 +13,11 @@
     [alt]="'battle.ownImage' | translate: { name: director.name(player()) }"
   />
 </div>
-<app-hp-box
-  class="foebox"
-  data-bt="foebox"
-  [member]="rival()"
-  [name]="director.name(rival())"
-  [phone]="phone()"
-/>
+<app-hp-box class="foebox" data-bt="foebox" [member]="rival()" [name]="director.name(rival())" />
 <app-hp-box
   class="mebox"
   data-bt="mebox"
   [own]="true"
-  [phone]="phone()"
   [member]="player()"
   [name]="director.name(player())"
   [exp]="director.exp()"

@@ -24,6 +24,9 @@ export class StandbyService {
   private readonly clock = inject(PageClock);
   private readonly sound = inject(SoundService);
 
+  /** The entry that something over the page added to the history is on its way out */
+  returning = false;
+
   /** The page waits under `over` until the answer is called, which leaves everything as it was */
   hold(over: HTMLElement): () => void {
     this.clock.pause();

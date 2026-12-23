@@ -89,11 +89,7 @@ fun newPokemon(
 ): NewPokemon {
     val species = Pokedex.species(pokemonId)
     val actual = givenLevel(pokemonId, level)
-    val gender = when {
-        species.genderRate < 0 -> null
-        random.nextInt(8) < species.genderRate -> "female"
-        else -> "male"
-    }
+    val gender = randomGender(pokemonId, random)
     return NewPokemon(
         pokemonId,
         shiny,
@@ -106,4 +102,14 @@ fun newPokemon(
         details.nickname?.trim()?.ifEmpty { null },
         details.points?.let { StatBlock(it[0], it[1], it[2], it[3], it[4], it[5]) } ?: StatBlock(),
     )
+}
+
+/** As likely as in its species; null when it has none */
+fun randomGender(pokemonId: Int, random: Random = Random.Default): String? {
+    val rate = Pokedex.species(pokemonId).genderRate
+    return when {
+        rate < 0 -> null
+        random.nextInt(8) < rate -> "female"
+        else -> "male"
+    }
 }

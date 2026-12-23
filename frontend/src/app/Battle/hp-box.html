@@ -50,7 +50,7 @@
   }
 </div>
 @if (own()) {
-  <div class="flex items-center gap-1.5">
+  <div class="flex items-center gap-1.5" [class.invisible]="!experience()" data-exp>
     <span class="text-xs font-extrabold">EXP</span>
     <span class="pg-bar pg-bl" style="height: 9px" role="img" aria-label="EXP">
       <i [style.width.%]="exp()"></i>

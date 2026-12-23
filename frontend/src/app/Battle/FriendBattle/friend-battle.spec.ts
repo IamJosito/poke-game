@@ -1,0 +1,337 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { BattleEvent } from '../../models/battle.model';
+import { FriendBattle, VersusView } from '../../models/friend-battle.model';
+import { ALL_POKEMON_URL } from '../../services/battle.service';
+import { BattleAnimationsService } from '../../shared/BattleAnimations/battle-animations.service';
+import { PageLeaveService } from '../../shared/can-leave.guard';
+import { CONFETTI } from '../../shared/Feedback/effects-tokens';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
+import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
+import { PageClock } from '../../shared/Standby/page-clock';
+import { SoundService } from '../../sound/sound.service';
+import { FriendBattleStore } from '../../store/friend-battle.store';
+import { memberOf } from '../../testing/battle';
+import { friendBattleOf } from '../../testing/friend-battle';
+import { BROCK } from '../../testing/friends';
+import { finishAnimations } from '../../testing/game-speed';
+import { snapshotHtml } from '../../testing/html';
+import { fakeLiveConnection } from '../../testing/live-trade';
+import { pokemonListResponse } from '../../testing/pokemon';
+import { storeSession } from '../../testing/session';
+import { BattleDirector } from '../battle-director';
+import { FriendBattleComponent } from './friend-battle';
+
+describe('FriendBattleComponent', () => {
+  // As in the other battles: every pause fires on the next tick
+  beforeEach(() => {
+    const later = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((done: () => void) =>
+      later(done)) as typeof setTimeout);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) => (element as HTMLElement).style,
+    );
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  async function setup({ phone = false } = {}) {
+    storeSession();
+    const live = fakeLiveConnection();
+    const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        live.provider,
+        { provide: CALM_MOTION, useValue: () => true },
+        { provide: NO_MOTION, useValue: () => true },
+        { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: CONFETTI, useValue: confetti },
+      ],
+    });
+    vi.spyOn(history, 'back').mockImplementation(() => undefined);
+    const push = vi.spyOn(history, 'pushState');
+    const music = vi.spyOn(TestBed.inject(SoundService), 'holdMusic');
+    const store = TestBed.inject(FriendBattleStore);
+    store.enter('battle');
+    live.tell({ type: 'waiting', room: 'battle', mode: 'even', friend: BROCK });
+    const fixture = TestBed.createComponent(FriendBattleComponent);
+    document.body.appendChild(fixture.nativeElement);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    const director = fixture.debugElement.injector.get(BattleDirector);
+    const find = <T extends HTMLElement = HTMLButtonElement>(selector: string) =>
+      element.querySelector<T>(selector)!;
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    };
+    /** Until what was told has been played: it waits for the player, for the friend or is over */
+    const played = async (done: () => boolean) => {
+      let ready = false;
+      await finishAnimations(
+        (async () => {
+          // The first time, the catalog and the animations have to be loaded
+          const end = performance.now() + 4000;
+          while (!ready && performance.now() < end) {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            http
+              .match(ALL_POKEMON_URL)
+              .forEach((request) => request.flush(pokemonListResponse('bulbasaur', 'ivysaur')));
+            ready = done();
+          }
+        })(),
+      );
+      expect(ready).toBe(true);
+      await settle();
+    };
+    const tell = async (
+      battle: Partial<FriendBattle>,
+      view: Partial<VersusView> = {},
+      done = () => !director.busy(),
+    ) => {
+      live.tell({ type: 'battle', ...friendBattleOf(battle, view) });
+      TestBed.tick();
+      await played(done);
+    };
+    const click = async (selector: string) => {
+      find(selector).click();
+      await settle();
+    };
+    const waiting = () => director.message() === 'Waiting for Brock…';
+    const said = () => find('[data-message]').textContent!.trim();
+    return {
+      ...{ fixture, element, director, live, store, find, tell, click, settle, played },
+      ...{ waiting, said, push, music, http },
+    };
+  }
+
+  const used: BattleEvent[] = [{ type: 'move', side: 'RIVAL', move: 'tackle' }];
+
+  it('waits for the friend, and then shows the battle with its clock and its mode', async () => {
+    const { element, find, tell, music } = await setup();
+    expect(find('[data-loading-message]').textContent).toContain('Waiting for Brock…');
+    await tell({ events: [] });
+    expect(music).toHaveBeenLastCalledWith('friend');
+    expect(find('[role="timer"]').getAttribute('aria-label')).toMatch(/seconds left in the turn$/);
+    expect(find('[data-mode]').textContent!.trim()).toBe('Even · vs Brock');
+    expect(element.textContent).toContain('Against Brock · Even');
+    // Nobody gains experience: the bar is not seen, but its place is kept
+    expect(find('.mebox [data-exp]').classList).toContain('invisible');
+    find('.fb-timer i').removeAttribute('style');
+    find('.fb-timer').removeAttribute('aria-label');
+    find('.fb-timer span').remove();
+    // The scene itself is that of the other battles, and has its own
+    expect(
+      ['.pg-gh', '.fb-tag', '.fb-timer'].map((part) => snapshotHtml(find(part))),
+    ).toMatchSnapshot();
+  });
+
+  it('keeps the own Pokémon hidden while only the friend chooses', async () => {
+    const { fixture, tell, waiting } = await setup();
+    await tell({ events: [] });
+    const animations = fixture.debugElement.injector.get(BattleAnimationsService);
+    const wait = { settled: () => Promise.resolve(), stop: vi.fn() };
+    vi.spyOn(animations, 'prepareWait').mockResolvedValue(() => wait);
+    const own = vi
+      .spyOn(animations, 'playOwn')
+      .mockImplementation(async (_id, _stage, _signal, links) => {
+        links?.shown?.();
+        links?.over?.();
+        return true;
+      });
+
+    const dives: BattleEvent = { type: 'message', key: 'DIVED', side: 'PLAYER' };
+    await tell({ version: 2, events: [dives] }, { choosing: false }, waiting);
+    expect(wait.stop).not.toHaveBeenCalled();
+
+    await tell({ version: 3, events: [{ type: 'move', side: 'PLAYER', move: 'dive' }] });
+    expect(wait.stop).toHaveBeenCalled();
+    expect(own.mock.calls.map(([id]) => id)).toEqual(['dive:1', 'dive:2']);
+  });
+
+  it('shows the experience in a normal battle, and the name of the friend on a phone', async () => {
+    const { find, tell, live } = await setup({ phone: true });
+    live.tell({ type: 'waiting', room: 'battle', mode: 'normal', friend: BROCK });
+    await tell({ mode: 'normal', events: [] });
+    expect(find('.mebox [data-exp]').classList).not.toContain('invisible');
+    expect(find('.pg-gh').textContent).toContain('Against Brock');
+  });
+
+  it('sends what is chosen once, waits for the friend and plays the turn', async () => {
+    const { tell, click, find, live, said, waiting } = await setup();
+    await tell({ events: [] });
+    await click('[data-fight]');
+    const move = find('[data-move="scratch"]');
+    move.click();
+    move.click();
+    await click('.pg-gh');
+    expect(live.said).toEqual([
+      { type: 'act', version: 1, action: { type: 'move', move: 'scratch' } },
+    ]);
+    expect(said()).toBe('Waiting for Brock…');
+
+    await tell({ version: 2, events: used });
+    expect(find('[data-fight]').disabled).toBe(false);
+    // The friend goes on alone while the player has nothing to choose
+    await tell({ version: 3, events: used }, { choosing: false }, waiting);
+    expect(find('[data-fight]').disabled).toBe(true);
+  });
+
+  it('asks who comes out, without a way back', async () => {
+    const { tell, click, find, element, live } = await setup();
+    const { player } = friendBattleOf().view;
+    const team = { active: 0, members: [memberOf({ hp: 0 }), ...player.members.slice(1)] };
+    await tell({ version: 4 }, { phase: 'REPLACING', player: team });
+    expect(element.querySelector('app-team-dialog [data-close]')).toBeNull();
+    await click('app-team-dialog [data-slot="1"]');
+    expect(live.said).toEqual([{ type: 'act', version: 4, action: { type: 'switch', index: 1 } }]);
+    expect(find('app-team-dialog')).toBeNull();
+  });
+
+  it('asks again for what was refused or lost in a cut, and not for what arrived', async () => {
+    const { tell, click, live, played, director, waiting } = await setup();
+    await tell({ events: [] });
+    const choose = async () => {
+      await click('[data-fight]');
+      await click('[data-move="scratch"]');
+      expect(waiting()).toBe(true);
+    };
+    await choose();
+    live.tell({ type: 'error', code: 'NOT_ALLOWED' });
+    TestBed.tick();
+    await played(() => !director.busy());
+
+    await choose();
+    live.cut();
+    await tell({ chosen: true }, {}, () => true);
+    expect(waiting()).toBe(true);
+    live.cut();
+    await tell({ chosen: false });
+    // Lost more than a turn: as the server says, without playing it
+    await tell({ version: 5 }, { turn: 4 });
+    expect(director.shown()!.turn).toBe(4);
+  });
+
+  it.each([
+    ['WON', 'You beat Brock!'],
+    ['LOST', 'You lost to Brock!'],
+  ] as const)('tells who has won (%s), and goes back to the page', async (outcome, title) => {
+    const { tell, find, click, store, element } = await setup();
+    await tell({ events: [] });
+    await tell(
+      { version: 2, events: [{ type: 'end', outcome }] },
+      { phase: 'ENDED', outcome, choosing: false },
+    );
+    expect(find('app-friend-result h2').textContent!.trim()).toBe(title);
+    expect(element.querySelector('[role="timer"]')).toBeNull();
+    expect(snapshotHtml(find('app-friend-result'))).toMatchSnapshot();
+    await click('[data-close-battle]');
+    expect(store.inside()).toBe(false);
+  });
+
+  it('says that the friend gave up', async () => {
+    const { tell, director } = await setup();
+    const messages: string[] = [];
+    const set = director.message.set.bind(director.message);
+    director.message.set = (text) => (messages.push(text), set(text));
+    await tell({ events: [] });
+    await tell(
+      { version: 2, events: [{ type: 'end', outcome: 'WON' }], forfeit: 'RIVAL' },
+      { phase: 'ENDED', outcome: 'WON', choosing: false },
+    );
+    expect(messages).toContain('Brock has left the battle.');
+  });
+
+  it('shows how it ended to who comes back late', async () => {
+    const { tell, find } = await setup();
+    await tell({ version: 9, events: [] }, { phase: 'ENDED', outcome: 'LOST', choosing: false });
+    expect(find('app-friend-result h2').textContent).toContain('You lost to Brock!');
+  });
+
+  it('asks before giving it up, whatever the way out', async () => {
+    const { tell, click, find, element, live, settle, push } = await setup();
+    await tell({ events: [] });
+    const asked = async () => {
+      await settle();
+      expect(element.querySelector('app-leave-dialog')!.textContent).toContain(
+        'If you leave now, Brock wins the battle.',
+      );
+      await click('app-leave-dialog [data-stay]');
+      expect(element.querySelector('app-leave-dialog')).toBeNull();
+    };
+    find('[data-abandon]').click();
+    await asked();
+    find('[data-testid="friend-battle"]').dispatchEvent(new Event('cancel', { cancelable: true }));
+    await asked();
+    push.mockClear();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    // The «back» of the browser can be pressed again
+    expect(push).toHaveBeenCalledTimes(1);
+    await asked();
+    const go = vi.fn();
+    TestBed.inject(PageLeaveService).leave(go);
+    await asked();
+    expect(go).not.toHaveBeenCalled();
+    expect(live.said).toEqual([]);
+
+    // Giving up shows the defeat, which the server tells
+    find('[data-abandon]').click();
+    await settle();
+    await click('app-leave-dialog [data-leave]');
+    expect(live.said).toEqual([{ type: 'forfeit' }]);
+  });
+
+  it('goes where a link leads once it is given up', async () => {
+    const { tell, element, find, click, live, store, settle } = await setup();
+    await tell({ events: [] });
+    const link = document.createElement('a');
+    link.setAttribute('href', '/shop');
+    find('[data-testid="friend-battle"]').append(link);
+    link.click();
+    await settle();
+    expect(element.querySelector('app-leave-dialog')).not.toBeNull();
+    expect(store.inside()).toBe(true);
+    await click('app-leave-dialog [data-leave]');
+    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/shop'));
+    expect(live.said).toEqual([{ type: 'forfeit' }]);
+    expect(store.inside()).toBe(false);
+  });
+
+  it('is not asked to leave by the way back of the battle before it', async () => {
+    const { fixture, element, live, store, push, settle } = await setup();
+    fixture.destroy();
+    store.enter('next');
+    live.tell({ type: 'waiting', room: 'next', mode: 'even', friend: BROCK });
+    const next = TestBed.createComponent(FriendBattleComponent);
+    document.body.appendChild(next.nativeElement);
+    TestBed.tick();
+    push.mockClear();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+    next.detectChanges();
+    expect(element.querySelector('app-leave-dialog')).toBeNull();
+    expect(next.nativeElement.querySelector('app-leave-dialog')).toBeNull();
+    expect(push).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    next.detectChanges();
+    expect(next.nativeElement.querySelector('app-leave-dialog')).not.toBeNull();
+  });
+
+  it('holds the page while it is on screen', async () => {
+    const { fixture } = await setup();
+    const clock = TestBed.inject(PageClock);
+    expect(clock.paused()).toBe(true);
+    fixture.destroy();
+    expect(clock.paused()).toBe(false);
+  });
+});

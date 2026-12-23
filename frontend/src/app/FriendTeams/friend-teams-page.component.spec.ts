@@ -1,11 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
 import { ToastService } from '../shared/Toast/toast.service';
+import { FriendBattleStore } from '../store/friend-battle.store';
 import { FIRE_TEAM, flushSpecies, flushTeams, GRASS_TEAM } from '../testing/friend-teams';
 import { snapshotHtml } from '../testing/html';
 import { settle } from '../testing/inventory';
@@ -48,6 +49,19 @@ describe('FriendTeamsPageComponent', () => {
     expect(find('[data-guest]')!.textContent).toContain('Log in to save teams');
     expect(find('[data-new-team]')).toBeNull();
     http.expectNone(FRIEND_TEAMS_URL);
+  });
+
+  it('goes back to the start, or to the challenge that waits for its team', async () => {
+    const { click } = await setup([FIRE_TEAM]);
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await click('[data-testid="back"]');
+    expect(go).toHaveBeenLastCalledWith('/');
+    const battles = TestBed.inject(FriendBattleStore);
+    battles.startChallenge(2);
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/box?box=2');
+    battles.editTeams();
+    await click('[data-testid="back"]');
+    expect(go).toHaveBeenLastCalledWith('/box?box=2');
   });
 
   it('shows each team with its name and the places left', async () => {

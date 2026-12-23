@@ -13,21 +13,23 @@ export interface CanLeave {
  */
 @Injectable({ providedIn: 'root' })
 export class PageLeaveService {
-  private page: CanLeave | null = null;
+  /** What is on screen; the last one is over the others, like a battle over the page */
+  private readonly pages: CanLeave[] = [];
 
   /** The page on screen asks to be consulted; the answer stops doing so */
   register(page: CanLeave): () => void {
-    this.page = page;
+    this.pages.push(page);
     return () => {
-      if (this.page === page) {
-        this.page = null;
+      const index = this.pages.indexOf(page);
+      if (index >= 0) {
+        this.pages.splice(index, 1);
       }
     };
   }
 
   /** Runs `go` now, or once the page lets the player leave */
   leave(go: () => void): void {
-    const answer = this.page?.canLeave() ?? true;
+    const answer = this.pages.at(-1)?.canLeave() ?? true;
     if (answer === true) {
       go();
     } else if (answer !== false) {

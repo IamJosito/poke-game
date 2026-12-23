@@ -249,6 +249,46 @@
           [attr.data-gift]="offer.id"
         />
       }
+      @if (store.challenges().length) {
+        <p class="pg-over">
+          {{ 'friends.challengesCount' | translate: { count: store.challenges().length } }}
+        </p>
+      }
+      @for (challenge of store.challenges(); track challenge.id) {
+        <div
+          class="pg-card flex shrink-0 flex-col gap-2"
+          style="padding: 10px 12px"
+          [attr.data-challenge]="challenge.id"
+        >
+          <div class="flex items-center gap-2.5">
+            <app-friend-avatar [friend]="challenge.from" [size]="38" ring="var(--cardt)" />
+            <div class="min-w-0 flex-1">
+              <p class="pg-over" style="font-size: 12px; color: var(--blue2)">
+                {{ 'friends.challengeKind' | translate }}
+              </p>
+              <p class="break-words">
+                <b>{{ challenge.from.username }}</b>
+                {{
+                  (challenge.mode === 'even'
+                    ? 'friends.challengedEven'
+                    : 'friends.challengedNormal'
+                  ) | translate
+                }}
+              </p>
+            </div>
+          </div>
+          @if (battles.error()?.id === challenge.id) {
+            <p
+              class="pg-tag pg-rd self-start"
+              style="white-space: normal; border-radius: 8px"
+              role="alert"
+            >
+              {{ battles.error()!.key | translate }}
+            </p>
+          }
+          <app-challenge-buttons [challenge]="challenge" />
+        </div>
+      }
       @if (store.sent().length) {
         <p class="pg-over">{{ 'friends.sentCount' | translate: { count: store.sent().length } }}</p>
       }
@@ -270,6 +310,7 @@
         !store.requests().length &&
         !store.trades().length &&
         !store.gifts().length &&
+        !store.challenges().length &&
         !store.sent().length
       ) {
         @if (store.status() === 'loaded') {
@@ -304,6 +345,21 @@
         <app-pg-icon name="card" [size]="18" />
         {{ 'trainer.cardTitle' | translate }}
       </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        (click)="challenge(friend)"
+        [attr.aria-disabled]="!friend.online"
+        [style]="friend.online ? null : 'opacity: 0.5; cursor: not-allowed'"
+        data-testid="challenge"
+      >
+        <app-pg-icon name="fight" [size]="18" />
+        <span class="min-w-0 flex-1 text-left">{{ 'friends.challenge' | translate }}</span>
+        @if (!friend.online) {
+          <span class="text-[13px] font-bold">{{ 'friends.offline' | translate }}</span>
+        }
+      </button>
       <button
         type="button"
         role="menuitem"
@@ -382,6 +438,13 @@
   } @else {
     <app-gift-dialog [friend]="open.friend" (sent)="offerSent()" (closed)="backToMenu(open.kind)" />
   }
+}
+@if (shown() && battles.challenging(); as friend) {
+  <app-challenge-dialog
+    [friend]="friend"
+    (sent)="challengeSent(friend)"
+    (closed)="keepChallenge()"
+  />
 }
 @if (scene(); as traded) {
   <app-trade-animation [scene]="traded" (closed)="scene.set(null)" />

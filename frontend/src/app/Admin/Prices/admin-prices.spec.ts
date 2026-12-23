@@ -14,7 +14,7 @@ import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
-import { AdminPricesComponent } from './admin-prices';
+import { AdminPricesComponent, duplicatePay } from './admin-prices';
 
 const ITEMS: ItemPrice[] = [
   { kind: 'ball', id: 'poke-ball', buy: 200, sell: 100 },
@@ -104,6 +104,13 @@ describe('AdminPricesComponent', () => {
     find('[data-filter="soundStyle"]')!.click();
     await render();
     expect(shown()).toEqual(['soundStyle:calma']);
+  });
+
+  it('works out what is repeated as the server does', () => {
+    // The same prices as `ItemGainTest` in the backend, which is what is paid
+    expect([4000, 4321, 1, 999_999, null].map(duplicatePay)).toEqual([
+      2000, 2160, 0, 499_999, 10_000,
+    ]);
   });
 
   it('says what an item to hold pays when it is repeated, by its price now', async () => {

@@ -31,6 +31,54 @@
 .dp-wells .pg-well {
   padding: 7px 10px;
 }
+/* The item a caught Pokémon held: beside it in the scene, and in the card */
+.dp-item {
+  @apply pointer-events-none absolute flex items-center justify-center rounded-full border-[3px] border-[var(--gold)] bg-white;
+  top: 56%;
+  box-shadow:
+    0 0 0 3px var(--edge),
+    0 0 0 8px rgba(246, 197, 50, 0.35);
+}
+.pg-gd .dp-item {
+  left: calc(50% + 88px);
+  width: 72px;
+  height: 72px;
+}
+.pg-gm .dp-item {
+  left: calc(50% + 62px);
+  width: 52px;
+  height: 52px;
+}
+.dp-held {
+  @apply flex shrink-0 items-center gap-3;
+}
+.pg-gd .dp-held {
+  width: 340px;
+  height: 116px;
+}
+.pg-gm .dp-held.pg-well {
+  height: 52px;
+  padding: 4px 10px;
+}
+/* The rest of the card makes room for it */
+.pg-gd .dp-with-item .dp-head {
+  width: 200px;
+  flex-wrap: wrap;
+}
+.pg-gm .dp-with-item {
+  padding: 8px 12px 10px;
+}
+.dp-with-item .dp-wells {
+  gap: 6px;
+  overflow-y: auto;
+}
+.pg-gm .dp-with-item .dp-wells .pg-well {
+  padding: 2px 9px;
+}
+.pg-gm .dp-with-item .dp-btns .pg-btn {
+  min-height: 44px;
+}
+
 .dp-btns {
   @apply grid gap-2.5;
 }

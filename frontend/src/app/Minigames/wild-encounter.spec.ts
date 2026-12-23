@@ -10,7 +10,9 @@ import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { settle } from '../testing/inventory';
 import { REPUTATION_URL } from '../services/reputation.service';
+import { HeldItemStore } from '../store/held-item.store';
 import { storeSession } from '../testing/session';
+import { CaughtItem } from '../models/capture.model';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
 
 describe('WildEncounter', () => {
@@ -88,6 +90,40 @@ describe('WildEncounter', () => {
     await settle();
     expect(encounter.wild()!.id).toBe(2);
     expect(encounter.closing()).toBeNull();
+  });
+
+  it('takes the item it held to the Bag at once, but not one that was paid', async () => {
+    const { encounter, http } = setup('story');
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await settle();
+    const refresh = vi.spyOn(TestBed.inject(HeldItemStore), 'refresh').mockResolvedValue();
+    const catchHolding = async (heldItem: CaughtItem | null) => {
+      encounter.search();
+      await flushEncounter(http, { pokemonId: 1 });
+      await settle();
+      const capture = encounter.capture(1);
+      http
+        .expectOne((request) => request.url.includes('/encounter/'))
+        .flush(captureResultOf({ copy: copyOf({ pokemonId: 1 }), heldItem }));
+      await capture;
+      await flushEncounter(http, { pokemonId: 2 });
+    };
+    encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
+    flushPokemonDetail(http, 1);
+    await settle();
+
+    await catchHolding({ id: 'leftovers', money: null });
+    expect(encounter.result()!.heldItem).toEqual({ id: 'leftovers', money: null });
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    await catchHolding({ id: 'leftovers', money: 10_000 });
+    expect(encounter.result()!.heldItem!.money).toBe(10_000);
+    await catchHolding(null);
+    expect(encounter.result()!.heldItem).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('asks for nothing without an account', () => {

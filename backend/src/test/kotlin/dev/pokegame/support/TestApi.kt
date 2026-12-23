@@ -23,6 +23,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
+import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -33,7 +34,7 @@ private var currentMailbox = TestMailbox()
 
 /**
  * The API on a migrated, throwaway database, telling the time with [clock]. Its emails stay in
- * [mailbox] instead of being sent.
+ * [mailbox] instead of being sent, and [random] decides what is left to luck.
  */
 fun withApi(
     clock: Clock = Clock.systemUTC(),
@@ -41,6 +42,7 @@ fun withApi(
     harvest: () -> Int = { Farm.HARVEST.random() },
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
     liveTimes: LiveTimes = LiveTimes(),
+    random: Random = Random.Default,
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -57,6 +59,7 @@ fun withApi(
                         clock,
                         harvest,
                         icons,
+                        random,
                         liveTimes = liveTimes,
                     )
                 }

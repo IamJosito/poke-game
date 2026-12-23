@@ -12,7 +12,14 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CaptureResult, CopyList, Encounter, isLocked, PokemonCopy } from '../models/capture.model';
+import {
+  CaptureResult,
+  CaughtItem,
+  CopyList,
+  Encounter,
+  isLocked,
+  PokemonCopy,
+} from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
@@ -61,6 +68,8 @@ type CaptureState = {
   fullBoxes: FullBoxes | null;
   /** What the server paid for the last capture it answered */
   lastEarned: Earnings | null;
+  /** The item the last Pokémon caught held */
+  lastHeldItem: CaughtItem | null;
 };
 
 const initialState: CaptureState = {
@@ -74,6 +83,7 @@ const initialState: CaptureState = {
   moveError: null,
   fullBoxes: null,
   lastEarned: null,
+  lastHeldItem: null,
 };
 
 /** The API answers 409 when what was going to be released is protected or working */
@@ -275,7 +285,7 @@ export const CaptureStore = signalStore(
         if (answer.saved) {
           refreshCopies(store);
         }
-        patchState(store, { lastEarned: answer.earned });
+        patchState(store, { lastEarned: answer.earned, lastHeldItem: answer.heldItem ?? null });
         store._wallet.receive(answer);
         store._reputation.receive(answer.reputation);
       }
@@ -326,6 +336,7 @@ export const CaptureStore = signalStore(
           savingIds: [...savingIds, pokemonId],
           saveError: null,
           lastEarned: null,
+          lastHeldItem: null,
         }));
 
         try {

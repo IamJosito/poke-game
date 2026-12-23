@@ -528,7 +528,23 @@
     "loading": "Loading rewards…",
     "loadError": "The rewards could not be loaded.",
     "claimError": "It could not be claimed. Try again.",
-    "points": "{points} / {next} REP"
+    "points": "{points} / {next} REP",
+    "rareTag": "1 rare to pick",
+    "rareMilestone": "Level {level} milestone.",
+    "rareThree": "Keep one of these three items, on top of your reward.",
+    "rareThreeNote": "Only items you do not have come up. The other two may come up again.",
+    "rareTwo": "Keep one of these two items, on top of your reward.",
+    "rareTwoNote": "They are the two rare ones you are missing. The other one may come up again.",
+    "rareOne": "Keep this item, on top of your reward.",
+    "rareOneNote": "It is the last rare one you are missing.",
+    "rareNone": "You already have every rare item, so you get money instead, on top of your reward.",
+    "rareNoneNote": "There is no rare item left to choose.",
+    "rarePick": "Choose an item",
+    "rareChoose": "Choose {item}",
+    "rareTake": "Get ₽{amount}",
+    "rareGiven": "{item}: in your Bag.",
+    "rarePaid": "You got ₽{amount}.",
+    "rareChanged": "What you can choose has changed. Look at it again."
   },
   "quickShop": {
     "title": "Quick shop",
@@ -1775,7 +1791,11 @@
     "copy": "Copy no. {count} in your Box",
     "saving": "Saving…",
     "effect": "Throw effect",
-    "caught": "Caught!"
+    "caught": "Caught!",
+    "held": "It held {item}!",
+    "heldToBag": "It goes to your Bag.",
+    "heldToBagMany": "They go to your Bag.",
+    "heldRepeated": "Repeated: you get {amount}."
   },
   "battle": {
     "abilityBanner": "{name}’s {ability} ability",

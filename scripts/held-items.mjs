@@ -1,6 +1,6 @@
 // Writes the catalog of the items a Pokémon can hold in battle: PokeAPI id, name and description in
 // Spanish and English, family, rarity, price and icon. The backend and the frontend get the same
-// file. Run it with `node scripts/held-items.mjs`; the app never asks PokeAPI for this.
+// file. The backend also gets which items the wild Pokémon hold, and how often. Run it with `node scripts/held-items.mjs`; the app never asks PokeAPI for this.
 //
 // The families below are ours. To be sure none is missing, the script stops when Pokémon Showdown
 // has an item with an effect in battle that is neither in a family nor left out on purpose.
@@ -19,6 +19,9 @@ const OUTPUTS = [
   path("../backend/src/main/resources/items/held-items.json"),
   path("../frontend/src/app/catalog/held-items.json"),
 ];
+const WILD_OUTPUT = path("../backend/src/main/resources/items/wild-held-items.json");
+/** The Pokémon of the game, from the first one of the National Pokédex */
+const SPECIES = 151;
 /** The 22 berries of the capture keep the price they have in the shop */
 const CAPTURE_BERRIES = path("../frontend/src/app/shared/Wallet/berries.json");
 
@@ -190,8 +193,11 @@ function battleItems(source) {
 const families = Object.entries(FAMILIES).flatMap(([family, ids]) =>
   ids.split(" ").map((id) => ({ id, family })),
 );
-const [items, names, texts, showdown, berries] = await Promise.all([
+const [items, wild, versions, versionGroups, names, texts, showdown, berries] = await Promise.all([
   csv("items"),
+  csv("pokemon_items"),
+  csv("versions"),
+  csv("version_groups"),
   csv("item_names"),
   csv("item_flavor_text"),
   download(SHOWDOWN),
@@ -281,12 +287,41 @@ await Promise.all(Array.from({ length: PARALLEL }, checkIcons));
 const json = `[\n${catalog.map((item) => `  ${JSON.stringify(item)}`).join(",\n")}\n]\n`;
 await Promise.all(OUTPUTS.map((output) => writeFile(output, json)));
 
+// What each species holds in the newest game that says anything of it, out of 100. Only the items of
+// the catalog count, also when that leaves the species without any.
+const groupOrder = new Map(versionGroups.map(({ id, order }) => [id, Number(order)]));
+const gameOrder = new Map(
+  versions.map(({ id, version_group_id }) => [id, groupOrder.get(version_group_id)]),
+);
+const itemNames = new Map(items.map(({ id, identifier }) => [id, identifier]));
+const wildItems = Array.from({ length: SPECIES }, (_, index) => {
+  const pokemonId = index + 1;
+  const rows = wild.filter((row) => Number(row.pokemon_id) === pokemonId);
+  const newest = Math.max(...rows.map((row) => gameOrder.get(row.version_id)));
+  const chances = new Map();
+  for (const row of rows) {
+    const id = itemNames.get(row.item_id);
+    if (gameOrder.get(row.version_id) !== newest || !families.some((item) => item.id === id)) {
+      continue;
+    }
+    const chance = Number(row.rarity);
+    if ((chances.get(id) ?? chance) !== chance) {
+      throw new Error(`Two chances of ${id} for ${pokemonId} in the same game`);
+    }
+    chances.set(id, chance);
+  }
+  return { pokemonId, items: [...chances].map(([id, chance]) => ({ id, chance })) };
+}).filter((species) => species.items.length > 0);
+const wildJson = `[\n${wildItems.map((species) => `  ${JSON.stringify(species)}`).join(",\n")}\n]\n`;
+await writeFile(WILD_OUTPUT, wildJson);
+
 const count = (field) =>
   Object.entries(Object.groupBy(catalog, (item) => item[field]))
     .map(([key, group]) => `${key} ${group.length}`)
     .join(", ");
 console.log(`Wrote ${catalog.length} items: ${count("family")}`);
 console.log(`By rarity: ${count("rarity")}`);
+console.log(`Held in the wild: by ${wildItems.length} species`);
 console.log(
   `Without icon: ${catalog.filter(({ icon }) => !icon).map(({ id }) => id)}`,
 );

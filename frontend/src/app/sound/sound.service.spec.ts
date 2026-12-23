@@ -130,6 +130,51 @@ describe('SoundService', () => {
     expect(context.sources.at(-1)!.buffer!.url).toContain('bite');
   });
 
+  it('stops the sound of a move under something else, and goes on from where it was', async () => {
+    const { sound, context } = await started();
+    await loaded();
+    sound.playMove('typeFire')();
+    await loaded();
+    const stop = sound.playMove('typeFire', 2);
+    const over = sound.playMove('typeFire');
+    const [move, other] = context.sources.slice(-2);
+    context.currentTime += 0.25;
+    over();
+
+    const back = sound.standBy();
+    expect(move.stop.mock.calls).toEqual([[]]);
+    expect(other.stop).toHaveBeenCalledTimes(1);
+    const before = context.sources.length;
+    // One that is played over the page is not of the page
+    sound.playMove('typeFire');
+    expect(context.sources).toHaveLength(before + 1);
+
+    context.currentTime += 60;
+    back();
+    expect(context.sources).toHaveLength(before + 2);
+    // At double speed only the first of its two seconds is heard
+    expect(context.sources.at(-1)!.start.mock.calls).toEqual([[70.25, 0.25, 0.75]]);
+    stop();
+    expect(context.sources.at(-1)!.stop.mock.calls).toEqual([[70.33]]);
+  });
+
+  it('neither repeats a move that had ended, nor loses one on its way', async () => {
+    const { sound, context } = await started();
+    sound.playMove('typeFire');
+    await loaded();
+    const ended = context.sources.at(-1)! as unknown as AudioBufferSourceNode;
+    ended.onended!(new Event('ended'));
+    sound.playMove('bite');
+    const before = context.sources.length;
+
+    const back = sound.standBy();
+    await loaded();
+    expect(context.sources).toHaveLength(before);
+    back();
+    expect(context.sources).toHaveLength(before + 1);
+    expect(context.sources.at(-1)!.buffer!.url).toContain('bite');
+  });
+
   it('is quiet in the moves when the effects are off', async () => {
     const { sound, context } = await started();
     const before = context.sources.length;

@@ -23,3 +23,9 @@ exports[`the own animations of the moves > of the fire type last and sound as de
   "fire-spin:free 1: shatter 0.25",
 ]
 `;
+
+exports[`the own animations of the moves > of the struggle type last and sound as designed 1`] = `
+[
+  "struggle 1.6: typeNormal 0.15, blow 0.46, blow 0.62, heavyBlow 0.78, damage 1.15",
+]
+`;

@@ -2,19 +2,19 @@ import { gsap } from 'gsap';
 import { battleStage } from '../../../testing/battle-stage';
 import { fakeCanvas } from '../../../testing/fake-canvas';
 import { playAt } from '../../game-speed';
+import { EFFECTS } from './effects';
 import { OwnMove } from './frame';
 import { OWN_FILES } from './moves';
 import { OwnScene } from './own-scene';
 
 const PICTURE = 1 / 30;
 
-/** Every own animation there is, of any type */
-const ANIMATIONS = Object.assign(
-  {},
-  ...(await Promise.all(Object.values(OWN_FILES).map(({ load }) => load()))).map(
-    (file) => file.default,
-  ),
-) as Record<string, OwnMove>;
+/** Every own animation there is: the effects and the moves of each type */
+const GROUPS: Record<string, Record<string, OwnMove>> = { effects: EFFECTS };
+for (const [type, { load }] of Object.entries(OWN_FILES)) {
+  GROUPS[type] = (await load()).default;
+}
+const ANIMATIONS: Record<string, OwnMove> = Object.assign({}, ...Object.values(GROUPS));
 
 describe('OwnScene', () => {
   let canvas: ReturnType<typeof fakeCanvas>;
@@ -52,11 +52,13 @@ describe('OwnScene', () => {
   const silent = { calm: false, sound: () => () => undefined };
 
   describe.each([1, 1.5, 2])('at x%s', (speed) => {
-    it.each([false, true])('plays every animation, by the rival: %s', (attackerIsRival) => {
+    it.each(
+      Object.keys(GROUPS).flatMap((group) => [false, true].map((rival) => [group, rival] as const)),
+    )('plays every animation of %s, by the rival: %s', (group, attackerIsRival) => {
       playAt(speed);
       const wrong: string[] = [];
 
-      for (const [id, animation] of Object.entries(ANIMATIONS)) {
+      for (const [id, animation] of Object.entries(GROUPS[group])) {
         const stage = battleStage({ attackerIsRival });
         const before = stage.root.outerHTML;
         const sounds: string[] = [];
@@ -87,7 +89,7 @@ describe('OwnScene', () => {
 
       expect(wrong).toEqual([]);
       expect(canvas.wrong).toEqual([]);
-      expect(canvas.drawn()).toBeGreaterThan(1000);
+      expect(canvas.drawn()).toBeGreaterThan(100);
     });
   });
 

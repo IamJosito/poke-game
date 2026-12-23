@@ -1,11 +1,21 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
   input,
+  signal,
+  untracked,
   ViewEncapsulation,
 } from '@angular/core';
 import { TerrainId, WeatherId } from '../models/battle.model';
+import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
+import type { OwnField } from '../shared/BattleAnimations/own/own-field';
+import { SoundService } from '../sound/sound.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import type { FieldView } from './battle-director';
 
@@ -68,7 +78,9 @@ const SPOTS = {
   phone: { left: [5, 18, 31, 44, 57, 70, 82, 95], top: [66, 72, 79] },
 };
 
-/** The weather and the terrain in the scene, each with its indicator of the turns left */
+/**
+ * The weather and the terrain in the scene, which the own animations draw. The layers of the
+ * template, with the pictures of Showdown, are only for when the file of those does not arrive. Each with its indicator of the turns left */
 @Component({
   selector: 'app-battle-field',
   templateUrl: './battle-field.html',
@@ -81,6 +93,48 @@ export class BattleFieldComponent {
   readonly weather = input<FieldView<WeatherId> | null>(null);
   readonly terrain = input<FieldView<TerrainId> | null>(null);
   readonly phone = input(false);
+
+  private readonly animations = inject(BattleAnimationsService);
+  private readonly sound = inject(SoundService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** What draws them; nothing if it does not arrive, and undefined until it is known */
+  private readonly drawing = signal<OwnField | null | undefined>(undefined);
+  protected readonly plain = computed(() => this.drawing() === null);
+  /** The ones whose start has been heard without an own animation */
+  private readonly heard: (string | undefined)[] = [];
+
+  constructor() {
+    let gone = false;
+    inject(DestroyRef).onDestroy(() => {
+      gone = true;
+      this.drawing()?.close();
+    });
+    effect(() => {
+      const fields = [this.weather(), this.terrain()];
+      const drawing = this.drawing();
+      if (drawing) {
+        untracked(() => {
+          drawing.set('weather', fields[0]);
+          drawing.set('terrain', fields[1]);
+        });
+      } else if (drawing === null) {
+        fields.forEach((field, slot) => {
+          if (field?.starting && this.heard[slot] !== field.id) {
+            this.sound.play('whoosh');
+          }
+          this.heard[slot] = field?.id;
+        });
+      }
+    });
+    afterNextRender(() => {
+      const scene = this.host.closest<HTMLElement>('[data-bt="scene"]') ?? this.host;
+      void this.animations.openField(scene).then((field) => {
+        if (!gone) {
+          this.drawing.set(field);
+        }
+      });
+    });
+  }
 
   private readonly spots = computed(() => {
     const { left, top } = SPOTS[this.phone() ? 'phone' : 'desktop'];

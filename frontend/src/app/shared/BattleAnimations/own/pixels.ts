@@ -35,13 +35,19 @@ function nearestTo(key: number): number {
 
 /**
  * Draws the marks as pixel art: every dot takes the nearest colour of the palette, and is either
- * there or not
+ * there or not. `scale`, `x0` and `y0` enlarge and move them, in units, without changing the size of the dots
  */
-export function paintPixels(g: CanvasRenderingContext2D, marks: Marks): void {
+export function paintPixels(
+  g: CanvasRenderingContext2D,
+  marks: Marks,
+  scale = 1,
+  x0 = 0,
+  y0 = 0,
+): void {
   const { width, height } = g.canvas;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, width, height);
-  g.setTransform(1 / DOT, 0, 0, 1 / DOT, 0, 0);
+  g.setTransform(scale / DOT, 0, 0, scale / DOT, x0 / DOT, y0 / DOT);
   drawMarks(g, marks);
   const image = g.getImageData(0, 0, width, height);
   const dots = new Uint32Array(image.data.buffer);

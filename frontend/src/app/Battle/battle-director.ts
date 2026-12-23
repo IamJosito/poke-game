@@ -8,8 +8,11 @@ import {
   BattleEvent,
   BattleMember,
   BattleStat,
+  DamageSource,
   FieldState,
+  MessageKey,
   SideId,
+  StatusId,
   TerrainId,
   TurnResponse,
   WeatherId,
@@ -19,6 +22,9 @@ import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
   BattleStatus,
+  BlowId,
+  EffectId,
+  StatusMoment,
 } from '../shared/BattleAnimations/battle-animations.service';
 import { Stage } from '../shared/BattleAnimations/scene';
 import { PageClock } from '../shared/Standby/page-clock';
@@ -69,8 +75,29 @@ const UNCATALOGED = [
   'psychic-surge',
 ];
 
-/** A weather or terrain on screen, which is `ending` while it fades away */
-export type FieldView<T extends string> = FieldState<T> & { ending?: boolean };
+/** A weather or terrain on screen: `starting` when it is seen coming, and `ending` as it goes away */
+export type FieldView<T extends string> = FieldState<T> & {
+  starting?: boolean;
+  ending?: boolean;
+};
+
+/** What the messages about the moves of a turn show on their Pokémon */
+const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
+  FLINCHED: 'turn:flinch',
+  INFATUATED: 'start:love',
+  IMMOBILIZED_BY_LOVE: 'turn:love',
+  ENDURED: 'blow:endured',
+};
+
+/** The statuses that go away in their own way */
+const CURES: Partial<Record<StatusId, EffectId>> = { SLEEP: 'cure:sleep', FREEZE: 'cure:freeze' };
+
+/** The HP lost to something other than a move, a status or what traps it */
+const HURTS: Partial<Record<DamageSource, EffectId>> = {
+  RECOIL: 'hp:recoil',
+  CRASH: 'hp:recoil',
+  SANDSTORM: 'hp:sandstorm',
+};
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -122,6 +149,10 @@ export class BattleDirector {
   private readonly traps: Partial<Record<SideId, string>> = {};
   /** The last move each side has used */
   private readonly used: Partial<Record<SideId, string>> = {};
+  /** Whether how the next blow is has already been seen with its move */
+  private struck = false;
+  /** Whether how the last blow was has been seen, and heard, with an own effect */
+  private ownBlow = false;
   private readonly timers = new Set<() => void>();
 
   attach(root: HTMLElement, render: () => void): void {
@@ -387,7 +418,9 @@ export class BattleDirector {
         return 0;
       case 'effectiveness':
         if (event.multiplier > 1) {
-          this.play('rayo');
+          if (!this.ownBlow) {
+            this.play('rayo');
+          }
           await this.say('battle.superEffective');
         } else {
           await this.say('battle.notVeryEffective');
@@ -403,7 +436,9 @@ export class BattleDirector {
           event.side,
           event.status === 'CONFUSION' ? { confused: false } : { status: null },
         );
-        this.play('statup');
+        if (!(await this.playEffect(CURES[event.status] ?? 'cure:status', event.side))) {
+          this.play('statup');
+        }
         await this.say(`battleStatusOff.${event.status}`, { name: this.sideName(event.side) });
         return 0;
       case 'message':
@@ -435,6 +470,7 @@ export class BattleDirector {
     const { side, move } = event;
     const user = this.active(side);
     this.used[side] = move;
+    this.struck = false;
     this.patch(side, {
       moves: user.moves.map((slot) =>
         slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
@@ -442,7 +478,7 @@ export class BattleDirector {
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
     if (rest[0]?.type !== 'miss') {
-      await this.playMove(side, move);
+      this.struck = await this.playMove(side, move, this.blowOn(this.other(side), rest));
       return 0;
     }
     if (this.catalog()?.moves[move]?.cls === 'status') {
@@ -451,18 +487,20 @@ export class BattleDirector {
       await this.wait(200);
     }
     const target = this.other(side);
-    await this.go(
-      gsap
-        .timeline()
-        .to(this.image(target), {
-          x: target === 'RIVAL' ? 34 : -34,
-          duration: 0.12,
-          yoyo: true,
-          repeat: 1,
-          ease: 'power2.out',
-        })
-        .call(() => this.play('attackMiss'), [], 0),
-    );
+    if (!(await this.playEffect('blow:miss', side))) {
+      await this.go(
+        gsap
+          .timeline()
+          .to(this.image(target), {
+            x: target === 'RIVAL' ? 34 : -34,
+            duration: 0.12,
+            yoyo: true,
+            repeat: 1,
+            ease: 'power2.out',
+          })
+          .call(() => this.play('attackMiss'), [], 0),
+      );
+    }
     this.float(this.wrap(target), this.text('battle.floatMissed'), 'normal', 30);
     await this.say('battle.missed', { name: this.name(user) });
     return 1;
@@ -498,10 +536,10 @@ export class BattleDirector {
       return 1;
     }
     if (next?.type === 'statusApplied' && next.side === foe) {
-      if (next.status === 'PARALYSIS') {
-        await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
-      } else {
+      if (next.status !== 'PARALYSIS') {
         await this.playStatus(foe, STATUS_STYLES[next.status].anim);
+      } else if (!(await this.playEffect('start:paralysis', foe))) {
+        await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
       }
       this.showStatus(next);
       await this.say(`battleAbilityStatus.${next.status}`, {
@@ -563,8 +601,7 @@ export class BattleDirector {
     shown: WritableSignal<FieldView<T> | null>,
     { id, turns }: FieldState<T>,
   ): void {
-    shown.set({ id, turns });
-    this.play('whoosh');
+    shown.set({ id, turns, starting: true });
   }
 
   private endField<T extends string>(shown: WritableSignal<FieldView<T> | null>): void {
@@ -605,7 +642,36 @@ export class BattleDirector {
     return name.toLocaleUpperCase();
   }
 
-  private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
+  /** How the blow whose damage was just told is, by what is told after it */
+  private blowOf(rest: BattleEvent[]): { id: BlowId; critical: boolean; effective: boolean } {
+    const next = rest.findIndex(({ type }) => type === 'move');
+    const told = rest
+      .slice(0, next < 0 ? rest.length : next)
+      .find((event) => event.type === 'effectiveness');
+    const multiplier = told?.type === 'effectiveness' ? told.multiplier : 1;
+    const critical = rest[0]?.type === 'critical';
+    const id = critical
+      ? 'blow:critical'
+      : multiplier > 1
+        ? 'blow:super-effective'
+        : multiplier < 1
+          ? 'blow:not-very-effective'
+          : 'blow:normal';
+    return { id, critical, effective: multiplier > 1 };
+  }
+
+  /** How the first blow of a move on a side will be, if it hits it */
+  private blowOn(side: SideId, rest: BattleEvent[]): BlowId | undefined {
+    const at = rest.findIndex(
+      (event) =>
+        event.type === 'move' ||
+        (event.type === 'damage' && event.source === 'MOVE' && event.side === side),
+    );
+    return rest[at]?.type === 'damage' ? this.blowOf(rest.slice(at + 1)).id : undefined;
+  }
+
+  /** `seen` when what hurts it has just been shown */
+  private async damage(event: EventOf<'damage'>, rest: BattleEvent[], seen = false): Promise<void> {
     const { side, amount, hp, source } = event;
     if (source === 'SELF_DESTRUCT') {
       // The explosion has been seen with the move: only the HP goes
@@ -615,18 +681,23 @@ export class BattleDirector {
     if (source === 'TRAP') {
       await this.playTrap(side, 'n');
     }
-    const critical = source === 'MOVE' && rest[0]?.type === 'critical';
-    const next = rest.findIndex(({ type }) => type === 'move');
-    const effective =
-      source === 'MOVE' &&
-      rest
-        .slice(0, next < 0 ? rest.length : next)
-        .some((other) => other.type === 'effectiveness' && other.multiplier > 1);
-    await this.hold(
-      this.animations.hit(this.el('scene'), this.image(side), critical || effective ? 2 : 1),
-    );
+    const blow = source === 'MOVE' ? this.blowOf(rest) : null;
+    const { critical, effective } = blow ?? { critical: false, effective: false };
+    let own = seen;
+    if (blow) {
+      own = this.struck || (await this.playEffect(blow.id, this.other(side)));
+      this.struck = false;
+      this.ownBlow = own;
+    } else if (!seen && HURTS[source]) {
+      own = await this.playEffect(HURTS[source], side);
+    }
+    if (!own) {
+      await this.hold(
+        this.animations.hit(this.el('scene'), this.image(side), critical || effective ? 2 : 1),
+      );
+    }
     this.float(this.wrap(side), `−${amount}`, effective ? 'gold' : 'normal', 40);
-    if (critical) {
+    if (critical && !own) {
       this.feedback.shake(this.el('scene'), 6, 5);
       this.feedback.flash(this.el('overlay'), '#ffffff', 0.7, 0.3);
     }
@@ -649,12 +720,16 @@ export class BattleDirector {
   private async healed({ side, amount, hp, source }: EventOf<'heal'>): Promise<void> {
     this.heal.set({ side, amount });
     this.render();
+    // Along with the bar, which has no effect of its own
+    const effect = source === 'GRASSY_TERRAIN' ? 'hp:grassy' : 'hp:heal';
+    const seen = this.animations.playEffect(effect, this.stage(side), this.abort.signal);
     await this.go(
       gsap
         .timeline()
         .from(this.el('heal'), { y: 8, opacity: 0, duration: this.calm() ? 0.01 : 0.25 }),
     );
     await this.drain(side, hp);
+    await this.hold(seen);
     const said = source === 'GRASSY_TERRAIN' ? 'battle.grassyHealed' : 'battle.healed';
     await this.say(said, { name: this.sideName(side) });
     this.heal.set(null);
@@ -682,7 +757,7 @@ export class BattleDirector {
     rest: BattleEvent[],
   ): Promise<number> {
     const name = this.sideName(side);
-    await this.playStatus(side, STATUS_STYLES[status].anim);
+    const own = await this.playStatus(side, STATUS_STYLES[status].anim, 'turn');
     if (status === 'CONFUSION') {
       await this.say('battle.isConfused', { name });
       return 0;
@@ -691,9 +766,11 @@ export class BattleDirector {
     if (next?.type !== 'damage' || (next.source !== 'BURN' && next.source !== 'POISON')) {
       return 0;
     }
-    await this.go(
-      gsap.timeline().to(this.image(side), { opacity: 0, duration: 0.07, yoyo: true, repeat: 3 }),
-    );
+    if (!own) {
+      await this.go(
+        gsap.timeline().to(this.image(side), { opacity: 0, duration: 0.07, yoyo: true, repeat: 3 }),
+      );
+    }
     this.float(this.wrap(side), `−${next.amount}`, 'normal', 40);
     await this.drain(side, next.hp);
     await this.say(next.source === 'BURN' ? 'battle.burnHurts' : 'battle.poisonHurts', { name });
@@ -708,11 +785,18 @@ export class BattleDirector {
     const next = rest[0];
     let told = 0;
     if (key === 'HURT_ITSELF') {
-      await this.playStatus(side, 'selfhit');
+      const own = await this.playStatus(side, 'selfhit', 'turn');
       if (next?.type === 'damage' && next.source === 'CONFUSION') {
-        await this.damage(next, []);
+        await this.damage(next, [], own);
         told = 1;
       }
+    }
+    if (key === 'NO_EFFECT') {
+      await this.playEffect('blow:no-effect', this.other(side));
+    }
+    const effect = MESSAGE_EFFECTS[key];
+    if (effect) {
+      await this.playEffect(effect, side);
     }
     if (key === 'TRAPPED') {
       this.traps[side] = this.used[this.other(side)];
@@ -748,9 +832,18 @@ export class BattleDirector {
     return this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
   }
 
-  /** The arrows and the label over the Pokémon, and then the chip in its box */
+  /** The arrows over the Pokémon, and then the chip in its box */
   private async showStat({ side, stat, change, stage }: EventOf<'statChange'>): Promise<void> {
-    if (change !== 0) {
+    const effect: EffectId = !change
+      ? 'stat:limit'
+      : change > 0
+        ? change > 1
+          ? 'stat:up-high'
+          : 'stat:up'
+        : change < -1
+          ? 'stat:down-low'
+          : 'stat:down';
+    if (!(await this.playEffect(effect, side)) && change !== 0) {
       const down = change < 0;
       const label = `${this.statName(stat).toLocaleUpperCase()} ${down ? '↓' : '↑'}`;
       await this.hold(this.animations.statArrows(this.el('scene'), this.wrap(side), label, down));
@@ -1351,8 +1444,14 @@ export class BattleDirector {
     }
   }
 
-  private playMove(side: SideId, move: string): Promise<void> {
-    return this.hold(this.animations.playMove(move, this.stage(side), this.abort.signal));
+  /** Tells whether how the blow is has been seen with it */
+  private playMove(side: SideId, move: string, blow?: BlowId): Promise<boolean> {
+    return this.hold(this.animations.playMove(move, this.stage(side), this.abort.signal, blow));
+  }
+
+  /** The own effect of something that happens to a side, or its blow on the other one */
+  private playEffect(id: EffectId, side: SideId): Promise<boolean> {
+    return this.hold(this.animations.playEffect(id, this.stage(side), this.abort.signal));
   }
 
   /** What holds a Pokémon hurts it each turn (`n`) or lets it go, if that has an animation */
@@ -1365,8 +1464,13 @@ export class BattleDirector {
     }
   }
 
-  private playStatus(side: SideId, status: BattleStatus): Promise<void> {
-    return this.hold(this.animations.playStatus(status, this.stage(side), this.abort.signal));
+  private playStatus(
+    side: SideId,
+    status: BattleStatus,
+    moment: StatusMoment = 'start',
+  ): Promise<boolean> {
+    const { signal } = this.abort;
+    return this.hold(this.animations.playStatus(status, this.stage(side), signal, moment));
   }
 
   private stage(attacker: SideId): Stage {
@@ -1485,9 +1589,10 @@ export class BattleDirector {
     );
   }
 
-  private async hold(work: Promise<void>): Promise<void> {
-    await work;
+  private async hold<T>(work: Promise<T>): Promise<T> {
+    const answer = await work;
     this.check();
+    return answer;
   }
 
   private check(): void {

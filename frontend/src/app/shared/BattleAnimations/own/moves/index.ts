@@ -28,6 +28,8 @@ export const OWN_FILES = {
       'will-o-wisp',
     ],
   },
+  // It has no type
+  struggle: { load: () => import('./struggle'), moves: ['struggle'] },
 } satisfies Record<string, OwnFile>;
 
 interface OwnFile {

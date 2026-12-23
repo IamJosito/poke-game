@@ -64,6 +64,8 @@ export type PokemonDetails = {
   moves: (string | null)[] | null;
   /** Stat points in the order hp, attack, defense, specialAttack, specialDefense, speed */
   points: number[] | null;
+  /** An item to hold, a berry too; an item the account already has does not come again */
+  heldItem: string | null;
 };
 
 /** Body of `POST /api/admin/users/{id}/pokemon`: a Pokémon, or `quantity` copies of it */
@@ -85,7 +87,11 @@ export type AdminBatch = {
  * than asked for.
  */
 export type AdminBatchResult = {
-  resources: (AdminResource & { applied: number })[];
+  resources: (AdminResource & {
+    applied: number;
+    /** The Pokémon came without its item, which the account already had */
+    heldItemSkipped?: boolean;
+  })[];
 };
 
 /** The last batch sent to an account; `targetId` is `null` once it is deleted */
@@ -132,6 +138,7 @@ export type AdminHistoryEntry = {
   pokemonId?: number | null;
   shiny?: boolean | null;
   level?: number | null;
+  heldItem?: string | null;
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;

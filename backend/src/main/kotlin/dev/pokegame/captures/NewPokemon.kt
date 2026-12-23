@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -24,7 +25,7 @@ data class NewPokemon(
 /**
  * What an admin may choose of a Pokémon to give; whatever is null is left as the game would
  * generate it. [moves] has 4 entries, each a move or null, and [points] 6 numbers in the order of
- * [StatBlock].
+ * [StatBlock]. [heldItem], unlike the rest, may not come: see [addCopies].
  */
 @Serializable
 data class PokemonDetails(
@@ -35,6 +36,7 @@ data class PokemonDetails(
     val ability: String? = null,
     val moves: List<String?>? = null,
     val points: List<Int>? = null,
+    val heldItem: String? = null,
 ) {
     val isEmpty get() = this == PokemonDetails()
 }
@@ -45,9 +47,10 @@ fun givenLevel(pokemonId: Int, level: Int) = level.coerceIn(Pokedex.minLevel(pok
 /**
  * The error code when [details] is not something the species admits at [level], or null. Codes:
  * INVALID_EXPERIENCE, INVALID_GENDER, INVALID_NICKNAME, INVALID_NATURE, INVALID_ABILITY,
- * INVALID_MOVE, INVALID_POINTS.
+ * INVALID_MOVE, INVALID_POINTS, INVALID_HELD_ITEM. There is only one of each item to hold that is not a
+ * berry, so with one of them [quantity] is 1.
  */
-fun PokemonDetails.errorCode(pokemonId: Int, level: Int): String? {
+fun PokemonDetails.errorCode(pokemonId: Int, level: Int, quantity: Long): String? {
     val species = Pokedex.species(pokemonId)
     val actual = givenLevel(pokemonId, level)
     val chosenMoves = moves?.filterNotNull()
@@ -65,6 +68,9 @@ fun PokemonDetails.errorCode(pokemonId: Int, level: Int): String? {
         points != null && (
             points.size != 6 || points.any { it !in 0..MAX_POINTS_PER_STAT } || points.sum() > MAX_STAT_POINTS
             ) -> "INVALID_POINTS"
+        heldItem != null && (
+            HeldItemCatalog.item(heldItem) == null || (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
+            ) -> "INVALID_HELD_ITEM"
         else -> null
     }
 }

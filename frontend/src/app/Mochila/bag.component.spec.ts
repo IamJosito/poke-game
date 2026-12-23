@@ -612,6 +612,13 @@ describe('BagComponent', () => {
     expect(sections()).toEqual(['materials', 'balls', 'berries']);
   });
 
+  it('goes to the items of the shop when there are none', async () => {
+    const { click, find } = await setup();
+    await click('[data-section="objects"]');
+
+    expect(find('[data-empty] a')!.getAttribute('href')).toBe('/shop?section=objects');
+  });
+
   it('shows visitors every item, for when they have an account', async () => {
     storeSession(null);
     TestBed.configureTestingModule({

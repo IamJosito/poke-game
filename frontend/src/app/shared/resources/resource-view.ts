@@ -46,8 +46,12 @@ export function resourceKey(resource: ResourceRef): string {
 }
 
 /** Two copies with other data are other lines, so what is chosen of them is part of the key */
-function detailsKey({ experience, gender, nickname, nature, ability, moves, points }: ResourceRef) {
+function detailsKey(resource: ResourceRef) {
+  const { experience, gender, nickname, nature, ability, moves, points, heldItem } = resource;
   const chosen = [experience, gender, nickname, nature, ability, moves, points];
+  if (heldItem) {
+    chosen.push(heldItem);
+  }
   return chosen.some((detail) => detail !== undefined && detail !== null)
     ? `:${JSON.stringify(chosen)}`
     : '';
@@ -59,8 +63,9 @@ export function isObject(itemId: string): boolean {
 }
 
 /** The most of a resource a batch line takes, which is also the most an account has of items */
-export function resourceMax({ currency, itemId }: ResourceRef): number {
-  if (itemId && isObject(itemId)) {
+export function resourceMax({ currency, itemId, heldItem }: ResourceRef): number {
+  // Only one copy can bring the only one there is of an item
+  if ((itemId && isObject(itemId)) || (heldItem && isObject(heldItem))) {
     return 1;
   }
   if (currency === 'pokedollars') {
@@ -163,9 +168,16 @@ export function resourceView(
   if (pokemonId) {
     const pokemon = pokemons.find(({ id }) => id === pokemonId);
     const name = pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`;
+    const levelled = level ? language.translate('adminResources.atLevel', { name, level }) : name;
+    const item = resource.heldItem;
     return {
       key,
-      name: level ? language.translate('adminResources.atLevel', { name, level }) : name,
+      name: item
+        ? language.translate('adminResources.holding', {
+            name: levelled,
+            item: heldItem(item)?.name[language.language()] ?? item,
+          })
+        : levelled,
       sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
       symbol: null,
       shiny: !!shiny,

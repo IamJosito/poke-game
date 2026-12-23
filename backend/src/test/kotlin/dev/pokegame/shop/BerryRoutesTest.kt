@@ -36,7 +36,7 @@ class BerryRoutesTest {
             ),
             "one more chilan, without money" to checkout(ash, """[{"kind":"berry","id":"chilan-berry","quantity":1}]"""),
             "a berry sold as a ball" to checkout(ash, """[{"kind":"ball","id":"cheri-berry","quantity":1}]"""),
-            "a berry not sold" to checkout(ash, """[{"kind":"berry","id":"oran-berry","quantity":1}]"""),
+            "a berry not sold" to checkout(ash, """[{"kind":"berry","id":"unknown-berry","quantity":1}]"""),
             "no units of a berry" to checkout(ash, """[{"kind":"berry","id":"cheri-berry","quantity":0}]"""),
             "wallet" to client.get("/api/wallet") { bearerAuth(ash) },
             "inventory, with the berries in their section" to inventory(ash),
@@ -46,7 +46,7 @@ class BerryRoutesTest {
             a zreza and an atania, with the exact money for them and ten chilan -> 200 {"charged":8300,"gifts":[],"wallet":{"pokedollars":0,"shinyTokens":0},"inventory":{"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             one more chilan, without money -> 402 {"error":"The cart costs 600 pokédollars, more than there is"}
             a berry sold as a ball -> 400 {"error":"cheri-berry is not sold"}
-            a berry not sold -> 400 {"error":"oran-berry is not sold"}
+            a berry not sold -> 400 {"error":"unknown-berry is not sold"}
             no units of a berry -> 400 {"error":"quantity must be between 1 and 999"}
             wallet -> 200 {"pokedollars":0,"shinyTokens":0}
             inventory, with the berries in their section -> 200 {"pokeballs":[{"id":"poke-ball","quantity":10}],"berries":[{"id":"cheri-berry","quantity":1},{"id":"chesto-berry","quantity":1},{"id":"chilan-berry","quantity":10}],"cosmetics":[],"starterPack":0,"starterBatch":[],"activeBerry":null}

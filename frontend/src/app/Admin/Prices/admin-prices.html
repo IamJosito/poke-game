@@ -27,7 +27,9 @@
       <li class="pg-card flex h-[234px] min-w-0 flex-col gap-2.5" [attr.data-item]="item.key">
         <div class="flex h-10 shrink-0 items-center gap-2.5">
           <span class="flex w-10 shrink-0 justify-center">
-            @if (item.view.sprite; as sprite) {
+            @if (item.held) {
+              <app-held-item-icon [id]="item.id" [size]="40" />
+            } @else if (item.view.sprite; as sprite) {
               <img
                 [ngSrc]="sprite"
                 alt=""
@@ -51,12 +53,29 @@
               <app-card-thumbnail class="w-10 rounded" [layout]="layout" [data]="cardData()" />
             }
           </span>
-          <h3 class="line-clamp-2 min-w-0 [overflow-wrap:anywhere]">{{ item.view.name }}</h3>
+          <h3 class="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere]">{{ item.view.name }}</h3>
+          @if (item.kind === 'held-item') {
+            <span
+              class="pg-tag shrink-0"
+              [class.pg-vi]="names.isRare(item.id)"
+              data-held-item-kind
+              >{{ names.kind(item.id) }}</span
+            >
+          }
         </div>
 
         @for (type of types; track type) {
           <div class="h-[68px] shrink-0">
-            @if (item[type] !== null) {
+            @if (type === 'sell' && item.duplicate !== null) {
+              <!-- An item to hold is never sold back: what it pays when it comes again, to know it -->
+              <div
+                class="mt-3 flex h-11 items-center justify-between gap-2 border-t border-[var(--cline)]"
+                data-duplicate
+              >
+                <span>{{ 'adminPrices.duplicate' | translate }}</span>
+                <b class="tabular-nums">₽{{ item.duplicate | amount }}</b>
+              </div>
+            } @else if (item[type] !== null) {
               @let field = item.key + ':' + type;
               <form class="pg-fld" novalidate (submit)="save($event, item, type)">
                 <!-- An error takes the place of the label, so the card keeps its size -->

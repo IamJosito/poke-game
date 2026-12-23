@@ -1,5 +1,7 @@
 package dev.pokegame.items
 
+import dev.pokegame.prices.PriceKey
+import dev.pokegame.prices.PriceKind
 import dev.pokegame.prices.PriceList
 import dev.pokegame.shop.changeItem
 import dev.pokegame.wallet.Currency
@@ -29,10 +31,6 @@ fun gainItem(userId: Long, itemId: String, prices: PriceList): ItemGain {
 internal fun repeatedPay(item: HeldItem, prices: PriceList): Long =
     if (item.rarity == ItemRarity.RARE) REPEATED_RARE_PAY else currentPrice(item, prices) / 2
 
-/**
- * What the item costs now. The admins cannot change it yet: once [prices] has the items to hold, this
- * is the only place to ask it.
- */
-@Suppress("UNUSED_PARAMETER")
+/** What the item costs in the shop now, with the changes of the admins. */
 private fun currentPrice(item: HeldItem, prices: PriceList): Long =
-    checkNotNull(item.price) { "${item.id} is not sold" }
+    checkNotNull(prices.buy(PriceKey(PriceKind.HELD_ITEM, item.id))) { "${item.id} is not sold" }

@@ -8,6 +8,8 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-held-item-filters',
   template: `
     <div class="pg-chips md:flex-wrap" role="group" [attr.aria-label]="'bag.filters' | translate">
+      <!-- A filter of its own, before the families -->
+      <ng-content />
       @for (option of options(); track option.id) {
         <button
           type="button"
@@ -30,11 +32,15 @@ export class HeldItemFiltersComponent {
 
   /** The berries have a section of their own in the bag */
   readonly berries = input(false);
+  /** The rare ones are not sold in the shop */
+  readonly rare = input(true);
   /** `null` while something else decides what shows, as a search */
   readonly filter = model<HeldItemFilter | null>('all');
 
   protected readonly options = computed(() =>
-    HELD_ITEM_FILTERS.filter((id) => this.berries() || id !== 'berries').map((id) => ({
+    HELD_ITEM_FILTERS.filter(
+      (id) => (this.berries() || id !== 'berries') && (this.rare() || id !== 'rare'),
+    ).map((id) => ({
       id,
       label: this.language.translate(`heldItemFilters.${id}`),
     })),

@@ -1,7 +1,8 @@
+import { heldItem, isHeldBerry } from '../catalog/held-items';
 import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { BallDefinition } from '../Minigames/CircleCatch/balls/ball.model';
 import { ItemKind } from '../models/inventory.model';
-import { BERRIES } from '../shared/Wallet/berries';
+import { BERRIES, berryOf } from '../shared/Wallet/berries';
 import { CardStyle, SoundStyle, Theme, TrainerSprite } from '../models/trainer.model';
 import { CARD_STYLES, SOUND_STYLES, THEMES, TRAINER_SPRITES } from '../Trainer/catalog/catalog';
 import prices from './ball-prices.json';
@@ -42,9 +43,21 @@ const PRICES = new Map<string, number>([
   ...EFFECTS.map(({ id, price }) => [`effect:${id}`, price] as const),
 ]);
 
-/** Price of one unit, or `null` for what is not on sale */
+/**
+ * Price of one unit, or `null` for what is not on sale. The items to hold and the berries that only
+ * work in battle are in a catalog of their own, asked for with the first of them
+ */
 export function priceOf(kind: ItemKind, id: string): number | null {
-  return PRICES.get(`${kind}:${id}`) ?? null;
+  const price = PRICES.get(`${kind}:${id}`);
+  if (price === undefined && (kind === 'held-item' || kind === 'berry')) {
+    return isHeldBerry(id) === (kind === 'berry') ? (heldItem(id)?.price ?? null) : null;
+  }
+  return price ?? null;
+}
+
+/** What only an account can have: the items to hold and the berries that only work in battle */
+export function isAccountOnly(kind: ItemKind, id: string): boolean {
+  return kind === 'held-item' || (kind === 'berry' && berryOf(id) === null);
 }
 
 /** Gift balls a purchase of [balls] balls brings */

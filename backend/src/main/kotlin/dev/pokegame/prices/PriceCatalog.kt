@@ -2,10 +2,12 @@ package dev.pokegame.prices
 
 import dev.pokegame.idle.Mine
 import dev.pokegame.idle.Pickaxe
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.CosmeticCatalog
 import dev.pokegame.shop.ItemKind
 import dev.pokegame.shop.Shop
+import dev.pokegame.shop.isBerry
 import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.workshop.WorkshopCatalog
 import kotlinx.serialization.SerialName
@@ -24,6 +26,7 @@ enum class PriceKind(val id: String) {
     @SerialName("soundStyle") SOUND_STYLE("soundStyle"),
     @SerialName("pickaxe") PICKAXE("pickaxe"),
     @SerialName("training") TRAINING("training"),
+    @SerialName("held-item") HELD_ITEM("held-item"),
     ;
 
     companion object {
@@ -36,6 +39,7 @@ enum class PriceKind(val id: String) {
             ItemKind.TRAINER_SPRITE -> TRAINER_SPRITE
             ItemKind.THEME -> THEME
             ItemKind.SOUND_STYLE -> SOUND_STYLE
+            ItemKind.HELD_ITEM -> HELD_ITEM
             // Effects have fixed prices by level: admins cannot change them
             ItemKind.EFFECT -> throw IllegalArgumentException("effects have no admin price")
         }
@@ -64,6 +68,9 @@ object PriceCatalog {
 
         BallCatalog.BALLS.forEach { sold(ItemKind.BALL, it) }
         BerryConfig.BERRIES.forEach { sold(ItemKind.BERRY, it.id) }
+        val (heldBerries, objects) = HeldItemCatalog.ITEMS.partition { HeldItemCatalog.isBerry(it.id) }
+        // The berries used while catching are held as well, and are here already
+        heldBerries.filter { !isBerry(it.id) }.forEach { sold(ItemKind.BERRY, it.id) }
         WorkshopCatalog.MATERIALS.forEach { put(PriceKey(PriceKind.MATERIAL, it), null) }
         WorkshopCatalog.RECIPE_ITEMS.forEach { put(PriceKey(PriceKind.RECIPE, it), null) }
         // Only the paid cosmetics; the free ones have no price to change
@@ -74,6 +81,8 @@ object PriceCatalog {
         // The wooden pickaxe is everybody's from the start
         Mine.PICKAXES.filter { it.price > 0 }.forEach { put(PriceKey(PriceKind.PICKAXE, it.id), it.price) }
         TrainingPrices.DEFAULTS.forEach { (id, price) -> put(PriceKey(PriceKind.TRAINING, id), price) }
+        // The rare ones have no price: they are won
+        objects.forEach { sold(ItemKind.HELD_ITEM, it.id) }
     }
 }
 

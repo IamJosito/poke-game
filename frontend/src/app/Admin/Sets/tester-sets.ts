@@ -17,7 +17,7 @@ import { UsesRingComponent } from '../../shared/UsesRing/uses-ring';
 import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
+import { batchMessage, injectReloadOwnAccount, setErrorKey } from '../admin-account';
 
 const MINUTE_MS = 60_000;
 
@@ -104,12 +104,9 @@ export class TesterSetsComponent {
       this.toasts.error(this.languageService.translate('adminResources.batchNothing', { name }));
       return;
     }
-    const short = shortList(response, this.languageService, this.pokemonStore.pokemons());
     const message = this.languageService.translate('adminSets.applied', { name: set.name });
     this.toasts.success(
-      short
-        ? `${message}. ${this.languageService.translate('adminResources.batchShort', { list: short })}`
-        : message,
+      batchMessage(message, response, this.languageService, this.pokemonStore.pokemons()),
     );
     this.sound.play('purchase');
   }

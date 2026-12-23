@@ -14,7 +14,7 @@ import { snapshotHtml } from '../../testing/html';
 import { settle } from '../../testing/inventory';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { OAK_ADMIN_SESSION, storeSession } from '../../testing/session';
-import { AdminPricesComponent } from './admin-prices';
+import { AdminPricesComponent, duplicatePay } from './admin-prices';
 
 const ITEMS: ItemPrice[] = [
   { kind: 'ball', id: 'poke-ball', buy: 200, sell: 100 },
@@ -104,6 +104,39 @@ describe('AdminPricesComponent', () => {
     find('[data-filter="soundStyle"]')!.click();
     await render();
     expect(shown()).toEqual(['soundStyle:calma']);
+  });
+
+  it('works out what is repeated as the server does', () => {
+    // The same prices as `ItemGainTest` in the backend, which is what is paid
+    expect([4000, 4321, 1, 999_999, null].map(duplicatePay)).toEqual([
+      2000, 2160, 0, 499_999, 10_000,
+    ]);
+  });
+
+  it('says what an item to hold pays when it is repeated, by its price now', async () => {
+    const { find, shown, render } = await setup([
+      { kind: 'held-item', id: 'charcoal', buy: 4321, sell: null },
+      { kind: 'held-item', id: 'leftovers', buy: null, sell: null },
+      { kind: 'berry', id: 'sitrus-berry', buy: 1500, sell: null },
+    ]);
+    const text = (selector: string) => find(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    expect(text('[data-item="held-item:charcoal"] [data-duplicate]')).toBe(
+      'If it comes repeated₽2,160',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-duplicate]')).toBe(
+      'If it comes repeated₽10,000',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-not-sold="buy"]')).toBe(
+      'Cannot be bought',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-held-item-kind]')).toBe('Rare');
+    // The berries pile up, so none is repeated
+    expect(find('[data-item="berry:sitrus-berry"] [data-duplicate]')).toBeNull();
+
+    find('[data-filter="held-item"]')!.click();
+    await render();
+    expect(shown()).toEqual(['held-item:charcoal', 'held-item:leftovers']);
   });
 
   it('saves one price at a time', async () => {

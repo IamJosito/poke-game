@@ -1,6 +1,7 @@
 package dev.pokegame.admin
 
 import dev.pokegame.battle.dropBattle
+import dev.pokegame.captures.AddedCopies
 import dev.pokegame.captures.NewCopies
 import dev.pokegame.captures.PokemonDetails
 import dev.pokegame.captures.UNIQUE_POKEMON
@@ -13,6 +14,7 @@ import dev.pokegame.captures.removeCopies
 import dev.pokegame.friends.cancelOffersOf
 import dev.pokegame.idle.dismissWorkers
 import dev.pokegame.idle.resetMine
+import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.database.InstantColumnType
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.addGiftNotice
@@ -100,6 +102,9 @@ sealed interface BatchResource {
         override val quantity: Long,
         val details: PokemonDetails = PokemonDetails(),
     ) : BatchResource {
+        /** The same Pokémon with nothing to hold */
+        fun withoutItem() = copy(details = details.copy(heldItem = null))
+
         /** The copies to give; only for a line that has a level */
         fun toNewCopies() = NewCopies(pokemonId, shiny, checkNotNull(level), quantity.toInt(), details)
     }
@@ -120,14 +125,24 @@ sealed interface BatchResource {
                 details.ability?.let { put("ability", it) }
                 details.moves?.let { list -> put("moves", JsonArray(list.map { JsonPrimitive(it) })) }
                 details.points?.let { list -> put("points", JsonArray(list.map { JsonPrimitive(it) })) }
+                details.heldItem?.let { put("heldItem", it) }
             }
         }
         put("quantity", amount)
     }
 }
 
-/** How many of a line really changed hands. */
-data class BatchLine(val resource: BatchResource, val applied: Long)
+/**
+ * How many of a line really changed hands. With [heldItemSkipped] the Pokémon came without the item
+ * it was to hold, as the account already had it.
+ */
+data class BatchLine(val resource: BatchResource, val applied: Long, val heldItemSkipped: Boolean = false) {
+    /** What was really given or taken, for the history and the notices */
+    fun appliedJson(): JsonObject {
+        val given = if (heldItemSkipped && resource is BatchResource.Pokemon) resource.withoutItem() else resource
+        return given.toJson(applied)
+    }
+}
 
 /** The last batch sent to an account. [targetId] is null once the account is deleted. */
 @Serializable
@@ -152,6 +167,9 @@ sealed interface AdminOutcome<out T> {
 
     /** There is no room left in the Boxes of the account */
     data object BoxesFull : AdminOutcome<Nothing>
+
+    /** The account already has the item the Pokémon was to hold, and there is only one */
+    data object ItemOwned : AdminOutcome<Nothing>
 }
 
 /**
@@ -208,7 +226,7 @@ private class TargetNotices(private val adminId: Long, private val targetId: Lon
     var added = false
         private set
 
-    /** What was really given, as `{"itemId", "quantity"}`, `{"currency", "quantity"}` or `{"pokemonId", "shiny"}`. */
+    /** What was really given, as `{"itemId", "quantity"}`, `{"currency", "quantity"}` or `{"pokemonId", "shiny"}`, with `"heldItem"` when it holds one. */
     fun gift(details: JsonObject) {
         if (adminId == targetId) return
         addGiftNotice(targetId, details, clock.instant())
@@ -325,6 +343,8 @@ class AdminRepository(
         val unique = pokemonId in UNIQUE_POKEMON
         if (unique && quantityOf(target.id, pokemonId) > 0) return@onTarget AdminOutcome.AlreadyOwned
         if (freePositions(target.id).size < (if (unique) 1 else quantity)) return@onTarget AdminOutcome.BoxesFull
+        val item = details.heldItem
+        if (item != null && item in ownedObjectsOf(target.id)) return@onTarget AdminOutcome.ItemOwned
         addCopies(target.id, listOf(line.toNewCopies()))
         log(admin, target, AdminAction.POKEMON_ADDED, line.toJson(line.quantity).let {
             JsonObject(it + ("level" to JsonPrimitive(givenLevel(pokemonId, level))))
@@ -332,6 +352,7 @@ class AdminRepository(
         gift(buildJsonObject {
             put("pokemonId", pokemonId)
             put("shiny", shiny)
+            item?.let { put("heldItem", it) }
         })
         AdminOutcome.Done(Unit)
     }
@@ -362,10 +383,10 @@ class AdminRepository(
         give: Boolean,
     ): List<BatchLine> {
         val pokemon = resources.filterIsInstance<BatchResource.Pokemon>()
-        val pokemonApplied: List<Int> = if (give) {
+        val pokemonApplied: List<AddedCopies> = if (give) {
             addCopies(target.id, pokemon.map { it.toNewCopies() })
         } else {
-            pokemon.map { removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt()) }
+            pokemon.map { AddedCopies(removeCopies(target.id, it.pokemonId, it.shiny, it.quantity.toInt())) }
         }
         val copies = pokemon.zip(pokemonApplied).toMap()
         val lines = resources.map { resource ->
@@ -374,15 +395,15 @@ class AdminRepository(
                     changeInventoryItem(target.id, resource.itemId, resource.quantity.toInt(), give).applied
                 is BatchResource.Money ->
                     changeWallet(target.id, resource.currency, resource.quantity, give).applied
-                is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+                is BatchResource.Pokemon -> copies.getValue(resource).count.toLong()
             }
-            BatchLine(resource, applied)
+            BatchLine(resource, applied, copies[resource]?.heldItemSkipped == true)
         }
 
         val changed = lines.filter { it.applied > 0 }
         if (changed.isNotEmpty()) {
             val details = buildJsonObject {
-                put("resources", JsonArray(changed.map { it.resource.toJson(it.applied) }))
+                put("resources", JsonArray(changed.map { it.appliedJson() }))
             }
             log(admin, target, if (give) AdminAction.BATCH_GIVEN else AdminAction.BATCH_REMOVED, details)
             if (give) gift(details)

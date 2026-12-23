@@ -1,11 +1,16 @@
 package dev.pokegame.items
 
+import dev.pokegame.prices.PriceKey
+import dev.pokegame.prices.PriceKind
 import dev.pokegame.prices.PriceList
+import dev.pokegame.prices.PriceRepository
+import dev.pokegame.prices.PriceType
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.support.registerAndGetToken
 import dev.pokegame.support.withApi
 import dev.pokegame.wallet.Currency
 import dev.pokegame.wallet.changeWallet
+import dev.pokegame.wallet.emptyWallet
 import dev.pokegame.wallet.walletOf
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -55,11 +60,32 @@ class ItemGainTest {
     }
 
     @Test
-    fun `half an odd price is rounded down`() {
-        val item = checkNotNull(HeldItemCatalog.item("charcoal")).copy(price = 4_001)
+    fun `a repeated item pays half the price an admin set, rounded down, and a rare one the same as ever`() =
+        withApi { source ->
+            registerAndGetToken("ash")
+            val database = Database.connect(source)
+            val repository = PriceRepository(database)
+            suspend fun pays(itemId: String): Long? {
+                val now = repository.current()
+                return transaction(database) {
+                    gainItem(1, itemId, now)
+                    // With room for the whole pay
+                    emptyWallet(1)
+                    gainItem(1, itemId, now).money
+                }
+            }
+            assertEquals(2_000, pays("charcoal"))
 
-        assertEquals(2_000, repeatedPay(item, prices))
-    }
+            // The prices «Admin/Prices» tests in the frontend, which shows what is paid here
+            for ((price, half) in listOf(4_321L to 2_160L, 1L to 0L, 999_999L to 499_999L)) {
+                repository.set(1, PriceKey(PriceKind.HELD_ITEM, "charcoal"), PriceType.BUY, price)
+                assertEquals(half, pays("charcoal"))
+            }
+
+            // Selling it back is something else, and a rare one has no price
+            repository.set(1, PriceKey(PriceKind.HELD_ITEM, "leftovers"), PriceType.SELL, 5)
+            assertEquals(10_000, pays("leftovers"))
+        }
 
     @Test
     fun `something that cannot be held is an error`() = withApi { source ->

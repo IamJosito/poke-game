@@ -507,7 +507,7 @@ const FILE_OF = new Map(
 
 /**
  * The animations of a move by its id in PokeAPI: its own and, as `<move>:<part>`, those of its
- * turns. Nothing when it has none yet or its file does not arrive: then Showdown's is used
+ * turns. Nothing when it has none or its file does not arrive
  */
 export async function ownAnimation(id: string): Promise<OwnMove | undefined> {
   const file = FILE_OF.get(id.split(':')[0]);

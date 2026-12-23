@@ -4,7 +4,7 @@
  * each side is added by a canvas of its own, as only a whole canvas can add its colours to the page.
  */
 import { gsap } from 'gsap';
-import type { Playback, Stage } from '../scene';
+import type { Playback, Stage } from '../stage';
 import { Body, DOT, Fighter, Frame, frameAt, heldLight, Marks, OwnMove, Place } from './frame';
 import { cl } from './maths';
 import { paintPixels } from './pixels';

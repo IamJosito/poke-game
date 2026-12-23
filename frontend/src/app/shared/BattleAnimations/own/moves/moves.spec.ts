@@ -41,6 +41,17 @@ describe('the own animations of the moves', () => {
     );
   });
 
+  it('are those of the 390 moves of the game, whether they can be used yet or not', async () => {
+    const without: string[] = [];
+    for (const id of Object.keys(catalog.moves)) {
+      if (!(await ownAnimation(id))?.sounds.length) {
+        without.push(id);
+      }
+    }
+    expect(Object.keys(catalog.moves)).toHaveLength(390);
+    expect(without).toEqual([]);
+  });
+
   it.each(Object.keys(OWN_FILES))('of the %s type last and sound as designed', async (type) => {
     const { default: moves } = (await OWN_FILES[type as keyof typeof OWN_FILES].load()) as {
       default: Record<string, OwnMove>;

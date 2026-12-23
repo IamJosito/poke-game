@@ -4,10 +4,12 @@ import {
   Draw,
   Fighter,
   Frame,
+  frameAt,
   Marks,
   newBody,
   newMarks,
   OwnMove,
+  SCENERY,
   Scenery,
 } from './frame';
 import { Figure } from './figures';
@@ -880,7 +882,7 @@ const PIECES = {
     }
   },
   // orbes que vuelven de D a A
-  drain(p: Material, o: PieceOptions = {}): void {
+  drain(p: Fuel, o: PieceOptions = {}): void {
     const { n = 12, t0 = 0.6, t1 = 1.3, r = 8, arc = 50, k, from = 'D', to = 'A' } = o,
       [x0, y0] = pos(from),
       [x1, y1] = pos(to);
@@ -891,7 +893,7 @@ const PIECES = {
         x = mix(x0, x1, v),
         y = mix(y0, y1, v) - Math.sin(v * Math.PI) * arc * ((i % 3) - 1);
       k
-        ? push('gl', 0, [k, x, y, r, t * 6 + i, p, 1])
+        ? push('gl', 0, [k, x, y, r, t * 6 + i, p as Material, 1])
         : [0, 0.04, 0.08].forEach(
             (d, j) =>
               u > d &&
@@ -1010,6 +1012,24 @@ const PIECES = {
   },
   flash: (t0: number, v = 0.5): void => {
     if (t > t0 && t < t0 + 0.14) S.flash = Math.max(S.flash, v * (1 - (t - t0) / 0.14));
+  },
+  /**
+   * A weather that comes with the animation, `e` of its strength: on the same place as `OwnField`
+   * draws it, which takes over once the animation is over. Only what the sun is made of
+   */
+  sky(weather: Scenery, e: number): void {
+    const [frame, now] = [S, t];
+    const sky = frameAt(() => undefined, now, SCENERY);
+    weather.draw(now, e, sky);
+    [S, t] = [frame, now];
+    const k = Math.max(S.w / sky.w, S.h / sky.h),
+      [x, y] = [(S.w - sky.w * k) / 2, (S.h - sky.h * k) / 2];
+    for (const [X, Y, r, a, q] of sky.front.sun)
+      push('sun', 0, [x + X * k, y + Y * k, r * k, a, q]);
+    for (const [P, w, p, a] of sky.back.ln)
+      push('ln', 1, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
+    for (const [X, Y, r, c, a] of sky.light) light(S, x + X * k, y + Y * k, r * k, c, a);
+    S.wash = sky.wash;
   },
   fade: (w: Target, a: number, t0: number, t1: number): void => {
     bod(w).op *= mix(1, a, env(t0, t1, 0.1, 0.12));

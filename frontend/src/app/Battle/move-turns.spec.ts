@@ -3,7 +3,7 @@ import {
   BattleAnimationsService,
   PartLinks,
 } from '../shared/BattleAnimations/battle-animations.service';
-import { Stage } from '../shared/BattleAnimations/scene';
+import { Stage } from '../shared/BattleAnimations/stage';
 import { MoveTurns } from './move-turns';
 
 /** The parts there are, as if other types had their animations */

@@ -4,6 +4,7 @@ import { FIGURES } from './figures';
 import { drawMarks } from './marks';
 import { P5, Material } from './palettes';
 import { K, ofPieces } from './pieces';
+import { SCENERIES } from './scenery';
 
 const you: Fighter = { x: 128, y: 172, h: 124, foot: 234, mx: 166, my: 136, k: 1.24 };
 const rival: Fighter = { x: 380, y: 92, h: 100, foot: 142, mx: 346, my: 86, k: 1 };
@@ -66,6 +67,7 @@ const PIECES: Record<string, () => void> = {
   clouds: () => K.clouds('arena', { t0: 0, from: 'A' }),
   winds: () => K.winds('viento', { t0: 0, t1: 0.6, back: 1 }),
   flash: () => K.flash(0.45),
+  sky: () => K.sky(SCENERIES.sun, 1),
   fade: () => K.fade('A', 0.2, 0, 1),
   water: () => K.water(120),
   burst: () => K.burst(0.3, 9, 9),

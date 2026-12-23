@@ -85,7 +85,6 @@ const FANFARES: readonly SoundEffect[] = [
   'digOver',
   'reward',
   'levelup',
-  'evomusic',
 ];
 /** Seconds a tune takes to leave, before the next one comes in over as long */
 const FADE = 0.4;

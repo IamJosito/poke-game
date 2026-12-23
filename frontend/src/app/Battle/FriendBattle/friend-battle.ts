@@ -38,7 +38,7 @@ import { FriendBattleStore, ToldBattle } from '../../store/friend-battle.store';
 import { BattleDirector } from '../battle-director';
 import { BattleMenuComponent } from '../battle-menu';
 import { BattleSceneComponent } from '../battle-scene';
-import { likelyMoves } from '../battle-view';
+import { likelyAbilities, likelyMoves } from '../battle-view';
 import { LeaveDialogComponent } from '../leave-dialog';
 import { SpeedSelectorComponent } from '../speed-selector';
 import { TeamDialogComponent } from '../team-dialog';
@@ -103,7 +103,6 @@ function confettiOver() {
   templateUrl: './friend-battle.html',
   styleUrls: [
     '../battle.component.scss',
-    '../battle-effects.scss',
     '../battle-parts.scss',
     '../../Minigames/minigame-fx.scss',
     './friend-battle.scss',
@@ -196,8 +195,6 @@ export class FriendBattleComponent implements CanLeave {
   private ended: () => void = () => undefined;
 
   constructor() {
-    // The animations are heavy, so they are asked for before the first move
-    void this.animations.load();
     overPage(this.dialog, () => this.leave());
 
     // One after another: the friend, or the time, may be faster than the screen
@@ -306,7 +303,9 @@ export class FriendBattleComponent implements CanLeave {
       () => new Map<number, string>(),
     );
     void loadCatalog()
-      .then((catalog) => this.animations.prepare(likelyMoves(battle, catalog)))
+      .then((catalog) =>
+        this.animations.prepare(likelyMoves(battle, catalog), likelyAbilities(battle, catalog)),
+      )
       // Without it they are fetched as they are used
       .catch(() => undefined);
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());

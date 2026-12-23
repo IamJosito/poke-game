@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
 import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
@@ -891,21 +892,92 @@ describe('BattleComponent', () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
-  it('goes on with the effects there were when the own ones do not arrive', async () => {
+  it('shows each ability with its banner, and what it causes only once', async () => {
+    const { turn, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const seen: string[] = [];
+    const who = (rival: boolean) => (rival ? 'rival' : 'player');
+    vi.spyOn(animations, 'playAbility').mockImplementation(async (id, stage, _signal, links) => {
+      seen.push(
+        `ability ${id} ${who(stage.attackerIsRival)}, ${director.banners().length} banners`,
+      );
+      links?.over?.();
+      seen.push(`weather ${JSON.stringify(director.weather())}`);
+      return id !== 'speed-boost';
+    });
+    vi.spyOn(animations, 'playEffect').mockImplementation(async (id, stage) => {
+      seen.push(`${id} ${who(stage.attackerIsRival)}`);
+      return true;
+    });
+    vi.spyOn(animations, 'playStatus').mockImplementation(async (id, stage) => {
+      seen.push(`${id} ${who(stage.attackerIsRival)}`);
+      return true;
+    });
+    const hit = vi.spyOn(animations, 'hit');
+    const on = (side: 'PLAYER' | 'RIVAL', ability: string): BattleEvent => ({
+      type: 'ability',
+      side,
+      pokemonId: 4,
+      ability,
+    });
+
+    await turn([
+      on('RIVAL', 'drought'),
+      { type: 'weather', phase: 'start', id: 'sun', turns: 5 },
+      on('RIVAL', 'intimidate'),
+      { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+      on('RIVAL', 'intimidate'),
+      { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: 0, stage: -6 },
+      on('RIVAL', 'static'),
+      { type: 'statusApplied', side: 'PLAYER', status: 'PARALYSIS' },
+      on('RIVAL', 'synchronize'),
+      { type: 'statusApplied', side: 'PLAYER', status: 'BURN' },
+      on('PLAYER', 'water-absorb'),
+      { type: 'heal', side: 'PLAYER', amount: 5, hp: 36 },
+      on('PLAYER', 'shed-skin'),
+      { type: 'statusCured', side: 'PLAYER', status: 'BURN' },
+      on('PLAYER', 'weak-armor'),
+      { type: 'statChange', side: 'PLAYER', stat: 'DEFENSE', change: -1, stage: -1 },
+      { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 2, stage: 2 },
+      on('PLAYER', 'torrent'),
+      { type: 'boost', side: 'PLAYER', moveType: 'water' },
+      on('PLAYER', 'cute-charm'),
+      { type: 'message', side: 'RIVAL', key: 'INFATUATED' },
+      on('PLAYER', 'liquid-ooze'),
+      { type: 'damage', side: 'RIVAL', amount: 2, hp: 10, source: 'ABILITY' },
+      // It is not seen drinking when the sun hurts it
+      on('PLAYER', 'dry-skin'),
+      { type: 'damage', side: 'PLAYER', amount: 2, hp: 30, source: 'ABILITY' },
+      // One with no animation is told as before
+      on('PLAYER', 'speed-boost'),
+      { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 3 },
+    ]);
+
+    expect(seen.filter((it) => !it.startsWith('weather'))).toMatchSnapshot();
+    // It takes the place of that of the animation, already there
+    expect(seen[1]).toBe('weather {"id":"sun","turns":5}');
+    expect(hit).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes on, with a sound and what happened, when no animation arrives', async () => {
     const { turn, messages, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);
-    vi.spyOn(animations, 'playEffect').mockResolvedValue(false);
-    vi.spyOn(animations, 'playMove').mockResolvedValue(false);
-    vi.spyOn(animations, 'playStatus').mockResolvedValue(false);
-    const [hit, arrows, zap] = (['hit', 'statArrows', 'zap'] as const).map((name) =>
-      vi.spyOn(animations, name),
-    );
+    const sound = vi.spyOn(TestBed.inject(SoundService), 'play');
+    for (const play of ['playEffect', 'playMove', 'playStatus', 'playAbility'] as const) {
+      vi.spyOn(animations, play).mockResolvedValue(false);
+    }
+    const hit = vi.spyOn(animations, 'hit');
 
-    await turn(EVERYTHING);
+    await turn([
+      ...EVERYTHING,
+      { type: 'ability', side: 'PLAYER', pokemonId: 4, ability: 'blaze' },
+      { type: 'boost', side: 'PLAYER', moveType: 'fire' },
+    ]);
 
     expect(hit.mock.calls.map(([, , power]) => power)).toEqual([2, 2, 1, 1, 1, 1]);
-    expect(arrows).toHaveBeenCalledTimes(4);
-    expect(zap).toHaveBeenCalledTimes(1);
+    const heard = sound.mock.calls.map(([effect]) => effect);
+    expect(heard.filter((it) => it === 'statdown')).toHaveLength(2);
+    expect(heard.filter((it) => it === 'statup').length).toBeGreaterThanOrEqual(3);
     expect(messages.length).toBeGreaterThan(EVERYTHING.length / 2);
     expect(director.menu()).toBe('main');
   });

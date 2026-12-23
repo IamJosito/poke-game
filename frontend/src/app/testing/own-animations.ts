@@ -1,6 +1,7 @@
 import { gsap } from 'gsap';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playAt } from '../shared/game-speed';
+import { ABILITIES } from '../shared/BattleAnimations/own/abilities';
 import { EFFECTS } from '../shared/BattleAnimations/own/effects';
 import { OwnMove } from '../shared/BattleAnimations/own/frame';
 import { OWN_FILES } from '../shared/BattleAnimations/own/moves';
@@ -10,9 +11,12 @@ import { fakeCanvas } from './fake-canvas';
 
 const PICTURE = 1 / 30;
 
-/** Every own animation there is: the effects and the moves of any type */
+/** Every own animation there is: the effects, the abilities and the moves of any type */
 export const OWN_ANIMATIONS: Record<string, OwnMove> = Object.assign(
   { ...EFFECTS },
+  Object.fromEntries(
+    Object.entries(ABILITIES).map(([id, animation]) => [`ability ${id}`, animation]),
+  ),
   ...(await Promise.all(Object.values(OWN_FILES).map(({ load }) => load()))).map(
     (file) => file.default,
   ),

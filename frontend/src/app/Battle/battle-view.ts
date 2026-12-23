@@ -28,6 +28,13 @@ export function likelyMoves({ player, rival }: Battle, catalog: PokedexCatalog):
   ];
 }
 
+/** The abilities that may be seen in a battle, which are not told: all those of its species */
+export function likelyAbilities({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
+  return [...player.members, ...rival.members].flatMap(
+    ({ pokemonId }) => catalog.speciesAbilities[pokemonId] ?? [],
+  );
+}
+
 /** Green, yellow from half and red from a fifth of the HP: the class of the bar */
 export function hpClass(ratio: number): string {
   return ratio > 0.5 ? 'pg-gr' : ratio > 0.2 ? '' : 'pg-rd';

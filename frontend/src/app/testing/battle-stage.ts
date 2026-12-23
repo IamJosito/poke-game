@@ -1,4 +1,4 @@
-import { Stage } from '../shared/BattleAnimations/scene';
+import { Stage } from '../shared/BattleAnimations/stage';
 
 function box(left: number, top: number): DOMRect {
   return { left, top, width: 80, height: 80 } as DOMRect;
@@ -23,8 +23,7 @@ export function battleStage({ attackerIsRival = false } = {}): Stage {
   rival.src = 'front.png';
   place(player, box(60, 260));
   place(rival, box(306, 260));
-  const backdrop = root.appendChild(document.createElement('div'));
   return attackerIsRival
-    ? { root, attacker: rival, defender: player, attackerIsRival, backdrop }
-    : { root, attacker: player, defender: rival, attackerIsRival, backdrop };
+    ? { root, attacker: rival, defender: player, attackerIsRival }
+    : { root, attacker: player, defender: rival, attackerIsRival };
 }

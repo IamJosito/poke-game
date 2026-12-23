@@ -1,29 +1,20 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { SoundService } from '../../sound/sound.service';
 import { battleStage } from '../../testing/battle-stage';
 import { fakeCanvas } from '../../testing/fake-canvas';
 import { finishAnimations } from '../../testing/game-speed';
-import { snapshotHtml } from '../../testing/html';
-import catalog from '../../catalog/pokedex-catalog.json';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import {
   BattleAnimationsService,
-  BattleStatus,
+  ABILITIES_LOADER,
   EFFECTS_LOADER,
   OWN_FIELD_LOADER,
   OWN_SCENE_LOADER,
-  showdownId,
 } from './battle-animations.service';
-import { DESIGN_MOVE_ANIMS } from './design-anims';
 import { OWN_FILES } from './own/moves';
 import type { Wait } from './own/own-scene';
-import { ShowdownScene } from './scene';
-import { AnimData, SpriteData } from './scene-types';
-import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/anims';
-import { BattleMoveAnims } from './showdown/moves';
 
 type OwnSceneModule = typeof import('./own/own-scene');
 
@@ -42,7 +33,7 @@ describe('BattleAnimationsService', () => {
     calm?: boolean;
     still?: boolean;
     loadScene?: () => Promise<OwnSceneModule>;
-    /** Without the files of the own effects, nor of the weathers */
+    /** Without the files of the own effects, nor of the abilities and the weathers */
     offline?: boolean;
   } = {}) {
     const stop = vi.fn();
@@ -59,7 +50,7 @@ describe('BattleAnimationsService', () => {
         { provide: FeedbackService, useValue: feedback },
         { provide: OWN_SCENE_LOADER, useValue: loadScene },
         ...(offline
-          ? [EFFECTS_LOADER, OWN_FIELD_LOADER].map((provide) => ({
+          ? [EFFECTS_LOADER, ABILITIES_LOADER, OWN_FIELD_LOADER].map((provide) => ({
               provide,
               useValue: () => Promise.reject(new Error('offline')),
             }))
@@ -71,32 +62,15 @@ describe('BattleAnimationsService', () => {
     return { service: TestBed.inject(BattleAnimationsService), sound, stop, feedback };
   }
 
-  it('gives a move the id of Showdown', () => {
-    expect(showdownId('sand-attack')).toBe('sandattack');
-  });
-
-  it('plays a move with its sound and leaves the scene as it was', async () => {
-    const { service, sound } = setup();
-    const stage = battleStage();
-    vi.spyOn(OWN_FILES.normal, 'load').mockRejectedValue(new Error('offline'));
-
-    await finishAnimations(service.playMove('scratch', stage));
-    await finishAnimations(service.playMove('not-a-move', stage));
-
-    expect(sound.play.mock.calls).toEqual([['slash'], ['throw']]);
-    expect(stage.root.querySelector('.bt-effects')).toBeNull();
-  });
-
   describe('with an own animation', () => {
     beforeEach(() => fakeCanvas());
 
-    it('plays it instead of that of Showdown, with its sounds at its own speed', async () => {
+    it('plays it with its sounds at its own speed', async () => {
       const { service, sound } = setup();
       const stage = battleStage();
 
       const playing = service.playMove('flame-wheel', stage);
       await vi.waitFor(() => expect(stage.root.querySelector('.own-front')).not.toBeNull());
-      expect(stage.root.querySelector('.bt-effects')).toBeNull();
       await finishAnimations(playing);
 
       expect(sound.playMove.mock.calls).toEqual([
@@ -107,28 +81,43 @@ describe('BattleAnimationsService', () => {
       expect(stage.root.querySelector('.own-front')).toBeNull();
     });
 
-    it('uses that of Showdown for a move without one', async () => {
-      const { service, sound } = setup();
-      const stage = battleStage();
-
-      const playing = service.playMove('not-a-move', stage);
-      await vi.waitFor(() => expect(stage.root.querySelector('.bt-effects')).not.toBeNull());
-      expect(stage.root.querySelector('.own-front')).toBeNull();
-      await finishAnimations(playing);
-
-      expect(sound.play.mock.calls).toEqual([['throw']]);
-      expect(sound.playMove).not.toHaveBeenCalled();
-    });
-
-    it('uses that of Showdown when its file does not arrive', async () => {
+    it('is only the sound of a blow without its file, and the battle goes on', async () => {
       const { service, sound } = setup({ offline: true });
+      const stage = battleStage();
+      const before = stage.root.outerHTML;
       vi.spyOn(OWN_FILES.fire, 'load').mockRejectedValue(new Error('offline'));
 
       await service.prepare(['ember']);
-      await finishAnimations(service.playMove('ember', battleStage()));
-
       expect(sound.prepareMoves).toHaveBeenCalledWith(new Set());
-      expect(sound.play.mock.calls).toEqual([['ember']]);
+
+      // The blow has been heard, so it is not told again with the damage
+      expect(await service.playMove('ember', stage, undefined, 'blow:normal')).toBe(true);
+      expect(await service.playMove('sunny-day', stage)).toBe(false);
+      expect(await service.playMove('not-a-move', stage, AbortSignal.abort())).toBe(false);
+
+      expect(sound.play.mock.calls).toEqual([['hit'], ['hit']]);
+      expect(sound.playMove).not.toHaveBeenCalled();
+      expect(stage.root.outerHTML).toBe(before);
+      vi.restoreAllMocks();
+    });
+
+    it('does not wait for a file that never arrives', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const never = () => new Promise<never>(() => undefined);
+      const { service, sound } = setup({ loadScene: never });
+      vi.spyOn(OWN_FILES.fire, 'load').mockImplementation(never);
+      const stage = battleStage();
+
+      const move = service.playMove('ember', stage, undefined, 'blow:normal');
+      const ability = service.playAbility('intimidate', stage);
+      const wait = service.prepareWait('dive:wait', stage);
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(sound.play).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(3200);
+
+      expect(await Promise.all([move, ability, wait])).toEqual([true, false, null]);
+      expect(sound.play.mock.calls).toEqual([['hit']]);
+      vi.useRealTimers();
       vi.restoreAllMocks();
     });
 
@@ -140,6 +129,14 @@ describe('BattleAnimationsService', () => {
 
       expect(loadScene).toHaveBeenCalledTimes(1);
       expect([...sound.prepareMoves.mock.calls[0][0]]).toContain('criticalHit');
+    });
+
+    it('fetches ahead the sounds of the abilities of a battle, and only those', async () => {
+      const { service, sound } = setup();
+      await service.prepare([], ['levitate', 'not-an-ability', 'levitate']);
+      const heard = [...sound.prepareMoves.mock.calls[0][0]];
+      expect(heard).toContain('typeFlying');
+      expect(heard).not.toContain('typeDragon');
     });
 
     it('shows how the blow was when the move lands, over it', async () => {
@@ -174,13 +171,13 @@ describe('BattleAnimationsService', () => {
       expect(sound.playMove).toHaveBeenCalledWith('criticalHit', 1);
     });
 
-    it('leaves the blow for later when the move is not an own one, or does not land', async () => {
+    it('leaves the blow for later when the move does not land', async () => {
       const { service } = setup();
-      for (const move of ['not-a-move', 'sunny-day']) {
-        expect(
-          await finishAnimations(service.playMove(move, battleStage(), undefined, 'blow:normal')),
-        ).toBe(false);
-      }
+      expect(
+        await finishAnimations(
+          service.playMove('sunny-day', battleStage(), undefined, 'blow:normal'),
+        ),
+      ).toBe(false);
     });
 
     it('plays the own effect of each status, when it is caught and in its turn', async () => {
@@ -196,6 +193,32 @@ describe('BattleAnimationsService', () => {
         'damage',
         'doze',
       ]);
+    });
+
+    it('plays the animation of an ability, and tells when it has none', async () => {
+      const { service, sound } = setup();
+      const over = vi.fn();
+
+      expect(
+        await finishAnimations(
+          service.playAbility('intimidate', battleStage(), undefined, { over }),
+        ),
+      ).toBe(true);
+      expect(await service.playAbility('pickup', battleStage())).toBe(false);
+      expect(await service.playAbility('constructor', battleStage())).toBe(false);
+
+      expect(over).toHaveBeenCalledTimes(1);
+      expect(sound.playMove.mock.calls[0]).toEqual(['typeDark', 1]);
+      expect(sound.play).not.toHaveBeenCalled();
+    });
+
+    it('goes on without the abilities when their file does not arrive', async () => {
+      const { service, sound } = setup({ offline: true });
+
+      await service.prepare([], ['intimidate']);
+
+      expect(sound.prepareMoves).toHaveBeenCalledWith(new Set());
+      expect(await service.playAbility('intimidate', battleStage())).toBe(false);
     });
 
     it('opens what draws the weather, with its sounds', async () => {
@@ -216,7 +239,7 @@ describe('BattleAnimationsService', () => {
       expect(stage.root.querySelector('.own-field')).toBeNull();
     });
 
-    it('uses that of Showdown when what paints it does not arrive', async () => {
+    it('is only the sound of a blow too when what paints it does not arrive', async () => {
       const loadScene = vi.fn(() => Promise.reject(new Error('offline')));
       const { service, sound } = setup({ loadScene });
 
@@ -224,7 +247,7 @@ describe('BattleAnimationsService', () => {
       await finishAnimations(service.playMove('ember', battleStage()));
       expect(await service.playOwn('fire-spin:n', battleStage())).toBe(false);
 
-      expect(sound.play.mock.calls).toEqual([['ember']]);
+      expect(sound.play.mock.calls).toEqual([['hit']]);
       expect(sound.playMove).not.toHaveBeenCalled();
     });
 
@@ -354,75 +377,26 @@ describe('BattleAnimationsService', () => {
     });
   });
 
-  it('plays what each status did before when the own effects do not arrive', async () => {
+  it('only sounds a status whose effect does not arrive', async () => {
     const { service, sound } = setup({ offline: true });
     expect(await service.playEffect('hp:heal', battleStage())).toBe(false);
     expect(await service.openField(document.body)).toBeNull();
-    const statuses: BattleStatus[] = [
-      'brn',
-      'psn',
-      'tox',
-      'slp',
-      'par',
-      'frz',
-      'confused',
-      'selfhit',
-    ];
 
-    for (const status of statuses) {
-      await finishAnimations(service.playStatus(status, battleStage()));
+    // That of the last one is heard with its damage
+    for (const status of ['brn', 'confused', 'selfhit'] as const) {
+      expect(await service.playStatus(status, battleStage())).toBe(false);
     }
 
-    expect(sound.play.mock.calls.flat()).toEqual([
-      'ember',
-      'poison',
-      'poison',
-      'sleep',
-      'zap',
-      'freeze',
-      'confuse',
-      'hit',
-    ]);
+    expect(sound.play.mock.calls).toEqual([['hit'], ['hit']]);
   });
 
-  it('stops when aborted, before or while it plays', async () => {
-    const { service, sound } = setup();
-    const stage = battleStage();
-    await service.load();
-
-    await service.playMove('scratch', stage, AbortSignal.abort());
-    const controller = new AbortController();
-    vi.spyOn(OWN_FILES.normal, 'load').mockRejectedValue(new Error('offline'));
-    const playing = service.playMove('scratch', stage, controller.signal);
-    await new Promise((done) => setTimeout(done));
-    controller.abort();
-    await playing;
-
-    expect(stage.root.querySelector('.bt-effects')).toBeNull();
-    expect(sound.play.mock.calls.length).toBeLessThanOrEqual(1);
-  });
-
-  it('only sounds when nothing may move', async () => {
-    const { service, sound, feedback } = setup({ still: true, offline: true });
+  it('only sounds a blow when nothing may move', async () => {
+    const { service, sound, feedback } = setup({ still: true });
     const stage = battleStage();
 
-    vi.spyOn(OWN_FILES.normalStatus, 'load').mockRejectedValue(new Error('offline'));
-    await service.playMove('growl', stage);
-    await service.playStatus('brn', stage);
     await service.hit(stage.root, stage.defender);
-    await service.statArrows(stage.root, stage.defender, 'ATTACK ↓', true);
-    await service.glow(stage.root, stage.defender);
-    await service.zap(stage.root, stage.defender);
 
-    expect(sound.play.mock.calls.flat()).toEqual([
-      'growl',
-      'ember',
-      'hit',
-      'statdown',
-      'statup',
-      'zap',
-    ]);
-    expect(stage.root.querySelector('.bt-effects, .bt-fx')).toBeNull();
+    expect(sound.play.mock.calls).toEqual([['hit']]);
     expect(feedback.vibrate).toHaveBeenCalledWith([30]);
   });
 
@@ -449,102 +423,5 @@ describe('BattleAnimationsService', () => {
 
     expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
     expect(feedback.sparks).toHaveBeenCalledWith(stage.defender, expect.any(Array), 34, 'star');
-  });
-
-  it('runs arrows over a Pokémon whose stat changes, with its label', async () => {
-    const { service, sound } = setup();
-    const stage = battleStage();
-
-    const dropping = service.statArrows(stage.root, stage.defender, 'ATTACK ↓', true);
-    expect(stage.root.querySelectorAll('.hb-arrow.down')).toHaveLength(4);
-    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
-    await finishAnimations(dropping);
-    const rising = service.statArrows(stage.root, stage.defender, 'SPEED ↑', false);
-    expect(stage.root.querySelectorAll('.bt-fx')).toHaveLength(1);
-    expect(stage.root.querySelector('.hb-chip.up')!.textContent).toBe('SPEED ↑');
-    await finishAnimations(rising);
-
-    expect(sound.play.mock.calls.flat()).toEqual(['statdown', 'statup']);
-  });
-
-  it('glows in the colour of the type and blinks bolts, then takes them away', async () => {
-    const { service } = setup();
-    const stage = battleStage();
-
-    const fire = service.glow(stage.root, stage.defender);
-    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
-    await finishAnimations(fire);
-    const water = service.glow(stage.root, stage.defender, '#6390f0');
-    expect(stage.root.querySelector('.hb-glow.typed')).not.toBeNull();
-    await finishAnimations(water);
-    const zapping = service.zap(stage.root, stage.defender);
-    expect(snapshotHtml(stage.root.querySelector('.bt-fx')!)).toMatchSnapshot();
-    await finishAnimations(zapping);
-  });
-});
-
-describe('the animations copied from Showdown', () => {
-  afterEach(() => {
-    gsap.globalTimeline.clear();
-    document.body.innerHTML = '';
-  });
-
-  // Without playing them: building an animation already runs all of its steps
-  it.each([
-    ['moves', BattleMoveAnims],
-    ['shared', BattleOtherAnims],
-    ['statuses', BattleStatusAnims],
-  ] as [string, Record<string, AnimData>][])(
-    '%s all run on our scene, with effects that exist',
-    (_, table) => {
-      const unknown = new Set<string>();
-      const effects = new Proxy(BattleEffects, {
-        get(known, key: string) {
-          if (!(key in known)) {
-            unknown.add(key);
-          }
-          return known[key];
-        },
-      }) as Record<string, SpriteData>;
-      const stage = battleStage();
-      const failures: string[] = [];
-
-      for (const [id, animation] of Object.entries(table)) {
-        const scene = new ShowdownScene(stage, effects, { calm: false });
-        try {
-          scene.run(animation);
-        } catch (error) {
-          failures.push(`${id}: ${error}`);
-        }
-        scene.timeline.kill();
-        stage.root.querySelectorAll('.bt-effects, .bt-backgrounds').forEach((it) => it.remove());
-      }
-
-      expect(failures).toEqual([]);
-      expect([...unknown]).toEqual([]);
-    },
-    120_000,
-  );
-
-  it('have their pictures in the app', () => {
-    const missing = Object.values(BattleEffects)
-      .map(({ url }) => url)
-      .filter((url) => url && !existsSync(`public/${url}`));
-
-    expect(missing).toEqual([]);
-  });
-
-  it('cover every move of the game that can be learnt', () => {
-    const disabled: string[] = JSON.parse(
-      readFileSync('../backend/src/main/resources/pokedex/disabled-moves.json', 'utf8'),
-    );
-    const without = Object.keys(catalog.moves).filter(
-      (move) =>
-        !disabled.includes(move) &&
-        !(showdownId(move) in BattleMoveAnims) &&
-        !(showdownId(move) in DESIGN_MOVE_ANIMS),
-    );
-
-    expect(without).toEqual([]);
   });
 });

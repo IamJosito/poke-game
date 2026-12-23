@@ -116,6 +116,10 @@ export class BattleDirector {
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
   private bannerId = 0;
+  /** The move that holds the Pokémon of each side, as Wrap does; unknown after a reload */
+  private readonly traps: Partial<Record<SideId, string>> = {};
+  /** The last move each side has used */
+  private readonly used: Partial<Record<SideId, string>> = {};
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   attach(root: HTMLElement, render: () => void): void {
@@ -428,6 +432,7 @@ export class BattleDirector {
   private async useMove(event: EventOf<'move'>, rest: BattleEvent[]): Promise<number> {
     const { side, move } = event;
     const user = this.active(side);
+    this.used[side] = move;
     this.patch(side, {
       moves: user.moves.map((slot) =>
         slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
@@ -605,6 +610,9 @@ export class BattleDirector {
       await this.drain(side, hp);
       return;
     }
+    if (source === 'TRAP') {
+      await this.playTrap(side, 'n');
+    }
     const critical = source === 'MOVE' && rest[0]?.type === 'critical';
     const next = rest.findIndex(({ type }) => type === 'move');
     const effective =
@@ -703,6 +711,13 @@ export class BattleDirector {
         await this.damage(next, []);
         told = 1;
       }
+    }
+    if (key === 'TRAPPED') {
+      this.traps[side] = this.used[this.other(side)];
+    }
+    if (key === 'TRAP_ENDED' || key === 'FREED_BY_SPIN') {
+      await this.playTrap(side, 'free');
+      delete this.traps[side];
     }
     if (key === 'STATS_CLEARED') {
       this.patch('PLAYER', { stages: {} });
@@ -1336,6 +1351,16 @@ export class BattleDirector {
 
   private playMove(side: SideId, move: string): Promise<void> {
     return this.hold(this.animations.playMove(move, this.stage(side), this.abort.signal));
+  }
+
+  /** What holds a Pokémon hurts it each turn (`n`) or lets it go, if that has an animation */
+  private async playTrap(side: SideId, part: 'n' | 'free'): Promise<void> {
+    const trap = this.traps[side];
+    if (trap) {
+      const stage = this.stage(this.other(side));
+      await this.animations.playOwn(`${trap}:${part}`, stage, this.abort.signal);
+      this.check();
+    }
   }
 
   private playStatus(side: SideId, status: BattleStatus): Promise<void> {

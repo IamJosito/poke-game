@@ -6,8 +6,9 @@ import { SoundService } from '../../sound/sound.service';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import { EffectSpot, glowEffect, statEffect, zapEffect } from './ability-effects';
+import { ownAnimation, ownAnimations } from './own/moves';
 import { DESIGN_MOVE_ANIMS, DESIGN_STATUS_ANIMS } from './design-anims';
-import { ShowdownScene, Stage } from './scene';
+import { Playback, ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
 
 export type BattleStatus = 'brn' | 'psn' | 'tox' | 'slp' | 'par' | 'frz' | 'confused' | 'selfhit';
@@ -61,8 +62,25 @@ export class BattleAnimationsService {
     return (this.tables ??= loadTables());
   }
 
-  /** A move of `stage.attacker` on `stage.defender`. Resolves when it is over or aborted */
+  /**
+   * Fetches the own animations of the moves of a battle, and their sounds, before they are used.
+   * One that has not arrived when its move is played is fetched then
+   */
+  async prepare(moves: Iterable<string>): Promise<void> {
+    const animations = await Promise.all([...new Set(moves)].map((move) => ownAnimations(move)));
+    this.sound.prepareMoves(
+      animations.flat().flatMap(({ sounds }) => sounds.map(([, sound]) => sound)),
+    );
+  }
+
+  /**
+   * A move of `stage.attacker` on `stage.defender`: its own animation or, until it has one, that of
+   * Showdown. Resolves when it is over or aborted
+   */
   async playMove(move: string, stage: Stage, signal?: AbortSignal): Promise<void> {
+    if (await this.playOwn(move, stage, signal)) {
+      return;
+    }
     const id = showdownId(move);
     const [sound, at] = MOVE_SOUNDS[id] ?? ['throw', 0];
     if (this.noMotion()) {
@@ -73,6 +91,35 @@ export class BattleAnimationsService {
     const animation =
       own(DESIGN_MOVE_ANIMS, id) ?? own(BattleMoveAnims, id) ?? DESIGN_MOVE_ANIMS['contactattack'];
     await this.play(animation, stage, sound, at, signal);
+  }
+
+  /**
+   * An own animation: that of a move by its id, or that of one of its turns (`fire-spin:n`). Gives
+   * false when there is none
+   */
+  async playOwn(id: string, stage: Stage, signal?: AbortSignal): Promise<boolean> {
+    const animation = await ownAnimation(id);
+    if (!animation) {
+      return false;
+    }
+    if (signal?.aborted) {
+      return true;
+    }
+    if (this.noMotion()) {
+      // The blow is told right after: only the launch of the move is heard
+      const stop = this.sound.playMove(animation.sounds[0][1], gsap.globalTimeline.timeScale());
+      signal?.addEventListener('abort', stop, { once: true });
+      return true;
+    }
+    const { OwnScene } = await import('./own/own-scene');
+    if (!signal?.aborted) {
+      const scene = new OwnScene(stage, animation, {
+        calm: this.calmMotion(),
+        sound: (sound) => this.sound.playMove(sound, gsap.globalTimeline.timeScale()),
+      });
+      await this.finish(scene.play(), signal);
+    }
+    return true;
   }
 
   /** What a status does to `stage.attacker`, the one suffering it */
@@ -182,7 +229,10 @@ export class BattleAnimationsService {
     const scene = new ShowdownScene(stage, BattleEffects, { calm: this.calmMotion() });
     scene.run(animation);
     scene.at(soundAt, () => this.sound.play(sound));
-    const playback = scene.play();
+    await this.finish(scene.play(), signal);
+  }
+
+  private async finish(playback: Playback, signal?: AbortSignal): Promise<void> {
     signal?.addEventListener('abort', playback.cancel, { once: true });
     await playback.finished;
     signal?.removeEventListener('abort', playback.cancel);

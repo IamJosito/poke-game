@@ -14,6 +14,7 @@ import { asSoundStyleId, DEFAULT_SOUND_STYLE_ID, SoundStyleId } from '../models/
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import loops from './loops.json';
+import type { MoveSound } from './move-sounds';
 import type { Intensity, Music } from './music';
 import { SOUND_EFFECTS, SoundEffect } from './sound-effects';
 
@@ -89,6 +90,10 @@ const FANFARES: readonly SoundEffect[] = [
 const FADE = 0.4;
 /** An effect still downloading is dropped when it would be heard this many seconds late */
 const LATE = 1;
+/** How much of the tail of the sound of a move is left when the battle goes faster: it fades */
+const TAIL_FROM = 0.7;
+/** Seconds the sound of a move that is cut short takes to leave */
+const CUT = 0.08;
 /** Decoded tunes kept, the last ones played: each one takes several megabytes */
 const TUNES_KEPT = 3;
 
@@ -104,7 +109,7 @@ interface Sound {
   loading: Promise<AudioBuffer | null>;
 }
 
-const effectUrl = (style: SoundStyleId, effect: SoundEffect) =>
+const effectUrl = (style: SoundStyleId, effect: SoundEffect | MoveSound) =>
   `assets/sound/${style}/fx/${effect}.mp3`;
 const tuneUrl = (style: SoundStyleId, tune: string) => `assets/sound/${style}/${tune}.mp3`;
 
@@ -146,6 +151,8 @@ export class SoundService {
   private previewMusicBus: GainNode | null = null;
   private previewEffectsBus: GainNode | null = null;
   private readonly sounds = new Map<string, Sound>();
+  /** Those of the moves of the battle, fetched ahead too */
+  private readonly moveSounds = new Set<MoveSound>();
   private tunes: string[] = [];
   /** The tune of the current page, which waits for the first tap */
   private page: Music | null = null;
@@ -218,6 +225,63 @@ export class SoundService {
         this.duck(delay + length);
       }
     });
+  }
+
+  /** The sounds of the moves about to be used are fetched ahead, once there is where to play them */
+  prepareMoves(sounds: Iterable<MoveSound>): void {
+    for (const sound of sounds) {
+      this.moveSounds.add(sound);
+    }
+    this.preload();
+  }
+
+  /**
+   * A sound of a move, with its own pitch at any speed: a faster battle only cuts its tail. The
+   * returned function silences it, for a move that ends before it
+   */
+  playMove(sound: MoveSound, speed = 1): () => void {
+    const { muted, effects } = this.state();
+    const { context, effectsBus } = this;
+    if (!context || !effectsBus || muted || !effects) {
+      return () => undefined;
+    }
+    const volume = context.createGain();
+    volume.connect(effectsBus);
+    let source: AudioBufferSourceNode | null = null;
+    let stopped = false;
+    const asked = context.currentTime;
+    const start = (buffer: AudioBuffer) => {
+      const now = context.currentTime;
+      const length = buffer.duration / Math.max(1, speed);
+      source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(volume);
+      if (speed > 1) {
+        volume.gain.setValueAtTime(1, now + length * TAIL_FROM);
+        volume.gain.linearRampToValueAtTime(0, now + length);
+      }
+      source.start(now, 0, length);
+    };
+    const file = this.fetch(effectUrl(this.style(), sound));
+    if (file.buffer) {
+      start(file.buffer);
+    } else {
+      void file.loading.then((buffer) => {
+        if (buffer && !stopped && context.currentTime - asked <= LATE / speed) {
+          start(buffer);
+        }
+      });
+    }
+    return () => {
+      if (stopped) {
+        return;
+      }
+      stopped = true;
+      const now = context.currentTime;
+      volume.gain.cancelScheduledValues(now);
+      volume.gain.setTargetAtTime(0, now, CUT / 4);
+      source?.stop(now + CUT);
+    };
   }
 
   /** The music goes quiet for a moment of suspense, and comes back after it */
@@ -359,7 +423,9 @@ export class SoundService {
   private preload(): void {
     const { muted, effects } = this.state();
     if (this.context && !muted && effects) {
-      SOUND_EFFECTS.forEach((effect) => this.fetch(effectUrl(this.style(), effect)));
+      for (const effect of [...SOUND_EFFECTS, ...this.moveSounds]) {
+        this.fetch(effectUrl(this.style(), effect));
+      }
     }
   }
 

@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`OwnScene > finds the Pokémon where they are, on wide scenes and on phones 1`] = `
+{
+  "attacker": {
+    "foot": 170,
+    "h": 40,
+    "k": 0.4,
+    "mx": 62.25806451612903,
+    "my": 138.38709677419354,
+    "x": 50,
+    "y": 150,
+  },
+  "defender": {
+    "foot": 170,
+    "h": 40,
+    "k": 0.4,
+    "mx": 159.4,
+    "my": 147.6,
+    "x": 173,
+    "y": 150,
+  },
+  "dir": 1,
+  "h": 200,
+  "w": 300,
+}
+`;
+
+exports[`OwnScene > puts the effects and the light around the Pokémon, and moves them 1`] = `
+{
+  "attacker": "translate(370px, 0px) rotate(0rad) scale(1)",
+  "ghosts": 4,
+  "hit": "translate(8px, 0px) rotate(0rad) scale(1)",
+  "layers": [
+    "own-cover 1",
+    "own-light 1",
+    "own-back 1",
+    "own-cover 1",
+    "own-front 2",
+    "own-light 2",
+    "own-cover 2",
+    "own-cover 2",
+    "own-cover 2",
+  ],
+}
+`;

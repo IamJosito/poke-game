@@ -15,6 +15,7 @@ Guía para trabajar con calidad y que el límite semanal llegue a fin de semana.
 | Subagentes `frontend-dev` y `backend-dev` | `.claude/agents/` | Sonnet, cada uno solo en su carpeta. Los usa `/orquestar` |
 | Skill `mapa` | `.claude/skills/mapa/` | Dónde está cada cosa, para no explorar el repo en cada chat |
 | `/orquestar` | `.claude/skills/orquestar/` | Tarea de frontend + backend repartida entre los subagentes |
+| `/bloques` | `.claude/skills/bloques/` | Topic grande repartido en bloques: una sesión en la nube y una PR por bloque |
 | `/rapido` | `.claude/skills/rapido/` | Cambio pequeño con Haiku y poco razonamiento |
 | `/tarea`, `/pista`, `/revisar` | `.claude/commands/` | Planificar sin código, pedir una pista, revisar antes de la PR |
 
@@ -28,6 +29,7 @@ Al abrir `claude` en la raíz del repo ya se cargan `CLAUDE.md`, los ajustes y l
 | `verificador` | Solo, al final de cada tarea | No. Para forzarlo: «verifica» |
 | `mapa` | Solo, cuando Claude necesita saber dónde está algo | No |
 | `frontend-dev` / `backend-dev` | Con `/orquestar` | No: el Claude principal les escribe el encargo |
+| `/bloques` | Con el comando, o al pedir un topic por bloques | Solo el nombre del topic: él escribe los prompts |
 | `/rapido`, `/orquestar`, `/tarea`, `/pista`, `/revisar` | Solo si los escribes tú | Sí: lo que pongas detrás del comando |
 
 Tú siempre hablas con el Claude principal. Él decide y redacta lo que le pasa a cada subagente. Cada subagente empieza sin ver tu chat, así que la calidad depende de que tu prompt sea claro. Para llamar a uno a mano: `@agent-backend-dev` y el encargo (no suele hacer falta).
@@ -66,9 +68,12 @@ Lo que gasta mucho sin dar mejores resultados:
 | Tarea normal de una sola parte | Prompt normal | El de la sección 3 |
 | Tarea delicada o con varias opciones | **Shift+Tab** hasta «plan mode», prompt, revisas el plan y lo apruebas | Rediseño de la Caja |
 | Tarea de frontend + backend | `/orquestar` + prompt completo | `/orquestar sistema de amigos: …` |
+| Topic entero de Poke-project | `/bloques` + nombre del topic | `/bloques Amigos` |
 | Revisar lo que has hecho tú | `/revisar` | — |
 
 Los subagentes **no son gratis**: cada uno arranca de cero y gasta del mismo límite. Ahorran porque la conversación principal no se llena. Por eso `/orquestar` es solo para tareas grandes.
+
+`/bloques` abre una sesión por bloque, a veces varias a la vez, y todas gastan del mismo límite. Lanza menos en paralelo si vas justo. Tú decides qué bloques se lanzan y fusionas cada PR.
 
 El **modo plan** es lo que más protege la calidad: ves qué va a hacer antes de que toque nada y corriges cuando cuesta poco. Úsalo si la tarea toca más de un par de archivos o tiene alguna decisión.
 

@@ -66,7 +66,7 @@ The number lives in `frontend/package.json` and is shown in the bottom bar of ev
 
 The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.
 
-Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment).
+Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment), except the live connection of a trade between friends (a WebSocket): the browser opens it straight to the API, as Vercel cuts what it forwards after 120 seconds.
 
 ## Trainer cards and themes
 
@@ -224,10 +224,13 @@ First time only:
 | `POSTGRES_PASSWORD` | The password in that string |
 | `BREVO_API_KEY`     | The Brevo API key           |
 | `EMAIL_SENDER`      | The sender of the emails    |
+| `LIVE_ORIGINS`      | The address of the website  |
 
 Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email hashes would stop matching.
 
 The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
+
+`LIVE_ORIGINS` is the list of pages that can open a live connection, comma separated: the address of the website as the browser shows it, like `https://example.com`. Until it is set, trades in person are rejected in production. An existing service does not ask for it: add it under **Environment** before publishing.
 
 After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health/db` against a temporary database.
 

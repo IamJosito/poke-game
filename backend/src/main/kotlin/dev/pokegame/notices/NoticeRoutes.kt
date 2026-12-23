@@ -42,11 +42,12 @@ internal const val PING_LINE = ": ping\n\n"
 internal const val NOTICE_EVENT = "event: notice\ndata: {}\n\n"
 internal const val PRICES_EVENT = "event: prices\ndata: {}\n\n"
 internal const val FRIENDS_EVENT = "event: friends\ndata: {}\n\n"
+internal const val LIVE_EVENT = "event: live\ndata: {}\n\n"
 
 /**
  * The notices of the user logged in: what admins gave them and resets. The stream only says
  * "there is something new"; the browser then asks for the list. It also says when the prices
- * change and when something about the friends does, which the browser asks for too.
+ * change and when something about the friends or their live trades does, which the browser asks for too.
  */
 fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, hub: NoticeHub) {
     route("/api/notices") {
@@ -125,6 +126,7 @@ internal suspend fun streamNotices(
                     if (connection.takeNotice()) write(NOTICE_EVENT)
                     if (connection.takePrices()) write(PRICES_EVENT)
                     if (connection.takeFriends()) write(FRIENDS_EVENT)
+                    if (connection.takeLive()) write(LIVE_EVENT)
                 }
             }
         }

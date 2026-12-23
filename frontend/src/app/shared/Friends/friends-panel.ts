@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
 import { Friend } from '../../models/friend.model';
 import { FriendStore, InboxItem } from '../../store/friend.store';
+import { LiveTradeStore } from '../../store/live-trade.store';
 import { ConfirmDialogComponent } from '../ConfirmDialog/confirm-dialog';
 import { pagePoint, pageRect } from '../page-zoom';
 import { PgIconComponent } from '../PgIcon/pg-icon';
@@ -57,6 +58,7 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 })
 export class FriendsPanelComponent {
   protected readonly store = inject(FriendStore);
+  private readonly live = inject(LiveTradeStore);
   private readonly injector = inject(Injector);
 
   /** The panel has been dismissed, so the parent can remove it */
@@ -228,10 +230,24 @@ export class FriendsPanelComponent {
     this.sendingTo.set({ kind, friendId: friend.id });
   }
 
+  /** A trade in person: the friend has a minute to answer, and meanwhile nothing changes here */
+  protected async invite(friend: Friend): Promise<void> {
+    if (!friend.online) {
+      return;
+    }
+    this.closeMenu();
+    const error = await this.live.invite(friend.id);
+    this.outcome.set({
+      key: error ?? 'friends.liveInvited',
+      name: friend.username,
+      error: error !== null,
+    });
+  }
+
   /** Nothing was sent: back to the menu, on the option that opened the dialog */
   protected backToMenu(kind: 'trade' | 'gift'): void {
     this.sendingTo.set(null);
-    this.focusOption(kind === 'trade' ? 1 : 2);
+    this.focusOption(kind === 'trade' ? 2 : 3);
   }
 
   /** Back to the list */

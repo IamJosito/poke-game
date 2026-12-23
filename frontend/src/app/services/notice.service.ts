@@ -27,6 +27,8 @@ export type NoticeStreamEvents = {
   prices(): void;
   /** The friends, who of them is online or the requests changed */
   friends(): void;
+  /** An invitation to a trade in person, or its room, changed */
+  live(): void;
   /** The API rejected the session: the stream stops for good */
   rejected(): void;
 };
@@ -203,6 +205,8 @@ export class NoticeService {
           events.prices();
         } else if (event === 'friends') {
           events.friends();
+        } else if (event === 'live') {
+          events.live();
         }
       }
     }

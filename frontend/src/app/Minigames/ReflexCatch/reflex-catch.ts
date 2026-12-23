@@ -19,6 +19,7 @@ import { ArcadePillsComponent } from '../../Arcade/ArcadePills/arcade-pills';
 import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
+import { PageClock } from '../../shared/Standby/page-clock';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundService } from '../../sound/sound.service';
@@ -162,9 +163,10 @@ export class ReflexCatchComponent {
     return outcome && !this.decoyVisible() ? `reflex.${outcome}` : 'reflex.wait';
   });
 
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly clock = inject(PageClock);
+  private timer: (() => void) | undefined;
   /** For a decoy that joins the Pokémon late */
-  private decoyTimer: ReturnType<typeof setTimeout> | undefined;
+  private decoyTimer: (() => void) | undefined;
   private plan: Appearance[] = [];
   private step = 0;
   private shownAt = 0;
@@ -214,7 +216,7 @@ export class ReflexCatchComponent {
     if (!pokemon || !level || !this.visible()) {
       return;
     }
-    const milliseconds = Math.round(performance.now() - this.shownAt);
+    const milliseconds = Math.round(this.clock.now() - this.shownAt);
     const grade = reactionGrade(milliseconds);
     this.hits.update((count) => count + 1);
     this.combo.update((count) => count + 1);
@@ -330,7 +332,7 @@ export class ReflexCatchComponent {
   private hide(): void {
     this.visible.set(false);
     this.decoyVisible.set(false);
-    clearTimeout(this.decoyTimer);
+    this.decoyTimer?.();
     this.later(waitMs(), () => this.appear());
   }
 
@@ -351,14 +353,14 @@ export class ReflexCatchComponent {
     const spot = nextSpot(this.spot());
     this.spot.set(spot);
     this.visible.set(true);
-    this.shownAt = performance.now();
+    this.shownAt = this.clock.now();
     this.later(level.visibleMs, () => this.escape());
     if (kind === 'both') {
       this.decoyAt.set(decoySpot(spot));
       if (Math.random() < 0.5) {
         this.decoyVisible.set(true);
       } else {
-        this.decoyTimer = setTimeout(() => this.decoyVisible.set(true), DECOY_DELAY_MS);
+        this.decoyTimer = this.clock.after(DECOY_DELAY_MS, () => this.decoyVisible.set(true));
       }
     }
   }
@@ -414,12 +416,12 @@ export class ReflexCatchComponent {
   }
 
   private later(milliseconds: number, run: () => void): void {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(run, milliseconds);
+    this.timer?.();
+    this.timer = this.clock.after(milliseconds, run);
   }
 
   private clearTimers(): void {
-    clearTimeout(this.timer);
-    clearTimeout(this.decoyTimer);
+    this.timer?.();
+    this.decoyTimer?.();
   }
 }

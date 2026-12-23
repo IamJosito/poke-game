@@ -37,7 +37,7 @@ private object IsActive : Op<Boolean>() {
 }
 
 /**
- * Hears when sessions end before they expire, to close what they keep open (the notice streams).
+ * Hears when sessions end before they expire, to close what they keep open (the notice streams and the live rooms).
  * [sessionKey] is the hash of the token, never the token.
  */
 interface SessionEndListener {
@@ -49,7 +49,7 @@ interface SessionEndListener {
 
 class SessionRepository(
     private val database: Database,
-    private val listener: SessionEndListener? = null,
+    private vararg val listeners: SessionEndListener,
 ) {
     /** Opens a session and returns its token, which is not stored anywhere. */
     suspend fun create(userId: Long): String = query {
@@ -102,13 +102,13 @@ class SessionRepository(
 
     suspend fun delete(token: String) {
         query { Sessions.deleteWhere { tokenHash eq SessionToken.hash(token) } }
-        listener?.sessionEnded(SessionToken.hash(token))
+        listeners.forEach { it.sessionEnded(SessionToken.hash(token)) }
     }
 
     /** Logs [userId] out everywhere. */
     suspend fun deleteAll(userId: Long) {
         query { Sessions.deleteWhere { Sessions.userId eq userId } }
-        listener?.userSessionsEnded(userId, null)
+        listeners.forEach { it.userSessionsEnded(userId, null) }
     }
 
     /** Logs [userId] out of every device but the one of [keptToken]. */
@@ -116,7 +116,7 @@ class SessionRepository(
         query {
             Sessions.deleteWhere { (Sessions.userId eq userId) and (tokenHash neq SessionToken.hash(keptToken)) }
         }
-        listener?.userSessionsEnded(userId, SessionToken.hash(keptToken))
+        listeners.forEach { it.userSessionsEnded(userId, SessionToken.hash(keptToken)) }
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

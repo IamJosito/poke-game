@@ -34,9 +34,16 @@ import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.friends.FriendRepository
 import dev.pokegame.friends.FriendTeamRepository
+import dev.pokegame.friends.LiveSessions
+import dev.pokegame.friends.LiveTimes
+import dev.pokegame.friends.LiveTrades
+import dev.pokegame.friends.LOCAL_ORIGINS
+import dev.pokegame.friends.MAX_LIVE_MESSAGE
 import dev.pokegame.friends.OfferRepository
 import dev.pokegame.friends.friendRoutes
 import dev.pokegame.friends.friendTeamRoutes
+import dev.pokegame.friends.liveOriginsOf
+import dev.pokegame.friends.liveRoutes
 import dev.pokegame.friends.offerRoutes
 import dev.pokegame.friends.tellFriendsOfPresence
 import dev.pokegame.health.healthRoutes
@@ -71,6 +78,9 @@ import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.pingPeriod
+import io.ktor.server.websocket.timeout
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Clock
 import javax.sql.DataSource
@@ -85,7 +95,15 @@ fun Application.module() {
     migrate(dataSource)
     // Without Brevo, registering fails in production and only logs the emails elsewhere
     val emailSender = emailSenderFor(EmailConfig.from(environment.config))
-    configureApi(dataSource, emails, GuestWalletSigner(key), emailSender, VerificationCodes(key))
+    val origins = liveOriginsOf(environment.config.propertyOrNull("live.origins")?.getString().orEmpty())
+    configureApi(
+        dataSource,
+        emails,
+        GuestWalletSigner(key),
+        emailSender,
+        VerificationCodes(key),
+        liveOrigins = origins,
+    )
     // Only Render provides a public URL, so nothing is scheduled elsewhere
     environment.config.propertyOrNull("keepAlive.url")?.getString()
         ?.takeIf { it.isNotBlank() }
@@ -96,7 +114,8 @@ fun Application.module() {
  * [clock] says when berries start and end, which day the rescue balls count for and when codes
  * expire. [emailSender] delivers the codes that [codes] generates. [harvest] says how many Apricorns
  * a farm tree gives. [icons] downloads the sprites used as icons of the saved batches and [random]
- * picks the wild Pokémon and decides what happens in battles.
+ * picks the wild Pokémon and decides what happens in battles. [liveOrigins] are the pages that can open
+ * a live trade, which waits as [liveTimes] says.
  */
 fun Application.configureApi(
     dataSource: DataSource,
@@ -108,16 +127,27 @@ fun Application.configureApi(
     harvest: () -> Int = { Farm.HARVEST.random() },
     icons: IconDownloader = GithubIconDownloader(),
     random: Random = Random.Default,
+    liveOrigins: Set<String> = LOCAL_ORIGINS,
+    liveTimes: LiveTimes = LiveTimes(),
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
+    install(WebSockets) {
+        // A browser that is gone without saying so is found out in seconds
+        pingPeriod = liveTimes.ping
+        timeout = liveTimes.ping * 2
+        maxFrameSize = MAX_LIVE_MESSAGE
+    }
     // The open notice streams, which close when their session logs out, and so who is online
     val noticeHub = NoticeHub(this)
     val friends = FriendRepository(database, clock)
-    tellFriendsOfPresence(noticeHub, friends)
-    val sessions = SessionRepository(database, noticeHub)
+    val offers = OfferRepository(database, clock)
+    val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes)
+    val liveSessions = LiveSessions()
+    tellFriendsOfPresence(noticeHub, friends, liveTrades)
+    val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
     val wallets = WalletRepository(database, clock)
     val inventories = InventoryRepository(database, clock)
@@ -155,9 +185,9 @@ fun Application.configureApi(
         adminRoutes(users, sessions, AdminAccess(admins, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
-        val offers = OfferRepository(database, clock)
-        friendRoutes(friends, offers, sessions, noticeHub)
+        friendRoutes(friends, offers, sessions, noticeHub, liveTrades)
         offerRoutes(offers, sessions, noticeHub)
+        liveRoutes(liveTrades, sessions, liveSessions, noticeHub, liveOrigins)
         friendTeamRoutes(FriendTeamRepository(database), sessions)
     }
 }

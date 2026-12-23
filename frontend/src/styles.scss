@@ -276,6 +276,15 @@
   animation: none !important;
 }
 
+/* The page waits as it is under something that takes the whole screen (`shared/Standby`) */
+.pg-standby :not([data-over-standby], [data-over-standby] *) {
+  &,
+  &::before,
+  &::after {
+    animation-play-state: paused !important;
+  }
+}
+
 /* Until the app sets the setting, as on the prerendered page, the system decides */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion]) *,

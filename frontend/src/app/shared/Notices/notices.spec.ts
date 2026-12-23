@@ -16,6 +16,7 @@ describe('NoticesComponent', () => {
   it('shows the reset first and the gifts sent after it once closed', async () => {
     storeSession();
     TestBed.configureTestingModule({
+      imports: [NoticesComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
@@ -23,6 +24,8 @@ describe('NoticesComponent', () => {
         { provide: NOTICE_FETCH, useValue: () => new Promise(() => undefined) },
       ],
     });
+    // The room of a trade is a deferred block
+    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(NoticesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -54,6 +57,7 @@ describe('NoticesComponent', () => {
   it('shows the answers of friends, three at a time, with one sound for all', async () => {
     storeSession();
     TestBed.configureTestingModule({
+      imports: [NoticesComponent],
       providers: [
         provideRouter([]),
         provideHttpClient(),
@@ -62,6 +66,8 @@ describe('NoticesComponent', () => {
       ],
     });
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+    // The room of a trade is a deferred block
+    await TestBed.compileComponents();
     const fixture = TestBed.createComponent(NoticesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);

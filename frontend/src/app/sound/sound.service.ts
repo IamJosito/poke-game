@@ -101,6 +101,12 @@ interface Playing {
   output: GainNode;
   /** One recording of the tune, or one for each intensity it has, all in time */
   layers: { name: string; source: AudioBufferSourceNode; gain: GainNode }[];
+  key: string;
+  /** Where in the tune it started, and when */
+  from: number;
+  at: number;
+  /** Seconds until it starts over */
+  loop: number;
 }
 
 /** A file on its way, or already decoded */
@@ -158,6 +164,10 @@ export class SoundService {
   private page: Music | null = null;
   /** Tunes asked for over the one of the page, the last one on top */
   private held: { music: Music }[] = [];
+  /** Those of the page that waits under something else, back with it */
+  private aside: { music: Music }[] = [];
+  /** The tune left halfway, to go on from there */
+  private halfway: { key: string; at: number } | null = null;
   private intensity: Intensity = 0;
   /** The tune that should be heard, maybe still downloading */
   private wanted: string | null = null;
@@ -302,7 +312,36 @@ export class SoundService {
     this.syncMusic();
     return () => {
       this.held = this.held.filter((other) => other !== hold);
+      this.aside = this.aside.filter((other) => other !== hold);
       this.syncMusic();
+    };
+  }
+
+  /**
+   * The page goes quiet under something else, which starts without music and can hold its own. The
+   * returned function brings the tune back where it was.
+   */
+  standBy(): () => void {
+    const { playing, context, page } = this;
+    const halfway =
+      playing && context
+        ? {
+            key: playing.key,
+            at: (playing.from + Math.max(0, context.currentTime - playing.at)) % playing.loop,
+          }
+        : null;
+    this.aside = this.held;
+    this.held = [];
+    this.page = null;
+    this.syncMusic();
+    return () => {
+      this.held = this.aside;
+      this.aside = [];
+      // It may have gone to another page meanwhile
+      this.page ??= page;
+      this.halfway = halfway;
+      this.syncMusic();
+      this.halfway = null;
     };
   }
 
@@ -547,6 +586,7 @@ export class SoundService {
   }
 
   private startMusic(key: string, style: SoundStyleId, tune: Music, bus: GainNode): void {
+    const from = this.halfway?.key === key ? this.halfway.at : 0;
     // Softer recordings, `<tune>-0` and `<tune>-1`, count once their length is listed
     const names = [`${tune}-0`, `${tune}-1`, tune].filter((name) => name in LOOPS[style]);
     const sounds = names.map((name) => this.fetch(tuneUrl(style, name)));
@@ -589,10 +629,10 @@ export class SoundService {
         source.loop = true;
         source.loopEnd = LOOPS[style][name];
         source.connect(gain);
-        source.start(at);
+        source.start(at, ...(from ? [from] : []));
         return { name, source, gain };
       });
-      this.playing = { output, layers };
+      this.playing = { output, layers, key, from, at, loop: LOOPS[style][tune] };
     };
 
     if (sounds.every(({ buffer }) => buffer)) {

@@ -19,6 +19,7 @@ import { PHONE_SCREEN } from '../../phone-screen';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { PokeBallComponent } from '../../PokeBall/poke-ball';
 import { NO_MOTION } from '../../reduced-motion';
+import { PageClock } from '../../Standby/page-clock';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { SpeciesNames } from './trade-names';
 
@@ -77,7 +78,8 @@ export class TradeAnimationComponent {
     () => this.scene().evolvedTo ?? this.scene().received.pokemonId,
   );
 
-  private readonly timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly clock = inject(PageClock);
+  private readonly timers: (() => void)[] = [];
   private releaseMusic: () => void = () => undefined;
   private destroyed = false;
 
@@ -88,7 +90,7 @@ export class TradeAnimationComponent {
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
-      this.timers.forEach((timer) => clearTimeout(timer));
+      this.timers.forEach((cancel) => cancel());
       this.releaseMusic();
     });
   }
@@ -111,7 +113,7 @@ export class TradeAnimationComponent {
     ];
     await Promise.race([
       this.preloader.preload(urls, { concurrency: urls.length }),
-      new Promise((resolve) => this.timers.push(setTimeout(resolve, IMAGES_MS))),
+      new Promise<void>((resolve) => this.timers.push(this.clock.after(IMAGES_MS, resolve))),
     ]);
     if (this.destroyed) {
       return;
@@ -150,6 +152,6 @@ export class TradeAnimationComponent {
   }
 
   private at(time: number, then: () => void): void {
-    this.timers.push(setTimeout(then, time));
+    this.timers.push(this.clock.after(time, then));
   }
 }

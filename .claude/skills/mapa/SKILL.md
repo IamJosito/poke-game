@@ -5,7 +5,7 @@ description: Mapa del repo poke-game (dónde está cada pantalla, store, servici
 
 # Mapa de poke-game
 
-Foto a 2026-12-23 (Task-133). Si algo no coincide, manda el repo: comprueba con Grep y avisa para actualizar este mapa.
+Foto a 2026-12-23 (Task-154). Si algo no coincide, manda el repo: comprueba con Grep y avisa para actualizar este mapa.
 
 ## Frontend (`frontend/src/app/`)
 

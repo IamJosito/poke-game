@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Friend } from '../models/friend.model';
 import {
   LiveCommand,

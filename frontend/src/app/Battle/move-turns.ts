@@ -27,6 +27,12 @@ const TIRING = ['hyper-beam', 'giga-impact'];
 const MOST_KEPT = 3;
 const LOUDEST = 5;
 
+/** The moves that grow each time they hit in a row: how many sizes they have, and how long they go on */
+const GROWING: Record<string, { sizes: number; turns: number }> = {
+  rollout: { sizes: 5, turns: 5 },
+  'fury-cutter': { sizes: 3, turns: Infinity },
+};
+
 /** Why a Pokémon loses its turn, and with it the move it was in the middle of */
 const INTERRUPTIONS: MessageKey[] = [
   'ASLEEP',
@@ -49,7 +55,7 @@ interface Going {
   move: string;
   /** Its user cannot be seen until it comes out */
   hides: boolean;
-  /** How many turns of a rampage have been seen; 0 when it is getting ready */
+  /** How many turns of a rampage or a growing move have been seen; 0 when it is getting ready */
   turns: number;
   /** Nobody else has moved since */
   last: boolean;
@@ -127,8 +133,8 @@ export class MoveTurns {
       delete this.kept[event.side];
     } else if (event.type === 'statusApplied' && event.status === 'CONFUSION') {
       // A rampage leaves its user confused right after its last turn
-      const { turns = 0, last = false } = this.going[event.side] ?? {};
-      if (turns && last) {
+      const { move = '', last = false } = this.going[event.side] ?? {};
+      if (RAMPAGES.includes(move) && last) {
         this.leave(event.side);
       }
     } else if (event.type === 'message' && INTERRUPTIONS.includes(event.key)) {
@@ -139,8 +145,16 @@ export class MoveTurns {
     }
   }
 
-  /** What a message says that a move does: it gets ready, or its user rests or comes out */
+  /**
+   * What a message says that a move does: it gets ready, its user rests or comes out, or what was
+   * foreseen two turns before reaches `side`
+   */
   async tell(side: SideId, key: MessageKey): Promise<void> {
+    if (key === 'FUTURE_SIGHT_HIT') {
+      const foe = side === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+      await this.animations.playOwn('future-sight:hit', this.stage(foe), this.signal);
+      return;
+    }
     if (key === 'SURFACED') {
       await this.missed(side);
       return;
@@ -198,7 +212,8 @@ export class MoveTurns {
       struck = await this.animations.playMove(move, this.stage(side), this.signal, blow);
     }
     const turns = (before?.turns ?? 0) + 1;
-    if (RAMPAGES.includes(move) && turns < RAMPAGE_TURNS && !failed) {
+    const most = RAMPAGES.includes(move) ? RAMPAGE_TURNS : (GROWING[move]?.turns ?? 0);
+    if (turns < most && !failed) {
       this.going[side] = { move, hides: false, turns, last: true };
     } else if (move === UPROAR && !failed) {
       this.calming.add(side);
@@ -274,6 +289,9 @@ function partsOf(
   if (CHARGED.includes(move)) {
     // With no turn before, it is the sun; or the page was loaded again meanwhile
     return [move === 'solar-beam' && !before && sunny ? 'sun' : '2'];
+  }
+  if (move in GROWING) {
+    return [`${Math.min((before?.turns ?? 0) + 1, GROWING[move].sizes)}`];
   }
   return before?.turns ? ['n'] : [];
 }

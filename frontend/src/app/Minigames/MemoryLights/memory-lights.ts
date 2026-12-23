@@ -18,6 +18,7 @@ import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
+import { PageClock } from '../../shared/Standby/page-clock';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { SoundEffect } from '../../sound/sound-effects';
@@ -165,7 +166,8 @@ export class MemoryLightsComponent {
     () => !this.encounter.caught() && this.phase() === 'ready' && !this.encounter.searching(),
   );
 
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly clock = inject(PageClock);
+  private timers: (() => void)[] = [];
 
   constructor() {
     inject(DestroyRef).onDestroy(this.sound.holdMusic('lights'));
@@ -312,11 +314,11 @@ export class MemoryLightsComponent {
   }
 
   private later(milliseconds: number, run: () => void): void {
-    this.timers.push(setTimeout(run, milliseconds));
+    this.timers.push(this.clock.after(milliseconds, run));
   }
 
   private clearTimers(): void {
-    this.timers.forEach(clearTimeout);
+    this.timers.forEach((cancel) => cancel());
     this.timers = [];
   }
 }

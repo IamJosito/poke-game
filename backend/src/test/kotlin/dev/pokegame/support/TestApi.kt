@@ -6,6 +6,7 @@ import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
+import dev.pokegame.friends.LiveTimes
 import dev.pokegame.idle.Farm
 import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
@@ -39,6 +40,7 @@ fun withApi(
     mailbox: TestMailbox = TestMailbox(),
     harvest: () -> Int = { Farm.HARVEST.random() },
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
+    liveTimes: LiveTimes = LiveTimes(),
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -46,7 +48,17 @@ fun withApi(
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             testApplication {
                 application {
-                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock, harvest, icons)
+                    configureApi(
+                        dataSource,
+                        testEmailHasher,
+                        testGuestWallets,
+                        mailbox,
+                        testCodes,
+                        clock,
+                        harvest,
+                        icons,
+                        liveTimes = liveTimes,
+                    )
                 }
                 block(dataSource)
             }

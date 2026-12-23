@@ -29,6 +29,7 @@ class NoticeConnection internal constructor(val userId: Long, val sessionKey: St
     private val notice = AtomicBoolean()
     private val prices = AtomicBoolean()
     private val friends = AtomicBoolean()
+    private val live = AtomicBoolean()
 
     internal fun tellNotice() {
         notice.set(true)
@@ -45,6 +46,11 @@ class NoticeConnection internal constructor(val userId: Long, val sessionKey: St
         signals.trySend(Unit)
     }
 
+    internal fun tellLive() {
+        live.set(true)
+        signals.trySend(Unit)
+    }
+
     /** Whether there was a new notice since the last time this was asked. */
     internal fun takeNotice() = notice.getAndSet(false)
 
@@ -53,6 +59,9 @@ class NoticeConnection internal constructor(val userId: Long, val sessionKey: St
 
     /** Whether something about the friends changed since the last time this was asked. */
     internal fun takeFriends() = friends.getAndSet(false)
+
+    /** Whether something about the live trades changed since the last time this was asked. */
+    internal fun takeLive() = live.getAndSet(false)
 }
 
 /**
@@ -124,6 +133,11 @@ class NoticeHub(
     /** Tells every open stream of [userIds] that their friends or requests changed. Call it after the commit. */
     fun friendsChanged(vararg userIds: Long) {
         userIds.forEach { userId -> connections[userId]?.open?.forEach { it.tellFriends() } }
+    }
+
+    /** Tells every open stream of [userId] that an invitation or a room of a live trade changed. */
+    fun liveChanged(userId: Long) {
+        connections[userId]?.open?.forEach { it.tellLive() }
     }
 
     /** Tells every open stream of [userId] that there is something new. Call it after the commit. */

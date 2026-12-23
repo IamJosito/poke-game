@@ -74,7 +74,7 @@
   }
 
   <main class="relative flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-    @if (navigation() && !immersive() && shortcuts().length > 1) {
+    @if (navigation() && !immersive() && !backAction() && shortcuts().length > 1) {
       <nav class="pg-sub md:hidden" [attr.aria-label]="'nav.sections' | translate">
         @for (item of shortcuts(); track item.path) {
           <a
@@ -90,17 +90,30 @@
         }
       </nav>
     }
-    @if (backLink(); as link) {
+    @if (backLink() || backAction()) {
       <div class="pg-ph pg-page px-3 pb-0 pt-3 md:px-6 md:pt-[18px]">
-        <a
-          [routerLink]="link"
-          class="pg-icb"
-          [attr.aria-label]="'common.back' | translate"
-          data-sound="back"
-          data-testid="back"
-        >
-          <app-pg-icon name="back" [size]="20" />
-        </a>
+        @if (backLink(); as link) {
+          <a
+            [routerLink]="link"
+            class="pg-icb"
+            [attr.aria-label]="'common.back' | translate"
+            data-sound="back"
+            data-testid="back"
+          >
+            <app-pg-icon name="back" [size]="20" />
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="pg-icb"
+            [attr.aria-label]="'common.back' | translate"
+            (click)="back.emit()"
+            data-sound="back"
+            data-testid="back"
+          >
+            <app-pg-icon name="back" [size]="20" />
+          </button>
+        }
         <div class="min-w-0 flex-1">
           <h1 class="max-md:!text-[23px]" data-testid="screen-heading">{{ heading() }}</h1>
           <ng-content select="[screenSubtitle]" />

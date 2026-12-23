@@ -11,10 +11,12 @@ import {
   ReceivedPokemon,
   SentOffer,
 } from '../models/friend.model';
+import { LiveSituation } from '../models/live-trade.model';
 
 export const FRIENDS_URL = '/api/friends';
 export const FRIEND_INBOX_URL = `${FRIENDS_URL}/inbox`;
 export const FRIEND_REQUESTS_URL = `${FRIENDS_URL}/requests`;
+export const LIVE_TRADES_URL = `${FRIENDS_URL}/live-trades`;
 
 /** The friends of the account; the notice stream says when to ask for them again */
 @Injectable({ providedIn: 'root' })
@@ -72,6 +74,25 @@ export class FriendService {
 
   cancelOffer(kind: OfferKind, offerId: number): Observable<void> {
     return this.http.delete<void>(`${FRIENDS_URL}/${kind}/${offerId}`);
+  }
+
+  /** The invitation to a trade in person, the room to be in and what was called off */
+  liveSituation(): Observable<LiveSituation> {
+    return this.http.get<LiveSituation>(LIVE_TRADES_URL);
+  }
+
+  /** 404: they are not a friend; 409: they are offline, or one of the two has another trade */
+  inviteToTrade(friendId: number): Observable<unknown> {
+    return this.http.post(`${FRIENDS_URL}/${friendId}/live-trades`, null);
+  }
+
+  /** 404: it ran out or was called off */
+  acceptLiveTrade(invitationId: string): Observable<{ room: string }> {
+    return this.http.post<{ room: string }>(`${LIVE_TRADES_URL}/${invitationId}/accept`, null);
+  }
+
+  rejectLiveTrade(invitationId: string): Observable<void> {
+    return this.http.post<void>(`${LIVE_TRADES_URL}/${invitationId}/reject`, null);
   }
 
   /** 404: they are not a friend */

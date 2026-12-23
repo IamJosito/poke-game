@@ -20,6 +20,7 @@ import { PokemonType } from '../../models/pokemon-detail.model';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { PageClock } from '../../shared/Standby/page-clock';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { MONEY_BONUS_PERCENT } from '../../shared/Wallet/berries';
@@ -109,7 +110,8 @@ export class RoundEndComponent {
   /** Milliseconds of the bar to the next Pokémon, once it runs */
   protected readonly waiting = signal<number | null>(null);
   private run: VictoryRun | null = null;
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly clock = inject(PageClock);
+  private timers: (() => void)[] = [];
   private destroyed = false;
   /** The next Pokémon was asked for, so it comes in once this one is gone */
   private leaving = false;
@@ -282,11 +284,11 @@ export class RoundEndComponent {
   }
 
   private later(milliseconds: number, run: () => void): void {
-    this.timers.push(setTimeout(run, milliseconds));
+    this.timers.push(this.clock.after(milliseconds, run));
   }
 
   private clearTimers(): void {
-    this.timers.forEach(clearTimeout);
+    this.timers.forEach((cancel) => cancel());
     this.timers = [];
   }
 }

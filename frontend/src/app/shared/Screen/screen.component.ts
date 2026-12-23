@@ -1,5 +1,13 @@
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
@@ -66,6 +74,9 @@ export class ScreenComponent {
   readonly heading = input.required<string>();
   /** Route of the round «Back» button next to the title, which is hidden without it */
   readonly backLink = input<string | null>(null);
+  /** The «Back» button goes nowhere: it says `back`. For what is over a page without being one */
+  readonly backAction = input(false);
+  readonly back = output<void>();
   /** Off where the user cannot go anywhere yet, like the loading screen */
   readonly navigation = input(true);
   /** On a phone, the game takes the whole screen: no bar of tabs and no shortcuts */

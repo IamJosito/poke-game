@@ -26,3 +26,9 @@ email:
   # Render sets RENDER=true. There a missing key or sender makes registering fail with a clear
   # error instead of writing codes to the log.
   required: "$RENDER:false"
+
+live:
+  # Pages allowed to open the live connection of a trade, as `https://example.com`, comma separated.
+  # In production the browser connects straight to this API, so the address of the website goes here.
+  # Empty means the local app only.
+  origins: "$LIVE_ORIGINS:"

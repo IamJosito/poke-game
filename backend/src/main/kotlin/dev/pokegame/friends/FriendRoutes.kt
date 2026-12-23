@@ -84,6 +84,7 @@ fun Route.friendRoutes(
     offers: OfferRepository,
     sessions: SessionRepository,
     hub: NoticeHub,
+    live: LiveTrades,
 ) {
     route("/api/friends") {
         get {
@@ -159,6 +160,7 @@ fun Route.friendRoutes(
             val userId = call.requireUserId(sessions) ?: return@delete
             val friendId = call.pathId()
             if (friendId == null || !friends.remove(userId, friendId)) return@delete call.respondNotFriends()
+            live.friendshipEnded(userId, friendId)
             hub.friendsChanged(userId, friendId)
             call.respond(HttpStatusCode.NoContent)
         }

@@ -78,6 +78,7 @@ describe('NoticeService', () => {
       notice: vi.fn(),
       prices: vi.fn(),
       friends: vi.fn(),
+      live: vi.fn(),
       rejected: vi.fn(),
     };
     return {
@@ -138,6 +139,10 @@ describe('NoticeService', () => {
     stream.write('event: friends\ndata: {}\n\n');
     await wait();
     expect(events.friends).toHaveBeenCalledTimes(1);
+
+    stream.write('event: live\ndata: {}\n\n');
+    await wait();
+    expect(events.live).toHaveBeenCalledTimes(1);
     expect(events.notice).toHaveBeenCalledTimes(1);
   });
 

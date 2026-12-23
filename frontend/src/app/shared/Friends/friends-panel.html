@@ -308,6 +308,25 @@
         type="button"
         role="menuitem"
         class="pg-menu-item option"
+        (click)="invite(friend)"
+        [attr.aria-disabled]="!friend.online"
+        [style]="friend.online ? null : 'opacity: 0.5; cursor: not-allowed'"
+        data-testid="live-trade"
+      >
+        <app-pg-icon name="trade" [size]="18" />
+        <span class="min-w-0 flex-1 text-left">{{ 'friends.tradeHeading' | translate }}</span>
+        @if (friend.online) {
+          <span class="text-[13px] font-bold" style="color: var(--green2)"
+            >● {{ 'friends.live' | translate }}</span
+          >
+        } @else {
+          <span class="text-[13px] font-bold">{{ 'friends.offline' | translate }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
         (click)="open('trade', friend)"
         data-testid="ask-trade"
       >

@@ -178,6 +178,51 @@ describe('SoundService', () => {
     ]);
   });
 
+  it('stops the tune under something else, and goes on from where it was', async () => {
+    const { sound, context } = await started();
+    const tune = () => context.loops().at(-1)!;
+    sound.playMusic('arcade');
+    const release = sound.holdMusic('lights');
+    await loaded();
+    const [startedAt] = tune().start.mock.calls[0];
+    context.currentTime = startedAt + 5;
+
+    const back = sound.standBy();
+    await loaded();
+    expect(tune().stop).toHaveBeenCalled();
+    const before = context.loops().length;
+    // What is over the page has its own music
+    const over = sound.holdMusic('evolution');
+    await loaded();
+    expect(tune().buffer!.url).toContain('evolution');
+    over();
+    await loaded();
+    expect(context.loops()).toHaveLength(before + 1);
+
+    context.currentTime += 60;
+    back();
+    await loaded();
+    expect(tune().buffer!.url).toContain('lights');
+    expect(tune().start.mock.calls[0][1]).toBeCloseTo(5);
+    // And then the one of the page, from the start
+    release();
+    await loaded();
+    expect(tune().buffer!.url).toContain('arcade');
+    expect(tune().start.mock.calls[0]).toHaveLength(1);
+  });
+
+  it('forgets a tune that ends while the page waits', async () => {
+    const { sound, context } = await started();
+    const release = sound.holdMusic('lights');
+    await loaded();
+    const back = sound.standBy();
+    release();
+    sound.playMusic('shop');
+    back();
+    await loaded();
+    expect(context.loops().at(-1)!.buffer!.url).toContain('shop');
+  });
+
   it('keeps the full throw tune at any intensity while it has no softer recordings', async () => {
     const { sound, context, urls } = await started();
     sound.playMusic('throw');

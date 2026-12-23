@@ -122,6 +122,11 @@ class FriendRepository(private val database: Database, private val clock: Clock 
         people(friendIdsOf(userId)).sortedBy { it.username.lowercase() }
     }
 
+    /** [friendId] as [userId] sees them, or null when they are not friends. */
+    suspend fun friend(userId: Long, friendId: Long): Friend? = query {
+        if (areFriends(userId, friendId)) person(friendId) else null
+    }
+
     suspend fun friendIds(userId: Long): List<Long> = query { friendIdsOf(userId) }
 
     /** The requests [userId] has to answer, the oldest first. */

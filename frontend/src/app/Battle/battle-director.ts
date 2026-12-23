@@ -21,6 +21,7 @@ import {
   BattleStatus,
 } from '../shared/BattleAnimations/battle-animations.service';
 import { Stage } from '../shared/BattleAnimations/scene';
+import { PageClock } from '../shared/Standby/page-clock';
 import { typeColor } from '../shared/TypeLabel/type-style';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
@@ -88,6 +89,7 @@ export class BattleDirector {
   private readonly confetti = inject(CONFETTI);
   private readonly calm = inject(CALM_MOTION);
   private readonly store = inject(BattleStore);
+  private readonly clock = inject(PageClock);
 
   readonly shown = signal<Battle | null>(null);
   readonly message = signal('');
@@ -110,13 +112,13 @@ export class BattleDirector {
   private root!: HTMLElement;
   private render: () => void = () => undefined;
   private readonly abort = new AbortController();
-  private typing: ReturnType<typeof setInterval> | undefined;
+  private typing: () => void = () => undefined;
   private typed: () => void = () => undefined;
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
   private bannerId = 0;
-  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly timers = new Set<() => void>();
 
   attach(root: HTMLElement, render: () => void): void {
     this.root = root;
@@ -125,8 +127,8 @@ export class BattleDirector {
 
   destroy(): void {
     this.abort.abort();
-    clearInterval(this.typing);
-    this.timers.forEach((timer) => clearTimeout(timer));
+    this.typing();
+    this.timers.forEach((cancel) => cancel());
     this.stopMusic();
     if (this.root) {
       gsap.killTweensOf(this.root.querySelectorAll('*'));
@@ -529,11 +531,11 @@ export class BattleDirector {
 
   /** Something that goes on by itself, at the speed of the battle */
   private later(ms: number, done: () => void): void {
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
+    const cancel = this.clock.after(ms / this.store.speed(), () => {
+      this.timers.delete(cancel);
       done();
-    }, ms / this.store.speed());
-    this.timers.add(timer);
+    });
+    this.timers.add(cancel);
   }
 
   /** A weather or a terrain starts, loses a turn or fades away */
@@ -1414,7 +1416,7 @@ export class BattleDirector {
 
   /** Stops what was being written, whose sequence goes on */
   private stopTyping(): void {
-    clearInterval(this.typing);
+    this.typing();
     this.typed();
   }
 
@@ -1434,13 +1436,13 @@ export class BattleDirector {
     this.message.set('');
     await new Promise<void>((resolve) => {
       this.typed = resolve;
-      this.typing = setInterval(() => {
+      this.typing = this.clock.every(TYPE_MS / this.store.speed(), () => {
         this.message.set(text.slice(0, ++length));
         if (length >= text.length) {
-          clearInterval(this.typing);
+          this.typing();
           resolve();
         }
-      }, TYPE_MS / this.store.speed());
+      });
     });
     this.check();
     await this.wait(READ_MS);
@@ -1448,7 +1450,7 @@ export class BattleDirector {
 
   private async wait(ms: number): Promise<void> {
     const pause = (this.calm() ? Math.min(ms, 120) : ms) / this.store.speed();
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    await new Promise<void>((resolve) => this.clock.after(pause, resolve));
     this.check();
   }
 

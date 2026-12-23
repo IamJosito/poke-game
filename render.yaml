@@ -32,3 +32,7 @@ services:
         sync: false
       - key: EMAIL_SENDER
         sync: false
+      # Address of the website, like https://example.com (comma separated if there are several).
+      # Only its pages can open the live connection of a trade. Without it only the local app can.
+      - key: LIVE_ORIGINS
+        sync: false

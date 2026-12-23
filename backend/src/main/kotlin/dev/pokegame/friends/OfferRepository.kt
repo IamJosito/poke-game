@@ -77,6 +77,18 @@ sealed interface AcceptOfferResult {
     data object BoxesFull : AcceptOfferResult
 }
 
+/** What someone got in a live trade. [evolvedFrom] is what [copy] was until it arrived, if it evolved. */
+data class ReceivedCopy(val copy: PokemonCopy, val evolvedFrom: Int?)
+
+sealed interface SwapResult {
+    /** What each user received. */
+    data class Swapped(val received: Map<Long, ReceivedCopy>) : SwapResult
+    data object NotFriends : SwapResult
+
+    /** The copies of [owners] cannot be sent any more. */
+    data class CopyNotAvailable(val owners: Set<Long>) : SwapResult
+}
+
 /** The copies of the user that wait for the answer of a friend. Inside a transaction only. */
 fun reservedCopiesOf(userId: Long): Set<Long> = FriendOffers
     .select(FriendOffers.copyId)
@@ -152,15 +164,32 @@ class OfferRepository(private val database: Database, private val clock: Clock =
         val theirs = copiesWithIds(senderId, listOf(offer[FriendOffers.copyId])).single()
 
         FriendOffers.deleteWhere { id eq offerId }
-        swapCopies(userId, mine, senderId, theirs)
-        val sentEvolution = evolve(mine)
-        val evolution = evolve(theirs)
+        val received = exchange(userId, mine, senderId, theirs)
+        val sent = received.getValue(senderId)
+        val sentEvolution = sent.copy.pokemonId.takeIf { sent.evolvedFrom != null }
         answer(NoticeKind.TRADE_ACCEPTED, senderId, userId, mine.pokemonId, sentEvolution)
-        AcceptOfferResult.Accepted(
-            senderId,
-            copiesWithIds(userId, listOf(theirs.id)).single(),
-            theirs.pokemonId.takeIf { evolution != null },
-        )
+        val (copy, evolvedFrom) = received.getValue(userId)
+        AcceptOfferResult.Accepted(senderId, copy, evolvedFrom)
+    }
+
+    /** The copy, if [userId] has it and it can be sent to a friend right now. */
+    suspend fun sendable(userId: Long, copyId: Long): PokemonCopy? = query { sendableCopy(userId, copyId) }
+
+    /**
+     * Swaps two copies in a live trade. Whatever was true when they were offered is checked again:
+     * both or none change hands.
+     */
+    suspend fun swap(userId: Long, copyId: Long, otherId: Long, otherCopyId: Long): SwapResult = query {
+        lockUsers(userId, otherId)
+        if (!areFriends(userId, otherId)) return@query SwapResult.NotFriends
+        val mine = sendableCopy(userId, copyId)
+        val theirs = sendableCopy(otherId, otherCopyId)
+        if (mine == null || theirs == null) {
+            return@query SwapResult.CopyNotAvailable(
+                setOfNotNull(userId.takeIf { mine == null }, otherId.takeIf { theirs == null }),
+            )
+        }
+        SwapResult.Swapped(exchange(userId, mine, otherId, theirs))
     }
 
     /** Keeps the copy of a gift [userId] received. With the Boxes full it goes on waiting. */
@@ -212,6 +241,15 @@ class OfferRepository(private val database: Database, private val clock: Clock =
 
     private fun sendableCopy(userId: Long, copyId: Long): PokemonCopy? =
         copiesWithIds(userId, listOf(copyId)).singleOrNull()?.takeIf { it.sendable }
+
+    /** Each one takes the copy of the other, which evolves if its species does so when traded. */
+    private fun exchange(userId: Long, mine: PokemonCopy, otherId: Long, theirs: PokemonCopy): Map<Long, ReceivedCopy> {
+        swapCopies(userId, mine, otherId, theirs)
+        return mapOf(userId to theirs, otherId to mine).mapValues { (owner, copy) ->
+            val evolution = evolve(copy)
+            ReceivedCopy(copiesWithIds(owner, listOf(copy.id)).single(), copy.pokemonId.takeIf { evolution != null })
+        }
+    }
 
     /** Evolves a copy that was traded, if its species does, and answers into what. */
     private fun evolve(copy: PokemonCopy): Int? {

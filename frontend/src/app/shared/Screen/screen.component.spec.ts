@@ -133,6 +133,17 @@ describe('ScreenComponent', () => {
     expect(element.querySelector('.pg-ph h1')?.textContent).toBe('Page');
   });
 
+  it('can go back without a route, and then it has no shortcuts either', async () => {
+    const { fixture, element, has } = await setup({ url: '/shop' });
+    const back = vi.fn();
+    fixture.componentInstance.back.subscribe(back);
+    fixture.componentRef.setInput('backAction', true);
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('.pg-ph button[aria-label="Back"]')!.click();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(has('.pg-sub')).toBe(false);
+  });
+
   it('has no back button without a route to go back to, but keeps the title for screen readers', async () => {
     const { element, has } = await setup();
 

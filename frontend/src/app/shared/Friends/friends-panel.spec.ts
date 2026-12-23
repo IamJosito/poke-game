@@ -142,6 +142,28 @@ describe('FriendsPanelComponent', () => {
     );
   });
 
+  it('invites a friend who is online to a trade in person', async () => {
+    const { find, press, message, http, settle } = await setup();
+    await press('[data-friend="3"]');
+    const offline = find('[data-testid="live-trade"]')!;
+    expect(offline.getAttribute('aria-disabled')).toBe('true');
+    expect(offline.textContent).toContain('Offline');
+    await press('[data-testid="live-trade"]');
+    expect(find('[data-friend-menu]')).not.toBeNull();
+
+    const invite = async (answer: object, status: number) => {
+      await press('[data-friend="2"]');
+      find('[data-testid="live-trade"]')!.click();
+      http.expectOne(`${FRIENDS_URL}/2/live-trades`).flush(answer, { status, statusText: 'x' });
+      await settle();
+    };
+    await invite({ id: 'x', expiresInMs: 60_000 }, 201);
+    expect(find('[data-friend-menu]')).toBeNull();
+    expect(message()).toBe('You have invited Brock to a trade.');
+    await invite({ code: 'FRIEND_BUSY' }, 409);
+    expect(message()).toBe('Your friend has another trade going on.');
+  });
+
   it('opens the menu of a friend, moves through it and closes it with Escape', async () => {
     const { fixture, find, press, closed } = await setup();
     await press('[data-friend="2"]');
@@ -153,7 +175,7 @@ describe('FriendsPanelComponent', () => {
     expect(document.activeElement).toBe(card);
     expect(find('[data-friend-menu]')!.outerHTML).toMatchSnapshot();
 
-    for (const id of ['friend-card', 'ask-trade', 'give-gift']) {
+    for (const id of ['friend-card', 'live-trade', 'ask-trade', 'give-gift']) {
       expect(document.activeElement).toBe(find(`[data-testid="${id}"]`));
       document.activeElement!.dispatchEvent(key('ArrowDown'));
     }

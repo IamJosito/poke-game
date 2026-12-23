@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { isLocked, PokemonCopy } from '../../../models/capture.model';
 import { CaptureStore } from '../../../store/capture.store';
@@ -13,7 +14,17 @@ import { SpeciesNames } from './trade-names';
 @Component({
   selector: 'app-copy-grid',
   template: `
-    <div class="-mx-1 overflow-auto p-1" [style.height.px]="height()" data-testid="copy-grid">
+    @if (fill()) {
+      <ng-container [ngTemplateOutlet]="legend" />
+    }
+    <div
+      class="-mx-1 overflow-auto p-1"
+      [class.fill]="fill()"
+      [style.height.px]="height()"
+      [style.opacity]="still() ? 0.6 : null"
+      [attr.inert]="still() ? '' : null"
+      data-testid="copy-grid"
+    >
       @if (captures.copiesError(); as error) {
         <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
           <p role="alert">{{ error | translate }}</p>
@@ -22,7 +33,7 @@ import { SpeciesNames } from './trade-names';
           </button>
         </div>
       } @else {
-        <div class="grid grid-cols-4 gap-2.5">
+        <div class="grid gap-2.5" [class]="columns() === 3 ? 'grid-cols-3' : 'grid-cols-4'">
           @for (copy of copies(); track copy.id) {
             @let locked = isLocked(copy);
             <button
@@ -70,14 +81,27 @@ import { SpeciesNames } from './trade-names';
         }
       }
     </div>
-    <p class="pg-mut flex shrink-0 flex-wrap items-center gap-1.5 text-[13px]">
-      <app-pg-icon name="lock" [size]="14" />{{ 'friends.locked' | translate }} ·
-      <app-pg-icon name="workshop" [size]="14" />{{ 'friends.working' | translate }} ·
-      {{ 'friends.cannotBeSent' | translate }}
-    </p>
+    @if (!fill()) {
+      <ng-container [ngTemplateOutlet]="legend" />
+    }
+    <ng-template #legend>
+      <p class="pg-mut flex shrink-0 flex-wrap items-center gap-1.5 text-[13px]">
+        <app-pg-icon name="lock" [size]="14" />{{ 'friends.locked' | translate }} ·
+        <app-pg-icon name="workshop" [size]="14" />{{ 'friends.working' | translate }} ·
+        {{ 'friends.cannotBeSent' | translate }}
+      </p>
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MiniSpriteComponent, PgIconComponent, TranslatePipe],
+  imports: [MiniSpriteComponent, NgTemplateOutlet, PgIconComponent, TranslatePipe],
+  styles: `
+    @media (min-width: 768px) {
+      .fill {
+        flex: 1;
+        min-height: 0;
+      }
+    }
+  `,
   host: { class: 'flex flex-col gap-2' },
 })
 export class CopyGridComponent {
@@ -85,7 +109,13 @@ export class CopyGridComponent {
   protected readonly names = inject(SpeciesNames);
   protected readonly isLocked = isLocked;
 
-  readonly height = input.required<number>();
+  /** In pixels; without it, as tall as what is in it */
+  readonly height = input<number | null>(null);
+  /** It takes the place left by the rest on wide screens, with the legend first */
+  readonly fill = input(false);
+  readonly columns = input<3 | 4>(4);
+  /** It can be seen, but nothing can be chosen */
+  readonly still = input(false);
   readonly slotHeight = input(84);
   readonly spriteSize = input(44);
   readonly selected = model<PokemonCopy | null>(null);

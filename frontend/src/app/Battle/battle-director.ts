@@ -42,6 +42,7 @@ import {
   StatsView,
   STATUS_STYLES,
 } from './battle-view';
+import { MoveTurns } from './move-turns';
 import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
@@ -124,6 +125,12 @@ export class BattleDirector {
   /** The last move each side has used */
   private readonly used: Partial<Record<SideId, string>> = {};
   private readonly timers = new Set<() => void>();
+  /** The moves that take several turns */
+  private readonly turns = new MoveTurns(
+    this.animations,
+    (side) => this.stage(side),
+    this.abort.signal,
+  );
 
   attach(root: HTMLElement, render: () => void): void {
     this.root = root;
@@ -132,6 +139,7 @@ export class BattleDirector {
 
   destroy(): void {
     this.abort.abort();
+    this.turns.clear();
     this.typing();
     this.timers.forEach((cancel) => cancel());
     this.stopMusic();
@@ -179,6 +187,7 @@ export class BattleDirector {
 
   /** The two Pokémon come out, each with its ball, box and HP */
   async intro(battle: Battle): Promise<void> {
+    this.turns.clear();
     this.gained = 0;
     this.busy.set(true);
     this.menu.set('none');
@@ -246,6 +255,7 @@ export class BattleDirector {
 
   /** A battle gone on with after a reload: as it was, with no entrance */
   async resume(battle: Battle, gained: number): Promise<void> {
+    this.turns.clear();
     this.gained = gained;
     this.busy.set(true);
     const player = battle.player.members[battle.player.active];
@@ -279,6 +289,7 @@ export class BattleDirector {
       const rewards = events.find((event) => event.type === 'rewards') ?? null;
       const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
+        this.turns.clear();
         this.stopMusic();
         if (battle.forfeit) {
           await (battle.forfeit === 'RIVAL'
@@ -331,6 +342,8 @@ export class BattleDirector {
       this.askReplacement();
       return;
     }
+    // Whoever can choose is not in the middle of a move
+    this.turns.leave('PLAYER');
     this.menu.set('main');
     // The options can be used as soon as they are there, while the question is still being written
     this.busy.set(false);
@@ -389,6 +402,7 @@ export class BattleDirector {
     rest: BattleEvent[],
     answer: TurnResponse,
   ): Promise<number> {
+    this.turns.follow(event);
     switch (event.type) {
       case 'move':
         return this.useMove(event, rest);
@@ -463,6 +477,7 @@ export class BattleDirector {
     const { side, move } = event;
     const user = this.active(side);
     this.used[side] = move;
+    void this.turns.settled(side);
     this.patch(side, {
       moves: user.moves.map((slot) =>
         slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
@@ -470,12 +485,13 @@ export class BattleDirector {
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
     if (rest[0]?.type !== 'miss') {
-      await this.playMove(side, move);
+      const sunny = ['sun', 'extremeSun'].includes(this.weather()?.id ?? '');
+      await this.hold(this.turns.play(side, move, rest[0], sunny));
       return 0;
     }
     if (this.catalog()?.moves[move]?.cls === 'status') {
       await this.playMove(side, move);
-    } else {
+    } else if (!(await this.turns.missed(side))) {
       await this.wait(200);
     }
     const target = this.other(side);
@@ -753,12 +769,14 @@ export class BattleDirector {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
     }
-    await this.say(`battleMessages.${key}`, {
+    const turn = this.turns.tell(side, key);
+    const said = this.say(`battleMessages.${key}`, {
       name,
       rival: this.sideName(this.other(side)),
       move: move ? this.moveName(move) : '',
       ability: ability ? this.abilityName(ability) : '',
     });
+    await Promise.all([said, turn]);
     return told;
   }
 

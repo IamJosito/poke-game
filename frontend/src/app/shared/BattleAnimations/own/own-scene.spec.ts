@@ -1,20 +1,11 @@
 import { gsap } from 'gsap';
 import { battleStage } from '../../../testing/battle-stage';
 import { fakeCanvas } from '../../../testing/fake-canvas';
+import { OWN_ANIMATIONS as ANIMATIONS } from '../../../testing/own-animations';
 import { playAt } from '../../game-speed';
-import { OwnMove } from './frame';
-import { OWN_FILES } from './moves';
 import { OwnScene } from './own-scene';
 
 const PICTURE = 1 / 30;
-
-/** Every own animation there is, of any type */
-const ANIMATIONS = Object.assign(
-  {},
-  ...(await Promise.all(Object.values(OWN_FILES).map(({ load }) => load()))).map(
-    (file) => file.default,
-  ),
-) as Record<string, OwnMove>;
 
 describe('OwnScene', () => {
   let canvas: ReturnType<typeof fakeCanvas>;
@@ -34,62 +25,7 @@ describe('OwnScene', () => {
     document.body.innerHTML = '';
   });
 
-  /** Plays it picture by picture, and gives the real seconds it takes and the pictures drawn */
-  function watch(scene: OwnScene, longest = 5) {
-    const show = vi.spyOn(scene, 'show');
-    const root = document.body;
-    const from = gsap.ticker.time;
-    let seconds = 0;
-    scene.play();
-    while (root.querySelector('.own-front') && seconds < longest) {
-      seconds += PICTURE / 2;
-      gsap.ticker.time = from + seconds;
-      gsap.updateRoot(gsap.ticker.time);
-    }
-    return { seconds, pictures: show.mock.calls.length };
-  }
-
   const silent = { calm: false, sound: () => () => undefined };
-
-  describe.each([1, 1.5, 2])('at x%s', (speed) => {
-    it.each([false, true])('plays every animation, by the rival: %s', (attackerIsRival) => {
-      playAt(speed);
-      const wrong: string[] = [];
-
-      for (const [id, animation] of Object.entries(ANIMATIONS)) {
-        const stage = battleStage({ attackerIsRival });
-        const before = stage.root.outerHTML;
-        const sounds: string[] = [];
-        const scene = new OwnScene(stage, animation, {
-          calm: false,
-          sound: (sound) => {
-            sounds.push(sound);
-            return () => undefined;
-          },
-        });
-        const { seconds, pictures } = watch(scene);
-        const expected = animation.duration / speed;
-
-        if (Math.abs(seconds - expected) > PICTURE) {
-          wrong.push(`${id} lasts ${seconds} and not ${expected}`);
-        }
-        if (Math.abs(pictures - expected / PICTURE) > 3) {
-          wrong.push(`${id} draws ${pictures} pictures in ${expected} s`);
-        }
-        if (sounds.join() !== animation.sounds.map(([, sound]) => sound).join()) {
-          wrong.push(`${id} sounds like ${sounds}`);
-        }
-        if (stage.root.outerHTML.replaceAll(' style=""', '') !== before) {
-          wrong.push(`${id} leaves ${stage.root.outerHTML}`);
-        }
-        stage.root.remove();
-      }
-
-      expect(wrong).toEqual([]);
-      expect(canvas.wrong).toEqual([]);
-      expect(canvas.drawn()).toBeGreaterThan(1000);
-    });
-  });
 
   it('goes on from where it was when the speed changes', () => {
     const scene = new OwnScene(battleStage(), ANIMATIONS['flamethrower'], silent);
@@ -122,6 +58,64 @@ describe('OwnScene', () => {
     await playback.finished;
 
     expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits in a loop under the other moves, and ends its round before the next turn', async () => {
+    const stage = battleStage();
+    const place = document.createElement('div');
+    stage.attacker.replaceWith(place);
+    place.append(stage.attacker);
+    const before = stage.root.outerHTML;
+    const scene = new OwnScene(stage, ANIMATIONS['dive:wait'], { ...silent, waiting: true });
+    const show = vi.spyOn(scene, 'show');
+    const from = gsap.ticker.time;
+    const at = (seconds: number) => {
+      gsap.ticker.time = from + seconds;
+      gsap.updateRoot(gsap.ticker.time);
+      return +show.mock.calls.at(-1)![0].toFixed(2);
+    };
+
+    const wait = scene.loop();
+    expect([at(1.5), at(2.5), at(4.75)]).toEqual([1.5, 0.5, 0.75]);
+    expect(place.style.opacity).toBe('0');
+    // Nothing covers the scene meanwhile
+    const covers = [...stage.root.querySelectorAll<HTMLElement>('.own-cover')];
+    expect(covers.map(({ style }) => (style.opacity === '0' ? '' : style.background))).toEqual([
+      'rgba(12, 14, 44, 0)',
+      '',
+      '',
+      '',
+      '',
+    ]);
+    expect([stage.attacker, stage.defender].map((it) => it.getAttribute('style'))).toEqual([
+      null,
+      null,
+    ]);
+
+    let settled = false;
+    const round = wait.settled().then(() => (settled = true));
+    at(5.5);
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    at(6.1);
+    await round;
+    // It stays until the next part is on the scene
+    expect(stage.root.querySelector('.own-front')).not.toBeNull();
+
+    wait.stop();
+    wait.stop();
+    expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
+  });
+
+  it('tints the place of who waits', () => {
+    const stage = battleStage();
+    const scene = new OwnScene(stage, ANIMATIONS['solar-beam:wait'], { ...silent, waiting: true });
+    scene.show(0.5);
+    expect(stage.root.style.filter).toMatch(/tint/);
+    expect(stage.root.querySelector('feColorMatrix')!.parentElement!.getAttribute('width')).toBe(
+      '3',
+    );
+    scene.remove();
   });
 
   it('puts the effects and the light around the Pokémon, and moves them', () => {

@@ -1,5 +1,63 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`the own animations of the moves > of the electric type last and sound as designed 1`] = `
+[
+  "charge 1.8: typeElectric 0.05",
+  "charge-beam 1.8: charge 0, typeElectric 0.42",
+  "discharge 1.9: typeElectric 0.05, typeElectric 0.55, impact 0.66, typeElectric 0.73",
+  "eerie-impulse 1.8: typeElectric 0.1",
+  "electric-terrain 2.2: typeElectric 0.1",
+  "electro-ball 1.7: typeElectric 0.05, impact 0.88",
+  "magnet-rise 1.9: typeElectric 0.1",
+  "magnetic-flux 1.9: typeElectric 0.1",
+  "nuzzle 1.5: typeElectric 0.1, blow 0.48, blow 0.64, blow 0.8",
+  "shock-wave 1.6: typeElectric 0.1, impact 0.62",
+  "spark 1.5: typeElectric 0.05, blow 0.48",
+  "thunder 2.2: typeElectric 0.1, typeElectric 0.86",
+  "thunder-fang 1.6: typeElectric 0.1, typeElectric 0.52",
+  "thunder-punch 1.6: typeElectric 0.1, punch 0.52",
+  "thunder-shock 1.4: typeElectric 0.05, typeElectric 0.36, impact 0.5, typeElectric 0.56",
+  "thunder-wave 1.7: typeElectric 0.1",
+  "zap-cannon 2.4: typeElectric 0.05, explosion 1.25",
+  "thunderbolt 1.9: typeElectric 0.1, typeElectric 0.5, impact 0.55",
+]
+`;
+
+exports[`the own animations of the moves > of the fighting type last and sound as designed 1`] = `
+[
+  "aura-sphere 1.9: typeFighting 0.05, impact 0.92",
+  "axe-kick 1.9: typeFighting 0.1, cut 0.56, quake 0.74",
+  "brick-break 1.7: typeFighting 0.1, punch 0.6",
+  "bulk-up 1.9: typeFighting 0.1",
+  "close-combat 2.3: typeFighting 0.1, volley 0.4, volley 0.6, volley 1, volley 1.2, volley 1.4, heavyBlow 1.6",
+  "counter 1.8: typeFighting 0.1, punch 0.3, heavyBlow 0.88",
+  "cross-chop 1.8: typeFighting 0.1, cut 0.58",
+  "detect 1.6: typeFighting 0.1",
+  "double-kick 1.6: typeFighting 0.1, punch 0.44, punch 0.74",
+  "drain-punch 1.9: typeFighting 0.1, punch 0.52, healing 1.15",
+  "dynamic-punch 2: typeFighting 0.05, heavyBlow 0.88",
+  "final-gambit 2.3: typeFighting 0.05, explosion 1.2",
+  "focus-punch 2.6: typeFighting 0.05, quake 1.5",
+  "hammer-arm 1.9: typeFighting 0.1, quake 0.76",
+  "high-jump-kick 2.1: typeFighting 0.1, heavyBlow 0.95",
+  "low-kick 1.5: typeFighting 0.1, cut 0.44",
+  "low-sweep 1.6: typeFighting 0.1, blow 0.5",
+  "mach-punch 1.2: typeFighting 0.06, punch 0.26",
+  "quick-guard 1.5: typeFighting 0.1",
+  "revenge 1.9: typeFighting 0.1, cut 0.96",
+  "reversal 1.9: typeFighting 0.1, quake 1.1",
+  "seismic-toss 2.5: typeFighting 0.1, quake 1.55",
+  "storm-throw 1.9: typeFighting 0.1, quake 1.02",
+  "submission 2: typeFighting 0.1, blow 0.6, blow 0.9, blow 1.2",
+  "superpower 2.3: typeFighting 0.1, quake 0.3, heavyBlow 1.06",
+  "vacuum-wave 1.3: typeFighting 0.1, impact 0.42",
+  "vital-throw 1.9: typeFighting 0.1, impact 0.98",
+  "focus-punch:1 1.3: charge 0.05",
+  "focus-punch:2 1.7: typeFighting 0.2, heavyBlow 0.48, explosion 0.5",
+  "focus-punch:fail 1.1: locked 0.25, statFall 0.45",
+]
+`;
+
 exports[`the own animations of the moves > of the fire type last and sound as designed 1`] = `
 [
   "ember 1.45: typeFire 0.1, impact 0.54",
@@ -21,5 +79,116 @@ exports[`the own animations of the moves > of the fire type last and sound as de
   "will-o-wisp 2.4: typeFire 0.1, typeGhost 0.6, typeFire 1.4",
   "fire-spin:n 1.1: typeFire 0, damage 0.35",
   "fire-spin:free 1: shatter 0.25",
+]
+`;
+
+exports[`the own animations of the moves > of the grass type last and sound as designed 1`] = `
+[
+  "absorb 1.6: typeGrass 0.1, healing 1",
+  "aromatherapy 2: typeGrass 0.1",
+  "bullet-seed 1.6: typeGrass 0.1, volley 0.37, volley 0.51, volley 0.65",
+  "giga-drain 2.2: typeGrass 0.1, impact 0.52, healing 1.3",
+  "grassy-terrain 2.2: typeGrass 0.1",
+  "ingrain 2: typeGrass 0.1, healing 1.2",
+  "leaf-blade 1.6: typeGrass 0.1, cut 0.52",
+  "leaf-storm 2.4: typeGrass 0.05, volley 0.89, volley 1.02, explosion 1.7",
+  "leech-seed 2.1: typeGrass 0.1, volley 0.52, volley 0.72",
+  "mega-drain 1.9: typeGrass 0.1, impact 0.5, healing 1.15",
+  "petal-blizzard 2.1: typeGrass 0.1, impact 1.2",
+  "petal-dance 2.4: typeGrass 0.1, impact 0.9, impact 1.3, impact 1.7",
+  "power-whip 1.9: typeGrass 0.1, quake 0.72",
+  "razor-leaf 1.6: typeGrass 0.1, cut 0.52, cut 0.68, cut 0.84",
+  "seed-bomb 1.8: typeGrass 0.1, volley 0.58, volley 0.74, impact 0.9",
+  "sleep-powder 1.9: typeGrass 0.1",
+  "solar-beam 2.6: charge 0.25, typeGrass 1.1, explosion 1.25, impact 2",
+  "spore 2: typeGrass 0.1",
+  "stun-spore 1.9: typeGrass 0.1",
+  "synthesis 2.1: typeGrass 0.1, healing 1.1",
+  "vine-whip 1.5: typeGrass 0.1, impact 0.32, impact 0.62",
+  "wood-hammer 2.1: typeGrass 0.1, quake 0.8",
+  "worry-seed 1.8: typeGrass 0.1, volley 0.62",
+  "solar-beam:1 1.6: charge 0.1, typeGrass 0.3",
+  "solar-beam:wait 2: ",
+  "solar-beam:2 1.9: typeGrass 0.3, explosion 0.34, impact 1.25",
+  "solar-beam:sun 2.1: charge 0, typeGrass 0.56, explosion 0.6, impact 1.45",
+  "petal-dance:n 1.8: typeGrass 0, impact 0.58, impact 0.88, impact 1.18",
+]
+`;
+
+exports[`the own animations of the moves > of the ice type last and sound as designed 1`] = `
+[
+  "aurora-beam 1.8: charge 0, typeIce 0.4, impact 1.25",
+  "blizzard 2.5: typeIce 0.05, explosion 1.55",
+  "freeze-dry 1.8: typeIce 0.1, impact 1.42",
+  "haze 2: typeIce 0.05",
+  "ice-beam 1.9: charge 0, typeIce 0.42, volley 0.76, volley 0.91, impact 1.5",
+  "ice-fang 1.6: typeIce 0.1, bite 0.52",
+  "ice-punch 1.6: typeIce 0.1, punch 0.52",
+  "ice-shard 1.2: typeIce 0.1, volley 0.4",
+  "icicle-crash 1.9: typeIce 0.1, impact 0.72, impact 0.92",
+  "icicle-spear 1.7: typeIce 0.1, volley 0.42, volley 0.61, volley 0.8, volley 0.99, volley 1.18",
+  "icy-wind 1.8: typeIce 0.15, typeFlying 0.6, impact 0.7",
+  "mist 2: typeIce 0.1",
+  "powder-snow 1.6: typeIce 0.1, impact 0.75",
+  "sheer-cold 2.6: typeIce 0.1, explosion 1.75",
+  "snowscape 2.3: typeIce 0.1",
+]
+`;
+
+exports[`the own animations of the moves > of the poison type last and sound as designed 1`] = `
+[
+  "acid 1.5: typePoison 0.1, volley 0.52, volley 0.66, volley 0.8",
+  "acid-armor 1.9: typePoison 0.1",
+  "acid-spray 1.7: typePoison 0.1, impact 0.62",
+  "belch 2.1: typePoison 0.1, impact 0.95",
+  "clear-smog 1.7: typePoison 0.1, volley 0.57, volley 0.77",
+  "coil 1.9: typePoison 0.1",
+  "cross-poison 1.6: typePoison 0.1, cut 0.42, cut 0.54",
+  "gastro-acid 1.9: typePoison 0.1",
+  "gunk-shot 2.1: typePoison 0.05, explosion 0.95",
+  "poison-fang 1.6: typePoison 0.1, bite 0.5",
+  "poison-gas 1.9: typePoison 0.1",
+  "poison-jab 1.5: typePoison 0.1, sting 0.46",
+  "poison-powder 1.9: typePoison 0.1",
+  "poison-sting 1.2: typePoison 0.1, volley 0.32, volley 0.52",
+  "sludge 1.6: typePoison 0.1, volley 0.54, volley 0.74, volley 0.94",
+  "sludge-bomb 1.9: typePoison 0.1, volley 0.57, volley 0.73, impact 0.89",
+  "sludge-wave 2.1: typePoison 0.1, impact 1",
+  "smog 1.7: typePoison 0.1, impact 0.65",
+  "toxic 2: typePoison 0.1, volley 0.52",
+  "toxic-spikes 1.7: typePoison 0.1, volley 0.6, volley 0.75",
+  "venoshock 1.8: typePoison 0.3, volley 0.61, volley 0.76, impact 0.95",
+]
+`;
+
+exports[`the own animations of the moves > of the water type last and sound as designed 1`] = `
+[
+  "aqua-jet 1.5: typeWater 0.1, blow 0.5",
+  "aqua-ring 2: typeWater 0.1, healing 1.1",
+  "aqua-tail 1.7: typeWater 0.1, blow 0.64",
+  "brine 1.7: typeWater 0.1, impact 0.8",
+  "bubble-beam 1.8: typeWater 0.1, volley 0.65, volley 0.79",
+  "crabhammer 1.7: typeWater 0.1, punch 0.58",
+  "dive 2.1: typeWater 0.1, explosion 1",
+  "hydro-pump 2: charge 0, typeWater 0.42, impact 0.56, impact 1.3",
+  "life-dew 1.9: typeWater 0.1, healing 0.8",
+  "liquidation 1.7: typeWater 0.1, punch 0.52",
+  "muddy-water 2: typeWater 0.1, impact 0.95",
+  "rain-dance 2.3: typeWater 0.1",
+  "razor-shell 1.6: typeWater 0.1, cut 0.42, cut 0.56",
+  "soak 1.9: typeWater 0.1",
+  "surf 2.2: typeWater 0.1, impact 1.1",
+  "water-gun 1.3: typeWater 0.1, impact 0.5",
+  "water-pulse 1.8: typeWater 0.05, impact 0.8",
+  "waterfall 1.9: typeWater 0.1, heavyBlow 0.78",
+  "wave-crash 2.4: typeWater 0.05, heavyBlow 1.02",
+  "whirlpool 2.1: typeWater 0.1, typeWater 0.6, impact 0.9",
+  "withdraw 1.6: typeWater 0.1",
+  "dive:1 1.2: jump 0.1, typeWater 0.36",
+  "dive:wait 2: ",
+  "dive:2 1.8: typeWater 0.05, explosion 0.56",
+  "dive:fail 1.1: typeWater 0.15",
+  "whirlpool:n 1.1: typeWater 0, damage 0.35",
+  "whirlpool:free 1: shatter 0.25",
 ]
 `;

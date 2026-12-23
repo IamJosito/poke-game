@@ -1,3 +1,5 @@
+import catalog from '../../../../catalog/pokedex-catalog.json';
+import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
 import { OwnMove } from '../frame';
 import { OWN_FILES, ownAnimation, ownAnimations } from './index';
 
@@ -7,6 +9,30 @@ describe('the own animations of the moves', () => {
       const whole = Object.keys((await load()).default).filter((id) => !id.includes(':'));
       expect(whole.sort()).toEqual([...moves].sort());
     }
+  });
+
+  it('are all those of their type in the game, and each one sounds', async () => {
+    const wrong: string[] = [];
+    for (const [type, { load, moves }] of Object.entries(OWN_FILES)) {
+      const learnt = Object.entries(catalog.moves)
+        .filter(([, move]) => move.type === type)
+        .map(([id]) => id);
+      expect(moves).toEqual(expect.arrayContaining(learnt));
+      const animations = (await load()).default as Record<string, OwnMove>;
+      for (const id of moves) {
+        const { sounds, duration } = animations[id];
+        if (!sounds.length) {
+          wrong.push(`${id} is silent`);
+        }
+        for (const [at, sound] of sounds) {
+          if (!MOVE_SOUNDS.includes(sound) || at >= duration) {
+            wrong.push(`${id} does not sound ${sound} at ${at}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(17 + 125);
   });
 
   it.each(Object.keys(OWN_FILES))('of the %s type last and sound as designed', async (type) => {
@@ -25,7 +51,7 @@ describe('the own animations of the moves', () => {
     expect((await ownAnimation('ember'))?.duration).toBe(1.45);
     expect((await ownAnimations('fire-spin')).length).toBe(3);
     expect(await ownAnimation('ember:n')).toBeUndefined();
-    expect(await ownAnimation('thunderbolt')).toBeUndefined();
-    expect(await ownAnimations('thunderbolt')).toEqual([]);
+    expect(await ownAnimation('psybeam')).toBeUndefined();
+    expect(await ownAnimations('psybeam')).toEqual([]);
   });
 });

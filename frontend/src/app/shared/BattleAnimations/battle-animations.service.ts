@@ -7,6 +7,7 @@ import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import { EffectSpot, glowEffect, statEffect, zapEffect } from './ability-effects';
 import { ownAnimation, ownAnimations } from './own/moves';
+import type { Wait } from './own/own-scene';
 import { DESIGN_MOVE_ANIMS, DESIGN_STATUS_ANIMS } from './design-anims';
 import { Playback, ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
@@ -52,6 +53,14 @@ export const OWN_SCENE_LOADER = new InjectionToken<() => Promise<typeof import('
   'OWN_SCENE_LOADER',
   { providedIn: 'root', factory: () => () => import('./own/own-scene') },
 );
+
+/** What is linked to a part of a move with no picture in between */
+export interface PartLinks {
+  /** It is already on the scene: whatever was there can go */
+  shown?: () => void;
+  /** It has just ended, unless it was cut */
+  over?: () => void;
+}
 
 /** The animations of a battle: those of moves and statuses, the blow, the stats and abilities */
 @Injectable({ providedIn: 'root' })
@@ -109,7 +118,12 @@ export class BattleAnimationsService {
    * An own animation: that of a move by its id, or that of one of its turns (`fire-spin:n`). Gives
    * false when there is none or it cannot be painted, as its files did not arrive
    */
-  async playOwn(id: string, stage: Stage, signal?: AbortSignal): Promise<boolean> {
+  async playOwn(
+    id: string,
+    stage: Stage,
+    signal?: AbortSignal,
+    { shown, over }: PartLinks = {},
+  ): Promise<boolean> {
     const animation = await ownAnimation(id);
     if (!animation) {
       return false;
@@ -132,9 +146,56 @@ export class BattleAnimationsService {
         calm: this.calmMotion(),
         sound: (sound) => this.sound.playMove(sound, gsap.globalTimeline.timeScale()),
       });
-      await this.finish(scene.play(), signal);
+      const playback = scene.play(over);
+      shown?.();
+      await this.finish(playback, signal);
     }
     return true;
+  }
+
+  /**
+   * Gets ready what is seen between two turns of a move (`dive:wait`), which goes on until it is
+   * stopped once the function given is called. Nothing when there is none or nothing moves
+   */
+  async prepareWait(id: string, stage: Stage): Promise<(() => Wait) | null> {
+    const animation = await ownAnimation(id);
+    const painter = animation && !this.noMotion() && (await this.loadScene().catch(() => null));
+    if (!painter) {
+      return null;
+    }
+    const start = () =>
+      new painter.OwnScene(stage, animation, {
+        calm: this.calmMotion(),
+        sound: () => () => undefined,
+        waiting: true,
+      }).loop();
+    return () => {
+      let current = start();
+      // The player may take long to choose, and turn the phone meanwhile
+      const size = () => `${stage.root.clientWidth} ${stage.root.clientHeight}`;
+      let drawn = size();
+      const Observer = this.document.defaultView?.ResizeObserver;
+      const observer =
+        Observer &&
+        new Observer(() => {
+          if (size() !== drawn) {
+            drawn = size();
+            current.stop();
+            current = start();
+          }
+        });
+      observer?.observe(stage.root);
+      return {
+        settled: () => {
+          observer?.disconnect();
+          return current.settled();
+        },
+        stop: () => {
+          observer?.disconnect();
+          current.stop();
+        },
+      };
+    };
   }
 
   /** What a status does to `stage.attacker`, the one suffering it */

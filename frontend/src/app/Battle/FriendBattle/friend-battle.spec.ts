@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { BattleEvent } from '../../models/battle.model';
 import { FriendBattle, VersusView } from '../../models/friend-battle.model';
 import { ALL_POKEMON_URL } from '../../services/battle.service';
+import { BattleAnimationsService } from '../../shared/BattleAnimations/battle-animations.service';
 import { PageLeaveService } from '../../shared/can-leave.guard';
 import { CONFETTI } from '../../shared/Feedback/effects-tokens';
 import { PHONE_SCREEN } from '../../shared/phone-screen';
@@ -133,6 +134,29 @@ describe('FriendBattleComponent', () => {
     expect(
       ['.pg-gh', '.fb-tag', '.fb-timer'].map((part) => snapshotHtml(find(part))),
     ).toMatchSnapshot();
+  });
+
+  it('keeps the own Pokémon hidden while only the friend chooses', async () => {
+    const { fixture, tell, waiting } = await setup();
+    await tell({ events: [] });
+    const animations = fixture.debugElement.injector.get(BattleAnimationsService);
+    const wait = { settled: () => Promise.resolve(), stop: vi.fn() };
+    vi.spyOn(animations, 'prepareWait').mockResolvedValue(() => wait);
+    const own = vi
+      .spyOn(animations, 'playOwn')
+      .mockImplementation(async (_id, _stage, _signal, links) => {
+        links?.shown?.();
+        links?.over?.();
+        return true;
+      });
+
+    const dives: BattleEvent = { type: 'message', key: 'DIVED', side: 'PLAYER' };
+    await tell({ version: 2, events: [dives] }, { choosing: false }, waiting);
+    expect(wait.stop).not.toHaveBeenCalled();
+
+    await tell({ version: 3, events: [{ type: 'move', side: 'PLAYER', move: 'dive' }] });
+    expect(wait.stop).toHaveBeenCalled();
+    expect(own.mock.calls.map(([id]) => id)).toEqual(['dive:1', 'dive:2']);
   });
 
   it('shows the experience in a normal battle, and the name of the friend on a phone', async () => {

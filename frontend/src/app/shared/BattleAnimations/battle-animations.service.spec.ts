@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { gsap } from 'gsap';
 import { SoundService } from '../../sound/sound.service';
 import { battleStage } from '../../testing/battle-stage';
+import { fakeCanvas } from '../../testing/fake-canvas';
 import { finishAnimations } from '../../testing/game-speed';
 import { snapshotHtml } from '../../testing/html';
 import catalog from '../../catalog/pokedex-catalog.json';
@@ -10,6 +11,7 @@ import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import { BattleAnimationsService, BattleStatus, showdownId } from './battle-animations.service';
 import { DESIGN_MOVE_ANIMS } from './design-anims';
+import { OWN_FILES } from './own/moves';
 import { ShowdownScene } from './scene';
 import { AnimData, SpriteData } from './scene-types';
 import { BattleEffects, BattleOtherAnims, BattleStatusAnims } from './showdown/anims';
@@ -22,7 +24,8 @@ describe('BattleAnimationsService', () => {
   });
 
   function setup({ calm = false, still = false } = {}) {
-    const sound = { play: vi.fn() };
+    const stop = vi.fn();
+    const sound = { play: vi.fn(), playMove: vi.fn(() => stop), prepareMoves: vi.fn() };
     const feedback = { vibrate: vi.fn(), sparks: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -32,7 +35,7 @@ describe('BattleAnimationsService', () => {
         { provide: NO_MOTION, useValue: () => still },
       ],
     });
-    return { service: TestBed.inject(BattleAnimationsService), sound, feedback };
+    return { service: TestBed.inject(BattleAnimationsService), sound, stop, feedback };
   }
 
   it('gives a move the id of Showdown', () => {
@@ -49,6 +52,113 @@ describe('BattleAnimationsService', () => {
 
     expect(sound.play.mock.calls).toEqual([['slash'], ['throw'], ['throw']]);
     expect(stage.root.querySelector('.bt-effects')).toBeNull();
+  });
+
+  describe('with an own animation', () => {
+    beforeEach(() => fakeCanvas());
+
+    it('plays it instead of that of Showdown, with its sounds at its own speed', async () => {
+      const { service, sound } = setup();
+      const stage = battleStage();
+
+      const playing = service.playMove('flame-wheel', stage);
+      await vi.waitFor(() => expect(stage.root.querySelector('.own-front')).not.toBeNull());
+      expect(stage.root.querySelector('.bt-effects')).toBeNull();
+      await finishAnimations(playing);
+
+      expect(sound.playMove.mock.calls).toEqual([
+        ['typeFire', 1],
+        ['heavyBlow', 1],
+      ]);
+      expect(sound.play).not.toHaveBeenCalled();
+      expect(stage.root.querySelector('.own-front')).toBeNull();
+    });
+
+    it('uses that of Showdown for a move without one', async () => {
+      const { service, sound } = setup();
+      const stage = battleStage();
+
+      const playing = service.playMove('thunderbolt', stage);
+      await vi.waitFor(() => expect(stage.root.querySelector('.bt-effects')).not.toBeNull());
+      expect(stage.root.querySelector('.own-front')).toBeNull();
+      await finishAnimations(playing);
+
+      expect(sound.play.mock.calls).toEqual([['throw']]);
+      expect(sound.playMove).not.toHaveBeenCalled();
+    });
+
+    it('uses that of Showdown when its file does not arrive', async () => {
+      const { service, sound } = setup();
+      vi.spyOn(OWN_FILES.fire, 'load').mockRejectedValue(new Error('offline'));
+
+      await service.prepare(['ember']);
+      await finishAnimations(service.playMove('ember', battleStage()));
+
+      expect(sound.prepareMoves).toHaveBeenCalledWith([]);
+      expect(sound.play.mock.calls).toEqual([['ember']]);
+      vi.restoreAllMocks();
+    });
+
+    it('stops it when aborted, with its sounds, and leaves the scene as it was', async () => {
+      const { service, sound, stop } = setup();
+      const stage = battleStage();
+      const before = stage.root.outerHTML;
+      const controller = new AbortController();
+
+      await service.playMove('ember', stage, AbortSignal.abort());
+      const playing = service.playMove('ember', stage, controller.signal);
+      await vi.waitFor(() => expect(stage.root.querySelector('.own-front')).not.toBeNull());
+      // GSAP's clock may not be ticking here: up to the first sound by hand
+      gsap.globalTimeline
+        .getChildren(false, false, true)
+        .forEach((animation) => animation.time(0.2));
+      expect(sound.playMove).toHaveBeenCalled();
+      controller.abort();
+      await playing;
+
+      expect(stop).toHaveBeenCalledTimes(1);
+      expect(stage.root.outerHTML.replaceAll(' style=""', '')).toBe(before);
+    });
+
+    it('is only its launch when nothing may move', async () => {
+      const { service, sound, stop } = setup({ still: true });
+      const stage = battleStage();
+      const controller = new AbortController();
+
+      await service.playMove('flame-wheel', stage, controller.signal);
+      controller.abort();
+
+      expect(sound.playMove.mock.calls).toEqual([['typeFire', 1]]);
+      expect(stop).toHaveBeenCalled();
+      expect(stage.root.querySelector('.own-front')).toBeNull();
+    });
+
+    it('plays the turns of a move, and tells when there is none', async () => {
+      const { service, sound } = setup();
+
+      expect(await finishAnimations(service.playOwn('fire-spin:n', battleStage()))).toBe(true);
+      expect(await finishAnimations(service.playOwn('fire-spin:free', battleStage()))).toBe(true);
+      expect(await service.playOwn('wrap:n', battleStage())).toBe(false);
+
+      expect(sound.playMove.mock.calls).toEqual([
+        ['typeFire', 1],
+        ['damage', 1],
+        ['shatter', 1],
+      ]);
+    });
+
+    it('fetches ahead the sounds of the moves of a battle', async () => {
+      const { service, sound } = setup();
+
+      await service.prepare(['fire-spin', 'thunderbolt', 'fire-spin']);
+
+      expect([...new Set(sound.prepareMoves.mock.calls.flat(2))]).toEqual([
+        'typeFire',
+        'impact',
+        'damage',
+        'shatter',
+      ]);
+    });
   });
 
   it('plays what each status does', async () => {
@@ -85,9 +195,9 @@ describe('BattleAnimationsService', () => {
     const stage = battleStage();
     await service.load();
 
-    await service.playMove('ember', stage, AbortSignal.abort());
+    await service.playMove('scratch', stage, AbortSignal.abort());
     const controller = new AbortController();
-    const playing = service.playMove('ember', stage, controller.signal);
+    const playing = service.playMove('scratch', stage, controller.signal);
     await new Promise((done) => setTimeout(done));
     controller.abort();
     await playing;

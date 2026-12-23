@@ -1,4 +1,5 @@
-import { BattleMember, BattleStat, StatusId } from '../models/battle.model';
+import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { Battle, BattleMember, BattleStat, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
@@ -14,6 +15,17 @@ export function battleSprite(id: number, { back = false, shiny = false } = {}): 
   return id <= LAST_ANIMATED
     ? `${ANIMATED_URL}/${folder}${id}.gif`
     : `${SPRITES_URL}/pokemon/${folder}${id}.png`;
+}
+
+/**
+ * The moves that may be seen in a battle: those of the player and, as the ones of the rival are not
+ * told, all that its Pokémon can know at their level
+ */
+export function likelyMoves({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
+  return [
+    ...player.members.flatMap(({ moves }) => moves.map(({ id }) => id)),
+    ...rival.members.flatMap(({ pokemonId, level }) => movesUpTo(catalog, pokemonId, level)),
+  ];
 }
 
 /** Green, yellow from half and red from a fifth of the HP: the class of the bar */

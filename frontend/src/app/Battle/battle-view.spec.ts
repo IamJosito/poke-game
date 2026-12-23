@@ -1,5 +1,13 @@
-import { memberOf } from '../testing/battle';
-import { battleSprite, expPercent, genderSign, hpClass, statRows } from './battle-view';
+import { loadCatalog } from '../catalog/pokedex-catalog';
+import { battleOf, memberOf } from '../testing/battle';
+import {
+  battleSprite,
+  expPercent,
+  genderSign,
+  hpClass,
+  likelyMoves,
+  statRows,
+} from './battle-view';
 import { statsOf } from '../testing/battle';
 
 describe('battle view', () => {
@@ -11,6 +19,19 @@ describe('battle view', () => {
       battleSprite(650),
       battleSprite(650, { shiny: true }),
     ]).toMatchSnapshot();
+  });
+
+  it('knows the moves of the player and guesses those of the rival', async () => {
+    const battle = battleOf({
+      player: { active: 0, members: [memberOf()] },
+      rival: { active: 0, members: [memberOf({ pokemonId: 37, level: 12, moves: [] })] },
+    });
+
+    const moves = likelyMoves(battle, await loadCatalog());
+
+    expect(moves.slice(0, 4)).toEqual(['scratch', 'growl', 'ember', 'smokescreen']);
+    expect(moves.slice(4)).toContain('ember');
+    expect(moves).not.toContain('flamethrower');
   });
 
   it('colours the HP bar and fills the experience one', () => {

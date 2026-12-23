@@ -1,7 +1,7 @@
 <dialog
   #dialog
   class="pg-drawer pg-text panel"
-  [class.away]="removing()"
+  [class.away]="away()"
   [attr.aria-label]="'friends.title' | translate"
   (click)="onClick($event)"
   (cancel)="onEscape($event)"
@@ -162,8 +162,8 @@
       }
       @for (request of store.requests(); track request.id) {
         @let error =
-          store.answerError()?.requestId === request.id
-            ? store.answerError()!.key
+          errorOf('requests', request.id)
+            ? errorOf('requests', request.id)
             : store.full()
               ? 'friends.limitReached'
               : null;
@@ -195,7 +195,7 @@
           <div class="flex items-center justify-end gap-2.5">
             <button
               type="button"
-              class="pg-btn pg-s pg-lt"
+              class="pg-btn pg-s pg-lt max-md:!min-h-11"
               [disabled]="store.answering() !== null"
               (click)="store.reject(request.id)"
               data-reject
@@ -204,7 +204,7 @@
             </button>
             <button
               type="button"
-              class="pg-btn pg-s"
+              class="pg-btn pg-s max-md:!min-h-11"
               [disabled]="store.answering() !== null || store.full()"
               (click)="store.accept(request.id)"
               data-accept
@@ -213,7 +213,65 @@
             </button>
           </div>
         </div>
-      } @empty {
+      }
+      @if (store.trades().length) {
+        <p class="pg-over">
+          {{ 'friends.tradesCount' | translate: { count: store.trades().length } }}
+        </p>
+      }
+      @for (offer of store.trades(); track offer.id) {
+        <app-offer-card
+          kind="trades"
+          [friend]="offer.from"
+          [pokemon]="offer.pokemon"
+          [wanted]="offer.wantedPokemonId"
+          [error]="errorOf('trades', offer.id)"
+          [busy]="store.answering() !== null"
+          (accepted)="acceptingId.set(offer.id)"
+          (declined)="store.rejectOffer('trades', offer.id)"
+          [attr.data-trade]="offer.id"
+        />
+      }
+      @if (store.gifts().length) {
+        <p class="pg-over">
+          {{ 'friends.giftsCount' | translate: { count: store.gifts().length } }}
+        </p>
+      }
+      @for (offer of store.gifts(); track offer.id) {
+        <app-offer-card
+          kind="gifts"
+          [friend]="offer.from"
+          [pokemon]="offer.pokemon"
+          [error]="errorOf('gifts', offer.id)"
+          [busy]="store.answering() !== null"
+          (accepted)="store.acceptGift(offer.id)"
+          (declined)="store.rejectOffer('gifts', offer.id)"
+          [attr.data-gift]="offer.id"
+        />
+      }
+      @if (store.sent().length) {
+        <p class="pg-over">{{ 'friends.sentCount' | translate: { count: store.sent().length } }}</p>
+      }
+      @for (offer of store.sent(); track offer.id) {
+        @let kind = offer.wantedPokemonId === null ? 'gifts' : 'trades';
+        <app-offer-card
+          [kind]="kind"
+          [sent]="true"
+          [friend]="offer.to"
+          [pokemon]="offer.pokemon"
+          [wanted]="offer.wantedPokemonId"
+          [error]="errorOf(kind, offer.id)"
+          [busy]="store.answering() !== null"
+          (declined)="store.cancelOffer(kind, offer.id)"
+          [attr.data-sent]="offer.id"
+        />
+      }
+      @if (
+        !store.requests().length &&
+        !store.trades().length &&
+        !store.gifts().length &&
+        !store.sent().length
+      ) {
         @if (store.status() === 'loaded') {
           <div class="pg-slot pg-vac empty" data-testid="no-requests">
             <app-pg-icon name="team" [size]="40" />
@@ -246,6 +304,26 @@
         <app-pg-icon name="card" [size]="18" />
         {{ 'trainer.cardTitle' | translate }}
       </a>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        (click)="open('trade', friend)"
+        data-testid="ask-trade"
+      >
+        <app-pg-icon name="clock" [size]="18" />
+        {{ 'friends.tradeRequest' | translate }}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        (click)="open('gift', friend)"
+        data-testid="give-gift"
+      >
+        <app-pg-icon name="gift" [size]="18" />
+        {{ 'friends.gift' | translate }}
+      </button>
       <hr />
       <button
         type="button"
@@ -273,5 +351,25 @@
     icon="trash"
     (confirmed)="remove(friend)"
     (cancelled)="keepFriend()"
+  />
+}
+@if (sending(); as open) {
+  @if (open.kind === 'trade') {
+    <app-trade-dialog
+      [friend]="open.friend"
+      (sent)="offerSent()"
+      (closed)="backToMenu(open.kind)"
+    />
+  } @else {
+    <app-gift-dialog [friend]="open.friend" (sent)="offerSent()" (closed)="backToMenu(open.kind)" />
+  }
+}
+@if (scene(); as traded) {
+  <app-trade-animation [scene]="traded" (closed)="scene.set(null)" />
+} @else if (accepting(); as offer) {
+  <app-accept-dialog
+    [offer]="offer"
+    (traded)="showTrade($event)"
+    (closed)="acceptingId.set(null)"
   />
 }

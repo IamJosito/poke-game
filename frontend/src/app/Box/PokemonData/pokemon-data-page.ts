@@ -15,16 +15,18 @@ import { PokemonDataComponent } from './pokemon-data';
   template: `
     <app-screen [heading]="'pokemonData.title' | translate" backLink="/box">
       @if (shown(); as data) {
-        <a
-          screenTitle
-          class="pg-btn max-md:!min-h-[34px] max-md:!px-3.5 max-md:!text-sm"
-          routerLink="/training"
-          [queryParams]="{ copy: data.copy.id }"
-          data-testid="train"
-        >
-          <app-pg-icon name="training" [size]="18" />
-          {{ 'training.train' | translate }}
-        </a>
+        @if (!data.copy.reserved) {
+          <a
+            screenTitle
+            class="pg-btn max-md:!min-h-[34px] max-md:!px-3.5 max-md:!text-sm"
+            routerLink="/training"
+            [queryParams]="{ copy: data.copy.id }"
+            data-testid="train"
+          >
+            <app-pg-icon name="training" [size]="18" />
+            {{ 'training.train' | translate }}
+          </a>
+        }
       }
       <div class="h-full overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
         @if (error(); as message) {

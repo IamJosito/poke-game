@@ -57,6 +57,7 @@ sealed interface HireResult {
     data object NotOwned : HireResult
     data object AlreadyWorking : HireResult
     data object InTeam : HireResult
+    data object Reserved : HireResult
     data object TooMany : HireResult
 }
 
@@ -134,6 +135,7 @@ class FarmRepository(
             copies.size != copyIds.size -> HireResult.NotOwned
             copyIds.any { it in working } -> HireResult.AlreadyWorking
             copies.any { it.teamSlot != null } -> HireResult.InTeam
+            copies.any { it.reserved } -> HireResult.Reserved
             workers.size + copyIds.size > Farm.MAX_WORKERS -> HireResult.TooMany
             else -> {
                 val before = secondsPerTreeOf(workers)

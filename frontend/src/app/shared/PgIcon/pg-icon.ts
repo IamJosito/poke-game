@@ -78,6 +78,7 @@ export const PG_ICONS = {
   fight: [{ path: 'M14.500 17.500L3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4' }],
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],
+  trade: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
   gift: [
     { rect: [3, 9, 18, 12, 1] },
     { path: 'M3 13h18M12 9v12M12 9C10 5 6 5 6 7.500S10 9 12 9zM12 9c2-4 6-4 6-1.500S14 9 12 9z' },

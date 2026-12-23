@@ -10,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { PokemonCopy, TEAM_SIZE } from '../models/capture.model';
+import { isLocked, PokemonCopy, TEAM_SIZE } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
@@ -92,6 +92,7 @@ export const ARROW_HOVER_MS = 700;
   },
 })
 export class BoxComponent {
+  protected readonly isLocked = isLocked;
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
@@ -129,7 +130,7 @@ export class BoxComponent {
   /** Copies dropped in the bin, waiting for the warning to be accepted */
   protected readonly trashCandidates = signal<PokemonCopy[] | null>(null);
   protected readonly trashReleasable = computed(() =>
-    (this.trashCandidates() ?? []).filter((copy) => !copy.protected && !copy.working),
+    (this.trashCandidates() ?? []).filter((copy) => !isLocked(copy) && !copy.working),
   );
   protected readonly trashKept = computed(
     () => (this.trashCandidates()?.length ?? 0) - this.trashReleasable().length,
@@ -148,13 +149,13 @@ export class BoxComponent {
   protected readonly trashOpen = computed(() => {
     const drag = this.drag();
     if (drag?.active) {
-      return this.overTrash() && drag.copies.some((copy) => !copy.protected);
+      return this.overTrash() && drag.copies.some((copy) => !isLocked(copy));
     }
     return this.overTrash() && this.selectedCopies().length > 0;
   });
   protected readonly trashRefusing = computed(() => {
     const drag = this.drag();
-    return !!drag?.active && this.overTrash() && drag.copies.every((copy) => copy.protected);
+    return !!drag?.active && this.overTrash() && drag.copies.every(isLocked);
   });
 
   /** Menu with the options of a copy, open next to its slot or its place in the team */
@@ -316,7 +317,7 @@ export class BoxComponent {
 
   /** Asks before releasing what was dropped in the bin; protected copies never go in */
   private dropInTrash(copies: PokemonCopy[]): void {
-    if (copies.every((copy) => copy.protected)) {
+    if (copies.every(isLocked)) {
       this.sound.play('wrong');
       this.trashRefused.set(true);
       return;
@@ -397,8 +398,8 @@ export class BoxComponent {
   protected joinTeam(copy: PokemonCopy): void {
     this.menu.set(null);
     const ids = this.teamIds();
-    if (copy.working) {
-      this.refuse('errors.teamWorking');
+    if (copy.working || copy.reserved) {
+      this.refuse(copy.working ? 'errors.teamWorking' : 'errors.reserved');
     } else if (ids.length < TEAM_SIZE) {
       this.changeTeam([...ids, copy.id]);
     }
@@ -451,6 +452,10 @@ export class BoxComponent {
       this.refuse(drag.copy.working ? 'errors.teamWorking' : 'errors.teamOne');
       return;
     }
+    if (drag.copy.reserved) {
+      this.refuse('errors.reserved');
+      return;
+    }
     if (drag.fromTeam) {
       ids.splice(ids.indexOf(drag.copy.id), 1);
       ids.splice(Math.min(index, ids.length), 0, drag.copy.id);
@@ -465,8 +470,8 @@ export class BoxComponent {
   /** A member dropped on a slot of the box goes there, and the copy in that slot takes its place */
   private dropFromTeam(copy: PokemonCopy, slot: number): void {
     const occupant = this.slots()[slot]?.copy;
-    if (occupant?.working) {
-      this.refuse('errors.teamWorking');
+    if (occupant?.working || occupant?.reserved) {
+      this.refuse(occupant.working ? 'errors.teamWorking' : 'errors.reserved');
       return;
     }
     const ids = this.teamIds();

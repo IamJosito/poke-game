@@ -42,6 +42,16 @@ const MONEY: Notice = {
 const RESET: Notice = { id: 3, createdAt: at, kind: 'RESET' };
 const PIKACHU: Notice = { id: 4, createdAt: at, kind: 'GIFT', pokemonId: 25, shiny: true };
 
+const TRADED: Notice = {
+  id: 5,
+  createdAt: at,
+  kind: 'TRADE_ACCEPTED',
+  friendId: 2,
+  username: 'Brock',
+  pokemonId: 93,
+  evolvedTo: 94,
+};
+
 describe('nextView', () => {
   it('shows a reset first, with the gifts it took away, and else every gift together', () => {
     expect(nextView([])).toBeNull();
@@ -167,6 +177,33 @@ describe('NoticeStore', () => {
     await closed;
     TestBed.tick();
     expect(store.showing()).toEqual({ kind: 'GIFT', notices: [PIKACHU] });
+  });
+
+  it('tells the answers of friends apart, once each, and brings the Box up to date', async () => {
+    const { store, streams, http, answer, activity, reloads } = setup();
+    activity.set(true);
+    await answer([TRADED]);
+    expect(store.answers()).toEqual([]);
+    expect(reloads.captures).toHaveBeenCalledTimes(1);
+    activity.set(false);
+    expect(store.answers()).toEqual([TRADED]);
+    expect(store.showing()).toBeNull();
+
+    void store.closeAnswer(TRADED.id);
+    const read = http.expectOne(NOTICES_READ_URL);
+    expect(read.request.body).toEqual({ ids: [TRADED.id] });
+    read.flush('boom', { status: 500, statusText: 'Error' });
+    streams[0].events.notice();
+    await answer([TRADED]);
+    expect(store.answers()).toEqual([]);
+    expect(reloads.captures).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing of the answers that a reset took away', async () => {
+    const { store, answer } = setup();
+    await answer([TRADED, RESET]);
+    expect(store.answers()).toEqual([]);
+    expect(store.showing()!.kind).toBe('RESET');
   });
 
   it('waits for the round of a minigame to end', async () => {

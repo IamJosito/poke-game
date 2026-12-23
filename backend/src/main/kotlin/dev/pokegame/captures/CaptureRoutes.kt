@@ -412,10 +412,10 @@ private const val PROTECTED_COPY = "A protected copy cannot be released"
 private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
 private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
 
-/** A copy that waits for the answer of a friend cannot be used. */
+/** A copy that waits for the answer of a friend, or fights one, cannot be used. */
 private suspend fun RoutingCall.respondReserved() = respond(
     HttpStatusCode.Conflict,
-    CodedErrorResponse("That Pokémon waits for the answer of a friend", "COPY_RESERVED"),
+    CodedErrorResponse("That Pokémon waits for the answer of a friend or fights one", "COPY_RESERVED"),
 )
 
 /** The copy id in the path, or null after answering 400. */

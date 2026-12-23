@@ -1045,9 +1045,9 @@ export class BattleDirector {
     }
   }
 
-  /** A battle against a friend saves nothing of its own */
+  /** One against a friend may come without what it gave, when it was taken already */
   private settle(answer: TurnResponse): void {
-    if (!answer.battle.friend) {
+    if (!answer.battle.friend || answer.wallet) {
       this.store.settle(answer);
     }
   }

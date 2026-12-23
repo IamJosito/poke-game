@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { BattleEvent } from '../../models/battle.model';
-import { FriendBattle, VersusView } from '../../models/friend-battle.model';
+import { CopyGrowth, FriendBattle, VersusView } from '../../models/friend-battle.model';
 import { ALL_POKEMON_URL } from '../../services/battle.service';
 import { BattleAnimationsService } from '../../shared/BattleAnimations/battle-animations.service';
 import { PageLeaveService } from '../../shared/can-leave.guard';
@@ -12,9 +12,13 @@ import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { PageClock } from '../../shared/Standby/page-clock';
 import { SoundService } from '../../sound/sound.service';
+import { BattleStore } from '../../store/battle.store';
+import { CaptureStore } from '../../store/capture.store';
 import { FriendBattleStore } from '../../store/friend-battle.store';
-import { memberOf } from '../../testing/battle';
-import { friendBattleOf } from '../../testing/friend-battle';
+import { ReputationStore } from '../../store/reputation.store';
+import { WalletStore } from '../../store/wallet.store';
+import { memberOf, statsOf } from '../../testing/battle';
+import { friendBattleOf, gainsOf } from '../../testing/friend-battle';
 import { BROCK } from '../../testing/friends';
 import { finishAnimations } from '../../testing/game-speed';
 import { snapshotHtml } from '../../testing/html';
@@ -23,6 +27,16 @@ import { pokemonListResponse } from '../../testing/pokemon';
 import { storeSession } from '../../testing/session';
 import { BattleDirector } from '../battle-director';
 import { FriendBattleComponent } from './friend-battle';
+
+const GROWTH: CopyGrowth = {
+  copyId: 1,
+  pokemonId: 2,
+  evolvedFrom: 1,
+  gained: 1234,
+  fromLevel: 15,
+  level: 16,
+  experience: 20,
+};
 
 describe('FriendBattleComponent', () => {
   // As in the other battles: every pause fires on the next tick
@@ -229,10 +243,24 @@ describe('FriendBattleComponent', () => {
     const { tell, find, click, store, element } = await setup();
     await tell({ events: [] });
     await tell(
-      { version: 2, events: [{ type: 'end', outcome }] },
+      { version: 2, events: [{ type: 'end', outcome }], gains: gainsOf(outcome === 'WON') },
       { phase: 'ENDED', outcome, choosing: false },
     );
     expect(find('app-friend-result h2').textContent!.trim()).toBe(title);
+    expect(
+      [...element.querySelectorAll('[data-gain]')].map((cell) => cell.textContent!.trim()),
+    ).toEqual(
+      outcome === 'WON'
+        ? ['Money+₽150', 'Reputation+40 REP', 'Wins against Brock9']
+        : ['Money+₽0', 'Reputation+0 REP', 'Losses against Brock6'],
+    );
+    // What it gave is there too
+    expect(TestBed.inject(WalletStore).balance()?.pokedollars).toBe(7374);
+    expect(TestBed.inject(ReputationStore).reputation()).toEqual({
+      level: 3,
+      points: 87,
+      next: 120,
+    });
     expect(element.querySelector('[role="timer"]')).toBeNull();
     expect(snapshotHtml(find('app-friend-result'))).toMatchSnapshot();
     await click('[data-close-battle]');
@@ -246,7 +274,12 @@ describe('FriendBattleComponent', () => {
     director.message.set = (text) => (messages.push(text), set(text));
     await tell({ events: [] });
     await tell(
-      { version: 2, events: [{ type: 'end', outcome: 'WON' }], forfeit: 'RIVAL' },
+      {
+        version: 2,
+        events: [{ type: 'end', outcome: 'WON' }],
+        forfeit: 'RIVAL',
+        gains: gainsOf(true),
+      },
       { phase: 'ENDED', outcome: 'WON', choosing: false },
     );
     expect(messages).toContain('Brock has left the battle.');
@@ -254,8 +287,82 @@ describe('FriendBattleComponent', () => {
 
   it('shows how it ended to who comes back late', async () => {
     const { tell, find } = await setup();
-    await tell({ version: 9, events: [] }, { phase: 'ENDED', outcome: 'LOST', choosing: false });
+    await tell(
+      { version: 9, mode: 'normal', gains: gainsOf(false, { pokemon: [GROWTH] }) },
+      { phase: 'ENDED', outcome: 'LOST', choosing: false },
+    );
     expect(find('app-friend-result h2').textContent).toContain('You lost to Brock!');
+    expect(find('[data-gain="experience"]').textContent).toContain('+1,234 EXP');
+    expect(TestBed.inject(WalletStore).balance()?.pokedollars).toBe(7374);
+  });
+
+  it.each([false, true])(
+    'adds the experience in a normal battle, and evolves who won (phone: %s)',
+    async (phone) => {
+      const { tell, find, director } = await setup({ phone });
+      const evolved: string[] = [];
+      const set = director.evolution.set.bind(director.evolution);
+      director.evolution.set = (view) => (view && evolved.push(view.toName), set(view));
+      await tell({ mode: 'normal', events: [] });
+      await tell(
+        {
+          version: 2,
+          mode: 'normal',
+          events: [
+            {
+              type: 'evolution',
+              index: 0,
+              from: 1,
+              to: 2,
+              before: statsOf(20),
+              after: statsOf(30),
+            },
+            { type: 'end', outcome: 'WON' },
+          ],
+          gains: gainsOf(true, { pokemon: [GROWTH, { ...GROWTH, copyId: 2, gained: 6 }] }),
+        },
+        { phase: 'ENDED', outcome: 'WON', choosing: false },
+      );
+      expect(evolved.length).toBeGreaterThan(0);
+      expect(find('[data-gain="experience"]').textContent).toContain('+1,240 EXP');
+      expect(snapshotHtml(find('app-friend-result'))).toMatchSnapshot();
+    },
+  );
+
+  it('takes what the battle gave when it is left before its end is seen, and only once', async () => {
+    const { tell, live, fixture } = await setup();
+    const settled = vi.spyOn(TestBed.inject(BattleStore), 'settle');
+    await tell({ events: [] });
+    live.tell({
+      type: 'battle',
+      ...friendBattleOf(
+        { version: 2, events: [{ type: 'end', outcome: 'WON' }], gains: gainsOf(true) },
+        { phase: 'ENDED', outcome: 'WON', choosing: false },
+      ),
+    });
+    fixture.destroy();
+    expect(settled).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(WalletStore).balance()?.pokedollars).toBe(7374);
+  });
+
+  it('asks for the copies again when it is left without knowing how it ended', async () => {
+    const { tell, fixture } = await setup();
+    const reload = vi.spyOn(TestBed.inject(CaptureStore), 'reloadCopies');
+    await tell({ events: [] });
+    fixture.destroy();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('is called off when it is left before it begins', async () => {
+    const { find, click, element, live, store, settle } = await setup();
+    find('[data-abandon]').click();
+    await settle();
+    expect(element.querySelector('app-leave-dialog')!.textContent).toContain(
+      'The battle has not begun yet.',
+    );
+    await click('app-leave-dialog [data-leave]');
+    expect(live.said).toEqual([{ type: 'forfeit' }]);
+    expect(store.inside()).toBe(false);
   });
 
   it('asks before giving it up, whatever the way out', async () => {

@@ -1,9 +1,12 @@
 package dev.pokegame.friends
 
+import dev.pokegame.battle.toBattle
 import dev.pokegame.notices.NoticeHub
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -49,11 +52,12 @@ data class BattleSituation(val room: String?, val answers: List<ChallengeAnswer>
 /**
  * The battles between friends: who challenged whom and the open rooms. Like the trades, they are in
  * memory and a restart calls them all off. [trades] is the lock of everything here, so that being
- * in a trade and in a battle exclude each other.
+ * in a trade and in a battle exclude each other. [battles] keeps what they leave.
  */
 class LiveBattles(
     private val friends: FriendRepository,
     private val teams: FriendTeamRepository,
+    private val battles: FriendBattleRepository,
     private val trades: LiveTrades,
     private val hub: NoticeHub,
     private val scope: CoroutineScope,
@@ -118,31 +122,51 @@ class LiveBattles(
     /** Opens the battle, with the teams as they are now. In an even one, [teamId] is the one of [userId]. */
     suspend fun accept(userId: Long, challengeId: String, teamId: Long?): AcceptChallengeResult {
         val challenge = synchronized(trades) { find(userId, challengeId) } ?: return AcceptChallengeResult.NotFound
-        val own = teams.forBattle(userId, challenge.mode, teamId)
-        val theirs = teams.forBattle(challenge.from.id, challenge.mode, challenge.teamId)
-        val room = synchronized(trades) {
-            // It may have been called off or answered meanwhile
-            find(userId, challengeId) ?: return AcceptChallengeResult.NotFound
-            if (isBusy(userId)) return AcceptChallengeResult.Busy(self = true)
-            if (isBusy(challenge.from.id)) return AcceptChallengeResult.Busy(self = false)
-            if (own.isEmpty()) return AcceptChallengeResult.NoTeam(self = true)
-            if (theirs.isEmpty()) return AcceptChallengeResult.NoTeam(self = false)
-            // Also the one that who accepts may have sent
-            challenges.values.removeAll { it.involves(userId) && it.involves(challenge.from.id) }
-            val room = open(
-                challenge.mode,
-                Fighter(challenge.from.toResponse(hub), theirs),
-                Fighter(challenge.to.toResponse(hub), own),
-            )
-            rooms[room.id] = room
-            room.players.forEach(trades::friendBattleStarted)
-            room
+        val id = newId()
+        var opened = false
+        try {
+            val (own, theirs) = fighters(id, challenge, teamId)
+            val room = synchronized(trades) {
+                // It may have been called off or answered meanwhile
+                find(userId, challengeId) ?: return AcceptChallengeResult.NotFound
+                if (isBusy(userId)) return AcceptChallengeResult.Busy(self = true)
+                if (isBusy(challenge.from.id)) return AcceptChallengeResult.Busy(self = false)
+                if (own.team.isEmpty()) return AcceptChallengeResult.NoTeam(self = true)
+                if (theirs.team.isEmpty()) return AcceptChallengeResult.NoTeam(self = false)
+                // Also the one that who accepts may have sent
+                challenges.values.removeAll { it.involves(userId) && it.involves(challenge.from.id) }
+                opened = true
+                open(id, challenge.mode, theirs, own).also {
+                    rooms[id] = it
+                    it.players.forEach(trades::friendBattleStarted)
+                }
+            }
+            room.open()
+            tellAnswer(challenge.from.id, ChallengeAnswer(challenge.id, challenge.to, accepted = true))
+            room.players.forEach { hub.liveChanged(it) }
+            hub.friendsChanged(*room.players.toLongArray())
+            return AcceptChallengeResult.Accepted(id)
+        } finally {
+            // Whoever is not going to fight does not hold their copies either
+            if (!opened && challenge.mode == FriendBattleMode.NORMAL) {
+                withContext(NonCancellable) { battles.free(id) }
+            }
         }
-        room.open()
-        tellAnswer(challenge.from.id, ChallengeAnswer(challenge.id, challenge.to, accepted = true))
-        room.players.forEach { hub.liveChanged(it) }
-        hub.friendsChanged(*room.players.toLongArray())
-        return AcceptChallengeResult.Accepted(room.id)
+    }
+
+    /** Who accepts, with [teamId] in an even battle, and who challenged. The copies of a normal one are held. */
+    private suspend fun fighters(room: String, challenge: Challenge, teamId: Long?): Pair<Fighter, Fighter> {
+        val (from, to) = challenge.from to challenge.to
+        if (challenge.mode == FriendBattleMode.EVEN) {
+            return Fighter(to.toResponse(hub), teams.forBattle(to.id, challenge.mode, teamId)) to
+                Fighter(from.toResponse(hub), teams.forBattle(from.id, challenge.mode, challenge.teamId))
+        }
+        val held = battles.hold(room, to.id, from.id)
+        fun fighter(friend: Friend): Fighter {
+            val copies = held.getValue(friend.id)
+            return Fighter(friend.toResponse(hub), copies.map { it.toBattle() }, copies.map { it.id })
+        }
+        return fighter(to) to fighter(from)
     }
 
     /** False when [userId] has no such challenge to answer. */
@@ -188,12 +212,10 @@ class LiveBattles(
         gone.forEach { hub.friendsChanged(it.to.id) }
     }
 
-    private fun open(mode: FriendBattleMode, one: Fighter, two: Fighter): BattleRoom {
-        val id = newId()
-        return BattleRoom(id, mode, one, two, scope, times.back, times.turn, random) {
+    private fun open(id: String, mode: FriendBattleMode, one: Fighter, two: Fighter) =
+        BattleRoom(id, mode, one, two, battles, scope, times.back, times.turn, random) {
             ended(id, setOf(one.person.id, two.person.id))
         }
-    }
 
     /** Both are free again: what waited for the battle to end is shown now. */
     private fun ended(roomId: String, players: Set<Long>) {

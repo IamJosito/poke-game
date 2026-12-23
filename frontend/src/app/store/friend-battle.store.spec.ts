@@ -92,7 +92,6 @@ describe('FriendBattleStore', () => {
   it.each([
     ['the connection is lost', (live: ReturnType<typeof fakeLiveConnection>) => live.lose()],
     ['the room is gone', (live) => live.tell({ type: 'error', code: 'NO_ROOM' })],
-    ['it is called off', (live) => live.tell({ type: 'cancelled' })],
   ] as [string, (live: ReturnType<typeof fakeLiveConnection>) => void][])(
     'says so when %s',
     async (_, end) => {
@@ -108,6 +107,20 @@ describe('FriendBattleStore', () => {
       ]);
     },
   );
+
+  it.each([
+    [true, 'The battle was called off because of an error. It does not count for anyone.'],
+    [false, 'The battle was called off before it began. It does not count for anyone.'],
+  ])('says so when it is called off (begun: %s)', async (begun, message) => {
+    const { store, live, situation, errors } = setup();
+    await situation({ battle: 'battle' });
+    if (begun) {
+      live.tell({ type: 'battle', ...friendBattleOf() });
+    }
+    live.tell({ type: 'cancelled' });
+    expect(store.inside()).toBe(false);
+    expect(errors()).toEqual([message]);
+  });
 
   it('tells what was refused, and leaves it to the tab that is in it', async () => {
     const { store, live, situation, errors } = setup();

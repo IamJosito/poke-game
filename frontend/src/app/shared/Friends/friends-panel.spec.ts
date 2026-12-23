@@ -164,6 +164,19 @@ describe('FriendsPanelComponent', () => {
     expect(message()).toBe('Your friend has another trade going on.');
   });
 
+  it('shows the battles against a friend, and goes back to the menu', async () => {
+    const { find, press, http } = await setup();
+    await press('[data-friend="2"]');
+    await press('[data-testid="battle-history"]');
+    http.expectOne(`${FRIENDS_URL}/2/battles`);
+    expect(find('app-friend-history h2')!.textContent).toBe('History with Brock');
+    expect(find('[data-testid="friends-panel"]')!.classList).toContain('away');
+
+    await press('app-friend-history [data-close-x]');
+    expect(find('app-friend-history')).toBeNull();
+    expect(document.activeElement).toBe(find('[data-testid="battle-history"]'));
+  });
+
   it('opens the menu of a friend, moves through it and closes it with Escape', async () => {
     const { fixture, find, press, closed } = await setup();
     await press('[data-friend="2"]');
@@ -175,7 +188,8 @@ describe('FriendsPanelComponent', () => {
     expect(document.activeElement).toBe(card);
     expect(find('[data-friend-menu]')!.outerHTML).toMatchSnapshot();
 
-    for (const id of ['friend-card', 'challenge', 'live-trade', 'ask-trade', 'give-gift']) {
+    const options = ['friend-card', 'challenge', 'live-trade', 'ask-trade', 'give-gift'];
+    for (const id of [...options, 'battle-history']) {
       expect(document.activeElement).toBe(find(`[data-testid="${id}"]`));
       document.activeElement!.dispatchEvent(key('ArrowDown'));
     }

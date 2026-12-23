@@ -11,7 +11,7 @@ import {
   ReceivedPokemon,
   SentOffer,
 } from '../models/friend.model';
-import { FriendBattleMode } from '../models/friend-battle.model';
+import { BattleHistory, FriendBattleMode } from '../models/friend-battle.model';
 import { LiveSituation } from '../models/live-trade.model';
 
 export const FRIENDS_URL = '/api/friends';
@@ -109,6 +109,11 @@ export class FriendService {
 
   rejectChallenge(challengeId: string): Observable<void> {
     return this.http.post<void>(`${CHALLENGES_URL}/${challengeId}/reject`, null);
+  }
+
+  /** 404: they are not a friend */
+  battles(friendId: number): Observable<BattleHistory> {
+    return this.http.get<BattleHistory>(`${FRIENDS_URL}/${friendId}/battles`);
   }
 
   /** 404: they are not a friend */

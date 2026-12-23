@@ -7,11 +7,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { TranslationKey } from '../../../i18n/translations';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 
 /**
- * The frame of the dialogs to trade with a friend: a title with «Close», the content and the
+ * The frame of the dialogs about a friend: a title with «Close», the content and the
  * buttons (`dialogFooter`). On phones it comes from the bottom, as wide as the screen.
  */
 @Component({
@@ -46,7 +47,7 @@ import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
           (click)="close()"
           data-cancel
         >
-          {{ 'common.cancel' | translate }}
+          {{ closeLabel() | translate }}
         </button>
         <ng-content select="[dialogFooter]" />
       </footer>
@@ -61,6 +62,8 @@ export class FriendDialogComponent {
   readonly width = input.required<number>();
   /** On phones it always takes 780 px */
   readonly tall = input(false);
+  /** What the button that changes nothing says */
+  readonly closeLabel = input<TranslationKey>('common.cancel');
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');

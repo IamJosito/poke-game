@@ -89,6 +89,17 @@ class MigrationTest {
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null
+                friend_battle_copies.room character varying not null
+                friend_battle_copies.copy_id bigint not null
+                friend_battle_copies.user_id bigint not null
+                friend_battle_copies.held_until timestamp with time zone not null
+                friend_battles.id bigint not null
+                friend_battles.room character varying not null
+                friend_battles.mode character varying not null
+                friend_battles.winner_id bigint not null
+                friend_battles.loser_id bigint not null
+                friend_battles.forfeit boolean not null
+                friend_battles.ended_at timestamp with time zone not null
                 friend_offers.id bigint not null
                 friend_offers.sender_id bigint not null
                 friend_offers.receiver_id bigint not null

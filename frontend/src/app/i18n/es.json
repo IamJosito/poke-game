@@ -127,7 +127,7 @@
     "teamBoxesFull": "Las cajas están llenas: libera algún Pokémon para sacarlo del equipo",
     "teamOne": "Los Pokémon entran en el equipo de uno en uno",
     "nickname": "No se ha podido cambiar el mote",
-    "reserved": "Ese Pokémon espera la respuesta de un amigo"
+    "reserved": "Ese Pokémon espera la respuesta de un amigo o está combatiendo"
   },
   "pokedex": {
     "heading": "Pokédex de Kanto",
@@ -195,7 +195,7 @@
     "leaveTeam": "Sacar del equipo",
     "teamWorking": "Sácalo de la granja para meterlo en el equipo",
     "teamFull": "El equipo ya tiene 6 Pokémon: arrastra este encima de uno para cambiarlos",
-    "reserved": "Espera la respuesta de un amigo",
+    "reserved": "Espera la respuesta de un amigo o está combatiendo",
     "copyLabelReserved": "{name}, N.º {number}, hueco {slot}, reservado para un amigo"
   },
   "pokemonData": {
@@ -2261,7 +2261,20 @@
     "challengeBusy": "Termina antes el intercambio o el combate que tienes a medias.",
     "challengeFriendBusy": "Tu amigo está en un intercambio o en otro combate.",
     "challengeNoTeam": "Necesitas un equipo para ese combate.",
-    "challengeFriendNoTeam": "Tu amigo ya no tiene equipo para ese combate."
+    "challengeFriendNoTeam": "Tu amigo ya no tiene equipo para ese combate.",
+    "battleHistory": "Historial de combates",
+    "historyTitle": "Historial con {name}",
+    "wins": "Victorias",
+    "losses": "Derrotas",
+    "winRate": "De victorias",
+    "winsAndLosses": "{wins} V · {losses} D",
+    "latestBattles": "Últimos combates",
+    "victory": "Victoria",
+    "defeat": "Derrota",
+    "forfeitOf": "abandono de {name}",
+    "noBattles": "Todavía no habéis combatido.",
+    "historyLoading": "Cargando el historial…",
+    "historyFailed": "No se ha podido cargar el historial"
   },
   "friendBattle": {
     "normal": "Contra {name} · Normal",
@@ -2279,6 +2292,11 @@
     "won": "¡Has ganado a {name}!",
     "lostTo": "¡Has perdido contra {name}!",
     "leaveText": "Si abandonas ahora, {name} gana el combate.",
-    "lost": "Se ha perdido la conexión y el combate se ha cancelado sin resultado."
+    "lost": "Se ha perdido la conexión y el combate se ha cancelado sin resultado.",
+    "winsAgainst": "Victorias contra {name}",
+    "lossesAgainst": "Derrotas contra {name}",
+    "leaveWaiting": "El combate aún no ha empezado. Si sales ahora, se cancela y no cuenta.",
+    "notStarted": "El combate se ha cancelado antes de empezar. No cuenta para nadie.",
+    "cancelled": "El combate se ha cancelado por un error. No cuenta para nadie."
   }
 }

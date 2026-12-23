@@ -32,6 +32,7 @@ import dev.pokegame.email.CodeMailer
 import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
+import dev.pokegame.friends.FriendBattleRepository
 import dev.pokegame.friends.FriendRepository
 import dev.pokegame.friends.FriendTeamRepository
 import dev.pokegame.friends.LiveBattles
@@ -42,6 +43,7 @@ import dev.pokegame.friends.LOCAL_ORIGINS
 import dev.pokegame.friends.MAX_LIVE_MESSAGE
 import dev.pokegame.friends.OfferRepository
 import dev.pokegame.friends.challengeRoutes
+import dev.pokegame.friends.friendBattleRoutes
 import dev.pokegame.friends.friendRoutes
 import dev.pokegame.friends.friendTeamRoutes
 import dev.pokegame.friends.liveOriginsOf
@@ -149,7 +151,8 @@ fun Application.configureApi(
     val friendTeams = FriendTeamRepository(database)
     lateinit var liveBattles: LiveBattles
     val liveTrades = LiveTrades(friends, offers, noticeHub, this, liveTimes) { liveBattles.isFighting(it) }
-    liveBattles = LiveBattles(friends, friendTeams, liveTrades, noticeHub, this, clock, random)
+    val friendBattles = FriendBattleRepository(database, clock)
+    liveBattles = LiveBattles(friends, friendTeams, friendBattles, liveTrades, noticeHub, this, clock, random)
     val liveSessions = LiveSessions()
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
     val sessions = SessionRepository(database, noticeHub, liveSessions)
@@ -192,6 +195,7 @@ fun Application.configureApi(
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
         friendRoutes(friends, offers, sessions, noticeHub, liveTrades, liveBattles)
         challengeRoutes(liveBattles, sessions)
+        friendBattleRoutes(friendBattles, sessions)
         offerRoutes(offers, sessions, noticeHub)
         liveRoutes(liveTrades, liveBattles, sessions, liveSessions, noticeHub, liveOrigins)
         friendTeamRoutes(friendTeams, sessions)

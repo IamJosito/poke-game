@@ -112,7 +112,7 @@ describe('BoxComponent', () => {
     ]) {
       const button = element.querySelector<HTMLButtonElement>(option)!;
       expect(button.disabled).toBe(true);
-      expect(button.title).toBe('Waiting for a friend’s reply');
+      expect(button.title).toBe('Waiting for a friend’s reply or battling');
     }
 
     await TestBed.inject(CaptureStore).releaseCopy({ ...COPIES[0], reserved: true });

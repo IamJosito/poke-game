@@ -37,6 +37,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.exposed.v1.jdbc.Database
 import javax.sql.DataSource
 import kotlin.time.Duration.Companion.seconds
 
@@ -144,6 +145,8 @@ internal class Live(
             rows.getLong(1)
         }
     }
+
+    fun database() = Database.connect(dataSource)
 
     fun sql(text: String) {
         dataSource.connection.use { connection -> connection.createStatement().use { it.executeUpdate(text) } }

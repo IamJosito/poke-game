@@ -54,11 +54,7 @@ internal fun BattleTurn.awardExperience(side: SideId) {
         pokemon.level,
         state.rules.experience,
     )
-    val totals = Pokedex.experienceTotals(pokemon.pokemonId)
-    val total = totals[pokemon.level - 1] + pokemon.experience + amount
-    var level = pokemon.level
-    while (level < MAX_LEVEL && total >= totals[level]) level++
-    val experience = if (level >= MAX_LEVEL) 0 else total - totals[level - 1]
+    val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, pokemon.level, pokemon.experience, amount)
     val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
     update(side) { grown }
     emit(BattleEvent.Experience(index, amount, level, experience, side))

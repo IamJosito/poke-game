@@ -191,6 +191,15 @@ object Pokedex {
 
     fun experienceTotals(id: Int): List<Int> = growthRate(species(id).growthRate)
 
+    /** The level, and the experience inside it, of one that gains [gained] from where it is. */
+    fun levelAfter(id: Int, level: Int, experience: Int, gained: Int): Pair<Int, Int> {
+        val totals = experienceTotals(id)
+        val total = totals[level - 1] + experience + gained
+        var reached = level
+        while (reached < MAX_LEVEL && total >= totals[reached]) reached++
+        return reached to if (reached >= MAX_LEVEL) 0 else total - totals[reached - 1]
+    }
+
     /** Experience still needed to leave [level] having [experience] in it; 0 at the last level. */
     fun experienceToNext(id: Int, level: Int, experience: Int): Int {
         if (level >= MAX_LEVEL) {

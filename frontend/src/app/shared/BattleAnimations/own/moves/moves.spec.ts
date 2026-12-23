@@ -13,9 +13,12 @@ describe('the own animations of the moves', () => {
 
   it('are all those of their type in the game, and each one sounds', async () => {
     const wrong: string[] = [];
-    for (const [type, { load, moves }] of Object.entries(OWN_FILES)) {
+    for (const [file, { load, moves }] of Object.entries(OWN_FILES)) {
+      // Those of status of Normal are apart
+      const [type, status] = file.split('Status');
       const learnt = Object.entries(catalog.moves)
         .filter(([, move]) => move.type === type)
+        .filter(([, move]) => type !== 'normal' || (move.cls === 'status') === (status === ''))
         .map(([id]) => id);
       expect(moves).toEqual(expect.arrayContaining(learnt));
       const animations = (await load()).default as Record<string, OwnMove>;
@@ -33,7 +36,7 @@ describe('the own animations of the moves', () => {
     }
     expect(wrong).toEqual([]);
     // And Struggle
-    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(17 + 125 + 1);
+    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(17 + 125 + 111 + 1);
   });
 
   it.each(Object.keys(OWN_FILES))('of the %s type last and sound as designed', async (type) => {
@@ -52,7 +55,7 @@ describe('the own animations of the moves', () => {
     expect((await ownAnimation('ember'))?.duration).toBe(1.45);
     expect((await ownAnimations('fire-spin')).length).toBe(3);
     expect(await ownAnimation('ember:n')).toBeUndefined();
-    expect(await ownAnimation('psybeam')).toBeUndefined();
-    expect(await ownAnimations('psybeam')).toEqual([]);
+    expect(await ownAnimation('not-a-move')).toBeUndefined();
+    expect(await ownAnimations('not-a-move')).toEqual([]);
   });
 });

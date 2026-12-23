@@ -21,7 +21,8 @@ export const GLOW_UNITS = 8;
 const MOUTH = { back: [38 / 124, -36 / 124], front: [-34 / 100, -6 / 100] };
 /** How tall a wide, flat sprite counts at least, as a part of its place */
 const FLATTEST = 0.6;
-const GHOSTS = 4;
+/** The most copies of the attacker there are at once, those of Double Team */
+const GHOSTS = 6;
 /**
  * What a tremor moves, besides the picture behind and the effects. The plain layers of a weather
  * stay, or they would show their edge

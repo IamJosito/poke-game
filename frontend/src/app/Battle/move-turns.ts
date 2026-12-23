@@ -18,6 +18,14 @@ const CHARGED = Object.values(CHARGES).map(({ move }) => move);
 /** The moves that go on by themselves, shorter after the first turn, and the most they last */
 const RAMPAGES = ['petal-dance', 'thrash', 'outrage', 'uproar'];
 const RAMPAGE_TURNS = 3;
+/** Always lasts all of them, and calms down after the last one */
+const UPROAR = 'uproar';
+
+/** The moves that leave their user resting the turn after */
+const TIRING = ['hyper-beam', 'giga-impact'];
+/** How much Stockpile keeps, and how loud Echoed Voice gets */
+const MOST_KEPT = 3;
+const LOUDEST = 5;
 
 /** Why a Pokémon loses its turn, and with it the move it was in the middle of */
 const INTERRUPTIONS: MessageKey[] = [
@@ -27,6 +35,13 @@ const INTERRUPTIONS: MessageKey[] = [
   'FLINCHED',
   'HURT_ITSELF',
   'IMMOBILIZED_BY_LOVE',
+];
+
+/** What is told of a Pokémon that has its turn and does not use a move */
+const IDLE_TURNS: MessageKey[] = [
+  ...INTERRUPTIONS,
+  'RECHARGING',
+  ...(Object.keys(CHARGES) as MessageKey[]),
 ];
 
 /** A move in the middle of its turns */
@@ -47,6 +62,17 @@ interface Going {
  */
 export class MoveTurns {
   private readonly going: Partial<Record<SideId, Going>> = {};
+  /** The last move of each side that has to rest after it */
+  private readonly tiring: Partial<Record<SideId, string>> = {};
+  /** How many times each side has used Stockpile and still keeps it */
+  private readonly kept: Partial<Record<SideId, number>> = {};
+  /** Those whose uproar has ended in this turn */
+  private readonly calming = new Set<SideId>();
+  /** Nothing tells that a turn starts: it does when somebody acts again */
+  private turn = 0;
+  private readonly acted = new Set<SideId>();
+  /** The last turn of Echoed Voice, which is the same one for both sides */
+  private echo = { turn: 0, times: 0 };
 
   constructor(
     private readonly animations: BattleAnimationsService,
@@ -58,11 +84,23 @@ export class MoveTurns {
   leave(side: SideId): void {
     this.going[side]?.wait?.stop();
     delete this.going[side];
+    this.calming.delete(side);
   }
 
   clear(): void {
-    this.leave('PLAYER');
-    this.leave('RIVAL');
+    for (const side of ['PLAYER', 'RIVAL'] as const) {
+      this.leave(side);
+      delete this.kept[side];
+    }
+    this.echo.times = 0;
+  }
+
+  /** The turn is over: who ended its uproar in it calms down */
+  async calmDown(): Promise<void> {
+    for (const side of [...this.calming]) {
+      this.calming.delete(side);
+      await this.part(side, `${UPROAR}:end`);
+    }
   }
 
   /** The wait of a side ends its round, so the next part goes on from there */
@@ -72,6 +110,13 @@ export class MoveTurns {
 
   /** Ends what an event cuts, before it is told */
   follow(event: BattleEvent): void {
+    if (event.type === 'move' || (event.type === 'message' && IDLE_TURNS.includes(event.key))) {
+      if (this.acted.has(event.side)) {
+        this.turn++;
+        this.acted.clear();
+      }
+      this.acted.add(event.side);
+    }
     if (event.type === 'move') {
       const foe = this.going[event.side === 'PLAYER' ? 'RIVAL' : 'PLAYER'];
       if (foe) {
@@ -79,6 +124,7 @@ export class MoveTurns {
       }
     } else if (event.type === 'fainted' || event.type === 'switch') {
       this.leave(event.side);
+      delete this.kept[event.side];
     } else if (event.type === 'statusApplied' && event.status === 'CONFUSION') {
       // A rampage leaves its user confused right after its last turn
       const { turns = 0, last = false } = this.going[event.side] ?? {};
@@ -93,10 +139,14 @@ export class MoveTurns {
     }
   }
 
-  /** What a message says that a move does: it gets ready, or its user comes out without attacking */
+  /** What a message says that a move does: it gets ready, or its user rests or comes out */
   async tell(side: SideId, key: MessageKey): Promise<void> {
     if (key === 'SURFACED') {
       await this.missed(side);
+      return;
+    }
+    if (key === 'RECHARGING' && this.tiring[side]) {
+      await this.part(side, `${this.tiring[side]}:2`);
       return;
     }
     const charge = CHARGES[key];
@@ -133,7 +183,9 @@ export class MoveTurns {
     if (told === 'FAILED' && before?.hides && (await this.missed(side))) {
       return false;
     }
-    const parts = partsOf(move, before, told, sunny);
+    const failed = told === 'FAILED' || told === 'NO_EFFECT';
+    const times = this.timesOf(side, move, failed);
+    const parts = times ? [`${times}`] : partsOf(move, before, told, sunny);
     let seen = parts.length > 0;
     let struck = false;
     for (const [index, part] of parts.entries()) {
@@ -146,9 +198,13 @@ export class MoveTurns {
       struck = await this.animations.playMove(move, this.stage(side), this.signal, blow);
     }
     const turns = (before?.turns ?? 0) + 1;
-    const failed = told === 'FAILED' || told === 'NO_EFFECT';
     if (RAMPAGES.includes(move) && turns < RAMPAGE_TURNS && !failed) {
       this.going[side] = { move, hides: false, turns, last: true };
+    } else if (move === UPROAR && !failed) {
+      this.calming.add(side);
+    }
+    if (TIRING.includes(move)) {
+      this.tiring[side] = move;
     }
     return struck;
   }
@@ -159,6 +215,33 @@ export class MoveTurns {
     const seen = !!going?.hides && (await this.part(side, `${going.move}:fail`));
     this.leave(side);
     return seen;
+  }
+
+  /**
+   * Which part is seen of the moves that change with how many times they have been used. The server
+   * does not tell it, so it is counted here; none when it is not known
+   */
+  private timesOf(side: SideId, move: string, failed: boolean): number | undefined {
+    if (move === 'stockpile') {
+      // It only fails when nothing more can be kept
+      return (this.kept[side] = failed
+        ? MOST_KEPT
+        : Math.min((this.kept[side] ?? 0) + 1, MOST_KEPT));
+    }
+    if (move === 'spit-up' || move === 'swallow') {
+      const kept = this.kept[side];
+      delete this.kept[side];
+      return kept;
+    }
+    if (move === 'echoed-voice') {
+      const since = this.turn - this.echo.turn;
+      const times = !this.echo.times || since > 1 ? 1 : this.echo.times + since;
+      if (!failed) {
+        this.echo = { turn: this.turn, times };
+      }
+      return Math.min(times, LOUDEST);
+    }
+    return undefined;
   }
 
   /** Takes the place of what was waiting, with no picture without either of them */

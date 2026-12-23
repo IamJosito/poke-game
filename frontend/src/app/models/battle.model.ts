@@ -9,6 +9,17 @@ export type TerrainId = 'electric' | 'grassy' | 'misty' | 'psychic';
 /** A weather or terrain in play; the extreme weathers count no turns */
 export type FieldState<T extends string> = { id: T; turns?: number };
 export type FieldPhase = 'start' | 'turn' | 'end';
+/** What guards a side, whoever is out */
+export type BarrierId = 'reflect' | 'light-screen' | 'safeguard' | 'mist' | 'tailwind';
+/** `hold` when it has just softened a hit or kept something off */
+export type BarrierPhase = 'start' | 'hold' | 'end' | 'broken';
+/** What waits on a side for those that come out */
+export type HazardId = 'spikes' | 'toxic-spikes' | 'stealth-rock';
+export type HazardPhase = 'start' | 'absorbed' | 'end';
+/** The layers of each hazard of a side, in the order they were set */
+export type Hazards = Partial<Record<HazardId, number>>;
+/** What changes the rules for both sides */
+export type RoomId = 'gravity' | 'wonder-room';
 
 export type BattleMode = 'story' | 'arcade';
 /** The one against a friend is played apart, over the live connection */
@@ -55,7 +66,13 @@ export type BattleMember = {
   moves: BattleMoveSlot[];
 };
 
-export type BattleTeam = { active: number; members: BattleMember[] };
+export type BattleTeam = {
+  active: number;
+  members: BattleMember[];
+  hazards?: Hazards;
+  /** Whoever comes out next gets what Baton Pass leaves */
+  passing?: boolean;
+};
 
 export type Battle = {
   id: number | string;
@@ -126,7 +143,18 @@ export type MessageKey =
   | 'DISABLE_ENDED'
   | 'INFATUATED'
   | 'IN_LOVE'
-  | 'IMMOBILIZED_BY_LOVE';
+  | 'IMMOBILIZED_BY_LOVE'
+  | 'ALL_STATS_CLEARED'
+  | 'GRAVITY_STOPS'
+  | 'SHIELD_UP'
+  | 'SHIELDED'
+  | 'BRACED'
+  | 'QUICK_GUARD_UP'
+  | 'QUICK_GUARD_HELD'
+  | 'WIDE_GUARD_UP'
+  | 'WIDE_GUARD_HELD'
+  | 'FELL_FOR_FEINT'
+  | 'DRIVEN_AWAY';
 
 export type DamageSource =
   | 'MOVE'
@@ -138,7 +166,9 @@ export type DamageSource =
   | 'CRASH'
   | 'TRAP'
   | 'ABILITY'
-  | 'SANDSTORM';
+  | 'SANDSTORM'
+  | 'SPIKES'
+  | 'STEALTH_ROCK';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
@@ -150,16 +180,27 @@ export type BattleEvent =
   | { type: 'heal'; side: SideId; amount: number; hp: number; source?: 'GRASSY_TERRAIN' }
   | { type: 'weather'; phase: FieldPhase; id: WeatherId; turns?: number }
   | { type: 'terrain'; phase: FieldPhase; id: TerrainId; turns?: number }
+  | { type: 'barrier'; side: SideId; id: BarrierId; phase: BarrierPhase }
+  | { type: 'hazard'; side: SideId; id: HazardId; phase: HazardPhase; layers?: number }
+  | { type: 'room'; id: RoomId; phase: 'start' | 'end' }
   | { type: 'miss'; side: SideId }
   | { type: 'critical'; side: SideId }
   | { type: 'effectiveness'; side: SideId; multiplier: number }
-  | { type: 'statusApplied'; side: SideId; status: StatusId }
+  | { type: 'statusApplied'; side: SideId; status: StatusId; hazard?: HazardId }
   | { type: 'statusActive'; side: SideId; status: StatusId }
   | { type: 'statusCured'; side: SideId; status: StatusId }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
   | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
   | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }
-  | { type: 'switch'; side: SideId; from: number; to: number }
+  | {
+      type: 'switch';
+      side: SideId;
+      from: number;
+      to: number;
+      /** What Baton Pass has left it */
+      stages?: Partial<Record<BattleStat, number>>;
+      confused?: boolean;
+    }
   | { type: 'experience'; index: number; amount: number; level: number; experience: number }
   | { type: 'levelUp'; index: number; level: number; before: StatValues; after: StatValues }
   | {

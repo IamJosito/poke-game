@@ -57,6 +57,25 @@ object BattleConfig {
     const val TRANSFORM = "transform"
     const val FUTURE_SIGHT = "future-sight"
 
+    const val HAZE = "haze"
+    const val BATON_PASS = "baton-pass"
+
+    /** Another one of the target takes its place */
+    val DRIVING_OUT = setOf("roar", "whirlwind")
+
+    /** Out of the question under Gravity */
+    val AIRBORNE = setOf("high-jump-kick", "splash", "magnet-rise")
+
+    /** Those Protect does not stop, among the ones that reach the Pokémon in front */
+    val UNPROTECTED = setOf(
+        "feint", "future-sight", "play-nice", "roar", "transform", "whirlwind",
+        // Still disabled
+        "after-you", "block", "conversion-2", "curse", "mean-look", "psych-up", "role-play",
+    )
+
+    /** They take down Reflect and Light Screen */
+    val SCREEN_BREAKING = setOf("brick-break")
+
     /** The user faints, even if the move fails */
     val SELF_FAINTING = setOf("self-destruct", "explosion")
 

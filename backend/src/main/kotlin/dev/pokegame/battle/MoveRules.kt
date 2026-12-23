@@ -26,10 +26,18 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
         message(MessageKey.RECHARGING, side)
         return
     }
+    // Doing anything else, or nothing at all, starts the count again
+    guardStreaks[side] = active(side).guardStreak
+    update(side) { it.copy(guardStreak = 0) }
     val firstTurn = !active(side).acted
     val id = lock?.move ?: chosen
     update(side) { it.copy(acted = true) }
     if (!canAct(side, id)) {
+        interrupt(side)
+        return
+    }
+    if (active(side).tooHeavyFor(id)) {
+        emit(BattleEvent.Message(MessageKey.GRAVITY_STOPS, side, move = id))
         interrupt(side)
         return
     }
@@ -96,6 +104,9 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
     if (isFieldMove(move)) {
         return useFieldMove(move).also { if (!it) message(MessageKey.FAILED, side) }
     }
+    if (isSideMove(move)) {
+        return useSideMove(side, move).also { if (!it) message(MessageKey.FAILED, side) }
+    }
     if (!self) {
         if (active(targetSide).fainted || conditions.stops(move, active(targetSide))) {
             message(MessageKey.FAILED, side)
@@ -103,6 +114,13 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         }
         val guarded = active(side).ability == "no-guard" || active(targetSide).ability == "no-guard"
         val reached = guarded || reaches(move, active(targetSide))
+        val guard = if (reached) guardAgainst(targetSide, move) else null
+        if (guard != null) {
+            stoppedByGuard += side
+            message(guard.held, targetSide)
+            crash(side, move)
+            return false
+        }
         if (reached && absorbed(side, move)) {
             return false
         }
@@ -116,6 +134,9 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
     return if (move.damageClass == "status") useStatusMove(side, targetSide, move) else attack(side, move)
 }
 
+/** Struggle is not in the Pokédex; nothing but Protect looks at it as a move */
+private val STRUGGLING = Pokedex.move("tackle")
+
 /** It has no type, cannot miss and costs a quarter of the HP */
 private fun BattleTurn.struggle(side: SideId) {
     moved += side
@@ -123,6 +144,12 @@ private fun BattleTurn.struggle(side: SideId) {
     if (active(side).moves.all { it.pp == 0 }) message(MessageKey.NO_PP, side)
     emit(MoveUsed(side, BattleConfig.STRUGGLE))
     val user = active(side)
+    guardAgainst(side.other, STRUGGLING)?.let {
+        stoppedByGuard += side
+        message(it.held, side.other)
+        return
+    }
+    val barrier = state.barrierAgainst(side, physical = true)
     val amount = damage(
         user,
         active(side.other),
@@ -131,14 +158,17 @@ private fun BattleTurn.struggle(side: SideId) {
         physical = true,
         roll = damageRoll(random),
         conditions = conditions,
+        softened = barrier != null,
     )
+    barrier?.let { holds(it, side.other) }
     hurt(side.other, endured(side, side.other, amount), DamageSource.MOVE)
     afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
     hurt(side, maxOf(user.stats.hp * BattleConfig.STRUGGLE_RECOIL / 100, 1), DamageSource.RECOIL, direct = true)
 }
 
-/** Sturdy leaves at 1 HP the one a single hit would take from full to nothing */
-private fun BattleTurn.endured(side: SideId, target: SideId, amount: Int): Int {
+/** What Endure, or the Sturdy of one with all its HP, leaves of a hit that would knock it out */
+private fun BattleTurn.endured(side: SideId, target: SideId, hit: Int): Int {
+    val amount = braced(target, hit)
     val defender = active(target)
     if (defender.abilityAgainst(active(side)) != "sturdy" || defender.hp < defender.stats.hp || amount < defender.hp) {
         return amount
@@ -157,6 +187,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         BattleConfig.TRANSFORM -> return transform(side)
         BattleConfig.TELEPORT -> return teleport(side)
         "stockpile" -> if (!stockpiled(side)) return false
+        in BattleConfig.DRIVING_OUT -> return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
     }
     val effect = move.effect
     val status = statusOf(move)
@@ -175,7 +206,10 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
     }
     var blocked = false
     if (status != null) {
-        if (abilityBlocks(targetSide, status, side)) {
+        if (safeguarded(targetSide, status, side)) {
+            holds(Barrier.SAFEGUARD, targetSide)
+            blocked = true
+        } else if (abilityBlocks(targetSide, status, side)) {
             announce(targetSide)
             message(MessageKey.NO_EFFECT, targetSide)
             blocked = true
@@ -243,6 +277,8 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
         crash(side, move)
         return false
     }
+    if (move.id == "feint") liftGuard(target)
+    if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
     val fixed = when (move.id) {
         in BattleConfig.LEVEL_DAMAGE -> active(side).pokemon.level
         in BattleConfig.HALF_DAMAGE -> maxOf(active(target).hp / 2, 1)
@@ -270,11 +306,17 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
     val physical = move.damageClass == "physical"
     var dealt = 0
     val criticals = mutableListOf<Boolean>()
+    var held = false
     var left = hits(move, active(side).ability == "skill-link")
     val armor = active(target).abilityAgainst(active(side))
     val armored = armor == "battle-armor" || armor == "shell-armor"
     while (left-- > 0 && !active(target).fainted) {
         val critical = !armored && (random.nextInt(odds) == 0 || move.id in BattleConfig.ALWAYS_CRITICAL)
+        val barrier = state.barrierAgainst(side, physical, critical)
+        if (barrier != null && !held) {
+            held = true
+            holds(barrier, target)
+        }
         val amount = damage(
             active(side),
             active(target),
@@ -286,6 +328,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
             conditions,
             multiplier,
             hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
+            softened = barrier != null,
         )
         // False Swipe leaves at least 1 HP
         val limit = if (move.id == "false-swipe") active(target).hp - 1 else amount

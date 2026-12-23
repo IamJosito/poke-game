@@ -52,7 +52,7 @@ internal fun reaches(move: Move, target: Combatant): Boolean =
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
 internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
-    val grounded = move.type == "ground" && Volatile.GROUNDED in target.volatiles
+    val grounded = move.type == "ground" && target.broughtDown
     val types = if (grounded) target.types.filter { it != "flying" } else target.types
     val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
     // It is super effective against Water, which resists the rest of Ice
@@ -128,12 +128,12 @@ internal fun BattleTurn.interrupt(side: SideId) {
 /** What follows any move, whether it worked or not */
 internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, lock: Lock?) {
     // The rival that used it has already left, and nothing of it goes to the one coming in
-    if (worked && move.id == BattleConfig.TELEPORT) return
+    if (worked && (move.id == BattleConfig.TELEPORT || move.id == BattleConfig.BATON_PASS)) return
     val spendsCharge = move.type == "electric" && move.damageClass != "status"
     update(side) {
         it.copy(
             usedMoves = it.usedMoves + move.id,
-            lastFailed = !worked,
+            lastFailed = !worked && side !in stoppedByGuard,
             furyCutter = if (worked && move.id == "fury-cutter") it.furyCutter + 1 else 0,
             volatiles = if (spendsCharge) it.volatiles - Volatile.CHARGED else it.volatiles,
         )
@@ -257,9 +257,13 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
     val grace = if (user.ability == "serene-grace") 2 else 1
     when (move.id) {
         in BattleConfig.TRAPPING -> trap(target)
-        BattleConfig.TRAP_REMOVER -> if (active(side).trapTurns > 0) {
-            free(side)
-            message(MessageKey.FREED_BY_SPIN, side)
+        // Sheer Force gives it up along with the Speed
+        BattleConfig.TRAP_REMOVER -> if (!user.fainted && user.ability != "sheer-force") {
+            if (user.trapTurns > 0) {
+                free(side)
+                message(MessageKey.FREED_BY_SPIN, side)
+            }
+            sweepHazards(side)
         }
         "axe-kick" -> if (additional && chance(BattleConfig.AXE_KICK_CONFUSION * grace)) {
             inflict(target, Status.CONFUSION)
@@ -296,12 +300,11 @@ private fun BattleTurn.trap(side: SideId) {
 private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTACK to FELL_STINGER_STAGES), side)
 
 /** Another one, at random, takes the place of the Pokémon of [side] */
-private fun BattleTurn.dragOut(side: SideId) {
+internal fun BattleTurn.dragOut(side: SideId) {
     val bench = state.team(side).bench
     if (active(side).fainted || bench.isEmpty()) return
-    switchTo(side, bench[random.nextInt(bench.size)])
     dragged += side
-    message(MessageKey.DRAGGED_OUT, side)
+    switchTo(side, bench[random.nextInt(bench.size)], MessageKey.DRAGGED_OUT)
 }
 
 /** Leaves a Future Sight that strikes the other side two turns later */
@@ -335,8 +338,19 @@ internal fun BattleTurn.futureSight(side: SideId) {
     }
     val user = state.team(side.other).members[future.user]
     val power = checkNotNull(move.power)
-    val amount = damage(user, target, power, move.type, false, roll = damageRoll(random), conditions = conditions)
-    hurt(side, amount, DamageSource.MOVE)
+    val barrier = state.barrierAgainst(side.other, physical = false)
+    val amount = damage(
+        user,
+        target,
+        power,
+        move.type,
+        false,
+        roll = damageRoll(random),
+        conditions = conditions,
+        softened = barrier != null,
+    )
+    barrier?.let { holds(it, side) }
+    hurt(side, braced(side, amount), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
 }
 

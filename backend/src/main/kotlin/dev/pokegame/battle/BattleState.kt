@@ -44,7 +44,16 @@ data class Lock(val kind: LockKind, val move: String, val turns: Int = 0)
 
 /** Small things a move leaves on who is out */
 @Serializable
-enum class Volatile { MINIMIZED, CURLED, CHARGED, GROUNDED, ROOSTING }
+enum class Volatile {
+    MINIMIZED,
+    CURLED,
+    CHARGED,
+    GROUNDED,
+    ROOSTING,
+
+    /** Under Gravity, which everybody that is out is */
+    HEAVY,
+}
 
 /** What Transform took over from a Pokémon of [pokemonId]; [moves] and [stats] are its own, to get them back */
 @Serializable
@@ -100,6 +109,8 @@ data class Combatant(
     val pinchAnnounced: Boolean = false,
     val disabled: Disabled? = null,
     val infatuated: Boolean = false,
+    /** Turns in a row it has protected itself, which makes the next one harder */
+    val guardStreak: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -149,6 +160,7 @@ data class Combatant(
         pinchAnnounced = false,
         disabled = null,
         infatuated = false,
+        guardStreak = 0,
     )
 }
 
@@ -170,6 +182,7 @@ data class Team(val members: List<Combatant>, val active: Int = 0) {
 
     /** Whether the member at [index] may use [move]: with PP left and, to Teleport, somebody to switch to */
     fun canUse(index: Int, move: BattleMove): Boolean = move.pp > 0 && members[index].disabled?.move != move.id &&
+        !members[index].tooHeavyFor(move.id) &&
         (move.id != BattleConfig.TELEPORT || members.indices.any { it != index && !members[it].fainted })
 
     /** The moves the one fighting may use; with none it Struggles */
@@ -246,6 +259,14 @@ data class BattleState(
     val faintTurns: Map<SideId, Int> = emptyMap(),
     val weather: WeatherState? = null,
     val terrain: TerrainState? = null,
+    /** The barriers and hazards of each side */
+    val sides: Map<SideId, SideState> = emptyMap(),
+    /** Turns left of what is over the whole field */
+    val rooms: Map<Room, Int> = emptyMap(),
+    /** Sides whose next one gets what Baton Pass leaves */
+    val passing: Set<SideId> = emptySet(),
+    /** What is left of a turn stopped halfway by a Baton Pass, until who comes out is chosen */
+    val pending: Map<SideId, Action> = emptyMap(),
 ) {
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 

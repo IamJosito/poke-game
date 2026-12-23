@@ -41,6 +41,16 @@ const INTERRUPTIONS: MessageKey[] = [
   'FLINCHED',
   'HURT_ITSELF',
   'IMMOBILIZED_BY_LOVE',
+  'GRAVITY_STOPS',
+];
+
+/** What tells that a move has not reached its target */
+const STOPS: MessageKey[] = [
+  'FAILED',
+  'NO_EFFECT',
+  'SHIELDED',
+  'QUICK_GUARD_HELD',
+  'WIDE_GUARD_HELD',
 ];
 
 /** What is told of a Pokémon that has its turn and does not use a move */
@@ -197,7 +207,7 @@ export class MoveTurns {
     if (told === 'FAILED' && before?.hides && (await this.missed(side))) {
       return false;
     }
-    const failed = told === 'FAILED' || told === 'NO_EFFECT';
+    const failed = !!told && STOPS.includes(told);
     const times = this.timesOf(side, move, failed);
     const parts = times ? [`${times}`] : partsOf(move, before, told, sunny);
     let seen = parts.length > 0;

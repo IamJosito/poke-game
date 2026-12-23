@@ -1825,6 +1825,7 @@
     "transformedAsk": "{name} transformed into {rival}. What will {name} do?",
     "teleported": "{name} used TELEPORT. Choose a Pokémon.",
     "teleportNote": "With TELEPORT, {name} returns to its Poké Ball and the Pokémon you choose comes out.",
+    "passNote": "With BATON PASS, {name} returns to its Poké Ball and the Pokémon you choose gets its stat changes.",
     "noSwitch": "No Pokémon to switch to",
     "struggle": "Struggle",
     "struggleNote": "It costs {name} HP",
@@ -1839,7 +1840,10 @@
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
     "nowIs": "{name} is now {evolution}",
-    "entryFight": "Battle"
+    "entryFight": "Battle",
+    "passing": "{name} used BATON PASS. Choose a Pokémon.",
+    "spikesHurt": "{name} was hurt by the spikes!",
+    "stealthRockHurts": "Pointed stones dug into {name}!"
   },
   "battleErrors": {
     "gone": "This battle is already over.",
@@ -1905,7 +1909,18 @@
     "FUTURE_SIGHT_USED": "{name} foresaw an attack!",
     "FUTURE_SIGHT_HIT": "{name} took the Future Sight attack!",
     "GROUNDED": "{name} fell straight down!",
-    "COINS": "Coins were scattered everywhere!"
+    "COINS": "Coins were scattered everywhere!",
+    "ALL_STATS_CLEARED": "All stat changes were eliminated!",
+    "GRAVITY_STOPS": "{name} can't use {move} because of gravity!",
+    "SHIELD_UP": "{name} is protecting itself!",
+    "SHIELDED": "{name} protected itself!",
+    "BRACED": "{name} braced itself!",
+    "QUICK_GUARD_UP": "Quick Guard protected {name}'s team!",
+    "QUICK_GUARD_HELD": "Quick Guard protected {name}!",
+    "WIDE_GUARD_UP": "Wide Guard protected {name}'s team!",
+    "WIDE_GUARD_HELD": "Wide Guard protected {name}!",
+    "FELL_FOR_FEINT": "{name} fell for the feint!",
+    "DRIVEN_AWAY": "{name} fled from the battle!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",
@@ -1964,6 +1979,68 @@
     "grassy": "Grassy Terrain",
     "misty": "Misty Terrain",
     "psychic": "Psychic Terrain"
+  },
+  "battleHazard": {
+    "spikes": "Spikes",
+    "toxic-spikes": "Toxic Spikes",
+    "stealth-rock": "Stealth Rock",
+    "layers": "{name}, {count} layers",
+    "own": "Hazards on your side",
+    "rival": "Hazards on the rival's side"
+  },
+  "battleHazardStart": {
+    "PLAYER-spikes": "Spikes were scattered on the ground all around your team!",
+    "RIVAL-spikes": "Spikes were scattered on the ground all around the opposing team!",
+    "PLAYER-toxic-spikes": "Poison spikes were scattered on the ground all around your team!",
+    "RIVAL-toxic-spikes": "Poison spikes were scattered on the ground all around the opposing team!",
+    "PLAYER-stealth-rock": "Pointed stones float in the air around your team!",
+    "RIVAL-stealth-rock": "Pointed stones float in the air around the opposing team!"
+  },
+  "battleHazards": {
+    "absorbed": "{name} absorbed the poison spikes!",
+    "end": "{name} cleared the hazards from its side!"
+  },
+  "battleBarrierStart": {
+    "PLAYER-reflect": "Reflect made your team stronger against physical moves!",
+    "RIVAL-reflect": "Reflect made the opposing team stronger against physical moves!",
+    "PLAYER-light-screen": "Light Screen made your team stronger against special moves!",
+    "RIVAL-light-screen": "Light Screen made the opposing team stronger against special moves!",
+    "PLAYER-safeguard": "Your team cloaked itself in a mystical veil!",
+    "RIVAL-safeguard": "The opposing team cloaked itself in a mystical veil!",
+    "PLAYER-mist": "Your team became shrouded in mist!",
+    "RIVAL-mist": "The opposing team became shrouded in mist!",
+    "PLAYER-tailwind": "The Tailwind blew from behind your team!",
+    "RIVAL-tailwind": "The Tailwind blew from behind the opposing team!"
+  },
+  "battleBarrierEnd": {
+    "PLAYER-reflect": "Your team's Reflect wore off.",
+    "RIVAL-reflect": "The opposing team's Reflect wore off.",
+    "PLAYER-light-screen": "Your team's Light Screen wore off.",
+    "RIVAL-light-screen": "The opposing team's Light Screen wore off.",
+    "PLAYER-safeguard": "Your team is no longer protected by Safeguard.",
+    "RIVAL-safeguard": "The opposing team is no longer protected by Safeguard.",
+    "PLAYER-mist": "Your team is no longer protected by mist.",
+    "RIVAL-mist": "The opposing team is no longer protected by mist.",
+    "PLAYER-tailwind": "Your team's Tailwind petered out.",
+    "RIVAL-tailwind": "The opposing team's Tailwind petered out."
+  },
+  "battleBarrierHold": {
+    "reflect": "Reflect softened the blow on {name}!",
+    "light-screen": "Light Screen softened the attack on {name}!",
+    "safeguard": "{name} is protected by Safeguard!",
+    "mist": "{name} is protected by the mist!"
+  },
+  "battleBarrierBroken": {
+    "PLAYER": "Your team's barriers were shattered!",
+    "RIVAL": "The opposing team's barriers were shattered!"
+  },
+  "battleRoomStart": {
+    "gravity": "Gravity intensified!",
+    "wonder-room": "It created a bizarre area in which Defense and Sp. Def stats are swapped!"
+  },
+  "battleRoomEnd": {
+    "gravity": "Gravity returned to normal!",
+    "wonder-room": "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!"
   },
   "battleFieldStart": {
     "rain": "It started to rain!",

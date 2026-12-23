@@ -142,20 +142,21 @@ private fun brings(terrain: Terrain) = AbilityRules(
 )
 
 /**
- * Do nothing here: there are no held items, doubles nor barriers. They are listed so that a new
+ * Do nothing here: there are no held items nor doubles. They are listed so that a new
  * ability of the catalog cannot be forgotten.
  */
 internal val WITHOUT_EFFECT = setOf(
     // Held items
     "pickup", "gluttony", "sticky-hold", "unburden", "unnerve", "frisk", "harvest",
-    // Doubles and barriers
-    "friend-guard", "healer", "infiltrator",
+    // Doubles
+    "friend-guard", "healer",
 )
 
 /** Read by their id where their rule applies: damage, speed, accuracy and the turn */
 private val BY_ID = listOf(
     "adaptability", "battle-armor", "competitive", "compound-eyes", "damp", "defiant", "early-bird",
-    "liquid-ooze", "magic-guard", "moxie", "natural-cure", "no-guard", "poison-touch", "quick-feet", "regenerator",
+    "infiltrator", "liquid-ooze", "magic-guard", "moxie", "natural-cure", "no-guard", "poison-touch", "quick-feet",
+    "regenerator",
     "rock-head", "run-away", "serene-grace", "shed-skin", "shell-armor", "shield-dust", "skill-link",
     "sniper", "stench", "steadfast", "sturdy", "synchronize", "tangled-feet", "tinted-lens", "unaware",
     "wonder-skin",
@@ -223,7 +224,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
         "levitate",
         AbilityRules(
             immuneTo = { move, self ->
-                move.type == "ground" && move.damageClass != "status" && Volatile.GROUNDED !in self.volatiles
+                move.type == "ground" && move.damageClass != "status" && !self.broughtDown
             },
         ),
     )

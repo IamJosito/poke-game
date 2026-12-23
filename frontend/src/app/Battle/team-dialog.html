@@ -98,7 +98,9 @@
     <p class="pg-mut mt-2 text-[13px]">
       {{
         (teleporting()
-          ? 'battle.teleportNote'
+          ? passing()
+            ? 'battle.passNote'
+            : 'battle.teleportNote'
           : closable()
             ? 'battle.switchNote'
             : 'battle.forcedNote'

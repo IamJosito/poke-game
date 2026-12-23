@@ -24,6 +24,17 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val hit = mutableSetOf<SideId>()
     val dragged = mutableSetOf<SideId>()
 
+    /** Sides that have already done what they were going to do in this turn */
+    val done = mutableSetOf<SideId>()
+
+    /** What each side does to get through this turn, and how many in a row it had done it before */
+    val guards = mutableMapOf<SideId, Guard>()
+    val guardStreaks = mutableMapOf<SideId, Int>()
+
+    /** Sides whose move was stopped by a guard, which is not failing, and those told to have endured */
+    val stoppedByGuard = mutableSetOf<SideId>()
+    val braced = mutableSetOf<SideId>()
+
     /** Sides whose active Pokémon was knocked out by a hit */
     val knockedOut = mutableSetOf<SideId>()
 
@@ -50,11 +61,14 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     /** The faster side first, at random when they are as fast */
     fun bySpeed(): List<SideId> {
-        val player = active(SideId.PLAYER).speed(conditions)
-        val rival = active(SideId.RIVAL).speed(conditions)
+        val player = speedOf(SideId.PLAYER)
+        val rival = speedOf(SideId.RIVAL)
         val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
         return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
+
+    private fun speedOf(side: SideId): Int =
+        active(side).speed(conditions) * if (Barrier.TAILWIND in state.side(side).barriers) 2 else 1
 
     /** True [percent] times out of 100 */
     fun chance(percent: Int): Boolean = random.nextInt(100) < percent
@@ -89,14 +103,16 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return true
     }
 
-    fun switchTo(side: SideId, index: Int) {
+    fun switchTo(side: SideId, index: Int, told: MessageKey? = null) {
         swap(side, index)
+        told?.let { message(it, side) }
         sentOut(side)
     }
 
     /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
     fun switchBoth(choices: Map<SideId, Int>) {
         bySpeed().forEach { swap(it, choices.getValue(it)) }
+        bySpeed().forEach(::stepOnHazards)
         enterAll()
     }
 
@@ -111,8 +127,15 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         hit -= side
         causes -= side
         knockedOut -= side
+        if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)
-        emit(BattleEvent.Switched(side, team.active, index))
+        weighDown(side)
+        if (side in state.passing) {
+            state = state.copy(passing = state.passing - side)
+            update(side) { it.receiving(team.current) }
+        }
+        val stages = active(side).stages.filterValues { it != 0 }.ifEmpty { null }
+        emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0))
     }
 }

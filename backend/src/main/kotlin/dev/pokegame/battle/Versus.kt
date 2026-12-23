@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.Ability
+import dev.pokegame.battle.BattleEvent.BarrierChanged
 import dev.pokegame.battle.BattleEvent.Boost
 import dev.pokegame.battle.BattleEvent.Critical
 import dev.pokegame.battle.BattleEvent.Damage
@@ -9,12 +10,14 @@ import dev.pokegame.battle.BattleEvent.Ended
 import dev.pokegame.battle.BattleEvent.Evolved
 import dev.pokegame.battle.BattleEvent.Experience
 import dev.pokegame.battle.BattleEvent.Fainted
+import dev.pokegame.battle.BattleEvent.HazardChanged
 import dev.pokegame.battle.BattleEvent.Heal
 import dev.pokegame.battle.BattleEvent.LevelUp
 import dev.pokegame.battle.BattleEvent.Message
 import dev.pokegame.battle.BattleEvent.Missed
 import dev.pokegame.battle.BattleEvent.MoveUsed
 import dev.pokegame.battle.BattleEvent.Rewards
+import dev.pokegame.battle.BattleEvent.RoomChanged
 import dev.pokegame.battle.BattleEvent.StatChanged
 import dev.pokegame.battle.BattleEvent.StatusActive
 import dev.pokegame.battle.BattleEvent.StatusApplied
@@ -96,6 +99,9 @@ internal fun BattleState.mirrored(): BattleState = copy(
     replacing = replacing.map { it.other }.toSet(),
     futures = futures.mapKeys { it.key.other },
     faintTurns = faintTurns.mapKeys { it.key.other },
+    sides = sides.mapKeys { it.key.other },
+    passing = passing.map { it.other }.toSet(),
+    pending = pending.mapKeys { it.key.other },
 )
 
 private fun Outcome.mirrored(): Outcome = when (this) {
@@ -111,6 +117,8 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is MoveUsed -> copy(side = side.other)
     is Damage -> copy(side = side.other)
     is Heal -> copy(side = side.other)
+    is BarrierChanged -> copy(side = side.other)
+    is HazardChanged -> copy(side = side.other)
     is Missed -> copy(side = side.other)
     is Critical -> copy(side = side.other)
     is Effectiveness -> copy(side = side.other)
@@ -125,5 +133,5 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is LevelUp -> copy(side = side.other)
     is Evolved -> copy(side = side.other)
     is Ended -> copy(outcome = outcome.mirrored())
-    is WeatherChanged, is TerrainChanged, is Rewards -> this
+    is WeatherChanged, is TerrainChanged, is RoomChanged, is Rewards -> this
 }

@@ -121,6 +121,7 @@
           [disabled]="director.busy() || !store.connected()"
           [closable]="!replacing()"
           [phone]="phone"
+          [passing]="director.shown()?.player?.passing ?? false"
           [teleporting]="replacing() && view.player.hp > 0 ? director.name(view.player) : null"
           (picked)="act({ type: 'switch', index: $event })"
           (closed)="director.closeParty()"

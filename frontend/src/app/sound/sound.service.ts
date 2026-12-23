@@ -13,6 +13,7 @@ import {
 import { asSoundStyleId, DEFAULT_SOUND_STYLE_ID, SoundStyleId } from '../models/trainer.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { FIELD_LOOP, FieldLoop, FieldSound } from './field-sounds';
 import loops from './loops.json';
 import type { MoveSound } from './move-sounds';
 import type { Intensity, Music } from './music';
@@ -94,6 +95,8 @@ const LATE = 1;
 const TAIL_FROM = 0.7;
 /** Seconds the sound of a move that is cut short takes to leave */
 const CUT = 0.08;
+/** How closely the volume of a weather follows how strongly it is drawn, in seconds */
+const FOLLOW = 0.08;
 /** Decoded tunes kept, the last ones played: each one takes several megabytes */
 const TUNES_KEPT = 3;
 
@@ -109,13 +112,24 @@ interface Playing {
   loop: number;
 }
 
+/** The sound of a weather or a terrain, from when it is asked for until it is stopped */
+interface Background {
+  sound: FieldSound;
+  level: number;
+  /** The page waits under something else */
+  held: boolean;
+  /** Where in the loop it was left */
+  from: number;
+  playing: { url: string; source: AudioBufferSourceNode; volume: GainNode; at: number } | null;
+}
+
 /** A file on its way, or already decoded */
 interface Sound {
   buffer?: AudioBuffer;
   loading: Promise<AudioBuffer | null>;
 }
 
-const effectUrl = (style: SoundStyleId, effect: SoundEffect | MoveSound) =>
+const effectUrl = (style: SoundStyleId, effect: SoundEffect | MoveSound | FieldSound) =>
   `assets/sound/${style}/fx/${effect}.mp3`;
 const tuneUrl = (style: SoundStyleId, tune: string) => `assets/sound/${style}/${tune}.mp3`;
 
@@ -161,6 +175,8 @@ export class SoundService {
   private readonly moveSounds = new Set<MoveSound>();
   /** The sounds of moves being heard, which stop halfway when the page waits */
   private readonly moving = new Set<{ pause(): void; resume(): void }>();
+  /** The weather and the terrain being heard, or that would be if the sound was on */
+  private readonly backgrounds = new Set<Background>();
   private tunes: string[] = [];
   /** The tune of the current page, which waits for the first tap */
   private page: Music | null = null;
@@ -209,6 +225,8 @@ export class SoundService {
       listeners.abort();
       this.stopSample();
       this.stopMusic();
+      this.backgrounds.forEach((background) => this.silence(background));
+      this.backgrounds.clear();
       void this.context?.close();
     });
   }
@@ -221,6 +239,7 @@ export class SoundService {
     this.applyLevels();
     this.preload();
     this.syncMusic();
+    this.syncBackgrounds();
   }
 
   /**
@@ -334,6 +353,39 @@ export class SoundService {
     };
   }
 
+  /**
+   * What is heard behind the battle while a weather or a terrain lasts, over and over and silent
+   * until it is given a level. It follows the effects in the settings and waits with the page
+   */
+  playField(sound: FieldSound): FieldLoop {
+    const background: Background = {
+      sound,
+      level: 0,
+      held: false,
+      from: FIELD_LOOP.from,
+      playing: null,
+    };
+    this.backgrounds.add(background);
+    this.syncBackground(background);
+    return {
+      level: (value) => {
+        const level = Math.min(1, Math.max(0, value));
+        if (level === background.level) {
+          return;
+        }
+        background.level = level;
+        background.playing?.volume.gain.setTargetAtTime(level, this.context!.currentTime, FOLLOW);
+      },
+      stop: () => {
+        if (this.backgrounds.delete(background)) {
+          this.silence(background);
+          // It is long, and the next battle may have another one
+          this.sounds.delete(effectUrl(this.style(), sound));
+        }
+      },
+    };
+  }
+
   /** The music goes quiet for a moment of suspense, and comes back after it */
   hush(seconds: number): void {
     this.duck(seconds, 0);
@@ -359,7 +411,8 @@ export class SoundService {
 
   /**
    * The page goes quiet under something else, which starts without music and can hold its own. The
-   * returned function brings the tune, and the sound of a move, back where they were.
+   * returned function brings the tune, the sound of a move and that of a weather back where they
+   * were.
    */
   standBy(): () => void {
     const { playing, context, page } = this;
@@ -372,6 +425,13 @@ export class SoundService {
         : null;
     const moves = [...this.moving];
     moves.forEach((move) => move.pause());
+    const backgrounds = [...this.backgrounds];
+    const hold = (held: boolean) =>
+      backgrounds.forEach((background) => {
+        background.held = held;
+        this.syncBackground(background);
+      });
+    hold(true);
     this.aside = this.held;
     this.held = [];
     this.page = null;
@@ -385,6 +445,7 @@ export class SoundService {
       this.syncMusic();
       this.halfway = null;
       moves.forEach((move) => move.resume());
+      hold(false);
     };
   }
 
@@ -454,6 +515,7 @@ export class SoundService {
     this.applyLevels();
     this.preload();
     this.syncMusic();
+    this.syncBackgrounds();
   }
 
   private onClick(event: Event): void {
@@ -499,6 +561,7 @@ export class SoundService {
     }
     this.preload();
     this.syncMusic();
+    this.syncBackgrounds();
   }
 
   /** The effects of the pack are fetched ahead, so each one sounds as soon as it is asked for */
@@ -530,6 +593,57 @@ export class SoundService {
       this.sounds.set(url, sound);
     }
     return sound;
+  }
+
+  private syncBackgrounds(): void {
+    this.backgrounds.forEach((background) => this.syncBackground(background));
+  }
+
+  /** Starts it, stops it or changes its pack, whichever goes with the settings */
+  private syncBackground(background: Background): void {
+    const { muted, effects } = this.state();
+    const { context, effectsBus } = this;
+    const heard = this.backgrounds.has(background) && !background.held && !muted && effects;
+    const url = effectUrl(this.style(), background.sound);
+    if (background.playing && (!heard || background.playing.url !== url)) {
+      this.silence(background);
+    }
+    if (!context || !effectsBus || !heard || background.playing) {
+      return;
+    }
+    const { buffer, loading } = this.fetch(url);
+    if (!buffer) {
+      void loading.then((arrived) => arrived && this.syncBackground(background));
+      return;
+    }
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = FIELD_LOOP.from;
+    source.loopEnd = FIELD_LOOP.to;
+    const volume = context.createGain();
+    const at = context.currentTime;
+    volume.gain.setValueAtTime(0, at);
+    volume.gain.setTargetAtTime(background.level, at, FOLLOW);
+    source.connect(volume);
+    volume.connect(effectsBus);
+    source.start(at, background.from);
+    background.playing = { url, source, volume, at };
+  }
+
+  private silence(background: Background): void {
+    const { playing, from } = background;
+    if (!playing || !this.context) {
+      return;
+    }
+    const now = this.context.currentTime;
+    const length = FIELD_LOOP.to - FIELD_LOOP.from;
+    background.from = FIELD_LOOP.from + ((from - FIELD_LOOP.from + now - playing.at) % length);
+    background.playing = null;
+    playing.volume.gain.cancelScheduledValues(now);
+    playing.volume.gain.setTargetAtTime(0, now, CUT / 4);
+    playing.source.stop(now + CUT);
+    playing.source.onended = () => playing.volume.disconnect();
   }
 
   private sample(

@@ -183,6 +183,8 @@ export const OWN_FILES = {
       'venoshock',
     ],
   },
+  // It has no type
+  struggle: { load: () => import('./struggle'), moves: ['struggle'] },
 } satisfies Record<string, OwnFile>;
 
 interface OwnFile {

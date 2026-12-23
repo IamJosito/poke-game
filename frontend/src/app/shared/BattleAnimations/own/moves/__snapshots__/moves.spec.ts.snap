@@ -161,6 +161,12 @@ exports[`the own animations of the moves > of the poison type last and sound as 
 ]
 `;
 
+exports[`the own animations of the moves > of the struggle type last and sound as designed 1`] = `
+[
+  "struggle 1.6: typeNormal 0.15, blow 0.46, blow 0.62, heavyBlow 0.78, damage 1.15",
+]
+`;
+
 exports[`the own animations of the moves > of the water type last and sound as designed 1`] = `
 [
   "aqua-jet 1.5: typeWater 0.1, blow 0.5",

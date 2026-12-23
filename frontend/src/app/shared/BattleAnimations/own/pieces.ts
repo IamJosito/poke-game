@@ -1,4 +1,15 @@
-import { Body, Cue, Draw, Fighter, Frame, Marks, newBody, newMarks, OwnMove } from './frame';
+import {
+  Body,
+  Cue,
+  Draw,
+  Fighter,
+  Frame,
+  Marks,
+  newBody,
+  newMarks,
+  OwnMove,
+  Scenery,
+} from './frame';
 import { Figure } from './figures';
 import * as kit from './kit';
 import { cl, inn, mix, out, rnd, soft, span, TAU } from './maths';
@@ -1047,6 +1058,20 @@ export function ofPieces(duration: number, seed: number, sounds: Cue[], draw: Dr
       Object.assign(s, { a: newBody(), d: newBody(), dim: 0, flash: 0, shake: 0, wobble: 0 });
       Object.assign(s, { wash: null, ghost: [], light: [], front: newMarks(), back: newMarks() });
       draw(now, s, attacker, defender, dir);
+    },
+  };
+}
+
+/**
+ * A weather or a terrain made with the pieces that are drawn on any point of the scene: no Pokémon
+ * has a part in it, so a single pass is enough
+ */
+export function ofScenery(sounds: Cue[], draw: (e: number, t: number, s: Frame) => void): Scenery {
+  return {
+    sounds,
+    draw(now, e, s) {
+      [S, t] = [s, now];
+      draw(e, now, s);
     },
   };
 }

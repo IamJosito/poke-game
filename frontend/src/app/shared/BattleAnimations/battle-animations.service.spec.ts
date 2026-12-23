@@ -12,6 +12,8 @@ import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import {
   BattleAnimationsService,
   BattleStatus,
+  EFFECTS_LOADER,
+  OWN_FIELD_LOADER,
   OWN_SCENE_LOADER,
   showdownId,
 } from './battle-animations.service';
@@ -35,15 +37,33 @@ describe('BattleAnimationsService', () => {
     calm = false,
     still = false,
     loadScene = () => import('./own/own-scene'),
-  }: { calm?: boolean; still?: boolean; loadScene?: () => Promise<OwnSceneModule> } = {}) {
+    offline = false,
+  }: {
+    calm?: boolean;
+    still?: boolean;
+    loadScene?: () => Promise<OwnSceneModule>;
+    /** Without the files of the own effects, nor of the weathers */
+    offline?: boolean;
+  } = {}) {
     const stop = vi.fn();
-    const sound = { play: vi.fn(), playMove: vi.fn(() => stop), prepareMoves: vi.fn() };
+    const sound = {
+      play: vi.fn(),
+      playMove: vi.fn(() => stop),
+      prepareMoves: vi.fn(),
+      playField: vi.fn(),
+    };
     const feedback = { vibrate: vi.fn(), sparks: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         { provide: SoundService, useValue: sound },
         { provide: FeedbackService, useValue: feedback },
         { provide: OWN_SCENE_LOADER, useValue: loadScene },
+        ...(offline
+          ? [EFFECTS_LOADER, OWN_FIELD_LOADER].map((provide) => ({
+              provide,
+              useValue: () => Promise.reject(new Error('offline')),
+            }))
+          : []),
         { provide: CALM_MOTION, useValue: () => calm },
         { provide: NO_MOTION, useValue: () => still },
       ],
@@ -101,25 +121,99 @@ describe('BattleAnimationsService', () => {
     });
 
     it('uses that of Showdown when its file does not arrive', async () => {
-      const { service, sound } = setup();
+      const { service, sound } = setup({ offline: true });
       vi.spyOn(OWN_FILES.fire, 'load').mockRejectedValue(new Error('offline'));
 
       await service.prepare(['ember']);
       await finishAnimations(service.playMove('ember', battleStage()));
 
-      expect(sound.prepareMoves).toHaveBeenCalledWith([]);
+      expect(sound.prepareMoves).toHaveBeenCalledWith(new Set());
       expect(sound.play.mock.calls).toEqual([['ember']]);
       vi.restoreAllMocks();
     });
 
-    it('fetches ahead what paints it, only for a battle that needs it', async () => {
+    it('fetches ahead what paints it, and the effects of any battle', async () => {
       const loadScene = vi.fn(() => import('./own/own-scene'));
-      const { service } = setup({ loadScene });
+      const { service, sound } = setup({ loadScene });
 
-      await service.prepare(['psybeam']);
-      expect(loadScene).not.toHaveBeenCalled();
-      await service.prepare(['psybeam', 'ember']);
+      await service.prepare([]);
+
       expect(loadScene).toHaveBeenCalledTimes(1);
+      expect([...sound.prepareMoves.mock.calls[0][0]]).toContain('criticalHit');
+    });
+
+    it('shows how the blow was when the move lands, over it', async () => {
+      const { service, sound, feedback } = setup();
+
+      expect(
+        await finishAnimations(
+          service.playMove('ember', battleStage(), undefined, 'blow:critical'),
+        ),
+      ).toBe(true);
+
+      expect(sound.playMove.mock.calls.flat()).toEqual([
+        'typeFire',
+        1,
+        'impact',
+        1,
+        'criticalHit',
+        1,
+      ]);
+      expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
+    });
+
+    it('shows it over a part of a move of several turns too', async () => {
+      const { service, sound } = setup();
+      const struck = vi.fn();
+
+      await finishAnimations(
+        service.playOwn('dive:2', battleStage(), undefined, { blow: 'blow:critical', struck }),
+      );
+
+      expect(struck).toHaveBeenCalledTimes(1);
+      expect(sound.playMove).toHaveBeenCalledWith('criticalHit', 1);
+    });
+
+    it('leaves the blow for later when the move is not an own one, or does not land', async () => {
+      const { service } = setup();
+      for (const move of ['psybeam', 'sunny-day']) {
+        expect(
+          await finishAnimations(service.playMove(move, battleStage(), undefined, 'blow:normal')),
+        ).toBe(false);
+      }
+    });
+
+    it('plays the own effect of each status, when it is caught and in its turn', async () => {
+      const { service, sound } = setup();
+
+      expect(await finishAnimations(service.playStatus('brn', battleStage()))).toBe(true);
+      expect(
+        await finishAnimations(service.playStatus('slp', battleStage(), undefined, 'turn')),
+      ).toBe(true);
+
+      expect(sound.playMove.mock.calls.flat().filter((it) => typeof it === 'string')).toEqual([
+        'typeFire',
+        'damage',
+        'doze',
+      ]);
+    });
+
+    it('opens what draws the weather, with its sounds', async () => {
+      const { service, sound } = setup();
+      sound.playField.mockReturnValue({ level: vi.fn(), stop: vi.fn() });
+      const stage = battleStage();
+
+      const field = (await service.openField(stage.root))!;
+      field.set('weather', { id: 'rain', starting: true });
+
+      expect(sound.playField).toHaveBeenCalledWith('fieldRain');
+      expect(stage.root.querySelectorAll('.own-field')).toHaveLength(6);
+      gsap.globalTimeline
+        .getChildren(false, true, true)
+        .forEach((animation) => animation.totalTime(0.2));
+      expect(sound.playMove).toHaveBeenCalledWith('typeWater', 1);
+      field.close();
+      expect(stage.root.querySelector('.own-field')).toBeNull();
     });
 
     it('uses that of Showdown when what paints it does not arrive', async () => {
@@ -251,7 +345,7 @@ describe('BattleAnimationsService', () => {
 
       await service.prepare(['fire-spin', 'psybeam', 'fire-spin']);
 
-      expect([...new Set(sound.prepareMoves.mock.calls.flat(2))]).toEqual([
+      expect([...sound.prepareMoves.mock.calls[0][0]].slice(0, 4)).toEqual([
         'typeFire',
         'impact',
         'damage',
@@ -260,8 +354,10 @@ describe('BattleAnimationsService', () => {
     });
   });
 
-  it('plays what each status does', async () => {
-    const { service, sound } = setup();
+  it('plays what each status did before when the own effects do not arrive', async () => {
+    const { service, sound } = setup({ offline: true });
+    expect(await service.playEffect('hp:heal', battleStage())).toBe(false);
+    expect(await service.openField(document.body)).toBeNull();
     const statuses: BattleStatus[] = [
       'brn',
       'psn',
@@ -306,7 +402,7 @@ describe('BattleAnimationsService', () => {
   });
 
   it('only sounds when nothing may move', async () => {
-    const { service, sound } = setup({ still: true });
+    const { service, sound, feedback } = setup({ still: true, offline: true });
     const stage = battleStage();
 
     await service.playMove('growl', stage);
@@ -325,6 +421,22 @@ describe('BattleAnimationsService', () => {
       'zap',
     ]);
     expect(stage.root.querySelector('.bt-effects, .bt-fx')).toBeNull();
+    expect(feedback.vibrate).toHaveBeenCalledWith([30]);
+  });
+
+  it('hears and feels an own blow when nothing may move', async () => {
+    const { service, sound, feedback } = setup({ still: true });
+    const stage = battleStage();
+
+    expect(await service.playMove('ember', stage, undefined, 'blow:critical')).toBe(false);
+    expect(await service.playEffect('blow:critical', stage)).toBe(true);
+
+    expect(sound.playMove.mock.calls).toEqual([
+      ['typeFire', 1],
+      ['criticalHit', 1],
+    ]);
+    expect(feedback.vibrate).toHaveBeenCalledWith([25, 30, 40]);
+    expect(stage.root.querySelector('.own-front')).toBeNull();
   });
 
   it('blinks a Pokémon that is hit, with sparks and a buzz', async () => {

@@ -41,6 +41,7 @@ type FakeBuffer = { url: string; duration: number };
 class FakeSource extends FakeNode {
   buffer: FakeBuffer | null = null;
   loop = false;
+  loopStart = 0;
   loopEnd = 0;
   readonly playbackRate = new FakeParam();
   readonly start = vi.fn();

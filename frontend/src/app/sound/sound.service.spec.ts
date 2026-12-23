@@ -5,6 +5,7 @@ import { SOUND_STYLE_IDS } from '../models/trainer.model';
 import { GuestProgressService } from '../services/guest-progress.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { FakeAudioContext, soundProviders } from '../testing/audio';
+import { FIELD_SOUNDS } from './field-sounds';
 import loops from './loops.json';
 import { MOVE_SOUNDS } from './move-sounds';
 import { SOUND_EFFECTS } from './sound-effects';
@@ -60,7 +61,9 @@ describe('SoundService', () => {
   it('has every effect, tune and cassette of every pack', () => {
     for (const style of SOUND_STYLE_IDS) {
       const files = [
-        ...[...SOUND_EFFECTS, ...MOVE_SOUNDS].map((effect) => `fx/${effect}.mp3`),
+        ...[...SOUND_EFFECTS, ...MOVE_SOUNDS, ...Object.values(FIELD_SOUNDS)].map(
+          (effect) => `fx/${effect}.mp3`,
+        ),
         ...Object.keys(loops[style]).map((tune) => `${tune}.mp3`),
         'tape.png',
       ];
@@ -449,6 +452,86 @@ describe('SoundService', () => {
     expect(context.loops().at(-1)!.buffer!.url).toBe('assets/sound/neon/menu.mp3');
     sound.play('select');
     expect(context.sources.at(-1)!.buffer!.url).toBe('assets/sound/neon/fx/select.mp3');
+  });
+
+  describe('of a weather or a terrain', () => {
+    const RAIN = 'assets/sound/aventura/fx/fieldRain.mp3';
+    const heard = (context: FakeAudioContext) =>
+      context.loops().filter((source) => !source.stop.mock.calls.length);
+
+    it('is downloaded when it starts, goes round and follows how strong it is', async () => {
+      const { sound, context, urls } = await started();
+      expect(urls).not.toContain(RAIN);
+
+      const rain = sound.playField('fieldRain');
+      rain.level(0.5);
+      await loaded();
+
+      expect(urls.filter((url) => url === RAIN)).toHaveLength(1);
+      const [source] = context.loops();
+      expect(source).toMatchObject({ loopStart: 0.2, loopEnd: 6.2 });
+      expect(source.start).toHaveBeenCalledWith(10, 0.2);
+      const volume = context.gains.at(-1)!;
+      expect(volume.outputs).toEqual([context.buses().effects]);
+      expect(volume.gain.target()).toBe(0.5);
+      rain.level(2);
+      rain.level(1);
+      expect(volume.gain.calls.filter(([kind]) => kind === 'target')).toHaveLength(2);
+
+      rain.stop();
+      rain.stop();
+      expect(source.stop).toHaveBeenCalledTimes(1);
+      expect(volume.gain.target()).toBe(0);
+    });
+
+    it('waits for the first tap, and for the page when something is over it', async () => {
+      const { sound, context } = setup();
+      const rain = sound.playField('fieldRain');
+      rain.level(1);
+      await loaded();
+      tap();
+      await loaded();
+      expect(heard(context)).toHaveLength(1);
+
+      context.currentTime = 18;
+      const back = sound.standBy();
+      expect(heard(context)).toHaveLength(0);
+      back();
+      expect(heard(context)).toHaveLength(1);
+      // It goes on from where it was: 8 seconds are a round of 6 and 2 more
+      expect(context.loops().at(-1)!.start.mock.calls[0][1]).toBeCloseTo(2.2);
+      TestBed.resetTestingModule();
+      expect(heard(context)).toHaveLength(0);
+    });
+
+    it('is off with the effects and changes with the pack', async () => {
+      const { sound, context, urls } = await started();
+      sound.update({ effects: false });
+      const rain = sound.playField('fieldRain');
+      await loaded();
+      expect(urls).not.toContain(RAIN);
+
+      sound.update({ effects: true });
+      await loaded();
+      expect(heard(context)).toHaveLength(1);
+      TestBed.inject(GuestProgressService).setTrainer({ soundStyle: 'neon' });
+      TestBed.tick();
+      await loaded();
+      expect(heard(context).map((source) => source.buffer!.url)).toEqual([
+        'assets/sound/neon/fx/fieldRain.mp3',
+      ]);
+      sound.update({ muted: true });
+      expect(heard(context)).toHaveLength(0);
+      rain.stop();
+    });
+
+    it('stays silent when its file is missing or it ends before it arrives', async () => {
+      const { sound, context } = await started({ missing: ['fieldSnow.mp3'] });
+      sound.playField('fieldSnow').level(1);
+      sound.playField('fieldRain').stop();
+      await loaded();
+      expect(context.loops()).toHaveLength(0);
+    });
   });
 
   it('takes the pack of the account, and Aventura for one it does not know', () => {

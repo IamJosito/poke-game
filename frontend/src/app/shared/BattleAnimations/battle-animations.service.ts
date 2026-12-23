@@ -1,18 +1,28 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { gsap } from 'gsap';
+import type { MoveSound } from '../../sound/move-sounds';
 import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import { EffectSpot, glowEffect, statEffect, zapEffect } from './ability-effects';
+import type { EffectId } from './own/effects';
+import { OwnMove, withOver } from './own/frame';
 import { ownAnimation, ownAnimations } from './own/moves';
+import type { OwnField } from './own/own-field';
 import type { Wait } from './own/own-scene';
 import { DESIGN_MOVE_ANIMS, DESIGN_STATUS_ANIMS } from './design-anims';
 import { Playback, ShowdownScene, Stage } from './scene';
 import { AnimData } from './scene-types';
 
 export type BattleStatus = 'brn' | 'psn' | 'tox' | 'slp' | 'par' | 'frz' | 'confused' | 'selfhit';
+
+/** A status is seen when it is caught and each time it does something */
+export type StatusMoment = 'start' | 'turn';
+/** How a blow was */
+export type BlowId = Extract<EffectId, `blow:${string}`>;
+export type { EffectId };
 
 const STATUSES: Record<BattleStatus, { anim: AnimData; sound: SoundEffect }> = {
   brn: { anim: DESIGN_STATUS_ANIMS.brn, sound: 'ember' },
@@ -24,6 +34,32 @@ const STATUSES: Record<BattleStatus, { anim: AnimData; sound: SoundEffect }> = {
   confused: { anim: DESIGN_STATUS_ANIMS.confused, sound: 'confuse' },
   selfhit: { anim: DESIGN_STATUS_ANIMS.confusedselfhit, sound: 'hit' },
 };
+
+/** The own effect of each one: when it is caught and in its turn */
+const OWN_STATUSES: Record<BattleStatus, Record<StatusMoment, EffectId>> = {
+  brn: { start: 'start:burn', turn: 'turn:burn' },
+  psn: { start: 'start:poison', turn: 'turn:poison' },
+  tox: { start: 'start:bad-poison', turn: 'turn:bad-poison' },
+  slp: { start: 'start:sleep', turn: 'turn:sleep' },
+  par: { start: 'start:paralysis', turn: 'turn:paralysis' },
+  frz: { start: 'start:freeze', turn: 'turn:freeze' },
+  confused: { start: 'start:confusion', turn: 'turn:confusion' },
+  selfhit: { start: 'turn:hurts-itself', turn: 'turn:hurts-itself' },
+};
+
+/** The sounds of a move when it lands: how the blow was is told over the last one */
+const LANDINGS = new Set<MoveSound>([
+  'blow',
+  'heavyBlow',
+  'cut',
+  'bite',
+  'punch',
+  'sting',
+  'impact',
+  'explosion',
+  'quake',
+  'volley',
+]);
 
 /** The sound of each move that has its own, and the second it plays at. The rest are a throw */
 const MOVE_SOUNDS: Record<string, [SoundEffect, number]> = {
@@ -44,6 +80,10 @@ export function showdownId(move: string): string {
   return RENAMED[id] ?? id;
 }
 
+/** How the device buzzes with a blow */
+const BUZZES = { big: [25, 30, 40], small: [30] };
+const BIG_BLOWS = new Set<MoveSound>(['criticalHit', 'superEffective']);
+
 /** How long an effect of an ability is waited for, and how long it stays, in seconds */
 const EFFECT_WAIT = 1.5;
 const EFFECT_LIFE = 3;
@@ -54,12 +94,27 @@ export const OWN_SCENE_LOADER = new InjectionToken<() => Promise<typeof import('
   { providedIn: 'root', factory: () => () => import('./own/own-scene') },
 );
 
+/** Fetches the own effects of statuses, stats, HP and blows */
+export const EFFECTS_LOADER = new InjectionToken<() => Promise<typeof import('./own/effects')>>(
+  'EFFECTS_LOADER',
+  { providedIn: 'root', factory: () => () => import('./own/effects') },
+);
+
+/** Fetches what paints the weather and the terrain */
+export const OWN_FIELD_LOADER = new InjectionToken<() => Promise<typeof import('./own/own-field')>>(
+  'OWN_FIELD_LOADER',
+  { providedIn: 'root', factory: () => () => import('./own/own-field') },
+);
+
 /** What is linked to a part of a move with no picture in between */
 export interface PartLinks {
   /** It is already on the scene: whatever was there can go */
   shown?: () => void;
   /** It has just ended, unless it was cut */
   over?: () => void;
+  /** How the blow was, to be shown over it when it lands, and what is called if it is */
+  blow?: BlowId;
+  struck?: () => void;
 }
 
 /** The animations of a battle: those of moves and statuses, the blow, the stats and abilities */
@@ -71,6 +126,8 @@ export class BattleAnimationsService {
   private readonly calmMotion = inject(CALM_MOTION);
   private readonly noMotion = inject(NO_MOTION);
   private readonly loadScene = inject(OWN_SCENE_LOADER);
+  private readonly loadEffects = inject(EFFECTS_LOADER);
+  private readonly loadField = inject(OWN_FIELD_LOADER);
   private tables?: ReturnType<typeof loadTables>;
 
   /** Fetches the animations ahead of the first move, as they are heavy */
@@ -79,39 +136,62 @@ export class BattleAnimationsService {
   }
 
   /**
-   * Fetches the own animations of the moves of a battle, what paints them and their sounds, before
-   * they are used.
-   * One that has not arrived when its move is played is fetched then
+   * Fetches the own animations of the moves of a battle and the effects of any of them, what paints
+   * them and their sounds, before they are used.
+   * One that has not arrived when it is played is fetched then
    */
   async prepare(moves: Iterable<string>): Promise<void> {
-    const animations = (
-      await Promise.all([...new Set(moves)].map((move) => ownAnimations(move)))
-    ).flat();
-    if (animations.length) {
-      // Asked for again by the first move that needs it
-      void this.loadScene().catch(() => undefined);
-    }
-    this.sound.prepareMoves(animations.flatMap(({ sounds }) => sounds.map(([, sound]) => sound)));
+    // Asked for again by the first animation that needs it
+    void this.loadScene().catch(() => undefined);
+    const [effects, ...animations] = await Promise.all([
+      this.loadEffects().catch(() => undefined),
+      ...[...new Set(moves)].map((move) => ownAnimations(move)),
+    ]);
+    const all: OwnMove[] = [...animations.flat(), ...Object.values(effects?.EFFECTS ?? {})];
+    this.sound.prepareMoves(new Set(all.flatMap(({ sounds }) => sounds.map(([, sound]) => sound))));
+  }
+
+  /** What shows the weather and the terrain of the scene, or nothing when its file does not come */
+  async openField(root: HTMLElement): Promise<OwnField | null> {
+    const file = await this.loadField().catch(() => null);
+    return (
+      file &&
+      new file.OwnField(root, {
+        still: this.noMotion,
+        sound: (sound) => void this.sound.playMove(sound, gsap.globalTimeline.timeScale()),
+        loop: (sound) => this.sound.playField(sound),
+      })
+    );
   }
 
   /**
    * A move of `stage.attacker` on `stage.defender`: its own animation or, until it has one, that of
-   * Showdown. Resolves when it is over or aborted
+   * Showdown. How the blow was is shown over it when it lands. Resolves when it is over or aborted,
+   * and tells whether the blow was shown: it is not without an own animation that lands
    */
-  async playMove(move: string, stage: Stage, signal?: AbortSignal): Promise<void> {
-    if (await this.playOwn(move, stage, signal)) {
-      return;
+  async playMove(
+    move: string,
+    stage: Stage,
+    signal?: AbortSignal,
+    blow?: BlowId,
+  ): Promise<boolean> {
+    const animation = await ownAnimation(move);
+    let struck = false;
+    const links = { blow, struck: () => (struck = true) };
+    if (animation && (await this.playLanding(animation, stage, signal, links))) {
+      return struck;
     }
     const id = showdownId(move);
     const [sound, at] = MOVE_SOUNDS[id] ?? ['throw', 0];
     if (this.noMotion()) {
       this.sound.play(sound);
-      return;
+      return false;
     }
     const { BattleMoveAnims } = await this.load();
-    const animation =
+    const theirs =
       own(DESIGN_MOVE_ANIMS, id) ?? own(BattleMoveAnims, id) ?? DESIGN_MOVE_ANIMS['contactattack'];
-    await this.play(animation, stage, sound, at, signal);
+    await this.play(theirs, stage, sound, at, signal);
+    return false;
   }
 
   /**
@@ -122,16 +202,61 @@ export class BattleAnimationsService {
     id: string,
     stage: Stage,
     signal?: AbortSignal,
-    { shown, over }: PartLinks = {},
+    links: PartLinks = {},
   ): Promise<boolean> {
     const animation = await ownAnimation(id);
-    if (!animation) {
-      return false;
+    return !!animation && this.playLanding(animation, stage, signal, links);
+  }
+
+  /** An own animation with how its blow was over it, if it is known and it lands */
+  private async playLanding(
+    animation: OwnMove,
+    stage: Stage,
+    signal: AbortSignal | undefined,
+    { blow, struck, ...links }: PartLinks,
+  ): Promise<boolean> {
+    const lands = animation.sounds.filter(([, sound]) => LANDINGS.has(sound)).at(-1)?.[0];
+    const over = blow && lands !== undefined && !this.noMotion() ? await this.own(blow) : null;
+    if (!over) {
+      return this.playAnimation(animation, stage, signal, links);
     }
+    const [at, felt] = over.sounds[0];
+    const whole = withOver(animation, over, Math.max(0, lands! - at));
+    const seen = await this.playAnimation(whole, stage, signal, { ...links, felt });
+    if (seen) {
+      struck?.();
+    }
+    return seen;
+  }
+
+  /** An own effect. Gives false when it cannot be shown, as with `playOwn` */
+  async playEffect(id: EffectId, stage: Stage, signal?: AbortSignal): Promise<boolean> {
+    const animation = await this.own(id);
+    const felt = id.startsWith('blow:') ? animation?.sounds[0][1] : undefined;
+    return !!animation && this.playAnimation(animation, stage, signal, { felt });
+  }
+
+  private async own(id: EffectId): Promise<OwnMove | null> {
+    const file = await this.loadEffects().catch(() => null);
+    return file?.EFFECTS[id] ?? null;
+  }
+
+  /** `felt` is the sound the device buzzes with */
+  private async playAnimation(
+    animation: OwnMove,
+    stage: Stage,
+    signal?: AbortSignal,
+    { shown, over, felt }: Pick<PartLinks, 'shown' | 'over'> & { felt?: MoveSound } = {},
+  ): Promise<boolean> {
     if (signal?.aborted) {
       return true;
     }
+    const buzz = (sound: MoveSound) =>
+      this.feedback.vibrate(BIG_BLOWS.has(sound) ? BUZZES.big : BUZZES.small);
     if (this.noMotion()) {
+      if (felt) {
+        buzz(felt);
+      }
       // The blow is told right after: only the launch of the move is heard
       const stop = this.sound.playMove(animation.sounds[0][1], gsap.globalTimeline.timeScale());
       signal?.addEventListener('abort', stop, { once: true });
@@ -144,7 +269,12 @@ export class BattleAnimationsService {
     if (!signal?.aborted) {
       const scene = new painter.OwnScene(stage, animation, {
         calm: this.calmMotion(),
-        sound: (sound) => this.sound.playMove(sound, gsap.globalTimeline.timeScale()),
+        sound: (sound) => {
+          if (sound === felt) {
+            buzz(sound);
+          }
+          return this.sound.playMove(sound, gsap.globalTimeline.timeScale());
+        },
       });
       const playback = scene.play(over);
       shown?.();
@@ -198,20 +328,32 @@ export class BattleAnimationsService {
     };
   }
 
-  /** What a status does to `stage.attacker`, the one suffering it */
-  async playStatus(status: BattleStatus, stage: Stage, signal?: AbortSignal): Promise<void> {
+  /**
+   * What a status does to `stage.attacker`, the one suffering it. Tells whether it is the own
+   * effect, which also shows the damage it does
+   */
+  async playStatus(
+    status: BattleStatus,
+    stage: Stage,
+    signal?: AbortSignal,
+    moment: StatusMoment = 'start',
+  ): Promise<boolean> {
+    if (await this.playEffect(OWN_STATUSES[status][moment], stage, signal)) {
+      return true;
+    }
     const { anim, sound } = STATUSES[status];
     if (this.noMotion()) {
       this.sound.play(sound);
-      return;
+    } else {
+      await this.play(anim, stage, sound, 0, signal);
     }
-    await this.play(anim, stage, sound, 0, signal);
+    return false;
   }
 
   /** A Pokémon is hit: it blinks and trembles, and sparks fly. `power` above 1 is a big blow */
   hit(root: HTMLElement, target: HTMLElement, power = 1): Promise<void> {
     this.sound.play('hit');
-    this.feedback.vibrate(power > 1 ? [25, 30, 40] : [30]);
+    this.feedback.vibrate(power > 1 ? BUZZES.big : BUZZES.small);
     if (this.noMotion()) {
       return Promise.resolve();
     }

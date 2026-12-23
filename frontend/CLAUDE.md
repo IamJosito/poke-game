@@ -1,6 +1,6 @@
 # Frontend (Angular)
 
-Angular 21 standalone con signals y SSR con prerender, `@ngrx/signals`, componentes propios con las clases `pg-*` (PrimeNG sigue instalado, sin usar), Tailwind 3, Vitest, Prettier (100 columnas, comillas simples).
+Angular 21 standalone con signals y SSR con prerender, `@ngrx/signals`, componentes propios con las clases `pg-*`, Tailwind 3, Vitest, Prettier (100 columnas, comillas simples).
 
 ## Comandos (en `frontend/`)
 

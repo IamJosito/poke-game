@@ -7,7 +7,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val BULBASAUR = 1
+private const val IVYSAUR = 2
+private const val VENUSAUR = 3
 private const val CHARIZARD = 6
+private const val PIKACHU = 25
+private const val RAICHU = 26
+private const val HITMONLEE = 106
+private const val HITMONCHAN = 107
+private const val VAPOREON = 134
 private const val MEW = 151
 
 class MovesTest {
@@ -59,6 +66,28 @@ class MovesTest {
         // On evolving
         assertTrue("air-slash" in Pokedex.learnableMoves(CHARIZARD, Pokedex.minLevel(CHARIZARD)))
         assertTrue(Pokedex.learnableMoves(MEW, 5).size > 200)
+    }
+
+    @Test
+    fun `a species learns the egg moves of what it evolves from`() {
+        assertTrue("petal-dance" in Pokedex.learnableMoves(IVYSAUR, Pokedex.minLevel(IVYSAUR)))
+        assertTrue(Pokedex.learnableMoves(VENUSAUR, Pokedex.minLevel(VENUSAUR)).containsAll(listOf("petal-dance", "sludge")))
+        // From Pichu, Tyrogue and Eevee; the first two are not in the game
+        assertTrue(Pokedex.learnableMoves(PIKACHU, 5).containsAll(listOf("fake-out", "flail", "tickle")))
+        assertTrue(Pokedex.learnableMoves(RAICHU, 5).containsAll(listOf("flail", "tickle")))
+        for (hitmon in listOf(HITMONLEE, HITMONCHAN)) {
+            assertTrue("rapid-spin" in Pokedex.learnableMoves(hitmon, 5), "$hitmon")
+        }
+        assertTrue("double-kick" in Pokedex.learnableMoves(VAPOREON, 5))
+    }
+
+    @Test
+    fun `a species learns neither the egg moves of another line nor the moves of level of what it evolves from`() {
+        assertFalse("flail" in Pokedex.learnableMoves(VENUSAUR, MAX_LEVEL))
+        assertFalse("sludge" in Pokedex.learnableMoves(RAICHU, MAX_LEVEL))
+        // Pikachu learns it by level, and Raichu in no way
+        assertTrue("double-kick" in Pokedex.learnableMoves(PIKACHU, MAX_LEVEL))
+        assertFalse("double-kick" in Pokedex.learnableMoves(RAICHU, MAX_LEVEL))
     }
 
     @Test

@@ -6,6 +6,7 @@ import { GuestProgressService } from '../services/guest-progress.service';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { FakeAudioContext, soundProviders } from '../testing/audio';
 import loops from './loops.json';
+import { MOVE_SOUNDS } from './move-sounds';
 import { SOUND_EFFECTS } from './sound-effects';
 import { SAMPLE_EFFECTS, SOUND_LOADER, SOUND_SETTINGS_KEY, SoundService } from './sound.service';
 
@@ -59,7 +60,7 @@ describe('SoundService', () => {
   it('has every effect, tune and cassette of every pack', () => {
     for (const style of SOUND_STYLE_IDS) {
       const files = [
-        ...SOUND_EFFECTS.map((effect) => `fx/${effect}.mp3`),
+        ...[...SOUND_EFFECTS, ...MOVE_SOUNDS].map((effect) => `fx/${effect}.mp3`),
         ...Object.keys(loops[style]).map((tune) => `${tune}.mp3`),
         'tape.png',
       ];
@@ -67,6 +68,77 @@ describe('SoundService', () => {
         [],
       );
     }
+  });
+
+  it('names the sounds of the moves unlike any other, whatever the case', () => {
+    const names = [...SOUND_EFFECTS, ...MOVE_SOUNDS].map((name) => name.toLowerCase());
+    expect(MOVE_SOUNDS).toHaveLength(50);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('downloads the sounds of the moves only for the battles that use them', async () => {
+    const { sound, urls } = setup();
+    sound.prepareMoves(['typeFire']);
+    expect(urls).toEqual([]);
+
+    tap();
+    await loaded();
+    sound.prepareMoves(['typeFire', 'bite']);
+
+    expect(urls.filter((url) => /typeFire|bite|punch/.test(url))).toEqual([
+      'assets/sound/aventura/fx/typeFire.mp3',
+      'assets/sound/aventura/fx/bite.mp3',
+    ]);
+  });
+
+  it('keeps the pitch of a move at any speed, and only cuts its tail', async () => {
+    const { sound, context } = await started();
+    sound.prepareMoves(['typeFire']);
+    await loaded();
+
+    sound.playMove('typeFire');
+    sound.playMove('typeFire', 2);
+
+    const [normal, fast] = context.sources.slice(-2);
+    const [whole, cut] = context.gains.slice(-2);
+    expect([normal.start.mock.calls, fast.start.mock.calls]).toEqual([[[10, 0, 2]], [[10, 0, 1]]]);
+    expect([normal.playbackRate.value, fast.playbackRate.value]).toEqual([1, 1]);
+    expect([whole.gain.calls, cut.gain.calls]).toEqual([
+      [],
+      [
+        ['set', 1, 10.7],
+        ['linear', 0, 11],
+      ],
+    ]);
+  });
+
+  it('silences a move that ends before its sound, even one still on its way', async () => {
+    const { sound, context } = await started();
+    const before = context.sources.length;
+
+    sound.playMove('typeFire')();
+    await loaded();
+    expect(context.sources).toHaveLength(before);
+
+    const stop = sound.playMove('typeFire');
+    stop();
+    stop();
+    expect(context.sources.at(-1)!.stop.mock.calls).toEqual([[10.08]]);
+
+    sound.playMove('bite');
+    await loaded();
+    expect(context.sources.at(-1)!.buffer!.url).toContain('bite');
+  });
+
+  it('is quiet in the moves when the effects are off', async () => {
+    const { sound, context } = await started();
+    const before = context.sources.length;
+    sound.update({ effects: false });
+
+    sound.playMove('typeFire')();
+    await loaded();
+
+    expect(context.sources).toHaveLength(before);
   });
 
   it('has the same tunes in every pack', () => {

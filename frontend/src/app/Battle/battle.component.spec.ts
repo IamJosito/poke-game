@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
 import { BattleEvent } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { battleOf, memberOf, moveOf, statsOf, turnOf } from '../testing/battle';
@@ -760,5 +761,30 @@ describe('BattleComponent', () => {
 
     fixture.destroy();
     expect([...written].slice(0, 4)).toMatchSnapshot();
+  });
+
+  it('plays what a trapping move does each turn and when it lets go', async () => {
+    const { turn } = await started();
+    const own = vi.spyOn(TestBed.inject(BattleAnimationsService), 'playOwn');
+    const trap: BattleEvent[] = [
+      { type: 'damage', side: 'RIVAL', amount: 4, hp: 20, source: 'TRAP' },
+      { type: 'message', key: 'TRAP_ENDED', side: 'RIVAL' },
+    ];
+
+    // Nobody knows what holds it, as after a reload
+    await turn(trap);
+    expect(own.mock.calls).toEqual([]);
+
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'fire-spin' },
+      { type: 'message', key: 'TRAPPED', side: 'RIVAL' },
+      ...trap,
+      ...trap,
+    ]);
+    expect(own.mock.calls.map(([id, stage]) => [id, stage.attackerIsRival])).toEqual([
+      ['fire-spin', false],
+      ['fire-spin:n', false],
+      ['fire-spin:free', false],
+    ]);
   });
 });

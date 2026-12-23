@@ -15,6 +15,7 @@ import {
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { loadCatalog } from '../catalog/pokedex-catalog';
 import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
@@ -33,7 +34,7 @@ import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleFieldComponent } from './battle-field';
 import { BattleMenuComponent } from './battle-menu';
-import { BALL_URL, battleSprite } from './battle-view';
+import { BALL_URL, battleSprite, likelyMoves } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
 import { HpBoxComponent } from './hp-box';
 import { LeaveDialogComponent } from './leave-dialog';
@@ -95,6 +96,7 @@ export class BattleComponent implements CanLeave {
   protected readonly director = inject(BattleDirector);
   protected readonly language = inject(LanguageService);
   private readonly service = inject(BattleService);
+  private readonly animations = inject(BattleAnimationsService);
   private readonly toasts = inject(ToastService);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
@@ -157,7 +159,7 @@ export class BattleComponent implements CanLeave {
 
   constructor() {
     // The animations are heavy, so they are asked for before the first move
-    void inject(BattleAnimationsService).load();
+    void this.animations.load();
     let started = false;
     effect(() => {
       if (this.authStore.isLoggedIn() && !started) {
@@ -199,6 +201,10 @@ export class BattleComponent implements CanLeave {
       }
       return;
     }
+    void loadCatalog()
+      .then((catalog) => this.animations.prepare(likelyMoves(battle, catalog)))
+      // Without it they are fetched as they are used
+      .catch(() => undefined);
     this.director.names = names;
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());
     this.remember();

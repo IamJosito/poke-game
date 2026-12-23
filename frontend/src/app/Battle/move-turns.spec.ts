@@ -193,4 +193,30 @@ describe('MoveTurns', () => {
     expect(seen).toEqual(['dive:1', 'dive:1']);
     expect(waiting()).toBe(0);
   });
+
+  it('shows how the blow was over the last part, the one that hits', async () => {
+    const blows: unknown[] = [];
+    const animations = {
+      playOwn: async (id: string, _: Stage, __: AbortSignal, links: PartLinks = {}) => {
+        blows.push([id, links.blow]);
+        links.shown?.();
+        if (links.blow) {
+          links.struck?.();
+        }
+        return true;
+      },
+    } as unknown as BattleAnimationsService;
+    const signal = new AbortController().signal;
+    const turns = new MoveTurns(animations, () => ({}) as Stage, signal);
+
+    expect(await turns.play('PLAYER', 'focus-punch', undefined, false, 'blow:critical')).toBe(true);
+    expect(await turns.play('PLAYER', 'focus-punch', undefined, false)).toBe(false);
+
+    expect(blows).toEqual([
+      ['focus-punch:1', undefined],
+      ['focus-punch:2', 'blow:critical'],
+      ['focus-punch:1', undefined],
+      ['focus-punch:2', undefined],
+    ]);
+  });
 });

@@ -32,7 +32,8 @@ describe('the own animations of the moves', () => {
       }
     }
     expect(wrong).toEqual([]);
-    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(17 + 125);
+    // And Struggle
+    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(17 + 125 + 1);
   });
 
   it.each(Object.keys(OWN_FILES))('of the %s type last and sound as designed', async (type) => {

@@ -5,25 +5,28 @@
  */
 import { gsap } from 'gsap';
 import type { Playback, Stage } from '../scene';
-import { Body, DOT, Fighter, Frame, frameAt, Marks, OwnMove, Place } from './frame';
+import { Body, DOT, Fighter, Frame, frameAt, heldLight, Marks, OwnMove, Place } from './frame';
 import { cl } from './maths';
 import { paintPixels } from './pixels';
 
 /** Pictures a second, of real time: a faster battle does not draw more */
-const PICTURES = 30;
+export const PICTURES = 30;
 /** Pixels of a dot: as big as those of the sprites on a wide scene and on that of a phone */
-const DOT_PIXELS = { wide: 3, phone: 2 };
-const PHONE_WIDTH = 500;
+export const DOT_PIXELS = { wide: 3, phone: 2 };
+export const PHONE_WIDTH = 500;
 /** How many units a pixel of the canvases of light takes: they are blurry anyway */
 const LIGHT_UNITS = 2;
-const GLOW_UNITS = 8;
+export const GLOW_UNITS = 8;
 /** The mouth of each Pokémon of the design from its middle, as a part of its height */
 const MOUTH = { back: [38 / 124, -36 / 124], front: [-34 / 100, -6 / 100] };
 /** How tall a wide, flat sprite counts at least, as a part of its place */
 const FLATTEST = 0.6;
 const GHOSTS = 4;
-/** What a tremor moves, besides the picture behind and the effects */
-const TREMBLING = '.pg-plat, .cb-mon';
+/**
+ * What a tremor moves, besides the picture behind and the effects. The plain layers of a weather
+ * stay, or they would show their edge
+ */
+const TREMBLING = '.pg-plat, .cb-mon, canvas.own-field';
 /** The most the hot air moves the scene to a side, in units */
 const WAVE = 4;
 /** The length of a wave of hot air, in units */
@@ -333,8 +336,7 @@ export class OwnScene {
       g.drawImage(canvas, -12, -8, w + 24, h + 16);
       g.globalAlpha = 1;
     }
-    const sum = s.light.reduce((total, [, , , , amount]) => total + cl(amount), 0);
-    const held = s.soft ? Math.min(1, 1.15 / (sum || 1)) * (0.4 + 0.6 * cl(s.dim / 0.4)) : 1;
+    const held = heldLight(s);
     for (const [x, y, r, colour, amount] of s.light) {
       if (amount <= 0.01) {
         continue;

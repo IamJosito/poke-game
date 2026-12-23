@@ -1,5 +1,8 @@
 import { BattleEvent, MessageKey, SideId } from '../models/battle.model';
-import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
+import {
+  BattleAnimationsService,
+  BlowId,
+} from '../shared/BattleAnimations/battle-animations.service';
 import type { Wait } from '../shared/BattleAnimations/own/own-scene';
 import { Stage } from '../shared/BattleAnimations/scene';
 
@@ -114,32 +117,40 @@ export class MoveTurns {
     });
   }
 
-  /** The move of a side, whole or the part of this turn. `next` is what is told after it */
+  /**
+   * The move of a side, whole or the part of this turn. `next` is what is told after it, and `blow`
+   * how it hits, if it does. Tells whether the blow has been seen with it
+   */
   async play(
     side: SideId,
     move: string,
     next: BattleEvent | undefined,
     sunny: boolean,
-  ): Promise<void> {
+    blow?: BlowId,
+  ): Promise<boolean> {
     const told = next?.type === 'message' ? next.key : undefined;
     const before = this.going[side]?.move === move ? this.going[side] : undefined;
     if (told === 'FAILED' && before?.hides && (await this.missed(side))) {
-      return;
+      return false;
     }
     const parts = partsOf(move, before, told, sunny);
     let seen = parts.length > 0;
-    for (const part of parts) {
-      seen &&= await this.part(side, `${move}:${part}`);
+    let struck = false;
+    for (const [index, part] of parts.entries()) {
+      // The last part is the one that hits
+      const hit = index === parts.length - 1 ? blow : undefined;
+      seen &&= await this.part(side, `${move}:${part}`, hit, () => (struck = true));
     }
     this.leave(side);
     if (!seen) {
-      await this.animations.playMove(move, this.stage(side), this.signal);
+      struck = await this.animations.playMove(move, this.stage(side), this.signal, blow);
     }
     const turns = (before?.turns ?? 0) + 1;
     const failed = told === 'FAILED' || told === 'NO_EFFECT';
     if (RAMPAGES.includes(move) && turns < RAMPAGE_TURNS && !failed) {
       this.going[side] = { move, hides: false, turns, last: true };
     }
+    return struck;
   }
 
   /** The move does not get to attack: whoever hides comes out, which gives true if it is seen */
@@ -151,10 +162,17 @@ export class MoveTurns {
   }
 
   /** Takes the place of what was waiting, with no picture without either of them */
-  private async part(side: SideId, id: string): Promise<boolean> {
+  private async part(
+    side: SideId,
+    id: string,
+    blow?: BlowId,
+    struck?: () => void,
+  ): Promise<boolean> {
     await this.settled(side);
     return this.animations.playOwn(id, this.stage(side), this.signal, {
       shown: () => this.going[side]?.wait?.stop(),
+      blow,
+      struck,
     });
   }
 }

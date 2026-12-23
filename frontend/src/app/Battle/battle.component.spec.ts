@@ -339,7 +339,7 @@ describe('BattleComponent', () => {
     expect(banners).toEqual(['RIVAL #19 DRIZZLE']);
     expect(messages).toMatchSnapshot();
     expect(weathers.slice(0, 3)).toEqual([
-      { id: 'rain', turns: 5 },
+      { id: 'rain', turns: 5, starting: true },
       { id: 'rain', turns: 1 },
       { id: 'rain', turns: 1, ending: true },
     ]);
@@ -824,9 +824,89 @@ describe('BattleComponent', () => {
       ...trap,
     ]);
     expect(own.mock.calls.map(([id, stage]) => [id, stage.attackerIsRival])).toEqual([
-      ['fire-spin', false],
       ['fire-spin:n', false],
       ['fire-spin:free', false],
     ]);
+  });
+
+  const EVERYTHING: BattleEvent[] = [
+    { type: 'move', side: 'PLAYER', move: 'ember' },
+    { type: 'damage', side: 'RIVAL', amount: 4, hp: 28, source: 'MOVE' },
+    { type: 'effectiveness', side: 'RIVAL', multiplier: 2 },
+    { type: 'statusApplied', side: 'RIVAL', status: 'BURN' },
+    { type: 'move', side: 'RIVAL', move: 'tackle' },
+    { type: 'miss', side: 'RIVAL' },
+    { type: 'damage', side: 'PLAYER', amount: 1, hp: 40, source: 'MOVE' },
+    { type: 'critical', side: 'PLAYER' },
+    { type: 'move', side: 'PLAYER', move: 'growl' },
+    { type: 'damage', side: 'PLAYER', amount: 1, hp: 39, source: 'MOVE' },
+    { type: 'effectiveness', side: 'PLAYER', multiplier: 0.5 },
+    { type: 'damage', side: 'PLAYER', amount: 1, hp: 38, source: 'RECOIL' },
+    { type: 'damage', side: 'PLAYER', amount: 1, hp: 37, source: 'SANDSTORM' },
+    { type: 'heal', side: 'PLAYER', amount: 1, hp: 38 },
+    { type: 'heal', side: 'PLAYER', amount: 1, hp: 39, source: 'GRASSY_TERRAIN' },
+    { type: 'statusActive', side: 'RIVAL', status: 'BURN' },
+    { type: 'damage', side: 'RIVAL', amount: 2, hp: 26, source: 'BURN' },
+    { type: 'message', side: 'PLAYER', key: 'HURT_ITSELF' },
+    { type: 'damage', side: 'PLAYER', amount: 5, hp: 34, source: 'CONFUSION' },
+    { type: 'statusCured', side: 'PLAYER', status: 'SLEEP' },
+    { type: 'statusCured', side: 'PLAYER', status: 'FREEZE' },
+    { type: 'statusCured', side: 'PLAYER', status: 'CONFUSION' },
+    { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 1, stage: 1 },
+    { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 2, stage: 3 },
+    { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: -1, stage: 2 },
+    { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: -2, stage: 0 },
+    { type: 'statChange', side: 'PLAYER', stat: 'SPEED', change: 0, stage: 6 },
+    { type: 'message', side: 'PLAYER', key: 'NO_EFFECT' },
+    { type: 'message', side: 'PLAYER', key: 'FLINCHED' },
+    { type: 'message', side: 'PLAYER', key: 'INFATUATED' },
+    { type: 'message', side: 'PLAYER', key: 'IMMOBILIZED_BY_LOVE' },
+    { type: 'message', side: 'PLAYER', key: 'ENDURED' },
+    { type: 'ability', side: 'RIVAL', pokemonId: 19, ability: 'static' },
+    { type: 'statusApplied', side: 'PLAYER', status: 'PARALYSIS' },
+  ];
+
+  it('shows the own effect of everything that happens, on the one it happens to', async () => {
+    const { turn } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const seen: string[] = [];
+    const who = (rival: boolean) => (rival ? 'rival' : 'player');
+    vi.spyOn(animations, 'playEffect').mockImplementation(async (id, stage) => {
+      seen.push(`${id} ${who(stage.attackerIsRival)}`);
+      return true;
+    });
+    vi.spyOn(animations, 'playMove').mockImplementation(async (move, _stage, _signal, blow) => {
+      seen.push(`${move} with ${blow}`);
+      return !!blow;
+    });
+    vi.spyOn(animations, 'playStatus').mockImplementation(async (id, stage, _signal, moment) => {
+      seen.push(`${moment} ${id} ${who(stage.attackerIsRival)}`);
+      return true;
+    });
+    const hit = vi.spyOn(animations, 'hit');
+
+    await turn(EVERYTHING);
+
+    expect(seen).toMatchSnapshot();
+    expect(hit).not.toHaveBeenCalled();
+  });
+
+  it('goes on with the effects there were when the own ones do not arrive', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    vi.spyOn(animations, 'playEffect').mockResolvedValue(false);
+    vi.spyOn(animations, 'playMove').mockResolvedValue(false);
+    vi.spyOn(animations, 'playStatus').mockResolvedValue(false);
+    const [hit, arrows, zap] = (['hit', 'statArrows', 'zap'] as const).map((name) =>
+      vi.spyOn(animations, name),
+    );
+
+    await turn(EVERYTHING);
+
+    expect(hit.mock.calls.map(([, , power]) => power)).toEqual([2, 2, 1, 1, 1, 1]);
+    expect(arrows).toHaveBeenCalledTimes(4);
+    expect(zap).toHaveBeenCalledTimes(1);
+    expect(messages.length).toBeGreaterThan(EVERYTHING.length / 2);
+    expect(director.menu()).toBe('main');
   });
 });

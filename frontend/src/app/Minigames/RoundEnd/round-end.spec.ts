@@ -6,6 +6,7 @@ import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { SoundService } from '../../sound/sound.service';
 import { ArcadeStore } from '../../store/arcade.store';
 import { CaptureStore } from '../../store/capture.store';
+import { loadHeldItems } from '../../catalog/held-items';
 import { snapshotHtml } from '../../testing/html';
 import { EncounterMode, RoundResult, WildEncounter } from '../wild-encounter';
 import { RoundEndComponent } from './round-end';
@@ -28,6 +29,7 @@ describe('RoundEndComponent', () => {
       mode,
       closing: signal(closing),
       result: outcome,
+      shown: signal(true),
       reveal: vi.fn(),
       payCoin: vi.fn(),
       payAll: vi.fn(),
@@ -154,6 +156,35 @@ describe('RoundEndComponent', () => {
     expect(game.find('[data-line="copy"]')!.textContent).toContain('3');
     expect(game.find('[data-line="shiny"]')!.textContent).toContain('+2');
     expect(game.find('[data-line="first"]')).toBeNull();
+  });
+
+  it('shows the item the Pokémon held, and leaves time to read it', async () => {
+    await loadHeldItems();
+    const heldItem = { id: 'leftovers', money: null };
+    const game = await setup({ result: { earned: EARNED, record: false, copy: 1, heldItem } });
+
+    expect(game.find('[data-item-badge]')).not.toBeNull();
+    expect(snapshotHtml(game.find('[data-held-item]')!)).toMatchSnapshot();
+    game.finish();
+    await game.settle();
+    expect(game.feedback.pop).toHaveBeenCalledWith(game.find('[data-item-badge]'));
+    expect(game.find('[data-bar]')!.style.animationDuration).toBe('3000ms');
+  });
+
+  it('tells what an item the trainer already had pays', async () => {
+    await loadHeldItems();
+    const heldItem = { id: 'light-ball', money: 5000 };
+    const game = await setup({ result: { earned: EARNED, record: false, copy: 1, heldItem } });
+
+    expect(game.find('[data-held-name]')!.textContent).toContain('Light Ball');
+    expect(game.find('[data-held-note]')!.textContent).toContain('₽5,000');
+    expect(game.find('[data-held-rare]')).toBeNull();
+  });
+
+  it('says nothing of an item when it held none', async () => {
+    const game = await setup();
+    expect(game.find('[data-item-badge]')).toBeNull();
+    expect(game.find('[data-held-item]')).toBeNull();
   });
 
   it('tells of the arcade game, its cap and a new record', async () => {

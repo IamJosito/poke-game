@@ -29,9 +29,12 @@ describe('ReputationService', () => {
   it('asks for the rewards and claims the one of a level', () => {
     const { service, http } = setup();
     service.rewards().subscribe();
+    service.choose(30, 'leftovers').subscribe();
     service.claim(7).subscribe();
 
     expect(http.expectOne(REWARDS_URL).request.method).toBe('GET');
+    const choice = http.expectOne(`${REWARDS_URL}/30/choice`).request;
+    expect([choice.method, choice.body]).toEqual(['POST', { itemId: 'leftovers' }]);
     expect(http.expectOne(`${REWARDS_URL}/7/claim`).request.method).toBe('POST');
     http.verify();
   });

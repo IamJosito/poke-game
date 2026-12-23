@@ -80,6 +80,7 @@ class MigrationTest {
                 encounters.ranked boolean not null
                 encounters.created_at timestamp with time zone not null
                 encounters.used_at timestamp with time zone null
+                encounters.held_item character varying null
                 farm_trees.user_id bigint not null
                 farm_trees.slot integer not null
                 farm_trees.ready_at timestamp with time zone not null
@@ -196,6 +197,11 @@ class MigrationTest {
                 reputation.points integer not null
                 reputation.story_streak integer not null
                 reputation.battle_streak integer not null
+                reputation_rare_choices.user_id bigint not null
+                reputation_rare_choices.level integer not null
+                reputation_rare_choices.options text not null
+                reputation_rare_choices.chosen_item character varying null
+                reputation_rare_choices.settled_at timestamp with time zone null
                 reputation_reward_claims.user_id bigint not null
                 reputation_reward_claims.level integer not null
                 reputation_reward_claims.claimed_at timestamp with time zone not null

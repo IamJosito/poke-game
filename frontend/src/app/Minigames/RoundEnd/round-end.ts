@@ -17,7 +17,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
 import { PokemonType } from '../../models/pokemon-detail.model';
+import { BoldTextComponent } from '../../shared/BoldText/bold-text';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
+import { HeldItemIconComponent } from '../../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../../shared/HeldItems/held-item-names';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { PageClock } from '../../shared/Standby/page-clock';
@@ -37,6 +41,8 @@ import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 /** How long the bar to the next Pokémon takes */
 export const NEXT_MS = 1300;
 export const CALM_NEXT_MS = 600;
+/** With an item to read about */
+export const ITEM_NEXT_MS = 3000;
 export const FLED_NEXT_MS = 1800;
 /** When the one that got away leaves, and when the arcade tells its game is over */
 export const ARCADE_LEAVE_MS = 1000;
@@ -56,7 +62,15 @@ const EXIT_MS = 250;
   styleUrls: ['./round-end.scss', '../minigame-fx.scss'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, AmountPipe, RouterLink, PgIconComponent, TypeLabelComponent],
+  imports: [
+    TranslatePipe,
+    AmountPipe,
+    BoldTextComponent,
+    HeldItemIconComponent,
+    RouterLink,
+    PgIconComponent,
+    TypeLabelComponent,
+  ],
   host: { class: 'pg-ovl cursor-pointer', '(click)': 'skip()' },
 })
 export class RoundEndComponent {
@@ -73,6 +87,8 @@ export class RoundEndComponent {
 
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcade = inject(ArcadeStore);
+  protected readonly names = inject(HeldItemNames);
+  protected readonly phone = inject(PHONE_SCREEN)();
   private readonly captureStore = inject(CaptureStore);
   private readonly animator = inject(VictoryAnimator);
   private readonly feedback = inject(FeedbackService);
@@ -85,6 +101,7 @@ export class RoundEndComponent {
   private readonly stamp = viewChild<ElementRef<HTMLElement>>('stamp');
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
   private readonly record = viewChild<ElementRef<HTMLElement>>('record');
+  private readonly item = viewChild<ElementRef<HTMLElement>>('item');
   private readonly streak = viewChild<ElementRef<HTMLElement>>('streak');
 
   protected readonly won = this.encounter.closing() === 'won';
@@ -92,6 +109,10 @@ export class RoundEndComponent {
   protected readonly cap = REWARDS.arcadeMax;
   protected readonly berryPercent = MONEY_BONUS_PERCENT;
   protected readonly rarityKey = computed(() => rarityKey(this.rarity()));
+  /** The item the Pokémon held, once it can be told: neither before the Pokémon shows up */
+  protected readonly heldItem = computed(() =>
+    this.won && this.encounter.shown() ? (this.encounter.result()?.heldItem ?? null) : null,
+  );
   /** What the capture itself paid, without what comes on top */
   protected readonly base = computed(() => {
     const earned = this.encounter.result()?.earned;
@@ -106,6 +127,7 @@ export class RoundEndComponent {
   /** The celebration, or the leaving of the one that got away, is over */
   protected readonly played = signal(false);
   private readonly cardShown = signal(false);
+  private itemTold = false;
   private recordTold = false;
   /** Milliseconds of the bar to the next Pokémon, once it runs */
   protected readonly waiting = signal<number | null>(null);
@@ -139,6 +161,14 @@ export class RoundEndComponent {
       const streak = this.streak()?.nativeElement;
       if (streak && this.cardShown()) {
         untracked(() => this.feedback.pop(streak, 1.45));
+      }
+    });
+    // The item it held calls for attention, next to the Pokémon
+    afterRenderEffect(() => {
+      const item = this.item()?.nativeElement;
+      if (item && this.cardShown() && !this.itemTold) {
+        this.itemTold = true;
+        untracked(() => this.feedback.pop(item));
       }
     });
     // A new record, whenever both the card and the answer are there
@@ -244,7 +274,8 @@ export class RoundEndComponent {
       return;
     }
     const calm = this.calmMotion();
-    const ms = this.won ? (calm ? CALM_NEXT_MS : NEXT_MS) : FLED_NEXT_MS;
+    const won = this.heldItem() ? ITEM_NEXT_MS : calm ? CALM_NEXT_MS : NEXT_MS;
+    const ms = this.won ? won : FLED_NEXT_MS;
     this.waiting.set(ms);
     this.later(ms, () => this.next());
   }

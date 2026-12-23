@@ -20,6 +20,15 @@ export const MAX_REPUTATION_LEVEL = 100;
 
 export type RewardState = 'locked' | 'claimable' | 'claimed';
 
+/** The rare item to choose at some levels, claimed apart from the reward of the level */
+export type RareChoice = {
+  state: RewardState;
+  /** The items to choose from, while it can be claimed: three, or the ones left */
+  options: string[];
+  /** What it pays instead when the trainer has every rare item */
+  money: number | null;
+};
+
 /** What reaching a level of reputation gives, and whether it has been claimed */
 export type LevelReward = {
   level: number;
@@ -31,12 +40,14 @@ export type LevelReward = {
   money: number;
   shinyTokens: number;
   pokemon: { id: number; shiny: boolean; level: number }[];
+  /** Only the levels with a rare item have it */
+  choice?: RareChoice;
 };
 
 /** The answer of `GET /api/reputation/rewards` */
 export type RewardList = {
   level: number;
-  /** Rewards reached and not claimed yet */
+  /** Levels reached with something not claimed yet */
   pending: number;
   /** Without a free slot the Pokémon of the last level cannot be claimed */
   boxesFull: boolean;
@@ -49,3 +60,6 @@ export type RewardClaim = {
   pending: number;
   wallet: Wallet;
 };
+
+/** The answer of choosing the rare item of a level: the item given, or the money paid instead */
+export type RareClaim = RewardClaim & { itemId: string | null; money: number | null };

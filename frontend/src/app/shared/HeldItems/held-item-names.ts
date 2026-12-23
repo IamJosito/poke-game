@@ -4,6 +4,15 @@ import { PokemonCopy } from '../../models/capture.model';
 import { LanguageService } from '../../services/language.service';
 import { SpeciesNames } from '../Friends/Trades/trade-names';
 
+/** The names that are plural in Spanish, for the texts that agree with them */
+const PLURALS = new Set([
+  'leftovers',
+  'heavy-duty-boots',
+  'choice-specs',
+  'wise-glasses',
+  'black-glasses',
+]);
+
 /** What the items to hold and the Pokémon that hold them are called */
 @Injectable({ providedIn: 'root' })
 export class HeldItemNames {
@@ -24,6 +33,10 @@ export class HeldItemNames {
     const item = heldItem(id);
     const kind = item && (filterOf(item) as Exclude<HeldItemFilter, 'all'>);
     return kind ? this.language.translate(`heldItemKinds.${kind}`) : '';
+  }
+
+  isPlural(id: string): boolean {
+    return PLURALS.has(id);
   }
 
   isRare(id: string): boolean {

@@ -167,6 +167,26 @@ class LiveTradesTest {
     }
 
     @Test
+    fun `the items held stay with their owners`() = live {
+        sql("INSERT INTO held_items (user_id, item_id) VALUES (1, 'leftovers')")
+        sql("INSERT INTO inventory_items (user_id, item_id, quantity) VALUES (2, 'oran-berry', 0)")
+        sql("UPDATE pokemon_copies SET held_item = 'leftovers' WHERE id = $haunter")
+        sql("UPDATE pokemon_copies SET held_item = 'oran-berry' WHERE id = $pikachu")
+        val room = openRoom()
+        val (one, two) = enter(ash, room) to enter(brock, room)
+        val revision = offerBoth(one, two)
+        one.say("""{"type":"confirm","revision":$revision}""")
+        two.say("""{"type":"confirm","revision":$revision}""")
+        one.until("traded")
+        two.until("traded")
+
+        assertEquals(listOf(pikachu to 25), box(ash))
+        assertEquals(0L, count("SELECT count(*) FROM pokemon_copies WHERE held_item IS NOT NULL"))
+        assertEquals(1L, count("SELECT count(*) FROM held_items WHERE user_id = 1"))
+        assertEquals(1L, count("SELECT quantity FROM inventory_items WHERE user_id = 2 AND item_id = 'oran-berry'"))
+    }
+
+    @Test
     fun `both confirming at once swaps them only once`() = live {
         val room = openRoom()
         val (one, two) = enter(ash, room) to enter(brock, room)

@@ -5,7 +5,7 @@ description: Mapa del repo poke-game (dónde está cada pantalla, store, servici
 
 # Mapa de poke-game
 
-Foto a 2026-12-23 (Amigos 6A, combates entre amigos). Si algo no coincide, manda el repo: comprueba con Grep y avisa para actualizar este mapa.
+Foto a 2026-12-23 (Objetos 1, catálogo y equiparlos). Si algo no coincide, manda el repo: comprueba con Grep y avisa para actualizar este mapa.
 
 ## Frontend (`frontend/src/app/`)
 
@@ -20,7 +20,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `Arcade/` | Modo arcade: píldoras de la partida, lista de minijuegos (`arcade-games.ts`, con su dibujo en `GameArt`: escenas y sprites, también en el combate del modo historia), ranking por minijuego (`Ranking`, panel fijo de la lista, sin hoja aparte; `ArcadePills`: etiquetas de racha, siguiente premio y récord sobre la escena; el combate es un minijuego más que navega a `/battle?mode=arcade`) y diálogo «Partida terminada» (`GameOverDialog`) |
 | `Training/` | Zona de entrenamiento: `training.component`, `pokemon-editor` (puntos, movimientos, naturaleza y habilidad con sus diálogos; lo comparte el editor de equipos igualados), `training-draft.ts` (borrador y coste), `box-picker` (elegir de la Caja); solo con cuenta; llamada en `services/training.service.ts` |
 | `FriendTeams/` | Equipos igualados (3 Pokémon a nivel 50, hasta 8): lista (`friend-teams-page`), editor (`team-editor-page`, sobre `Training/pokemon-editor`), diálogo «Elegir Pokémon» entre los 151 (`species-picker`) y `team-draft.ts` (borrador, stats y nombre de los equipos, `teamNames`); `store/friend-team.store.ts`, `services/friend-team.service.ts`, `models/friend-team.model.ts` |
-| `catalog/` | `pokedex-catalog.json` (nombres es/en, tipos, stats base, naturalezas, habilidades y movimientos con clase/potencia/precisión/PP/descripción, movimientos por nivel y habilidades de cada especie) y `pokedex-catalog.ts` (`loadCatalog`, `movesUpTo`); lo genera `scripts/pokedex-catalog.mjs` |
+| `catalog/` | `pokedex-catalog.json` (nombres es/en, tipos, stats base, naturalezas, habilidades y movimientos con clase/potencia/precisión/PP/descripción, movimientos por nivel y habilidades de cada especie) y `pokedex-catalog.ts` (`loadCatalog`, `movesUpTo`); lo genera `scripts/pokedex-catalog.mjs`. `held-items.json` y `held-items.ts` (`loadHeldItems`, `heldItemIconUrl`): los 232 objetos equipables con nombre, descripción, familia, rareza, precio e icono; copia de la del backend, las dos de `scripts/held-items.mjs` |
 | `Idle/` | Modo recolección: `Farm/` (granja de bonguris) y `Mine/` (mina con picos y energía) |
 | `Admin/` | Panel de administrador (`admin.routes.ts`): `Users`, `Sets`, `Prices`, `Resources`, `GivePokemon` (ruta `admin/give-pokemon`: dar un Pokémon con todos sus datos o añadirlo a un lote, que se abre en su propio diálogo), `History`, `ConfirmPassword`; en `Sets`, el TESTER ve `tester-sets` (una tarjeta por lote con `shared/UsesRing` y «Aplicar a mi cuenta») |
 | `Box/` | Caja Pokémon con el equipo y la pantalla Datos (`PokemonData`, nombres de `catalog/`; `box-position.ts` recuerda la caja; `menu-place.ts` coloca el menú junto al Pokémon); reglas del equipo de invitado en `services/guest-team.ts` y sus llamadas en `services/team.service.ts`; aviso de cajas llenas en `Minigames/FullBoxes` |
@@ -51,9 +51,10 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | --- | --- |
 | `auth/` | `/api/auth/{register, register/verify, register/resend, login, logout, me}`, `/api/auth/password/{forgot, resend, verify, reset, change}`, `/api/auth/email/{change, verify-current, new, verify-new, resend}` |
 | `battle/` | `/api/battles` (+ `{id}/turn`, `current?mode=` para seguir tras recargar, `DELETE {id}` para abandonar; `BattleRoutes`, `BattleRepository`, `BattleRivals`; `runWins` = serie arcade de victorias seguidas) y motor de combate puro (`BattleEngine`: `start`, `playTurn`, `replace`; reglas en `MoveRules`, `StatusRules`, `Damage`, `TypeChart`; habilidades en `Abilities.kt` y `AbilityEffects.kt`, flags de movimientos en `MoveFlags.kt` y `resources/pokedex/move-flags.json`; `BattleAi`, `BattleRewards`, `BattleConfig`); combates entre dos personas (los usa `friends/BattleRoom.kt`): `BattleEngine.playVersus`, `allows` y `forfeit`, y en `Versus.kt` las reglas (`versusRules`), quién tiene que elegir (`awaiting`), la acción al azar y la vista de cada jugador (`viewFor`). Movimientos deshabilitados en `resources/pokedex/disabled-moves.json` |
-| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `team`, `encounter/{encounterId}`, acepta `ball`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
+| `captures/` | `/api/captures` (+ `copies`, `copies/{copyId}`, `import`, `copies/sort`, `copies/{copyId}/position`, `copies/{copyId}/protected`, `copies/move`, `copies/release`, `copies/{copyId}/nickname`, `copies/{copyId}/training`, `copies/{copyId}/held-item`, `team`, `encounter/{encounterId}`, acepta `ball`), `/api/encounters`; generación de salvajes en `WildGenerator.kt` |
 | `wallet/` | `/api/wallet` (+ `import`), `/api/guest-wallet/{captures, arcade}`; recompensas en `Rewards.kt`, `RewardConfig.kt`, `BerryConfig.kt` |
 | `shop/` | `/api/inventory/{throws, berries, rescue, discard}`, `/api/shop/checkout` (también efectos de lanzamiento, `kind:"effect"`), `/api/shop/effects`, `/api/guest-wallet/{inventory, berries, throws, rescue, checkout, discard}`; `CosmeticCatalog.kt`, `BallEffects.kt` (38 efectos por nivel; espejo de `frontend/src/app/Shop/ball-effects.json`) |
+| `items/` | `/api/held-items` (objetos equipables del jugador y qué Pokémon los llevan); catálogo en `HeldItemCatalog.kt` y `resources/items/held-items.json`. Los objetos, uno de cada, están en `held_items`, también mientras se llevan; las bayas, en `inventory_items`, y la equipada se descuenta. Lo que lleva cada copia es `pokemon_copies.held_item` (`CaptureRepository.holdItem` y `returnHeldItems`) |
 | `reputation/` | `/api/reputation`, `/api/reputation/streak/reset`, `/api/reputation/rewards` (+ `{level}/claim`; tabla configurable en `resources/reputation/rewards.json`) (la reputación sube con las capturas de Historia y Arcade) |
 | `arcade/` | `/api/arcade/{games, captures (acepta `ball`), escapes, finish, ranking?game=}` (juego `battle`: ranking por mejor serie `bestStreak`, que se guarda sola al perder o huir) |
 | `users/` | Entrenador (`TrainerRoutes.kt`) y usuarios |
@@ -69,7 +70,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `email/` | Brevo, plantillas y envío de códigos |
 | `health/`, `keepalive/`, `config/`, `database/` | Salud, mantener Render despierto, config y conexión |
 
-Migraciones: `backend/src/main/resources/db/migration/` (la última es `V42__add_friend_battles.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
+Migraciones: `backend/src/main/resources/db/migration/` (la última es `V43__add_held_items.sql`). Tests: `backend/src/test/kotlin/dev/pokegame/<paquete>/`, helpers en `support/`.
 
 ## Otros
 

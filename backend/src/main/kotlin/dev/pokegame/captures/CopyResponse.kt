@@ -72,6 +72,8 @@ data class CopyResponse(
     val originalTrainer: String?,
     val fromAdmin: Boolean,
     val currentTrainer: String?,
+    /** The id of the item it holds, or null */
+    val heldItem: String?,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val seal: String? = null,
 )
 
@@ -104,5 +106,6 @@ fun PokemonCopy.toResponse(seal: String? = null) = CopyResponse(
     originalTrainer,
     fromAdmin,
     currentTrainer,
+    heldItem,
     seal,
 )

@@ -4,6 +4,7 @@ import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
 import dev.pokegame.captures.addCopies
+import dev.pokegame.items.clearObjects
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.BerryConfig
@@ -223,12 +224,13 @@ fun unlockAllCosmetics(userId: Long) {
 }
 
 /**
- * Takes away the cosmetics bought, the inventory and the berry working, and the paid cosmetics the
+ * Takes away the cosmetics bought, the inventory, the items to hold and the berry working, and the paid cosmetics the
  * user wears go back to the free ones. Inside a transaction only.
  */
 fun clearHoldings(userId: Long) {
     OwnedCosmetics.deleteWhere { OwnedCosmetics.userId eq userId }
     InventoryItems.deleteWhere { InventoryItems.userId eq userId }
+    clearObjects(userId)
     ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
     val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme, Users.soundStyle)
         .where { Users.id eq userId }.single()

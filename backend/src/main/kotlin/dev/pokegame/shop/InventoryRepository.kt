@@ -4,7 +4,10 @@ import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
 import dev.pokegame.captures.addCopies
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.items.clearObjects
+import dev.pokegame.items.giveObject
+import dev.pokegame.items.takeObject
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.BerryConfig
@@ -197,9 +200,14 @@ private fun giveStartingBatch(userId: Long): List<BatchLine> {
 
 /**
  * Gives [quantity] of [itemId] up to [Limits.MAX_ITEMS], or takes it when [give] is false, never
- * below 0. Inside a transaction only.
+ * below 0. There is only one of each item to hold but the berries, and taking it also takes it from
+ * the Pokémon that holds it. Inside a transaction only.
  */
 fun changeItem(userId: Long, itemId: String, quantity: Int, give: Boolean): Applied {
+    if (HeldItemCatalog.isObject(itemId)) {
+        val changed = if (give) giveObject(userId, itemId) else takeObject(userId, itemId)
+        return Applied(if (changed) 1 else 0, if (give) 1 else 0)
+    }
     val current = itemsOf(userId)[itemId] ?: 0
     val total = if (give) addCapped(current, quantity, Limits.MAX_ITEMS) else (current - quantity).coerceAtLeast(0)
     if (total != current) {

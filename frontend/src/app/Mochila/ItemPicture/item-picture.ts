@@ -7,7 +7,7 @@ import { workshopItemImage } from '../../Workshop/workshop-items';
 
 /** What an item is */
 export type PictureKind =
-  'ball' | 'berry' | 'card-style' | 'theme' | 'material' | 'recipe' | 'pickaxe';
+  'ball' | 'berry' | 'object' | 'card-style' | 'theme' | 'material' | 'recipe' | 'pickaxe';
 
 /**
  * Decorative picture of an item, as big as the box it is in: the sprite of PokeAPI for a ball or
@@ -35,8 +35,8 @@ export type PictureKind =
       ></span>
     } @else if (kind() === 'card-style') {
       <app-pg-icon name="card" [size]="36" />
-    } @else if (kind() === 'material' || kind() === 'recipe') {
-      <!-- A crate, for a material or a recipe without its picture -->
+    } @else if (['material', 'recipe', 'object'].includes(kind())) {
+      <!-- A crate, for what is without its picture -->
       <app-pg-icon name="gift" [size]="30" data-generic />
     } @else {
       <app-poke-ball class="h-4/5 w-4/5" />

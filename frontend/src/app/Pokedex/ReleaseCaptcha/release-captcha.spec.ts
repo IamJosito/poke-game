@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Pokemon } from '../../models/pokemon.model';
+import { loadHeldItems } from '../../catalog/held-items';
+import { copyOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { ReleaseCaptchaComponent } from './release-captcha';
 
@@ -38,7 +40,7 @@ describe('ReleaseCaptchaComponent', () => {
       await fixture.whenStable();
     };
 
-    return { element, squares, matches, button, click, solved, cancelled };
+    return { fixture, element, squares, matches, button, click, solved, cancelled };
   }
 
   it('hides a few copies of the pokemon among others', async () => {
@@ -48,6 +50,18 @@ describe('ReleaseCaptchaComponent', () => {
     expect(matches()).toHaveLength(2);
     expect(button('Release Pikachu').disabled).toBe(true);
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('warns that the item it holds goes back to the bag', async () => {
+    await loadHeldItems();
+    const { fixture, element } = await setup();
+    expect(element.querySelector('[data-leaving-items]')).toBeNull();
+
+    fixture.componentRef.setInput('copy', copyOf({ heldItem: 'everstone' }));
+    await fixture.whenStable();
+    expect(element.querySelector('app-bold-text')!.textContent!.trim()).toBe(
+      'It holds Everstone. When released, it goes back to your Bag.',
+    );
   });
 
   it('is solved by picking exactly the squares with the pokemon', async () => {

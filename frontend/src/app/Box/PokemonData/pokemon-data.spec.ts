@@ -9,6 +9,7 @@ import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { SoundService } from '../../sound/sound.service';
 import { CaptureStore } from '../../store/capture.store';
 import { copyOf } from '../../testing/captures';
+import { flushHeldItems } from '../../testing/held-items';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
 import { loadCatalog } from '../../catalog/pokedex-catalog';
@@ -81,6 +82,7 @@ describe('PokemonDataComponent', () => {
       TestBed.tick();
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies: [COPY], boxSize: 30, boxes: 40 });
+      flushHeldItems(http, [COPY]);
     }
     await loadCatalog();
     await fixture.whenStable();
@@ -107,7 +109,7 @@ describe('PokemonDataComponent', () => {
       '−',
     );
     expect(element.querySelector('[data-stat="speed"] [aria-label]')).toBeNull();
-    expect(element.querySelector('[data-testid="data-total"]')?.textContent).toBe('908');
+    expect(element.querySelector('[data-testid="data-total"]')?.textContent).toBe('Total 908');
     expect(element.querySelector('[data-testid="data-moves"]')?.textContent).toContain('Vine Whip');
     expect(element.querySelector('[data-testid="data-types"]')?.textContent).toContain('Grass');
     expect(element.querySelector('[data-testid="data-experience"]')?.textContent).toContain(
@@ -136,29 +138,22 @@ describe('PokemonDataComponent', () => {
     expect(cry).not.toHaveBeenCalled();
   });
 
-  it('shows one section at a time on phones', async () => {
-    const { fixture, element } = await setup({ phone: true });
-    const shown = () =>
-      ['info', 'stats', 'moves'].filter((section) =>
-        element.querySelector('[data-testid="data-' + section + '"]'),
-      );
+  it('shows the same on phones, one part under another', async () => {
+    const { element } = await setup({ phone: true });
 
-    expect(shown()).toEqual(['info']);
-    element.querySelector<HTMLButtonElement>('[data-tab="moves"]')!.click();
-    await fixture.whenStable();
-    expect(shown()).toEqual(['moves']);
-    element.querySelector<HTMLButtonElement>('[data-tab="stats"]')!.click();
-    await fixture.whenStable();
-    expect(shown()).toEqual(['stats']);
-    expect(element.querySelector('[data-stat="attack"] [aria-label]')?.textContent).toBe('▼');
+    expect(
+      ['info', 'stats', 'moves'].filter((part) =>
+        element.querySelector('[data-testid="data-' + part + '"]'),
+      ),
+    ).toEqual(['info', 'stats', 'moves']);
+    // Visitors have no items to hold
+    expect(element.querySelector('app-held-item-card')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
   it('changes the nickname of a visitor, up to 20 letters, and says so', async () => {
     const { fixture, element } = await setup({ phone: true });
 
-    element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
-    await fixture.whenStable();
     const input = element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!;
     expect(input.maxLength).toBe(20);
     expect(input.value).toBe('Bulbasaur');
@@ -175,12 +170,10 @@ describe('PokemonDataComponent', () => {
     ).toEqual(['Nickname saved']);
   });
 
-  it('sends the nickname of an account and leaves the editing with Escape', async () => {
+  it('sends the nickname of an account, and Escape leaves what was written', async () => {
     const { fixture, element, http } = await setup({ loggedIn: true, phone: true });
     const store = TestBed.inject(CaptureStore);
 
-    element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
-    await fixture.whenStable();
     const input = element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!;
     input.value = 'Leafy';
     input.dispatchEvent(new Event('input'));
@@ -193,16 +186,12 @@ describe('PokemonDataComponent', () => {
     request.flush({ ...COPY, nickname: 'Leafy' });
     await vi.waitFor(() => expect(store.copies()[0].nickname).toBe('Leafy'));
 
-    element.querySelector<HTMLButtonElement>('[data-testid="nickname-edit"]')!.click();
+    input.value = 'Other';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
-    element
-      .querySelector('[data-testid="nickname-input"]')!
-      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await fixture.whenStable();
-    expect(element.querySelector('[data-testid="nickname-input"]')).toBeNull();
     // The screen gives it the copy of the store, which this test does not do
-    expect(element.querySelector('[data-testid="data-name"]')?.textContent?.trim()).toBe(
-      'Bulbasaur',
-    );
+    expect(input.value).toBe('Bulbasaur');
+    http.expectNone(`${COPIES_URL}/7/nickname`);
   });
 });

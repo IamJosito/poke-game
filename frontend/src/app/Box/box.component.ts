@@ -13,6 +13,7 @@ import {
 import { isLocked, PokemonCopy, TEAM_SIZE } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
+import { LeavingItemsComponent } from '../shared/HeldItems/leaving-items';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
@@ -83,6 +84,7 @@ export const ARROW_HOVER_MS = 700;
     TypeLabelComponent,
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
+    LeavingItemsComponent,
     WorkBadgeComponent,
   ],
   host: {
@@ -426,6 +428,14 @@ export class BoxComponent {
    */
   private changeTeam(ids: number[], to?: TeamDrop): void {
     if (ids.join() === this.teamIds().join()) {
+      return;
+    }
+    const held = this.captureStore
+      .copies()
+      .filter(({ id, heldItem }) => heldItem && ids.includes(id))
+      .map(({ heldItem }) => heldItem);
+    if (new Set(held).size < held.length) {
+      this.refuse('errors.teamItemRepeated');
       return;
     }
     const changed = setTeam(this.captureStore.copies(), ids, to);

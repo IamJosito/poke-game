@@ -51,4 +51,7 @@ object HeldItemCatalog {
 
     /** Whether it is one of the berries, which pile up and are kept in the inventory */
     fun isBerry(id: String) = id.endsWith("-berry")
+
+    /** Whether it is one of the items that are not berries, which are owned once and for good */
+    fun isObject(id: String) = id in BY_ID && !isBerry(id)
 }

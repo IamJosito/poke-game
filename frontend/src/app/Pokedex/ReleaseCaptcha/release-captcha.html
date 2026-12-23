@@ -20,15 +20,18 @@
     </button>
   </header>
   <div>
+    @if (copy(); as copy) {
+      <app-leaving-items [copies]="[copy]" />
+    }
     <p class="m-0">
-      {{ 'captcha.instructions' | translate: { name: pokemon().displayName } }}
+      <app-bold-text key="captcha.instructions" [params]="{ name: pokemon().displayName }" />
     </p>
     <ul class="m-0 grid list-none grid-cols-3 gap-2.5 p-0">
       @for (entry of board(); track $index) {
         <li class="flex">
           <button
             type="button"
-            class="pg-slot aspect-square w-full !p-1"
+            class="pg-slot h-[86px] w-full !p-0"
             [class.pg-sel]="picked().has($index)"
             [attr.aria-pressed]="picked().has($index)"
             (click)="toggle($index)"

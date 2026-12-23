@@ -611,6 +611,17 @@
     border-color: #fff;
     font-weight: 700;
   }
+  /* On the light background of a dialog */
+  .pg-dlg .pg-chip {
+    background: #fff;
+    color: var(--ink);
+    border-color: var(--ctrl);
+  }
+  .pg-dlg .pg-chip[aria-pressed='true'] {
+    background: var(--side);
+    color: #fff;
+    border-color: var(--side);
+  }
   .pg-chips {
     display: flex;
     flex-shrink: 0;

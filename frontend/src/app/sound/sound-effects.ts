@@ -68,6 +68,8 @@ export const SOUND_EFFECTS = [
   'evo',
   'defeat',
   'friendNotice',
+  'equip',
+  'unequip',
 ] as const;
 
 export type SoundEffect = (typeof SOUND_EFFECTS)[number];

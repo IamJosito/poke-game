@@ -7,6 +7,7 @@ import { FriendInbox } from '../../../models/friend.model';
 import { CAPTURES_URL, COPIES_URL } from '../../../services/capture.service';
 import { FRIENDS_URL } from '../../../services/friend.service';
 import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { loadHeldItems } from '../../../catalog/held-items';
 import { copyOf } from '../../../testing/captures';
 import {
   BROCK,
@@ -39,7 +40,7 @@ describe('Trades with friends', () => {
     133: 'eevee',
   };
   const COPIES = [
-    copyOf({ id: 1, pokemonId: 25, level: 34, slot: 0 }),
+    copyOf({ id: 1, pokemonId: 25, level: 34, slot: 0, heldItem: 'electric-gem' }),
     copyOf({ id: 2, pokemonId: 25, level: 21, slot: 1, working: true }),
     copyOf({ id: 3, pokemonId: 25, level: 40, slot: 2, protected: true }),
     copyOf({ id: 4, pokemonId: 133, level: 22, slot: 3, shiny: true }),
@@ -129,7 +130,13 @@ describe('Trades with friends', () => {
     expect(find('[data-testid="send-trade"]').disabled).toBe(true);
     expect(snapshotHtml(find('app-trade-dialog'))).toMatchSnapshot();
 
+    expect(find('[data-leaving-items]')).toBeNull();
     await press('[data-copy="1"]');
+    await loadHeldItems();
+    await settle();
+    expect(find('app-leaving-items').textContent!.trim()).toBe(
+      'It travels without its item. Your Electric Gem goes back to your Bag.',
+    );
     await press('[data-species="131"]');
     expect(find('[data-testid="trade-summary"]').textContent).toContain('Pikachu');
     expect(find('[data-testid="trade-summary"]').textContent).toContain('Lapras');

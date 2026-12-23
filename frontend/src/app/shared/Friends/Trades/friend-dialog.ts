@@ -13,7 +13,7 @@ import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 
 /**
  * The frame of the dialogs about a friend: a title with «Close», the content and the
- * buttons (`dialogFooter`). On phones it comes from the bottom, as wide as the screen.
+ * buttons (`dialogFooter`), with an icon before the title if it is given one (`dialogIcon`). On phones it comes from the bottom, as wide as the screen.
  */
 @Component({
   selector: 'app-friend-dialog',
@@ -28,6 +28,7 @@ import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
       (cancel)="close($event)"
     >
       <header class="shrink-0">
+        <ng-content select="[dialogIcon]" />
         <h2 class="min-w-0 flex-1 break-words">{{ heading() }}</h2>
         <button
           type="button"

@@ -1,3 +1,4 @@
+import { heldItem, heldItemIconUrl, isHeldBerry } from '../../catalog/held-items';
 import { BALLS, ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { AdminResource } from '../../models/admin.model';
 import { ITEM_MAX } from '../../models/inventory.model';
@@ -52,8 +53,16 @@ function detailsKey({ experience, gender, nickname, nature, ability, moves, poin
     : '';
 }
 
+/** An item to hold that is not a berry: there is only one of each */
+export function isObject(itemId: string): boolean {
+  return !isHeldBerry(itemId) && heldItem(itemId) !== null;
+}
+
 /** The most of a resource a batch line takes, which is also the most an account has of items */
-export function resourceMax({ currency }: ResourceRef): number {
+export function resourceMax({ currency, itemId }: ResourceRef): number {
+  if (itemId && isObject(itemId)) {
+    return 1;
+  }
   if (currency === 'pokedollars') {
     return POKEDOLLARS_MAX;
   }
@@ -122,20 +131,22 @@ export function resourceView(
     const ball = BALLS.find(({ name }) => name === itemId);
     const berry = BERRIES.some(({ id }) => id === itemId);
     const item = workshopItemName(itemId, language);
+    // The catalog of the items to hold is only asked for when nothing else is called so
+    const held = ball || berry || item ? null : heldItem(itemId);
     return {
       key,
       name: ball
         ? ball.label[language.language()]
         : berry
           ? language.translate(berryNameKey(itemId))
-          : (item ?? itemId),
+          : (item ?? held?.name[language.language()] ?? itemId),
       sprite: ball
         ? ballSpriteUrl(ball)
         : berry
           ? berrySpriteUrl(itemId)
           : item
             ? workshopItemImage(itemId)
-            : null,
+            : held && heldItemIconUrl(held),
       symbol: null,
       shiny: false,
     };

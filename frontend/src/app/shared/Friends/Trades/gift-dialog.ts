@@ -12,6 +12,7 @@ import { TranslationKey } from '../../../i18n/translations';
 import { PokemonCopy } from '../../../models/capture.model';
 import { Friend } from '../../../models/friend.model';
 import { FriendStore } from '../../../store/friend.store';
+import { LeavingItemsComponent } from '../../HeldItems/leaving-items';
 import { PHONE_SCREEN } from '../../phone-screen';
 import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
@@ -58,6 +59,11 @@ import { SpeciesNames } from './trade-names';
             </div>
           }
         </div>
+        <app-leaving-items
+          class="md:col-span-2"
+          [copies]="chosen() ? [chosen()!] : []"
+          [travels]="true"
+        />
         <div class="flex shrink-0 items-start md:col-span-2 md:h-10">
           @if (error(); as message) {
             <p class="pg-tag pg-rd" style="white-space: normal; border-radius: 8px" role="alert">
@@ -82,7 +88,13 @@ import { SpeciesNames } from './trade-names';
     </app-friend-dialog>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CopyGridComponent, FriendDialogComponent, PgIconComponent, TranslatePipe],
+  imports: [
+    CopyGridComponent,
+    FriendDialogComponent,
+    LeavingItemsComponent,
+    PgIconComponent,
+    TranslatePipe,
+  ],
 })
 export class GiftDialogComponent {
   private readonly friends = inject(FriendStore);

@@ -1,18 +1,32 @@
 <app-screen [heading]="'bag.heading' | translate" backLink="/">
-  <div class="flex h-full min-h-0 flex-col gap-3 px-3 pt-3 md:px-6 md:pb-5">
-    <div class="pg-chips shrink-0" role="group" [attr.aria-label]="'bag.sections' | translate">
-      @for (option of sections; track option) {
+  <div class="flex min-h-0 flex-col gap-3 px-3 py-3 md:h-full md:px-6 md:pb-5">
+    <div class="flex shrink-0 items-center gap-2">
+      <div
+        class="pg-chips min-w-0 flex-1"
+        role="group"
+        [attr.aria-label]="'bag.sections' | translate"
+      >
+        @for (option of sections(); track option) {
+          <button
+            type="button"
+            class="pg-chip max-md:!min-h-11"
+            [attr.aria-pressed]="section() === option"
+            (click)="open(option)"
+            [attr.data-section]="option"
+          >
+            {{ sectionKey(option) | translate }}
+          </button>
+        }
+      </div>
+      @if (phone) {
         <button
           type="button"
-          class="pg-chip"
-          [class.sticky]="section() === option"
-          [class.inset-x-0]="section() === option"
-          [class.z-10]="section() === option"
-          [attr.aria-pressed]="section() === option"
-          (click)="open(option)"
-          [attr.data-section]="option"
+          class="pg-icb !h-11 !w-11"
+          [attr.aria-label]="(sectionPage() ? 'bag.firstSections' : 'bag.moreSections') | translate"
+          (click)="turnSections()"
+          data-turn-sections
         >
-          {{ sectionKey(option) | translate }}
+          <app-pg-icon name="chevron" [size]="20" [class.rotate-180]="sectionPage()" />
         </button>
       }
     </div>
@@ -21,7 +35,12 @@
     <app-active-berry class="block shrink-0 empty:hidden" />
 
     <div
-      class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:gap-4"
+      class="flex min-h-0 flex-1 flex-col gap-3 md:grid md:gap-4"
+      [class]="
+        showsTeam()
+          ? 'md:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_290px_262px]'
+          : 'md:grid-cols-[minmax(0,1fr)_300px]'
+      "
     >
       <!-- Above the list on phones, beside it from md: the same size with or without an item -->
       <aside
@@ -30,82 +49,114 @@
         aria-live="polite"
         data-detail
       >
-        @if (selected(); as item) {
-          <div class="flex min-h-0 flex-col gap-2 md:w-full md:items-center">
-            <div class="flex items-center gap-3.5 md:flex-col md:gap-2">
+        @if (showcase()) {
+          <div
+            class="flex min-h-0 gap-3 max-md:flex-col md:flex-col md:items-center md:gap-3.5 md:pt-8"
+            data-needs-account
+          >
+            <div class="flex items-center gap-3.5 md:flex-col">
               <span
-                class="flex h-[74px] w-[74px] shrink-0 items-center justify-center md:h-[120px] md:w-[120px]"
+                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--tagd)] text-white md:h-[88px] md:w-[88px]"
               >
-                <span class="h-[70px] w-[70px] md:h-[104px] md:w-[104px]">
-                  <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
-                </span>
+                <app-pg-icon name="lock" [size]="phone ? 26 : 40" />
               </span>
-              <div class="min-w-0">
-                <h2 class="m-0 text-[20px] font-bold leading-[1.15] md:text-[24px]">
-                  {{ item.name }}
-                </h2>
-                @if (item.quantity !== null) {
-                  <span class="pg-tag mt-1 tabular-nums" data-owned>{{
-                    'bag.owned' | translate: { count: item.quantity }
-                  }}</span>
-                }
-                @if (item.inUse) {
-                  <span class="pg-tag pg-dk mt-1">{{ 'bag.inUse' | translate }}</span>
-                }
-              </div>
+              <h2 class="m-0 text-[22px] font-bold leading-[1.15]">
+                {{ 'heldItems.accountTitle' | translate }}
+              </h2>
             </div>
-            <div class="h-[60px] w-full overflow-y-auto md:h-[120px] md:text-base">
-              <p class="m-0" data-description>{{ description() }}</p>
-              @for (note of notes(); track note) {
-                <p class="pg-mut m-0 mt-1" data-note>{{ note }}</p>
-              }
-            </div>
+            <p class="m-0 md:text-base">{{ 'heldItems.accountNote' | translate }}</p>
           </div>
           <div class="grid w-full auto-cols-fr grid-flow-col gap-2.5 md:grid-flow-row">
-            @if (item.kind !== 'ball' && item.kind !== 'material') {
-              <button
-                type="button"
-                class="pg-btn pg-full"
-                [disabled]="item.inUse || isUnlocked(item) || using()"
-                [attr.aria-label]="'bag.useNamed' | translate: { name: item.name }"
-                (click)="use(item)"
-                data-use
-              >
-                {{ (item.inUse ? 'bag.inUse' : 'bag.use') | translate }}
-              </button>
-            }
-            @if (item.quantity !== null) {
-              <button
-                type="button"
-                class="pg-btn pg-dan pg-full"
-                [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
-                (click)="askDrop(item)"
-                data-drop
-              >
-                <app-pg-icon name="trash" [size]="18" />
-                {{ 'bag.drop' | translate }}
-              </button>
-            }
+            <button
+              type="button"
+              class="pg-btn pg-full !min-h-11 !px-2"
+              (click)="authStore.openLogin()"
+              data-log-in
+            >
+              <app-pg-icon name="team" [size]="18" />
+              {{ 'heldItems.logIn' | translate }}
+            </button>
+            <button
+              type="button"
+              class="pg-btn pg-lt pg-full !min-h-11 !px-2"
+              (click)="authStore.openRegister()"
+              data-sign-up
+            >
+              {{ 'heldItems.signUp' | translate }}
+            </button>
           </div>
+        } @else if (selected(); as item) {
+          @switch (item.kind) {
+            @case ('object') {
+              <ng-container *ngTemplateOutlet="object; context: { $implicit: item }" />
+            }
+            @case ('berry') {
+              <ng-container *ngTemplateOutlet="berry; context: { $implicit: item }" />
+            }
+            @default {
+              <ng-container *ngTemplateOutlet="other; context: { $implicit: item }" />
+            }
+          }
         } @else {
           <p class="pg-mut m-auto" data-choose>
             {{
-              (loading() || groups().length ? 'bag.chooseItem' : 'bag.chooseItemEmpty') | translate
+              (loading() || groups().length || filteredOut()
+                ? 'bag.chooseItem'
+                : 'bag.chooseItemEmpty'
+              ) | translate
             }}
           </p>
         }
       </aside>
 
+      @if (phone && section() === 'objects') {
+        <div class="sticky top-0 z-[5] -mx-3 -my-1.5 bg-[var(--bg)] px-3 py-1.5">
+          <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
+        </div>
+      }
+
       <section
-        class="pg-panel flex min-h-0 flex-1 flex-col gap-2.5 md:h-full"
+        class="pg-panel flex min-h-0 flex-col gap-2.5 max-md:!p-3 md:h-full"
         [attr.aria-label]="sectionKey(section()) | translate"
       >
+        @if (!phone && section() === 'objects' && (showcase() || objectsShown())) {
+          <app-held-item-filters [filter]="filter()" (filterChange)="filter.set($event!)" />
+        }
         @if (loading()) {
           <p class="pg-mut m-auto" role="status" data-loading>{{ 'bag.loading' | translate }}</p>
+        } @else if (objectsFailed()) {
+          <div class="m-auto flex flex-col items-center gap-2.5 text-center" role="alert">
+            <p class="m-0 font-bold">{{ 'bag.objectsFailed' | translate }}</p>
+            <button type="button" class="pg-btn pg-s" (click)="heldItems.load()" data-retry>
+              {{ 'common.retry' | translate }}
+            </button>
+          </div>
+        } @else if (showcase(); as items) {
+          <ul
+            class="m-0 grid min-h-0 list-none grid-cols-3 gap-2.5 overflow-y-auto p-[3px] md:grid-cols-[repeat(auto-fill,minmax(92px,1fr))]"
+            data-showcase
+          >
+            @for (item of items; track item.id) {
+              <li
+                class="pg-slot pg-off h-[112px] [contain-intrinsic-height:112px] [content-visibility:auto]"
+                [attr.data-item]="item.id"
+              >
+                <app-held-item-slot [id]="item.id" />
+              </li>
+            }
+          </ul>
+        } @else if (filteredOut()) {
+          <p class="pg-mut m-auto text-center max-md:py-10" role="status" data-filtered-out>
+            {{ 'bag.noneInFilter' | translate }}
+          </p>
         } @else if (!groups().length) {
-          <div class="flex min-h-0 flex-1 flex-col overflow-y-auto text-center" data-empty>
+          <div
+            class="flex min-h-0 flex-1 flex-col overflow-y-auto text-center max-md:min-h-[300px]"
+            data-empty
+          >
             <!-- Auto margins keep it centred and still reachable when it does not fit -->
             <div class="my-auto flex flex-col items-center gap-2.5">
+              <app-poke-ball class="h-14 w-14" />
               <h2 class="m-0 text-[20px] font-bold leading-[1.15] text-white">
                 {{ emptyKey() | translate }}
               </h2>
@@ -122,7 +173,14 @@
               @if (group.heading) {
                 <h3 class="pg-over m-0">{{ group.heading | translate }}</h3>
               }
-              <ul class="m-0 grid list-none grid-cols-3 gap-2.5 p-0 md:grid-cols-5">
+              <ul
+                class="m-0 grid list-none grid-cols-3 gap-2.5 p-0"
+                [class]="
+                  showsTeam()
+                    ? 'md:grid-cols-[repeat(auto-fill,minmax(80px,1fr))]'
+                    : 'md:grid-cols-5'
+                "
+              >
                 @for (item of group.items; track item.id) {
                   <li class="min-w-0" [attr.data-item]="item.id">
                     <button
@@ -132,18 +190,41 @@
                       [attr.aria-pressed]="isSelected(item)"
                       (click)="select(item)"
                     >
-                      <span class="h-[46px] w-[46px] shrink-0 md:h-[52px] md:w-[52px]">
-                        <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
-                      </span>
-                      <span
-                        class="line-clamp-2 flex h-[34px] w-full items-center justify-center leading-[1.1]"
-                        data-item-name
-                        >{{ item.name }}</span
-                      >
-                      @if (item.quantity !== null) {
-                        <span class="pg-tr tabular-nums" data-item-quantity
-                          >×{{ item.quantity }}</span
+                      @if (item.kind === 'object') {
+                        <app-held-item-slot [id]="item.id" [holder]="holderOf(item)" />
+                      } @else {
+                        @if (holderOf(item); as copy) {
+                          <span
+                            class="pg-tl flex h-[26px] w-[26px] items-center justify-center overflow-hidden rounded-full border-2 border-[var(--ctrl)] bg-[var(--card2)]"
+                            [title]="
+                              'heldItems.heldByName' | translate: { holder: names.pokemon(copy) }
+                            "
+                            data-holder
+                          >
+                            <app-mini-sprite
+                              [pokemonId]="copy.pokemonId"
+                              [shiny]="!!copy.shiny"
+                              [size]="20"
+                            />
+                          </span>
+                        }
+                        <span class="h-[46px] w-[46px] shrink-0 md:h-[52px] md:w-[52px]">
+                          <app-item-picture
+                            [kind]="item.kind"
+                            [id]="item.id"
+                            [image]="item.image"
+                          />
+                        </span>
+                        <span
+                          class="line-clamp-2 flex h-[34px] w-full items-center justify-center leading-[1.1]"
+                          data-item-name
+                          >{{ item.name }}</span
                         >
+                        @if (item.quantity !== null) {
+                          <span class="pg-tr tabular-nums" data-item-quantity
+                            >×{{ item.quantity }}</span
+                          >
+                        }
                       }
                       @if (item.inUse) {
                         <span class="pg-tl pg-tag pg-dk !px-1.5 !text-[11px]" data-in-use>{{
@@ -158,6 +239,10 @@
           </div>
         }
       </section>
+
+      @if (showsTeam()) {
+        <app-bag-team class="max-xl:!hidden" />
+      }
     </div>
   </div>
 
@@ -193,4 +278,273 @@
       </p>
     </app-confirm-dialog>
   }
+
+  @if (equipping(); as itemId) {
+    <app-equip-dialog
+      [itemId]="itemId"
+      (equipped)="equipped($event, itemId)"
+      (closed)="equipping.set(null)"
+    />
+  }
 </app-screen>
+
+<ng-template #object let-item>
+  <div class="flex min-h-0 flex-col gap-2 md:w-full md:items-center md:gap-3">
+    <div class="flex items-center gap-3 md:flex-col">
+      <span class="flex h-[78px] w-[78px] shrink-0 items-center justify-center md:h-[120px]">
+        <app-held-item-icon [id]="item.id" [size]="phone ? 78 : 112" />
+      </span>
+      <div class="flex min-w-0 flex-col items-start gap-1 md:items-center md:gap-2">
+        <h2 class="m-0 text-[20px] font-bold leading-[1.15] md:text-[24px]">{{ item.name }}</h2>
+        <span class="pg-tag" [class.pg-vi]="names.isRare(item.id)" data-kind>{{
+          names.kind(item.id)
+        }}</span>
+        @if (phone) {
+          <p class="m-0 flex h-6 items-center gap-1.5 text-[13px]">
+            @if (holder(); as copy) {
+              <app-mini-sprite [pokemonId]="copy.pokemonId" [shiny]="!!copy.shiny" [size]="22" />
+              <span data-held-by
+                >{{ 'heldItems.heldBy' | translate }} <b>{{ names.pokemon(copy) }}</b></span
+              >
+            }
+          </p>
+        }
+      </div>
+    </div>
+    <p class="m-0 h-[60px] w-full overflow-y-auto md:h-[96px] md:text-base" data-description>
+      {{ names.description(item.id) }}
+    </p>
+    @if (!phone) {
+      <!-- Its place is kept while nobody holds it -->
+      <div class="h-[64px] w-full">
+        @if (holder(); as copy) {
+          <div class="pg-well flex h-full items-center gap-2.5 !py-1.5 text-left" data-held-by>
+            <app-mini-sprite [pokemonId]="copy.pokemonId" [shiny]="!!copy.shiny" [size]="44" />
+            <span class="min-w-0 flex-1 leading-[1.25]">
+              <span class="pg-mut block text-[13px]">{{ 'heldItems.heldBy' | translate }}</span>
+              <span class="flex items-baseline gap-1.5"
+                ><b class="truncate">{{ names.pokemon(copy) }}</b>
+                <span class="whitespace-nowrap text-[13px] tabular-nums">{{
+                  'heldItems.level' | translate: { level: copy.level }
+                }}</span></span
+              >
+            </span>
+          </div>
+        }
+      </div>
+      @if (holder()?.reserved) {
+        <p class="m-0 text-[13px] font-bold" data-reserved>
+          {{ 'heldItems.reservedNote' | translate }}
+        </p>
+      }
+    }
+  </div>
+  @let copy = holder();
+  <div class="flex w-full gap-2.5 md:flex-col">
+    @if (phone && copy?.reserved) {
+      <p class="m-0 text-[13px] font-bold" data-reserved>
+        {{ 'heldItems.reservedNote' | translate }}
+      </p>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn min-w-0 !min-h-11 !px-2 max-md:flex-[1.7] md:w-full"
+        [disabled]="copy?.reserved || heldItems.saving()"
+        (click)="equipping.set(item.id)"
+        data-equip
+      >
+        <app-pg-icon [name]="copy ? 'swap' : 'check'" [size]="18" />
+        {{ (copy ? 'heldItems.changeHolder' : 'heldItems.equip') | translate }}
+      </button>
+      @if (copy) {
+        <button
+          type="button"
+          class="pg-btn pg-lt min-w-0 !min-h-11 !px-2 max-md:flex-1 md:w-full"
+          [disabled]="copy.reserved || heldItems.saving()"
+          [attr.aria-label]="
+            'heldItems.removeNamed' | translate: { name: item.name, holder: names.pokemon(copy) }
+          "
+          (click)="takeOff(copy, item.id)"
+          data-silent
+          data-take-off
+        >
+          {{ 'heldItems.remove' | translate }}
+        </button>
+      }
+    }
+  </div>
+</ng-template>
+
+<ng-template #berry let-item>
+  <div class="flex items-center gap-2.5 md:w-full md:flex-col md:gap-2">
+    <span class="h-[54px] w-[54px] shrink-0 md:h-[92px] md:w-[92px]">
+      <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
+    </span>
+    <div class="min-w-0 flex-1">
+      <h2 class="m-0 text-[20px] font-bold leading-[1.15] md:text-[24px]">{{ item.name }}</h2>
+      <span class="pg-tag mt-1 tabular-nums" data-owned>{{
+        'bag.owned' | translate: { count: item.quantity }
+      }}</span>
+    </div>
+    @if (phone) {
+      <button
+        type="button"
+        class="pg-icb !h-11 !w-11 !border-[#cf2a41] !text-[#a81c32] disabled:opacity-45"
+        [disabled]="!item.quantity"
+        [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
+        (click)="askDrop(item)"
+        data-drop
+      >
+        <app-pg-icon name="trash" [size]="20" />
+      </button>
+    }
+  </div>
+  <!-- Each berry with what it is for: catching, battles or both -->
+  <div class="grid w-full auto-cols-fr grid-flow-col gap-2 md:mb-auto md:grid-flow-row md:gap-2.5">
+    @if (captureText(); as text) {
+      <div
+        class="pg-well flex h-[136px] flex-col justify-between gap-0.5 !px-2.5 !py-1.5 text-left md:h-[166px] md:gap-1"
+        data-capture-use
+      >
+        <b class="text-[13px] md:text-base">{{ 'bag.capture' | translate }}</b>
+        <p
+          class="m-0 min-h-0 flex-1 overflow-y-auto text-[13px] leading-[1.3] md:text-sm"
+          data-description
+        >
+          {{ text }}
+        </p>
+        <button
+          type="button"
+          class="pg-btn pg-full shrink-0 !min-h-11"
+          [disabled]="!item.quantity || using()"
+          [attr.aria-label]="'bag.useNamed' | translate: { name: item.name }"
+          (click)="use(item)"
+          data-use
+        >
+          {{ 'bag.use' | translate }}
+        </button>
+      </div>
+    }
+    @if (authStore.isLoggedIn()) {
+      @let copy = holder();
+      <div
+        class="pg-well flex h-[136px] flex-col justify-between gap-0.5 !px-2.5 !py-1.5 text-left md:h-[166px] md:gap-1"
+        data-battle-use
+      >
+        <b class="text-[13px] md:text-base">{{
+          (phone ? 'bag.equippedShort' : 'bag.equipped') | translate
+        }}</b>
+        <p class="m-0 min-h-0 flex-1 overflow-y-auto text-[13px] leading-[1.3] md:text-sm">
+          <span data-battle-text>{{ names.description(item.id) }}</span>
+          @if (copy) {
+            <b class="block" data-held-by>{{
+              'heldItems.heldByName' | translate: { holder: names.pokemon(copy) }
+            }}</b>
+          }
+        </p>
+        <div class="flex shrink-0 gap-2">
+          <button
+            type="button"
+            class="pg-btn pg-lt min-w-0 flex-1 !min-h-11 !px-2"
+            [disabled]="heldItems.saving() || (!item.quantity && copy?.reserved)"
+            [title]="!item.quantity && copy?.reserved ? ('heldItems.reservedNote' | translate) : ''"
+            [attr.aria-label]="'heldItems.equipNamed' | translate: { name: item.name }"
+            (click)="equipping.set(item.id)"
+            data-equip
+          >
+            {{ 'heldItems.equip' | translate }}
+          </button>
+          @if (copy) {
+            <button
+              type="button"
+              class="pg-icb !h-11 !w-11 disabled:opacity-45"
+              [disabled]="copy.reserved || heldItems.saving()"
+              [title]="(copy.reserved ? 'heldItems.reservedNote' : 'heldItems.remove') | translate"
+              [attr.aria-label]="
+                'heldItems.removeNamed'
+                  | translate: { name: item.name, holder: names.pokemon(copy) }
+              "
+              (click)="takeOff(copy, item.id)"
+              data-silent
+              data-take-off
+            >
+              <app-pg-icon name="close" [size]="18" />
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+  @if (!phone) {
+    <button
+      type="button"
+      class="pg-btn pg-dan pg-full !min-h-11"
+      [disabled]="!item.quantity"
+      [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
+      (click)="askDrop(item)"
+      data-drop
+    >
+      <app-pg-icon name="trash" [size]="18" />
+      {{ 'bag.drop' | translate }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #other let-item>
+  <div class="flex min-h-0 flex-col gap-2 md:w-full md:items-center">
+    <div class="flex items-center gap-3.5 md:flex-col md:gap-2">
+      <span
+        class="flex h-[74px] w-[74px] shrink-0 items-center justify-center md:h-[120px] md:w-[120px]"
+      >
+        <span class="h-[70px] w-[70px] md:h-[104px] md:w-[104px]">
+          <app-item-picture [kind]="item.kind" [id]="item.id" [image]="item.image" />
+        </span>
+      </span>
+      <div class="min-w-0">
+        <h2 class="m-0 text-[20px] font-bold leading-[1.15] md:text-[24px]">
+          {{ item.name }}
+        </h2>
+        @if (item.quantity !== null) {
+          <span class="pg-tag mt-1 tabular-nums" data-owned>{{
+            'bag.owned' | translate: { count: item.quantity }
+          }}</span>
+        }
+        @if (item.inUse) {
+          <span class="pg-tag pg-dk mt-1">{{ 'bag.inUse' | translate }}</span>
+        }
+      </div>
+    </div>
+    <div class="h-[60px] w-full overflow-y-auto md:h-[120px] md:text-base">
+      <p class="m-0" data-description>{{ description() }}</p>
+      @for (note of notes(); track note) {
+        <p class="pg-mut m-0 mt-1" data-note>{{ note }}</p>
+      }
+    </div>
+  </div>
+  <div class="grid w-full auto-cols-fr grid-flow-col gap-2.5 md:grid-flow-row">
+    @if (item.kind !== 'ball' && item.kind !== 'material') {
+      <button
+        type="button"
+        class="pg-btn pg-full"
+        [disabled]="item.inUse || isUnlocked(item) || using()"
+        [attr.aria-label]="'bag.useNamed' | translate: { name: item.name }"
+        (click)="use(item)"
+        data-use
+      >
+        {{ (item.inUse ? 'bag.inUse' : 'bag.use') | translate }}
+      </button>
+    }
+    @if (item.quantity !== null) {
+      <button
+        type="button"
+        class="pg-btn pg-dan pg-full"
+        [attr.aria-label]="'bag.dropNamed' | translate: { name: item.name }"
+        (click)="askDrop(item)"
+        data-drop
+      >
+        <app-pg-icon name="trash" [size]="18" />
+        {{ 'bag.drop' | translate }}
+      </button>
+    }
+  </div>
+</ng-template>

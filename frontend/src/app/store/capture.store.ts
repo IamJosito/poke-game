@@ -83,6 +83,12 @@ function releaseError(error: unknown): TranslationKey {
     : 'errors.release';
 }
 
+/** What the API says of a change of the copies that cannot be done */
+const CONFLICT_CODES: Record<string, TranslationKey> = {
+  ITEM_REPEATED: 'errors.teamItemRepeated',
+  COPY_RESERVED: 'errors.reserved',
+};
+
 /** Asks again for the copies, but only when a screen has asked for them before */
 function refreshCopies(store: {
   copiesRequested(): boolean;
@@ -198,7 +204,10 @@ export const CaptureStore = signalStore(
           answer = await firstValueFrom(send());
         } catch (failure) {
           const blocked = failure instanceof HttpErrorResponse && failure.status === 409;
-          patchState(store, { moveError: blocked ? conflict : error });
+          const code = blocked ? (failure.error as { code?: string } | null)?.code : null;
+          patchState(store, {
+            moveError: CONFLICT_CODES[code ?? ''] ?? (blocked ? conflict : error),
+          });
         }
         patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
         if (store._session.token() === token && store.pendingMoves() === 0) {
@@ -580,6 +589,20 @@ export const CaptureStore = signalStore(
           ...list,
           copies: list.copies.map((copy) => (copy.id === trained.id ? trained : copy)),
         });
+      },
+      /** Which item each copy holds, by the id of the copy; the ones that are not there hold none */
+      receiveHeldItems(holders: ReadonlyMap<number, string>): void {
+        if (!store._session.token() || !store._copiesResource.hasValue()) {
+          return;
+        }
+        const list = store._copiesResource.value();
+        const itemOf = ({ id }: PokemonCopy) => holders.get(id) ?? null;
+        if (list.copies.some((copy) => (copy.heldItem ?? null) !== itemOf(copy))) {
+          store._copiesResource.set({
+            ...list,
+            copies: list.copies.map((copy) => ({ ...copy, heldItem: itemOf(copy) })),
+          });
+        }
       },
       /** Shows why a change of the copies was not even sent */
       refuseChange(error: TranslationKey): void {

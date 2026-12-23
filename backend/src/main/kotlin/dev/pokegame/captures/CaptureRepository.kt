@@ -717,6 +717,13 @@ private fun returnHeldItems(copyIds: Collection<Long>) {
     PokemonCopies.update({ PokemonCopies.id inList copyIds }) { it[heldItem] = null }
 }
 
+/** Leaves the copies of the user that hold [itemId] without it, and gives nothing back. Inside a transaction only. */
+internal fun takeOff(userId: Long, itemId: String) {
+    PokemonCopies.update({ (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq itemId) }) {
+        it[heldItem] = null
+    }
+}
+
 /** Which copies of the user hold each item, by its id. Inside a transaction only. */
 internal fun holdersOf(userId: Long): Map<String, List<Long>> = PokemonCopies
     .select(PokemonCopies.id, PokemonCopies.heldItem)

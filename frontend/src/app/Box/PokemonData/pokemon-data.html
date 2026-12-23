@@ -1,212 +1,145 @@
-<div class="grid gap-3.5 md:grid-cols-[320px_minmax(0,1fr)] md:gap-4">
-  @if (phone) {
-    <div class="pg-card pg-ghost flex h-[116px] items-center gap-3.5 !py-2">
-      <span class="flex w-[92px] shrink-0 justify-center">
-        <img
-          [ngSrc]="sprite()"
-          [alt]="pokemon().displayName"
-          width="96"
-          height="96"
-          class="pg-pixel h-[92px] w-[92px] object-contain"
-          data-testid="data-sprite"
-        />
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div class="flex h-11 items-center justify-between gap-2">
-          @if (editing()) {
-            <input
-              #nicknameInput
-              type="text"
-              class="pg-inp min-w-0 flex-1"
-              autocomplete="off"
-              [attr.aria-label]="'pokemonData.nickname' | translate: { max: nicknameMax }"
-              [maxLength]="nicknameMax"
-              [value]="draft()"
-              (input)="typeDraft($event)"
-              (keydown)="onNicknameKey($event)"
-              data-testid="nickname-input"
-            />
-            <button
-              type="button"
-              class="pg-btn pg-s !min-h-11 shrink-0"
-              (click)="saveNickname()"
-              data-silent
-              data-testid="nickname-save"
-            >
-              {{ 'pokemonData.save' | translate }}
-            </button>
-          } @else {
-            <h2 class="m-0 min-w-0 truncate text-[20px] font-bold" data-testid="data-name">
-              {{ copy().nickname ?? pokemon().displayName }}
-              @if (copy().shiny) {
-                <span class="text-sm">✦</span>
-              }
-            </h2>
-            <button
-              type="button"
-              class="pg-icb !h-11 !w-11"
-              [attr.aria-label]="'pokemonData.editNickname' | translate"
-              (click)="editNickname()"
-              data-testid="nickname-edit"
-            >
-              <app-pg-icon name="edit" [size]="20" />
-            </button>
-          }
-        </div>
-        <div class="w-full" data-testid="data-experience">
-          <div class="flex justify-between gap-2 text-[13px] font-bold tabular-nums">
-            @if (experience().top) {
-              <span>{{ 'pokemonData.maxLevel' | translate }}</span>
-            } @else {
-              <span>{{
-                'pokemonData.levelUp' | translate: { level: copy().level, next: experience().next }
-              }}</span>
-              <span>{{
-                'pokemonData.left' | translate: { amount: (copy().experienceToNext | amount) }
-              }}</span>
-            }
-          </div>
-          <span
-            class="pg-bar pg-bl"
-            role="progressbar"
-            [attr.aria-label]="'pokemonData.experienceBar' | translate"
-            aria-valuemin="0"
-            [attr.aria-valuemax]="experience().total"
-            [attr.aria-valuenow]="copy().experience"
-          >
-            <i [style.width.%]="experience().percent"></i>
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <div class="pg-seg pg-full" role="group" [attr.aria-label]="'pokemonData.sections' | translate">
-      @for (option of tabs; track option.id) {
-        <button
-          type="button"
-          [attr.aria-pressed]="tab() === option.id"
-          (click)="tab.set(option.id)"
-          [attr.data-tab]="option.id"
-        >
-          {{ option.key | translate }}
-        </button>
-      }
-    </div>
-
-    <div class="pg-card h-[296px] !overflow-y-auto">
-      @switch (tab()) {
-        @case ('info') {
-          <ng-container *ngTemplateOutlet="info" />
-        }
-        @case ('stats') {
-          <ng-container *ngTemplateOutlet="statsList" />
-        }
-        @case ('moves') {
-          <ng-container *ngTemplateOutlet="movesList" />
-        }
-      }
-    </div>
-  } @else {
-    <div class="pg-card pg-ghost flex flex-col items-center gap-2.5">
-      <span class="flex min-h-[220px] flex-1 items-center justify-center">
-        <img
-          [ngSrc]="sprite()"
-          [alt]="pokemon().displayName"
-          width="96"
-          height="96"
-          class="pg-pixel h-[220px] w-[220px] object-contain"
-          data-testid="data-sprite"
-        />
-      </span>
-      <div
-        class="flex h-[22px] gap-[5px]"
-        [attr.aria-label]="'pokemonData.types' | translate"
-        data-testid="data-types"
-      >
-        @for (type of types(); track type) {
-          <app-type-label [type]="type" />
-        }
-      </div>
-      <label class="pg-fld w-full">
-        <span data-testid="data-name">
-          {{ 'pokemonData.nicknameLabel' | translate }}
-          @if (copy().shiny) {
-            <span>✦</span>
-          }
-        </span>
-        <span class="flex items-center gap-2.5">
-          <input
-            type="text"
-            class="pg-inp min-w-0 flex-1"
-            autocomplete="off"
-            [attr.aria-label]="'pokemonData.nickname' | translate: { max: nicknameMax }"
-            [maxLength]="nicknameMax"
-            [value]="draft()"
-            (input)="typeDraft($event)"
-            (keydown)="onNicknameKey($event)"
-            data-testid="nickname-input"
+<div
+  class="grid gap-3 md:min-h-full md:grid-cols-[320px_minmax(0,1fr)] md:gap-4 xl:grid-cols-[340px_minmax(0,1fr)]"
+>
+  <div class="flex min-w-0 flex-col gap-3 md:gap-4">
+    @if (phone) {
+      <div class="pg-card pg-ghost flex flex-col gap-2.5">
+        <div class="flex items-center gap-3.5">
+          <img
+            [ngSrc]="sprite()"
+            [alt]="pokemon().displayName"
+            width="96"
+            height="96"
+            class="pg-pixel h-[92px] w-[92px] shrink-0 object-contain"
+            data-testid="data-sprite"
           />
-          <button
-            type="button"
-            class="pg-btn pg-s !min-h-11 shrink-0"
-            (click)="saveNickname()"
-            data-silent
-            data-testid="nickname-save"
-          >
-            {{ 'pokemonData.save' | translate }}
-          </button>
-        </span>
-      </label>
-      <div class="w-full" data-testid="data-experience">
-        <div class="flex justify-between gap-2 text-[13px] font-bold tabular-nums">
-          @if (experience().top) {
-            <span>{{ 'pokemonData.maxLevel' | translate }}</span>
-          } @else {
-            <span>{{
-              'pokemonData.levelUp' | translate: { level: copy().level, next: experience().next }
-            }}</span>
-            <span>{{
-              'pokemonData.left' | translate: { amount: (copy().experienceToNext | amount) }
-            }}</span>
-          }
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 class="m-0 truncate text-[20px] font-bold leading-[1.15]">
+              {{ copy().nickname ?? pokemon().displayName }}
+            </h2>
+            <ng-container *ngTemplateOutlet="typeTags" />
+            <ng-container *ngTemplateOutlet="experienceBar" />
+          </div>
         </div>
-        <span
-          class="pg-bar pg-bl"
-          role="progressbar"
-          [attr.aria-label]="'pokemonData.experienceBar' | translate"
-          aria-valuemin="0"
-          [attr.aria-valuemax]="experience().total"
-          [attr.aria-valuenow]="copy().experience"
-        >
-          <i [style.width.%]="experience().percent"></i>
+        <ng-container *ngTemplateOutlet="nickname" />
+      </div>
+    } @else {
+      <div class="pg-card pg-ghost flex flex-1 flex-col items-center gap-2.5">
+        <span class="flex min-h-[130px] flex-1 items-center justify-center">
+          <img
+            [ngSrc]="sprite()"
+            [alt]="pokemon().displayName"
+            width="96"
+            height="96"
+            class="pg-pixel h-[min(220px,calc(var(--svh)-630px))] min-h-[130px] w-[220px] object-contain"
+            data-testid="data-sprite"
+          />
         </span>
+        <ng-container *ngTemplateOutlet="typeTags" />
+        <ng-container *ngTemplateOutlet="nickname" />
+        <ng-container *ngTemplateOutlet="experienceBar" />
       </div>
-    </div>
+    }
+    @if (isLoggedIn()) {
+      <app-held-item-card [copy]="copy()" />
+    }
+  </div>
 
-    <div class="flex min-w-0 flex-col gap-3.5">
-      <div class="grid grid-cols-2 gap-3.5">
-        <section class="pg-card">
-          <h3 class="m-0 mb-1 text-[17px] font-bold leading-[1.15]">
-            {{ 'pokemonData.info' | translate }}
-          </h3>
-          <ng-container *ngTemplateOutlet="info" />
-        </section>
-        <section class="pg-card">
-          <ng-container *ngTemplateOutlet="statsList" />
-        </section>
-      </div>
-      <section class="pg-panel flex flex-col gap-2.5">
-        <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
-          {{ 'pokemonData.moves' | translate }}
+  <div class="flex min-w-0 flex-col gap-3 md:gap-4">
+    <div class="grid gap-3 md:flex-[1.25] md:grid-cols-2 md:gap-4">
+      <section class="pg-card flex flex-col">
+        <h3 class="m-0 mb-1 text-[17px] font-bold leading-[1.15]">
+          {{ 'pokemonData.info' | translate }}
         </h3>
-        <ng-container *ngTemplateOutlet="movesList" />
+        <ng-container *ngTemplateOutlet="info" />
+      </section>
+      <section class="pg-card flex flex-col">
+        <ng-container *ngTemplateOutlet="statsList" />
       </section>
     </div>
-  }
+    <section class="pg-panel flex flex-col gap-2.5 md:flex-1">
+      <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
+        {{ 'pokemonData.moves' | translate }}
+      </h3>
+      <ng-container *ngTemplateOutlet="movesList" />
+    </section>
+  </div>
 </div>
 
+<ng-template #typeTags>
+  <div
+    class="flex h-[22px] gap-[5px]"
+    [attr.aria-label]="'pokemonData.types' | translate"
+    data-testid="data-types"
+  >
+    @for (type of types(); track type) {
+      <app-type-label [type]="type" />
+    }
+  </div>
+</ng-template>
+
+<ng-template #nickname>
+  <label class="pg-fld w-full">
+    <span data-testid="data-name">
+      {{ 'pokemonData.nicknameLabel' | translate }}
+      @if (copy().shiny) {
+        <span>✦</span>
+      }
+    </span>
+    <span class="flex items-center gap-2.5">
+      <input
+        type="text"
+        class="pg-inp min-w-0 flex-1"
+        autocomplete="off"
+        [attr.aria-label]="'pokemonData.nickname' | translate: { max: nicknameMax }"
+        [maxLength]="nicknameMax"
+        [value]="draft()"
+        (input)="typeDraft($event)"
+        (keydown)="onNicknameKey($event)"
+        data-testid="nickname-input"
+      />
+      <button
+        type="button"
+        class="pg-btn pg-s !min-h-11 shrink-0"
+        (click)="saveNickname()"
+        data-silent
+        data-testid="nickname-save"
+      >
+        {{ 'pokemonData.save' | translate }}
+      </button>
+    </span>
+  </label>
+</ng-template>
+
+<ng-template #experienceBar>
+  <div class="w-full" data-testid="data-experience">
+    <div class="flex justify-between gap-2 text-[13px] font-bold tabular-nums">
+      @if (experience().top) {
+        <span>{{ 'pokemonData.maxLevel' | translate }}</span>
+      } @else {
+        <span>{{
+          'pokemonData.levelUp' | translate: { level: copy().level, next: experience().next }
+        }}</span>
+        <span>{{
+          'pokemonData.left' | translate: { amount: (copy().experienceToNext | amount) }
+        }}</span>
+      }
+    </div>
+    <span
+      class="pg-bar pg-bl"
+      role="progressbar"
+      [attr.aria-label]="'pokemonData.experienceBar' | translate"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="experience().total"
+      [attr.aria-valuenow]="copy().experience"
+    >
+      <i [style.width.%]="experience().percent"></i>
+    </span>
+  </div>
+</ng-template>
+
 <ng-template #info>
-  <dl class="m-0" data-testid="data-info">
+  <dl class="m-0 flex flex-1 flex-col justify-between" data-testid="data-info">
     <div class="pg-kv">
       <span>{{ 'pokemonData.species' | translate }}</span>
       <b>{{
@@ -247,27 +180,23 @@
 </ng-template>
 
 <ng-template #statsList>
-  <div class="flex flex-col md:gap-[9px]" data-testid="data-stats">
-    <div class="hidden items-center justify-between gap-2.5 md:flex">
+  <div class="flex flex-1 flex-col justify-between gap-[9px]" data-testid="data-stats">
+    <div class="flex items-center justify-between gap-2.5">
       <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
         {{ 'pokemonData.statsTitle' | translate }}
       </h3>
-      <b class="whitespace-nowrap tabular-nums"
+      <b class="whitespace-nowrap tabular-nums" data-testid="data-total"
         >{{ 'pokemonData.total' | translate }} {{ copy().stats.total }}</b
       >
     </div>
     @for (stat of stats(); track stat.key) {
-      <div class="flex h-[34px] items-center gap-2.5 md:h-auto" [attr.data-stat]="stat.key">
-        <span class="flex w-[84px] shrink-0 gap-1 whitespace-nowrap md:w-[92px]">
+      <div class="flex items-center gap-2.5" [attr.data-stat]="stat.key">
+        <span class="flex w-[92px] shrink-0 gap-1 whitespace-nowrap">
           {{ stat.label | translate }}
           @if (stat.effect === 'up') {
-            <b class="text-[#127a3f]" [attr.aria-label]="'pokemonData.raised' | translate">{{
-              phone ? '▲' : '+'
-            }}</b>
+            <b class="text-[#127a3f]" [attr.aria-label]="'pokemonData.raised' | translate">+</b>
           } @else if (stat.effect === 'down') {
-            <b class="text-[#a81c32]" [attr.aria-label]="'pokemonData.lowered' | translate">{{
-              phone ? '▼' : '−'
-            }}</b>
+            <b class="text-[#a81c32]" [attr.aria-label]="'pokemonData.lowered' | translate">−</b>
           }
         </span>
         <b class="w-8 shrink-0 text-right tabular-nums">{{ stat.value }}</b>
@@ -280,15 +209,14 @@
         </span>
       </div>
     }
-    <div class="flex justify-between border-t-2 border-[var(--cline)] pt-2 font-bold md:sr-only">
-      <span>{{ 'pokemonData.total' | translate }}</span>
-      <span class="tabular-nums" data-testid="data-total">{{ copy().stats.total }}</span>
-    </div>
   </div>
 </ng-template>
 
 <ng-template #movesList>
-  <ul class="m-0 grid list-none gap-2.5 p-0 md:grid-cols-2 md:gap-3" data-testid="data-moves">
+  <ul
+    class="m-0 grid flex-1 list-none gap-2.5 p-0 md:grid-cols-2 md:gap-3"
+    data-testid="data-moves"
+  >
     @for (move of moves(); track $index) {
       <li class="pg-mv" [style.--t]="move.type ? typeColor(move.type) : null">
         <span class="flex items-center justify-between gap-2">

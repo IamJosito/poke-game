@@ -82,6 +82,8 @@ export type PokemonCopy = {
   freeStatPoints: number;
   stats: StatValues & { total: number };
   moves: { id: string; pp: number }[];
+  /** The item it holds, by its PokeAPI name; the copies of a visitor hold none */
+  heldItem?: string | null;
   originalTrainer: string | null;
   fromAdmin: boolean;
   currentTrainer: string | null;

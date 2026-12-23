@@ -1,0 +1,60 @@
+<h3 class="m-0 text-[17px] font-bold leading-[1.15]">{{ 'heldItems.title' | translate }}</h3>
+@let held = copy().heldItem;
+<!-- The same height with an item and without it -->
+@if (held) {
+  <div class="pg-well flex h-[70px] items-center gap-3 !py-1.5" data-held>
+    <app-held-item-icon [id]="held" [size]="52" />
+    <span class="min-w-0 flex-1 leading-[1.25]">
+      <b class="block truncate text-[18px]">{{ names.item(held) }}</b>
+      <span class="pg-mut text-[13px]">{{ names.kind(held) }}</span>
+    </span>
+  </div>
+} @else {
+  <div
+    class="flex h-[70px] items-center justify-center rounded-[var(--r2)] border-2 border-dashed border-[var(--ctrl)] text-[13px] font-bold text-[var(--ink2)]"
+    data-no-item
+  >
+    {{ 'heldItems.none' | translate }}
+  </div>
+}
+<p
+  class="m-0 h-[60px] overflow-y-auto"
+  [class.pg-mut]="!held"
+  [class.font-bold]="copy().reserved"
+  data-note
+>
+  {{
+    copy().reserved
+      ? ('heldItems.reservedNote' | translate)
+      : held
+        ? names.description(held)
+        : ('heldItems.note' | translate)
+  }}
+</p>
+<div class="grid grid-cols-[1.7fr_1fr] gap-2.5">
+  <button
+    type="button"
+    class="pg-btn pg-full !min-h-11 !px-2.5"
+    [disabled]="copy().reserved || store.saving()"
+    (click)="choosing.set(true)"
+    data-sound="open"
+    data-choose-item
+  >
+    <app-pg-icon [name]="held ? 'swap' : 'plus'" [size]="18" />
+    {{ (held ? 'heldItems.change' : 'heldItems.choose') | translate }}
+  </button>
+  <button
+    type="button"
+    class="pg-btn pg-lt pg-full !min-h-11 !px-2.5"
+    [disabled]="!held || copy().reserved || store.saving()"
+    (click)="held && takeOff(held)"
+    data-silent
+    data-take-off
+  >
+    {{ 'heldItems.remove' | translate }}
+  </button>
+</div>
+
+@if (choosing()) {
+  <app-item-picker [copy]="copy()" (equipped)="equipped($event)" (closed)="choosing.set(false)" />
+}

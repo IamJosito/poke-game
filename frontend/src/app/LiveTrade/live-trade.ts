@@ -10,12 +10,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { TranslationKey } from '../i18n/translations';
 import { PokemonCopy } from '../models/capture.model';
 import { LanguageService } from '../services/language.service';
+import { BoldTextComponent } from '../shared/BoldText/bold-text';
 import { CopyGridComponent } from '../shared/Friends/Trades/copy-grid';
 import { MiniSpriteComponent } from '../shared/Friends/Trades/mini-sprite';
 import { TradeAnimationComponent, TradeScene } from '../shared/Friends/Trades/trade-animation';
 import { SpeciesNames } from '../shared/Friends/Trades/trade-names';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
@@ -35,7 +39,9 @@ import { LiveTradeStore } from '../store/live-trade.store';
   styleUrl: './live-trade.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    BoldTextComponent,
     CopyGridComponent,
+    HeldItemIconComponent,
     MiniSpriteComponent,
     NgTemplateOutlet,
     PgIconComponent,
@@ -51,6 +57,7 @@ export class LiveTradeComponent {
   private readonly captures = inject(CaptureStore);
   private readonly language = inject(LanguageService);
   protected readonly names = inject(SpeciesNames);
+  private readonly itemNames = inject(HeldItemNames);
   protected readonly phone = inject(PHONE_SCREEN)();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -95,6 +102,24 @@ export class LiveTradeComponent {
       evolvedTo: evolvedFrom === null ? null : copy.pokemonId,
     };
   });
+
+  /** The items stay with their owners, which is said by name once it is known which ones */
+  protected readonly itemsNote = computed(
+    (): { key: TranslationKey; params: Record<string, string> } => {
+      const mine = this.chosen()?.heldItem;
+      const theirs = this.table()?.theirs?.pokemon;
+      if (!mine) {
+        return { key: 'heldItems.liveNone', params: {} };
+      }
+      const item = this.itemNames.item(mine);
+      return this.phone || !theirs
+        ? { key: 'heldItems.liveShort', params: { item } }
+        : {
+            key: 'heldItems.live',
+            params: { item, pokemon: this.names.of(theirs.pokemonId), friend: this.friend() },
+          };
+    },
+  );
 
   constructor() {
     void loadCatalog().then((catalog) => this.catalog.set(catalog));

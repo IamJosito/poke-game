@@ -8,6 +8,7 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
+import { loadHeldItems } from '../catalog/held-items';
 import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -863,6 +864,19 @@ describe('BoxComponent', () => {
       });
     });
 
+    it('warns about the items of the ones dropped in the bin', async () => {
+      const context = setup();
+      const { fixture, element, load } = context;
+      await loadHeldItems();
+      await load([...COPIES.slice(0, 2), { ...COPIES[2], heldItem: 'leftovers' }, COPIES[3]]);
+
+      await drag(context, 7, trash(element));
+      await fixture.whenStable();
+      expect(element.querySelector('app-leaving-items')!.textContent!.trim()).toBe(
+        'It holds Leftovers. When released, it goes back to your Bag.',
+      );
+    });
+
     it('keeps protected copies out of the bin', async () => {
       const context = setup();
       const { fixture, element, http, load, click } = context;
@@ -1121,6 +1135,46 @@ describe('BoxComponent', () => {
         await sentTeam(http, [member(2, 2, 0), member(5, 2, 1), member(6, 1, 2), copy(1, 1, 1, 4)]),
       ).toEqual({ copyIds: [2, 5, 6], to: { box: 1, slot: 4 } });
       http.verify();
+    });
+
+    it('does not let two of the team hold the same item, and says why', async () => {
+      const context = setup();
+      const { element, http, load, slot } = context;
+      const holding = { ...COPIES[0], heldItem: 'leftovers' };
+      await load([{ ...member(10, 2, 0), heldItem: 'leftovers' }, holding]);
+
+      await drop(
+        context,
+        slot(0).querySelector('button')!,
+        element.querySelector('[data-team-slot="1"]'),
+      );
+      expect(element.querySelector('[role="alert"]')!.textContent).toContain(
+        'A team cannot repeat an item',
+      );
+      http.expectNone(TEAM_URL);
+    });
+
+    it('says why when it is the server who finds the item repeated', async () => {
+      const context = setup();
+      const { fixture, element, http, load, slot } = context;
+      await load([member(10, 2, 0), COPIES[0]]);
+
+      await drop(
+        context,
+        slot(0).querySelector('button')!,
+        element.querySelector('[data-team-slot="1"]'),
+      );
+      await vi.waitFor(() =>
+        http
+          .expectOne(TEAM_URL)
+          .flush({ error: '', code: 'ITEM_REPEATED' }, { status: 409, statusText: 'Conflict' }),
+      );
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(element.querySelector('[role="alert"]')!.textContent).toContain(
+          'A team cannot repeat an item',
+        );
+      });
     });
 
     it('releases a member dropped in the bin after the warning', async () => {

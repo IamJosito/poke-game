@@ -10,7 +10,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { PokemonCopy } from '../../models/capture.model';
 import { Pokemon } from '../../models/pokemon.model';
+import { BoldTextComponent } from '../../shared/BoldText/bold-text';
+import { LeavingItemsComponent } from '../../shared/HeldItems/leaving-items';
 import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 
@@ -43,10 +46,18 @@ function buildBoard(target: Pokemon, pool: Pokemon[]): Pokemon[] {
   selector: 'app-release-captcha',
   templateUrl: './release-captcha.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, NgOptimizedImage, PgIconComponent],
+  imports: [
+    BoldTextComponent,
+    LeavingItemsComponent,
+    TranslatePipe,
+    NgOptimizedImage,
+    PgIconComponent,
+  ],
 })
 export class ReleaseCaptchaComponent {
   readonly pokemon = input.required<Pokemon>();
+  /** The copy that goes, to warn about the item it holds */
+  readonly copy = input<PokemonCopy | null>(null);
   /** Pokémon used to fill the rest of the board */
   readonly pool = input.required<Pokemon[]>();
   readonly solved = output<void>();

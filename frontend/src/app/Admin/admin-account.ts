@@ -7,6 +7,7 @@ import { LanguageService } from '../services/language.service';
 import { resourceView } from '../shared/resources/resource-view';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
+import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { WalletStore } from '../store/wallet.store';
 import { WorkshopStore } from '../store/workshop.store';
@@ -15,12 +16,14 @@ import { WorkshopStore } from '../store/workshop.store';
 export function injectReloadOwnAccount(): () => void {
   const wallet = inject(WalletStore);
   const inventory = inject(InventoryStore);
+  const heldItems = inject(HeldItemStore);
   const auth = inject(AuthStore);
   const captures = inject(CaptureStore);
   const workshop = inject(WorkshopStore);
   return () => {
     void wallet.load();
     void inventory.load();
+    void heldItems.load();
     void auth.refresh();
     captures.reload();
     void workshop.load();

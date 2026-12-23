@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { gsap } from 'gsap';
 import { SoundEffect } from '../../sound/sound-effects';
 import { SoundService } from '../../sound/sound.service';
@@ -47,6 +47,12 @@ export function showdownId(move: string): string {
 const EFFECT_WAIT = 1.5;
 const EFFECT_LIFE = 3;
 
+/** Fetches what paints the own animations, which is not in the bundle of the battle */
+export const OWN_SCENE_LOADER = new InjectionToken<() => Promise<typeof import('./own/own-scene')>>(
+  'OWN_SCENE_LOADER',
+  { providedIn: 'root', factory: () => () => import('./own/own-scene') },
+);
+
 /** The animations of a battle: those of moves and statuses, the blow, the stats and abilities */
 @Injectable({ providedIn: 'root' })
 export class BattleAnimationsService {
@@ -55,6 +61,7 @@ export class BattleAnimationsService {
   private readonly feedback = inject(FeedbackService);
   private readonly calmMotion = inject(CALM_MOTION);
   private readonly noMotion = inject(NO_MOTION);
+  private readonly loadScene = inject(OWN_SCENE_LOADER);
   private tables?: ReturnType<typeof loadTables>;
 
   /** Fetches the animations ahead of the first move, as they are heavy */
@@ -63,14 +70,19 @@ export class BattleAnimationsService {
   }
 
   /**
-   * Fetches the own animations of the moves of a battle, and their sounds, before they are used.
+   * Fetches the own animations of the moves of a battle, what paints them and their sounds, before
+   * they are used.
    * One that has not arrived when its move is played is fetched then
    */
   async prepare(moves: Iterable<string>): Promise<void> {
-    const animations = await Promise.all([...new Set(moves)].map((move) => ownAnimations(move)));
-    this.sound.prepareMoves(
-      animations.flat().flatMap(({ sounds }) => sounds.map(([, sound]) => sound)),
-    );
+    const animations = (
+      await Promise.all([...new Set(moves)].map((move) => ownAnimations(move)))
+    ).flat();
+    if (animations.length) {
+      // Asked for again by the first move that needs it
+      void this.loadScene().catch(() => undefined);
+    }
+    this.sound.prepareMoves(animations.flatMap(({ sounds }) => sounds.map(([, sound]) => sound)));
   }
 
   /**
@@ -95,7 +107,7 @@ export class BattleAnimationsService {
 
   /**
    * An own animation: that of a move by its id, or that of one of its turns (`fire-spin:n`). Gives
-   * false when there is none
+   * false when there is none or it cannot be painted, as its files did not arrive
    */
   async playOwn(id: string, stage: Stage, signal?: AbortSignal): Promise<boolean> {
     const animation = await ownAnimation(id);
@@ -111,9 +123,12 @@ export class BattleAnimationsService {
       signal?.addEventListener('abort', stop, { once: true });
       return true;
     }
-    const { OwnScene } = await import('./own/own-scene');
+    const painter = await this.loadScene().catch(() => null);
+    if (!painter) {
+      return false;
+    }
     if (!signal?.aborted) {
-      const scene = new OwnScene(stage, animation, {
+      const scene = new painter.OwnScene(stage, animation, {
         calm: this.calmMotion(),
         sound: (sound) => this.sound.playMove(sound, gsap.globalTimeline.timeScale()),
       });

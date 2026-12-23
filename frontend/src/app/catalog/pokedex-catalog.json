@@ -9534,7 +9534,7 @@
         "work-up"
       ],
       "tutor": ["bind", "string-shot", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["ingrain", "petal-dance", "sludge"]
     },
     "3": {
       "level": {
@@ -9605,7 +9605,7 @@
         "work-up"
       ],
       "tutor": ["bind", "block", "string-shot", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["ingrain", "sludge"]
     },
     "4": {
       "level": {
@@ -9690,7 +9690,6 @@
         "growl": 1,
         "scratch": 1,
         "smokescreen": 1,
-        "metal-claw": 13,
         "leer": 15,
         "fury-swipes": 20,
         "slash": 24,
@@ -9759,7 +9758,15 @@
         "work-up"
       ],
       "tutor": [],
-      "egg": []
+      "egg": [
+        "air-cutter",
+        "ancient-power",
+        "belly-drum",
+        "bite",
+        "dragon-rush",
+        "metal-claw",
+        "wing-attack"
+      ]
     },
     "6": {
       "level": {
@@ -9849,7 +9856,7 @@
         "work-up"
       ],
       "tutor": ["tailwind", "twister"],
-      "egg": []
+      "egg": ["ancient-power", "belly-drum", "bite", "dragon-rush"]
     },
     "7": {
       "level": {
@@ -10003,7 +10010,17 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail"],
-      "egg": []
+      "egg": [
+        "aqua-jet",
+        "aqua-ring",
+        "confusion",
+        "fake-out",
+        "flail",
+        "life-dew",
+        "mirror-coat",
+        "mist",
+        "yawn"
+      ]
     },
     "9": {
       "level": {
@@ -10089,7 +10106,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail"],
-      "egg": []
+      "egg": ["aqua-ring", "confusion", "flail", "life-dew", "mirror-coat", "mist", "yawn"]
     },
     "10": {
       "level": { "string-shot": 1, "tackle": 1 },
@@ -10282,7 +10299,6 @@
         "feather-dance": 27,
         "agility": 32,
         "wing-attack": 37,
-        "air-slash": 57,
         "hurricane": 62
       },
       "machine": [
@@ -10314,7 +10330,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "heat-wave", "tailwind", "twister", "uproar"],
-      "egg": []
+      "egg": ["air-slash", "brave-bird"]
     },
     "18": {
       "level": {
@@ -10327,8 +10343,7 @@
         "tackle": 1,
         "feather-dance": 27,
         "agility": 32,
-        "wing-attack": 38,
-        "air-slash": 62
+        "wing-attack": 38
       },
       "machine": [
         "aerial-ace",
@@ -10360,7 +10375,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "laser-focus", "tailwind", "twister", "uproar"],
-      "egg": []
+      "egg": ["air-slash", "brave-bird"]
     },
     "19": {
       "level": {
@@ -10443,7 +10458,6 @@
         "swords-dance": 1,
         "tackle": 1,
         "tail-whip": 1,
-        "bite": 10,
         "laser-focus": 13,
         "assurance": 19,
         "crunch": 24
@@ -10503,7 +10517,7 @@
         "uproar",
         "zen-headbutt"
       ],
-      "egg": []
+      "egg": ["bite", "final-gambit", "flame-wheel", "revenge", "reversal", "screech"]
     },
     "21": {
       "level": {
@@ -10598,7 +10612,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "heat-wave", "laser-focus", "tailwind", "twister", "uproar"],
-      "egg": []
+      "egg": ["astonish", "feather-dance", "scary-face"]
     },
     "23": {
       "level": {
@@ -10682,7 +10696,6 @@
         "spit-up": 27,
         "stockpile": 27,
         "swallow": 27,
-        "slam": 36,
         "belch": 48,
         "coil": 56
       },
@@ -10736,7 +10749,7 @@
         "venoshock"
       ],
       "tutor": ["aqua-tail", "bind", "gastro-acid"],
-      "egg": []
+      "egg": ["disable", "poison-fang", "slam"]
     },
     "25": {
       "level": {
@@ -10815,7 +10828,7 @@
         "zap-cannon"
       ],
       "tutor": ["counter", "covet", "laser-focus", "magnet-rise"],
-      "egg": []
+      "egg": ["fake-out", "flail", "tickle"]
     },
     "26": {
       "level": {
@@ -10897,7 +10910,7 @@
         "zap-cannon"
       ],
       "tutor": ["counter", "covet", "laser-focus", "magnet-rise"],
-      "egg": []
+      "egg": ["flail", "tickle"]
     },
     "27": {
       "level": {
@@ -10982,7 +10995,6 @@
         "poison-sting": 1,
         "sand-attack": 1,
         "scratch": 1,
-        "rapid-spin": 15,
         "fury-swipes": 26,
         "slash": 36
       },
@@ -11053,7 +11065,7 @@
         "x-scissor"
       ],
       "tutor": ["covet"],
-      "egg": []
+      "egg": ["flail", "night-slash", "rapid-spin"]
     },
     "29": {
       "level": {
@@ -11123,8 +11135,7 @@
         "fury-swipes": 15,
         "double-kick": 29,
         "bite": 36,
-        "flatter": 57,
-        "poison-fang": 58
+        "flatter": 57
       },
       "machine": [
         "aerial-ace",
@@ -11174,7 +11185,7 @@
         "water-pulse"
       ],
       "tutor": ["counter", "super-fang"],
-      "egg": []
+      "egg": ["disable", "poison-fang", "supersonic"]
     },
     "31": {
       "level": {
@@ -11281,7 +11292,7 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail", "super-fang"],
-      "egg": []
+      "egg": ["disable", "poison-fang"]
     },
     "32": {
       "level": {
@@ -11400,7 +11411,7 @@
         "water-pulse"
       ],
       "tutor": ["counter", "sucker-punch", "super-fang"],
-      "egg": []
+      "egg": ["confusion", "disable", "supersonic", "thrash"]
     },
     "34": {
       "level": {
@@ -11507,7 +11518,7 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail", "sucker-punch", "super-fang"],
-      "egg": []
+      "egg": ["confusion", "disable"]
     },
     "35": {
       "level": {
@@ -11616,7 +11627,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "last-resort", "role-play", "soft-boiled"],
-      "egg": []
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "tickle"]
     },
     "36": {
       "level": {
@@ -11728,7 +11739,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "laser-focus", "last-resort", "role-play", "soft-boiled"],
-      "egg": []
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "tickle"]
     },
     "37": {
       "level": { "ember": 1, "tackle": 1, "tail-whip": 1, "quick-attack": 8, "inferno": 48 },
@@ -11860,7 +11871,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "laser-focus", "role-play"],
-      "egg": []
+      "egg": ["baby-doll-eyes", "flail", "healing-wish", "howl", "memento"]
     },
     "39": {
       "level": {
@@ -11967,7 +11978,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "last-resort", "role-play"],
-      "egg": []
+      "egg": ["heal-pulse", "perish-song"]
     },
     "40": {
       "level": {
@@ -12077,7 +12088,7 @@
         "zen-headbutt"
       ],
       "tutor": ["laser-focus", "last-resort", "role-play"],
-      "egg": []
+      "egg": ["heal-pulse", "perish-song"]
     },
     "41": {
       "level": {
@@ -12194,7 +12205,7 @@
         "zen-headbutt"
       ],
       "tutor": ["air-cutter", "super-fang", "tailwind", "twister"],
-      "egg": []
+      "egg": ["gust", "hypnosis"]
     },
     "43": {
       "level": {
@@ -12252,7 +12263,6 @@
         "sweet-scent": 1,
         "poison-powder": 14,
         "stun-spore": 16,
-        "razor-leaf": 18,
         "sleep-powder": 18,
         "moonblast": 32,
         "moonlight": 44,
@@ -12293,7 +12303,7 @@
         "venoshock"
       ],
       "tutor": ["gastro-acid", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["flail", "ingrain", "leech-seed", "razor-leaf", "teeter-dance", "tickle"]
     },
     "45": {
       "level": {
@@ -12349,7 +12359,7 @@
         "venoshock"
       ],
       "tutor": ["gastro-acid", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["flail", "ingrain", "leech-seed", "razor-leaf", "teeter-dance", "tickle"]
     },
     "46": {
       "level": {
@@ -12485,7 +12495,15 @@
         "synthesis",
         "worry-seed"
       ],
-      "egg": []
+      "egg": [
+        "agility",
+        "fell-stinger",
+        "flail",
+        "grassy-terrain",
+        "metal-claw",
+        "psybeam",
+        "wide-guard"
+      ]
     },
     "48": {
       "level": {
@@ -12717,7 +12735,7 @@
         "work-up"
       ],
       "tutor": ["sucker-punch"],
-      "egg": []
+      "egg": ["ancient-power", "final-gambit", "memento"]
     },
     "52": {
       "level": {
@@ -12877,7 +12895,7 @@
         "zap-cannon"
       ],
       "tutor": ["covet", "last-resort"],
-      "egg": []
+      "egg": ["flail", "tail-whip"]
     },
     "54": {
       "level": {
@@ -13049,7 +13067,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "laser-focus", "role-play", "worry-seed"],
-      "egg": []
+      "egg": ["clear-smog", "cross-chop", "hypnosis"]
     },
     "56": {
       "level": {
@@ -13224,7 +13242,7 @@
         "work-up"
       ],
       "tutor": ["dual-chop", "role-play"],
-      "egg": []
+      "egg": ["night-slash", "revenge"]
     },
     "58": {
       "level": { "ember": 1, "leer": 1, "bite": 8, "flame-wheel": 12 },
@@ -13344,7 +13362,7 @@
         "will-o-wisp"
       ],
       "tutor": ["covet", "laser-focus", "mud-slap"],
-      "egg": []
+      "egg": ["double-kick", "thrash"]
     },
     "60": {
       "level": { "hypnosis": 1, "water-gun": 1, "pound": 6, "belly-drum": 48 },
@@ -13455,7 +13473,7 @@
         "whirlpool"
       ],
       "tutor": [],
-      "egg": []
+      "egg": ["mist", "splash"]
     },
     "62": {
       "level": {
@@ -13542,7 +13560,7 @@
         "work-up"
       ],
       "tutor": ["dual-chop"],
-      "egg": []
+      "egg": ["splash"]
     },
     "63": {
       "level": { "teleport": 1 },
@@ -13878,7 +13896,7 @@
         "work-up"
       ],
       "tutor": ["dual-chop", "knock-off", "role-play", "vacuum-wave"],
-      "egg": []
+      "egg": ["bullet-punch", "quick-guard", "tickle"]
     },
     "68": {
       "level": {
@@ -13955,7 +13973,7 @@
         "work-up"
       ],
       "tutor": ["dual-chop", "knock-off", "role-play", "vacuum-wave"],
-      "egg": []
+      "egg": ["bullet-punch", "quick-guard", "tickle"]
     },
     "69": {
       "level": {
@@ -14018,8 +14036,7 @@
         "stun-spore": 17,
         "acid": 24,
         "razor-leaf": 44,
-        "slam": 54,
-        "power-whip": 58
+        "slam": 54
       },
       "machine": [
         "acid-spray",
@@ -14061,7 +14078,7 @@
         "venoshock"
       ],
       "tutor": ["bind", "gastro-acid", "sucker-punch", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["belch", "clear-smog", "ingrain", "power-whip", "tickle"]
     },
     "71": {
       "level": {
@@ -14126,7 +14143,7 @@
         "venoshock"
       ],
       "tutor": ["bind", "synthesis", "worry-seed"],
-      "egg": []
+      "egg": ["belch", "ingrain", "tickle"]
     },
     "72": {
       "level": {
@@ -14261,7 +14278,7 @@
         "whirlpool"
       ],
       "tutor": ["bind"],
-      "egg": []
+      "egg": ["acupressure", "aqua-ring", "aurora-beam", "rapid-spin", "tickle"]
     },
     "74": {
       "level": { "defense-curl": 1, "tackle": 1, "sand-attack": 3, "harden": 12, "rock-throw": 16 },
@@ -14389,7 +14406,7 @@
         "toxic"
       ],
       "tutor": ["ancient-power", "block", "sucker-punch"],
-      "egg": []
+      "egg": ["flail", "hammer-arm", "wide-guard"]
     },
     "76": {
       "level": {
@@ -14462,7 +14479,7 @@
         "toxic"
       ],
       "tutor": ["ancient-power", "block", "sucker-punch"],
-      "egg": []
+      "egg": ["flail", "hammer-arm", "wide-guard"]
     },
     "77": {
       "level": { "growl": 1, "tackle": 1, "tail-whip": 5, "ember": 10, "stomp": 30, "inferno": 45 },
@@ -14521,8 +14538,6 @@
         "smart-strike": 1,
         "tackle": 1,
         "tail-whip": 1,
-        "double-kick": 15,
-        "flame-wheel": 25,
         "stomp": 30,
         "inferno": 49
       },
@@ -14571,7 +14586,7 @@
         "will-o-wisp"
       ],
       "tutor": [],
-      "egg": []
+      "egg": ["double-kick", "flame-wheel", "thrash"]
     },
     "79": {
       "level": {
@@ -14752,7 +14767,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "block"],
-      "egg": []
+      "egg": ["belch", "belly-drum"]
     },
     "81": {
       "level": {
@@ -15056,7 +15071,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter"],
-      "egg": []
+      "egg": ["assurance", "flail", "haze"]
     },
     "86": {
       "level": {
@@ -15189,7 +15204,17 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail"],
-      "egg": []
+      "egg": [
+        "belch",
+        "disable",
+        "lick",
+        "peck",
+        "perish-song",
+        "slam",
+        "spit-up",
+        "stockpile",
+        "swallow"
+      ]
     },
     "88": {
       "level": {
@@ -15345,7 +15370,7 @@
         "zen-headbutt"
       ],
       "tutor": ["block"],
-      "egg": []
+      "egg": ["lick", "mean-look", "shadow-punch", "spit-up", "stockpile", "swallow"]
     },
     "90": {
       "level": {
@@ -15473,7 +15498,7 @@
         "waterfall"
       ],
       "tutor": [],
-      "egg": []
+      "egg": ["aqua-ring", "life-dew", "rapid-spin"]
     },
     "92": {
       "level": {
@@ -15605,7 +15630,7 @@
         "zap-cannon"
       ],
       "tutor": ["knock-off", "sucker-punch"],
-      "egg": []
+      "egg": ["astonish", "clear-smog", "disable", "perish-song", "reflect-type"]
     },
     "94": {
       "level": {
@@ -15693,7 +15718,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "role-play", "sucker-punch"],
-      "egg": []
+      "egg": ["astonish", "clear-smog"]
     },
     "95": {
       "level": {
@@ -15895,7 +15920,7 @@
         "zen-headbutt"
       ],
       "tutor": ["role-play"],
-      "egg": []
+      "egg": ["flatter", "guard-swap", "psycho-cut"]
     },
     "98": {
       "level": {
@@ -15967,8 +15992,6 @@
         "water-gun": 1,
         "wide-guard": 1,
         "stomp": 24,
-        "flail": 31,
-        "slam": 42,
         "crabhammer": 54,
         "guillotine": 60
       },
@@ -16020,7 +16043,7 @@
         "x-scissor"
       ],
       "tutor": ["ancient-power", "knock-off"],
-      "egg": []
+      "egg": ["flail", "haze", "night-slash", "slam", "slash", "tickle"]
     },
     "100": {
       "level": {
@@ -16249,7 +16272,7 @@
         "zen-headbutt"
       ],
       "tutor": ["ancient-power", "block"],
-      "egg": []
+      "egg": ["ingrain", "moonlight", "poison-powder", "sleep-powder"]
     },
     "104": {
       "level": {
@@ -16400,7 +16423,7 @@
         "water-gun"
       ],
       "tutor": ["endeavor", "fury-cutter", "knock-off", "laser-focus"],
-      "egg": []
+      "egg": ["ancient-power", "belly-drum", "double-kick", "perish-song"]
     },
     "106": {
       "level": {
@@ -16411,8 +16434,6 @@
         "tackle": 1,
         "double-kick": 4,
         "wide-guard": 21,
-        "feint": 28,
-        "high-jump-kick": 44,
         "axe-kick": 50
       },
       "machine": [
@@ -16472,7 +16493,7 @@
         "work-up"
       ],
       "tutor": ["covet", "laser-focus", "role-play", "sucker-punch"],
-      "egg": []
+      "egg": ["bullet-punch", "feint", "high-jump-kick", "mach-punch", "rapid-spin"]
     },
     "107": {
       "level": {
@@ -16481,9 +16502,7 @@
         "feint": 1,
         "focus-energy": 1,
         "tackle": 1,
-        "mach-punch": 4,
         "leer": 5,
-        "bullet-punch": 16,
         "quick-guard": 21
       },
       "machine": [
@@ -16547,7 +16566,7 @@
         "work-up"
       ],
       "tutor": ["covet", "laser-focus", "role-play"],
-      "egg": []
+      "egg": ["bullet-punch", "high-jump-kick", "mach-punch", "rapid-spin"]
     },
     "108": {
       "level": {
@@ -16709,8 +16728,7 @@
         "clear-smog": 12,
         "sludge": 20,
         "belch": 44,
-        "memento": 56,
-        "destiny-bond": 62
+        "memento": 56
       },
       "machine": [
         "acid-spray",
@@ -16760,7 +16778,7 @@
         "zap-cannon"
       ],
       "tutor": [],
-      "egg": []
+      "egg": ["destiny-bond", "spit-up", "stockpile", "swallow"]
     },
     "111": {
       "level": {
@@ -16947,7 +16965,7 @@
         "zap-cannon"
       ],
       "tutor": ["ancient-power", "aqua-tail", "block", "spite"],
-      "egg": []
+      "egg": ["crush-claw", "dragon-rush", "thrash"]
     },
     "113": {
       "level": {
@@ -17289,7 +17307,7 @@
         "whirlpool"
       ],
       "tutor": ["laser-focus"],
-      "egg": []
+      "egg": ["aurora-beam", "flail", "splash"]
     },
     "118": {
       "level": {
@@ -17400,7 +17418,7 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap"],
-      "egg": []
+      "egg": ["acupressure", "haze"]
     },
     "120": {
       "level": {
@@ -17524,7 +17542,7 @@
         "zap-cannon"
       ],
       "tutor": ["gravity", "rollout", "twister"],
-      "egg": []
+      "egg": ["aurora-beam", "supersonic"]
     },
     "122": {
       "level": {
@@ -17606,7 +17624,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "role-play"],
-      "egg": ["confuse-ray", "fake-out", "hypnosis", "teeter-dance", "tickle"]
+      "egg": ["confuse-ray", "fake-out", "healing-wish", "hypnosis", "teeter-dance", "tickle"]
     },
     "123": {
       "level": {
@@ -17676,7 +17694,6 @@
         "confusion": 12,
         "screech": 18,
         "sing": 20,
-        "lovely-kiss": 40,
         "mean-look": 46,
         "thrash": 47,
         "perish-song": 52
@@ -17745,7 +17762,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "role-play"],
-      "egg": []
+      "egg": ["fake-out", "lovely-kiss"]
     },
     "125": {
       "level": { "charge": 1, "leer": 1, "quick-attack": 1, "thunder-shock": 1, "discharge": 34 },
@@ -17808,7 +17825,7 @@
         "zap-cannon"
       ],
       "tutor": ["covet", "dual-chop", "magnet-rise"],
-      "egg": []
+      "egg": ["cross-chop", "feint", "hammer-arm"]
     },
     "126": {
       "level": {
@@ -17880,7 +17897,7 @@
         "will-o-wisp"
       ],
       "tutor": ["covet", "dual-chop"],
-      "egg": []
+      "egg": ["belch", "belly-drum", "cross-chop", "mach-punch"]
     },
     "127": {
       "level": {
@@ -18255,7 +18272,6 @@
         "take-down": 1,
         "yawn": 1,
         "sand-attack": 5,
-        "double-kick": 10,
         "quick-attack": 10,
         "baby-doll-eyes": 15,
         "aurora-beam": 30,
@@ -18314,7 +18330,7 @@
         "work-up"
       ],
       "tutor": ["aqua-tail", "laser-focus", "last-resort"],
-      "egg": []
+      "egg": ["double-kick", "flail", "tickle"]
     },
     "135": {
       "level": {
@@ -18334,7 +18350,6 @@
         "sand-attack": 5,
         "quick-attack": 10,
         "baby-doll-eyes": 15,
-        "double-kick": 25,
         "discharge": 40
       },
       "machine": [
@@ -18390,7 +18405,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort", "magnet-rise"],
-      "egg": []
+      "egg": ["double-kick", "flail", "tickle"]
     },
     "136": {
       "level": {
@@ -18407,7 +18422,6 @@
         "take-down": 1,
         "yawn": 1,
         "sand-attack": 5,
-        "double-kick": 10,
         "quick-attack": 10,
         "baby-doll-eyes": 15,
         "smog": 20,
@@ -18466,7 +18480,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": []
+      "egg": ["double-kick", "flail", "tickle"]
     },
     "137": {
       "level": {
@@ -18599,9 +18613,7 @@
         "supersonic": 1,
         "withdraw": 1,
         "leer": 20,
-        "bite": 22,
         "rock-throw": 26,
-        "tickle": 48,
         "shell-smash": 63
       },
       "machine": [
@@ -18657,7 +18669,7 @@
         "whirlpool"
       ],
       "tutor": ["ancient-power", "knock-off"],
-      "egg": []
+      "egg": ["aurora-beam", "bite", "haze", "reflect-type", "slam", "tickle"]
     },
     "140": {
       "level": {
@@ -18802,7 +18814,7 @@
         "x-scissor"
       ],
       "tutor": ["ancient-power", "aqua-tail", "knock-off", "mud-slap"],
-      "egg": []
+      "egg": ["aurora-beam", "flail", "rapid-spin"]
     },
     "142": {
       "level": {
@@ -19216,14 +19228,7 @@
       "egg": ["aqua-jet", "dragon-rush", "extreme-speed", "mist", "supersonic"]
     },
     "148": {
-      "level": {
-        "leer": 1,
-        "thunder-wave": 1,
-        "twister": 1,
-        "wrap": 1,
-        "slam": 25,
-        "dragon-rush": 39
-      },
+      "level": { "leer": 1, "thunder-wave": 1, "twister": 1, "wrap": 1, "slam": 25 },
       "machine": [
         "agility",
         "blizzard",
@@ -19279,7 +19284,7 @@
         "zap-cannon"
       ],
       "tutor": ["aqua-tail", "bind"],
-      "egg": []
+      "egg": ["aqua-jet", "dragon-rush", "extreme-speed", "mist", "supersonic"]
     },
     "149": {
       "level": {
@@ -19295,8 +19300,7 @@
         "twister": 1,
         "wing-attack": 1,
         "wrap": 1,
-        "slam": 25,
-        "dragon-rush": 39
+        "slam": 25
       },
       "machine": [
         "aerial-ace",
@@ -19383,7 +19387,7 @@
         "zap-cannon"
       ],
       "tutor": ["aqua-tail", "bind"],
-      "egg": []
+      "egg": ["dragon-rush", "supersonic"]
     },
     "150": {
       "level": {

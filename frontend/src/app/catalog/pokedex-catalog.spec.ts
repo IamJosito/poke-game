@@ -49,6 +49,12 @@ describe('pokedex catalog', () => {
     expect(way(1, 2, 'sludge-bomb')).toEqual({ id: 'sludge-bomb', method: 'machine', level: null });
     expect(way(1, 2, 'synthesis')).toEqual({ id: 'synthesis', method: 'tutor', level: null });
     expect(way(1, 2, 'petal-dance')).toEqual({ id: 'petal-dance', method: 'egg', level: null });
+    // From Bulbasaur and from Pichu, which is not in the game; Venusaur knows Petal Dance by level
+    expect(way(2, 16, 'petal-dance')).toEqual({ id: 'petal-dance', method: 'egg', level: null });
+    expect(way(3, 32, 'petal-dance')).toEqual({ id: 'petal-dance', method: 'level', level: 1 });
+    expect(way(3, 32, 'sludge')).toEqual({ id: 'sludge', method: 'egg', level: null });
+    expect(way(25, 5, 'flail')).toEqual({ id: 'flail', method: 'egg', level: null });
+    expect(way(26, 5, 'flail')).toEqual({ id: 'flail', method: 'egg', level: null });
     // Neither what it never learns nor what is disabled, unless it knows it
     expect(way(1, 100, 'surf')).toBeUndefined();
     expect(way(1, 100, 'skull-bash')).toBeUndefined();

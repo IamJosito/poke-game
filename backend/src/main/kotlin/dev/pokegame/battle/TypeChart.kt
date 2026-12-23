@@ -26,6 +26,8 @@ private val CHART = mapOf(
 
 private fun String.has(type: String) = type in split(' ')
 
+internal val TYPES: Set<String> = CHART.keys
+
 /** How much an attack of [type] is multiplied against a Pokémon of [defending] */
 fun effectiveness(type: String, defending: List<String>): Double {
     val matchups = CHART[type] ?: return 1.0

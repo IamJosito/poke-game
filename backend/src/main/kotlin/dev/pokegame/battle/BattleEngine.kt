@@ -219,6 +219,7 @@ object BattleEngine {
             if (ended) return
             grassyHeal(side)
         }
+        bySpeed().forEach(::recoverByItself)
         if (!eachSide(::drainSeed) || !eachSide(::endOfTurn) || !eachSide(::curseDamage)) return
         for (side in bySpeed()) {
             if (ended) return
@@ -230,6 +231,7 @@ object BattleEngine {
             wearOffTaunt(side)
             wearOffEncore(side)
             wearOffDisable(side)
+            wearOffOwnMoves(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
         if (ended) return
@@ -300,6 +302,8 @@ object BattleEngine {
         if (beaten.isEmpty()) return
         // Whoever is taken along falls last, and so wins
         if (beaten.size == 2 && bonder != null) return lose(bonder)
+        // The user of a Final Gambit is the first to fall
+        if (beaten.size == 2 && causes[actor] == FINAL_GAMBIT) return lose(actor)
         lose(if (state.rules.versus && beaten.size == 2) actor else beaten.first())
     }
 

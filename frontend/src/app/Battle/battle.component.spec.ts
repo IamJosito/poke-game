@@ -1080,6 +1080,91 @@ describe('BattleComponent', () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
+  it('tells what moves do to their own user, copy or knock out, each with its effect', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const log = (id: string, { attackerIsRival }: { attackerIsRival: boolean }) => {
+      messages.push(`[${id} ${attackerIsRival ? 'rival' : 'player'}]`);
+      return Promise.resolve(true);
+    };
+    vi.spyOn(animations, 'playEffect').mockImplementation(log);
+    vi.spyOn(animations, 'playOwn').mockImplementation(async () => false);
+    vi.spyOn(animations, 'playMove').mockImplementation(log);
+    const stages: unknown[] = [];
+    const set = director.shown.set.bind(director.shown);
+    director.shown.set = (battle) => {
+      set(battle);
+      stages.push(battle!.player.members[0].stages);
+    };
+
+    await turn(
+      (['PLAYER', 'RIVAL'] as const).flatMap((side): BattleEvent[] => {
+        const other = side === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+        return [
+          ...(
+            [
+              'OHKO',
+              'AQUA_RING',
+              'INGRAINED',
+              'ROOTED',
+              'MAGNET_RISE',
+              'MAGNET_RISE_ENDED',
+              'GROUNDED',
+              'PUMPED',
+              'CONCENTRATING',
+              'LOCKED_ON',
+              'AROMATHERAPY',
+              'STOCKPILE_ENDED',
+              'WISH_GRANTED',
+              'BELLY_DRUM',
+              'STATS_COPIED',
+              'GUARD_SWAPPED',
+              'POWER_SWAPPED',
+              'TYPE_COPIED',
+            ] as const
+          ).map((key) => ({ type: 'message' as const, side, key })),
+          { type: 'message', side, key: 'TYPE_CHANGED', pokemonType: 'water' },
+          { type: 'message', side, key: 'ABILITY_COPIED', ability: 'static' },
+          { type: 'message', side, key: 'MIMICKED', move: 'growl' },
+          { type: 'heal', side, amount: 2, hp: 20, source: 'AQUA_RING' },
+          { type: 'heal', side, amount: 2, hp: 22, source: 'INGRAIN' },
+          { type: 'stages', side, stages: { ATTACK: 3 } },
+          // Smack Down already shows how it falls
+          { type: 'move', side, move: 'smack-down' },
+          { type: 'message', side: other, key: 'GROUNDED' },
+        ];
+      }),
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(stages).toContainEqual({ ATTACK: 3 });
+  });
+
+  it('shows the move another one has called after it, without taking any of its PP', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const played: string[] = [];
+    vi.spyOn(animations, 'playMove').mockImplementation(async (id) => {
+      played.push(id);
+      return false;
+    });
+    const pp: number[] = [];
+    const set = director.shown.set.bind(director.shown);
+    const slot = battleOf().player.members[0].moves[0];
+    director.shown.set = (battle) => {
+      set(battle);
+      pp.push(battle!.player.members[0].moves[0].pp);
+    };
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'sleep-talk' },
+      { type: 'move', side: 'PLAYER', move: slot.id, called: true },
+      { type: 'damage', side: 'RIVAL', amount: 4, hp: 10, source: 'MOVE' },
+    ]);
+    expect(played).toEqual(['sleep-talk', slot.id]);
+    expect(messages.filter((text) => text.includes(' used '))).toHaveLength(2);
+    expect(new Set(pp)).toEqual(new Set([slot.pp]));
+  });
+
   it('keeps the blocked moves in sight, also after a reload, and shows a card over the message', async () => {
     const blocked = battleOf({ version: 2 });
     blocked.player.members[0].moves[1] = {

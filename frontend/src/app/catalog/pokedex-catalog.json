@@ -7117,13 +7117,16 @@
       ["string-shot", 1],
       ["harden", 1],
       ["fury-cutter", 11],
+      ["laser-focus", 14],
       ["poison-sting", 17],
+      ["focus-energy", 20],
       ["venoshock", 23],
       ["assurance", 26],
       ["toxic-spikes", 29],
       ["pin-missile", 32],
       ["poison-jab", 35],
       ["agility", 38],
+      ["endeavor", 41],
       ["fell-stinger", 44]
     ],
     "16": [
@@ -7184,13 +7187,16 @@
       ["tackle", 1],
       ["tail-whip", 1],
       ["quick-attack", 4],
+      ["focus-energy", 7],
       ["bite", 10],
+      ["laser-focus", 13],
       ["take-down", 16],
       ["assurance", 19],
       ["crunch", 22],
       ["sucker-punch", 25],
       ["super-fang", 28],
-      ["double-edge", 31]
+      ["double-edge", 31],
+      ["endeavor", 34]
     ],
     "20": [
       ["scary-face", 0],
@@ -7199,14 +7205,18 @@
       ["tackle", 1],
       ["tail-whip", 1],
       ["quick-attack", 1],
+      ["focus-energy", 1],
       ["quick-attack", 4],
+      ["focus-energy", 7],
       ["bite", 10],
+      ["laser-focus", 13],
       ["take-down", 16],
       ["assurance", 19],
       ["crunch", 24],
       ["sucker-punch", 29],
       ["super-fang", 34],
-      ["double-edge", 39]
+      ["double-edge", 39],
+      ["endeavor", 44]
     ],
     "21": [
       ["peck", 1],
@@ -7218,6 +7228,7 @@
       ["wing-attack", 18],
       ["take-down", 22],
       ["agility", 25],
+      ["focus-energy", 29],
       ["roost", 32],
       ["drill-peck", 36]
     ],
@@ -7234,6 +7245,7 @@
       ["wing-attack", 18],
       ["take-down", 23],
       ["agility", 27],
+      ["focus-energy", 32],
       ["roost", 36],
       ["drill-peck", 41],
       ["drill-run", 45]
@@ -7246,7 +7258,9 @@
       ["glare", 12],
       ["screech", 17],
       ["acid", 20],
+      ["swallow", 25],
       ["stockpile", 25],
+      ["spit-up", 25],
       ["acid-spray", 28],
       ["sludge-bomb", 33],
       ["gastro-acid", 36],
@@ -7267,7 +7281,9 @@
       ["glare", 12],
       ["screech", 17],
       ["acid", 20],
+      ["swallow", 27],
       ["stockpile", 27],
+      ["spit-up", 27],
       ["acid-spray", 32],
       ["sludge-bomb", 39],
       ["gastro-acid", 44],
@@ -7288,6 +7304,7 @@
       ["growl", 1],
       ["thunder-wave", 4],
       ["double-team", 8],
+      ["electro-ball", 12],
       ["feint", 16],
       ["spark", 20],
       ["agility", 24],
@@ -7299,6 +7316,7 @@
     ],
     "26": [
       ["thunder-punch", 0],
+      ["electro-ball", 1],
       ["discharge", 1],
       ["nasty-plot", 1],
       ["feint", 1],
@@ -7333,6 +7351,7 @@
       ["agility", 27],
       ["slash", 30],
       ["dig", 33],
+      ["gyro-ball", 36],
       ["swords-dance", 39],
       ["sandstorm", 42],
       ["earthquake", 45]
@@ -7352,6 +7371,7 @@
       ["sand-tomb", 31],
       ["slash", 36],
       ["dig", 41],
+      ["gyro-ball", 46],
       ["swords-dance", 51],
       ["sandstorm", 56],
       ["earthquake", 61]
@@ -7405,6 +7425,7 @@
       ["leer", 1],
       ["poison-sting", 1],
       ["peck", 5],
+      ["focus-energy", 10],
       ["fury-attack", 15],
       ["toxic-spikes", 20],
       ["double-kick", 25],
@@ -7418,6 +7439,7 @@
       ["leer", 1],
       ["poison-sting", 1],
       ["peck", 1],
+      ["focus-energy", 1],
       ["fury-attack", 15],
       ["toxic-spikes", 22],
       ["double-kick", 29],
@@ -7441,7 +7463,8 @@
       ["earth-power", 1],
       ["leer", 1],
       ["poison-sting", 1],
-      ["peck", 1]
+      ["peck", 1],
+      ["focus-energy", 1]
     ],
     "35": [
       ["pound", 1],
@@ -7452,16 +7475,20 @@
       ["splash", 1],
       ["sweet-kiss", 1],
       ["charm", 1],
+      ["copycat", 1],
       ["stored-power", 4],
       ["encore", 8],
       ["life-dew", 16],
+      ["metronome", 20],
       ["moonlight", 24],
       ["gravity", 28],
       ["meteor-mash", 32],
       ["cosmic-power", 40],
-      ["moonblast", 44]
+      ["moonblast", 44],
+      ["healing-wish", 48]
     ],
     "36": [
+      ["metronome", 1],
       ["meteor-mash", 1],
       ["moonblast", 1],
       ["life-dew", 1]
@@ -7490,6 +7517,7 @@
     ],
     "39": [
       ["disarming-voice", 1],
+      ["copycat", 1],
       ["sweet-kiss", 1],
       ["defense-curl", 1],
       ["charm", 1],
@@ -7499,8 +7527,13 @@
       ["echoed-voice", 4],
       ["covet", 8],
       ["stockpile", 12],
+      ["spit-up", 12],
+      ["swallow", 12],
       ["round", 16],
+      ["rest", 20],
       ["body-slam", 24],
+      ["mimic", 28],
+      ["gyro-ball", 32],
       ["hyper-voice", 36],
       ["double-edge", 44]
     ],
@@ -7508,12 +7541,18 @@
       ["stockpile", 1],
       ["echoed-voice", 1],
       ["round", 1],
+      ["copycat", 1],
+      ["gyro-ball", 1],
       ["covet", 1],
       ["hyper-voice", 1],
+      ["swallow", 1],
+      ["spit-up", 1],
       ["disarming-voice", 1],
       ["pound", 1],
       ["sweet-kiss", 1],
+      ["rest", 1],
       ["defense-curl", 1],
+      ["mimic", 1],
       ["disable", 1],
       ["sing", 1],
       ["double-edge", 1],
@@ -7611,6 +7650,7 @@
       ["slash", 27],
       ["growth", 33],
       ["giga-drain", 38],
+      ["aromatherapy", 43],
       ["x-scissor", 54]
     ],
     "47": [
@@ -7627,6 +7667,7 @@
       ["slash", 29],
       ["growth", 37],
       ["giga-drain", 44],
+      ["aromatherapy", 51],
       ["x-scissor", 66]
     ],
     "48": [
@@ -7673,7 +7714,8 @@
       ["sandstorm", 28],
       ["dig", 32],
       ["earth-power", 36],
-      ["earthquake", 40]
+      ["earthquake", 40],
+      ["fissure", 44]
     ],
     "51": [
       ["sand-tomb", 0],
@@ -7690,7 +7732,8 @@
       ["sandstorm", 30],
       ["dig", 36],
       ["earth-power", 42],
-      ["earthquake", 48]
+      ["earthquake", 48],
+      ["fissure", 54]
     ],
     "52": [
       ["growl", 1],
@@ -7735,6 +7778,7 @@
       ["screech", 21],
       ["aqua-tail", 24],
       ["soak", 27],
+      ["psych-up", 30],
       ["amnesia", 34],
       ["wonder-room", 39]
     ],
@@ -7751,6 +7795,7 @@
       ["screech", 21],
       ["aqua-tail", 24],
       ["soak", 27],
+      ["psych-up", 30],
       ["amnesia", 36],
       ["hydro-pump", 40],
       ["wonder-room", 45]
@@ -7758,8 +7803,10 @@
     "56": [
       ["scratch", 1],
       ["leer", 1],
+      ["focus-energy", 1],
       ["covet", 1],
       ["fury-swipes", 5],
+      ["low-kick", 8],
       ["seismic-toss", 12],
       ["swagger", 17],
       ["cross-chop", 22],
@@ -7768,12 +7815,15 @@
       ["close-combat", 33],
       ["screech", 36],
       ["stomping-tantrum", 40],
-      ["outrage", 44]
+      ["outrage", 44],
+      ["final-gambit", 48]
     ],
     "57": [
       ["scratch", 1],
       ["leer", 1],
+      ["focus-energy", 1],
       ["fury-swipes", 5],
+      ["low-kick", 8],
       ["seismic-toss", 15],
       ["swagger", 17],
       ["cross-chop", 22],
@@ -7783,7 +7833,8 @@
       ["close-combat", 39],
       ["screech", 44],
       ["stomping-tantrum", 48],
-      ["outrage", 53]
+      ["outrage", 53],
+      ["final-gambit", 57]
     ],
     "58": [
       ["leer", 1],
@@ -7799,6 +7850,7 @@
       ["flamethrower", 40],
       ["roar", 44],
       ["play-rough", 48],
+      ["reversal", 52],
       ["flare-blitz", 56]
     ],
     "59": [
@@ -7809,6 +7861,7 @@
       ["howl", 1],
       ["crunch", 1],
       ["retaliate", 1],
+      ["reversal", 1],
       ["agility", 1],
       ["ember", 1],
       ["roar", 1],
@@ -7828,6 +7881,7 @@
       ["body-slam", 30],
       ["earth-power", 36],
       ["hydro-pump", 42],
+      ["belly-drum", 48],
       ["double-edge", 54]
     ],
     "61": [
@@ -7840,6 +7894,7 @@
       ["body-slam", 32],
       ["earth-power", 40],
       ["hydro-pump", 48],
+      ["belly-drum", 56],
       ["double-edge", 66]
     ],
     "62": [
@@ -7861,6 +7916,7 @@
       ["recover", 25],
       ["psyshock", 30],
       ["psychic", 35],
+      ["role-play", 40],
       ["future-sight", 45],
       ["calm-mind", 50]
     ],
@@ -7875,11 +7931,14 @@
       ["recover", 25],
       ["psyshock", 30],
       ["psychic", 35],
+      ["role-play", 40],
       ["future-sight", 45],
       ["calm-mind", 50]
     ],
     "66": [
+      ["low-kick", 1],
       ["leer", 1],
+      ["focus-energy", 4],
       ["revenge", 8],
       ["low-sweep", 12],
       ["knock-off", 16],
@@ -7894,7 +7953,9 @@
       ["double-edge", 52]
     ],
     "67": [
+      ["low-kick", 1],
       ["leer", 1],
+      ["focus-energy", 1],
       ["revenge", 1],
       ["low-sweep", 12],
       ["knock-off", 16],
@@ -7910,7 +7971,9 @@
     ],
     "68": [
       ["wide-guard", 1],
+      ["low-kick", 1],
       ["leer", 1],
+      ["focus-energy", 1],
       ["revenge", 1],
       ["low-sweep", 12],
       ["knock-off", 16],
@@ -7985,6 +8048,7 @@
       ["poison-sting", 1],
       ["acid", 1],
       ["water-gun", 1],
+      ["reflect-type", 1],
       ["supersonic", 12],
       ["water-pulse", 16],
       ["screech", 20],
@@ -8032,6 +8096,7 @@
       ["tackle", 1],
       ["defense-curl", 1],
       ["rock-polish", 1],
+      ["heavy-slam", 1],
       ["rock-throw", 16],
       ["smack-down", 18],
       ["bulldoze", 22],
@@ -8093,7 +8158,9 @@
       ["surf", 30],
       ["slack-off", 33],
       ["psychic", 36],
-      ["rain-dance", 42]
+      ["psych-up", 39],
+      ["rain-dance", 42],
+      ["heal-pulse", 45]
     ],
     "80": [
       ["withdraw", 1],
@@ -8111,19 +8178,25 @@
       ["surf", 30],
       ["slack-off", 33],
       ["psychic", 36],
-      ["rain-dance", 46]
+      ["psych-up", 41],
+      ["rain-dance", 46],
+      ["heal-pulse", 51]
     ],
     "81": [
       ["tackle", 1],
       ["thunder-shock", 1],
       ["supersonic", 4],
       ["thunder-wave", 8],
+      ["electro-ball", 12],
+      ["gyro-ball", 16],
       ["spark", 20],
       ["screech", 24],
+      ["magnet-rise", 28],
       ["flash-cannon", 32],
       ["discharge", 36],
       ["metal-sound", 40],
       ["light-screen", 44],
+      ["lock-on", 48],
       ["zap-cannon", 52]
     ],
     "82": [
@@ -8133,12 +8206,16 @@
       ["tackle", 1],
       ["supersonic", 1],
       ["thunder-shock", 1],
+      ["electro-ball", 12],
+      ["gyro-ball", 16],
       ["spark", 20],
       ["screech", 24],
+      ["magnet-rise", 28],
       ["flash-cannon", 34],
       ["discharge", 40],
       ["metal-sound", 46],
       ["light-screen", 52],
+      ["lock-on", 58],
       ["zap-cannon", 64]
     ],
     "83": [
@@ -8167,8 +8244,10 @@
       ["double-hit", 19],
       ["agility", 23],
       ["uproar", 27],
+      ["acupressure", 30],
       ["swords-dance", 33],
       ["drill-peck", 36],
+      ["endeavor", 39],
       ["thrash", 43]
     ],
     "85": [
@@ -8181,8 +8260,10 @@
       ["double-hit", 19],
       ["agility", 23],
       ["uproar", 26],
+      ["acupressure", 30],
       ["swords-dance", 34],
       ["drill-peck", 38],
+      ["endeavor", 43],
       ["thrash", 50]
     ],
     "86": [
@@ -8192,6 +8273,8 @@
       ["icy-wind", 11],
       ["encore", 13],
       ["ice-shard", 17],
+      ["rest", 21],
+      ["aqua-ring", 23],
       ["aurora-beam", 27],
       ["aqua-jet", 31],
       ["brine", 33],
@@ -8203,11 +8286,14 @@
       ["snowscape", 53]
     ],
     "87": [
+      ["sheer-cold", 0],
       ["headbutt", 1],
       ["growl", 1],
       ["icy-wind", 1],
       ["encore", 13],
       ["ice-shard", 17],
+      ["rest", 21],
+      ["aqua-ring", 23],
       ["aurora-beam", 27],
       ["aqua-jet", 31],
       ["brine", 33],
@@ -8233,7 +8319,8 @@
       ["screech", 37],
       ["gunk-shot", 40],
       ["acid-armor", 43],
-      ["belch", 46]
+      ["belch", 46],
+      ["memento", 48]
     ],
     "89": [
       ["pound", 1],
@@ -8250,7 +8337,8 @@
       ["screech", 37],
       ["gunk-shot", 40],
       ["acid-armor", 46],
-      ["belch", 52]
+      ["belch", 52],
+      ["memento", 57]
     ],
     "90": [
       ["tackle", 1],
@@ -8324,6 +8412,7 @@
     "94": [
       ["mean-look", 1],
       ["shadow-punch", 1],
+      ["reflect-type", 1],
       ["perish-song", 1],
       ["confuse-ray", 1],
       ["lick", 1],
@@ -8367,6 +8456,7 @@
       ["headbutt", 13],
       ["poison-gas", 17],
       ["psybeam", 21],
+      ["psych-up", 25],
       ["zen-headbutt", 29],
       ["swagger", 33],
       ["psychic", 37],
@@ -8382,6 +8472,7 @@
       ["headbutt", 13],
       ["poison-gas", 17],
       ["psybeam", 21],
+      ["psych-up", 25],
       ["zen-headbutt", 32],
       ["swagger", 37],
       ["psychic", 42],
@@ -8398,10 +8489,12 @@
       ["protect", 16],
       ["bubble-beam", 20],
       ["stomp", 24],
+      ["flail", 29],
       ["razor-shell", 32],
       ["slam", 36],
       ["swords-dance", 40],
-      ["crabhammer", 44]
+      ["crabhammer", 44],
+      ["guillotine", 48]
     ],
     "99": [
       ["wide-guard", 1],
@@ -8414,10 +8507,12 @@
       ["protect", 16],
       ["bubble-beam", 20],
       ["stomp", 24],
+      ["flail", 31],
       ["razor-shell", 36],
       ["slam", 42],
       ["swords-dance", 48],
-      ["crabhammer", 54]
+      ["crabhammer", 54],
+      ["guillotine", 60]
     ],
     "100": [
       ["charge", 1],
@@ -8429,10 +8524,14 @@
       ["screech", 13],
       ["charge-beam", 16],
       ["swift", 20],
+      ["electro-ball", 22],
       ["self-destruct", 26],
       ["light-screen", 29],
+      ["magnet-rise", 34],
       ["discharge", 37],
-      ["explosion", 41]
+      ["explosion", 41],
+      ["gyro-ball", 46],
+      ["mirror-coat", 50]
     ],
     "101": [
       ["eerie-impulse", 1],
@@ -8445,10 +8544,14 @@
       ["screech", 13],
       ["charge-beam", 16],
       ["swift", 20],
+      ["electro-ball", 22],
       ["self-destruct", 26],
       ["light-screen", 29],
+      ["magnet-rise", 36],
       ["discharge", 41],
-      ["explosion", 47]
+      ["explosion", 47],
+      ["gyro-ball", 54],
+      ["mirror-coat", 58]
     ],
     "102": [
       ["absorb", 1],
@@ -8494,6 +8597,8 @@
       ["retaliate", 16],
       ["stomping-tantrum", 24],
       ["bone-rush", 29],
+      ["focus-energy", 32],
+      ["endeavor", 36],
       ["bonemerang", 40],
       ["thrash", 44],
       ["double-edge", 48]
@@ -8507,6 +8612,8 @@
       ["retaliate", 16],
       ["stomping-tantrum", 24],
       ["bone-rush", 31],
+      ["focus-energy", 36],
+      ["endeavor", 42],
       ["bonemerang", 48],
       ["thrash", 54],
       ["double-edge", 60]
@@ -8515,8 +8622,10 @@
       ["brick-break", 0],
       ["fake-out", 1],
       ["tackle", 1],
+      ["focus-energy", 1],
       ["low-sweep", 1],
       ["double-kick", 4],
+      ["low-kick", 8],
       ["endure", 12],
       ["sucker-punch", 16],
       ["wide-guard", 21],
@@ -8524,6 +8633,7 @@
       ["feint", 28],
       ["mega-kick", 32],
       ["close-combat", 36],
+      ["reversal", 40],
       ["high-jump-kick", 44],
       ["axe-kick", 50]
     ],
@@ -8532,6 +8642,7 @@
       ["feint", 1],
       ["tackle", 1],
       ["fake-out", 1],
+      ["focus-energy", 1],
       ["mach-punch", 4],
       ["vacuum-wave", 8],
       ["detect", 12],
@@ -8543,6 +8654,7 @@
       ["agility", 28],
       ["mega-punch", 32],
       ["close-combat", 36],
+      ["counter", 40],
       ["focus-punch", 44]
     ],
     "108": [
@@ -8556,7 +8668,8 @@
       ["knock-off", 36],
       ["screech", 42],
       ["slam", 48],
-      ["power-whip", 54]
+      ["power-whip", 54],
+      ["belly-drum", 60]
     ],
     "109": [
       ["tackle", 1],
@@ -8572,6 +8685,7 @@
       ["toxic", 36],
       ["belch", 40],
       ["explosion", 44],
+      ["memento", 48],
       ["destiny-bond", 52]
     ],
     "110": [
@@ -8590,6 +8704,7 @@
       ["toxic", 38],
       ["belch", 44],
       ["explosion", 50],
+      ["memento", 56],
       ["destiny-bond", 62]
     ],
     "111": [
@@ -8605,7 +8720,8 @@
       ["take-down", 40],
       ["earthquake", 45],
       ["stone-edge", 50],
-      ["megahorn", 55]
+      ["megahorn", 55],
+      ["horn-drill", 60]
     ],
     "112": [
       ["hammer-arm", 0],
@@ -8621,10 +8737,12 @@
       ["take-down", 40],
       ["earthquake", 47],
       ["stone-edge", 54],
-      ["megahorn", 61]
+      ["megahorn", 61],
+      ["horn-drill", 68]
     ],
     "113": [
       ["charm", 1],
+      ["copycat", 1],
       ["covet", 1],
       ["disarming-voice", 1],
       ["sweet-kiss", 1],
@@ -8635,10 +8753,12 @@
       ["life-dew", 12],
       ["sing", 16],
       ["take-down", 24],
+      ["heal-pulse", 28],
       ["light-screen", 36],
       ["double-edge", 40],
       ["soft-boiled", 44],
-      ["last-resort", 48]
+      ["last-resort", 48],
+      ["healing-wish", 52]
     ],
     "114": [
       ["absorb", 1],
@@ -8655,6 +8775,7 @@
       ["slam", 40],
       ["tickle", 44],
       ["power-whip", 48],
+      ["ingrain", 52],
       ["grassy-terrain", 56]
     ],
     "115": [
@@ -8664,11 +8785,13 @@
       ["fake-out", 8],
       ["bite", 12],
       ["stomp", 16],
+      ["focus-energy", 20],
       ["headbutt", 24],
       ["sucker-punch", 28],
       ["double-hit", 32],
       ["crunch", 36],
       ["endure", 40],
+      ["reversal", 44],
       ["outrage", 48],
       ["last-resort", 52]
     ],
@@ -8677,6 +8800,7 @@
       ["water-gun", 1],
       ["smokescreen", 5],
       ["twister", 10],
+      ["focus-energy", 15],
       ["dragon-breath", 20],
       ["bubble-beam", 25],
       ["agility", 30],
@@ -8691,6 +8815,7 @@
       ["water-gun", 1],
       ["smokescreen", 1],
       ["twister", 1],
+      ["focus-energy", 15],
       ["dragon-breath", 20],
       ["bubble-beam", 25],
       ["agility", 30],
@@ -8707,9 +8832,12 @@
       ["water-pulse", 10],
       ["horn-attack", 15],
       ["agility", 20],
+      ["aqua-ring", 25],
+      ["flail", 30],
       ["waterfall", 35],
       ["soak", 40],
-      ["megahorn", 45]
+      ["megahorn", 45],
+      ["horn-drill", 50]
     ],
     "119": [
       ["peck", 1],
@@ -8718,9 +8846,12 @@
       ["water-pulse", 1],
       ["horn-attack", 15],
       ["agility", 20],
+      ["aqua-ring", 25],
+      ["flail", 30],
       ["waterfall", 37],
       ["soak", 44],
-      ["megahorn", 51]
+      ["megahorn", 51],
+      ["horn-drill", 58]
     ],
     "120": [
       ["tackle", 1],
@@ -8761,12 +8892,17 @@
     "122": [
       ["quick-guard", 1],
       ["wide-guard", 1],
+      ["power-swap", 1],
+      ["guard-swap", 1],
       ["pound", 1],
+      ["copycat", 1],
       ["baton-pass", 1],
       ["encore", 1],
       ["confusion", 12],
+      ["role-play", 16],
       ["protect", 20],
       ["psybeam", 28],
+      ["mimic", 32],
       ["light-screen", 36],
       ["reflect", 36],
       ["safeguard", 36],
@@ -8784,6 +8920,7 @@
       ["double-team", 16],
       ["double-hit", 20],
       ["slash", 24],
+      ["focus-energy", 28],
       ["agility", 32],
       ["air-slash", 36],
       ["x-scissor", 40],
@@ -8794,6 +8931,7 @@
       ["lick", 1],
       ["pound", 1],
       ["powder-snow", 1],
+      ["copycat", 1],
       ["confusion", 12],
       ["covet", 16],
       ["sing", 20],
@@ -8816,6 +8954,7 @@
       ["screech", 24],
       ["thunder-punch", 28],
       ["discharge", 34],
+      ["low-kick", 40],
       ["thunderbolt", 46],
       ["light-screen", 52],
       ["thunder", 58],
@@ -8832,6 +8971,7 @@
       ["scary-face", 24],
       ["fire-punch", 28],
       ["lava-plume", 34],
+      ["low-kick", 40],
       ["flamethrower", 46],
       ["sunny-day", 52],
       ["fire-blast", 58],
@@ -8840,6 +8980,7 @@
     "127": [
       ["vice-grip", 1],
       ["harden", 1],
+      ["focus-energy", 4],
       ["bind", 8],
       ["seismic-toss", 12],
       ["bug-bite", 16],
@@ -8850,6 +8991,7 @@
       ["strength", 36],
       ["swords-dance", 40],
       ["submission", 44],
+      ["guillotine", 48],
       ["superpower", 52]
     ],
     "128": [
@@ -8862,6 +9004,7 @@
       ["scary-face", 25],
       ["zen-headbutt", 30],
       ["raging-bull", 35],
+      ["rest", 40],
       ["swagger", 45],
       ["thrash", 50],
       ["double-edge", 55],
@@ -8869,7 +9012,8 @@
     ],
     "129": [
       ["splash", 1],
-      ["tackle", 15]
+      ["tackle", 15],
+      ["flail", 25]
     ],
     "130": [
       ["bite", 0],
@@ -8877,6 +9021,7 @@
       ["leer", 1],
       ["twister", 1],
       ["splash", 1],
+      ["flail", 1],
       ["whirlpool", 4],
       ["ice-fang", 8],
       ["brine", 12],
@@ -8905,7 +9050,8 @@
       ["ice-beam", 45],
       ["rain-dance", 50],
       ["hydro-pump", 55],
-      ["perish-song", 60]
+      ["perish-song", 60],
+      ["sheer-cold", 65]
     ],
     "132": [["transform", 1]],
     "133": [
@@ -8918,6 +9064,7 @@
       ["baby-doll-eyes", 15],
       ["swift", 20],
       ["bite", 25],
+      ["copycat", 30],
       ["baton-pass", 35],
       ["take-down", 40],
       ["charm", 45],
@@ -8932,6 +9079,7 @@
       ["tail-whip", 1],
       ["bite", 1],
       ["growl", 1],
+      ["copycat", 1],
       ["covet", 1],
       ["swift", 1],
       ["baton-pass", 1],
@@ -8942,6 +9090,7 @@
       ["haze", 20],
       ["water-pulse", 25],
       ["aurora-beam", 30],
+      ["aqua-ring", 35],
       ["muddy-water", 40],
       ["acid-armor", 45],
       ["hydro-pump", 50],
@@ -8959,6 +9108,7 @@
       ["double-edge", 1],
       ["take-down", 1],
       ["tackle", 1],
+      ["copycat", 1],
       ["sand-attack", 5],
       ["quick-attack", 10],
       ["baby-doll-eyes", 15],
@@ -8978,6 +9128,7 @@
       ["take-down", 1],
       ["double-edge", 1],
       ["tail-whip", 1],
+      ["copycat", 1],
       ["growl", 1],
       ["covet", 1],
       ["baton-pass", 1],
@@ -8996,13 +9147,17 @@
     ],
     "137": [
       ["tackle", 1],
+      ["conversion", 1],
+      ["magnet-rise", 10],
       ["thunder-shock", 15],
       ["psybeam", 20],
+      ["conversion-2", 25],
       ["agility", 30],
       ["recover", 35],
       ["discharge", 40],
       ["tri-attack", 45],
       ["double-edge", 50],
+      ["lock-on", 55],
       ["zap-cannon", 60]
     ],
     "138": [
@@ -9094,20 +9249,27 @@
     "143": [
       ["tackle", 1],
       ["last-resort", 1],
+      ["swallow", 1],
       ["screech", 1],
       ["defense-curl", 1],
+      ["metronome", 1],
       ["lick", 1],
       ["stockpile", 1],
+      ["flail", 1],
       ["covet", 1],
       ["block", 1],
       ["yawn", 12],
       ["bite", 16],
       ["snore", 20],
+      ["sleep-talk", 20],
+      ["rest", 20],
       ["crunch", 24],
       ["body-slam", 28],
+      ["heavy-slam", 32],
       ["amnesia", 36],
       ["high-horsepower", 40],
       ["hammer-arm", 44],
+      ["belly-drum", 48],
       ["belch", 52],
       ["giga-impact", 56]
     ],
@@ -9126,7 +9288,8 @@
       ["snowscape", 50],
       ["hurricane", 55],
       ["haze", 60],
-      ["blizzard", 65]
+      ["blizzard", 65],
+      ["sheer-cold", 70]
     ],
     "145": [
       ["peck", 1],
@@ -9229,6 +9392,8 @@
       ["amnesia", 32],
       ["aura-sphere", 40],
       ["psychic", 48],
+      ["power-swap", 56],
+      ["guard-swap", 56],
       ["mist", 64],
       ["psystrike", 72],
       ["recover", 80],
@@ -9236,11 +9401,13 @@
     ],
     "151": [
       ["pound", 1],
+      ["reflect-type", 1],
       ["amnesia", 10],
       ["baton-pass", 20],
       ["ancient-power", 30],
       ["life-dew", 40],
       ["nasty-plot", 50],
+      ["metronome", 60],
       ["imprison", 70],
       ["transform", 80],
       ["aura-sphere", 90],

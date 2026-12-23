@@ -20,9 +20,11 @@ object BattleAi {
         }
         // It only faints itself to finish the foe or when it has little left
         val usable = all.filter {
-            it.id !in BattleConfig.SELF_FAINTING || self.hp * 4 <= self.stats.hp ||
+            (it.id !in BattleConfig.SELF_FAINTING && it.id !in PARTING_MOVES) || self.hp * 4 <= self.stats.hp ||
                 expected(it, self, foe, conditions) >= foe.hp
         }.ifEmpty { all }.let { some -> some.filterNot { pointless(state, it) }.ifEmpty { some } }
+        val sleepTalk = usable.firstOrNull { it.id == SLEEP_TALK && !self.aboutToWake }
+        if (sleepTalk != null && state.rules.difficulty != Difficulty.EASY) return Action.UseMove(sleepTalk.id)
         val move = when (state.rules.difficulty) {
             Difficulty.EASY -> usable.random(random)
             Difficulty.NORMAL ->
@@ -53,13 +55,14 @@ object BattleAi {
         val multiplier = multiplierOf(move, self, foe, conditions.weather)
         if (multiplier == 0.0) return 0
         if (cannotWork(move, self, foe) || conditions.stops(move, foe)) return 0
-        val amount = when (move.id) {
-            in BattleConfig.LEVEL_DAMAGE -> self.pokemon.level
-            in BattleConfig.HALF_DAMAGE -> foe.hp / 2
-            else -> {
+        // There is no hit to give back yet
+        if (move.id in PARRYING_MOVES || unaffected(move, self, foe)) return 0
+        val amount = fixedDamage(move, self, foe)
+            ?: run {
                 val hits = move.effect.minHits ?: 1
                 val physical = move.damageClass == "physical"
-                val power = move.power ?: 0
+                val speeds = self.speed(conditions) to foe.speed(conditions)
+                val power = move.power ?: variedPower(move, self, foe, speeds.first, speeds.second) ?: 0
                 hits * damage(
                     self,
                     foe,
@@ -71,7 +74,6 @@ object BattleAi {
                     multiplier = multiplier,
                 )
             }
-        }
         return amount * (hitChance(move, self, foe, conditions) ?: 100) / 100
     }
 
@@ -93,20 +95,33 @@ object BattleAi {
         val conditions = state.conditions()
         val finishers = moves.filter { expected(it, self, foe, conditions) >= foe.hp }
         if (finishers.isNotEmpty()) {
-            return finishers.maxWith(compareBy<Move> { it.priority }.thenBy { it.accuracy ?: 100 })
+            // Without giving itself up when there is another way
+            return finishers.filterNot { it.id in PARTING_MOVES }.ifEmpty { finishers }
+                .maxWith(compareBy<Move> { it.priority }.thenBy { it.accuracy ?: 100 })
         }
         val healthy = self.hp * 2 > self.stats.hp
         val statuses = moves.filter {
             it.damageClass == "status" &&
                 (
                     worthwhile(state, it) ||
-                        (it.effect.ailment != null && !isSideMove(it) && it.id !in FOE_EFFECT_MOVES && foe.status == null && foe.confusion == 0) ||
+                        (
+                            it.effect.ailment != null && !isSideMove(it) && it.id !in FOE_EFFECT_MOVES &&
+                                it.id !in SELF_MOVES && foe.status == null && foe.confusion == 0
+                            ) ||
                         (it.effect.statChanges.isNotEmpty() && self.stages.isEmpty() && foe.stages.isEmpty())
                     )
         }
-        val bond = moves.firstOrNull { it.id == "destiny-bond" }
-        if (bond != null && self.hp * 4 <= self.stats.hp && random.nextInt(2) == 0) {
-            return bond
+        val farewells = moves.filter { it.id == "destiny-bond" || (it.id in PARTING_MOVES && it.id != FINAL_GAMBIT) }
+        if (farewells.isNotEmpty() && self.hp * 4 <= self.stats.hp && random.nextInt(2) == 0) {
+            return farewells.random(random)
+        }
+        val cures = moves.filter { recovers(it, self) }
+        if (cures.isNotEmpty() && random.nextInt(2) == 0) {
+            return cures.random(random)
+        }
+        val parry = moves.firstOrNull { answers(it, foe) }
+        if (parry != null && healthy && random.nextInt(4) == 0) {
+            return parry
         }
         if (healthy && statuses.isNotEmpty() && random.nextInt(3) == 0) {
             return statuses.random(random)

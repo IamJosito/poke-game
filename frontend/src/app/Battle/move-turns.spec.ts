@@ -305,6 +305,32 @@ describe('MoveTurns', () => {
     expect(echoes()).toEqual(['echoed-voice:1', 'echoed-voice:2', 'echoed-voice:1']);
   });
 
+  it('counts a turn once when a move calls another one', async () => {
+    const { use, seen } = setup();
+    for (let turn = 0; turn < 3; turn++) {
+      await use('PLAYER', 'metronome');
+      await use('PLAYER', 'echoed-voice');
+      await use('RIVAL', 'tackle');
+    }
+    expect(seen.filter((id) => id.startsWith('echoed'))).toEqual([
+      'echoed-voice:1',
+      'echoed-voice:2',
+      'echoed-voice:3',
+    ]);
+  });
+
+  it('goes on part by part with a move of two turns that another one has called', async () => {
+    const { turns, use, message, seen, waiting } = setup();
+    await use('RIVAL', 'metronome');
+    const dug = message('DUG_UNDERGROUND');
+    turns.follow(dug);
+    await turns.tell('RIVAL', 'DUG_UNDERGROUND');
+    expect(waiting()).toBe(1);
+    await use('RIVAL', 'dig');
+    expect(seen).toEqual(['metronome', 'dig:1', 'dig:wait', 'settled', 'dig:2']);
+    expect(waiting()).toBe(0);
+  });
+
   it('plays whole what has no parts yet', async () => {
     const { turns, use, seen } = setup([]);
 

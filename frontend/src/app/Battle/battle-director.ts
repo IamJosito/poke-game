@@ -100,6 +100,7 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   TAUNT_STOPS: 'lasting:blocked',
   SEAL_STOPS: 'lasting:blocked',
   NO_PP_LEFT: 'lasting:blocked',
+  MAGNET_RISE_ENDED: 'lasting:grounded',
 };
 
 /** How a barrier stops something; Tailwind stops nothing */
@@ -123,6 +124,13 @@ const HURTS: Partial<Record<DamageSource, EffectId>> = {
   LEECH_SEED: 'lasting:leech-seed',
   CURSE: 'lasting:curse',
 };
+
+/** What gives HP back by itself at the end of a turn, and what is said of it */
+const RECOVERIES = {
+  GRASSY_TERRAIN: { effect: 'hp:grassy', said: 'battle.grassyHealed' },
+  AQUA_RING: { effect: 'lasting:aqua-ring', said: 'battle.aquaRingHealed' },
+  INGRAIN: { effect: 'lasting:ingrain', said: 'battle.ingrainHealed' },
+} as const satisfies Record<string, { effect: EffectId; said: TranslationKey }>;
 
 /** Already seen with what causes it, so only the HP goes */
 const SHOWN_BEFORE: DamageSource[] = ['SELF_DESTRUCT', 'SACRIFICE', 'DESTINY_BOND', 'PERISH_SONG'];
@@ -546,6 +554,9 @@ export class BattleDirector {
       case 'statChange':
         await this.statChange(event);
         return 0;
+      case 'stages':
+        this.patch(event.side, { stages: event.stages });
+        return 0;
       case 'fainted':
         await this.fainted(event, rest, answer.battle);
         return 0;
@@ -567,14 +578,14 @@ export class BattleDirector {
   }
 
   private async useMove(event: EventOf<'move'>, rest: BattleEvent[]): Promise<number> {
-    const { side, move } = event;
+    const { side, move, called } = event;
     const user = this.active(side);
     this.used[side] = move;
     this.struck = false;
     void this.turns.settled(side);
     this.patch(side, {
       moves: user.moves.map((slot) =>
-        slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
+        slot.id === move && !called ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
       ),
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
@@ -909,7 +920,9 @@ export class BattleDirector {
       return;
     }
     // Along with the bar, which has no effect of its own
-    const effect = source === 'GRASSY_TERRAIN' ? 'hp:grassy' : 'hp:heal';
+    const { effect, said } = source
+      ? RECOVERIES[source]
+      : ({ effect: 'hp:heal', said: 'battle.healed' } as const);
     const seen =
       this.seen.has(event) ||
       this.animations.playEffect(effect, this.stage(side), this.abort.signal);
@@ -920,7 +933,6 @@ export class BattleDirector {
     );
     await this.drain(side, hp);
     await this.hold(Promise.resolve(seen));
-    const said = source === 'GRASSY_TERRAIN' ? 'battle.grassyHealed' : 'battle.healed';
     await this.say(said, { name: this.sideName(side) });
     this.heal.set(null);
   }
@@ -971,7 +983,7 @@ export class BattleDirector {
   }
 
   private async tellMessage(event: EventOf<'message'>, rest: BattleEvent[]): Promise<number> {
-    const { side, key, move, ability, amount } = event;
+    const { side, key, move, ability, amount, pokemonType } = event;
     if (key === 'PERISH_COUNT') {
       return this.perishCount(event, rest);
     }
@@ -988,7 +1000,9 @@ export class BattleDirector {
     if (key === 'NO_EFFECT') {
       await this.playEffect('blow:no-effect', this.other(side));
     }
-    const effect = MESSAGE_EFFECTS[key];
+    // Smack Down already shows it coming down, and Gravity does not
+    const falls = key === 'GROUNDED' && this.used[this.other(side)] !== 'smack-down';
+    const effect = falls ? 'lasting:grounded' : MESSAGE_EFFECTS[key];
     if (effect && !this.seen.has(event)) {
       await this.playEffect(effect, side);
     }
@@ -1010,6 +1024,7 @@ export class BattleDirector {
       move: move ? this.moveName(move) : '',
       ability: ability ? this.abilityName(ability) : '',
       amount: amount ?? 0,
+      type: pokemonType ? this.text(`types.${pokemonType}`) : '',
     });
     await Promise.all([said, turn]);
     return told;

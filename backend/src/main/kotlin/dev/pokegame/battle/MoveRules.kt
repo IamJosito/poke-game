@@ -54,7 +54,9 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
         return
     }
     moved += side
+    val before = state.lastMove
     update(side) { it.copy(lastMove = id) }
+    leaveTrace(side, id)
     if (lock == null) {
         val cost = ppCost(side, Pokedex.move(id))
         update(side) { user ->
@@ -67,7 +69,39 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val move = Pokedex.move(id)
     announcePinch(side, move)
     emit(MoveUsed(side, id))
-    afterMove(side, move, perform(side, move, firstTurn), lock)
+    if (id in CALLING_MOVES) {
+        callAnother(side, move, before, firstTurn)
+    } else {
+        afterMove(side, move, perform(side, move, firstTurn), lock)
+    }
+}
+
+/** What Copycat and Conversion 2 look at */
+private fun BattleTurn.leaveTrace(side: SideId, move: String) {
+    update(side) { it.copy(lastUsed = move) }
+    state = state.copy(lastMove = move)
+}
+
+/** Metronome, Copycat and Sleep Talk make [side] use another move, which costs nothing more */
+private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, firstTurn: Boolean) {
+    val id = calledBy(side, caller, before)
+    if (id == null) {
+        message(MessageKey.FAILED, side)
+        afterMove(side, caller, worked = false, lock = null)
+        return
+    }
+    update(side) { it.copy(usedMoves = it.usedMoves + caller.id) }
+    leaveTrace(side, id)
+    if (active(side).tooHeavyFor(id)) {
+        emit(BattleEvent.Message(MessageKey.GRAVITY_STOPS, side, move = id))
+        interrupt(side)
+        return
+    }
+    if (startCharging(side, id)) return
+    val move = Pokedex.move(id)
+    announcePinch(side, move)
+    emit(MoveUsed(side, id, called = true))
+    afterMove(side, move, perform(side, move, firstTurn), lock = null)
 }
 
 /** Curse is for its user unless it is a Ghost */
@@ -130,7 +164,8 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
             message(MessageKey.FAILED, side)
             return false
         }
-        val guarded = active(side).ability == "no-guard" || active(targetSide).ability == "no-guard"
+        val guarded = active(side).ability == "no-guard" || active(targetSide).ability == "no-guard" ||
+            active(side).lockTurns > 0
         val reached = guarded || reaches(move, active(targetSide))
         val guard = if (reached) guardAgainst(targetSide, move) else null
         if (guard != null) {
@@ -140,6 +175,10 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
             return false
         }
         if (reached && absorbed(side, move)) {
+            return false
+        }
+        if (reached && unaffected(move, active(side), active(targetSide))) {
+            message(MessageKey.NO_EFFECT, targetSide)
             return false
         }
         val accuracy = hitChance(move, active(side), active(targetSide), conditions)
@@ -159,6 +198,7 @@ private val STRUGGLING = Pokedex.move("tackle")
 private fun BattleTurn.struggle(side: SideId) {
     moved += side
     update(side) { it.copy(lastMove = BattleConfig.STRUGGLE) }
+    leaveTrace(side, BattleConfig.STRUGGLE)
     // Being left without a Teleport to use is not running out of PP
     if (active(side).moves.all { it.pp == 0 }) message(MessageKey.NO_PP, side)
     emit(MoveUsed(side, BattleConfig.STRUGGLE))
@@ -180,7 +220,7 @@ private fun BattleTurn.struggle(side: SideId) {
         softened = barrier != null,
     )
     barrier?.let { holds(it, side.other) }
-    hurt(side.other, endured(side, side.other, amount), DamageSource.MOVE)
+    land(side.other, endured(side, side.other, amount), physical = true)
     afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
     hurt(side, maxOf(user.stats.hp * BattleConfig.STRUGGLE_RECOIL / 100, 1), DamageSource.RECOIL, direct = true)
 }
@@ -206,8 +246,13 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         BattleConfig.TRANSFORM -> return transform(side)
         BattleConfig.TELEPORT -> return teleport(side)
         "stockpile" -> if (!stockpiled(side)) return false
-        in BattleConfig.DRIVING_OUT -> return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
+        in BattleConfig.DRIVING_OUT -> {
+            if (staysRooted(targetSide)) return false
+            return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
+        }
         in FOE_EFFECT_MOVES -> return useFoeEffect(side, move)
+        in SELF_MOVES -> return useOnItself(side, move)
+        in COPY_MOVES -> return copyFrom(side, move)
     }
     val effect = move.effect
     val status = statusOf(move)
@@ -253,6 +298,8 @@ private fun BattleTurn.healingOf(move: Move, target: Combatant): Int {
     val max = target.stats.hp
     val weather = conditions.weather
     return when {
+        // The only one rounded up
+        move.id == HEAL_PULSE -> (max + 1) / 2
         move.id !in SUNLIT_HEALING || weather == null || weather == Weather.STRONG_WINDS ->
             max * move.effect.healing / 100
         weather.sunny -> max * 2 / 3
@@ -299,13 +346,11 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     }
     if (move.id == "feint") liftGuard(target)
     if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
-    val fixed = when (move.id) {
-        in BattleConfig.LEVEL_DAMAGE -> active(side).pokemon.level
-        in BattleConfig.HALF_DAMAGE -> maxOf(active(target).hp / 2, 1)
-        else -> null
-    }
+    val fixed = fixedDamage(move, active(side), active(target), struck[side])
     val landed = if (fixed != null) {
-        Landed(hurt(target, endured(side, target, fixed), DamageSource.MOVE), listOf(false))
+        val dealt = land(target, endured(side, target, fixed), move.damageClass == "physical")
+        if (move.knocksOut && active(target).fainted) message(MessageKey.OHKO, target)
+        Landed(dealt, listOf(false))
     } else {
         strike(side, move, multiplier).also {
             if (multiplier != 1.0) emit(Effectiveness(target, multiplier))
@@ -321,7 +366,9 @@ private data class Landed(val dealt: Int, val criticals: List<Boolean>)
 /** Every hit of a move with power */
 private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Landed {
     val target = side.other
-    val odds = BattleConfig.CRITICAL_ODDS[minOf(move.effect.critRate, BattleConfig.CRITICAL_ODDS.lastIndex)]
+    val rate = move.effect.critRate + if (active(side).focused) FOCUS_ENERGY_RATE else 0
+    val odds = BattleConfig.CRITICAL_ODDS[minOf(rate, BattleConfig.CRITICAL_ODDS.lastIndex)]
+    val certain = move.id in BattleConfig.ALWAYS_CRITICAL || active(side).laserTurns > 0
     val power = powerOf(side, move)
     val physical = move.damageClass == "physical"
     var dealt = 0
@@ -331,7 +378,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
     val armor = active(target).abilityAgainst(active(side))
     val armored = armor == "battle-armor" || armor == "shell-armor"
     while (left-- > 0 && !active(target).fainted) {
-        val critical = !armored && (random.nextInt(odds) == 0 || move.id in BattleConfig.ALWAYS_CRITICAL)
+        val critical = !armored && (random.nextInt(odds) == 0 || certain)
         val barrier = state.barrierAgainst(side, physical, critical)
         if (barrier != null && !held) {
             held = true
@@ -352,7 +399,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
         )
         // False Swipe leaves at least 1 HP
         val limit = if (move.id == "false-swipe") active(target).hp - 1 else amount
-        dealt += hurt(target, endured(side, target, minOf(amount, limit)), DamageSource.MOVE)
+        dealt += land(target, endured(side, target, minOf(amount, limit)), physical)
         if (critical) emit(Critical(target))
         criticals += critical
     }

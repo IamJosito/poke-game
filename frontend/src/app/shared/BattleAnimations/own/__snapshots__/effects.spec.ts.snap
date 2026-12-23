@@ -52,9 +52,12 @@ exports[`the own effects of a battle > last and sound as designed 1`] = `
   "hazard:stealth-rock 1.1: typeRock 0.05, heavyBlow 0.32",
   "hazard:swept 1: typeFlying 0.05",
   "lasting:leech-seed 1.2: typeGrass 0, damage 0.25, healing 0.6",
+  "lasting:aqua-ring 1.1: typeWater 0, healing 0.25",
+  "lasting:ingrain 1.1: typeGrass 0, healing 0.2",
   "lasting:curse 1.2: curse 0, damage 0.32",
   "lasting:yawn 1.6: impact 0.38, doze 0.5",
   "lasting:destiny-bond 1.7: curse 0.1, explosion 0.65",
+  "lasting:grounded 0.9: heavyBlow 0.3",
   "lasting:blocked 0.9: locked 0.05",
   "lasting:held 1: locked 0.05",
 ]

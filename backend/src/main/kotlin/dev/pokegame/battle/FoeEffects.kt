@@ -198,23 +198,23 @@ private fun BattleTurn.spite(target: SideId): Boolean {
 
 private fun BattleTurn.dissolveAbility(target: SideId): Boolean {
     if (active(target).abilityGone) return false
-    loseAbility(target, MessageKey.ABILITY_GONE) { it.copy(abilityGone = true) }
+    loseAbility(target, Message(MessageKey.ABILITY_GONE, target)) { it.copy(abilityGone = true) }
     return true
 }
 
 /** Its ability becomes Insomnia, which also wakes it up */
 private fun BattleTurn.worry(target: SideId): Boolean {
     if (active(target).baseAbility == "insomnia") return false
-    loseAbility(target, MessageKey.WORRIED) { it.copy(abilityOverride = "insomnia") }
+    loseAbility(target, Message(MessageKey.WORRIED, target)) { it.copy(abilityOverride = "insomnia") }
     if (active(target).status == Status.SLEEP) cure(target)
     return true
 }
 
 /** The ability of [side] stops working, and with it what only lasted while it did */
-private fun BattleTurn.loseAbility(side: SideId, told: MessageKey, change: (Combatant) -> Combatant) {
+internal fun BattleTurn.loseAbility(side: SideId, told: Message, change: (Combatant) -> Combatant) {
     val lost = active(side).ability
     update(side) { change(it).copy(flashFired = false, entryPending = false) }
-    message(told, side)
+    emit(told)
     settleWeather()
     if (lost == "neutralizing-gas" && active(side.other).suppressed) {
         update(side.other) { it.copy(suppressed = false) }

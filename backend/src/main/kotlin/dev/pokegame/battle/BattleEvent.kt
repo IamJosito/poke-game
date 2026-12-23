@@ -103,6 +103,35 @@ enum class MessageKey {
     TAUNT_STOPS,
     SEAL_STOPS,
     NO_PP_LEFT,
+    /** A one-hit knockout */
+    OHKO,
+    /** What a move leaves on its own user */
+    AQUA_RING,
+    INGRAINED,
+    /** Its roots do not let a move send it out */
+    ROOTED,
+    MAGNET_RISE,
+    MAGNET_RISE_ENDED,
+    PUMPED,
+    CONCENTRATING,
+    /** Of who aims to the one in front */
+    LOCKED_ON,
+    AROMATHERAPY,
+    STOCKPILE_ENDED,
+    /** Who comes out finds the Healing Wish left for it */
+    WISH_GRANTED,
+    BELLY_DRUM,
+    /** Of who copies or swaps to the one in front */
+    STATS_COPIED,
+    GUARD_SWAPPED,
+    POWER_SWAPPED,
+    TYPE_COPIED,
+    /** With its new type */
+    TYPE_CHANGED,
+    /** With the ability it has copied */
+    ABILITY_COPIED,
+    /** With the move it has learnt */
+    MIMICKED,
 }
 
 @Serializable
@@ -121,7 +150,7 @@ enum class DamageSource {
     STEALTH_ROCK,
     LEECH_SEED,
     CURSE,
-    /** What a Ghost gives up to curse */
+    /** What it gives up for a Curse or a Belly Drum */
     SACRIFICE,
     DESTINY_BOND,
     PERISH_SONG,
@@ -129,7 +158,7 @@ enum class DamageSource {
 
 /** Only told for the heals no other event explains */
 @Serializable
-enum class HealSource { GRASSY_TERRAIN, LEECH_SEED }
+enum class HealSource { GRASSY_TERRAIN, LEECH_SEED, AQUA_RING, INGRAIN }
 
 /** What happened in a turn, in the order the screen has to play it. [side] is who it happens to. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -144,6 +173,7 @@ sealed interface BattleEvent {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
         /** The PP lost or the turns left */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val amount: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val pokemonType: String? = null,
     ) : BattleEvent
 
     /** The ability of the Pokémon of [side] goes off; what it does comes in the events that follow */
@@ -158,7 +188,12 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("move")
-    data class MoveUsed(val side: SideId, val move: String) : BattleEvent
+    data class MoveUsed(
+        val side: SideId,
+        val move: String,
+        /** Another move, such as Metronome, has made it use this one, which costs no PP */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val called: Boolean = false,
+    ) : BattleEvent
 
     @Serializable
     @SerialName("damage")
@@ -247,6 +282,11 @@ sealed interface BattleEvent {
     @Serializable
     @SerialName("statChange")
     data class StatChanged(val side: SideId, val stat: Stat, val change: Int, val stage: Int) : BattleEvent
+
+    /** All the stages of [side] are now these, copied or swapped; those at 0 are left out */
+    @Serializable
+    @SerialName("stages")
+    data class StagesSet(val side: SideId, val stages: Map<Stat, Int>) : BattleEvent
 
     @Serializable
     @SerialName("fainted")

@@ -24,6 +24,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val hit = mutableSetOf<SideId>()
     val dragged = mutableSetOf<SideId>()
 
+    /** The last hit of a move each side has taken in this turn */
+    val struck = mutableMapOf<SideId, Struck>()
+
     /** Sides that have already done what they were going to do in this turn */
     val done = mutableSetOf<SideId>()
 
@@ -71,8 +74,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
 
-    private fun speedOf(side: SideId): Int =
-        active(side).speed(conditions) * if (Barrier.TAILWIND in state.side(side).barriers) 2 else 1
+    private fun speedOf(side: SideId): Int = state.speedOf(side)
 
     /** True [percent] times out of 100 */
     fun chance(percent: Int): Boolean = random.nextInt(100) < percent
@@ -116,7 +118,10 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
     fun switchBoth(choices: Map<SideId, Int>) {
         bySpeed().forEach { swap(it, choices.getValue(it)) }
-        bySpeed().forEach(::stepOnHazards)
+        bySpeed().forEach {
+            grantWish(it)
+            stepOnHazards(it)
+        }
         enterAll()
     }
 
@@ -129,6 +134,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         moved -= side
         damaged -= side
         hit -= side
+        struck -= side
         causes -= side
         knockedOut -= side
         bonds -= side
@@ -136,6 +142,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)
+        update(side.other) { it.copy(lockTurns = 0) }
         weighDown(side)
         if (side in state.passing) {
             state = state.copy(passing = state.passing - side)

@@ -65,6 +65,13 @@ data class Transformation(
     val stats: StatBlock,
 )
 
+/** Mimic, as it was in [slot] before turning into another move */
+@Serializable
+data class Mimicked(val slot: Int, val own: BattleMove) {
+    fun restored(moves: List<BattleMove>): List<BattleMove> =
+        moves.mapIndexed { index, move -> if (index == slot) own else move }
+}
+
 /** A move Disable or Cursed Body keep from being chosen for [turns] more */
 @Serializable
 data class Disabled(val move: String, val turns: Int)
@@ -131,6 +138,21 @@ data class Combatant(
     val abilityGone: Boolean = false,
     /** The types it has instead of its own */
     val typeOverride: List<String>? = null,
+    /** The last move it has really used since it came out, which another one may have called */
+    val lastUsed: String? = null,
+    /** What each Stockpile has really raised, to lose it once they are spent */
+    val stockpileRaises: Map<Stat, Int> = emptyMap(),
+    /** It recovers HP at the end of each turn: with Aqua Ring, and with Ingrain, which also keeps it there */
+    val aquaRing: Boolean = false,
+    val rooted: Boolean = false,
+    /** Turns left in the air by Magnet Rise */
+    val levitating: Int = 0,
+    /** Its critical hits are more likely, and for how many ends of turn they are certain */
+    val focused: Boolean = false,
+    val laserTurns: Int = 0,
+    /** Ends of turn left without missing who is in front */
+    val lockTurns: Int = 0,
+    val mimicked: Mimicked? = null,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -150,7 +172,7 @@ data class Combatant(
     val fainted: Boolean get() = hp <= 0
 
     /** Ghosts may always leave */
-    val trapped: Boolean get() = (trapTurns > 0 || held) && "ghost" !in types
+    val trapped: Boolean get() = (trapTurns > 0 || held || rooted) && "ghost" !in types
 
     /** The stats it has by itself, also while transformed */
     val ownStats: StatBlock get() = transformed?.stats ?: stats
@@ -160,7 +182,7 @@ data class Combatant(
     /** Without anything that only lasts while it is out */
     fun recalled(): Combatant = copy(
         stats = ownStats,
-        moves = transformed?.moves ?: moves,
+        moves = (transformed?.moves ?: moves).let { mimicked?.restored(it) ?: it },
         transformed = null,
         lock = null,
         trapTurns = 0,
@@ -193,6 +215,15 @@ data class Combatant(
         held = false,
         abilityGone = false,
         typeOverride = null,
+        lastUsed = null,
+        stockpileRaises = emptyMap(),
+        aquaRing = false,
+        rooted = false,
+        levitating = 0,
+        focused = false,
+        laserTurns = 0,
+        lockTurns = 0,
+        mimicked = null,
     )
 }
 
@@ -291,6 +322,10 @@ data class BattleState(
     val passing: Set<SideId> = emptySet(),
     /** What is left of a turn stopped halfway by a Baton Pass, until who comes out is chosen */
     val pending: Map<SideId, Action> = emptyMap(),
+    /** Sides where the next one hurt that comes out is healed by a Healing Wish */
+    val wishes: Set<SideId> = emptySet(),
+    /** The last move anybody has used, for Copycat */
+    val lastMove: String? = null,
 ) {
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 

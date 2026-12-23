@@ -176,6 +176,8 @@ const species = await each(range(SPECIES), async (id) => {
     ),
     captureRate: info.capture_rate,
     baseExperience: pokemon.base_experience,
+    // In hectograms
+    weight: pokemon.weight,
     genderRate: info.gender_rate,
     growthRate: info.growth_rate.name,
     evolution: evolutionOf(chain, id),

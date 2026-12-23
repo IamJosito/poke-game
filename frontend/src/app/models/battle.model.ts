@@ -187,7 +187,27 @@ export type MessageKey =
   | 'DISABLED_STOPS'
   | 'TAUNT_STOPS'
   | 'SEAL_STOPS'
-  | 'NO_PP_LEFT';
+  | 'NO_PP_LEFT'
+  | 'OHKO'
+  | 'AQUA_RING'
+  | 'INGRAINED'
+  | 'ROOTED'
+  | 'MAGNET_RISE'
+  | 'MAGNET_RISE_ENDED'
+  | 'PUMPED'
+  | 'CONCENTRATING'
+  | 'LOCKED_ON'
+  | 'AROMATHERAPY'
+  | 'STOCKPILE_ENDED'
+  | 'WISH_GRANTED'
+  | 'BELLY_DRUM'
+  | 'STATS_COPIED'
+  | 'GUARD_SWAPPED'
+  | 'POWER_SWAPPED'
+  | 'TYPE_COPIED'
+  | 'TYPE_CHANGED'
+  | 'ABILITY_COPIED'
+  | 'MIMICKED';
 
 export type DamageSource =
   | 'MOVE'
@@ -218,17 +238,19 @@ export type BattleEvent =
       ability?: string;
       /** The PP lost or the turns left */
       amount?: number;
+      pokemonType?: PokemonType;
     }
   | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
   | { type: 'boost'; side: SideId; moveType: PokemonType }
-  | { type: 'move'; side: SideId; move: string }
+  /** `called` when another move, such as Metronome, has made it use this one, which costs no PP */
+  | { type: 'move'; side: SideId; move: string; called?: boolean }
   | { type: 'damage'; side: SideId; amount: number; hp: number; source: DamageSource }
   | {
       type: 'heal';
       side: SideId;
       amount: number;
       hp: number;
-      source?: 'GRASSY_TERRAIN' | 'LEECH_SEED';
+      source?: 'GRASSY_TERRAIN' | 'LEECH_SEED' | 'AQUA_RING' | 'INGRAIN';
     }
   | { type: 'weather'; phase: FieldPhase; id: WeatherId; turns?: number }
   | { type: 'terrain'; phase: FieldPhase; id: TerrainId; turns?: number }
@@ -241,6 +263,8 @@ export type BattleEvent =
   | { type: 'statusApplied'; side: SideId; status: StatusId; hazard?: HazardId; yawned?: boolean }
   | { type: 'statusActive'; side: SideId; status: StatusId }
   | { type: 'statusCured'; side: SideId; status: StatusId }
+  /** All its stages are now these, copied or swapped */
+  | { type: 'stages'; side: SideId; stages: Partial<Record<BattleStat, number>> }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }
   | { type: 'fainted'; side: SideId; cause?: 'self-destruct' | 'explosion' | null }
   | { type: 'transform'; side: SideId; pokemonId: number; shiny: boolean }

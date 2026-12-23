@@ -56,6 +56,8 @@ data class CopyResponse(
     @SerialName("protected") val isProtected: Boolean,
     val shiny: Boolean,
     val working: Boolean,
+    /** In a trade or a gift a friend has not answered */
+    val reserved: Boolean,
     val level: Int,
     val experience: Int,
     val experienceToNext: Int,
@@ -87,6 +89,7 @@ fun PokemonCopy.toResponse(seal: String? = null) = CopyResponse(
     isProtected,
     shiny,
     working,
+    reserved,
     level,
     experience,
     Pokedex.experienceToNext(pokemonId, level, experience),

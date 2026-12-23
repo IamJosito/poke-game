@@ -125,7 +125,9 @@ function evolutionOf(chain, id) {
     return { from: found.from, trigger: 'level', level: byLevel.min_level };
   }
   const byHappiness = found.details.some((detail) => detail.min_happiness);
-  return { from: found.from, trigger: byHappiness ? 'happiness' : 'other', level: null };
+  const byTrade = found.details.some((detail) => detail.trigger.name === 'trade');
+  const trigger = byHappiness ? 'happiness' : byTrade ? 'trade' : 'other';
+  return { from: found.from, trigger, level: null };
 }
 
 /**

@@ -74,6 +74,7 @@ const EFFECTS_LEVEL = 0.385;
 const DUCKED = 0.15;
 /** Effects with a tune of their own, which the music makes room for */
 const FANFARES: readonly SoundEffect[] = [
+  'trade',
   'caught',
   'jPoco',
   'jRaro',

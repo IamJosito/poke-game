@@ -153,7 +153,10 @@ describe('FriendsPanelComponent', () => {
     expect(document.activeElement).toBe(card);
     expect(find('[data-friend-menu]')!.outerHTML).toMatchSnapshot();
 
-    card.dispatchEvent(key('ArrowDown'));
+    for (const id of ['friend-card', 'ask-trade', 'give-gift']) {
+      expect(document.activeElement).toBe(find(`[data-testid="${id}"]`));
+      document.activeElement!.dispatchEvent(key('ArrowDown'));
+    }
     expect(document.activeElement).toBe(remove);
     remove.dispatchEvent(key('ArrowDown'));
     expect(document.activeElement).toBe(card);

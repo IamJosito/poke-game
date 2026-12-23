@@ -85,6 +85,36 @@ sealed interface AcceptResult {
 /** Who of the two has no room for another friend. */
 enum class FullSide { SELF, OTHER }
 
+/** The users of [ids], as the friends panel shows them. Inside a transaction only. */
+internal fun people(ids: List<Long>): List<Friend> {
+    if (ids.isEmpty()) return emptyList()
+    val levels = levelsOf(ids)
+    return Users
+        .select(Users.id, Users.username, Users.trainerSprite)
+        .where { Users.id inList ids }
+        .map { Friend(it[Users.id], it[Users.username], it[Users.trainerSprite], levels[it[Users.id]] ?: 1) }
+}
+
+/** Inside a transaction only. */
+internal fun areFriends(userId: Long, otherId: Long): Boolean = Friendships
+    .select(Friendships.userId)
+    .where { (Friendships.userId eq userId) and (Friendships.friendId eq otherId) }
+    .any()
+
+/**
+ * Holds both users until the transaction ends, always in the same order, so two changes at once
+ * can neither pass the limit nor wait for each other forever. It does not stop the foreign keys
+ * of other tables.
+ */
+internal fun lockUsers(userId: Long, otherId: Long) {
+    Users
+        .select(Users.id)
+        .where { Users.id inList listOf(userId, otherId) }
+        .orderBy(Users.id, SortOrder.ASC)
+        .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
+        .toList()
+}
+
 /** The friendships and the friend requests. [clock] dates them. */
 class FriendRepository(private val database: Database, private val clock: Clock = Clock.systemUTC()) {
     /** The friends of [userId], by name. */
@@ -118,7 +148,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
         // Oneself is answered like someone who does not exist
         if (otherId == null || otherId == userId) return@query AddFriendResult.NotFound
 
-        lock(userId, otherId)
+        lockUsers(userId, otherId)
         if (areFriends(userId, otherId)) return@query AddFriendResult.AlreadyFriends
         val theirs = findRequest(sender = otherId, receiver = userId)
         if (theirs != null) {
@@ -142,7 +172,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
     /** Accepts a request [userId] received. When someone has no room it stays waiting. */
     suspend fun accept(userId: Long, requestId: Long): AcceptResult = query {
         val senderId = senderOf(userId, requestId) ?: return@query AcceptResult.NotFound
-        lock(userId, senderId)
+        lockUsers(userId, senderId)
         // Read again: it may have been answered while waiting for the lock
         if (senderOf(userId, requestId) == null) return@query AcceptResult.NotFound
         val full = fullSide(userId, senderId)
@@ -156,9 +186,10 @@ class FriendRepository(private val database: Database, private val clock: Clock 
         FriendRequests.deleteWhere { (id eq requestId) and (receiverId eq userId) } > 0
     }
 
-    /** Ends the friendship for both. False when they were not friends. */
+    /** Ends the friendship for both and cancels what waited between them. False when they were not friends. */
     suspend fun remove(userId: Long, friendId: Long): Boolean = query {
-        lock(userId, friendId)
+        lockUsers(userId, friendId)
+        cancelOffersBetween(userId, friendId)
         Friendships.deleteWhere {
             ((Friendships.userId eq userId) and (Friendships.friendId eq friendId)) or
                 ((Friendships.userId eq friendId) and (Friendships.friendId eq userId))
@@ -191,21 +222,7 @@ class FriendRepository(private val database: Database, private val clock: Clock 
         .where { Friendships.userId eq userId }
         .map { it[Friendships.friendId] }
 
-    private fun people(ids: List<Long>): List<Friend> {
-        if (ids.isEmpty()) return emptyList()
-        val levels = levelsOf(ids)
-        return Users
-            .select(Users.id, Users.username, Users.trainerSprite)
-            .where { Users.id inList ids }
-            .map { Friend(it[Users.id], it[Users.username], it[Users.trainerSprite], levels[it[Users.id]] ?: 1) }
-    }
-
     private fun person(id: Long): Friend = people(listOf(id)).single()
-
-    private fun areFriends(userId: Long, otherId: Long): Boolean = Friendships
-        .select(Friendships.userId)
-        .where { (Friendships.userId eq userId) and (Friendships.friendId eq otherId) }
-        .any()
 
     private fun countOf(userId: Long): Long =
         Friendships.select(Friendships.friendId).where { Friendships.userId eq userId }.count()
@@ -239,20 +256,6 @@ class FriendRepository(private val database: Database, private val clock: Clock 
             this[Friendships.friendId] = to
             this[Friendships.createdAt] = now
         }
-    }
-
-    /**
-     * Holds both users until the transaction ends, always in the same order, so two changes at once
-     * can neither pass the limit nor wait for each other forever. It does not stop the foreign keys
-     * of other tables.
-     */
-    private fun lock(userId: Long, otherId: Long) {
-        Users
-            .select(Users.id)
-            .where { Users.id inList listOf(userId, otherId) }
-            .orderBy(Users.id, SortOrder.ASC)
-            .forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate())
-            .toList()
     }
 
     private suspend fun <T> query(block: () -> T): T = withContext(Dispatchers.IO) {

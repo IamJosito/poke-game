@@ -14,13 +14,18 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
 import { Friend } from '../../models/friend.model';
-import { FriendStore } from '../../store/friend.store';
+import { FriendStore, InboxItem } from '../../store/friend.store';
 import { ConfirmDialogComponent } from '../ConfirmDialog/confirm-dialog';
 import { pagePoint, pageRect } from '../page-zoom';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { FriendAvatarComponent } from './friend-avatar';
 import { friendMenuTop } from './friend-menu-place';
+import { OfferCardComponent } from './offer-card';
+import { AcceptDialogComponent } from './Trades/accept-dialog';
+import { GiftDialogComponent } from './Trades/gift-dialog';
+import { TradeAnimationComponent, TradeScene } from './Trades/trade-animation';
+import { TradeDialogComponent } from './Trades/trade-dialog';
 
 /** The line under the field to add someone */
 type AddMessage = { key: TranslationKey; name: string; error: boolean };
@@ -30,7 +35,7 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
 /**
  * The friends, over the page and at its right: adding someone, who is online, the menu of each one
- * and the requests to answer. On wide screens it leaves the title bar in sight.
+ * and what waits for an answer, with the dialogs to trade with them. On wide screens it leaves the title bar in sight.
  */
 @Component({
   selector: 'app-friends-panel',
@@ -38,10 +43,15 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
   styleUrl: './friends-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AcceptDialogComponent,
     ConfirmDialogComponent,
     FriendAvatarComponent,
+    GiftDialogComponent,
+    OfferCardComponent,
     PgIconComponent,
     RouterLink,
+    TradeAnimationComponent,
+    TradeDialogComponent,
     TranslatePipe,
   ],
 })
@@ -79,7 +89,26 @@ export class FriendsPanelComponent {
   protected readonly removing = computed(() => this.find(this.removingId()));
   protected readonly menuTop = signal(0);
 
+  private readonly sendingTo = signal<{ kind: 'trade' | 'gift'; friendId: number } | null>(null);
+  /** The dialog to send something, while they are still a friend */
+  protected readonly sending = computed(() => {
+    const open = this.sendingTo();
+    const friend = this.find(open?.friendId ?? null);
+    return open && friend ? { kind: open.kind, friend } : null;
+  });
+  protected readonly acceptingId = signal<number | null>(null);
+  /** The trade being accepted, until it is cancelled or answered in another browser */
+  protected readonly accepting = computed(
+    () => this.store.trades().find(({ id }) => id === this.acceptingId()) ?? null,
+  );
+  protected readonly scene = signal<TradeScene | null>(null);
+  /** Only the dialog on it is on screen */
+  protected readonly away = computed(
+    () => !!(this.removing() || this.sending() || this.accepting() || this.scene()),
+  );
+
   constructor() {
+    this.store.clearAnswerError();
     void this.store.load();
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
@@ -188,6 +217,32 @@ export class FriendsPanelComponent {
       const index = options.indexOf(event.target as HTMLElement);
       options[(index + step + options.length) % options.length].focus();
     }
+  }
+
+  protected errorOf(kind: InboxItem['kind'], id: number): TranslationKey | null {
+    const error = this.store.answerError();
+    return error?.kind === kind && error.id === id ? error.key : null;
+  }
+
+  protected open(kind: 'trade' | 'gift', friend: Friend): void {
+    this.sendingTo.set({ kind, friendId: friend.id });
+  }
+
+  /** Nothing was sent: back to the menu, on the option that opened the dialog */
+  protected backToMenu(kind: 'trade' | 'gift'): void {
+    this.sendingTo.set(null);
+    this.focusOption(kind === 'trade' ? 1 : 2);
+  }
+
+  /** Back to the list */
+  protected offerSent(): void {
+    this.sendingTo.set(null);
+    this.closeMenu();
+  }
+
+  protected showTrade(scene: TradeScene): void {
+    this.scene.set(scene);
+    this.acceptingId.set(null);
   }
 
   protected askToRemove(friend: Friend): void {

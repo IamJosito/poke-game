@@ -43,9 +43,12 @@ export function nextView(notices: readonly Notice[]): NoticeView | null {
   return gifts.length ? { kind: 'GIFT', notices: gifts } : null;
 }
 
+const isAnswer = ({ kind }: Notice) => kind !== 'GIFT' && kind !== 'RESET';
+
 /**
- * What an admin did to the account, told as soon as it happens: the stream is open while there is
- * a session, and a modal says what changed, never over a minigame being played.
+ * What an admin did to the account and what friends answered, told as soon as it happens: the
+ * stream is open while there is a session, and a modal, or a toast for the answers, says what
+ * changed, never over a minigame being played.
  */
 export const NoticeStore = signalStore(
   { providedIn: 'root' },
@@ -64,8 +67,14 @@ export const NoticeStore = signalStore(
     /** Already marked as read: an answer on its way does not bring them back */
     _read: new Set<number>(),
   })),
-  withComputed(({ notices }) => ({
+  withComputed(({ notices, _activity }) => ({
     next: computed(() => nextView(notices())),
+    /** The answers of friends to show, the oldest first. A reset took away what they tell about */
+    answers: computed(() =>
+      _activity.playing() || notices().some(({ kind }) => kind === 'RESET')
+        ? []
+        : notices().filter(isAnswer),
+    ),
   })),
   withMethods((store) => {
     /** Asks for the unread notices of the session */
@@ -77,9 +86,13 @@ export const NoticeStore = signalStore(
       try {
         const { notices } = await firstValueFrom(store._service.list());
         if (store._session.token() === token) {
-          patchState(store, {
-            notices: notices.filter(({ id }) => !store._read.has(id)),
-          });
+          const known = new Set(store.notices().map(({ id }) => id));
+          const unread = notices.filter(({ id }) => !store._read.has(id));
+          patchState(store, { notices: unread });
+          // An accepted trade has left another Pokémon in the Box
+          if (unread.some((notice) => isAnswer(notice) && !known.has(notice.id))) {
+            store._captures.reload();
+          }
         }
       } catch {
         // The next signal of the stream, or the next reconnection, asks again
@@ -94,25 +107,31 @@ export const NoticeStore = signalStore(
       store._captures.reload();
     }
 
+    /** The API may not hear it: then they are shown again with the next session */
+    async function markRead(ids: number[]): Promise<void> {
+      ids.forEach((id) => store._read.add(id));
+      patchState(store, ({ notices }) => ({
+        notices: notices.filter(({ id }) => !ids.includes(id)),
+      }));
+      try {
+        await firstValueFrom(store._service.markRead(ids));
+      } catch {
+        // Nothing to undo: they were seen
+      }
+    }
+
     return {
       load,
+      /** The answer of a friend was seen */
+      closeAnswer: (id: number) => markRead([id]),
       /** The modal was closed: its notices are read, and what they changed is asked for again */
       async close(): Promise<void> {
         const shown = store.showing();
         if (!shown) {
           return;
         }
-        const ids = shown.notices.map(({ id }) => id);
-        ids.forEach((id) => store._read.add(id));
-        patchState(store, ({ notices }) => ({
-          showing: null,
-          notices: notices.filter(({ id }) => !ids.includes(id)),
-        }));
-        try {
-          await firstValueFrom(store._service.markRead(ids));
-        } catch {
-          // Shown again with the next session if the API did not hear it
-        }
+        patchState(store, { showing: null });
+        await markRead(shown.notices.map(({ id }) => id));
         reloadAll();
       },
     };

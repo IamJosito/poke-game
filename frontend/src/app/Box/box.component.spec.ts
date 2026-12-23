@@ -94,6 +94,31 @@ describe('BoxComponent', () => {
 
   type Context = ReturnType<typeof setup>;
 
+  it('locks a copy reserved for a friend: no team, no unlocking and no release', async () => {
+    const { element, load, choose, http } = setup();
+    await load([{ ...COPIES[0], reserved: true }, ...COPIES.slice(1)]);
+
+    expect(element.querySelectorAll('[data-testid="lock"]')).toHaveLength(1);
+    expect(
+      element.querySelector(
+        'button[aria-label="Bulbasaur, No. 001, slot 1, reserved for a friend"]',
+      ),
+    ).not.toBeNull();
+    await choose(0);
+    for (const option of [
+      '[data-testid="menu-join-team"]',
+      '[data-testid="menu-protect"]',
+      '[data-release]',
+    ]) {
+      const button = element.querySelector<HTMLButtonElement>(option)!;
+      expect(button.disabled).toBe(true);
+      expect(button.title).toBe('Waiting for a friend’s reply');
+    }
+
+    await TestBed.inject(CaptureStore).releaseCopy({ ...COPIES[0], reserved: true });
+    http.expectNone(`${COPIES_URL}/1`);
+  });
+
   it('shows the pokemon in their slot of the first box', async () => {
     const { element, load, boxName, filled } = setup();
     expect(element.querySelector('[role="status"]')).not.toBeNull();

@@ -242,7 +242,8 @@ class BattleRoutesTest {
     fun `an arcade series counts the battles won in a row and is ranked when it ends`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(CHARMANDER))
-        database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift'")
+        // Whatever wild one comes, its ability cannot keep this one from fleeing
+        database.run("UPDATE pokemon_copies SET level = 15, moves = 'swift', ability = 'run-away'")
         val won = """{"type":"move","move":"swift"}"""
         var battle = start(ash, "arcade").jsonObject()
 
@@ -333,11 +334,16 @@ class BattleRoutesTest {
         // With Imposter it would already come out transformed
         database.run("UPDATE pokemon_copies SET moves = 'transform', ability = 'limber' WHERE pokemon_id = 132")
         val battle = start(ash, "arcade").jsonObject()
-        val first = battle.members("player").first()
+        // A Diglett
+        val digger = combatant(pokemon(50, 3, "splash").copy(ability = "arena-trap"))
+        database.rig { state -> state.copy(rival = Team(listOf(digger))) }
+        assertTrue(current(ash, "arcade").jsonObject().members("player").first().bool("trapped"))
+
+        database.rig { state -> state.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 3, "splash"))))) }
+        val first = current(ash, "arcade").jsonObject().members("player").first()
         assertFalse(first.bool("trapped"))
         assertFalse("transformedInto" in first)
         assertFalse(((first["moves"] as JsonArray).single() as JsonObject).bool("disabled"))
-        database.rig { state -> state.copy(rival = Team(listOf(combatant(pokemon(RATTATA, 3, "splash"))))) }
 
         val result = turn(ash, battle, """{"type":"move","move":"transform"}""").jsonObject()
         val after = result["battle"] as JsonObject
@@ -402,6 +408,8 @@ class BattleRoutesTest {
     fun `giving up an arcade battle ranks the series, and a finished one is left as it is`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25))
+        // Whatever wild one comes, its ability cannot keep this one from fleeing
+        database.run("UPDATE pokemon_copies SET ability = 'run-away'")
         val battle = start(ash, "arcade").jsonObject()
         database.run("UPDATE battles SET run_wins = 3")
 

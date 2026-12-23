@@ -68,6 +68,8 @@ export type PokemonCopy = {
   shiny?: boolean;
   /** Working in the farm, so it cannot be released or moved; only accounts have it */
   working?: boolean;
+  /** In a trade or a gift a friend has not answered: as a protected one, and it cannot be used */
+  reserved?: boolean;
   level: number;
   experience: number;
   experienceToNext: number;
@@ -86,6 +88,9 @@ export type PokemonCopy = {
   /** Signature of the server, only in the copies of a visitor, which is what they import */
   seal?: string;
 };
+
+/** Protected, or reserved for a friend: it shows the lock and cannot be released */
+export const isLocked = (copy: PokemonCopy): boolean => copy.protected || !!copy.reserved;
 
 /** The most Pokémon a team holds */
 export const TEAM_SIZE = 6;

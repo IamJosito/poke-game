@@ -108,10 +108,15 @@
                   type="button"
                   class="pg-slot !p-0.5 w-full disabled:opacity-45"
                   [class.pg-sel]="isSelected(copy)"
-                  [disabled]="isWorking(copy)"
+                  [disabled]="isBusy(copy)"
                   [attr.aria-pressed]="isSelected(copy)"
                   [attr.aria-label]="
-                    (isWorking(copy) ? 'farm.copyWorking' : 'farm.copyOption')
+                    (isWorking(copy)
+                      ? 'farm.copyWorking'
+                      : copy.reserved
+                        ? 'farm.copyReserved'
+                        : 'farm.copyOption'
+                    )
                       | translate
                         : {
                             name: pokemon.displayName,
@@ -136,6 +141,8 @@
                   }
                   @if (isWorking(copy)) {
                     <app-work-badge class="absolute bottom-0 right-0 h-5 w-5" />
+                  } @else if (copy.reserved) {
+                    <span class="pg-br"><app-pg-icon name="lock" [size]="13" /></span>
                   }
                 </button>
               }

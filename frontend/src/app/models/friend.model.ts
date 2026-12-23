@@ -1,3 +1,4 @@
+import { PokemonCopy } from './capture.model';
 import { Reputation } from './reputation.model';
 
 /** Someone in the friends panel */
@@ -22,8 +23,43 @@ export type FriendList = {
 /** A request received and not answered yet */
 export type FriendRequest = { id: number; from: Friend; createdAt: string };
 
-/** Answer of `GET /api/friends/inbox`: what waits for an answer, and how many there are */
-export type FriendInbox = { count: number; friendRequests: FriendRequest[] };
+/** What a friend sees of a copy sent to them */
+export type OfferedPokemon = { pokemonId: number; shiny: boolean; level: number };
+
+/** A copy that a friend offers for one of the species `wantedPokemonId` */
+export type TradeOffer = {
+  id: number;
+  from: Friend;
+  pokemon: OfferedPokemon;
+  wantedPokemonId: number;
+  createdAt: string;
+};
+
+export type GiftOffer = { id: number; from: Friend; pokemon: OfferedPokemon; createdAt: string };
+
+/** A trade, or a gift when `wantedPokemonId` is null, that a friend has not answered */
+export type SentOffer = {
+  id: number;
+  to: Friend;
+  pokemon: OfferedPokemon;
+  wantedPokemonId: number | null;
+  createdAt: string;
+};
+
+/** The two things a friend can be sent, as their addresses in the API call them */
+export type OfferKind = 'trades' | 'gifts';
+
+/** The copy that arrived, and what it was before when the trade made it evolve */
+export type ReceivedPokemon = { copy: PokemonCopy; evolvedFrom: number | null };
+
+/** Answer of `GET /api/friends/inbox`. `count` is how many wait for an answer, without the sent ones */
+export type FriendInbox = {
+  count: number;
+  friendRequests: FriendRequest[];
+  trades: TradeOffer[];
+  gifts: GiftOffer[];
+  sent: SentOffer[];
+};
 
 /** Who was asked, or the new friend when they had asked first */
 export type AddedFriend = { requested: string | null; friend: Friend | null };

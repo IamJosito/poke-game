@@ -68,9 +68,9 @@ object BattleConfig {
 
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
     val UNPROTECTED = setOf(
-        "feint", "future-sight", "play-nice", "roar", "transform", "whirlwind",
+        "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
         // Still disabled
-        "after-you", "block", "conversion-2", "curse", "mean-look", "psych-up", "role-play",
+        "after-you", "conversion-2", "psych-up", "role-play",
     )
 
     /** They take down Reflect and Light Screen */

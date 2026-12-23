@@ -1856,7 +1856,27 @@
     "entryFight": "Battle",
     "passing": "{name} used BATON PASS. Choose a Pokémon.",
     "spikesHurt": "{name} was hurt by the spikes!",
-    "stealthRockHurts": "Pointed stones dug into {name}!"
+    "stealthRockHurts": "Pointed stones dug into {name}!",
+    "leechSeedHurts": "{name}’s health is sapped by Leech Seed!",
+    "curseHurts": "{name} is afflicted by the curse!",
+    "percent": "{value}%",
+    "struggleText": "A desperate attack, used when there is no other one left. It also damages the user a little.",
+    "moveDisabled": "Disabled",
+    "moveBlocked": "Blocked",
+    "holdToSee": "Hold a move down to see what it does.",
+    "pointToSee": "Point at a move to see what it does."
+  },
+  "battleBlock": {
+    "DISABLED": "{move} is disabled for {count} turns.",
+    "TAUNTED": "It cannot use status moves for {count} turns.",
+    "ENCORED": "{name} can only use {move} for {count} turns.",
+    "SEALED": "{name} cannot use the moves its rival also knows."
+  },
+  "battleBlockLast": {
+    "DISABLED": "{move} is disabled for 1 turn.",
+    "TAUNTED": "It cannot use status moves for 1 turn.",
+    "ENCORED": "{name} can only use {move} for 1 turn.",
+    "SEALED": "{name} cannot use the moves its rival also knows."
   },
   "battleErrors": {
     "gone": "This battle is already over.",
@@ -1933,7 +1953,29 @@
     "WIDE_GUARD_UP": "Wide Guard protected {name}'s team!",
     "WIDE_GUARD_HELD": "Wide Guard protected {name}!",
     "FELL_FOR_FEINT": "{name} fell for the feint!",
-    "DRIVEN_AWAY": "{name} fled from the battle!"
+    "DRIVEN_AWAY": "{name} fled from the battle!",
+    "SEEDED": "{name} was seeded!",
+    "SEED_GONE": "{name} got rid of the Leech Seed!",
+    "CURSED": "{rival} cut its own HP and put a curse on {name}!",
+    "DROWSY": "{name} grew drowsy!",
+    "TAUNTED": "{name} fell for the taunt!",
+    "TAUNT_ENDED": "{name} shook off the taunt!",
+    "ENCORED": "{name} must do an encore and repeat {move}!",
+    "ENCORE_ENDED": "{name} ended its encore!",
+    "ABILITY_GONE": "{name}’s ability was suppressed!",
+    "WORRIED": "{name}’s ability is now INSOMNIA!",
+    "SOAKED": "{name} is now a Water type!",
+    "CANNOT_LEAVE": "{name} can no longer escape!",
+    "SPITED": "{name}’s {move} lost {amount} PP!",
+    "SEALING": "{name} sealed any moves its rival shares with it!",
+    "BOND_READY": "{name} is hoping to take its attacker down with it!",
+    "BOND_TAKES": "{name} took {rival} down with it!",
+    "PERISH_SONG": "All Pokémon that heard the song will faint in three turns!",
+    "PERISH_COUNT": "{name}’s perish count fell to {amount}!",
+    "DISABLED_STOPS": "{name} cannot use {move}: it is disabled!",
+    "TAUNT_STOPS": "{name} cannot use {move} after the taunt!",
+    "SEAL_STOPS": "{name} cannot use the sealed {move}!",
+    "NO_PP_LEFT": "{name} has no PP left for {move}!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",

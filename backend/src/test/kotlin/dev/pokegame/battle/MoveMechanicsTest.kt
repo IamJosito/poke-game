@@ -130,7 +130,7 @@ class MoveMechanicsTest {
     fun `without anybody to switch to, teleport cannot be used and it struggles`() {
         val state = solo("teleport", attacker = ABRA)
 
-        assertTrue(state.player.usableMoves.isEmpty())
+        assertTrue(state.usableMoves(SideId.PLAYER).isEmpty())
         val result = state.use("struggle")
 
         assertTrue(MoveUsed(SideId.PLAYER, "struggle") in result.events)

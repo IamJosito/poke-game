@@ -2,8 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
   inject,
   input,
+  model,
   output,
   ViewEncapsulation,
 } from '@angular/core';
@@ -16,8 +19,12 @@ import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { typeColor } from '../shared/TypeLabel/type-style';
 import { BattleMenu } from './battle-director';
+import { MoveCardComponent, STRUGGLE } from './move-card';
 
-const STRUGGLE = 'struggle';
+/** From here on a press only shows the card of the move */
+const HOLD_MS = 350;
+/** How late the click of a press that has just ended may come */
+const LATE_CLICK_MS = 400;
 
 /**
  * The actions of the battle, in the 2 × 2 block under the scene: «Fight» and «Pokémon», or the
@@ -28,7 +35,7 @@ const STRUGGLE = 'struggle';
   templateUrl: './battle-menu.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PgIconComponent],
+  imports: [TranslatePipe, PgIconComponent, MoveCardComponent],
   host: { class: 'pg-act', 'data-menu': '' },
 })
 export class BattleMenuComponent {
@@ -43,6 +50,9 @@ export class BattleMenuComponent {
   readonly trapped = input(false);
   /** Only in Arcade, where a wild Pokémon can be left */
   readonly canFlee = input(false);
+  readonly phone = input(false);
+  /** The move whose card is shown: the one pointed at, focused with the keyboard or held down */
+  readonly viewed = model<string | null>(null);
   readonly fight = output<void>();
   readonly party = output<void>();
   readonly picked = output<string>();
@@ -66,24 +76,111 @@ export class BattleMenuComponent {
         }),
       ];
     }
-    return moves.map(({ id, pp, maxPp, disabled }) => {
+    return moves.map(({ id, pp, maxPp, disabled, block }) => {
       const move = this.catalog()?.moves[id];
       // With PP left, only Teleport is off, for lack of someone to change to
-      const note = id === 'teleport' && disabled && pp > 0 ? ('battle.noSwitch' as const) : null;
+      const note =
+        id === 'teleport' && disabled && pp > 0 && !block ? ('battle.noSwitch' as const) : null;
       return this.tile(id, move?.[this.language()], move?.type ?? 'normal', note, {
         pp: String(pp),
         maxPp,
         off: disabled,
+        blockKey: block
+          ? block.reason === 'DISABLED'
+            ? 'battle.moveDisabled'
+            : 'battle.moveBlocked'
+          : null,
       });
     });
   });
+
+  private holding?: ReturnType<typeof setTimeout>;
+  private forgetting?: ReturnType<typeof setTimeout>;
+  private pressedAt = 0;
+  /** The press has shown the card, so the click it ends with does not use the move */
+  private held = false;
+
+  constructor() {
+    // Nothing stays over what comes next
+    effect(() => {
+      if (this.menu() !== 'moves' || this.disabled()) {
+        this.unview();
+      }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.holding);
+      clearTimeout(this.forgetting);
+    });
+  }
+
+  protected pick(move: string, off: boolean): void {
+    const held = this.held;
+    this.held = false;
+    if (held || off) {
+      return;
+    }
+    this.unview();
+    this.picked.emit(move);
+  }
+
+  /** Moving over it, as the moves may have come up under a mouse that was still */
+  protected point(event: PointerEvent, move: string): void {
+    if (event.pointerType === 'mouse') {
+      this.viewed.set(move);
+    }
+  }
+
+  protected press(event: PointerEvent, move: string): void {
+    this.held = false;
+    clearTimeout(this.forgetting);
+    if (event.pointerType === 'mouse') {
+      return;
+    }
+    this.pressedAt = event.timeStamp;
+    clearTimeout(this.holding);
+    this.holding = setTimeout(() => {
+      this.held = true;
+      this.viewed.set(move);
+    }, HOLD_MS);
+  }
+
+  protected release(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') {
+      return;
+    }
+    // The timer may be late when the page is busy
+    this.held ||= event.timeStamp - this.pressedAt >= HOLD_MS;
+    this.unview();
+    this.forgetting = setTimeout(() => (this.held = false), LATE_CLICK_MS);
+  }
+
+  protected focused(event: FocusEvent, move: string): void {
+    if ((event.target as HTMLElement).matches(':focus-visible')) {
+      this.viewed.set(move);
+    }
+  }
+
+  protected unview(): void {
+    clearTimeout(this.holding);
+    this.viewed.set(null);
+  }
 
   private tile(
     id: string,
     name: string | undefined,
     type: PokemonType,
     note: 'battle.noSwitch' | 'battle.struggleNote' | null,
-    { pp, maxPp, off }: { pp: string; maxPp: number | null; off: boolean },
+    {
+      pp,
+      maxPp,
+      off,
+      blockKey = null,
+    }: {
+      pp: string;
+      maxPp: number | null;
+      off: boolean;
+      blockKey?: 'battle.moveDisabled' | 'battle.moveBlocked' | null;
+    },
   ) {
     return {
       id,
@@ -97,6 +194,7 @@ export class BattleMenuComponent {
       count: maxPp === null ? pp : `${pp}/${maxPp}`,
       color: typeColor(type),
       off: this.disabled() || off,
+      blockKey,
     };
   }
 }

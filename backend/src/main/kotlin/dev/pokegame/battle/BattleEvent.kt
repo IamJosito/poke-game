@@ -75,6 +75,34 @@ enum class MessageKey {
     FELL_FOR_FEINT,
     /** A Roar ends the battle with a wild Pokémon */
     DRIVEN_AWAY,
+    /** What a move leaves on its target, with the move it is about if there is one */
+    SEEDED,
+    SEED_GONE,
+    CURSED,
+    DROWSY,
+    TAUNTED,
+    TAUNT_ENDED,
+    ENCORED,
+    ENCORE_ENDED,
+    ABILITY_GONE,
+    /** Its ability is now Insomnia */
+    WORRIED,
+    SOAKED,
+    CANNOT_LEAVE,
+    /** With the move and the PP it has lost */
+    SPITED,
+    /** Of who does it to the one in front */
+    SEALING,
+    BOND_READY,
+    BOND_TAKES,
+    /** Everybody out has heard it, and then the turns each one has left */
+    PERISH_SONG,
+    PERISH_COUNT,
+    /** With the move it was about to use and cannot */
+    DISABLED_STOPS,
+    TAUNT_STOPS,
+    SEAL_STOPS,
+    NO_PP_LEFT,
 }
 
 @Serializable
@@ -91,11 +119,17 @@ enum class DamageSource {
     SANDSTORM,
     SPIKES,
     STEALTH_ROCK,
+    LEECH_SEED,
+    CURSE,
+    /** What a Ghost gives up to curse */
+    SACRIFICE,
+    DESTINY_BOND,
+    PERISH_SONG,
 }
 
 /** Only told for the heals no other event explains */
 @Serializable
-enum class HealSource { GRASSY_TERRAIN }
+enum class HealSource { GRASSY_TERRAIN, LEECH_SEED }
 
 /** What happened in a turn, in the order the screen has to play it. [side] is who it happens to. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -108,6 +142,8 @@ sealed interface BattleEvent {
         val side: SideId,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val move: String? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
+        /** The PP lost or the turns left */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val amount: Int? = null,
     ) : BattleEvent
 
     /** The ability of the Pokémon of [side] goes off; what it does comes in the events that follow */
@@ -194,6 +230,8 @@ sealed interface BattleEvent {
         val status: Status,
         /** What it stepped on as it came out */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val hazard: Hazard? = null,
+        /** The sleep a Yawn has brought */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val yawned: Boolean = false,
     ) : BattleEvent
 
     /** A status showing itself again, to play its animation */

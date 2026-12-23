@@ -9,6 +9,7 @@
         [class.row-span-2]="tiles().length === 1"
         data-silent
         [style.--t]="move.color"
+        [class.pg-on]="viewed() === move.id"
         [style.opacity]="move.off && !disabled() ? 0.6 : null"
         [attr.data-move]="move.id"
         [attr.aria-label]="
@@ -19,10 +20,22 @@
                   type: (move.typeKey | translate),
                   pp: move.pp,
                   max: move.maxPp ?? 0,
-                }) + (move.note ? '. ' + (move.note | translate: { name: name() }) : '')
+                }) +
+          (move.note ? '. ' + (move.note | translate: { name: name() }) : '') +
+          (move.blockKey ? '. ' + (move.blockKey | translate) : '')
         "
-        [disabled]="move.off"
-        (click)="picked.emit(move.id)"
+        [attr.aria-describedby]="phone() && viewed() === move.id ? 'bt-move-card' : null"
+        [disabled]="disabled()"
+        [attr.aria-disabled]="move.off && !disabled() ? 'true' : null"
+        (click)="pick(move.id, move.off)"
+        (pointermove)="point($event, move.id)"
+        (pointerleave)="unview()"
+        (pointerdown)="press($event, move.id)"
+        (pointerup)="release($event)"
+        (pointercancel)="unview()"
+        (contextmenu)="$event.preventDefault()"
+        (focus)="focused($event, move.id)"
+        (blur)="unview()"
       >
         <span class="truncate text-[18px]">{{ move.name }}</span>
         <span class="flex items-center justify-between gap-2">
@@ -32,12 +45,27 @@
           <span class="text-[13px] tabular-nums">
             @if (move.note && tiles().length === 1) {
               {{ move.note | translate: { name: name() } }}
+            } @else if (move.blockKey) {
+              <span class="flex items-center gap-1" data-block>
+                <app-pg-icon name="lock" [size]="14" />{{ move.blockKey | translate }}
+              </span>
             } @else {
               PP {{ move.count }}
             }
           </span>
         </span>
       </button>
+    }
+    @if (phone() && viewed(); as move) {
+      <app-move-card
+        id="bt-move-card"
+        role="tooltip"
+        [move]="move"
+        [moves]="moves()"
+        [catalog]="catalog()"
+        [language]="language()"
+        [phone]="true"
+      />
     }
   }
   @default {

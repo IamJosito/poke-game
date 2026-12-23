@@ -4,11 +4,15 @@ import { Type } from '@angular/core';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { memberOf, battleOf, moveOf, statsOf } from '../testing/battle';
 import { snapshotHtml } from '../testing/html';
+import { BattleMoveSlot, MoveBlock } from '../models/battle.model';
+import { LanguageService } from '../services/language.service';
 import { AbilityBannerComponent } from './ability-banner';
 import { BattleMenuComponent } from './battle-menu';
+import { BattleSayComponent } from './battle-say';
 import { statRows } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
 import { HpBoxComponent } from './hp-box';
+import { MoveCardComponent } from './move-card';
 import { ResultCardComponent } from './result-card';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
@@ -113,9 +117,9 @@ describe('parts of the battle screen', () => {
 
     fixture.componentRef.setInput('menu', 'moves');
     await fixture.whenStable();
-    expect(element.querySelector<HTMLButtonElement>('[data-move="smokescreen"]')!.disabled).toBe(
-      true,
-    );
+    // It can still be pointed at, to see what it does
+    const empty = element.querySelector<HTMLButtonElement>('[data-move="smokescreen"]')!;
+    expect([empty.disabled, empty.getAttribute('aria-disabled')]).toEqual([false, 'true']);
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     fixture.componentRef.setInput(
@@ -153,6 +157,229 @@ describe('parts of the battle screen', () => {
       expect(picked).toEqual(['struggle']);
       expect(snapshotHtml(element)).toMatchSnapshot();
     }
+  });
+
+  describe('the card of a move', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+    afterEach(() => vi.useRealTimers());
+
+    const pointer = (type: string, pointerType: string, timeStamp = 0) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        pointerType: { value: pointerType },
+        timeStamp: { value: timeStamp },
+      });
+      return event;
+    };
+
+    async function moves(inputs: Record<string, unknown> = {}) {
+      const { fixture, element } = await render(BattleMenuComponent, {
+        menu: 'moves',
+        moves: memberOf().moves,
+        catalog: await loadCatalog(),
+        language: 'en',
+        phone: true,
+        ...inputs,
+      });
+      const picked: string[] = [];
+      fixture.componentInstance.picked.subscribe((move) => picked.push(move));
+      const button = (move: string) =>
+        element.querySelector<HTMLButtonElement>(`[data-move="${move}"]`)!;
+      const card = () => {
+        fixture.detectChanges();
+        return element.querySelector('app-move-card');
+      };
+      return { fixture, element, picked, button, card };
+    }
+
+    it('comes up when a move is held down, and letting it go never uses the move', async () => {
+      const { picked, button, card } = await moves();
+      const ember = button('ember');
+
+      ember.dispatchEvent(pointer('pointerdown', 'touch'));
+      vi.advanceTimersByTime(349);
+      expect(card()).toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(card()!.textContent).toContain('Ember');
+      expect(ember.getAttribute('aria-describedby')).toBe(card()!.id);
+      vi.advanceTimersByTime(5000);
+
+      ember.dispatchEvent(pointer('pointerup', 'touch', 5350));
+      expect(card()).toBeNull();
+      // The browser may send it all the same
+      ember.click();
+      expect(picked).toEqual([]);
+
+      // The next one is a press of its own
+      ember.dispatchEvent(pointer('pointerdown', 'touch', 6000));
+      ember.dispatchEvent(pointer('pointerup', 'touch', 6080));
+      ember.click();
+      expect(picked).toEqual(['ember']);
+    });
+
+    it('uses the move with a short touch, without the card', async () => {
+      const { picked, button, card } = await moves();
+      button('growl').dispatchEvent(pointer('pointerdown', 'touch', 100));
+      vi.advanceTimersByTime(200);
+      button('growl').dispatchEvent(pointer('pointerup', 'touch', 300));
+      button('growl').click();
+      vi.advanceTimersByTime(1000);
+
+      expect(picked).toEqual(['growl']);
+      expect(card()).toBeNull();
+    });
+
+    it('counts a long press although the page was too busy to show the card', async () => {
+      const { picked, button } = await moves();
+      button('growl').dispatchEvent(pointer('pointerdown', 'touch', 100));
+      button('growl').dispatchEvent(pointer('pointerup', 'touch', 460));
+      button('growl').click();
+      expect(picked).toEqual([]);
+    });
+
+    it('forgets a long press that brought no click, and one that slid away', async () => {
+      const { picked, button, card } = await moves();
+      button('growl').dispatchEvent(pointer('pointerdown', 'touch', 0));
+      vi.advanceTimersByTime(400);
+      button('growl').dispatchEvent(pointer('pointerup', 'touch', 400));
+      vi.advanceTimersByTime(400);
+      // As with the keyboard, which presses nothing
+      button('growl').click();
+      expect(picked).toEqual(['growl']);
+
+      button('growl').dispatchEvent(pointer('pointerdown', 'touch', 0));
+      button('growl').dispatchEvent(pointer('pointerleave', 'touch', 100));
+      vi.advanceTimersByTime(1000);
+      expect(card()).toBeNull();
+    });
+
+    it('is seen with the mouse over a move, and the click uses it however long it is', async () => {
+      const { fixture, picked, button } = await moves({ phone: false });
+      const menu = fixture.componentInstance;
+      button('ember').dispatchEvent(pointer('pointermove', 'touch'));
+      expect(menu.viewed()).toBeNull();
+      button('ember').dispatchEvent(pointer('pointermove', 'mouse'));
+      expect(menu.viewed()).toBe('ember');
+      button('ember').dispatchEvent(pointer('pointerleave', 'mouse'));
+      expect(menu.viewed()).toBeNull();
+
+      button('ember').dispatchEvent(pointer('pointermove', 'mouse'));
+      button('ember').dispatchEvent(pointer('pointerdown', 'mouse', 0));
+      vi.advanceTimersByTime(900);
+      button('ember').dispatchEvent(pointer('pointerup', 'mouse', 900));
+      button('ember').click();
+      expect(picked).toEqual(['ember']);
+      expect(menu.viewed()).toBeNull();
+    });
+
+    it('is seen with the keyboard, and goes away with the moves', async () => {
+      const { fixture, button, card } = await moves();
+      const matches = vi.spyOn(HTMLElement.prototype, 'matches').mockReturnValue(false);
+      button('ember').dispatchEvent(new FocusEvent('focus'));
+      expect(card()).toBeNull();
+      matches.mockReturnValue(true);
+      button('ember').dispatchEvent(new FocusEvent('focus'));
+      expect(card()).not.toBeNull();
+      button('ember').dispatchEvent(new FocusEvent('blur'));
+      expect(card()).toBeNull();
+
+      button('ember').dispatchEvent(new FocusEvent('focus'));
+      fixture.componentRef.setInput('menu', 'none');
+      expect(card()).toBeNull();
+      expect(fixture.componentInstance.viewed()).toBeNull();
+    });
+
+    it('is seen for a move that cannot be used, which stays so', async () => {
+      const blocked = memberOf().moves.map((move) =>
+        move.id === 'growl'
+          ? { ...move, disabled: true, block: { reason: 'TAUNTED' as const, turns: 2 } }
+          : move,
+      );
+      const { element, picked, button, card } = await moves({ moves: blocked });
+      for (const move of ['growl', 'smokescreen']) {
+        button(move).dispatchEvent(pointer('pointerdown', 'touch', 0));
+        vi.advanceTimersByTime(350);
+        expect(card()).not.toBeNull();
+        button(move).dispatchEvent(pointer('pointerup', 'touch', 350));
+        vi.advanceTimersByTime(400);
+        button(move).click();
+      }
+      expect(picked).toEqual([]);
+      expect(button('growl').textContent).toContain('Blocked');
+      expect(button('growl').getAttribute('aria-label')).toBe(
+        'GROWL, Normal type, PP 40 of 40. Blocked',
+      );
+      const menu = button('growl').dispatchEvent(pointer('contextmenu', 'touch'));
+      expect(menu).toBe(false);
+      expect(snapshotHtml(element)).toMatchSnapshot();
+    });
+  });
+
+  it('tells what a move does, also Struggle', async () => {
+    const inputs = { moves: memberOf().moves, catalog: await loadCatalog(), language: 'es' };
+    const { fixture, element } = await render(MoveCardComponent, { ...inputs, move: 'ember' });
+    expect(snapshotHtml(element)).toMatchSnapshot();
+    expect(element.classList).not.toContain('pg-ficm');
+
+    fixture.componentRef.setInput('move', 'struggle');
+    fixture.componentRef.setInput('language', 'en');
+    fixture.componentRef.setInput('phone', true);
+    await fixture.whenStable();
+    expect(element.classList).toContain('pg-ficm');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('tells why some moves are blocked and for how long', async () => {
+    const [scratch, growl, ember] = memberOf().moves;
+    const block = (move: BattleMoveSlot, block: MoveBlock) => ({ ...move, disabled: true, block });
+    const { fixture, element } = await render(BattleSayComponent, {
+      message: '¿Qué debería hacer CHARIZARD?',
+      menu: 'moves',
+      moves: [scratch, growl, ember],
+      catalog: await loadCatalog(),
+      language: 'es',
+      name: 'CHARIZARD',
+    });
+    TestBed.inject(LanguageService).use('es');
+    await TestBed.inject(LanguageService).ready();
+    const said = async (moves: BattleMoveSlot[]) => {
+      fixture.componentRef.setInput('moves', moves);
+      await fixture.whenStable();
+      return element.querySelector('span')!.textContent!.trim();
+    };
+    expect(await said([scratch, growl])).toContain('Pasa el ratón por un ataque');
+    fixture.componentRef.setInput('phone', true);
+    expect(await said([scratch, growl])).toContain('Mantén pulsado un ataque');
+    expect(await said([scratch, block(ember, { reason: 'DISABLED', turns: 3 })])).toBe(
+      'Ascuas está anulado durante 3 turnos.',
+    );
+    expect(await said([scratch, block(growl, { reason: 'TAUNTED', turns: 1 })])).toBe(
+      'No puede usar ataques de estado durante 1 turno.',
+    );
+    const encored = { reason: 'ENCORED' as const, turns: 2, move: 'scratch' };
+    expect(await said([scratch, block(growl, encored), block(ember, encored)])).toBe(
+      'CHARIZARD solo puede usar Arañazo durante 2 turnos.',
+    );
+    expect(
+      await said([
+        block(scratch, { reason: 'SEALED' }),
+        block(growl, { reason: 'TAUNTED', turns: 2 }),
+      ]),
+    ).toBe(
+      'No puede usar ataques de estado durante 2 turnos. CHARIZARD no puede usar los ataques que también conoce el rival.',
+    );
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    // The card takes the place of all that on a wide screen, and nothing of it is there after
+    fixture.componentRef.setInput('viewed', 'growl');
+    await fixture.whenStable();
+    expect(element.querySelector('app-move-card')).toBeNull();
+    fixture.componentRef.setInput('phone', false);
+    await fixture.whenStable();
+    expect(element.querySelector('app-move-card')!.textContent).toContain('Gruñido');
+    fixture.componentRef.setInput('menu', 'none');
+    await fixture.whenStable();
+    expect(element.textContent!.trim()).toBe('¿Qué debería hacer CHARIZARD?');
   });
 
   it('does not let a trapped Pokémon be changed', async () => {

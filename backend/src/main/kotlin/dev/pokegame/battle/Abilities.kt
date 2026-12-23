@@ -83,7 +83,8 @@ fun BattleState.trapped(side: SideId): Boolean = team(side).current.trapped || t
 
 /** Run Away always gets away */
 fun BattleState.fleeBlocked(): Boolean =
-    trappedByAbility(SideId.PLAYER) && player.current.ability != "run-away"
+    (trappedByAbility(SideId.PLAYER) || (player.current.held && player.current.trapped)) &&
+        player.current.ability != "run-away"
 
 private fun pinch(type: String) = AbilityRules(
     pinch = type,

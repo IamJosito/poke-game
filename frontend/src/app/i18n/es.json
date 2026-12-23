@@ -1856,7 +1856,27 @@
     "entryFight": "Combatir",
     "passing": "{name} usó RELEVO. Elige un Pokémon.",
     "spikesHurt": "¡{name} se ha herido con las púas!",
-    "stealthRockHurts": "¡Unas piedras puntiagudas han dañado a {name}!"
+    "stealthRockHurts": "¡Unas piedras puntiagudas han dañado a {name}!",
+    "leechSeedHurts": "¡Las Drenadoras restan PS a {name}!",
+    "curseHurts": "¡{name} es víctima de una maldición!",
+    "percent": "{value} %",
+    "struggleText": "Ataque desesperado que se usa cuando no queda otro. También hiere un poco al usuario.",
+    "moveDisabled": "Anulado",
+    "moveBlocked": "Bloqueado",
+    "holdToSee": "Mantén pulsado un ataque para ver qué hace.",
+    "pointToSee": "Pasa el ratón por un ataque para ver qué hace."
+  },
+  "battleBlock": {
+    "DISABLED": "{move} está anulado durante {count} turnos.",
+    "TAUNTED": "No puede usar ataques de estado durante {count} turnos.",
+    "ENCORED": "{name} solo puede usar {move} durante {count} turnos.",
+    "SEALED": "{name} no puede usar los ataques que también conoce el rival."
+  },
+  "battleBlockLast": {
+    "DISABLED": "{move} está anulado durante 1 turno.",
+    "TAUNTED": "No puede usar ataques de estado durante 1 turno.",
+    "ENCORED": "{name} solo puede usar {move} durante 1 turno.",
+    "SEALED": "{name} no puede usar los ataques que también conoce el rival."
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",
@@ -1933,7 +1953,29 @@
     "WIDE_GUARD_UP": "¡Vasta Guardia protege al equipo de {name}!",
     "WIDE_GUARD_HELD": "¡Vasta Guardia ha protegido a {name}!",
     "FELL_FOR_FEINT": "¡{name} ha caído en el amago!",
-    "DRIVEN_AWAY": "¡{name} ha huido del combate!"
+    "DRIVEN_AWAY": "¡{name} ha huido del combate!",
+    "SEEDED": "¡{name} ha sido infectado con Drenadoras!",
+    "SEED_GONE": "¡{name} se ha librado de las Drenadoras!",
+    "CURSED": "¡{rival} sacrifica parte de sus PS y maldice a {name}!",
+    "DROWSY": "¡{name} empieza a tener sueño!",
+    "TAUNTED": "¡{name} ha caído en la provocación!",
+    "TAUNT_ENDED": "¡A {name} se le ha pasado el efecto de Mofa!",
+    "ENCORED": "¡{name} ha recibido una petición de Otra Vez y debe repetir {move}!",
+    "ENCORE_ENDED": "¡A {name} se le ha pasado el efecto de Otra Vez!",
+    "ABILITY_GONE": "¡La habilidad de {name} ha quedado anulada!",
+    "WORRIED": "¡La habilidad de {name} ahora es INSOMNIO!",
+    "SOAKED": "¡{name} ahora es de tipo Agua!",
+    "CANNOT_LEAVE": "¡{name} no puede escapar!",
+    "SPITED": "¡{move} de {name} ha perdido {amount} PP!",
+    "SEALING": "¡{name} ha sellado los movimientos que comparte con su rival!",
+    "BOND_READY": "¡{name} intenta que su rival comparta su destino!",
+    "BOND_TAKES": "¡{name} se lleva consigo a {rival}!",
+    "PERISH_SONG": "¡Todos los que han oído el canto se debilitarán en 3 turnos!",
+    "PERISH_COUNT": "¡El contador de Canto Mortal de {name} ha bajado a {amount}!",
+    "DISABLED_STOPS": "¡{name} no puede usar {move} porque está anulado!",
+    "TAUNT_STOPS": "¡{name} no puede usar {move} por culpa de Mofa!",
+    "SEAL_STOPS": "¡{name} no puede usar {move} porque está sellado!",
+    "NO_PP_LEFT": "¡A {name} ya no le quedan PP para usar {move}!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",

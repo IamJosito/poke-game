@@ -1,0 +1,30 @@
+@if (card(); as move) {
+  <app-move-card [move]="move" [moves]="moves()" [catalog]="catalog()" [language]="language()" />
+} @else {
+  <span [class.pg-tight]="blocks().length > 1">
+    @if (blocks().length) {
+      <span data-blocked>{{ blocks().join(' ') }}</span>
+    } @else {
+      {{ message() }}
+      @if (choosing()) {
+        <span class="pg-help" data-help>{{
+          (phone() ? 'battle.holdToSee' : 'battle.pointToSee') | translate
+        }}</span>
+      }
+    }
+  </span>
+}
+<span>
+  @if (menu() === 'moves') {
+    <button
+      type="button"
+      class="pg-btn pg-sec pg-s"
+      style="min-height: 44px; padding: 0 12px"
+      data-back
+      [attr.inert]="replacing() ? '' : null"
+      (click)="back.emit()"
+    >
+      <app-pg-icon name="back" [size]="20" />{{ 'battle.back' | translate }}
+    </button>
+  }
+</span>

@@ -69,6 +69,19 @@
 .pg-mv:disabled {
   cursor: default;
 }
+.pg-act > .pg-mv {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.pg-act > .pg-mv:not([aria-disabled]):not(:disabled):hover,
+.pg-act > .pg-mv.pg-on {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.pg-mv[aria-disabled] {
+  cursor: not-allowed;
+}
 
 .pg-rays {
   position: absolute;

@@ -42,6 +42,10 @@ const INTERRUPTIONS: MessageKey[] = [
   'HURT_ITSELF',
   'IMMOBILIZED_BY_LOVE',
   'GRAVITY_STOPS',
+  'DISABLED_STOPS',
+  'TAUNT_STOPS',
+  'SEAL_STOPS',
+  'NO_PP_LEFT',
 ];
 
 /** What tells that a move has not reached its target */

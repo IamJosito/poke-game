@@ -14,7 +14,7 @@ object BattleAi {
         val foe = state.player.current
         val conditions = state.conditions()
         self.lock?.let { return Action.UseMove(it.move) }
-        val all = state.rival.usableMoves.map { Pokedex.move(it.id) }
+        val all = state.usableMoves(SideId.RIVAL).map { Pokedex.move(it.id) }
         if (all.isEmpty()) {
             return Action.UseMove(BattleConfig.STRUGGLE)
         }
@@ -30,6 +30,7 @@ object BattleAi {
             Difficulty.HARD, Difficulty.VERY_HARD -> smart(state, usable, random)
             // Gym leaders also switch when the player has the upper hand
             Difficulty.BOSS -> {
+                if (state.leavesBeforePerishing()) return Action.Switch(replacement(state))
                 betterMatchup(state)?.let { return Action.Switch(it) }
                 smart(state, usable, random)
             }
@@ -99,9 +100,13 @@ object BattleAi {
             it.damageClass == "status" &&
                 (
                     worthwhile(state, it) ||
-                        (it.effect.ailment != null && !isSideMove(it) && foe.status == null && foe.confusion == 0) ||
+                        (it.effect.ailment != null && !isSideMove(it) && it.id !in FOE_EFFECT_MOVES && foe.status == null && foe.confusion == 0) ||
                         (it.effect.statChanges.isNotEmpty() && self.stages.isEmpty() && foe.stages.isEmpty())
                     )
+        }
+        val bond = moves.firstOrNull { it.id == "destiny-bond" }
+        if (bond != null && self.hp * 4 <= self.stats.hp && random.nextInt(2) == 0) {
+            return bond
         }
         if (healthy && statuses.isNotEmpty() && random.nextInt(3) == 0) {
             return statuses.random(random)

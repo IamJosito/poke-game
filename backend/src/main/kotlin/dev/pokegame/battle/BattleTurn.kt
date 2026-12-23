@@ -35,6 +35,10 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val stoppedByGuard = mutableSetOf<SideId>()
     val braced = mutableSetOf<SideId>()
 
+    /** Sides that have sent somebody out in this turn, and those that had a Destiny Bond as they moved */
+    val arrived = mutableSetOf<SideId>()
+    val bonds = mutableSetOf<SideId>()
+
     /** Sides whose active Pokémon was knocked out by a hit */
     val knockedOut = mutableSetOf<SideId>()
 
@@ -89,7 +93,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     }
 
     /** Lets go a trapped or infatuated Pokémon, without telling */
-    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false) }
+    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false, held = false) }
 
     /** False when there was nothing to heal */
     fun heal(side: SideId, amount: Int, source: HealSource? = null): Boolean {
@@ -127,6 +131,8 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         hit -= side
         causes -= side
         knockedOut -= side
+        bonds -= side
+        arrived += side
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)

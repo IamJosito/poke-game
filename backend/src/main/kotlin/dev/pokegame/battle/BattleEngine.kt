@@ -62,12 +62,20 @@ object BattleEngine {
         } else {
             // A side that is locked does what it was doing, whatever was asked
             turn.actions = mapOf(SideId.PLAYER to player, SideId.RIVAL to rival).mapValues { (side, action) ->
-                state.team(side).current.lock?.let { Action.UseMove(it.move) } ?: action
+                state.team(side).current.lock?.let { Action.UseMove(it.move) } ?: state.settled(side, action)
             }
             turn.play()
         }
         return TurnResult(turn.state, turn.events)
     }
+
+    /** With no move to use it Struggles, whatever else it is told to use */
+    private fun BattleState.settled(side: SideId, action: Action): Action =
+        if (action is Action.UseMove && team(side).current.lock == null && usableMoves(side).isEmpty()) {
+            Action.UseMove(BattleConfig.STRUGGLE)
+        } else {
+            action
+        }
 
     /**
      * The player chooses who comes out, which costs no turn. After a Teleport or a Baton Pass the
@@ -154,7 +162,7 @@ object BattleEngine {
                 "Nobody can flee"
             }
             is Action.UseMove -> {
-                val moves = team.usableMoves
+                val moves = state.usableMoves(side)
                 require(moves.isEmpty() || moves.any { it.id == action.move }) { "That move cannot be used" }
             }
         }
@@ -170,7 +178,7 @@ object BattleEngine {
             replaceFainted()
             return
         }
-        actions = state.pending
+        actions = state.pending.mapValues { (side, action) -> state.settled(side, action) }
         state = state.copy(pending = emptyMap())
         done += SideId.entries - actions.keys
         play(actions.keys.toList())
@@ -210,21 +218,42 @@ object BattleEngine {
         for (side in bySpeed()) {
             if (ended) return
             grassyHeal(side)
-            endOfTurn(side)
-            settleFaints(side)
+        }
+        if (!eachSide(::drainSeed) || !eachSide(::endOfTurn) || !eachSide(::curseDamage)) return
+        for (side in bySpeed()) {
             if (ended) return
             trapDamage(side)
             settleFaints(side)
             if (ended) return
             futureSight(side)
             settleFaints(side)
+            wearOffTaunt(side)
+            wearOffEncore(side)
             wearOffDisable(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
         if (ended) return
         countSides()
+        bySpeed().forEach(::dozeOff)
+        for (side in countPerish(bySpeed())) {
+            perish(side)
+            settleFaints(side)
+            // The first one of the last two to fall loses
+            if (ended) return
+        }
         countTerrain()
         replaceFainted()
+    }
+
+    /** Something that may knock out either side, the faster one first; false once the battle is over */
+    private fun BattleTurn.eachSide(happens: (SideId) -> Unit): Boolean {
+        for (side in bySpeed()) {
+            happens(side)
+            // Leech Seed may turn against who it feeds
+            settleFaints(side)
+            if (ended) return false
+        }
+        return true
     }
 
     /**
@@ -237,7 +266,7 @@ object BattleEngine {
             val lock = active(side).lock
             return when {
                 lock?.kind == LockKind.RECHARGE -> 0
-                lock == null && state.team(side).usableMoves.isEmpty() -> 0
+                action.move == BattleConfig.STRUGGLE -> 0
                 action.move == BattleConfig.TELEPORT && (side == SideId.PLAYER || state.rules.versus) -> Int.MIN_VALUE
                 else -> Pokedex.move(action.move).priority
             }
@@ -252,8 +281,11 @@ object BattleEngine {
      * brought it about.
      */
     private fun BattleTurn.settleFaints(actor: SideId) {
+        var bonder: SideId? = null
         for (side in listOf(actor.other, actor)) {
             if (!active(side).fainted || !fallen.add(side)) continue
+            // Told while its user can still be seen
+            if (side == actor.other && takeAlong(side)) bonder = side
             emit(BattleEvent.Fainted(side, causes[side]))
             state = state.copy(faintTurns = state.faintTurns + (side to state.turn))
             free(side.other)
@@ -266,6 +298,8 @@ object BattleEngine {
         }
         val beaten = SideId.entries.filter { state.team(it).beaten }
         if (beaten.isEmpty()) return
+        // Whoever is taken along falls last, and so wins
+        if (beaten.size == 2 && bonder != null) return lose(bonder)
         lose(if (state.rules.versus && beaten.size == 2) actor else beaten.first())
     }
 

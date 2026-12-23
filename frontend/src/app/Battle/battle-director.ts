@@ -94,6 +94,12 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   QUICK_GUARD_HELD: 'barrier:protect',
   WIDE_GUARD_HELD: 'barrier:protect',
   FELL_FOR_FEINT: 'barrier:ends',
+  CANNOT_LEAVE: 'lasting:held',
+  BOND_TAKES: 'lasting:destiny-bond',
+  DISABLED_STOPS: 'lasting:blocked',
+  TAUNT_STOPS: 'lasting:blocked',
+  SEAL_STOPS: 'lasting:blocked',
+  NO_PP_LEFT: 'lasting:blocked',
 };
 
 /** How a barrier stops something; Tailwind stops nothing */
@@ -114,7 +120,25 @@ const HURTS: Partial<Record<DamageSource, EffectId>> = {
   SANDSTORM: 'hp:sandstorm',
   SPIKES: 'hazard:spikes',
   STEALTH_ROCK: 'hazard:stealth-rock',
+  LEECH_SEED: 'lasting:leech-seed',
+  CURSE: 'lasting:curse',
 };
+
+/** Already seen with what causes it, so only the HP goes */
+const SHOWN_BEFORE: DamageSource[] = ['SELF_DESTRUCT', 'SACRIFICE', 'DESTINY_BOND', 'PERISH_SONG'];
+
+/** What is said of the HP lost to each thing; the rest is told by other events */
+const HURT_TEXTS = {
+  RECOIL: 'battle.recoil',
+  CRASH: 'battle.crashed',
+  TRAP: 'battle.trapHurts',
+  ABILITY: 'battle.abilityHurts',
+  SANDSTORM: 'battle.sandstormHurts',
+  SPIKES: 'battle.spikesHurt',
+  STEALTH_ROCK: 'battle.stealthRockHurts',
+  LEECH_SEED: 'battle.leechSeedHurts',
+  CURSE: 'battle.curseHurts',
+} as const satisfies Partial<Record<DamageSource, TranslationKey>>;
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -151,6 +175,8 @@ export class BattleDirector {
   readonly banners = signal<AbilityBanner[]>([]);
   readonly weather = signal<FieldView<WeatherId> | null>(null);
   readonly terrain = signal<FieldView<TerrainId> | null>(null);
+  /** The move whose card is being shown */
+  readonly viewed = signal<string | null>(null);
   names = new Map<number, string>();
 
   private root!: HTMLElement;
@@ -205,7 +231,7 @@ export class BattleDirector {
     const { moves } = this.active('PLAYER');
     const cornered =
       moves.every(({ disabled }) => disabled) &&
-      moves.some(({ id, pp }) => id === 'teleport' && pp > 0);
+      moves.some(({ id, pp, block }) => id === 'teleport' && pp > 0 && !block);
     return this.text(cornered ? 'battle.cornered' : 'battle.ask', {
       name: this.sideName('PLAYER'),
     });
@@ -838,8 +864,7 @@ export class BattleDirector {
   /** `seen` when what hurts it has just been shown */
   private async damage(event: EventOf<'damage'>, rest: BattleEvent[], seen = false): Promise<void> {
     const { side, amount, hp, source } = event;
-    if (source === 'SELF_DESTRUCT') {
-      // The explosion has been seen with the move: only the HP goes
+    if (SHOWN_BEFORE.includes(source)) {
       await this.drain(side, hp);
       return;
     }
@@ -867,19 +892,8 @@ export class BattleDirector {
       this.feedback.flash(this.el('overlay'), '#ffffff', 0.7, 0.3);
     }
     await this.drain(side, hp);
-    const said = (
-      {
-        RECOIL: 'battle.recoil',
-        CRASH: 'battle.crashed',
-        TRAP: 'battle.trapHurts',
-        ABILITY: 'battle.abilityHurts',
-        SANDSTORM: 'battle.sandstormHurts',
-        SPIKES: 'battle.spikesHurt',
-        STEALTH_ROCK: 'battle.stealthRockHurts',
-      } as const
-    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM' | 'SPIKES' | 'STEALTH_ROCK'];
-    if (said) {
-      await this.say(said, { name: this.sideName(side) });
+    if (source in HURT_TEXTS) {
+      await this.say(HURT_TEXTS[source as keyof typeof HURT_TEXTS], { name: this.sideName(side) });
     }
   }
 
@@ -888,6 +902,12 @@ export class BattleDirector {
     const { side, amount, hp, source } = event;
     this.heal.set({ side, amount });
     this.render();
+    if (source === 'LEECH_SEED') {
+      // Seen and told with what it takes from the other one
+      await this.drain(side, hp);
+      this.heal.set(null);
+      return;
+    }
     // Along with the bar, which has no effect of its own
     const effect = source === 'GRASSY_TERRAIN' ? 'hp:grassy' : 'hp:heal';
     const seen =
@@ -906,8 +926,9 @@ export class BattleDirector {
   }
 
   private async statusApplied(event: EventOf<'statusApplied'>): Promise<void> {
-    const { side, status, hazard } = event;
-    if (!hazard || !(await this.playEffect('hazard:toxic-spikes', side))) {
+    const { side, status, hazard, yawned } = event;
+    const own = hazard ? 'hazard:toxic-spikes' : yawned ? 'lasting:yawn' : null;
+    if (!own || !(await this.playEffect(own, side))) {
       await this.playStatus(side, STATUS_STYLES[status].anim);
     }
     this.showStatus(event);
@@ -950,7 +971,10 @@ export class BattleDirector {
   }
 
   private async tellMessage(event: EventOf<'message'>, rest: BattleEvent[]): Promise<number> {
-    const { side, key, move, ability } = event;
+    const { side, key, move, ability, amount } = event;
+    if (key === 'PERISH_COUNT') {
+      return this.perishCount(event, rest);
+    }
     const name = this.sideName(side);
     const next = rest[0];
     let told = 0;
@@ -985,9 +1009,25 @@ export class BattleDirector {
       rival: this.sideName(this.other(side)),
       move: move ? this.moveName(move) : '',
       ability: ability ? this.abilityName(ability) : '',
+      amount: amount ?? 0,
     });
     await Promise.all([said, turn]);
     return told;
+  }
+
+  /** What is left of a Perish Song, seen once when it is the same for both */
+  private async perishCount(event: EventOf<'message'>, [next]: BattleEvent[]): Promise<number> {
+    const { side, amount = 0 } = event;
+    const both =
+      next?.type === 'message' && next.key === 'PERISH_COUNT' && next.amount === amount
+        ? [side, next.side]
+        : [side];
+    const part = `perish-song:${both.length > 1 ? '' : 'alone-'}${amount}`;
+    await this.hold(this.animations.playOwn(part, this.stage(side), this.abort.signal));
+    for (const one of both) {
+      await this.say('battleMessages.PERISH_COUNT', { name: this.sideName(one), amount });
+    }
+    return both.length - 1;
   }
 
   private async statChange(event: EventOf<'statChange'>): Promise<void> {

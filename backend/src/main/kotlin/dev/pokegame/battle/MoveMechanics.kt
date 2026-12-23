@@ -36,7 +36,6 @@ internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): 
     val action = actions[other] as? Action.UseMove ?: return true
     if (other in moved || active(other).lock?.kind == LockKind.RECHARGE) return true
     return action.move != BattleConfig.STRUGGLE &&
-        state.team(other).usableMoves.isNotEmpty() &&
         Pokedex.move(action.move).damageClass == "status"
 }
 
@@ -195,6 +194,7 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
             transformed = into,
             stats = target.stats.copy(hp = it.stats.hp),
             stages = target.stages,
+            typeOverride = target.typeOverride,
             moves = target.moves.map { move ->
                 val pp = minOf(move.maxPp, TRANSFORMED_PP)
                 BattleMove(move.id, pp, pp)
@@ -263,6 +263,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
                 free(side)
                 message(MessageKey.FREED_BY_SPIN, side)
             }
+            shakeSeeds(side)
             sweepHazards(side)
         }
         "axe-kick" -> if (additional && chance(BattleConfig.AXE_KICK_CONFUSION * grace)) {
@@ -350,6 +351,8 @@ internal fun BattleTurn.futureSight(side: SideId) {
         softened = barrier != null,
     )
     barrier?.let { holds(it, side) }
+    // It is no longer the move of anybody, so Destiny Bond takes nobody along
+    if (amount >= target.hp) update(side) { it.copy(bonded = false) }
     hurt(side, braced(side, amount), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
 }

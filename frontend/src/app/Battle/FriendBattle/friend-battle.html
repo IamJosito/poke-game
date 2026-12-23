@@ -62,32 +62,29 @@
             (closed)="store.leave()"
           />
         } @else {
-          <div class="pg-say" role="status" aria-live="polite" data-message>
-            <span>{{
+          <app-battle-say
+            [message]="
               store.connected() || over()
                 ? director.message()
                 : ('friends.reconnecting' | translate)
-            }}</span>
-            <span>
-              @if (director.menu() === 'moves') {
-                <button
-                  type="button"
-                  class="pg-btn pg-sec pg-s"
-                  style="min-height: 44px; padding: 0 12px"
-                  data-back
-                  [attr.inert]="replacing() ? '' : null"
-                  (click)="director.back()"
-                >
-                  <app-pg-icon name="back" [size]="20" />{{ 'battle.back' | translate }}
-                </button>
-              }
-            </span>
-          </div>
+            "
+            [menu]="director.menu()"
+            [moves]="view.player.moves"
+            [catalog]="director.catalog()"
+            [language]="language.language()"
+            [name]="director.name(view.player)"
+            [phone]="phone"
+            [replacing]="replacing()"
+            [viewed]="director.viewed()"
+            (back)="director.back()"
+          />
           <app-battle-menu
             [menu]="director.menu()"
             [moves]="view.player.moves"
             [catalog]="director.catalog()"
             [language]="language.language()"
+            [phone]="phone"
+            [(viewed)]="director.viewed"
             [name]="director.name(view.player)"
             [trapped]="view.player.trapped"
             [attr.inert]="replacing() ? '' : null"

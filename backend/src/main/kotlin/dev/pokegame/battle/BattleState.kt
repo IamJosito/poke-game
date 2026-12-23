@@ -65,7 +65,7 @@ data class Transformation(
     val stats: StatBlock,
 )
 
-/** A move Cursed Body keeps from being chosen for [turns] more */
+/** A move Disable or Cursed Body keep from being chosen for [turns] more */
 @Serializable
 data class Disabled(val move: String, val turns: Int)
 
@@ -111,16 +111,36 @@ data class Combatant(
     val infatuated: Boolean = false,
     /** Turns in a row it has protected itself, which makes the next one harder */
     val guardStreak: Int = 0,
+    /** The last move it has used since it came out, whether it worked or not */
+    val lastMove: String? = null,
+    val encored: Encored? = null,
+    /** Turns left without being able to use moves that do no damage */
+    val tauntTurns: Int = 0,
+    /** Nobody in front may use the moves it knows */
+    val sealing: Boolean = false,
+    val seeded: Boolean = false,
+    val cursed: Boolean = false,
+    /** Ends of turn left until a Yawn puts it to sleep, and until a Perish Song knocks it out */
+    val drowsy: Int = 0,
+    val perish: Int = 0,
+    /** Whoever knocks it out with a move goes with it, until it acts again */
+    val bonded: Boolean = false,
+    /** Kept from leaving by Mean Look or Block, while who used it is there */
+    val held: Boolean = false,
+    /** Gastro Acid keeps its ability from doing anything */
+    val abilityGone: Boolean = false,
+    /** The types it has instead of its own */
+    val typeOverride: List<String>? = null,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
 
     /** The one that works */
-    val ability: String get() = if (suppressed) NO_ABILITY else baseAbility
+    val ability: String get() = if (suppressed || abilityGone) NO_ABILITY else baseAbility
 
     val types: List<String>
         get() {
-            val types = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
+            val types = typeOverride ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
             return if (Volatile.ROOSTING in volatiles) {
                 types.filter { it != "flying" }.ifEmpty { listOf("normal") }
             } else {
@@ -130,7 +150,7 @@ data class Combatant(
     val fainted: Boolean get() = hp <= 0
 
     /** Ghosts may always leave */
-    val trapped: Boolean get() = trapTurns > 0 && "ghost" !in types
+    val trapped: Boolean get() = (trapTurns > 0 || held) && "ghost" !in types
 
     /** The stats it has by itself, also while transformed */
     val ownStats: StatBlock get() = transformed?.stats ?: stats
@@ -161,6 +181,18 @@ data class Combatant(
         disabled = null,
         infatuated = false,
         guardStreak = 0,
+        lastMove = null,
+        encored = null,
+        tauntTurns = 0,
+        sealing = false,
+        seeded = false,
+        cursed = false,
+        drowsy = 0,
+        perish = 0,
+        bonded = false,
+        held = false,
+        abilityGone = false,
+        typeOverride = null,
     )
 }
 
@@ -179,14 +211,6 @@ data class Team(val members: List<Combatant>, val active: Int = 0) {
 
     /** The members that may come out instead of the one fighting */
     val bench: List<Int> get() = members.indices.filter { it != active && !members[it].fainted }
-
-    /** Whether the member at [index] may use [move]: with PP left and, to Teleport, somebody to switch to */
-    fun canUse(index: Int, move: BattleMove): Boolean = move.pp > 0 && members[index].disabled?.move != move.id &&
-        !members[index].tooHeavyFor(move.id) &&
-        (move.id != BattleConfig.TELEPORT || members.indices.any { it != index && !members[it].fainted })
-
-    /** The moves the one fighting may use; with none it Struggles */
-    val usableMoves: List<BattleMove> get() = current.moves.filter { canUse(active, it) }
 
     fun with(combatant: Combatant): Team =
         copy(members = members.mapIndexed { index, member -> if (index == active) combatant else member })

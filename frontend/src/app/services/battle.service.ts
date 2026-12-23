@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
+import { Battle, BattleAction, BattleMode, EatenBerry, TurnResponse } from '../models/battle.model';
 import { NamedApiResourceList } from '../models/pokeapi.model';
 import { toPokemonList } from '../transformer/pokemon.transformer';
 
@@ -27,8 +27,11 @@ export class BattleService {
     return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
   }
 
-  abandon(id: Battle['id']): Observable<void> {
-    return this.http.delete<void>(`${BATTLES_URL}/${id}`);
+  /** Gives it up, and tells how the berries eaten in it were left */
+  abandon(id: Battle['id']): Observable<EatenBerry[]> {
+    return this.http
+      .delete<{ berries: EatenBerry[] }>(`${BATTLES_URL}/${id}`)
+      .pipe(map(({ berries }) => berries));
   }
 
   /** The display name of each species by its number */

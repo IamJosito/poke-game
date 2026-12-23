@@ -237,6 +237,7 @@ object BattleEngine {
         if (ended) return
         countSides()
         bySpeed().forEach(::dozeOff)
+        eatBerries()
         for (side in countPerish(bySpeed())) {
             perish(side)
             settleFaints(side)
@@ -259,9 +260,8 @@ object BattleEngine {
     }
 
     /**
-     * Switching goes before any move; moves go by their priority, by what the items held do and
-     * then by speed. The Teleport
-     * of a person goes last, as the turn then waits for them to choose who comes out.
+     * Switching goes before any move; moves go by their priority, by what the items held do, which
+     * may be eaten for it, and then by speed. The Teleport of a person goes last, as the turn then waits for them to choose who comes out.
      */
     private fun BattleTurn.order(): List<SideId> {
         fun priority(side: SideId): Int {
@@ -274,14 +274,21 @@ object BattleEngine {
                 else -> Pokedex.move(action.move).priority
             }
         }
+        val speeds = bySpeed()
+        val moving = speeds.filter { actions.getValue(it) is Action.UseMove }
+        val rushing = rushing(moving)
         // The sort is stable, so sides of the same priority stay in the order of their speed
-        fun place(side: SideId) = if (actions.getValue(side) is Action.UseMove) itemOrder(side) else 0
-        return bySpeed().sortedWith(compareByDescending(::priority).thenByDescending(::place))
+        fun place(side: SideId) = when (side) {
+            in rushing -> 1
+            in moving -> itemOrder(side)
+            else -> 0
+        }
+        return speeds.sortedWith(compareByDescending(::priority).thenByDescending(::place))
     }
 
     /**
      * Tells who has just fainted, pays the experience and ends the battle if a side has nobody
-     * left. When both run out at once the player loses or, in a versus battle, the [actor] that
+     * left; if it goes on, those that are out eat the berries they need after what has happened. When both run out at once the player loses or, in a versus battle, the [actor] that
      * brought it about.
      */
     private fun BattleTurn.settleFaints(actor: SideId) {
@@ -301,7 +308,7 @@ object BattleEngine {
             if (gains && state.rules.givesExperience) awardExperience(side.other)
         }
         val beaten = SideId.entries.filter { state.team(it).beaten }
-        if (beaten.isEmpty()) return
+        if (beaten.isEmpty()) return eatBerries()
         // Whoever is taken along falls last, and so wins
         if (beaten.size == 2 && bonder != null) return lose(bonder)
         // The user of a Final Gambit is the first to fall

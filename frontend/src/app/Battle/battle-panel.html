@@ -1,0 +1,101 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  [class]="
+    phone()
+      ? 'pg-dlg fixed inset-x-0 bottom-0 top-auto z-50 m-0 max-h-[var(--svh)] w-full max-w-none !rounded-b-none !rounded-t-[24px] pb-[max(34px,env(safe-area-inset-bottom))]'
+      : 'pg-dlg fixed inset-0 z-50 m-auto h-fit max-h-[var(--svh)] w-[600px] overflow-hidden'
+  "
+  [attr.aria-label]="'battlePanel.title' | translate"
+  aria-modal="true"
+  data-stats-panel
+  (cancel)="cancel($event)"
+>
+  <header>
+    <h2 class="min-w-0 flex-1">{{ 'battlePanel.title' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      data-close
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="bp-body min-h-0 flex-1 overflow-auto">
+    <span id="bp-who" class="sr-only">{{ 'battlePanel.who' | translate }}</span>
+    <app-segmented-control
+      [options]="sides()"
+      [selected]="side()"
+      labelledBy="bp-who"
+      (chosen)="choose($event)"
+    />
+    <ul class="bp-stats">
+      @for (row of rows(); track row.stat) {
+        <li
+          [class.up]="row.stage > 0"
+          [class.down]="row.stage < 0"
+          [attr.data-stat]="row.stat"
+          [attr.aria-label]="
+            'battlePanel.stage'
+              | translate: { stat: (row.nameKey | translate), stage: row.text, factor: row.factor }
+          "
+        >
+          <b>{{ row.nameKey | translate }}</b>
+          <span class="bp-pips" aria-hidden="true">
+            @for (place of places; track place) {
+              <i [class.on]="place < row.filled"></i>
+            }
+          </span>
+          <span class="bp-stage" aria-hidden="true">{{ row.text }}</span>
+          <span class="bp-factor" aria-hidden="true">×{{ row.factor }}</span>
+        </li>
+      }
+    </ul>
+    @if (items()) {
+      <div class="pg-well bp-item" data-panel-item>
+        @if (item(); as item) {
+          <span class="bp-icon" [class.spent]="item.spent">
+            <app-held-item-icon [id]="item.id" [size]="48" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <b class="text-[16px]">{{ item.name }}</b>
+            @if (item.spent) {
+              · {{ 'battlePanel.spent' | translate }}
+            }
+            <span class="pg-mut block">{{ item.does }}</span>
+          </span>
+        } @else {
+          <span>{{
+            (side() === 'PLAYER' ? 'battlePanel.noItem' : 'battlePanel.unknownItem') | translate
+          }}</span>
+        }
+      </div>
+    }
+    <div class="pg-well bp-status" data-panel-status>
+      @for (problem of problems(); track problem.id) {
+        <span class="flex items-center gap-1.5">
+          @if (problem.tagKey; as tag) {
+            <span
+              class="pg-stg"
+              aria-hidden="true"
+              [style.background]="problem.style.bg"
+              [style.color]="problem.style.fg"
+              >{{ tag | translate }}</span
+            >
+          }
+          <b>{{ problem.nameKey | translate }}</b>
+        </span>
+      } @empty {
+        <span>{{ 'battlePanel.noStatus' | translate }}</span>
+      }
+    </div>
+    @if (items()) {
+      <!-- Its place is kept, so changing sides moves nothing -->
+      <p class="pg-mut text-[13px]" [class.invisible]="side() === 'PLAYER'">
+        {{ 'battlePanel.rivalNote' | translate }}
+      </p>
+    }
+  </div>
+</dialog>

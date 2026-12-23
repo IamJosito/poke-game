@@ -1,9 +1,11 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
   input,
+  output,
   ViewEncapsulation,
 } from '@angular/core';
 import { BattleMember, BattleStat } from '../models/battle.model';
@@ -12,6 +14,7 @@ import { LanguageService } from '../services/language.service';
 import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
 import { heldItem } from '../catalog/held-items';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { typeColor } from '../shared/TypeLabel/type-style';
 import { genderSign, hpClass, STAT_NAMES, STATUS_STYLES } from './battle-view';
 
 /** The most chips the row of states of the box has room for: with the status among them */
@@ -20,13 +23,13 @@ export const CHIPS = { desktop: 5, phone: 3 };
 /** An item going off, and one that is being lost */
 export type ItemState = 'on' | 'gone';
 
-/** The box of HP: name and level, the bar, the status and the stages, and, for the player's, the numbers and the experience */
+/** The box of HP, which opens the changes of its stats: name, types and level, the bar, the status and the stages, and, for the player's, the numbers and the experience */
 @Component({
   selector: 'app-hp-box',
   templateUrl: './hp-box.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HeldItemIconComponent, TranslatePipe],
+  imports: [HeldItemIconComponent, NgTemplateOutlet, TranslatePipe],
   host: { class: 'pg-hp' },
 })
 export class HpBoxComponent {
@@ -40,6 +43,9 @@ export class HpBoxComponent {
   /** Off where nobody gains any: the bar is not seen, but its place is kept */
   readonly experience = input(true);
   readonly phone = input(false);
+  /** While a turn is played its stats cannot be looked at */
+  readonly disabled = input(false);
+  readonly pressed = output<void>();
   /** What its item is doing, if anything */
   readonly itemState = input<ItemState | null>(null);
 
@@ -48,6 +54,18 @@ export class HpBoxComponent {
     return (item && heldItem(item)?.name[this.language.language()]) || '';
   });
 
+  /** On phones there is only room for the first letters of each one */
+  protected readonly types = computed(() =>
+    this.member().types.map((id) => {
+      const name = this.language.translate(`types.${id}`);
+      return {
+        id,
+        name,
+        text: this.phone() ? name.slice(0, 3).toLocaleUpperCase() : name,
+        color: typeColor(id),
+      };
+    }),
+  );
   protected readonly gender = computed(() => genderSign(this.member()));
   protected readonly ratio = computed(() => this.member().hp / this.member().maxHp);
   protected readonly barClass = computed(() => hpClass(this.ratio()));

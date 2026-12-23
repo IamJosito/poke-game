@@ -11,10 +11,12 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
+import { isHeldBerry } from '../catalog/held-items';
+import { Battle, BattleAction, BattleMode, EatenBerry, TurnResponse } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { HeldItemStore } from './held-item.store';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
@@ -55,6 +57,7 @@ export const BattleStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
+    _heldItems: inject(HeldItemStore),
     _auth: inject(AuthStore),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
@@ -81,6 +84,12 @@ export const BattleStore = signalStore(
       }
     }
 
+    /** The bag and what each Pokémon holds are not as they were */
+    function berriesChanged(): void {
+      store._captures.reloadCopies();
+      void store._heldItems.refresh();
+    }
+
     return {
       /** A new battle, which throws away the one before */
       async start(mode: BattleMode): Promise<Battle | null> {
@@ -96,19 +105,26 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
-      /** Gives up the battle, which gives nothing; false when the server could not be told */
-      async abandon(): Promise<boolean> {
+      /**
+       * Gives up the battle, which gives nothing: how the berries eaten in it were left, or null when
+       * the server could not be told
+       */
+      async abandon(): Promise<EatenBerry[] | null> {
         const battle = store.battle();
         if (!battle) {
-          return true;
+          return [];
         }
+        let berries: EatenBerry[];
         try {
-          await firstValueFrom(store._service.abandon(battle.id));
+          berries = await firstValueFrom(store._service.abandon(battle.id));
         } catch {
-          return false;
+          return null;
         }
         patchState(store, { battle: null, error: null });
-        return true;
+        if (berries.length) {
+          berriesChanged();
+        }
+        return berries;
       },
       setSpeed(speed: BattleSpeed): void {
         patchState(store, { speed });
@@ -134,6 +150,16 @@ export const BattleStore = signalStore(
         );
         if (answer) {
           patchState(store, { battle: answer.battle });
+          const eaten = answer.events.some(
+            (event) =>
+              event.type === 'item' &&
+              event.side === 'PLAYER' &&
+              event.spent &&
+              isHeldBerry(event.item),
+          );
+          if (eaten || answer.berries?.length) {
+            berriesChanged();
+          }
         }
         return answer;
       },

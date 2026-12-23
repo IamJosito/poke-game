@@ -16,7 +16,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadCatalog } from '../catalog/pokedex-catalog';
-import { BattleAction, BattleMode } from '../models/battle.model';
+import { BattleAction, BattleMember, BattleMode, EatenBerry } from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -33,6 +33,7 @@ import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
+import { BattlePanelComponent } from './battle-panel';
 import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
 import { likelyAbilities, likelyMoves } from './battle-view';
@@ -72,6 +73,7 @@ type Ongoing = { mode: BattleMode; gained: number };
     TranslatePipe,
     BattleSceneComponent,
     BattleMenuComponent,
+    BattlePanelComponent,
     BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
@@ -242,16 +244,29 @@ export class BattleComponent implements CanLeave {
   }
 
   protected async abandon(): Promise<void> {
-    if (!(await this.store.abandon())) {
+    // Kept, as the battle is gone with the answer
+    const { shown } = this.director;
+    const members = shown()?.player.members ?? [];
+    const berries = await this.store.abandon();
+    if (!berries) {
       this.toasts.error(this.language.translate('battleErrors.failed'));
       this.answerLeave(false);
       return;
     }
     this.abandoned = true;
+    this.tellBerries(berries, members);
     this.forget();
     // Nothing goes on behind what was opened
     this.director.destroy();
     this.answerLeave(true);
+  }
+
+  /** Where no result is shown, as after giving up or fleeing */
+  private tellBerries(berries: EatenBerry[], members: BattleMember[]): void {
+    for (const eaten of berries) {
+      const { key, params } = this.director.eatenBerry(eaten, members[eaten.index]);
+      this.toasts.success(this.language.translate(key, params));
+    }
   }
 
   private answerLeave(left: boolean): void {
@@ -309,6 +324,9 @@ export class BattleComponent implements CanLeave {
         this.remember();
       }
       await this.director.playTurn(answer);
+      if (answer.battle.outcome === 'FLED') {
+        this.tellBerries(answer.berries ?? [], answer.battle.player.members);
+      }
     } else if (this.store.error() === 'gone') {
       // Nothing to come back to: what is asked next is a new battle
       this.forget();

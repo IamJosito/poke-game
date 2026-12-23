@@ -26,7 +26,11 @@
   class="grid min-h-0 gap-2"
   [class.flex-1]="!phone()"
   [style.grid-template-columns]="
-    phone() ? 'repeat(2, minmax(0, 1fr))' : 'repeat(' + cells().length + ', minmax(0, 1fr))'
+    phone()
+      ? 'repeat(2, minmax(0, 1fr))'
+      : view.berries
+        ? 'repeat(auto-fit, minmax(92px, 1fr))'
+        : 'repeat(' + cells().length + ', minmax(0, 1fr))'
   "
 >
   @for (cell of cells(); track cell.key) {
@@ -50,6 +54,16 @@
     </div>
   }
 </div>
+@if (view.berries; as berries) {
+  <ul class="pg-well pg-eaten" [class.pg-ph]="phone()" data-berries>
+    @for (berry of berries; track $index) {
+      <li>
+        <app-held-item-icon [id]="berry.item" [size]="phone() ? 24 : 30" />
+        <app-bold-text [key]="berry.key" [params]="berry.params" [plain]="['name', 'count']" />
+      </li>
+    }
+  </ul>
+}
 <!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
 <div
   class="grid gap-2.5"

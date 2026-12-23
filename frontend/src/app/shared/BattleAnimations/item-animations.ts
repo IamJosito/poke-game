@@ -1,12 +1,12 @@
 import type { PokemonType } from '../../models/pokemon-detail.model';
 import type { MoveSound } from '../../sound/move-sounds';
-import type { Fighter, Frame, OwnMove } from './own/frame';
+import type { Cue, Fighter, Frame, OwnMove } from './own/frame';
 import { mix, out, span, TAU } from './own/maths';
 import type { Material } from './own/palettes';
 import { K, ofPieces } from './own/pieces';
 
 /** What an item is seen to do to who holds it, which is the attacker of the stage */
-export type ItemPart = 'boost' | 'protect' | 'break';
+export type ItemPart = 'boost' | 'protect' | 'break' | 'heal' | 'raise';
 
 /** The colour each part of an item takes from the type it is about */
 const COLOURS: Record<PokemonType, Material> = {
@@ -137,12 +137,75 @@ function shatter(colour: Material, sound: MoveSound): OwnMove {
   });
 }
 
-/** The animation of what an item does, in the colour of [type], opened by [sound] */
+/** When what an item does is heard, once it has been used or eaten */
+export const EFFECT_AT = 0.35;
+
+/** Where each cross and each arrow of the design is, as parts of the height of the Pokémon, and when it comes */
+type Floating = [x: number, y: number, at: number];
+const CROSSES: Floating[] = [
+  [-0.33, 0.23, 0],
+  [-0.13, -0.09, 0.3],
+  [0.14, 0.32, 0.6],
+  [0.33, 0.01, 0.15],
+  [0.48, 0.3, 0.45],
+  [0.03, -0.28, 0.8],
+];
+const ARROWS: Floating[] = [
+  [-0.3, 0.23, 0],
+  [-0.06, -0.02, 0.25],
+  [0.22, 0.3, 0.5],
+  [0.43, 0.06, 0.12],
+];
+const FLOATING = 0.65;
+
+/** They come up around it, one after another, and go away as they rise */
+function floating(
+  t: number,
+  A: Fighter,
+  figure: 'mas' | 'flecha',
+  places: Floating[],
+  size: number,
+  colour: Material,
+): void {
+  for (const [x, y, at] of places) {
+    const u = (t - 0.1 - at) / FLOATING;
+    if (u <= 0 || u >= 1) {
+      continue;
+    }
+    const rise = (0.1 - 0.22 * u) * A.h;
+    const alpha = span(u, 0, 0.2) * (1 - span(u, 0.7, 1));
+    const grown = size * A.h * mix(0.6, 1, out(span(u, 0, 0.35)));
+    K.gl(figure, A.x + x * A.h, A.y + y * A.h + rise, grown, 0, colour, alpha);
+  }
+}
+
+/** It recovers something */
+function heal(cues: OwnMove['sounds']): OwnMove {
+  return ofPieces(1.6, 5387, cues, (t: number, _s: Frame, A: Fighter) => {
+    K.lz('A', 'cura', 120, 0.8 * K.env(0.1, 1.55, 0.2, 0.3));
+    floating(t, A, 'mas', CROSSES, 0.07, 'cura');
+  });
+}
+
+/** It gets stronger, for itself and not for a move */
+function raise(cues: OwnMove['sounds']): OwnMove {
+  return ofPieces(1.3, 5639, cues, (t: number, _s: Frame, A: Fighter) => {
+    K.lz('A', 'lucha', 120, 0.7 * K.env(0.1, 1.25, 0.2, 0.3));
+    floating(t, A, 'flecha', ARROWS, 0.12, 'lucha');
+  });
+}
+
+/**
+ * The animation of what an item does, in the colour of [type], opened by [sound] and, in those that
+ * heal or raise a stat, followed by [effect]
+ */
 export function itemAnimation(
   part: ItemPart,
   sound: MoveSound,
   type?: PokemonType | null,
+  effect?: MoveSound,
 ): OwnMove {
+  const cues: OwnMove['sounds'] = [[0, sound], ...(effect ? [[EFFECT_AT, effect] as Cue] : [])];
   const colour = type ? COLOURS[type] : 'oro';
   switch (part) {
     case 'boost':
@@ -151,5 +214,9 @@ export function itemAnimation(
       return protect(sound);
     case 'break':
       return shatter(colour, sound);
+    case 'heal':
+      return heal(cues);
+    case 'raise':
+      return raise(cues);
   }
 }

@@ -1,4 +1,4 @@
-import { inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
 import { heldItem, loadHeldItems } from '../catalog/held-items';
@@ -11,6 +11,7 @@ import {
   BarrierId,
   BattleStat,
   DamageSource,
+  EatenBerry,
   FieldState,
   Hazards,
   MessageKey,
@@ -20,6 +21,7 @@ import {
   TurnResponse,
   WeatherId,
 } from '../models/battle.model';
+import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
@@ -47,6 +49,7 @@ import { ItemBanner } from './item-banner';
 import { showOf } from './item-shows';
 import {
   battleSprite,
+  BerryView,
   EvolutionView,
   expPercent,
   ResultView,
@@ -152,7 +155,11 @@ const HURT_TEXTS = {
   STEALTH_ROCK: 'battle.stealthRockHurts',
   LEECH_SEED: 'battle.leechSeedHurts',
   CURSE: 'battle.curseHurts',
+  ITEM: 'battle.itemHurts',
 } as const satisfies Partial<Record<DamageSource, TranslationKey>>;
+
+/** What is said of an item along with the stat it raises */
+const RAISES: TranslationKey[] = ['battleItems.raises', 'battleItems.raisesHigh'];
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -178,6 +185,10 @@ export class BattleDirector {
   readonly menu = signal<BattleMenu>('none');
   readonly party = signal(false);
   readonly busy = signal(true);
+  /** Whose changes of stats are being looked at */
+  readonly panel = signal<SideId | null>(null);
+  /** The player may look at things: it is their turn, and nobody has to come out */
+  readonly free = computed(() => !this.busy() && ['main', 'moves'].includes(this.menu()));
   readonly exp = signal(0);
   readonly stats = signal<StatsView | null>(null);
   readonly result = signal<ResultView | null>(null);
@@ -271,6 +282,13 @@ export class BattleDirector {
     }
   }
 
+  /** It costs no turn */
+  openStats(side: SideId): void {
+    if (this.free()) {
+      this.panel.set(side);
+    }
+  }
+
   closeParty(): void {
     this.party.set(false);
     this.tellAtOnce(this.askForAction());
@@ -283,6 +301,7 @@ export class BattleDirector {
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
+    this.panel.set(null);
     this.result.set(null);
     this.stats.set(null);
     this.evolution.set(null);
@@ -375,6 +394,7 @@ export class BattleDirector {
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
+    this.panel.set(null);
     await this.guard(async () => {
       const { events, battle } = answer;
       // The evolutions are told after the result, as in the games
@@ -450,6 +470,7 @@ export class BattleDirector {
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
+    this.panel.set(null);
     this.tellAtOnce(this.text('friends.waitingFor', { name: this.trainerName() }));
   }
 
@@ -505,8 +526,7 @@ export class BattleDirector {
       case 'ability':
         return this.useAbility(event, rest);
       case 'item':
-        await this.useItem(event);
-        return 0;
+        return this.useItem(event, rest);
       case 'weather':
         await this.field(this.weather, event);
         return 0;
@@ -606,8 +626,7 @@ export class BattleDirector {
     // What its own item does to the move is seen before the move itself
     let told = 0;
     for (let own = after[0]; own?.type === 'item' && own.side === side; own = after[told]) {
-      await this.useItem(own);
-      told++;
+      told += 1 + (await this.useItem(own, after.slice(told + 1)));
     }
     const rest = after.slice(told);
     if (rest[0]?.type !== 'miss') {
@@ -701,13 +720,17 @@ export class BattleDirector {
 
   /**
    * The banner of the item, with what it does and what is said of it at once; then it bursts, if it
-   * does so, and is seen no more if it is spent
+   * does so, and is seen no more if it is spent. The HP it gives and the stat it raises are told along
+   * with it
    */
-  private async useItem({ side, item, spent }: EventOf<'item'>): Promise<void> {
+  private async useItem(
+    { side, item, spent }: EventOf<'item'>,
+    [next]: BattleEvent[],
+  ): Promise<number> {
     await this.hold(loadHeldItems().catch(() => []));
     await this.abilityBannersGone();
     await this.itemBannerGone();
-    const show = showOf(item);
+    const show = showOf(item, side, next);
     const name = heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
     const holder = this.sideName(side);
     const move = this.used[side];
@@ -718,15 +741,34 @@ export class BattleDirector {
     this.render();
     const type = move ? this.catalog()?.moves[move]?.type : undefined;
     const play = (part: ItemPart, sound: MoveSound) =>
-      this.hold(this.animations.playItem(part, sound, this.stage(side), this.abort.signal, type));
+      this.hold(
+        this.animations.playItem(
+          part,
+          sound,
+          this.stage(side),
+          this.abort.signal,
+          type,
+          show.effect,
+        ),
+      );
     const seen = async () => {
       if (!show.part || !(await play(show.part, show.sound))) {
         this.animations.soundItem(show.sound);
+        if (show.effect) {
+          this.animations.soundItem(show.effect);
+        }
       }
     };
+    if (next && show.effect) {
+      this.seen.add(next);
+    }
+    const stat = next?.type === 'statChange' ? this.statName(next.stat) : '';
+    const said = { item: name, name: holder, move: move ? this.moveName(move) : '', stat };
     await Promise.all([
       seen(),
-      this.say(show.said, { item: name, name: holder, move: move ? this.moveName(move) : '' }),
+      this.say(show.said, said),
+      show.said === 'battleItems.heals' && this.refill(next as EventOf<'heal'>),
+      RAISES.includes(show.said) && this.showStat(next as EventOf<'statChange'>),
     ]);
     if (spent && show.bursts) {
       this.actingItem.set({ side, state: 'gone' });
@@ -736,8 +778,18 @@ export class BattleDirector {
     }
     this.actingItem.set(null);
     if (spent) {
-      this.patch(side, { heldItem: undefined });
+      this.patch(side, { heldItem: undefined, spentItem: item });
     }
+    return show.said === 'battleItems.heals' || RAISES.includes(show.said) ? 1 : 0;
+  }
+
+  /** The bar fills up along with the animation of the item that does it */
+  private async refill({ side, amount, hp }: EventOf<'heal'>): Promise<void> {
+    this.heal.set({ side, amount });
+    this.render();
+    await this.drain(side, hp);
+    await this.wait(700);
+    this.heal.set(null);
   }
 
   private announceItem(banner: ItemBanner): void {
@@ -995,7 +1047,10 @@ export class BattleDirector {
     }
     await this.drain(side, hp);
     if (source in HURT_TEXTS) {
-      await this.say(HURT_TEXTS[source as keyof typeof HURT_TEXTS], { name: this.sideName(side) });
+      await this.say(HURT_TEXTS[source as keyof typeof HURT_TEXTS], {
+        name: this.sideName(side),
+        rival: this.sideName(this.other(side)),
+      });
     }
   }
 
@@ -1108,6 +1163,17 @@ export class BattleDirector {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
     }
+    const types = this.typesAfter(event);
+    if (types) {
+      this.patch(side, { types });
+    }
+    if (key === 'PP_RESTORED') {
+      this.patch(side, {
+        moves: this.active(side).moves.map((slot) =>
+          slot.id === move ? { ...slot, pp: amount ?? slot.pp } : slot,
+        ),
+      });
+    }
     const turn = this.turns.tell(side, key);
     const said = this.say(`battleMessages.${key}`, {
       name,
@@ -1119,6 +1185,20 @@ export class BattleDirector {
     });
     await Promise.all([said, turn]);
     return told;
+  }
+
+  /** The types a move has just given to someone, if it has */
+  private typesAfter({ side, key, pokemonType }: EventOf<'message'>): PokemonType[] | null {
+    switch (key) {
+      case 'SOAKED':
+        return ['water'];
+      case 'TYPE_CHANGED':
+        return pokemonType ? [pokemonType] : null;
+      case 'TYPE_COPIED':
+        return this.active(this.other(side)).types;
+      default:
+        return null;
+    }
   }
 
   /** What is left of a Perish Song, seen once when it is the same for both */
@@ -1177,7 +1257,8 @@ export class BattleDirector {
   /** Takes the look of the one in front; the box stays as it was */
   private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { transformedInto: { pokemonId, shiny } });
+    const { types } = this.active(this.other(side));
+    this.patch(side, { transformedInto: { pokemonId, shiny }, types });
     this.render();
     await this.go(
       gsap
@@ -1439,7 +1520,18 @@ export class BattleDirector {
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
+      ...(answer.berries?.length
+        ? {
+            berries: answer.berries.map((eaten) => ({
+              item: eaten.berry,
+              ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
+            })),
+          }
+        : {}),
     };
+    if (view.berries) {
+      await this.hold(loadHeldItems().catch(() => []));
+    }
     this.result.set(view);
     this.render();
     const card = this.el('card');
@@ -1463,6 +1555,32 @@ export class BattleDirector {
       }
     }
     await this.wait(1200);
+  }
+
+  /** What is told, once it is over, of a berry eaten in the battle by [member] */
+  eatenBerry(
+    { berry, left, holds }: EatenBerry,
+    member: BattleMember,
+  ): Pick<BerryView, 'key' | 'params'> {
+    const key = holds
+      ? left > 1
+        ? 'many'
+        : left
+          ? 'one'
+          : 'last'
+      : left > 1
+        ? 'manyLeft'
+        : left
+          ? 'oneLeft'
+          : 'none';
+    return {
+      key: `battleBerries.${key}`,
+      params: {
+        item: heldItem(berry)?.name[this.language.language()] ?? berry.replaceAll('-', ' '),
+        name: member.nickname || this.species(member.pokemonId),
+        count: left,
+      },
+    };
   }
 
   /** The coins fly to the wallet of the title bar, which counts them as they land */

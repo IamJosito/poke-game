@@ -80,7 +80,15 @@ export const ITEMS_LOADER = new InjectionToken<() => Promise<typeof import('./it
 );
 
 /** The sounds of the items that go off */
-const ITEM_SOUNDS: MoveSound[] = ['itemUse', 'berryBite', 'itemBreak'];
+const ITEM_SOUNDS: MoveSound[] = [
+  'itemUse',
+  'berryBite',
+  'itemBreak',
+  'healing',
+  'statusHealed',
+  'statRise',
+  'statRiseHigh',
+];
 
 /** Fetches what paints the weather and the terrain */
 export const OWN_FIELD_LOADER = new InjectionToken<() => Promise<typeof import('./own/own-field')>>(
@@ -246,9 +254,12 @@ export class BattleAnimationsService {
     stage: Stage,
     signal?: AbortSignal,
     type?: PokemonType | null,
+    effect?: MoveSound,
   ): Promise<boolean> {
     const file = await arrived(this.loadItems());
-    return !!file && this.playAnimation(file.itemAnimation(part, sound, type), stage, signal);
+    return (
+      !!file && this.playAnimation(file.itemAnimation(part, sound, type, effect), stage, signal)
+    );
   }
 
   /** Only the sound of an item, for those that are not seen */

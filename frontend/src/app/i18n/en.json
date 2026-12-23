@@ -1809,7 +1809,44 @@
   "battleItems": {
     "gem": "The {item} strengthened {move}!",
     "typeBerry": "The {item} weakened the damage to {name}!",
-    "used": "{name} used its {item}!"
+    "used": "{name} used its {item}!",
+    "eaten": "{name} ate its {item}!",
+    "heals": "{name} restored HP thanks to its {item}!",
+    "raises": "{name} ate its {item} and its {stat} rose!",
+    "raisesHigh": "{name} ate its {item} and its {stat} rose sharply!"
+  },
+  "battleBerries": {
+    "many": "{name}’s {item}: {count} left, and it holds another.",
+    "one": "{name}’s {item}: 1 left, and it holds another.",
+    "last": "{name}’s {item}: it holds the last one.",
+    "manyLeft": "{name}’s {item}: {count} left.",
+    "oneLeft": "{name}’s {item}: 1 left.",
+    "none": "{name}’s {item}: you have none left."
+  },
+  "battlePanel": {
+    "title": "Stat changes",
+    "who": "Pokémon",
+    "rival": "Rival {name}",
+    "attack": "Attack",
+    "defense": "Defense",
+    "specialAttack": "Sp. Atk",
+    "specialDefense": "Sp. Def",
+    "speed": "Speed",
+    "accuracy": "Accuracy",
+    "evasion": "Evasiveness",
+    "stage": "{stat}: {stage}, ×{factor}",
+    "spent": "Already used up",
+    "noItem": "It holds no item.",
+    "unknownItem": "It has not been seen yet whether it holds an item.",
+    "noStatus": "No status problems.",
+    "rivalNote": "The rival’s item is seen when it goes off, when Frisk reveals it or when you take it.",
+    "BURN": "Burned",
+    "PARALYSIS": "Paralyzed",
+    "SLEEP": "Asleep",
+    "POISON": "Poisoned",
+    "BAD_POISON": "Badly poisoned",
+    "FREEZE": "Frozen",
+    "CONFUSION": "Confused"
   },
   "battle": {
     "itemOf": "{name}’s item",
@@ -1925,7 +1962,10 @@
     "moveDisabled": "Disabled",
     "moveBlocked": "Blocked",
     "holdToSee": "Hold a move down to see what it does.",
-    "pointToSee": "Point at a move to see what it does."
+    "pointToSee": "Point at a move to see what it does.",
+    "stats": "Stats",
+    "statsOf": "See the stat changes of {name}",
+    "itemHurts": "{name} was hurt by {rival}’s item!"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2056,7 +2096,10 @@
     "TYPE_COPIED": "{name} became the same type as {rival}!",
     "TYPE_CHANGED": "{name} became the {type} type!",
     "ABILITY_COPIED": "{name} copied {rival}’s {ability}!",
-    "MIMICKED": "{name} learned {move}!"
+    "MIMICKED": "{name} learned {move}!",
+    "PP_RESTORED": "{name}’s {move} got back {amount} PP!",
+    "AIMING": "{name}’s next move will be more accurate!",
+    "RUSHES": "{name} is going to move first!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",

@@ -10,6 +10,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { LanguageService } from '../services/language.service';
+import { BoldTextComponent } from '../shared/BoldText/bold-text';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ResultView } from './battle-view';
@@ -20,7 +22,7 @@ import { ResultView } from './battle-view';
   templateUrl: './result-card.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, PgIconComponent],
+  imports: [BoldTextComponent, HeldItemIconComponent, TranslatePipe, RouterLink, PgIconComponent],
   host: { class: 'pg-out', role: 'status', 'data-bt': 'card' },
 })
 export class ResultCardComponent {

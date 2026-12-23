@@ -38,9 +38,9 @@ class HeldItemsTest : DuelTest() {
     private fun turnWith(item: String) = BattleTurn(duel(plain(charizard, "tackle").holding(item)), Unlucky())
 
     @Test
-    fun `there are 78 items, and each one does something`() {
+    fun `there are 78 items of a type, and each one does something`() {
         assertEquals(78, items.size)
-        assertEquals(items.map { it.id }.toSet(), HELD_ITEMS.keys)
+        assertEquals(items.map { it.id }.toSet(), HELD_ITEMS.keys - BERRIES.keys)
     }
 
     @Test

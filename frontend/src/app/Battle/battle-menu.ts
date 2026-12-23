@@ -27,7 +27,7 @@ const HOLD_MS = 350;
 const LATE_CLICK_MS = 400;
 
 /**
- * The actions of the battle, in the 2 × 2 block under the scene: «Fight» and «Pokémon», or the
+ * The actions of the battle, in the 2 × 2 block under the scene: «Fight», «Pokémon» and «Stats», or the
  * moves. The block never changes size: while a turn is played its buttons stay, dimmed
  */
 @Component({
@@ -55,6 +55,7 @@ export class BattleMenuComponent {
   readonly viewed = model<string | null>(null);
   readonly fight = output<void>();
   readonly party = output<void>();
+  readonly stats = output<void>();
   readonly picked = output<string>();
   readonly flee = output<void>();
 

@@ -21,14 +21,20 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BattleRoutesTest {
@@ -460,7 +466,7 @@ class BattleRoutesTest {
         assertEquals("""401 {"error":"login required"}""", client.delete("/api/battles/1").describe())
         assertEquals(notFound, abandon(gary, battle).describe())
         assertEquals(notFound, client.delete("/api/battles/x") { bearerAuth(ash) }.describe())
-        assertEquals(HttpStatusCode.NoContent, abandon(ash, battle).status)
+        assertEquals("""200 {"berries":[]}""", abandon(ash, battle).describe())
 
         assertEquals(notFound, current(ash, "story").describe())
         assertEquals(notFound, abandon(ash, battle).describe())
@@ -477,14 +483,172 @@ class BattleRoutesTest {
         val battle = start(ash, "arcade").jsonObject()
         database.run("UPDATE battles SET run_wins = 3")
 
-        assertEquals(HttpStatusCode.NoContent, abandon(ash, battle).status)
+        assertEquals("""200 {"berries":[]}""", abandon(ash, battle).describe())
         assertEquals(listOf(3), ranking(ash))
 
         val next = start(ash, "arcade").jsonObject()
         assertEquals(0, next.int("runWins"))
         val fled = turn(ash, next, """{"type":"flee"}""").jsonObject()["battle"] as JsonObject
-        assertEquals(HttpStatusCode.NoContent, abandon(ash, fled).status)
+        assertEquals("""200 {"berries":[]}""", abandon(ash, fled).describe())
         assertEquals(over, turn(ash, fled, """{"type":"flee"}""").describe())
+    }
+
+    /** Charmander, holding a Sitrus Berry with [inBag] more, about to eat it in a battle it does not end */
+    private suspend fun ApplicationTestBuilder.hungry(database: DataSource, inBag: Int, mode: String = "story"): Pair<String, JsonObject> {
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET held_item = 'sitrus-berry', moves = 'splash,ember', ability = 'run-away', level = 50")
+        database.setBag(inBag)
+        val battle = start(ash, mode).jsonObject()
+        database.starve()
+        return ash to battle
+    }
+
+    private fun DataSource.setBag(quantity: Int, berry: String = "sitrus-berry") = run(
+        "INSERT INTO inventory_items (user_id, item_id, quantity) SELECT id, '$berry', $quantity FROM users " +
+            "ON CONFLICT (user_id, item_id) DO UPDATE SET quantity = $quantity",
+    )
+
+    /** Leaves the player with half its HP in front of one that does nothing */
+    private fun DataSource.starve() = rig { state ->
+        state.withPlayer { it.copy(hp = it.stats.hp / 2) }.copy(rival = Team(listOf(combatant(pokemon(143, 100, "splash")))))
+    }
+
+    private fun JsonObject.holding(): String? = this["heldItem"]?.jsonPrimitive?.contentOrNull
+
+    /** What the only copy holds and the berries in the bag */
+    private suspend fun ApplicationTestBuilder.held(token: String): Pair<String?, Int> {
+        val bag = client.get("/api/held-items") { bearerAuth(token) }.jsonObject()["items"] as JsonArray
+        val left = bag.map { it as JsonObject }.find { it.string("id") == "sitrus-berry" }?.int("quantity") ?: 0
+        val copy = copies(token).first()
+        return copy.holding() to left
+    }
+
+    private fun JsonObject.berries() = (this["berries"] as JsonArray).toString()
+    private val splash = """{"type":"move","move":"splash"}"""
+    private val ember = """{"type":"move","move":"ember"}"""
+
+    @Test
+    fun `a berry is gone as soon as it is eaten, and the last turn tells whether it holds another`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 1)
+        val first = turn(ash, battle, splash).jsonObject()
+        assertTrue("item" in first.eventTypes())
+        assertFalse("berries" in first)
+        assertEquals(null to 1, held(ash))
+        // Asked for twice, it is only spent once
+        assertEquals(stale, turn(ash, battle, splash).describe())
+        val reloaded = current(ash, "story").jsonObject()
+        assertEquals("sitrus-berry", reloaded.members("player").single().string("spentItem"))
+        assertEquals(null to 1, held(ash))
+
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        val won = turn(ash, reloaded, ember).jsonObject()
+        assertEquals("""[{"index":0,"berry":"sitrus-berry","left":0,"holds":true}]""", won.berries())
+        assertEquals("sitrus-berry" to 0, held(ash))
+        // It is over: giving it up now replaces nothing
+        assertEquals("""200 {"berries":[]}""", abandon(ash, won["battle"] as JsonObject).describe())
+
+        // The last one
+        val next = start(ash, "story").jsonObject()
+        assertEquals("sitrus-berry", next.members("player").single().string("heldItem"))
+        database.starve()
+        turn(ash, next, splash)
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        val last = turn(ash, current(ash, "story").jsonObject(), ember).jsonObject()
+        assertEquals("""[{"index":0,"berry":"sitrus-berry","left":0,"holds":false}]""", last.berries())
+        assertEquals(null to 0, held(ash))
+    }
+
+    @Test
+    fun `giving up or starting another battle also spends and replaces the berry`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 3)
+        turn(ash, battle, splash)
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":2,"holds":true}]}""", abandon(ash, battle).describe())
+        assertEquals("sitrus-berry" to 2, held(ash))
+        assertEquals(notFound, abandon(ash, battle).describe())
+        assertEquals("sitrus-berry" to 2, held(ash))
+
+        val left = start(ash, "story").jsonObject()
+        database.starve()
+        turn(ash, left, splash)
+        // It goes into the new one already holding another
+        val next = start(ash, "arcade").jsonObject()
+        assertEquals("sitrus-berry", next.members("player").single().string("heldItem"))
+        assertEquals("sitrus-berry" to 1, held(ash))
+        // Nothing was eaten in this one
+        assertEquals("""200 {"berries":[]}""", abandon(ash, next).describe())
+        assertEquals("sitrus-berry" to 1, held(ash))
+    }
+
+    @Test
+    fun `losing or fleeing replaces it as well, and so does each battle of a series`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 5, mode = "arcade")
+        turn(ash, battle, splash)
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        assertEquals("WON", (turn(ash, current(ash, "arcade").jsonObject(), ember).jsonObject()["battle"] as JsonObject).string("outcome"))
+        assertEquals("sitrus-berry" to 4, held(ash))
+
+        val second = start(ash, "arcade").jsonObject()
+        assertEquals(1, second.int("runWins"))
+        database.starve()
+        turn(ash, second, splash)
+        database.rig { state -> state.withPlayer { it.copy(hp = 1) }.withRival { it.copy(moves = combatant(pokemon(143, 100, "swift")).moves) } }
+        val lost = turn(ash, current(ash, "arcade").jsonObject(), splash).jsonObject()
+        assertEquals("""[{"index":0,"berry":"sitrus-berry","left":3,"holds":true}]""", lost.berries())
+
+        val third = start(ash, "arcade").jsonObject()
+        database.starve()
+        turn(ash, third, splash)
+        val fled = turn(ash, current(ash, "arcade").jsonObject(), """{"type":"flee"}""").jsonObject()
+        assertEquals("""[{"index":0,"berry":"sitrus-berry","left":2,"holds":true}]""", fled.berries())
+    }
+
+    @Test
+    fun `a berry taken off meanwhile comes from the bag, and with none there nothing is lost`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 2)
+        database.run("UPDATE pokemon_copies SET held_item = 'charcoal'")
+        turn(ash, battle, splash)
+        assertEquals("charcoal" to 1, held(ash))
+        // What it holds now is kept
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":1,"holds":false}]}""", abandon(ash, battle).describe())
+        assertEquals("charcoal" to 1, held(ash))
+
+        database.run("UPDATE pokemon_copies SET held_item = 'sitrus-berry'")
+        val next = start(ash, "story").jsonObject()
+        database.starve()
+        database.run("UPDATE pokemon_copies SET held_item = NULL")
+        database.setBag(0)
+        turn(ash, next, splash)
+        assertEquals(null to 0, held(ash))
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":0,"holds":false}]}""", abandon(ash, next).describe())
+    }
+
+    @Test
+    fun `it is not replaced when another one of the team holds the same, and a berry of a type is spent too`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER, SQUIRTLE))
+        database.run("UPDATE pokemon_copies SET held_item = 'passho-berry', moves = 'splash', ability = 'none', level = 50 WHERE pokemon_id = 4")
+        database.setBag(2, "passho-berry")
+        val battle = start(ash, "story").jsonObject()
+        val rival = combatant(pokemon(SQUIRTLE, 5, "water-gun"))
+        database.rig { state -> state.copy(rival = Team(listOf(rival))) }
+        // Water Gun never misses
+        turn(ash, battle, splash)
+        assertNull(copies(ash).first().holding())
+        database.run("UPDATE pokemon_copies SET held_item = 'passho-berry' WHERE pokemon_id = 7")
+        assertEquals("""200 {"berries":[{"index":0,"berry":"passho-berry","left":2,"holds":false}]}""", abandon(ash, battle).describe())
+        assertNull(copies(ash).first().holding())
+    }
+
+    @Test
+    fun `two requests at once spend and replace a berry only once`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 5)
+        val turns = coroutineScope { List(4) { async { turn(ash, battle, splash).status } }.awaitAll() }
+        assertEquals(1, turns.count { it == HttpStatusCode.OK })
+        assertEquals(null to 5, held(ash))
+        val left = coroutineScope { List(4) { async { abandon(ash, battle).status } }.awaitAll() }
+        assertEquals(1, left.count { it == HttpStatusCode.OK })
+        assertEquals("sitrus-berry" to 4, held(ash))
     }
 
     private suspend fun ApplicationTestBuilder.current(token: String, mode: String) =

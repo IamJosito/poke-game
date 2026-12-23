@@ -194,6 +194,40 @@ class BattleRoutesTest {
     }
 
     @Test
+    fun `an item is taken into the battle, spent for the rest of it and still held afterwards`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET held_item = 'fire-gem', moves = 'ember', ability = 'none', level = 50")
+        val ember = """{"type":"move","move":"ember"}"""
+        fun JsonObject.held(side: String) = members(side).map { it["heldItem"]?.let { _ -> it.string("heldItem") } }
+
+        val battle = start(ash, "story").jsonObject()
+        assertEquals(listOf<String?>("fire-gem"), battle.held("player"))
+        val rival = pokemon(143, 100, "splash").copy(heldItem = "charcoal")
+        database.rig { state -> state.copy(rival = Team(listOf(combatant(rival)))) }
+        // What changes in the bag does nothing to a battle that has started
+        database.run("UPDATE pokemon_copies SET held_item = 'charcoal'")
+
+        val first = turn(ash, battle, ember).jsonObject()
+        val item = (first["events"] as JsonArray).map { it as JsonObject }.single { it.string("type") == "item" }
+        assertEquals("PLAYER 4 fire-gem", "${item.string("side")} ${item.int("pokemonId")} ${item.string("item")}")
+        assertTrue(item.bool("spent"))
+        assertFalse("charcoal" in first.toString())
+
+        val reloaded = current(ash, "story").jsonObject()
+        assertEquals(listOf<String?>(null), reloaded.held("player"))
+        assertEquals(listOf<String?>(null), reloaded.held("rival"))
+        assertFalse("item" in turn(ash, reloaded, ember).jsonObject().eventTypes())
+
+        database.run("UPDATE pokemon_copies SET held_item = 'fire-gem'")
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        val last = turn(ash, current(ash, "story").jsonObject(), ember).jsonObject()
+        assertEquals("WON", (last["battle"] as JsonObject).string("outcome"))
+        assertEquals("fire-gem", copies(ash).single().string("heldItem"))
+        assertEquals(listOf<String?>("fire-gem"), start(ash, "story").jsonObject().held("player"))
+    }
+
+    @Test
     fun `losing a story battle or leaving it halfway ends the streak`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         team(ash, listOf(25))

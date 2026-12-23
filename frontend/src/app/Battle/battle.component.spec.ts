@@ -1267,6 +1267,140 @@ describe('BattleComponent', () => {
     expect(hit).toHaveBeenCalledTimes(1);
   });
 
+  /** What is seen of the items, in order: banners, animations, moves and what is held */
+  async function withItems(calm = true) {
+    const battle = battleOf();
+    battle.player.members[0] = memberOf({ heldItem: 'fire-gem' });
+    const screen = await started({ calm }, battle);
+    const animations = TestBed.inject(BattleAnimationsService);
+    const { director } = screen;
+    const seen: string[] = [];
+    const held = (side: 'player' | 'rival') => {
+      const { active, members } = director.shown()![side];
+      return members[active].heldItem ?? 'nothing';
+    };
+    vi.spyOn(animations, 'playItem').mockImplementation(
+      async (part, sound, stage, _signal, type) => {
+        seen.push(`${part} ${sound} ${type} ${stage.attackerIsRival ? 'rival' : 'player'}`);
+        // It may be gone when it bursts, as here no time goes by
+        if (part !== 'break') {
+          const { holder, name } = director.itemBanner()!;
+          seen.push(`banner ${holder}: ${name}, with ${director.banners().length} abilities`);
+        }
+        seen.push(
+          `${director.actingItem()?.side} ${director.actingItem()?.state}, ${held('player')} and ${held('rival')}`,
+        );
+        return true;
+      },
+    );
+    vi.spyOn(animations, 'playMove').mockImplementation(async (move) => {
+      seen.push(`move ${move}, ${held('player')} and ${held('rival')}`);
+      return false;
+    });
+    return { ...screen, seen, held, animations };
+  }
+
+  const GEM: BattleEvent = {
+    type: 'item',
+    side: 'PLAYER',
+    pokemonId: 4,
+    item: 'fire-gem',
+    spent: true,
+  };
+  const BERRY: BattleEvent = {
+    type: 'item',
+    side: 'RIVAL',
+    pokemonId: 19,
+    item: 'occa-berry',
+    spent: true,
+  };
+
+  it('shows a gem before the move it powers up and a berry before the damage it halves', async () => {
+    const { turn, seen, held, messages } = await withItems();
+    expect(held('player')).toBe('fire-gem');
+
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+      GEM,
+      BERRY,
+      { type: 'damage', side: 'RIVAL', amount: 6, hp: 26, source: 'MOVE' },
+      { type: 'effectiveness', side: 'RIVAL', multiplier: 2 },
+    ]);
+
+    expect(seen).toEqual([
+      'boost itemUse fire player',
+      'banner #4: Fire Gem, with 0 abilities',
+      'PLAYER on, fire-gem and nothing',
+      'break itemBreak fire player',
+      'PLAYER gone, fire-gem and nothing',
+      'move ember, nothing and nothing',
+      'protect berryBite undefined rival',
+      'banner #19: Occa Berry, with 0 abilities',
+      'RIVAL on, nothing and occa-berry',
+    ]);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'The Fire Gem strengthened EMBER!',
+        'The Occa Berry weakened the damage to #19!',
+      ]),
+    );
+    expect(held('rival')).toBe('nothing');
+  });
+
+  it('announces an ability and an item one after the other, never at once', async () => {
+    const { turn, director } = await withItems(false);
+    const both: boolean[] = [];
+    const watch = () => both.push(!!director.itemBanner() && director.banners().length > 0);
+    const update = director.banners.update.bind(director.banners);
+    director.banners.update = (change) => {
+      update(change);
+      watch();
+    };
+    const set = director.itemBanner.set.bind(director.itemBanner);
+    director.itemBanner.set = (banner) => {
+      set(banner);
+      watch();
+    };
+    const ability: BattleEvent = {
+      type: 'ability',
+      side: 'PLAYER',
+      pokemonId: 4,
+      ability: 'blaze',
+    };
+
+    await turn([ability, GEM, ability, BERRY, GEM]);
+
+    expect(both.length).toBeGreaterThanOrEqual(8);
+    expect(both).not.toContain(true);
+  });
+
+  it('keeps in sight an item of the rival that is not spent, with a plain message', async () => {
+    const { turn, held, messages, seen } = await withItems();
+    const after = battleOf({ version: 2 });
+    after.rival.members[0] = { ...after.rival.members[0], heldItem: 'leftovers' };
+
+    await turn([{ ...BERRY, item: 'leftovers', spent: false }], after);
+
+    expect(seen).toEqual([]);
+    expect(messages).toContain('#19 used its Leftovers!');
+    expect(held('rival')).toBe('leftovers');
+  });
+
+  it('only hears the items when their animations do not arrive', async () => {
+    const { turn, animations, held } = await withItems();
+    vi.spyOn(animations, 'playItem').mockResolvedValue(false);
+    const sound = vi.spyOn(animations, 'soundItem');
+
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+      GEM,
+      { type: 'miss', side: 'PLAYER' },
+    ]);
+
+    expect(sound.mock.calls).toEqual([['itemUse'], ['itemBreak']]);
+    expect(held('player')).toBe('nothing');
+  });
+
   it('goes on, with a sound and what happened, when no animation arrives', async () => {
     const { turn, messages, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);

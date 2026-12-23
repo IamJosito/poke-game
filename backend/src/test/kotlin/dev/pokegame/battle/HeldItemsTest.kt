@@ -163,7 +163,7 @@ class HeldItemsTest : DuelTest() {
     @Test
     fun `a gem powers up every hit of a move`() {
         fun hits(item: String?) =
-            duel(plain(charizard, "double-kick").holding(item), plain(SNORLAX, "splash")).play("double-kick")
+            duel(plain(68, "double-kick").holding(item), plain(SNORLAX, "splash")).play("double-kick")
         val before = hits(null).dealt()
         val after = hits("fighting-gem")
 
@@ -217,7 +217,7 @@ class HeldItemsTest : DuelTest() {
             assertEquals(play(null).events, with.events, "$item with $move")
             assertEquals(item, with.mine.heldItem)
         }
-        same(plain(charizard, "sonic-boom"), "normal-gem", "sonic-boom")
+        same(plain(charizard, "super-fang"), "normal-gem", "super-fang")
         same(plain(charizard, "seismic-toss"), "black-belt", "seismic-toss")
         same(plain(charizard, "fissure"), "ground-gem", "fissure", plain(SQUIRTLE, "splash"))
         same(plain(GASTLY, "splash"), "kasib-berry", "splash", plain(charizard, "night-shade"))
@@ -228,7 +228,7 @@ class HeldItemsTest : DuelTest() {
                 it.copy(moves = it.moves.map { move -> move.copy(pp = 0) })
             }
         }
-        same(plain(SNORLAX, "splash"), "chilan-berry", "splash", plain(charizard, "sonic-boom"))
+        same(plain(SNORLAX, "splash"), "chilan-berry", "splash", plain(charizard, "super-fang"))
     }
 
     @Test
@@ -288,7 +288,7 @@ class HeldItemsTest : DuelTest() {
     fun `Future Sight counts the item of who is out, spends no gem and may be halved by a berry`() {
         fun strike(own: String?, other: String? = null, away: Boolean = false): Pair<Int, BattleState> {
             val team = listOf(plain(SNORLAX, "future-sight", "splash").holding(own), plain(SQUIRTLE, "splash"))
-            var state = teams(team, listOf(plain(GASTLY, "splash").holding(other))).play("future-sight").state
+            var state = teams(team, listOf(plain(89, "splash").holding(other))).play("future-sight").state
             if (away) {
                 state = BattleEngine.playTurn(state, Action.Switch(1), Action.UseMove("splash"), Unlucky()).state
             } else {

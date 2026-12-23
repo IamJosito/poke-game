@@ -45,14 +45,11 @@ class TrainingRoutesTest {
         val before = copy(ash, id)
         give(ash, 10_000)
         val nature = Pokedex.natures.first { it.id != before.string("nature") }.id
-        val other = Pokedex.species(PIKACHU).moves.map { it.id }.first { it !in before.movesOf() }
-        // The copy cannot learn it yet, so it is refused first
-        val refused = train(ash, id, "[10,0,0,0,0,0]", moves(learnable.first(), other), nature, before.string("ability"))
-        assertTrue(other in learnable || refused.startsWith("400 "), refused)
-        if (other !in learnable) {
-            assertContains(refused, """"code":"INVALID_MOVE"""")
-            assertEquals("10000", balance(dataSource))
-        }
+        // It learns it at a higher level, so it is refused first
+        val refused = train(ash, id, "[10,0,0,0,0,0]", moves(learnable.first(), "discharge"), nature, before.string("ability"))
+        assertTrue(refused.startsWith("400 "), refused)
+        assertContains(refused, """"code":"INVALID_MOVE"""")
+        assertEquals("10000", balance(dataSource))
 
         val kept = before.movesOf()
         val answer = train(ash, id, "[10,5,0,0,0,1]", moves(*kept.toTypedArray()), nature, before.string("ability"))
@@ -115,7 +112,7 @@ class TrainingRoutesTest {
             val ash = admin(dataSource, BULBASAUR)
             val id = firstCopy(ash)
             give(ash, 10_000)
-            // Nobody teaches Surf to it any more than the rest, but this copy knows it
+            // No game teaches Surf to it, but this copy knows it
             dataSource.connection.use {
                 it.createStatement().executeUpdate("""UPDATE pokemon_copies SET moves = 'surf,tackle'""")
             }

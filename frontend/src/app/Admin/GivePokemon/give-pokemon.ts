@@ -621,7 +621,7 @@ export class GivePokemonComponent {
     if (!moves) {
       return;
     }
-    const known = new Set(this.learnable());
+    const known = new Set(this.learnable().map(({ id }) => id));
     const kept = moves.map((move) => (move !== null && known.has(move) ? move : null));
     this.moves.set(kept.some((move) => move !== null) ? kept : null);
   }

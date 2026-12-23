@@ -151,7 +151,7 @@ describe('TrainingComponent', () => {
     expect(find<HTMLButtonElement>('[data-train]')!.disabled).toBe(true);
   });
 
-  it('changes a move among those learned by level, charging only the new ones', async () => {
+  it('changes a move among those its species learns, charging only the new ones', async () => {
     const { find, element, text, click } = await setup();
     await click('[data-member="1"]');
 
@@ -159,8 +159,13 @@ describe('TrainingComponent', () => {
     const offered = [...element.querySelectorAll('[data-move]')].map((row) =>
       row.getAttribute('data-move'),
     );
-    // Bulbasaur at level 5: no Growth, which comes at level 6
-    expect(offered).toEqual(['growl', 'tackle', 'vine-whip']);
+    // Bulbasaur at level 5: no Sleep Powder, which comes at level 15, nor Surf, which it never learns
+    expect(offered).toEqual(
+      expect.arrayContaining(['growl', 'tackle', 'vine-whip', 'sludge-bomb', 'synthesis']),
+    );
+    expect(offered).not.toContain('sleep-powder');
+    expect(offered).not.toContain('surf');
+    expect(text('[data-move="vine-whip"] [data-move-way]')).toBe('Level 3');
     expect(find<HTMLButtonElement>('[data-move="tackle"]')!.disabled).toBe(true);
     expect(find('[data-move-empty]')).not.toBeNull();
 
@@ -175,6 +180,26 @@ describe('TrainingComponent', () => {
     await click('[data-move-empty]');
     await click('[data-slot="0"]');
     expect(find('[data-move-empty]')).toBeNull();
+  });
+
+  it.each([
+    ['machine', 'sludge-bomb', 'TM', 'Sludge Bomb'],
+    ['tutor', 'synthesis', 'Tutor', 'Synthesis'],
+    ['egg', 'petal-dance', 'Egg', 'Petal Dance'],
+  ])('teaches a move of %s for the price of any other', async (method, move, way, name) => {
+    const { element, text, click, http } = await setup();
+    await click('[data-member="1"]');
+    await click('[data-slot="1"]');
+    await click(`[data-method-filters] [data-filter="${method}"]`);
+    const ways = [...element.querySelectorAll('[data-move-way]')].map((tag) => tag.textContent);
+    expect(new Set(ways)).toEqual(new Set([way]));
+
+    await click(`[data-move="${move}"]`);
+    expect(text('[data-slot="1"]')).toContain(name);
+    expect(text('[data-total-value]')).toBe('₽250');
+    await click('[data-train]');
+    const { body } = http.expectOne(`${COPIES_URL}/1/training`).request;
+    expect(body).toMatchObject({ moves: ['tackle', move, null, null] });
   });
 
   it('changes the nature and the ability, charging each', async () => {

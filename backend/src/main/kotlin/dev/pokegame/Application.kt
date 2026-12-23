@@ -56,6 +56,8 @@ import dev.pokegame.idle.FarmRepository
 import dev.pokegame.idle.farmRoutes
 import dev.pokegame.idle.MineRepository
 import dev.pokegame.idle.mineRoutes
+import dev.pokegame.items.HeldItemRepository
+import dev.pokegame.items.heldItemRoutes
 import dev.pokegame.notices.NoticeHub
 import dev.pokegame.notices.NoticeRepository
 import dev.pokegame.notices.noticeRoutes
@@ -186,6 +188,7 @@ fun Application.configureApi(
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
         walletRoutes(wallets, sessions, guestWallets)
+        heldItemRoutes(HeldItemRepository(database), sessions)
         shopRoutes(inventories, sessions, guestWallets, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)

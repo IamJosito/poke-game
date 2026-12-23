@@ -132,6 +132,8 @@ class MigrationTest {
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
                 guest_wallet_claims.starter_copies boolean not null
+                held_items.user_id bigint not null
+                held_items.item_id character varying not null
                 imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
@@ -188,6 +190,7 @@ class MigrationTest {
                 pokemon_copies.team_slot integer null
                 pokemon_copies.from_reward boolean not null
                 pokemon_copies.from_friend boolean not null
+                pokemon_copies.held_item character varying null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null

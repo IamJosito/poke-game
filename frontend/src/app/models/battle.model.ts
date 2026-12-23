@@ -75,6 +75,10 @@ export type BattleMember = {
   stages?: Partial<Record<BattleStat, number>>;
   /** What it holds now; that of the rival is only told once it has been seen */
   heldItem?: string | null;
+  /** The last item it has spent in this battle */
+  spentItem?: string | null;
+  /** Those it has now, which a move may have changed */
+  types: PokemonType[];
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -209,7 +213,10 @@ export type MessageKey =
   | 'TYPE_COPIED'
   | 'TYPE_CHANGED'
   | 'ABILITY_COPIED'
-  | 'MIMICKED';
+  | 'MIMICKED'
+  | 'PP_RESTORED'
+  | 'AIMING'
+  | 'RUSHES';
 
 export type DamageSource =
   | 'MOVE'
@@ -228,7 +235,8 @@ export type DamageSource =
   | 'CURSE'
   | 'SACRIFICE'
   | 'DESTINY_BOND'
-  | 'PERISH_SONG';
+  | 'PERISH_SONG'
+  | 'ITEM';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
@@ -294,10 +302,17 @@ export type BattleEvent =
   | { type: 'rewards'; reputation: number; money: number }
   | { type: 'end'; outcome: BattleOutcome };
 
-/** The answer of a turn; the wallet and the reputation only come when the battle ends */
+/**
+ * A berry the member of the team at `index` ate in a battle that is over: how many are `left` in the
+ * bag, and whether it `holds` another one
+ */
+export type EatenBerry = { index: number; berry: string; left: number; holds: boolean };
+
+/** The answer of a turn; the wallet, the reputation and the berries only come when the battle ends */
 export type TurnResponse = {
   events: BattleEvent[];
   battle: Battle;
   wallet?: Wallet;
   reputation?: Reputation;
+  berries?: EatenBerry[];
 };

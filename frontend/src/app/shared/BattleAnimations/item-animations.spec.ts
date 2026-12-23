@@ -3,11 +3,11 @@ import catalog from '../../catalog/pokedex-catalog.json';
 import type { PokemonType } from '../../models/pokemon-detail.model';
 import { battleStage } from '../../testing/battle-stage';
 import { fakeCanvas } from '../../testing/fake-canvas';
-import { itemAnimation, ItemPart } from './item-animations';
+import { EFFECT_AT, itemAnimation, ItemPart } from './item-animations';
 import { frameAt, Frame } from './own/frame';
 import { OwnScene } from './own/own-scene';
 
-const PARTS: ItemPart[] = ['boost', 'protect', 'break'];
+const PARTS: ItemPart[] = ['boost', 'protect', 'break', 'heal', 'raise'];
 const TYPES = [...new Set(Object.values(catalog.moves).map(({ type }) => type))] as PokemonType[];
 
 describe('the animations of the items', () => {
@@ -32,7 +32,7 @@ describe('the animations of the items', () => {
     for (const part of PARTS) {
       const { sounds, duration } = itemAnimation(part, 'berryBite');
       expect(sounds).toEqual([[0, 'berryBite']]);
-      expect(duration).toBeLessThan(1.5);
+      expect(duration).toBeLessThan(2);
     }
   });
 
@@ -58,6 +58,27 @@ describe('the animations of the items', () => {
       for (const [, x] of front.gl) {
         expect(Math.abs(x - A.x)).toBeLessThan(Math.abs(x - D.x));
       }
+    }
+  });
+
+  it('put green crosses or orange arrows around it, with a second sound', () => {
+    for (const [part, figure, colour, sound] of [
+      ['heal', 'mas', 'cura', 'healing'],
+      ['raise', 'flecha', 'lucha', 'statRise'],
+    ] as const) {
+      const { A, D, front } = shown(part, 0.7);
+      expect(front.gl.length).toBeGreaterThan(2);
+      expect(new Set(front.gl.map(([drawn]) => drawn))).toEqual(new Set([figure]));
+      expect(front.gl[0][5]).toBe(colour);
+      for (const [, x] of front.gl) {
+        expect(Math.abs(x - A.x)).toBeLessThan(Math.abs(x - D.x));
+      }
+      const { sounds } = itemAnimation(part, 'berryBite', null, sound);
+      expect(sounds).toEqual([
+        [0, 'berryBite'],
+        [EFFECT_AT, sound],
+      ]);
+      expect(shown(part, 0).front.gl).toEqual([]);
     }
   });
 

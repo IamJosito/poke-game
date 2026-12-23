@@ -10,6 +10,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../i18n/translations';
 import { LanguageService } from '../services/language.service';
+import { BoldTextComponent } from '../shared/BoldText/bold-text';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { ResultView } from './battle-view';
@@ -20,8 +22,8 @@ import { ResultView } from './battle-view';
   templateUrl: './result-card.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, PgIconComponent],
-  host: { class: 'pg-out', role: 'status', 'data-bt': 'card' },
+  imports: [BoldTextComponent, HeldItemIconComponent, TranslatePipe, RouterLink, PgIconComponent],
+  host: { class: 'pg-out', role: 'status', 'data-bt': 'card', '[class.pg-tight]': 'tight()' },
 })
 export class ResultCardComponent {
   private readonly language = inject(LanguageService);
@@ -69,6 +71,10 @@ export class ResultCardComponent {
     }
     return cells;
   });
+
+  /** On phones the berries only fit with everything closer together */
+  protected readonly tight = computed(() => this.phone() && !!this.result().berries);
+  protected readonly height = computed(() => (this.tight() ? 44 : 48));
 
   /** Buttons of the phone, side by side */
   protected readonly buttons = computed(() => (this.ending() !== 'arcade' && this.story() ? 2 : 1));

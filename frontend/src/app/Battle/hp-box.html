@@ -1,15 +1,34 @@
-<div class="flex items-center justify-between" [style.font-size.px]="phone() ? 15 : 17">
-  <span
-    >{{ name() }}
+<button
+  type="button"
+  class="pg-hpb"
+  data-hp-stats
+  [disabled]="disabled()"
+  [attr.aria-label]="'battle.statsOf' | translate: { name: name() }"
+  (click)="pressed.emit()"
+></button>
+<div class="flex items-center justify-between gap-1.5" [style.font-size.px]="phone() ? 15 : 17">
+  <span class="flex min-w-0 items-center gap-1.5">
+    <span class="truncate" data-name>{{ name() }}</span>
     @if (gender()) {
       <span [style.color]="member().gender === 'female' ? '#c4417c' : '#2a5cb8'">{{
         gender()
       }}</span>
     }
+    <span class="flex shrink-0 gap-1" data-types>
+      @for (type of types(); track type.id) {
+        <span
+          class="pg-type pg-hpt"
+          role="img"
+          [attr.aria-label]="type.name"
+          [style.background]="type.color"
+          >{{ type.text }}</span
+        >
+      }
+    </span>
   </span>
-  <span class="whitespace-nowrap tabular-nums" data-bt="level">{{
-    'battle.level' | translate: { level: member().level }
-  }}</span>
+  @if (!phone()) {
+    <ng-container [ngTemplateOutlet]="level" />
+  }
 </div>
 <div class="flex items-center gap-1.5">
   <span class="text-xs font-extrabold">{{ 'battle.hp' | translate }}</span>
@@ -20,7 +39,15 @@
   >
     <i [style.width.%]="ratio() * 100"></i>
   </span>
+  @if (phone()) {
+    <ng-container [ngTemplateOutlet]="level" />
+  }
 </div>
+<ng-template #level>
+  <span class="whitespace-nowrap tabular-nums" [class.text-[13px]]="phone()" data-bt="level">{{
+    'battle.level' | translate: { level: member().level }
+  }}</span>
+</ng-template>
 <div class="pg-chp">
   @for (chip of shown(); track chip.id) {
     @if (chip.status) {

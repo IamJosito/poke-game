@@ -91,6 +91,7 @@
             [disabled]="director.busy() || !store.connected()"
             (fight)="director.openMoves()"
             (party)="director.openParty()"
+            (stats)="director.openStats('PLAYER')"
             (picked)="act({ type: 'move', move: $event })"
           />
         }
@@ -103,8 +104,11 @@
           <span class="pg-btn pg-w2 pg-zz" aria-hidden="true">
             <app-pg-icon name="fight" [size]="24" />{{ 'battle.fight' | translate }}
           </span>
-          <span class="pg-btn pg-sec pg-w2 pg-zz" aria-hidden="true">
+          <span class="pg-btn pg-sec pg-zz" aria-hidden="true">
             <app-pg-icon name="box" [size]="24" />{{ 'battle.pokemon' | translate }}
+          </span>
+          <span class="pg-btn pg-sec pg-zz" aria-hidden="true">
+            <app-pg-icon name="stats" [size]="24" />{{ 'battle.stats' | translate }}
           </span>
         </div>
       }
@@ -122,6 +126,21 @@
           [teleporting]="replacing() && view.player.hp > 0 ? director.name(view.player) : null"
           (picked)="act({ type: 'switch', index: $event })"
           (closed)="director.closeParty()"
+        />
+      }
+    }
+    @if (director.panel(); as side) {
+      @if (view(); as view) {
+        <app-battle-panel
+          [player]="view.player"
+          [rival]="view.rival"
+          [playerName]="director.name(view.player)"
+          [rivalName]="director.name(view.rival)"
+          [side]="side"
+          [items]="false"
+          [phone]="phone"
+          (sideChange)="director.panel.set($event)"
+          (closed)="director.panel.set(null)"
         />
       }
     }

@@ -10,13 +10,17 @@
       alt=""
       width="48"
       height="48"
-      class="pg-pixel h-12 w-12 shrink-0"
+      class="pg-pixel shrink-0"
+      [class]="tight() ? 'h-10 w-10' : 'h-12 w-12'"
     />
   } @else {
     <app-pg-icon name="close" [size]="40" />
   }
   <div class="min-w-0">
-    <h2 class="m-0 font-extrabold leading-tight" [class]="phone() ? 'text-[24px]' : 'text-[23px]'">
+    <h2
+      class="m-0 font-extrabold leading-tight"
+      [class]="phone() && !tight() ? 'text-[24px]' : tight() ? 'text-[22px]' : 'text-[23px]'"
+    >
       {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
     </h2>
     <p class="pg-mut m-0 text-[13px]">{{ text() }}</p>
@@ -25,22 +29,29 @@
 <div
   class="grid min-h-0 gap-2"
   [class.flex-1]="!phone()"
+  [class.min-w-[210px]]="!phone() && view.berries"
   [style.grid-template-columns]="
-    phone() ? 'repeat(2, minmax(0, 1fr))' : 'repeat(' + cells().length + ', minmax(0, 1fr))'
+    phone()
+      ? 'repeat(2, minmax(0, 1fr))'
+      : view.berries
+        ? 'repeat(' + (cells().length > 2 ? 2 : 1) + ', minmax(0, 1fr))'
+        : 'repeat(' + cells().length + ', minmax(0, 1fr))'
   "
 >
   @for (cell of cells(); track cell.key) {
     <div
       class="pg-well"
       [class]="phone() ? 'pg-well flex items-center justify-between' : 'pg-well text-center'"
-      [style.padding]="phone() ? '7px 10px' : '10px 6px'"
+      [style.padding]="
+        phone() ? (view.berries ? '3px 9px' : '7px 10px') : view.berries ? '3px 6px' : '10px 6px'
+      "
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
       [attr.data-money]="cell.key === 'money' ? '' : null"
       [attr.data-run]="cell.key === 'run' ? '' : null"
     >
       <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
       <b
-        class="tabular-nums"
+        class="whitespace-nowrap tabular-nums"
         [class.block]="!phone()"
         [class.text-[20px]]="!phone()"
         [class.text-[17px]]="phone()"
@@ -50,6 +61,16 @@
     </div>
   }
 </div>
+@if (view.berries; as berries) {
+  <ul class="pg-well pg-eaten" data-berries>
+    @for (berry of berries; track $index) {
+      <li>
+        <app-held-item-icon [id]="berry.item" [size]="phone() ? 24 : 30" />
+        <app-bold-text [key]="berry.key" [params]="berry.params" [plain]="['name', 'count']" />
+      </li>
+    }
+  </ul>
+}
 <!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
 <div
   class="grid gap-2.5"
@@ -60,7 +81,7 @@
   @if (phone() && ending() !== 'arcade' && story()) {
     <a
       class="pg-btn pg-lt"
-      style="min-height: 48px"
+      [style.min-height.px]="height()"
       routerLink="/minigames"
       [class.pg-zz]="!ready()"
       data-story
@@ -71,7 +92,8 @@
     <button
       type="button"
       class="pg-btn"
-      style="min-height: 48px; padding: 0 10px"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
       [class.pg-zz]="!ready()"
       [disabled]="!ready()"
       data-leave
@@ -83,7 +105,8 @@
     <button
       type="button"
       class="pg-btn"
-      style="min-height: 48px; padding: 0 10px"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
       [class.pg-zz]="!ready()"
       [disabled]="!ready()"
       data-again

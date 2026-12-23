@@ -21,6 +21,29 @@
   background: var(--trackl);
   border-color: var(--ctrl);
 }
+// The whole box opens the changes of its stats
+.pg-hpb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.pg-hpb:disabled {
+  cursor: default;
+}
+.pg-hpt {
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.pg-gm .pg-hpt {
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+}
 // What it holds hangs from a corner of its box
 .pg-obj {
   position: absolute;
@@ -201,4 +224,41 @@
 .pg-gm .pg-evo-mons {
   width: 230px;
   height: 230px;
+}
+
+.pg-gm .pg-out.pg-tight {
+  gap: 6px;
+  padding: 10px 12px;
+}
+// The berries eaten in the battle, in its result: with many of them it scrolls
+.pg-eaten {
+  display: flex;
+  flex: 0 1 308px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+  max-height: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.pg-eaten li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+// Centred while they fit, and from the first one when they do not
+.pg-eaten li:first-child {
+  margin-top: auto;
+}
+.pg-eaten li:last-child {
+  margin-bottom: auto;
+}
+.pg-gm .pg-eaten {
+  flex: 0 0 62px;
+  gap: 2px;
+  padding: 4px 10px;
 }

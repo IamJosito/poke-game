@@ -23,6 +23,7 @@ export function memberOf(changes: Partial<BattleMember> = {}): BattleMember {
     maxHp: 41,
     confused: false,
     trapped: false,
+    types: ['fire'],
     moves: [
       moveOf('scratch', 35),
       moveOf('growl', 40),
@@ -48,15 +49,30 @@ export function battleOf(changes: Partial<Battle> = {}): Battle {
       active: 0,
       members: [
         memberOf(),
-        memberOf({ pokemonId: 25, gender: 'female', level: 14, hp: 38, maxHp: 38 }),
-        memberOf({ pokemonId: 1, level: 13, hp: 0, maxHp: 38 }),
+        memberOf({
+          pokemonId: 25,
+          types: ['electric'],
+          gender: 'female',
+          level: 14,
+          hp: 38,
+          maxHp: 38,
+        }),
+        memberOf({ pokemonId: 1, types: ['grass', 'poison'], level: 13, hp: 0, maxHp: 38 }),
       ],
     },
     rival: {
       active: 0,
       members: [
-        memberOf({ pokemonId: 19, level: 12, hp: 32, maxHp: 32, moves: [] }),
-        memberOf({ pokemonId: 16, level: 11, hp: 33, maxHp: 33, gender: 'female', moves: [] }),
+        memberOf({ pokemonId: 19, types: ['normal'], level: 12, hp: 32, maxHp: 32, moves: [] }),
+        memberOf({
+          pokemonId: 16,
+          types: ['normal', 'flying'],
+          level: 11,
+          hp: 33,
+          maxHp: 33,
+          gender: 'female',
+          moves: [],
+        }),
       ],
     },
     ...changes,

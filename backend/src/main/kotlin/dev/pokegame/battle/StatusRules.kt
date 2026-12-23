@@ -81,6 +81,13 @@ internal fun BattleTurn.cure(side: SideId) {
     emit(StatusCured(side, status))
 }
 
+/** It gets over its confusion */
+internal fun BattleTurn.clearHead(side: SideId) {
+    if (active(side).confusion == 0) return
+    update(side) { it.copy(confusion = 0) }
+    emit(StatusCured(side, Status.CONFUSION))
+}
+
 /** Shows why the Pokémon of [side] cannot move */
 private fun BattleTurn.stopped(side: SideId, status: Status, key: MessageKey): Boolean {
     emit(StatusActive(side, status))

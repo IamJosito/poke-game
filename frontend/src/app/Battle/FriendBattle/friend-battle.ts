@@ -37,6 +37,7 @@ import { CaptureStore } from '../../store/capture.store';
 import { FriendBattleStore, ToldBattle } from '../../store/friend-battle.store';
 import { BattleDirector } from '../battle-director';
 import { BattleMenuComponent } from '../battle-menu';
+import { BattlePanelComponent } from '../battle-panel';
 import { BattleSayComponent } from '../battle-say';
 import { BattleSceneComponent } from '../battle-scene';
 import { likelyAbilities, likelyMoves } from '../battle-view';
@@ -112,6 +113,7 @@ function confettiOver() {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     BattleMenuComponent,
+    BattlePanelComponent,
     BattleSayComponent,
     BattleSceneComponent,
     FriendResultComponent,

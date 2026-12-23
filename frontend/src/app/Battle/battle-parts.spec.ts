@@ -9,6 +9,7 @@ import { BattleMoveSlot, MoveBlock } from '../models/battle.model';
 import { LanguageService } from '../services/language.service';
 import { AbilityBannerComponent } from './ability-banner';
 import { BattleMenuComponent } from './battle-menu';
+import { BattlePanelComponent } from './battle-panel';
 import { BattleSayComponent } from './battle-say';
 import { statRows } from './battle-view';
 import { EvolutionLayerComponent } from './evolution-layer';
@@ -67,6 +68,92 @@ describe('parts of the battle screen', () => {
     fixture.componentRef.setInput('member', memberOf());
     await fixture.whenStable();
     expect(item()).toBeNull();
+  });
+
+  it('shows the first letters of the types on phones, and opens the changes of its stats', async () => {
+    const member = memberOf({ types: ['fire', 'flying'] });
+    const { fixture, element } = await render(HpBoxComponent, { member, name: 'CHARIZARD' });
+    const types = () => element.querySelector('[data-types]')!.textContent;
+    const button = element.querySelector<HTMLButtonElement>('[data-hp-stats]')!;
+    const pressed = vi.fn();
+    fixture.componentInstance.pressed.subscribe(pressed);
+    expect(types()).toBe('FireFlying');
+    button.click();
+    fixture.componentRef.setInput('phone', true);
+    fixture.componentRef.setInput('disabled', true);
+    await fixture.whenStable();
+    expect(types()).toBe('FIRFLY');
+    button.click();
+    expect(pressed).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the changes of stats, the status and the item of each one', async () => {
+    await loadHeldItems();
+    const player = memberOf({
+      stages: { ATTACK: 2, SPEED: -1, ACCURACY: 1 },
+      status: 'BURN',
+      confused: true,
+      spentItem: 'salac-berry',
+    });
+    const { fixture, element } = await render(BattlePanelComponent, {
+      player,
+      rival: memberOf(),
+      playerName: 'CHARMANDER',
+      rivalName: 'RATTATA',
+      side: 'PLAYER',
+    });
+    const closed = vi.fn();
+    fixture.componentInstance.closed.subscribe(closed);
+    const row = (stat: string) =>
+      element.querySelector(`[data-stat="${stat}"]`)!.getAttribute('aria-label');
+    expect(row('ATTACK')).toBe('Attack: +2, ×2');
+    expect(row('SPEED')).toBe('Speed: −1, ×0.67');
+    expect(row('ACCURACY')).toBe('Accuracy: +1, ×1.33');
+    expect(element.querySelector('[data-panel-item]')!.textContent).toContain('Already used up');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    element.querySelector<HTMLElement>('[data-segment="RIVAL"]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-panel-item]')!.textContent).toContain('not been seen');
+    expect(element.querySelector('[data-panel-status]')!.textContent).toContain('No status');
+
+    fixture.componentRef.setInput('rival', memberOf({ heldItem: 'leftovers' }));
+    fixture.componentRef.setInput('phone', true);
+    await fixture.whenStable();
+    const item = element.querySelector('[data-panel-item]')!.textContent;
+    expect(item).toContain('Leftovers');
+    expect(item).not.toContain('Already');
+
+    fixture.componentRef.setInput('items', false);
+    await fixture.whenStable();
+    expect(element.querySelector('[data-panel-item]')).toBeNull();
+
+    element.querySelector<HTMLElement>('[data-close]')!.click();
+    element.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    expect(closed).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells how each berry eaten in the battle was left', async () => {
+    const params = { item: 'Sitrus Berry', name: 'Lapras', count: 2 };
+    const result = {
+      outcome: 'WON',
+      trainer: true,
+      experience: 300,
+      reputation: 12,
+      money: 180,
+      streak: 2,
+      berries: [
+        { item: 'sitrus-berry', key: 'battleBerries.many', params },
+        { item: 'salac-berry', key: 'battleBerries.none', params },
+      ],
+    };
+    for (const phone of [false, true]) {
+      const { element } = await render(ResultCardComponent, { result, phone });
+      const berries = element.querySelector('[data-berries]')!;
+      expect(berries.textContent).toContain('Lapras’s Sitrus Berry: 2 left, and it holds another.');
+      expect(berries.querySelectorAll('b')).toHaveLength(2);
+      expect(element.classList.contains('pg-tight')).toBe(phone);
+    }
   });
 
   it('announces an item with its icon, its name and who holds it', async () => {

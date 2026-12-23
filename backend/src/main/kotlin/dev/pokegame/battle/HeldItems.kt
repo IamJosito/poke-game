@@ -23,6 +23,13 @@ internal class ItemRules(
     val aimedAt: Int = 4096,
     /** Goes before others of its same priority above 0, and after them below */
     val order: (BattleTurn.(SideId) -> Int)? = null,
+    /** Whether its holder, which has HP left, eats it as things are, and what it does then */
+    val wants: (BattleTurn.(SideId) -> Boolean)? = null,
+    val eaten: (BattleTurn.(SideId) -> Unit)? = null,
+    /** Eaten because of a hit */
+    val reaction: Reaction? = null,
+    /** Whether it is eaten as the turn begins to go before the others of its same priority */
+    val rushes: (BattleTurn.(SideId) -> Boolean)? = null,
 )
 
 private fun boosts(type: String) = ItemRules(power = { _, move -> if (move.type == type) BOOSTED else 1.0 })
@@ -86,6 +93,7 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     put("chilan-berry", ItemRules(softens = { if (it.type == "normal") 0.5 else 1.0 }))
     put("lax-incense", ItemRules(aimedAt = INCENSE_ACCURACY))
     put("full-incense", ItemRules(order = { -1 }))
+    putAll(BERRIES)
 }
 
 /** What the item it holds does, if anything */
@@ -95,7 +103,13 @@ internal val Combatant.itemRules: ItemRules? get() = heldItem?.let(HELD_ITEMS::g
 internal fun BattleTurn.activateItem(side: SideId, spent: Boolean) {
     val holder = active(side)
     val item = checkNotNull(holder.heldItem) { "There is no item to use" }
-    update(side) { it.copy(heldItem = item.takeUnless { spent }, itemSeen = !spent) }
+    update(side) {
+        it.copy(
+            heldItem = item.takeUnless { spent },
+            itemSeen = !spent,
+            spentItem = if (spent) item else it.spentItem,
+        )
+    }
     emit(BattleEvent.Item(side, holder.pokemon.pokemonId, item, spent))
 }
 

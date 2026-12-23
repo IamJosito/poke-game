@@ -378,6 +378,8 @@ internal fun BattleTurn.futureSight(side: SideId) {
     if (amount >= target.hp) update(side) { it.copy(bonded = false) }
     hurt(side, braced(side, amount), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
+    val seer = side.other.takeIf { state.team(it).active == future.user }
+    Answer.entries.forEach { answer(side, Blow(seer, physical = false, multiplier), it) }
 }
 
 /** A trapped Pokémon loses HP at the end of each turn until it gets free */

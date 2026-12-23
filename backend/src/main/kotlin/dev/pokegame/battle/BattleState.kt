@@ -157,6 +157,10 @@ data class Combatant(
     val heldItem: String? = null,
     /** The other side knows what it holds */
     val itemSeen: Boolean = false,
+    /** The last item it has spent in this battle, which both sides have seen */
+    val spentItem: String? = null,
+    /** A Micle Berry makes its next move more accurate */
+    val aiming: Boolean = false,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -228,6 +232,7 @@ data class Combatant(
         laserTurns = 0,
         lockTurns = 0,
         mimicked = null,
+        aiming = false,
     )
 }
 

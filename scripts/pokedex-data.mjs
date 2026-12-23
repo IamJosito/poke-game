@@ -196,15 +196,53 @@ async function learnsetOf(pokemon) {
   return { learnsetGame: game, moves };
 }
 
+/** The numbers of what the species evolves from, of any generation, from the first one of its line */
+function preEvolutionsOf(chain, id) {
+  if (idOf(chain.species) === id) {
+    return [];
+  }
+  for (const next of chain.evolves_to) {
+    const line = preEvolutionsOf(next, id);
+    if (line) {
+      return [idOf(chain.species), ...line];
+    }
+  }
+  return null;
+}
+
+/** The egg moves of what the species evolves from, which it keeps on evolving */
+async function inheritedEggMovesOf(id) {
+  const info = await get(`pokemon-species/${id}`);
+  const { chain } = await get(info.evolution_chain.url);
+  const line = await each(preEvolutionsOf(chain, id), (from) => get(`pokemon/${from}`));
+  return new Set(
+    line
+      .flatMap((pokemon) => pokemon.moves)
+      .filter(({ version_group_details: details }) =>
+        details.some(
+          ({ move_learn_method: method, version_group: game }) =>
+            method.name === 'egg' && !LEFT_OUT_GAMES.test(game.name),
+        ),
+      )
+      .map(({ move }) => move.name),
+  );
+}
+
 /**
  * Every move the species learns in any of the main games. By level, at the one of the newest game
- * that has it, 0 being on evolving; and by TM, tutor or as an egg move, which ask for no level.
+ * that has it, 0 being on evolving; and by TM, tutor or as an egg move, which ask for no level. The
+ * egg moves are also those of what it evolves from, as PokeAPI only gives them to what hatches.
  * Each move is only in the way that allows it before, so by level only from the start or when there
  * is no other.
  */
 async function learnableOf(pokemon) {
   const learnable = { level: {}, machine: [], tutor: [], egg: [] };
-  for (const { move, version_group_details: details } of pokemon.moves) {
+  const inherited = await inheritedEggMovesOf(pokemon.id);
+  const own = new Set(pokemon.moves.map(({ move }) => move.name));
+  const onlyInherited = [...inherited]
+    .filter((name) => !own.has(name))
+    .map((name) => ({ move: { name }, version_group_details: [] }));
+  for (const { move, version_group_details: details } of [...pokemon.moves, ...onlyInherited]) {
     const main = details.filter(({ version_group: game }) => !LEFT_OUT_GAMES.test(game.name));
     const byLevel = await each(
       main.filter((detail) => detail.move_learn_method.name === 'level-up'),
@@ -216,8 +254,10 @@ async function learnableOf(pokemon) {
     const newest = Math.max(...byLevel.map(({ game }) => game));
     const levels = byLevel.filter(({ game }) => game === newest).map(({ level }) => level);
     const level = levels.includes(1) ? 1 : Math.min(...levels);
-    const free = FREE_METHODS.find((method) =>
-      main.some((detail) => detail.move_learn_method.name === method),
+    const free = FREE_METHODS.find(
+      (method) =>
+        main.some((detail) => detail.move_learn_method.name === method) ||
+        (method === 'egg' && inherited.has(move.name)),
     );
     if (levels.length && (level <= 1 || !free)) {
       learnable.level[move.name] = level;

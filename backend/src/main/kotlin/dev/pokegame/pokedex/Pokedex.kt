@@ -34,7 +34,7 @@ data class LearnedMove(val id: String, val level: Int)
 /**
  * Every move a species learns in some main game, each one only in the way that allows it before: by
  * [level], with the one it asks for (0 on evolving), or by TM ([machine]), [tutor] or [egg], which
- * ask for none.
+ * ask for none. The egg moves are also those of what it evolves from, babies of later games included.
  */
 @Serializable
 private data class LearnableMoves(

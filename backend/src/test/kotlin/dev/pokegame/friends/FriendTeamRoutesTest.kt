@@ -143,7 +143,7 @@ class FriendTeamRoutesTest {
             with(pokemon(143, "immunity", moves = """"tackle","tackle",null,null""")) to "INVALID_TEAM",
             with(pokemon(143, "immunity", moves = """"tackle"""")) to "INVALID_TEAM",
             // Nothing Snorlax learns, one that does not exist, and one it would learn but is disabled
-            with(pokemon(143, "immunity", moves = """"flamethrower",null,null,null""")) to "INVALID_MOVE",
+            with(pokemon(143, "immunity", moves = """"vine-whip",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "immunity", moves = """"splish",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "immunity", moves = """"recycle",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "blaze", moves = tackle)) to "INVALID_ABILITY",
@@ -156,6 +156,16 @@ class FriendTeamRoutesTest {
         }
         assertEquals(HttpStatusCode.BadRequest, postJson(TEAMS, "{}", ash).status)
         assertEquals("[$charizard,$mewtwo,$pikachu]", teams(ash).single().getValue("pokemon").toString())
+    }
+
+    @Test
+    fun `a team takes moves of level, TM, tutor and egg`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val bulbasaur = pokemon(1, "overgrow", moves = """"growth","sludge-bomb","synthesis","petal-dance"""")
+        val answer = postJson(TEAMS, team(charizard, mewtwo, bulbasaur), ash)
+
+        assertEquals(HttpStatusCode.Created, answer.status)
+        assertEquals("[$charizard,$mewtwo,$bulbasaur]", teams(ash).single().getValue("pokemon").toString())
     }
 
     @Test

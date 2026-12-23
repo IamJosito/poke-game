@@ -12,7 +12,7 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { loadCatalog, movesUpTo, PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { learnableMoves, loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import {
   AdminResource,
@@ -276,11 +276,11 @@ export class GivePokemonComponent {
     return id ? (this.catalog()?.natures[id]?.[this.language.language()] ?? id) : null;
   });
 
-  /** The moves the species learns by level up to the level chosen */
+  /** The moves the species can be taught at the level chosen */
   protected readonly learnable = computed(() => {
     const data = this.catalog();
     const id = this.pokemonId();
-    return data && id !== null ? movesUpTo(data, id, this.level()) : [];
+    return data && id !== null ? learnableMoves(data, id, this.level()) : [];
   });
   protected readonly moveViews = computed(() =>
     this.slots.map((slot) => {
@@ -621,7 +621,7 @@ export class GivePokemonComponent {
     if (!moves) {
       return;
     }
-    const known = new Set(this.learnable());
+    const known = new Set(this.learnable().map(({ id }) => id));
     const kept = moves.map((move) => (move !== null && known.has(move) ? move : null));
     this.moves.set(kept.some((move) => move !== null) ? kept : null);
   }

@@ -2,7 +2,7 @@
 <dialog
   #dialog
   aria-labelledby="move-modal-title"
-  class="pg-dlg fixed inset-0 z-50 flex h-[min(680px,calc(var(--svh)-1rem))] w-[min(600px,calc(var(--vw)-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  class="pg-dlg fixed inset-0 z-50 flex h-[min(680px,calc(var(--svh)-1rem))] w-[min(600px,calc(var(--vw)-1rem))] flex-col overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!h-[calc(var(--svh)-3rem)] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="close($event)"
   data-move-modal
 >
@@ -35,9 +35,21 @@
       [options]="filters()"
       [selected]="type()"
       [label]="'moveModal.filters' | translate"
-      (chosen)="type.set($event)"
+      (chosen)="filterType($event)"
+      data-type-filters
     />
+    @if (methods().length) {
+      <app-filter-chips
+        class="shrink-0"
+        [options]="methods()"
+        [selected]="method()"
+        [label]="'moveModal.methods' | translate"
+        (chosen)="filterMethod($event)"
+        data-method-filters
+      />
+    }
     <ul
+      #list
       class="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto overflow-x-hidden p-[3px]"
       tabindex="0"
     >
@@ -66,7 +78,8 @@
             <span class="shrink-0 text-right text-sm tabular-nums">
               {{ 'moveModal.powerShort' | translate }} {{ row.move.power ?? '—' }} ·
               {{ 'moveModal.accuracyShort' | translate }} {{ row.move.accuracy ?? '—' }}<br />
-              {{ 'moveModal.pp' | translate }} {{ row.move.pp }}
+              {{ 'moveModal.pp' | translate }} {{ row.move.pp }}<br />
+              <span class="pg-tag mt-1" data-move-way>{{ row.way }}</span>
             </span>
           </button>
         </li>

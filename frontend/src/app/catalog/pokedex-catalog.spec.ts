@@ -1,4 +1,4 @@
-import { loadCatalog, movesUpTo } from './pokedex-catalog';
+import { learnableMoves, loadCatalog, movesUpTo } from './pokedex-catalog';
 
 describe('pokedex catalog', () => {
   it('has the data of every species, move, nature and ability', async () => {
@@ -28,17 +28,48 @@ describe('pokedex catalog', () => {
     }
   });
 
-  it('lists the moves a species learns up to a level, and the ones it keeps', async () => {
+  it('lists the moves a species learns by level up to one', async () => {
     const catalog = await loadCatalog();
 
     expect(movesUpTo(catalog, 1, 5)).toEqual(['tackle', 'growl', 'vine-whip']);
     expect(movesUpTo(catalog, 1, 6)).toContain('growth');
-    expect(movesUpTo(catalog, 1, 5, ['ember', 'tackle'])).toEqual([
-      'ember',
-      'tackle',
-      'growl',
-      'vine-whip',
-    ]);
     expect(movesUpTo(catalog, 999999, 50)).toEqual([]);
+  });
+
+  it('lists all a species can be taught and how, with the ones it already knows', async () => {
+    const catalog = await loadCatalog();
+    const way = (speciesId: number, level: number, id: string, keep: string[] = []) =>
+      learnableMoves(catalog, speciesId, level, keep).find((move) => move.id === id);
+
+    expect(way(1, 5, 'vine-whip')).toEqual({ id: 'vine-whip', method: 'level', level: 3 });
+    expect(way(1, 5, 'sleep-powder')).toBeUndefined();
+    expect(way(1, 15, 'sleep-powder')).toEqual({ id: 'sleep-powder', method: 'level', level: 15 });
+    expect(way(6, 36, 'air-slash')).toEqual({ id: 'air-slash', method: 'level', level: 0 });
+    // Without a level, however low its own is
+    expect(way(1, 2, 'sludge-bomb')).toEqual({ id: 'sludge-bomb', method: 'machine', level: null });
+    expect(way(1, 2, 'synthesis')).toEqual({ id: 'synthesis', method: 'tutor', level: null });
+    expect(way(1, 2, 'petal-dance')).toEqual({ id: 'petal-dance', method: 'egg', level: null });
+    // Neither what it never learns nor what is disabled, unless it knows it
+    expect(way(1, 100, 'surf')).toBeUndefined();
+    expect(way(1, 100, 'skull-bash')).toBeUndefined();
+    expect(way(1, 5, 'surf', ['surf'])).toEqual({ id: 'surf', method: null, level: null });
+    expect(way(1, 5, 'sleep-powder', ['sleep-powder'])?.level).toBe(15);
+    expect(learnableMoves(catalog, 999999, 50)).toEqual([]);
+  });
+
+  it('offers each move once, with its name and description in both languages', async () => {
+    const catalog = await loadCatalog();
+
+    for (const species of Object.keys(catalog.species)) {
+      const ids = learnableMoves(catalog, Number(species), 100).map(({ id }) => id);
+      expect(new Set(ids).size, species).toBe(ids.length);
+      expect(
+        ids.filter((id) => !catalog.moves[id]),
+        species,
+      ).toEqual([]);
+    }
+    for (const [id, { es, en, desc }] of Object.entries(catalog.moves)) {
+      expect(es && en && desc.es && desc.en, id).toBeTruthy();
+    }
   });
 });

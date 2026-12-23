@@ -1,0 +1,22 @@
+{
+  "blazing-torque": {
+    "es": "El usuario acelera su motor envuelto en llamas y embiste al objetivo. Puede causar quemaduras.",
+    "en": "The user revs its blazing engine and rams into the target. This may also leave the target with a burn."
+  },
+  "combat-torque": {
+    "es": "El usuario acelera su motor con ímpetu y embiste al objetivo. Puede causar parálisis.",
+    "en": "The user revs its engine forcefully and rams into the target. This may also leave the target with paralysis."
+  },
+  "magical-torque": {
+    "es": "El usuario acelera su motor lleno de energía feérica y embiste al objetivo. Puede causar confusión.",
+    "en": "The user revs its fae-powered engine and rams into the target. This may also confuse the target."
+  },
+  "noxious-torque": {
+    "es": "El usuario acelera su motor cargado de veneno y embiste al objetivo. Puede envenenar.",
+    "en": "The user revs its poisonous engine and rams into the target. This may also poison the target."
+  },
+  "wicked-torque": {
+    "es": "El usuario acelera su motor con malas intenciones y embiste al objetivo. Puede dormirlo.",
+    "en": "The user revs its engine with malicious intent and rams into the target. This may also put the target to sleep."
+  }
+}

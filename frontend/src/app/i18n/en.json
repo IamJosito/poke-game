@@ -1153,7 +1153,7 @@
     "automatic": "Automatic",
     "nickname": "Nickname",
     "nicknamePlaceholder": "Optional, up to {max} letters",
-    "movesNote": "Only those it learns by level up to its own. If none is chosen, it has the last ones of its level.",
+    "movesNote": "Those it learns by level up to its own, and by TM, tutor or egg. If none is chosen, it has the last ones of its level.",
     "points": "Stat points",
     "quantity": "Quantity",
     "addToBatch": "Add to batch",
@@ -1769,7 +1769,16 @@
     "none": "No move matches.",
     "classPhysical": "Physical",
     "classSpecial": "Special",
-    "classStatus": "Status"
+    "classStatus": "Status",
+    "allMethods": "All",
+    "methods": "Filter by how it is learnt",
+    "level": "Level",
+    "atLevel": "Level {level}",
+    "evolving": "On evolving",
+    "machine": "TM",
+    "tutor": "Tutor",
+    "egg": "Egg",
+    "known": "Already known"
   },
   "natureModal": {
     "title": "Choose a nature",

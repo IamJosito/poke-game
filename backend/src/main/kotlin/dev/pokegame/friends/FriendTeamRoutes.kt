@@ -115,7 +115,7 @@ private fun TeamPokemonBody.error(): CodedErrorResponse? {
     trainingError(TrainingRequest(points, moves, nature, ability))?.let {
         return CodedErrorResponse(it, "INVALID_TEAM")
     }
-    val learnable = Pokedex.learnableMovesUpTo(pokemonId, MAX_LEVEL)
+    val learnable = Pokedex.learnableMoves(pokemonId, MAX_LEVEL)
     return when {
         moves.any { it != null && it !in learnable } ->
             CodedErrorResponse("a move is not one ${species.name} learns", "INVALID_MOVE")

@@ -43,6 +43,12 @@ import kotlin.time.Duration.Companion.seconds
 
 internal const val ORIGIN = "http://localhost:4200"
 
+/**
+ * For the tests where both arrive and someone does not come back: it is also the time both have to
+ * arrive in, and opening two connections takes hundreds of milliseconds on a busy machine.
+ */
+internal val SHORT_BACK = 2.seconds
+
 /** Ash is user 1, with a Haunter, and Brock is user 2, with a Pikachu. They are friends and online. */
 internal class Live(
     val api: ApplicationTestBuilder,

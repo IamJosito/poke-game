@@ -293,7 +293,7 @@ class LiveTradesTest {
     }
 
     @Test
-    fun `who does not come back in time calls it off`() = live(LiveTimes(back = 300.milliseconds)) {
+    fun `who does not come back in time calls it off`() = live(LiveTimes(back = SHORT_BACK)) {
         val room = openRoom()
         val (one, two) = enter(ash, room) to enter(brock, room)
         offerBoth(one, two)

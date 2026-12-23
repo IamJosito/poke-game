@@ -268,7 +268,7 @@ class LiveBattlesTest {
     }
 
     @Test
-    fun `who does not come back in time loses`() = battles(LiveTimes(back = 300.milliseconds)) {
+    fun `who does not come back in time loses`() = battles(LiveTimes(back = SHORT_BACK)) {
         val room = openBattle()
         val (one, two) = arrive(room)
         two.close(CloseReason(CloseReason.Codes.GOING_AWAY, ""))
@@ -277,7 +277,7 @@ class LiveBattlesTest {
         assertEquals("RIVAL", end.string("forfeit"))
         // Coming back just after shows how it ended, and later there is nothing
         assertEquals("LOST", enter(brock, room).until("battle").view.string("outcome"))
-        delay(400)
+        delay(SHORT_BACK + 100.milliseconds)
         assertEquals("NO_ROOM", enter(brock, room).until("error").string("code"))
     }
 

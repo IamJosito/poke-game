@@ -29,6 +29,7 @@
 <div
   class="grid min-h-0 gap-2"
   [class.flex-1]="!phone()"
+  [class.min-w-[210px]]="!phone() && view.berries"
   [style.grid-template-columns]="
     phone()
       ? 'repeat(2, minmax(0, 1fr))'
@@ -50,7 +51,7 @@
     >
       <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
       <b
-        class="tabular-nums"
+        class="whitespace-nowrap tabular-nums"
         [class.block]="!phone()"
         [class.text-[20px]]="!phone()"
         [class.text-[17px]]="phone()"

@@ -29,12 +29,26 @@ const WAVE = 4;
 /** The length of a wave of hot air, in units */
 const RIPPLE = Math.PI * 17;
 const SVG = 'http://www.w3.org/2000/svg';
+/** The place of a Pokémon that waits is tinted wherever its sprite is thrown */
+const WIDE = { x: '-1', y: '-1', width: '3', height: '3' };
 const SAME_COLOURS = '1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0';
 
 export interface OwnSceneOptions {
   /** Calm motion: no tremors, flashes nor ripples, and the Pokémon stay put */
   calm: boolean;
   sound: (cue: OwnMove['sounds'][number][1]) => () => void;
+  /**
+   * It stays on the scene between two turns of a move, under those of the others. It only touches
+   * the place of the attacker, as its sprite is moved by whatever happens to it meanwhile
+   */
+  waiting?: boolean;
+}
+
+/** What is seen on the scene between two turns of a move, once and again */
+export interface Wait {
+  /** Lets its last round end, which is how the next turn starts */
+  settled(): Promise<void>;
+  stop(): void;
 }
 
 interface Actor {
@@ -95,7 +109,10 @@ export class OwnScene {
     this.attackerBox = this.box(stage.attacker);
     this.filters = this.svg('svg', { width: '0', height: '0', 'aria-hidden': 'true' });
     Object.assign(this.filters.style, { position: 'absolute', pointerEvents: 'none' });
-    this.attacker = this.actor(stage.attacker, this.fighter(stage.attacker, stage.attackerIsRival));
+    this.attacker = this.actor(
+      (options.waiting && stage.attacker.parentElement) || stage.attacker,
+      this.fighter(stage.attacker, stage.attackerIsRival),
+    );
     this.defender = this.actor(
       stage.defender,
       this.fighter(stage.defender, !stage.attackerIsRival),
@@ -126,7 +143,8 @@ export class OwnScene {
     this.wash = this.cover('2');
     this.ripple = this.cover('2');
     this.flash = this.cover('2');
-    this.flash.style.background = '#fff';
+    // What waits never flashes, so it is left like this
+    Object.assign(this.flash.style, { background: '#fff', opacity: '0' });
     this.glow = this.context(
       Math.round(this.place.w / GLOW_UNITS),
       Math.round(this.place.h / GLOW_UNITS),
@@ -156,40 +174,96 @@ export class OwnScene {
     this.trembling.forEach((element) => this.keep(element, ['translate']));
   }
 
-  /** Runs it on GSAP's clock, so it goes as fast as the rest of the battle */
-  play(): Playback {
+  /**
+   * Runs it on GSAP's clock, so it goes as fast as the rest of the battle. [over] is what follows
+   * it with no picture in between, if it is not cut
+   */
+  play(over?: () => void): Playback {
     let resolve!: () => void;
     const finished = new Promise<void>((done) => (resolve = done));
     const { duration, sounds } = this.animation;
     const playing: (() => void)[] = [];
-    let last = -1;
-    let over = false;
-    const end = () => {
-      if (over) {
+    let ended = false;
+    const end = (whole = false) => {
+      if (ended) {
         return;
       }
-      over = true;
+      ended = true;
       timeline.kill();
       playing.forEach((stop) => stop());
       this.remove();
+      if (whole) {
+        over?.();
+      }
       resolve();
     };
+    const draw = this.drawer();
     const timeline = gsap.timeline({
-      onComplete: end,
-      onUpdate: () => {
-        const picture = Math.floor(gsap.ticker.time * PICTURES);
-        if (picture !== last && !over) {
-          last = picture;
-          this.show(timeline.time());
-        }
-      },
+      onComplete: () => end(true),
+      onUpdate: () => draw(timeline.time()),
     });
     timeline.set({}, {}, duration);
     for (const [at, sound] of sounds) {
       timeline.call(() => void playing.push(this.options.sound(sound)), [], at);
     }
     this.show(0);
-    return { finished, cancel: end };
+    return { finished, cancel: () => end() };
+  }
+
+  /** Repeats it, with no sound, until it is stopped */
+  loop(): Wait {
+    let resolve!: () => void;
+    const settled = new Promise<void>((done) => (resolve = done));
+    const draw = this.drawer();
+    const { duration } = this.animation;
+    const round = { t: 0 };
+    let last = false;
+    let over = false;
+    const rounds = gsap.to(round, {
+      t: duration,
+      duration,
+      ease: 'none',
+      repeat: -1,
+      onRepeat: () => {
+        if (last && !over) {
+          over = true;
+          rounds.pause();
+          this.show(duration);
+          resolve();
+        }
+      },
+      onUpdate: () => {
+        if (!over) {
+          draw(round.t);
+        }
+      },
+    });
+    this.show(0);
+    return {
+      settled: () => {
+        last = true;
+        return settled;
+      },
+      stop: () => {
+        if (this.filters.isConnected) {
+          rounds.kill();
+          this.remove();
+          resolve();
+        }
+      },
+    };
+  }
+
+  /** Shows an instant, as many times a second as there are pictures */
+  private drawer(): (t: number) => void {
+    let last = -1;
+    return (t) => {
+      const picture = Math.floor(gsap.ticker.time * PICTURES);
+      if (picture !== last) {
+        last = picture;
+        this.show(t);
+      }
+    };
   }
 
   /** Shows an instant of the animation, whatever was shown before */
@@ -199,12 +273,17 @@ export class OwnScene {
     this.paintLights(this.backLight, s, 0.55);
     this.paintBack(s.back);
     this.pose(this.attacker, s.a);
-    this.pose(this.defender, s.d);
-    this.trail(s.ghost);
+    if (!this.options.waiting) {
+      this.pose(this.defender, s.d);
+      this.trail(s.ghost);
+    }
     if (this.front) {
       paintPixels(this.front, s.front);
     }
     this.paintLights(this.frontLight, s, 0.14, s.front.dome.length ? 0.2 : s.glow);
+    if (this.options.waiting) {
+      return;
+    }
     this.wash.style.background = s.wash ? `rgb(${s.wash[0].replaceAll(',', ' ')})` : '';
     this.wash.style.opacity = `${s.wash ? cl(s.wash[1]) : 0}`;
     this.wash.style.mixBlendMode = s.wash?.[2] ?? 'normal';
@@ -273,7 +352,9 @@ export class OwnScene {
   private pose({ element, tint, filter }: Actor, body: Body): void {
     if (!this.options.calm) {
       const { x, y, s, rot, op } = body;
-      element.style.transform = this.moved(x, y, s, rot, element);
+      if (!this.options.waiting) {
+        element.style.transform = this.moved(x, y, s, rot, element);
+      }
       element.style.opacity = `${cl(op)}`;
     }
     const colour = colours(body);
@@ -419,6 +500,7 @@ export class OwnScene {
       y: '0',
       width: '1',
       height: '1',
+      ...(this.options.waiting ? WIDE : {}),
       'color-interpolation-filters': 'sRGB',
     });
     const tint = this.svg('feColorMatrix', { type: 'matrix', values: SAME_COLOURS });

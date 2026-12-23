@@ -30,11 +30,12 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private const val BULBASAUR = 1
 private const val PIKACHU = 25
 
 /** The training zone: points, moves, nature and ability for a price. */
 class TrainingRoutesTest {
-    private val learnable = Pokedex.learnableMovesUpTo(PIKACHU, 5)
+    private val learnable = Pokedex.learnableMoves(PIKACHU, 5)
     private val abilities = Pokedex.species(PIKACHU).abilities.map { it.id }
 
     @Test
@@ -90,6 +91,52 @@ class TrainingRoutesTest {
         assertEquals(chosen, copy(ash, id).movesOf())
         assertEquals(ability, copy(ash, id).string("ability"))
     }
+
+    @Test
+    fun `a TM, a tutor and an egg move are learnt at any level for the price of any other`() = withApi { dataSource ->
+        val ash = admin(dataSource, BULBASAUR)
+        val id = firstCopy(ash)
+        val before = copy(ash, id)
+        give(ash, 10_000)
+        val taught = listOf("sludge-bomb", "synthesis", "petal-dance")
+
+        val answer = train(
+            ash, id, "[0,0,0,0,0,0]", moves(*taught.toTypedArray()), before.string("nature"), before.string("ability"),
+        )
+
+        assertTrue(answer.startsWith("200 "), answer)
+        assertEquals(taught, copy(ash, id).movesOf())
+        assertEquals(10_000 - 3 * 250, balance(dataSource).toInt())
+    }
+
+    @Test
+    fun `what the species never learns, not yet or is disabled is refused, but not what the copy knows`() =
+        withApi { dataSource ->
+            val ash = admin(dataSource, BULBASAUR)
+            val id = firstCopy(ash)
+            give(ash, 10_000)
+            // Nobody teaches Surf to it any more than the rest, but this copy knows it
+            dataSource.connection.use {
+                it.createStatement().executeUpdate("""UPDATE pokemon_copies SET moves = 'surf,tackle'""")
+            }
+            val before = copy(ash, id)
+            assertEquals(listOf("surf", "tackle"), before.movesOf())
+
+            for (move in listOf("thunderbolt", "sleep-powder", "razor-wind", "skull-bash")) {
+                val answer = train(
+                    ash, id, "[0,0,0,0,0,0]", moves("tackle", move), before.string("nature"), before.string("ability"),
+                )
+                assertTrue(answer.startsWith("400 "), answer)
+                assertContains(answer, """"code":"INVALID_MOVE"""")
+            }
+            assertEquals(before, copy(ash, id))
+
+            val kept = train(
+                ash, id, "[0,0,0,0,0,0]", moves("surf", "petal-dance"), before.string("nature"), before.string("ability"),
+            )
+            assertTrue(kept.startsWith("200 "), kept)
+            assertEquals(listOf("surf", "petal-dance"), copy(ash, id).movesOf())
+        }
 
     @Test
     fun `without enough money nothing changes and the answer says how much is missing`() = withApi { dataSource ->
@@ -220,11 +267,11 @@ class TrainingRoutesTest {
         token,
     ).describe()
 
-    private suspend fun ApplicationTestBuilder.admin(dataSource: DataSource): String {
+    private suspend fun ApplicationTestBuilder.admin(dataSource: DataSource, species: Int = PIKACHU): String {
         val token = registerAndGetToken("ash")
         promoteLocalAdmins(dataSource, "ash")
         valueOf("expiresAt", postJson("/api/admin/confirm", """{"password":"$TEST_PASSWORD"}""", token).bodyAsText())
-        postJson("/api/captures/import", importBody(listOf(PIKACHU)), token)
+        postJson("/api/captures/import", importBody(listOf(species)), token)
         return token
     }
 

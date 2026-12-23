@@ -31,6 +31,20 @@ data class SpeciesAbility(val id: String, val hidden: Boolean)
 @Serializable
 data class LearnedMove(val id: String, val level: Int)
 
+/**
+ * Every move a species learns in some main game, each one only in the way that allows it before: by
+ * [level], with the one it asks for (0 on evolving), or by TM ([machine]), [tutor] or [egg], which
+ * ask for none.
+ */
+@Serializable
+private data class LearnableMoves(
+    val id: Int,
+    val level: Map<String, Int>,
+    val machine: List<String>,
+    val tutor: List<String>,
+    val egg: List<String>,
+)
+
 /** A first generation species. [genderRate] is the eighths that are female, -1 without gender. */
 @Serializable
 data class Species(
@@ -47,7 +61,7 @@ data class Species(
     val evolution: Evolution? = null,
     val abilities: List<SpeciesAbility>,
     val learnsetGame: String,
-    /** In the order they are learnt */
+    /** By level in that game, in the order they are learnt: those of a Pokémon just generated */
     val moves: List<LearnedMove>,
 )
 
@@ -84,6 +98,8 @@ data class Move(
     val priority: Int = 0,
     val target: String = "selected-pokemon",
     val effect: MoveEffect = MoveEffect(),
+    /** PokeAPI does not tell its [effect], so it stays disabled until `scripts/move-effects.json` does */
+    val effectMissing: Boolean = false,
     val description: LocalizedText,
 )
 
@@ -136,6 +152,11 @@ object Pokedex {
         "disabled-moves.json is missing"
     }.use { Json.decodeFromString<Set<String>>(it.readBytes().decodeToString()) }
 
+    private val learnable: Map<Int, LearnableMoves> =
+        checkNotNull(Pokedex::class.java.getResourceAsStream("/pokedex/learnable-moves.json")) {
+            "learnable-moves.json is missing"
+        }.use { Json.decodeFromString<List<LearnableMoves>>(it.readBytes().decodeToString()) }.associateBy { it.id }
+
     val species: List<Species> = data.species
     val natures: List<Nature> = data.natures
     private val speciesById = data.species.associateBy { it.id }
@@ -178,15 +199,10 @@ object Pokedex {
             .reversed()
     }
 
-    /** Every move a species has learnt by [level], in the order it learnt them. */
-    fun learnableMovesUpTo(id: Int, level: Int): List<String> {
-        val evolvedAt = minLevel(id)
-        return species(id).moves
-            .map { if (it.level == 0) it.copy(level = evolvedAt) else it }
-            .filter { it.level <= level && it.id !in disabledMoves }
-            .sortedBy { it.level }
-            .map { it.id }
-            .distinct()
+    /** Every move that can be taught to a species at [level], whatever the way it learns it. */
+    fun learnableMoves(id: Int, level: Int): Set<String> {
+        val moves = learnable.getValue(id)
+        return moves.level.filterValues { it <= level }.keys + moves.machine + moves.tutor + moves.egg - disabledMoves
     }
 
     /** The total experience of each level of a curve, from level 1 on */

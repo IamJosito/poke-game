@@ -56,6 +56,22 @@ class AdminPokemonDetailsTest {
     }
 
     @Test
+    fun `an admin gives moves of TM, tutor and egg at any level`() = withApi(clock) { dataSource ->
+        val ash = adminToken(dataSource)
+        val brock = registerAndGetToken("brock")
+
+        assertEquals(
+            "201",
+            give(ash, """{"pokemonId":1,"level":5,"moves":["tackle","sludge-bomb","synthesis","petal-dance"]}"""),
+        )
+
+        assertEquals(
+            listOf("tackle", "sludge-bomb", "synthesis", "petal-dance"),
+            copies(brock).single()["moves"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content },
+        )
+    }
+
+    @Test
     fun `data the species does not admit is a 400 with a code`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         registerAndGetToken("brock")
@@ -77,7 +93,10 @@ class AdminPokemonDetailsTest {
         error("INVALID_ABILITY", """"ability":"blaze"""")
         error("INVALID_MOVE", """"moves":["nuzzle"]""")
         error("INVALID_MOVE", """"moves":[null,null,null,null]""")
-        error("INVALID_MOVE", """"moves":["thunder",null,null,null]""")
+        // One of a higher level, one its species never learns and one that is disabled
+        error("INVALID_MOVE", """"moves":["discharge",null,null,null]""")
+        error("INVALID_MOVE", """"moves":["vine-whip",null,null,null]""")
+        error("INVALID_MOVE", """"moves":["surf","fling",null,null]""")
         error("INVALID_MOVE", """"moves":["nuzzle","nuzzle",null,null]""")
         error("INVALID_POINTS", """"points":[33,0,0,0,0,0]""")
         error("INVALID_POINTS", """"points":[32,32,3,0,0,0]""")

@@ -163,7 +163,7 @@ class MoveRulesTest {
 
     @Test
     fun `every move somebody can use does something the engine knows`() {
-        val playable = Pokedex.species.flatMap { Pokedex.learnableMovesUpTo(it.id, 100) }.toSet()
+        val playable = Pokedex.species.flatMap { Pokedex.learnableMoves(it.id, 100) }.toSet()
         val fixed = BattleConfig.LEVEL_DAMAGE + BattleConfig.HALF_DAMAGE + PARRYING_MOVES + setOf(
             "electro-ball", "endeavor", FINAL_GAMBIT, "flail", "gyro-ball", "heavy-slam", "low-kick", "reversal", "spit-up",
         )

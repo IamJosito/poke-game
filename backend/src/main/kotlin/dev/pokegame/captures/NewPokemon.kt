@@ -63,7 +63,7 @@ fun PokemonDetails.errorCode(pokemonId: Int, level: Int, quantity: Long): String
         ability != null && species.abilities.none { it.id == ability } -> "INVALID_ABILITY"
         moves != null && (
             moves.size != 4 || chosenMoves!!.isEmpty() || chosenMoves.toSet().size != chosenMoves.size ||
-                chosenMoves.any { it !in Pokedex.learnableMovesUpTo(pokemonId, actual) }
+                chosenMoves.any { it !in Pokedex.learnableMoves(pokemonId, actual) }
             ) -> "INVALID_MOVE"
         points != null && (
             points.size != 6 || points.any { it !in 0..MAX_POINTS_PER_STAT } || points.sum() > MAX_STAT_POINTS

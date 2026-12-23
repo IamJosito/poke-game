@@ -100,6 +100,7 @@ Project instructions live in `CLAUDE.md`, with their own parts in `frontend/CLAU
 | ------------------------------------- | ------------------- | ---------------------------------------------------------------------------- |
 | `/tarea Task-N`, `/pista`, `/revisar` | `.claude/commands/` | Plan a task without code, ask for a hint, review before a PR                 |
 | `/orquestar`, `/rapido`, `mapa`       | `.claude/skills/`   | Split a full-stack task, make a small change cheaply, find where things live |
+| `/bloques`                            | `.claude/skills/`   | Run a whole topic in blocks, with one cloud session and one PR each          |
 | `Explore`, `verificador`              | `.claude/agents/`   | Search the repository, run the checks and report only failures               |
 | `frontend-dev`, `backend-dev`         | `.claude/agents/`   | Each works only in its own folder, used by `/orquestar`                      |
 

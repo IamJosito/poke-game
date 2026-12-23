@@ -106,6 +106,32 @@ describe('AdminPricesComponent', () => {
     expect(shown()).toEqual(['soundStyle:calma']);
   });
 
+  it('says what an item to hold pays when it is repeated, by its price now', async () => {
+    const { find, shown, render } = await setup([
+      { kind: 'held-item', id: 'charcoal', buy: 4321, sell: null },
+      { kind: 'held-item', id: 'leftovers', buy: null, sell: null },
+      { kind: 'berry', id: 'sitrus-berry', buy: 1500, sell: null },
+    ]);
+    const text = (selector: string) => find(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    expect(text('[data-item="held-item:charcoal"] [data-duplicate]')).toBe(
+      'If it comes repeated₽2,160',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-duplicate]')).toBe(
+      'If it comes repeated₽10,000',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-not-sold="buy"]')).toBe(
+      'Cannot be bought',
+    );
+    expect(text('[data-item="held-item:leftovers"] [data-held-item-kind]')).toBe('Rare');
+    // The berries pile up, so none is repeated
+    expect(find('[data-item="berry:sitrus-berry"] [data-duplicate]')).toBeNull();
+
+    find('[data-filter="held-item"]')!.click();
+    await render();
+    expect(shown()).toEqual(['held-item:charcoal', 'held-item:leftovers']);
+  });
+
   it('saves one price at a time', async () => {
     const { http, render, field, save, write } = await setup();
 

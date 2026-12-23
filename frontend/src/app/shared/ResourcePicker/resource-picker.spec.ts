@@ -69,6 +69,27 @@ describe('ResourcePickerComponent', () => {
     ]);
   });
 
+  it('chooses only one item or berry for a Pokémon to hold', async () => {
+    const { element, find, click, added } = await setup({
+      holding: true,
+      owned: new Set(['leftovers']),
+      batch: [{ pokemonId: 1, level: 5, quantity: 1, heldItem: 'life-orb' }],
+    });
+    expect(
+      [...element.querySelectorAll('[data-filter]')].map((chip) => chip.textContent!.trim()),
+    ).toEqual(['Berries', 'Items']);
+    expect(find<HTMLButtonElement>('[data-tile="item:leftovers"]').disabled).toBe(true);
+    expect(find<HTMLButtonElement>('[data-tile="item:life-orb"]').disabled).toBe(true);
+
+    await click('[data-tile="item:charcoal"]');
+    await click('[data-filter="berries"]');
+    await click('[data-tile="item:sitrus-berry"]');
+    expect(find('[data-count]').textContent).toContain('Selected: 1');
+    await click('[data-add]');
+
+    expect(added).toHaveBeenCalledWith([expect.objectContaining({ itemId: 'sitrus-berry' })]);
+  });
+
   it('gives one of each item to hold, but not what the account or the batch has', async () => {
     const { element, find, click, tiles, added } = await setup({
       owned: new Set(['leftovers']),

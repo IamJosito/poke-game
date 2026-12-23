@@ -28,6 +28,8 @@ export type Notice = {
   pokemonId?: number | null;
   shiny?: boolean | null;
   level?: number | null;
+  /** What the Pokémon holds, if it brings something */
+  heldItem?: string | null;
   resources?: AdminResource[] | null;
   friendId?: number | null;
   username?: string | null;

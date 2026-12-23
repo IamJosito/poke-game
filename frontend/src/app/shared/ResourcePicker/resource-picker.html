@@ -9,7 +9,7 @@
 >
   <header>
     <h2 id="resource-picker-title" class="min-w-0 flex-1">
-      {{ 'resourcePicker.title' | translate }}
+      {{ (holding() ? 'resourcePicker.itemTitle' : 'resourcePicker.title') | translate }}
     </h2>
     <button
       type="button"
@@ -27,8 +27,8 @@
       type="search"
       autocomplete="off"
       class="pg-inp shrink-0"
-      [attr.aria-label]="'resourcePicker.search' | translate"
-      [placeholder]="'resourcePicker.search' | translate"
+      [attr.aria-label]="searchKey() | translate"
+      [placeholder]="searchKey() | translate"
       [value]="query()"
       (input)="search($event)"
       data-search

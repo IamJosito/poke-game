@@ -186,7 +186,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
         }
 
         // Adds a first generation Pokémon at a level in the first free slot, without paying anything;
-        // 409 when it is unique and already owned or the Boxes are full
+        // 409 when it is unique and already owned, the Boxes are full or the item it holds is already owned
         post("/users/{id}/pokemon") {
             val admin = call.requireAdmin(sessions, clock) ?: return@post
             val request = call.receive<PokemonRequest>()
@@ -204,7 +204,7 @@ fun Route.adminRoutes(users: UserRepository, sessions: SessionRepository, access
                 return@post
             }
             val details = request.details()
-            val code = details.errorCode(request.pokemonId, level)
+            val code = details.errorCode(request.pokemonId, level, request.quantity)
             if (code != null) {
                 call.respond(HttpStatusCode.BadRequest, CodedErrorResponse("the Pokémon data is not valid: $code", code))
                 return@post
@@ -313,8 +313,9 @@ data class PokemonRequest(
     val ability: String? = null,
     val moves: List<String?>? = null,
     val points: List<Int>? = null,
+    val heldItem: String? = null,
 ) {
-    fun details() = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+    fun details() = PokemonDetails(experience, gender, nickname, nature, ability, moves, points, heldItem)
 }
 
 /**
@@ -336,12 +337,16 @@ data class BatchResourceRequest(
     val ability: String? = null,
     val moves: List<String?>? = null,
     val points: List<Int>? = null,
+    val heldItem: String? = null,
 )
 
 @Serializable
 data class BatchRequest(val operation: String, val resources: List<BatchResourceRequest>)
 
-/** Each line has what was asked for, as in the request, and `applied`: how many changed hands. */
+/**
+ * Each line has what was asked for, as in the request, and `applied`: how many changed hands. A
+ * Pokémon that came without its item, which the account already had, has `heldItemSkipped`.
+ */
 @Serializable
 data class BatchResponse(val resources: List<JsonObject>)
 
@@ -356,7 +361,10 @@ const val MAX_BATCH_POKEMON = 2000
 private const val SENT_BATCHES = 5
 
 fun List<BatchLine>.toResponse() = BatchResponse(
-    map { JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied))) },
+    map {
+        val skipped = if (it.heldItemSkipped) mapOf("heldItemSkipped" to JsonPrimitive(true)) else emptyMap()
+        JsonObject(it.resource.toJson(it.resource.quantity) + ("applied" to JsonPrimitive(it.applied)) + skipped)
+    },
 )
 
 /**
@@ -371,11 +379,11 @@ internal fun BatchResourceRequest.toResource(giving: Boolean = true): BatchResou
             BatchResource.Money(found, quantity).takeIf { quantity in 1..found.max }
         }
         else -> {
-            val details = PokemonDetails(experience, gender, nickname, nature, ability, moves, points)
+            val details = PokemonDetails(experience, gender, nickname, nature, ability, moves, points, heldItem)
                 .takeIf { giving } ?: PokemonDetails()
             BatchResource.Pokemon(pokemonId!!, shiny, level.takeIf { giving }, quantity, details).takeIf {
                 pokemonId in 1..MAX_ADMIN_POKEMON_ID && quantity in 1..Limits.MAX_ITEMS &&
-                    (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL && details.errorCode(pokemonId, level!!) == null)
+                    (!giving || level in MIN_ADMIN_LEVEL..MAX_LEVEL && details.errorCode(pokemonId, level!!, quantity) == null)
             }
         }
     }
@@ -455,5 +463,7 @@ internal suspend fun <T> RoutingCall.respondOutcome(outcome: AdminOutcome<T>?, d
             respond(HttpStatusCode.Conflict, CodedErrorResponse("that Pokémon is unique and already owned", "ALREADY_OWNED"))
         AdminOutcome.BoxesFull ->
             respond(HttpStatusCode.Conflict, CodedErrorResponse("there is no room left in the Boxes", "BOXES_FULL"))
+        AdminOutcome.ItemOwned ->
+            respond(HttpStatusCode.Conflict, CodedErrorResponse("the account already has that item", "HELD_ITEM_OWNED"))
     }
 }

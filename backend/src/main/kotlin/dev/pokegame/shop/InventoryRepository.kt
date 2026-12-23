@@ -7,6 +7,7 @@ import dev.pokegame.captures.addCopies
 import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.items.clearObjects
 import dev.pokegame.items.giveObject
+import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.items.takeObject
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
@@ -192,9 +193,9 @@ private fun giveStartingBatch(userId: Long): List<BatchLine> {
         val applied = when (resource) {
             is BatchResource.Item -> changeItem(userId, resource.itemId, resource.quantity.toInt(), true).applied
             is BatchResource.Money -> changeWallet(userId, resource.currency, resource.quantity, true).applied
-            is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+            is BatchResource.Pokemon -> copies.getValue(resource).count.toLong()
         }
-        BatchLine(resource, applied)
+        BatchLine(resource, applied, copies[resource]?.heldItemSkipped == true)
     }.filter { it.applied > 0 }
 }
 
@@ -349,16 +350,20 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         prices: (ItemKind, String) -> Long? = Shop::price,
         expectedTotal: Long? = null,
     ): AccountCheckout = query {
+        // The user first, as whatever else gives items to hold: two purchases never both see one missing
+        Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
         val balance = lockWallet(userId)
         val items = itemsOf(userId)
         val cosmetics = cosmeticsOf(userId)
-        val holdings = Holdings(balance.pokedollars, items, cosmetics)
+        val objects = ownedObjectsOf(userId)
+        val holdings = Holdings(balance.pokedollars, items, cosmetics, objects)
         when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }
                     .forEach { (id, quantity) -> setItem(userId, id, quantity) }
                 addHoldings(userId, emptyMap(), result.holdings.cosmetics - cosmetics, false)
+                (result.holdings.objects - objects).forEach { check(giveObject(userId, it)) { "$it was already owned" } }
                 AccountCheckout(result, after, inventoryOf(userId))
             }
             else -> AccountCheckout(result, balance, inventoryOf(userId))

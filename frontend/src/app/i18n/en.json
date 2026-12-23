@@ -996,7 +996,17 @@
     "priceChanged": "The prices have changed and nothing was charged. Check the total and buy again.",
     "pickaxePriceChanged": "The price has changed and nothing was charged. Check it and buy again.",
     "effects": "Effects",
-    "music": "Music"
+    "music": "Music",
+    "objects": "Items",
+    "objectRule": "Each item is bought only once and is yours forever.",
+    "notBought": "Not bought",
+    "objectsLoading": "Loading the items...",
+    "needsAccount": "Account needed",
+    "accountRule": "Items and battle berries are kept in your account.",
+    "captureBerries": "For catching",
+    "battleBerries": "Only for battle",
+    "battleBerryRule": "A Pokémon holds them and they are used up in battle. Equip them from the Bag.",
+    "removeFromCart": "Remove {name} from the cart"
   },
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
@@ -1144,7 +1154,13 @@
     "errorMove": "One of the moves cannot be chosen.",
     "errorPoints": "Those stat points are not valid.",
     "boxesFull": "{name} has no room for more Pokémon: their Boxes are full.",
-    "alreadyOwned": "{name} already has that unique Pokémon."
+    "alreadyOwned": "{name} already has that unique Pokémon.",
+    "heldItem": "Item",
+    "noItem": "No item",
+    "removeItem": "Remove the item",
+    "itemOwned": "They already have it. Choose another or remove it.",
+    "errorItem": "That item cannot be given like this.",
+    "heldItemOwned": "{name} already has that item."
   },
   "adminResources": {
     "account": "Account being managed",
@@ -1203,7 +1219,9 @@
     "level": "Level",
     "levelOf": "Level of {name}",
     "allLevel": "Same level for all",
-    "objects": "Items"
+    "objects": "Items",
+    "batchSkipped": "Without their item, which the account already had: {list}",
+    "holding": "{name} holding {item}"
   },
   "adminHistory": {
     "byAdmin": "Admin",
@@ -1514,7 +1532,10 @@
     "add": "Add to the batch ({count})",
     "owned": "Already owned",
     "inBatch": "In the batch",
-    "objectsNote": "Only one of each item is given. What the account already has cannot be given again."
+    "objectsNote": "Only one of each item is given. What the account already has cannot be given again.",
+    "itemTitle": "Choose item",
+    "searchItem": "Search for an item or a berry",
+    "choose": "Choose"
   },
   "filters": {
     "more": "More filters ({count})",
@@ -1667,7 +1688,9 @@
     "none": "Nothing with that name.",
     "training": "Training",
     "effect": "Effects",
-    "soundStyle": "Music"
+    "soundStyle": "Music",
+    "held-item": "Items",
+    "duplicate": "If it comes repeated"
   },
   "training": {
     "heading": "Training zone",

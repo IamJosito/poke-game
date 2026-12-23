@@ -5,6 +5,7 @@ import dev.pokegame.friends.offeredCopiesOf
 import dev.pokegame.friends.reservedCopiesOf
 import dev.pokegame.idle.workingCopiesOf
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.items.giveObject
 import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -816,17 +817,21 @@ data class NewCopies(
     val details: PokemonDetails = PokemonDetails(),
 )
 
+/** How many copies went in, and whether they came without their item because the user already had it. */
+data class AddedCopies(val count: Int, val heldItemSkipped: Boolean = false)
+
 /**
  * Gives many copies in the free slots, first to last, and answers how many of each entry went in:
  * only those that fit, and a unique Pokémon once, and not at all when the user already has it.
- * Inside a transaction only.
+ * Each copy brings the item it holds: a berry of its own, or an item that becomes the user's, unless
+ * they already have it. Inside a transaction only.
  */
-fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
+fun addCopies(userId: Long, copies: List<NewCopies>): List<AddedCopies> {
     lock(userId)
     val free = freePositions(userId)
     val uniqueOwned = uniqueOwnedBy(userId).toMutableSet()
 
-    val slots = mutableListOf<Pair<NewCopies, Int>>()
+    val slots = mutableListOf<Triple<NewCopies, Int, String?>>()
     val added = copies.map { entry ->
         val wanted = when {
             entry.pokemonId !in UNIQUE_POKEMON -> entry.quantity
@@ -834,15 +839,18 @@ fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
             else -> 0
         }
         val count = minOf(wanted, free.size)
-        repeat(count) { slots += entry to free.removeFirst() }
+        val item = entry.details.heldItem
+        val skipped = item != null && count > 0 && HeldItemCatalog.isObject(item) && !giveObject(userId, item)
+        repeat(count) { slots += Triple(entry, free.removeFirst(), item.takeUnless { skipped }) }
         if (count > 0 && entry.pokemonId in UNIQUE_POKEMON) {
             uniqueOwned += entry.pokemonId
         }
-        count
+        AddedCopies(count, skipped)
     }
-    PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position) ->
+    PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position, item) ->
         fill(userId, newPokemon(entry.pokemonId, entry.shiny, entry.level, details = entry.details), position)
         this[PokemonCopies.fromAdmin] = true
+        this[PokemonCopies.heldItem] = item
     }
     return added
 }

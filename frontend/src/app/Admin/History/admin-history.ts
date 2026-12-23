@@ -86,7 +86,7 @@ export class AdminHistoryComponent {
               : 'adminResources.shinyTokens',
           )
         : '',
-      pokemon: this.pokemonName(entry.pokemonId ?? 0, entry.level) + (entry.shiny ? ' ✨' : ''),
+      pokemon: this.pokemonName(entry) + (entry.shiny ? ' ✨' : ''),
       role: entry.role ?? '',
       resources: this.resourceList(entry.resources ?? []),
       state: this.languageService.translate(
@@ -133,9 +133,9 @@ export class AdminHistoryComponent {
     return resourceView({ itemId: id }, this.languageService, [])?.name ?? id;
   }
 
-  private pokemonName(id: number, level?: number | null): string {
+  private pokemonName({ pokemonId, level, heldItem }: AdminHistoryEntry): string {
     const view = resourceView(
-      { pokemonId: id, level },
+      { pokemonId: pokemonId ?? 0, level, heldItem },
       this.languageService,
       this.pokemonStore.pokemons(),
     );

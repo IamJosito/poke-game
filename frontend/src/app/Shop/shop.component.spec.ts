@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
 import { CHECKOUT_URL, INVENTORY_URL } from '../services/inventory.service';
+import { SessionStorageService } from '../services/session-storage.service';
 import { TRAINER_URL } from '../services/trainer.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { PRICES_URL } from '../services/price.service';
@@ -16,13 +17,18 @@ import { WALLET_URL } from '../services/wallet.service';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
 import { flushEffects } from '../testing/effects';
 import { snapshotHtml } from '../testing/html';
-import { flushInventory, inventoryOf, settle } from '../testing/inventory';
+import { flushGuestInventory, flushInventory, inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { User } from '../models/auth.model';
 import { SoundService } from '../sound/sound.service';
 import { CartStore } from './cart.store';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { PAID_MS, PAID_STEP_MS, ShopComponent } from './shop.component';
+import { loadHeldItems } from '../catalog/held-items';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { AuthStore } from '../store/auth.store';
+import { flushHeldItems } from '../testing/held-items';
+import { copyOf } from '../testing/captures';
 
 describe('ShopComponent', () => {
   afterEach(() => {
@@ -39,6 +45,7 @@ describe('ShopComponent', () => {
     prices: ChangedPrice[] = [],
   ) {
     storeSession({ ...ASH_SESSION, user: { ...ASH_SESSION.user, ...user } });
+    await loadHeldItems();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -54,6 +61,14 @@ describe('ShopComponent', () => {
     const fixture = TestBed.createComponent(ShopComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
+    /** What the server says the trainer has to hold, asked for in some sections and after buying */
+    const held = { copies: [copyOf({ id: 1, heldItem: 'magnet' })], bag: {} };
+    const answerHeld = async () => {
+      TestBed.tick();
+      await settle();
+      flushHeldItems(http, held.copies, held.bag);
+      await settle();
+    };
     // The small copies of the designs show the captures of the player, as the card does
     http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([1])));
     http
@@ -61,6 +76,7 @@ describe('ShopComponent', () => {
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
     http.expectOne(PRICES_URL).flush({ prices });
     await flushInventory(http, inventory);
+    await answerHeld();
     await fixture.whenStable();
     // The wallet of the title bar is loaded apart, and asks for its balance once it shows
     http.expectOne(WALLET_URL).flush({ pokedollars, shinyTokens: 0 });
@@ -73,6 +89,7 @@ describe('ShopComponent', () => {
     const text = (selector: string) => find(selector)?.textContent?.replace(/\s+/g, ' ').trim();
     const click = async (selector: string) => {
       find(selector)!.click();
+      await answerHeld();
       await fixture.whenStable();
     };
     const type = async (field: HTMLInputElement, value: string) => {
@@ -83,15 +100,30 @@ describe('ShopComponent', () => {
     const shelf = () => all('[data-item]').map((item) => item.getAttribute('data-item'));
     const lines = () =>
       all('[data-line]').map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
-    return { fixture, http, element, find, all, text, click, type, shelf, lines, spend };
+    return {
+      fixture,
+      http,
+      element,
+      find,
+      all,
+      text,
+      click,
+      type,
+      shelf,
+      lines,
+      spend,
+      held,
+      answerHeld,
+    };
   }
 
-  it('has its eight sections in a row that scrolls', async () => {
+  it('has its nine sections in a row that scrolls', async () => {
     const { all, find } = await setup({}, 20000, { section: 'themes' });
 
     expect(all('[data-section]').map((chip) => chip.dataset['section'])).toEqual([
       'pokeballs',
       'berries',
+      'objects',
       'pickaxes',
       'card',
       'themes',
@@ -253,12 +285,20 @@ describe('ShopComponent', () => {
     expect(find('[data-item="misty"] [data-add]')).not.toBeNull();
   });
 
-  it('sells the 22 berries, by the unit like the balls', async () => {
+  it('sells the berries by the unit like the balls, those that only work in battle apart', async () => {
     const { click, shelf, text, lines, find } = await setup();
 
     await click('[data-section="berries"]');
 
-    expect(shelf()).toHaveLength(22);
+    // The 22 of the captures and the 25 new ones
+    expect(shelf()).toHaveLength(47);
+    expect(shelf()[22]).toBe('aspear-berry');
+    expect(text('[data-group="shop.battleBerries"]')).toBe(
+      'Only for battle A Pokémon holds them and they are used up in battle. Equip them from the Bag.',
+    );
+    expect(text('[data-item="sitrus-berry"]')).toBe(
+      'Sitrus Berry Heals 1/4 of its HP at half HP or less. ₽1,500 Add',
+    );
     expect(shelf().slice(0, 5)).toEqual([
       'cheri-berry',
       'chesto-berry',
@@ -283,6 +323,96 @@ describe('ShopComponent', () => {
     // Berries do not count for the gift ball
     expect(find('[data-gifts]')).toBeNull();
     expect(text('[data-total]')).toBe('Total₽1,200');
+  });
+
+  describe('the items to hold', () => {
+    function objects(phone = false) {
+      if (phone) {
+        TestBed.overrideProvider(PHONE_SCREEN, { useValue: () => true });
+      }
+      return setup({}, 20000, { section: 'objects' });
+    }
+
+    it('buys one, which is owned at once and cannot be bought again', async () => {
+      const { answerHeld, click, find, held, http, lines, text, fixture } = await objects();
+
+      // Owned as well while a Pokémon holds it
+      expect(find('[data-item="magnet"] [data-owned]')).not.toBeNull();
+      await click('[data-item="charcoal"] [data-state="add"]');
+      expect(lines()).toEqual(['Charcoal ₽4,000']);
+      expect(text('[data-item="charcoal"] [data-state="inCart"]')).toBe('In the cart');
+
+      find('[data-buy]')!.click();
+      await settle();
+      const request = http.expectOne(CHECKOUT_URL);
+      expect(request.request.body).toEqual({
+        items: [{ kind: 'held-item', id: 'charcoal', quantity: 1 }],
+        total: 4000,
+      });
+      held.bag = { charcoal: 1 };
+      request.flush({
+        charged: 4000,
+        gifts: [],
+        wallet: { pokedollars: 16000, shinyTokens: 0 },
+        inventory: inventoryOf(),
+      });
+      await answerHeld();
+      await fixture.whenStable();
+
+      expect(find('[data-item="charcoal"] [data-owned]')).not.toBeNull();
+      expect(TestBed.inject(CartStore).lines()).toEqual([]);
+    });
+
+    it('takes out of the cart what was got meanwhile', async () => {
+      const { answerHeld, click, find, held, http, fixture, lines, text } = await objects();
+      await click('[data-item="charcoal"] [data-state="add"]');
+      find('[data-buy]')!.click();
+      await settle();
+      held.bag = { charcoal: 1 };
+      http.expectOne(CHECKOUT_URL).flush(null, { status: 409, statusText: 'Conflict' });
+      await answerHeld();
+      await fixture.whenStable();
+
+      expect(lines()).toEqual([]);
+      expect(text('[data-status]')).toBe('Something in the cart is already yours.');
+    });
+
+    it('leaves the cart with the session', async () => {
+      const { click, fixture, http } = await objects();
+      await click('[data-item="charcoal"] [data-state="add"]');
+      await click('[data-section="pokeballs"]');
+      await click('[data-item="poke-ball"] [data-add]');
+
+      TestBed.inject(SessionStorageService).clear();
+      TestBed.tick();
+      await flushGuestInventory(http);
+      await fixture.whenStable();
+
+      expect(TestBed.inject(AuthStore).isLoggedIn()).toBe(false);
+      expect(TestBed.inject(CartStore).lines()).toEqual([
+        { kind: 'ball', id: 'poke-ball', quantity: 1 },
+      ]);
+      await click('[data-section="berries"]');
+      const locked = '[data-item="sitrus-berry"] [data-needs-account]';
+      expect(fixture.nativeElement.querySelector(locked).disabled).toBe(true);
+      expect(
+        fixture.nativeElement.querySelector('[data-item="cheri-berry"] [data-add]'),
+      ).not.toBeNull();
+    });
+
+    it('has the sections in pages on phones', async () => {
+      const { all, click, find } = await objects(true);
+      const sections = () => all('[data-section]').map((chip) => chip.dataset['section']);
+
+      expect(sections()).toEqual(['pokeballs', 'berries', 'objects']);
+      await click('[data-turn-sections]');
+      expect(sections()).toEqual(['pickaxes', 'card', 'themes']);
+      expect(find('[data-section="pickaxes"]')!.getAttribute('aria-pressed')).toBe('true');
+      await click('[data-turn-sections]');
+      expect(sections()).toEqual(['characters', 'effects', 'music']);
+      await click('[data-turn-sections]');
+      expect(sections()).toEqual(['pokeballs', 'berries', 'objects']);
+    });
   });
 
   it('says when every item of a section is already the trainer’s', async () => {

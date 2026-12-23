@@ -99,6 +99,44 @@
           data-nickname
         />
       </label>
+      <div class="pg-fld w-full">
+        <span>{{ 'adminGive.heldItem' | translate }}</span>
+        <span class="flex gap-1">
+          <button
+            type="button"
+            class="pg-li h-14 min-w-0 flex-1 cursor-pointer !gap-1.5 !px-2"
+            aria-haspopup="dialog"
+            (click)="openItems()"
+            data-pick-item
+          >
+            @if (heldItem(); as item) {
+              <app-held-item-icon [id]="item" [size]="34" />
+              <span class="min-w-0 flex-1 leading-[1.15]">
+                <span class="line-clamp-2" data-item-name>{{ names.item(item) }}</span>
+              </span>
+            } @else {
+              <span class="min-w-0 flex-1 truncate">{{ 'adminGive.noItem' | translate }}</span>
+            }
+            <app-pg-icon name="chevron" [size]="16" />
+          </button>
+          @if (heldItem()) {
+            <button
+              type="button"
+              class="pg-icb !h-14 !w-9"
+              [attr.aria-label]="'adminGive.removeItem' | translate"
+              (click)="heldItem.set(null)"
+              data-remove-item
+            >
+              <app-pg-icon name="close" [size]="16" />
+            </button>
+          }
+        </span>
+        @if (itemOwned()) {
+          <span class="text-[13px] leading-[1.2] text-[#b3261e]" role="alert" data-item-owned>{{
+            'adminGive.itemOwned' | translate
+          }}</span>
+        }
+      </div>
     </div>
 
     <div
@@ -348,7 +386,7 @@
     <app-quantity-stepper
       class="flex items-center gap-1.5"
       [value]="quantity()"
-      [max]="maxCopies"
+      [max]="maxCopies()"
       [min]="1"
       [name]="'adminGive.quantity' | translate"
       (changed)="setQuantity($event)"
@@ -410,6 +448,17 @@
       </button>
     </div>
   </app-confirm-dialog>
+}
+
+@if (choosingItem()) {
+  <app-resource-picker
+    [holding]="true"
+    addKey="resourcePicker.choose"
+    [owned]="ownedObjects()"
+    [batch]="batch()"
+    (added)="pickItem($event)"
+    (closed)="choosingItem.set(false)"
+  />
 }
 
 @if (savingSet(); as draft) {

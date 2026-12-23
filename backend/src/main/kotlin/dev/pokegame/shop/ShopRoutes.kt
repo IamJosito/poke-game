@@ -152,7 +152,7 @@ fun inventoryResponse(
     starterBatch.filter { (it.resource as? BatchResource.Item)?.itemId == ShopConfig.BASIC_BALL }
         .sumOf { it.applied }
         .toInt(),
-    starterBatch.map { it.resource.toJson(it.applied) },
+    starterBatch.map { it.appliedJson() },
     activeBerry?.takeIf { it.activeAt(now) }?.toResponse(now),
 )
 
@@ -232,7 +232,7 @@ fun Route.shopRoutes(
     }
 
     // Buys the whole cart or nothing: 400 for a cart that makes no sense, 409 for a cosmetic
-    // already bought or a total that is no longer the price, 402 when the money is not enough
+    // or an item to hold already owned or a total that is no longer the price, 402 when the money is not enough
     post("/api/shop/checkout") {
         val userId = call.requireUserId(sessions) ?: return@post
         val request = call.receive<CheckoutRequest>()
@@ -320,6 +320,9 @@ fun Route.shopRoutes(
             if (request.items.any { it.kind == ItemKind.EFFECT }) {
                 return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("throw effects need an account"))
             }
+            request.items.firstOrNull { needsAccount(it.kind, it.id) }?.let {
+                return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("${it.id} needs an account"))
+            }
             val wallet = call.readGuest(request.token, signer) ?: return@post
             val holdings = Holdings(wallet.money.pokedollars, wallet.items, wallet.cosmetics)
             when (val result = Shop.checkout(holdings, request.items, prices.current()::shop, request.total)) {
@@ -401,7 +404,7 @@ private fun GuestWallet.withStartingBatch(batch: List<BatchResource>): Pair<Gues
             }
             is BatchResource.Pokemon -> if (resource.pokemonId in UNIQUE_POKEMON) 1L else resource.quantity
         }
-        BatchLine(resource, applied)
+        BatchLine(if (resource is BatchResource.Pokemon) resource.withoutItem() else resource, applied)
     }
     return next to given.filter { it.applied > 0 }
 }
@@ -448,7 +451,7 @@ private suspend fun RoutingCall.requireDiscard(body: DiscardRequest? = null): Di
 
 private suspend fun RoutingCall.respondRejected(result: CheckoutResult) = when (result) {
     is CheckoutResult.Invalid -> respond(HttpStatusCode.BadRequest, ErrorResponse(result.reason))
-    CheckoutResult.AlreadyOwned -> respond(HttpStatusCode.Conflict, ErrorResponse("A cosmetic in the cart is already yours"))
+    CheckoutResult.AlreadyOwned -> respond(HttpStatusCode.Conflict, ErrorResponse("Something in the cart is already yours"))
     is CheckoutResult.NotEnoughMoney ->
         respond(HttpStatusCode.PaymentRequired, ErrorResponse("The cart costs ${result.total} pokédollars, more than there is"))
     CheckoutResult.ItemLimit -> respond(

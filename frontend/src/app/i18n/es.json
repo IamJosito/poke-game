@@ -996,7 +996,17 @@
     "priceChanged": "Los precios han cambiado y no se ha cobrado nada. Revisa el total y vuelve a comprar.",
     "pickaxePriceChanged": "El precio ha cambiado y no se ha cobrado nada. Revísalo y vuelve a comprar.",
     "effects": "Efectos",
-    "music": "Música"
+    "music": "Música",
+    "objects": "Objetos",
+    "objectRule": "Cada objeto se compra una sola vez y es para siempre.",
+    "notBought": "Sin comprar",
+    "objectsLoading": "Cargando los objetos...",
+    "needsAccount": "Necesitas cuenta",
+    "accountRule": "Los objetos y las bayas de combate se guardan en tu cuenta.",
+    "captureBerries": "Para la captura",
+    "battleBerries": "Solo para el combate",
+    "battleBerryRule": "Las lleva un Pokémon y se gastan en el combate. Equípalas desde la Mochila.",
+    "removeFromCart": "Quitar {name} del carrito"
   },
   "berry": {
     "fewer-escapes": "Los Pokémon salvajes huyen menos.",
@@ -1144,7 +1154,13 @@
     "errorMove": "Alguno de los movimientos no se puede elegir.",
     "errorPoints": "Esos puntos de stat no son válidos.",
     "boxesFull": "A {name} no le caben más Pokémon: sus Cajas están llenas.",
-    "alreadyOwned": "{name} ya tiene ese Pokémon único."
+    "alreadyOwned": "{name} ya tiene ese Pokémon único.",
+    "heldItem": "Objeto",
+    "noItem": "Sin objeto",
+    "removeItem": "Quitar el objeto",
+    "itemOwned": "Ya lo tiene. Elige otro o quítalo.",
+    "errorItem": "Ese objeto no se puede dar así.",
+    "heldItemOwned": "{name} ya tiene ese objeto."
   },
   "adminResources": {
     "account": "Cuenta que se gestiona",
@@ -1203,7 +1219,9 @@
     "level": "Nivel",
     "levelOf": "Nivel de {name}",
     "allLevel": "Mismo nivel para todos",
-    "objects": "Objetos"
+    "objects": "Objetos",
+    "batchSkipped": "Sin su objeto, que la cuenta ya tenía: {list}",
+    "holding": "{name} con {item}"
   },
   "adminHistory": {
     "byAdmin": "Administrador",
@@ -1514,7 +1532,10 @@
     "add": "Añadir al lote ({count})",
     "owned": "Ya lo tiene",
     "inBatch": "En el lote",
-    "objectsNote": "De cada objeto se da una sola unidad. Lo que la cuenta ya tiene no se puede volver a dar."
+    "objectsNote": "De cada objeto se da una sola unidad. Lo que la cuenta ya tiene no se puede volver a dar.",
+    "itemTitle": "Elegir objeto",
+    "searchItem": "Busca un objeto o una baya",
+    "choose": "Elegir"
   },
   "filters": {
     "more": "Más filtros ({count})",
@@ -1667,7 +1688,9 @@
     "none": "No hay nada con ese nombre.",
     "training": "Entrenamiento",
     "effect": "Efectos",
-    "soundStyle": "Música"
+    "soundStyle": "Música",
+    "held-item": "Objetos",
+    "duplicate": "Si sale repetido"
   },
   "training": {
     "heading": "Zona de entrenamiento",

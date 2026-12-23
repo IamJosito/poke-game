@@ -34,7 +34,7 @@ import { SoundService } from '../../sound/sound.service';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
-import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
+import { batchMessage, injectReloadOwnAccount, setErrorKey } from '../admin-account';
 import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** The most Pokémon copies the API takes in one batch */
@@ -333,13 +333,10 @@ export class AdminResourcesComponent {
       this.toasts.error(this.translate('adminResources.batchNothing', { name }));
       return;
     }
-    const short = shortList(result, this.languageService, this.pokemonStore.pokemons());
     const key = operation === 'give' ? 'adminResources.batchGiven' : 'adminResources.batchRemoved';
     const message = this.translate(key, { name });
     this.toasts.success(
-      short
-        ? `${message}. ${this.translate('adminResources.batchShort', { list: short })}`
-        : message,
+      batchMessage(message, result, this.languageService, this.pokemonStore.pokemons()),
     );
     this.sound.play('purchase');
     this.clear();

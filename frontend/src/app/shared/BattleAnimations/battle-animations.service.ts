@@ -100,6 +100,12 @@ export const EFFECTS_LOADER = new InjectionToken<() => Promise<typeof import('./
   { providedIn: 'root', factory: () => () => import('./own/effects') },
 );
 
+/** Fetches the animations of the abilities */
+export const ABILITIES_LOADER = new InjectionToken<() => Promise<typeof import('./own/abilities')>>(
+  'ABILITIES_LOADER',
+  { providedIn: 'root', factory: () => () => import('./own/abilities') },
+);
+
 /** Fetches what paints the weather and the terrain */
 export const OWN_FIELD_LOADER = new InjectionToken<() => Promise<typeof import('./own/own-field')>>(
   'OWN_FIELD_LOADER',
@@ -127,6 +133,7 @@ export class BattleAnimationsService {
   private readonly noMotion = inject(NO_MOTION);
   private readonly loadScene = inject(OWN_SCENE_LOADER);
   private readonly loadEffects = inject(EFFECTS_LOADER);
+  private readonly loadAbilities = inject(ABILITIES_LOADER);
   private readonly loadField = inject(OWN_FIELD_LOADER);
   private tables?: ReturnType<typeof loadTables>;
 
@@ -136,18 +143,23 @@ export class BattleAnimationsService {
   }
 
   /**
-   * Fetches the own animations of the moves of a battle and the effects of any of them, what paints
-   * them and their sounds, before they are used.
+   * Fetches the own animations of the moves and abilities of a battle and the effects of any of
+   * them, what paints them and their sounds, before they are used.
    * One that has not arrived when it is played is fetched then
    */
-  async prepare(moves: Iterable<string>): Promise<void> {
+  async prepare(moves: Iterable<string>, abilities: Iterable<string> = []): Promise<void> {
     // Asked for again by the first animation that needs it
     void this.loadScene().catch(() => undefined);
-    const [effects, ...animations] = await Promise.all([
+    const [effects, known, ...animations] = await Promise.all([
       this.loadEffects().catch(() => undefined),
+      Promise.all([...new Set(abilities)].map((ability) => this.ability(ability))),
       ...[...new Set(moves)].map((move) => ownAnimations(move)),
     ]);
-    const all: OwnMove[] = [...animations.flat(), ...Object.values(effects?.EFFECTS ?? {})];
+    const all: OwnMove[] = [
+      ...animations.flat(),
+      ...Object.values(effects?.EFFECTS ?? {}),
+      ...known.filter((animation) => animation !== null),
+    ];
     this.sound.prepareMoves(new Set(all.flatMap(({ sounds }) => sounds.map(([, sound]) => sound))));
   }
 
@@ -234,6 +246,26 @@ export class BattleAnimationsService {
     const animation = await this.own(id);
     const felt = id.startsWith('blow:') ? animation?.sounds[0][1] : undefined;
     return !!animation && this.playAnimation(animation, stage, signal, { felt });
+  }
+
+  /**
+   * The animation of an ability, of `stage.attacker`. Gives false when it has none or it cannot be
+   * shown, as with `playOwn`
+   */
+  async playAbility(
+    id: string,
+    stage: Stage,
+    signal?: AbortSignal,
+    links: Pick<PartLinks, 'over'> = {},
+  ): Promise<boolean> {
+    const animation = await this.ability(id);
+    return !!animation && this.playAnimation(animation, stage, signal, links);
+  }
+
+  private async ability(id: string): Promise<OwnMove | null> {
+    const abilities: Record<string, OwnMove> =
+      (await this.loadAbilities().catch(() => null))?.ABILITIES ?? {};
+    return Object.hasOwn(abilities, id) ? abilities[id] : null;
   }
 
   private async own(id: EffectId): Promise<OwnMove | null> {

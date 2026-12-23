@@ -5,6 +5,7 @@ import {
   expPercent,
   genderSign,
   hpClass,
+  likelyAbilities,
   likelyMoves,
   statRows,
 } from './battle-view';
@@ -32,6 +33,20 @@ describe('battle view', () => {
     expect(moves.slice(0, 4)).toEqual(['scratch', 'growl', 'ember', 'smokescreen']);
     expect(moves.slice(4)).toContain('ember');
     expect(moves).not.toContain('flamethrower');
+  });
+
+  it('guesses the abilities of both sides by their species', async () => {
+    const battle = battleOf({
+      player: { active: 0, members: [memberOf()] },
+      rival: { active: 0, members: [memberOf({ pokemonId: 37 }), memberOf({ pokemonId: 9999 })] },
+    });
+
+    expect(likelyAbilities(battle, await loadCatalog())).toEqual([
+      'blaze',
+      'solar-power',
+      'flash-fire',
+      'drought',
+    ]);
   });
 
   it('colours the HP bar and fills the experience one', () => {

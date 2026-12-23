@@ -38,7 +38,7 @@ import { FriendBattleStore, ToldBattle } from '../../store/friend-battle.store';
 import { BattleDirector } from '../battle-director';
 import { BattleMenuComponent } from '../battle-menu';
 import { BattleSceneComponent } from '../battle-scene';
-import { likelyMoves } from '../battle-view';
+import { likelyAbilities, likelyMoves } from '../battle-view';
 import { LeaveDialogComponent } from '../leave-dialog';
 import { SpeedSelectorComponent } from '../speed-selector';
 import { TeamDialogComponent } from '../team-dialog';
@@ -306,7 +306,9 @@ export class FriendBattleComponent implements CanLeave {
       () => new Map<number, string>(),
     );
     void loadCatalog()
-      .then((catalog) => this.animations.prepare(likelyMoves(battle, catalog)))
+      .then((catalog) =>
+        this.animations.prepare(likelyMoves(battle, catalog), likelyAbilities(battle, catalog)),
+      )
       // Without it they are fetched as they are used
       .catch(() => undefined);
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());

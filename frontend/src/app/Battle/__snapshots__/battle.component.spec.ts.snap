@@ -79,6 +79,26 @@ exports[`BattleComponent > leaves the box of a Pokémon that faints from its Sel
 ]
 `;
 
+exports[`BattleComponent > shows each ability with its banner, and what it causes only once 1`] = `
+[
+  "ability drought rival, 1 banners",
+  "ability intimidate rival, 1 banners",
+  "ability intimidate rival, 1 banners",
+  "stat:limit player",
+  "ability static rival, 1 banners",
+  "ability synchronize rival, 1 banners",
+  "brn player",
+  "ability water-absorb player, 1 banners",
+  "ability shed-skin player, 1 banners",
+  "ability weak-armor player, 1 banners",
+  "ability torrent player, 1 banners",
+  "ability cute-charm player, 1 banners",
+  "ability liquid-ooze player, 1 banners",
+  "ability speed-boost player, 1 banners",
+  "stat:up player",
+]
+`;
+
 exports[`BattleComponent > shows the own effect of everything that happens, on the one it happens to 1`] = `
 [
   "ember with blow:super-effective",
@@ -106,7 +126,6 @@ exports[`BattleComponent > shows the own effect of everything that happens, on t
   "start:love player",
   "turn:love player",
   "blow:endured player",
-  "start:paralysis player",
 ]
 `;
 

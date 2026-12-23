@@ -34,7 +34,7 @@ import { BattleStore } from '../store/battle.store';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
 import { BattleSceneComponent } from './battle-scene';
-import { likelyMoves } from './battle-view';
+import { likelyAbilities, likelyMoves } from './battle-view';
 import { LeaveDialogComponent } from './leave-dialog';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
@@ -194,7 +194,9 @@ export class BattleComponent implements CanLeave {
       return;
     }
     void loadCatalog()
-      .then((catalog) => this.animations.prepare(likelyMoves(battle, catalog)))
+      .then((catalog) =>
+        this.animations.prepare(likelyMoves(battle, catalog), likelyAbilities(battle, catalog)),
+      )
       // Without it they are fetched as they are used
       .catch(() => undefined);
     this.director.names = names;

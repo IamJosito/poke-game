@@ -11,6 +11,7 @@ import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import {
   BattleAnimationsService,
+  ABILITIES_LOADER,
   BattleStatus,
   EFFECTS_LOADER,
   OWN_FIELD_LOADER,
@@ -42,7 +43,7 @@ describe('BattleAnimationsService', () => {
     calm?: boolean;
     still?: boolean;
     loadScene?: () => Promise<OwnSceneModule>;
-    /** Without the files of the own effects, nor of the weathers */
+    /** Without the files of the own effects, nor of the abilities and the weathers */
     offline?: boolean;
   } = {}) {
     const stop = vi.fn();
@@ -59,7 +60,7 @@ describe('BattleAnimationsService', () => {
         { provide: FeedbackService, useValue: feedback },
         { provide: OWN_SCENE_LOADER, useValue: loadScene },
         ...(offline
-          ? [EFFECTS_LOADER, OWN_FIELD_LOADER].map((provide) => ({
+          ? [EFFECTS_LOADER, ABILITIES_LOADER, OWN_FIELD_LOADER].map((provide) => ({
               provide,
               useValue: () => Promise.reject(new Error('offline')),
             }))
@@ -142,6 +143,14 @@ describe('BattleAnimationsService', () => {
       expect([...sound.prepareMoves.mock.calls[0][0]]).toContain('criticalHit');
     });
 
+    it('fetches ahead the sounds of the abilities of a battle, and only those', async () => {
+      const { service, sound } = setup();
+      await service.prepare([], ['levitate', 'not-an-ability', 'levitate']);
+      const heard = [...sound.prepareMoves.mock.calls[0][0]];
+      expect(heard).toContain('typeFlying');
+      expect(heard).not.toContain('typeDragon');
+    });
+
     it('shows how the blow was when the move lands, over it', async () => {
       const { service, sound, feedback } = setup();
 
@@ -196,6 +205,32 @@ describe('BattleAnimationsService', () => {
         'damage',
         'doze',
       ]);
+    });
+
+    it('plays the animation of an ability, and tells when it has none', async () => {
+      const { service, sound } = setup();
+      const over = vi.fn();
+
+      expect(
+        await finishAnimations(
+          service.playAbility('intimidate', battleStage(), undefined, { over }),
+        ),
+      ).toBe(true);
+      expect(await service.playAbility('pickup', battleStage())).toBe(false);
+      expect(await service.playAbility('constructor', battleStage())).toBe(false);
+
+      expect(over).toHaveBeenCalledTimes(1);
+      expect(sound.playMove.mock.calls[0]).toEqual(['typeDark', 1]);
+      expect(sound.play).not.toHaveBeenCalled();
+    });
+
+    it('goes on without the abilities when their file does not arrive', async () => {
+      const { service, sound } = setup({ offline: true });
+
+      await service.prepare([], ['intimidate']);
+
+      expect(sound.prepareMoves).toHaveBeenCalledWith(new Set());
+      expect(await service.playAbility('intimidate', battleStage())).toBe(false);
     });
 
     it('opens what draws the weather, with its sounds', async () => {

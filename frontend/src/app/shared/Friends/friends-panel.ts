@@ -22,6 +22,7 @@ import { pagePoint, pageRect } from '../page-zoom';
 import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { FriendAvatarComponent } from './friend-avatar';
+import { FriendHistoryComponent } from './friend-history';
 import { friendMenuTop } from './friend-menu-place';
 import { ChallengeButtonsComponent } from './Challenges/challenge-buttons';
 import { ChallengeDialogComponent } from './Challenges/challenge-dialog';
@@ -52,6 +53,7 @@ const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
     ChallengeDialogComponent,
     ConfirmDialogComponent,
     FriendAvatarComponent,
+    FriendHistoryComponent,
     GiftDialogComponent,
     OfferCardComponent,
     PgIconComponent,
@@ -94,9 +96,12 @@ export class FriendsPanelComponent {
 
   private readonly menuId = signal<number | null>(null);
   private readonly removingId = signal<number | null>(null);
+  protected readonly historyId = signal<number | null>(null);
   /** Who has the menu open; nobody once they are not a friend any more */
   protected readonly menuOf = computed(() => this.find(this.menuId()));
   protected readonly removing = computed(() => this.find(this.removingId()));
+  /** Whose battles are on screen */
+  protected readonly remembering = computed(() => this.find(this.historyId()));
   protected readonly menuTop = signal(0);
 
   private readonly sendingTo = signal<{ kind: 'trade' | 'gift'; friendId: number } | null>(null);
@@ -117,6 +122,7 @@ export class FriendsPanelComponent {
     () =>
       !!(
         this.removing() ||
+        this.remembering() ||
         this.sending() ||
         this.accepting() ||
         this.scene() ||
@@ -297,6 +303,12 @@ export class FriendsPanelComponent {
   protected showTrade(scene: TradeScene): void {
     this.scene.set(scene);
     this.acceptingId.set(null);
+  }
+
+  /** Back to the menu, on the option that opened it */
+  protected closeHistory(): void {
+    this.historyId.set(null);
+    this.focusOption(5);
   }
 
   protected askToRemove(friend: Friend): void {

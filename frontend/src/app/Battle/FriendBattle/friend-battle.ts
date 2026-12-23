@@ -17,7 +17,7 @@ import {
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadCatalog } from '../../catalog/pokedex-catalog';
-import { Battle, BattleAction } from '../../models/battle.model';
+import { Battle, BattleAction, TurnResponse } from '../../models/battle.model';
 import { BattleService } from '../../services/battle.service';
 import { LanguageService } from '../../services/language.service';
 import { BattleAnimationsService } from '../../shared/BattleAnimations/battle-animations.service';
@@ -33,6 +33,7 @@ import { overPage } from '../../shared/Standby/over-page';
 import { PageClock } from '../../shared/Standby/page-clock';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { BattleStore } from '../../store/battle.store';
+import { CaptureStore } from '../../store/capture.store';
 import { FriendBattleStore, ToldBattle } from '../../store/friend-battle.store';
 import { BattleDirector } from '../battle-director';
 import { BattleMenuComponent } from '../battle-menu';
@@ -57,6 +58,24 @@ function battleOf({ room, version, friend, view, chosen, forfeit }: ToldBattle):
     friend: friend.username,
     choosing: view.phase === 'ENDED' || (view.choosing && !chosen),
     forfeit,
+  };
+}
+
+/** How long the way out waits for the server to say how a battle given up ended */
+const END_WAIT = 2000;
+
+/** The end of a battle, or any other turn, with what it gave as the other battles tell it */
+function answerOf({ events, view, gains }: ToldBattle, battle: Battle): TurnResponse {
+  const told = events ?? [];
+  if (!gains) {
+    return { events: told, battle };
+  }
+  const { money, reputation, wallet, standing } = gains;
+  return {
+    events: view.outcome === 'WON' ? [...told, { type: 'rewards', money, reputation }] : told,
+    battle,
+    wallet,
+    reputation: standing,
   };
 }
 
@@ -122,6 +141,7 @@ export class FriendBattleComponent implements CanLeave {
   protected readonly language = inject(LanguageService);
   private readonly service = inject(BattleService);
   private readonly animations = inject(BattleAnimationsService);
+  private readonly captures = inject(CaptureStore);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
@@ -133,6 +153,7 @@ export class FriendBattleComponent implements CanLeave {
 
   /** The last thing told, which the screen may be still on its way to */
   protected readonly turn = computed(() => this.store.told().at(-1) ?? null);
+  protected readonly gains = computed(() => this.turn()?.gains ?? null);
   protected readonly over = computed(() => this.turn()?.view.phase === 'ENDED');
   protected readonly friend = computed(() => this.store.waiting()?.friend.username ?? '');
   protected readonly mode = computed(() => this.store.waiting()?.mode ?? 'normal');
@@ -170,6 +191,9 @@ export class FriendBattleComponent implements CanLeave {
   /** The version on screen; 0 before the battle has begun */
   private version = 0;
   private gone = false;
+  /** What the battle gave is in the wallet and the Boxes on screen */
+  private settled = false;
+  private ended: () => void = () => undefined;
 
   constructor() {
     // The animations are heavy, so they are asked for before the first move
@@ -184,6 +208,9 @@ export class FriendBattleComponent implements CanLeave {
           this.after(() => this.show(battle));
         }
         this.heard = told.length;
+        if (this.over()) {
+          this.ended();
+        }
       });
     });
     // What was chosen could not be: it is asked again
@@ -211,6 +238,7 @@ export class FriendBattleComponent implements CanLeave {
     inject(DestroyRef).onDestroy(() => {
       this.gone = true;
       unregister();
+      this.takeGains();
       this.director.destroy();
     });
   }
@@ -218,6 +246,20 @@ export class FriendBattleComponent implements CanLeave {
   /** Once what is being shown is over */
   private after(step: () => Promise<void>): void {
     this.playing = this.playing.then(() => (this.gone ? undefined : step()));
+  }
+
+  /** What the battle gave, unless its end was seen, which has already taken it */
+  private takeGains(): void {
+    const last = this.turn();
+    if (this.settled || !last) {
+      return;
+    }
+    if (last.gains) {
+      this.battles.settle(answerOf(last, battleOf(last)));
+    } else {
+      // It ends without this tab, and the experience is saved all the same
+      this.captures.reloadCopies();
+    }
   }
 
   /** What was chosen was refused or never arrived */
@@ -238,7 +280,8 @@ export class FriendBattleComponent implements CanLeave {
         return;
       }
     } else if (told.events && told.version === before + 1) {
-      await this.director.playTurn({ events: told.events, battle });
+      await this.director.playTurn(answerOf(told, battle));
+      this.settled ||= !this.gone && this.over();
       return;
     } else if (told.version === before) {
       // Back from a cut in which nothing happened, but what was chosen may have been lost
@@ -248,6 +291,11 @@ export class FriendBattleComponent implements CanLeave {
       return;
     }
     if (!this.gone) {
+      if (told.gains) {
+        // Back when it was over: there is nothing to play
+        this.takeGains();
+        this.settled = true;
+      }
       await this.director.resume(battle, 0);
     }
   }
@@ -294,13 +342,31 @@ export class FriendBattleComponent implements CanLeave {
 
   /** The defeat is seen before leaving, unless the player was going somewhere */
   protected abandon(): void {
+    const { heading } = this;
     this.leaving.set(false);
     this.store.forfeit();
-    if (this.heading !== null) {
+    if (!this.turn()) {
+      // It had not begun: there is no defeat to see
       this.gaveUp = true;
-      // Which leaves the battle on its way
-      void this.router.navigateByUrl(this.heading);
+      this.store.leave();
     }
+    if (heading !== null) {
+      this.gaveUp = true;
+      void this.followTo(heading);
+    }
+  }
+
+  /** The end is heard before going, so the page that opens has what the battle left */
+  private async followTo(url: string): Promise<void> {
+    await new Promise<void>((resolve) => {
+      if (this.over()) {
+        resolve();
+      }
+      this.ended = resolve;
+      setTimeout(resolve, END_WAIT);
+    });
+    // Which leaves the battle on its way
+    await this.router.navigateByUrl(url);
   }
 
   protected onEscape(event: Event): void {

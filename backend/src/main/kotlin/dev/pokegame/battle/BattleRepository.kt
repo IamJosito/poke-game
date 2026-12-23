@@ -85,7 +85,7 @@ sealed interface PlayResult {
 }
 
 /** A copy as it goes into a battle */
-private fun PokemonCopy.toBattle() =
+internal fun PokemonCopy.toBattle() =
     NewPokemon(pokemonId, shiny, level, nature, ability, gender, moves, experience, nickname, statPoints)
 
 /** The team of the user, ready for a battle; empty when they have none. Inside a transaction only. */

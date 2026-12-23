@@ -51,10 +51,12 @@
       </div>
 
       @if (view(); as view) {
-        @if (director.result(); as result) {
+        @if (director.result() && gains(); as gains) {
           <app-friend-result
             [friend]="friend()"
-            [won]="result.outcome === 'WON'"
+            [won]="director.result()!.outcome === 'WON'"
+            [gains]="gains"
+            [experience]="mode() === 'normal'"
             [ready]="director.menu() === 'over'"
             [phone]="phone"
             (closed)="store.leave()"
@@ -130,7 +132,10 @@
     }
     @if (leaving()) {
       <app-leave-dialog
-        [text]="'friendBattle.leaveText' | translate: { name: friend() }"
+        [text]="
+          (turn() ? 'friendBattle.leaveText' : 'friendBattle.leaveWaiting')
+            | translate: { name: friend() }
+        "
         (left)="abandon()"
         (stayed)="stay()"
       />

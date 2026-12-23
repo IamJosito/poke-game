@@ -154,7 +154,7 @@ class LiveConnectionCutTest {
             val sessions = SessionRepository(database)
             val friends = FriendRepository(database)
             val live = LiveTrades(friends, OfferRepository(database), hub, scope, LiveTimes(back = 5.seconds))
-            val battles = LiveBattles(friends, FriendTeamRepository(database), live, hub, scope)
+            val battles = LiveBattles(friends, FriendTeamRepository(database), FriendBattleRepository(database), live, hub, scope)
             val server = embeddedServer(Netty, port = 0, host = "127.0.0.1") {
                 install(WebSockets) {
                     pingPeriod = 200.milliseconds

@@ -89,8 +89,14 @@ sealed interface SwapResult {
     data class CopyNotAvailable(val owners: Set<Long>) : SwapResult
 }
 
+/**
+ * The copies of the user that cannot be used for now: they wait for the answer of a friend or fight
+ * one. Inside a transaction only.
+ */
+fun reservedCopiesOf(userId: Long): Set<Long> = offeredCopiesOf(userId) + fightingCopiesOf(userId)
+
 /** The copies of the user that wait for the answer of a friend. Inside a transaction only. */
-fun reservedCopiesOf(userId: Long): Set<Long> = FriendOffers
+fun offeredCopiesOf(userId: Long): Set<Long> = FriendOffers
     .select(FriendOffers.copyId)
     .where { FriendOffers.senderId eq userId }
     .mapTo(mutableSetOf()) { it[FriendOffers.copyId] }

@@ -1,6 +1,7 @@
 package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.friends.offeredCopiesOf
 import dev.pokegame.friends.reservedCopiesOf
 import dev.pokegame.idle.workingCopiesOf
 import dev.pokegame.pokedex.Pokedex
@@ -103,7 +104,7 @@ data class CaptureCount(val pokemonId: Int, val quantity: Int)
 /**
  * One copy of a Pokémon and where it is: in a Box, where [boxNumber] starts at 1 and [boxSlot] at 0,
  * or in the team at [teamSlot], from 0 on, and then it takes no slot of the Boxes. It is [reserved]
- * while a friend has not answered the trade or gift it is in.
+ * while a friend has not answered the trade or gift it is in, or while it fights one.
  */
 data class PokemonCopy(
     val id: Long,
@@ -824,7 +825,9 @@ fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.t
 /**
  * Keeps what a battle gave that copy: its level, the experience inside it and its species, which
  * changes on evolving from [from], when [ability] may come with it. Nothing happens when the user no
- * longer has it as it was: it is reserved, or came back evolved from a trade. Inside a transaction only.
+ * longer has it as it was: it waits for the answer of a friend, or evolved meanwhile. It never goes
+ * back: a battle against a friend may have left it further while this one waited. Inside a
+ * transaction only.
  */
 fun saveBattleProgress(
     userId: Long,
@@ -835,14 +838,59 @@ fun saveBattleProgress(
     experience: Int,
     ability: String?,
 ) {
-    if (copyId in reservedCopiesOf(userId)) return
+    if (copyId in offeredCopiesOf(userId)) return
     val asItWas = (PokemonCopies.id eq copyId) and owned(userId, from)
+    val now = PokemonCopies
+        .select(PokemonCopies.level, PokemonCopies.experience)
+        .where { asItWas }
+        .singleOrNull() ?: return
+    val (oldLevel, oldExperience) = now[PokemonCopies.level] to now[PokemonCopies.experience]
+    val further = level > oldLevel || (level == oldLevel && experience > oldExperience)
     PokemonCopies.update({ asItWas }) {
         it[PokemonCopies.pokemonId] = pokemonId
-        it[PokemonCopies.level] = level
-        it[PokemonCopies.experience] = experience
+        if (further) {
+            it[PokemonCopies.level] = level
+            it[PokemonCopies.experience] = experience
+        }
         if (ability != null) it[PokemonCopies.ability] = ability
     }
+}
+
+/** What a copy got in a battle. [evolvedFrom] is what it was before, if it evolved. */
+data class CopyGrowth(
+    val copyId: Long,
+    val pokemonId: Int,
+    val evolvedFrom: Int?,
+    val gained: Int,
+    val fromLevel: Int,
+    val level: Int,
+    val experience: Int,
+)
+
+/**
+ * Adds to that copy the experience it [gained] in a battle, over the one it has now, and turns it
+ * from [from] into [to] with [ability] if they are not the same. Null when the user no longer has
+ * it. Inside a transaction that holds the user only.
+ */
+fun addBattleExperience(userId: Long, copyId: Long, gained: Int, from: Int, to: Int, ability: String): CopyGrowth? {
+    val own = (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId)
+    val now = PokemonCopies
+        .select(PokemonCopies.pokemonId, PokemonCopies.level, PokemonCopies.experience)
+        .where { own }
+        .singleOrNull() ?: return null
+    val species = now[PokemonCopies.pokemonId]
+    val fromLevel = now[PokemonCopies.level]
+    val (level, experience) = Pokedex.levelAfter(species, fromLevel, now[PokemonCopies.experience], gained)
+    val evolves = from != to && species == from
+    PokemonCopies.update({ own }) {
+        it[PokemonCopies.level] = level
+        it[PokemonCopies.experience] = experience
+        if (evolves) {
+            it[pokemonId] = to
+            it[PokemonCopies.ability] = ability
+        }
+    }
+    return CopyGrowth(copyId, if (evolves) to else species, from.takeIf { evolves }, gained, fromLevel, level, experience)
 }
 
 /**

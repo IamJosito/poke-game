@@ -124,6 +124,8 @@ sealed interface LiveEvent {
         val totalMs: Long,
         /** Who gave it up or did not come back, as [view] tells sides; null when it was fought to the end */
         val forfeit: SideId?,
+        /** What it gave them, saved already; null until it ends */
+        val gains: BattleGainsResponse?,
     ) : LiveEvent
 
     /** The room is closed and nothing changed. */

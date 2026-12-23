@@ -157,12 +157,13 @@ export const FriendBattleStore = signalStore(
       patchState(store, { waiting: null, told: [], connected: false });
     }
 
-    function lost(): void {
+    /** Without a result: it did not begin, it could not be saved or the connection was lost */
+    function lost(why: TranslationKey = 'friendBattle.lost'): void {
       if (isOver(store.told().at(-1))) {
         return;
       }
       leave();
-      store._toasts.error(store._language.translate('friendBattle.lost'));
+      store._toasts.error(store._language.translate(why));
     }
 
     function told(event: LiveEvent): void {
@@ -184,7 +185,7 @@ export const FriendBattleStore = signalStore(
           break;
         }
         case 'cancelled':
-          lost();
+          lost(store.told().length ? 'friendBattle.cancelled' : 'friendBattle.notStarted');
           break;
         case 'error':
           if (event.code === 'NO_ROOM') {
@@ -210,7 +211,7 @@ export const FriendBattleStore = signalStore(
       store._live.connection = store._connections.enter(room, {
         event: told,
         connected: (connected) => patchState(store, { connected }),
-        lost,
+        lost: () => lost(),
       });
     }
 

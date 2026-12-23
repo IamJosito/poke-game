@@ -127,7 +127,7 @@
     "teamBoxesFull": "Your Boxes are full: release some Pokémon to take it out of the team",
     "teamOne": "Pokémon join the team one at a time",
     "nickname": "The nickname could not be changed",
-    "reserved": "That Pokémon is waiting for a friend’s reply"
+    "reserved": "That Pokémon is waiting for a friend’s reply or battling"
   },
   "pokedex": {
     "heading": "Kanto Pokédex",
@@ -195,7 +195,7 @@
     "leaveTeam": "Take out of the team",
     "teamWorking": "Take it out of the farm to put it in the team",
     "teamFull": "The team already has 6 Pokémon: drag this one onto one of them to swap them",
-    "reserved": "Waiting for a friend’s reply",
+    "reserved": "Waiting for a friend’s reply or battling",
     "copyLabelReserved": "{name}, No. {number}, slot {slot}, reserved for a friend"
   },
   "pokemonData": {
@@ -2261,7 +2261,20 @@
     "challengeBusy": "Finish the trade or the battle you have going on first.",
     "challengeFriendBusy": "Your friend is in a trade or in another battle.",
     "challengeNoTeam": "You need a team for that battle.",
-    "challengeFriendNoTeam": "Your friend no longer has a team for that battle."
+    "challengeFriendNoTeam": "Your friend no longer has a team for that battle.",
+    "battleHistory": "Battle history",
+    "historyTitle": "History with {name}",
+    "wins": "Wins",
+    "losses": "Losses",
+    "winRate": "Win rate",
+    "winsAndLosses": "{wins} W · {losses} L",
+    "latestBattles": "Latest battles",
+    "victory": "Win",
+    "defeat": "Loss",
+    "forfeitOf": "{name} forfeited",
+    "noBattles": "You have not battled each other yet.",
+    "historyLoading": "Loading the history…",
+    "historyFailed": "The history could not be loaded"
   },
   "friendBattle": {
     "normal": "Against {name} · Normal",
@@ -2279,6 +2292,11 @@
     "won": "You beat {name}!",
     "lostTo": "You lost to {name}!",
     "leaveText": "If you leave now, {name} wins the battle.",
-    "lost": "The connection was lost and the battle has been called off without a result."
+    "lost": "The connection was lost and the battle has been called off without a result.",
+    "winsAgainst": "Wins against {name}",
+    "lossesAgainst": "Losses against {name}",
+    "leaveWaiting": "The battle has not begun yet. If you leave now, it is called off and does not count.",
+    "notStarted": "The battle was called off before it began. It does not count for anyone.",
+    "cancelled": "The battle was called off because of an error. It does not count for anyone."
   }
 }

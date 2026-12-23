@@ -38,8 +38,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
-private const val NORMAL = """{"mode":"normal"}"""
-
 /** In a normal battle Ash (1) fights with a Haunter and Brock (2) with a Pikachu, both of level 20. */
 class LiveBattlesTest {
     @Test
@@ -146,14 +144,16 @@ class LiveBattlesTest {
         assertEquals(List(2) { JsonNull }, ends.map { it["forfeit"] })
         assertTrue(ends.all { listOf(93 to 20) in listOf(it.members("player"), it.members("rival")) })
 
-        // Nothing to come back to for who saw it, and nothing was won
+        // Nothing to come back to for who saw it
         one.close(CloseReason(CloseReason.Codes.NORMAL, ""))
         eventually { assertEquals(JsonNull, situation(ash)["battle"]) }
         two.close(CloseReason(CloseReason.Codes.GOING_AWAY, ""))
         two.ends()
         assertEquals("ENDED", enter(brock, room, "reloaded").until("battle").view.string("phase"))
         assertEquals(0L, count("SELECT count(*) FROM battles"))
-        assertEquals(2L, count("SELECT count(*) FROM pokemon_copies WHERE level = 90 AND experience = 0"))
+        // Whoever won gets the experience over what the copy has now
+        assertEquals(2L, count("SELECT count(*) FROM pokemon_copies WHERE level = 90"))
+        assertEquals(1L, count("SELECT count(*) FROM pokemon_copies WHERE experience > 0"))
         assertEquals(HttpStatusCode.Created, challenge(ash, 2).status)
     }
 
@@ -188,9 +188,9 @@ class LiveBattlesTest {
         assertEquals("INVALID", one.until("error").string("code"))
         assertEquals("TOO_LATE", one.act(2, move("lick")))
 
-        one.say(act(1, move("lick")))
+        one.say(actionText(1, move("lick")))
         assertEquals("TOO_LATE", one.act(1, move("tackle")))
-        two.say(act(1, move("tackle")))
+        two.say(actionText(1, move("tackle")))
         val turn = one.until("battle")
         assertEquals(2, turn.int("version"))
         assertEquals(1, turn.events().count { it.string("type") == "move" && it.string("side") == "PLAYER" })
@@ -204,7 +204,7 @@ class LiveBattlesTest {
     fun `what someone chooses is not told to the other one`() = battles {
         val room = openBattle()
         val (one, two) = arrive(room)
-        one.say(act(1, move("lick")))
+        one.say(actionText(1, move("lick")))
         // Said and answered after it, so whatever it had told would have come before
         two.say("nonsense")
         assertEquals("error", two.next().string("type"))
@@ -220,7 +220,7 @@ class LiveBattlesTest {
     fun `when the time runs out something is done at random and the battle goes on`() =
         battles(LiveTimes(turn = 300.milliseconds)) {
             val (one, two) = arrive(openBattle())
-            one.say(act(1, move("lick")))
+            one.say(actionText(1, move("lick")))
             val turn = one.until("battle")
             assertEquals(2, turn.int("version"))
             assertEquals("lick", turn.movesOf("PLAYER").single())
@@ -239,7 +239,7 @@ class LiveBattlesTest {
                 do {
                     told += socket.until("battle")
                     delay(told.last().long("remainingMs"))
-                    socket.say(act(told.last().int("version"), move("tackle")))
+                    socket.say(actionText(told.last().int("version"), move("tackle")))
                 } while (told.last().view.string("phase") != "ENDED")
                 return told
             }
@@ -258,12 +258,12 @@ class LiveBattlesTest {
     fun `who comes back in time finds the battle as it was`() = battles {
         val room = openBattle()
         val (one, two) = arrive(room)
-        one.say(act(1, move("lick")))
+        one.say(actionText(1, move("lick")))
         one.close(CloseReason(CloseReason.Codes.GOING_AWAY, ""))
         eventually { assertEquals(room, situation(ash).string("battle")) }
         val back = enter(ash, room, "reloaded")
         assertTrue(back.until("battle").bool("chosen"))
-        two.say(act(1, move("tackle")))
+        two.say(actionText(1, move("tackle")))
         assertEquals(2, back.until("battle").int("version"))
     }
 
@@ -282,11 +282,17 @@ class LiveBattlesTest {
     }
 
     @Test
-    fun `who never arrives loses too`() = battles(LiveTimes(back = 300.milliseconds)) {
-        val end = enter(ash, openBattle()).until("battle")
-        assertEquals("WON", end.view.string("outcome"))
-        assertEquals("RIVAL", end.string("forfeit"))
-    }
+    fun `without both of them there is no battle, and nothing is saved`() =
+        battles(LiveTimes(back = 300.milliseconds)) {
+            enter(ash, openBattle()).until("cancelled")
+            // Nor when who is there does not wait
+            val hasty = enter(ash, openBattle())
+            hasty.say("""{"type":"forfeit"}""")
+            hasty.until("cancelled")
+            assertEquals(0L, count("SELECT count(*) FROM friend_battles"))
+            assertEquals(0L, count("SELECT count(*) FROM friend_battle_copies"))
+            assertEquals(0L, count("SELECT coalesce(sum(pokedollars), 0) FROM wallets"))
+        }
 
     @Test
     fun `giving up gives the victory to the other one`() = battles {
@@ -348,7 +354,7 @@ class LiveBattlesTest {
         assertEquals(emptyList(), challenges(brock))
 
         one.say("""{"type":"forfeit"}""")
-        eventually { assertTrue(challenges(brock).single().long("noticeMs") > 5000) }
+        eventually { assertTrue((challenges(brock).singleOrNull()?.long("noticeMs") ?: 0) > 5000) }
         // And who is fighting cannot be the rival of someone else meanwhile
         val id = challenges(brock).single().string("id")
         val again = challenge(ash, 3)
@@ -373,7 +379,14 @@ class LiveBattlesTest {
                 val hub = NoticeHub()
                 val friends = FriendRepository(database)
                 val trades = LiveTrades(friends, OfferRepository(database), hub, this)
-                val battles = LiveBattles(friends, FriendTeamRepository(database), trades, hub, this)
+                val battles = LiveBattles(
+                    friends,
+                    FriendTeamRepository(database),
+                    FriendBattleRepository(database),
+                    trades,
+                    hub,
+                    this,
+                )
                 hub.register(2, "brock")
 
                 for (leaving in 1L..2L) {
@@ -389,106 +402,5 @@ class LiveBattlesTest {
                 coroutineContext.cancelChildren()
             }
         }
-    }
-
-    private fun battles(times: LiveTimes = LiveTimes(), block: suspend Live.() -> Unit) = live(times) {
-        sql("DELETE FROM pokemon_copies")
-        sql(copyInTeam(1, 93, "levitate", "lick,tackle") + ";" + copyInTeam(2, 25, "static", "tackle,thunder-shock"))
-        block()
-    }
-
-    private fun copyInTeam(userId: Long, species: Int, ability: String, moves: String = "tackle") = """
-        INSERT INTO pokemon_copies (user_id, pokemon_id, team_slot, level, nature, ability, moves)
-        VALUES ($userId, $species, 0, 20, 'hardy', '$ability', '$moves')
-    """
-
-    private suspend fun Live.challenge(token: String, friend: Any, body: String = NORMAL) =
-        api.postJson("/api/friends/$friend/challenges", body, token)
-
-    private suspend fun Live.answerChallenge(token: String, id: String, how: String, body: String = "{}"): HttpResponse =
-        api.postJson("/api/friends/challenges/$id/$how", body, token)
-
-    private suspend fun Live.inbox(token: String): JsonObject =
-        client.get("/api/friends/inbox") { bearerAuth(token) }.jsonObject()
-
-    private suspend fun Live.challenges(token: String) =
-        inbox(token).getValue("challenges").jsonArray.map { it.jsonObject }
-
-    private suspend fun Live.answers(token: String) =
-        situation(token).getValue("answers").jsonArray.map { it.jsonObject }
-
-    /** Ash challenges Brock to a normal battle, who accepts. */
-    private suspend fun Live.openBattle(): String {
-        val id = challenge(ash, 2).jsonObject().string("id")
-        return answerChallenge(brock, id, "accept").jsonObject().string("room")
-    }
-
-    /** Both are in it, and it has begun. */
-    private suspend fun Live.arrive(room: String): Pair<Socket, Socket> {
-        val both = enter(ash, room) to enter(brock, room)
-        both.toList().forEach { it.until("battle") }
-        return both
-    }
-
-    private suspend fun Live.saveTeam(token: String, first: Int = 149): Long {
-        val ability = mapOf(149 to "inner-focus", 143 to "immunity")
-        val move = mapOf(149 to "wing-attack", 143 to "body-slam")
-        fun member(species: Int, ability: String?, move: String?) =
-            """{"pokemonId":$species,"nature":"hardy","ability":"$ability","points":[0,0,0,0,0,0],""" +
-                """"moves":["$move",null,null,null]}"""
-        val team = listOf(
-            member(first, ability[first], move[first]),
-            member(25, "static", "thunder-shock"),
-            member(7, "torrent", "water-gun"),
-        )
-        val saved = api.postJson("/api/friends/teams", """{"pokemon":[${team.joinToString(",")}]}""", token)
-        assertEquals(HttpStatusCode.Created, saved.status)
-        return saved.jsonObject().long("id")
-    }
-
-    private fun move(id: String) = """{"type":"move","move":"$id"}"""
-
-    private fun act(version: Int, action: String) = """{"type":"act","version":$version,"action":$action}"""
-
-    /** Does something that is not possible, and answers why. */
-    private suspend fun Socket.act(version: Int, action: String): String {
-        say(this@LiveBattlesTest.act(version, action))
-        return until("error").string("code")
-    }
-
-    private val JsonObject.view get() = getValue("view").jsonObject
-
-    private fun JsonObject.side(name: String) = view.getValue(name).jsonObject
-
-    /** The species and the level of each one. */
-    private fun JsonObject.members(name: String) =
-        side(name).getValue("members").jsonArray.map { it.jsonObject.int("pokemonId") to it.jsonObject.int("level") }
-
-    private fun JsonObject.events() = getValue("events").jsonArray.map { it.jsonObject }
-
-    private fun JsonObject.movesOf(side: String) =
-        events().filter { it.string("type") == "move" && it.string("side") == side }.map { it.string("move") }
-
-    /** Each one does the first thing they can until it is over; answers how each one is told that it ended. */
-    private suspend fun fightOut(vararg from: Pair<Socket, JsonObject>): List<JsonObject> {
-        var now = from.toList()
-        repeat(300) {
-            if (now.all { (_, battle) -> battle.view.string("phase") == "ENDED" }) return now.map { it.second }
-            now.forEach { (socket, battle) ->
-                if (battle.view.bool("choosing")) socket.say(act(battle.int("version"), firstChoice(battle)))
-            }
-            now = now.map { (socket, _) -> socket to socket.until("battle") }
-        }
-        error("it never ended")
-    }
-
-    private fun firstChoice(battle: JsonObject): String {
-        val side = battle.side("player")
-        val members = side.getValue("members").jsonArray.map { it.jsonObject }
-        if (battle.view.string("phase") == "REPLACING") {
-            return """{"type":"switch","index":${members.indexOfFirst { it.int("hp") > 0 }}}"""
-        }
-        val moves = members[side.int("active")].getValue("moves").jsonArray.map { it.jsonObject }
-        return move(moves.firstOrNull { !it.bool("disabled") }?.string("id") ?: "struggle")
     }
 }

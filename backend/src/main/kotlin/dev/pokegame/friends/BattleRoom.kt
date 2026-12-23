@@ -4,6 +4,7 @@ import dev.pokegame.battle.Action
 import dev.pokegame.battle.BattleEngine
 import dev.pokegame.battle.BattleEvent
 import dev.pokegame.battle.BattleState
+import dev.pokegame.battle.Combatant
 import dev.pokegame.battle.Outcome
 import dev.pokegame.battle.Phase
 import dev.pokegame.battle.SideId
@@ -13,6 +14,7 @@ import dev.pokegame.battle.randomAction
 import dev.pokegame.battle.versusRules
 import dev.pokegame.battle.viewFor
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.pokedex.Pokedex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -28,30 +30,35 @@ import kotlin.time.TimeSource
 
 /** With what two friends fight: their own teams as they are, or saved teams of level 50. */
 @Serializable
-enum class FriendBattleMode {
+enum class FriendBattleMode(val id: String) {
     @SerialName("normal")
-    NORMAL,
+    NORMAL("normal"),
 
     @SerialName("even")
-    EVEN,
+    EVEN("even"),
 }
 
-/** One of the two who fight: what the other one sees of them, and the Pokémon they start with. */
-class Fighter(val person: FriendResponse, val team: List<NewPokemon>)
+/**
+ * One of the two who fight: what the other one sees of them, and the Pokémon they start with.
+ * [copyIds] are the copies those are, in the same order; none in an even battle.
+ */
+class Fighter(val person: FriendResponse, val team: List<NewPokemon>, val copyIds: List<Long> = emptyList())
 
 /**
  * A battle between two friends who are both there, [one] and [two]. The engine plays it; here are
  * its clock, what each one has chosen and what each one is told. Each turn lasts [turnTime], and
  * whoever has not chosen by then does something at random. Whoever leaves, or does not come back in
- * time, loses.
+ * time, loses; before both have arrived there is no battle, and it is called off.
  *
- * However it ends, it goes through [finish] once, and [finished] is told that both are free again.
+ * It ends once, in [finish], which saves what it gives in [battles], or in [cancel], which gives
+ * nothing. Then [finished] is told that both are free again.
  */
 class BattleRoom(
     id: String,
     private val mode: FriendBattleMode,
     private val one: Fighter,
     private val two: Fighter,
+    private val battles: FriendBattleRepository,
     private val scope: CoroutineScope,
     back: Duration,
     private val turnTime: Duration,
@@ -76,7 +83,8 @@ class BattleRoom(
         if (state != null) {
             tell(userId, viewOf(state, userId, events = null))
         } else if (everyoneConnected) {
-            safely { goOn(BattleEngine.start(one.team, two.team, versusRules(experience = false), random)) }
+            val rules = versusRules(experience = mode == FriendBattleMode.NORMAL)
+            safely { goOn(BattleEngine.start(one.team, two.team, rules, random)) }
         } else {
             tell(userId, LiveEvent.Waiting(id, mode, friendOf(userId)))
         }
@@ -95,11 +103,9 @@ class BattleRoom(
 
     override suspend fun abandoned(userId: Long?) {
         val loser = userId?.let(::sideOf) ?: return cancel()
-        safely {
-            // Someone may leave before the other one arrives, which is a defeat all the same
-            val state = state ?: BattleEngine.start(one.team, two.team, versusRules(experience = false), random).state
-            finish(BattleEngine.forfeit(state, loser), forfeit = loser)
-        }
+        // Someone may never arrive: nothing was fought, so nobody wins
+        val state = state ?: return cancel()
+        safely { finish(BattleEngine.forfeit(state, loser), forfeit = loser) }
     }
 
     override fun ended() {
@@ -149,6 +155,7 @@ class BattleRoom(
         advance(result.state)
         clock?.cancel()
         val current = version
+        if (mode == FriendBattleMode.NORMAL) scope.launch { keepHolding() }
         clock = scope.launch {
             delay(turnTime)
             timeUp(current)
@@ -166,16 +173,62 @@ class BattleRoom(
     /**
      * The end of the battle, however it came: the last one fainted, or the side in [forfeit] gave it
      * up or did not come back. It happens once, as everything in a room goes one at a time and
-     * nothing else does once it is over. What the battle gives has to be saved here, before telling
-     * anyone.
+     * nothing else does once it is over. What it gives is saved before telling anyone: if it cannot
+     * be, the battle is called off.
      */
     private suspend fun finish(last: TurnResult, forfeit: SideId? = null) {
+        val (winner, loser) = if (last.state.outcome == Outcome.WON) one to two else two to one
+        val gains = battles.finish(
+            EndedBattle(
+                id,
+                mode,
+                winner.person.id,
+                loser.person.id,
+                forfeit != null,
+                mapOf(
+                    one.person.id to one.progress(last.state.player.members),
+                    two.person.id to two.progress(last.state.rival.members),
+                ),
+            ),
+        )
         advance(last.state)
-        end(players.associateWith { viewOf(last.state, it, last.events, forfeit) })
+        end(players.associateWith { viewOf(last.state, it, last.events, forfeit, gains.getValue(it)) })
     }
 
-    /** Nobody wins */
-    private fun cancel() = end(players.associateWith { LiveEvent.Cancelled })
+    /** What the battle gave the copies of [this], which are now as in [members]. Nothing in an even one. */
+    private fun Fighter.progress(members: List<Combatant>): List<CopyProgress> =
+        copyIds.mapIndexedNotNull { index, copyId ->
+            val before = team[index]
+            val after = members[index].pokemon
+            val gained = after.totalExperience() - before.totalExperience()
+            CopyProgress(copyId, gained, before.pokemonId, after.pokemonId, after.ability).takeIf { gained > 0 }
+        }
+
+    private fun NewPokemon.totalExperience() = Pokedex.experienceTotals(pokemonId)[level - 1] + experience
+
+    /** Nobody wins, nothing is saved and the copies are free again. */
+    private suspend fun cancel() {
+        try {
+            battles.free(id)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            // They will be on their own in a few minutes
+            log.error("The copies of a battle between friends are still held", exception)
+        }
+        end(players.associateWith { LiveEvent.Cancelled })
+    }
+
+    /** A failure does not matter: the next turn tries again, well before they are let go. */
+    private suspend fun keepHolding() {
+        try {
+            battles.keepHolding(id)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            log.warn("The copies of a battle between friends could not be held for longer", exception)
+        }
+    }
 
     /** If the engine cannot go on, the battle is called off instead of keeping both waiting. */
     private suspend fun safely(block: suspend () -> Unit) {
@@ -189,7 +242,13 @@ class BattleRoom(
         }
     }
 
-    private fun viewOf(state: BattleState, userId: Long, events: List<BattleEvent>?, forfeit: SideId? = null): LiveEvent {
+    private fun viewOf(
+        state: BattleState,
+        userId: Long,
+        events: List<BattleEvent>?,
+        forfeit: SideId? = null,
+        gains: BattleGains? = null,
+    ): LiveEvent {
         val side = sideOf(userId)
         return LiveEvent.Battle(
             id,
@@ -202,6 +261,7 @@ class BattleRoom(
             (turnTime - turnStarted.elapsedNow()).coerceAtLeast(Duration.ZERO).inWholeMilliseconds,
             turnTime.inWholeMilliseconds,
             forfeit?.let { if (it == side) SideId.PLAYER else SideId.RIVAL },
+            gains?.toResponse(),
         )
     }
 

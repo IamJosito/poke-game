@@ -399,6 +399,16 @@
         <app-pg-icon name="gift" [size]="18" />
         {{ 'friends.gift' | translate }}
       </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        (click)="historyId.set(friend.id)"
+        data-testid="battle-history"
+      >
+        <app-pg-icon name="star" [size]="18" />
+        {{ 'friends.battleHistory' | translate }}
+      </button>
       <hr />
       <button
         type="button"
@@ -427,6 +437,9 @@
     (confirmed)="remove(friend)"
     (cancelled)="keepFriend()"
   />
+}
+@if (remembering(); as friend) {
+  <app-friend-history [friend]="friend" (closed)="closeHistory()" />
 }
 @if (sending(); as open) {
   @if (open.kind === 'trade') {

@@ -28,9 +28,11 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     }
     // Doing anything else, or nothing at all, starts the count again
     guardStreaks[side] = active(side).guardStreak
-    update(side) { it.copy(guardStreak = 0) }
+    if (active(side).bonded) bonds += side
+    update(side) { it.copy(guardStreak = 0, bonded = false) }
     val firstTurn = !active(side).acted
-    val id = lock?.move ?: chosen
+    val repeated = active(side).repeating?.move?.takeIf { chosen != BattleConfig.STRUGGLE }
+    val id = lock?.move ?: repeated ?: chosen
     update(side) { it.copy(acted = true) }
     if (!canAct(side, id)) {
         interrupt(side)
@@ -41,11 +43,18 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
         interrupt(side)
         return
     }
-    if (lock == null && state.team(side).usableMoves.isEmpty()) {
+    if (id == BattleConfig.STRUGGLE) {
         struggle(side)
         return
     }
+    if (lock == null && active(side).moves.none { it.id == id && it.pp > 0 }) {
+        // Spite has just taken the last ones
+        emit(BattleEvent.Message(MessageKey.NO_PP_LEFT, side, move = id))
+        interrupt(side)
+        return
+    }
     moved += side
+    update(side) { it.copy(lastMove = id) }
     if (lock == null) {
         val cost = ppCost(side, Pokedex.move(id))
         update(side) { user ->
@@ -61,11 +70,14 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     afterMove(side, move, perform(side, move, firstTurn), lock)
 }
 
-private fun targetsSelf(move: Move) = move.damageClass == "status" && move.target in SELF_TARGETS
+/** Curse is for its user unless it is a Ghost */
+private fun targetsSelf(move: Move, user: Combatant) = move.damageClass == "status" &&
+    (move.target in SELF_TARGETS || (move.id == CURSE && "ghost" !in user.types))
 
-/** Pressure makes the moves against it cost twice as much */
+/** Pressure makes the moves against it, and those that seal its own, cost twice as much */
 private fun BattleTurn.ppCost(side: SideId, move: Move): Int {
-    val pressed = !targetsSelf(move) && !active(side.other).fainted && active(side.other).ability == "pressure"
+    val against = !targetsSelf(move, active(side)) || move.id == "imprison"
+    val pressed = against && !active(side.other).fainted && active(side.other).ability == "pressure"
     return if (pressed) 2 else 1
 }
 
@@ -82,7 +94,7 @@ private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
 
 /** False when the move missed or failed */
 private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Boolean {
-    val self = targetsSelf(move)
+    val self = targetsSelf(move, active(side))
     val targetSide = if (self) side else side.other
     if (move.id == "focus-punch" && side in hit) {
         message(MessageKey.LOST_FOCUS, side)
@@ -106,6 +118,12 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
     }
     if (isSideMove(move)) {
         return useSideMove(side, move).also { if (!it) message(MessageKey.FAILED, side) }
+    }
+    if (move.id == PERISH_SONG) {
+        return singPerish(side, move)
+    }
+    if (move.id == CURSE && self) {
+        return curseItself(side)
     }
     if (!self) {
         if (active(targetSide).fainted || conditions.stops(move, active(targetSide))) {
@@ -140,6 +158,7 @@ private val STRUGGLING = Pokedex.move("tackle")
 /** It has no type, cannot miss and costs a quarter of the HP */
 private fun BattleTurn.struggle(side: SideId) {
     moved += side
+    update(side) { it.copy(lastMove = BattleConfig.STRUGGLE) }
     // Being left without a Teleport to use is not running out of PP
     if (active(side).moves.all { it.pp == 0 }) message(MessageKey.NO_PP, side)
     emit(MoveUsed(side, BattleConfig.STRUGGLE))
@@ -188,6 +207,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         BattleConfig.TELEPORT -> return teleport(side)
         "stockpile" -> if (!stockpiled(side)) return false
         in BattleConfig.DRIVING_OUT -> return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
+        in FOE_EFFECT_MOVES -> return useFoeEffect(side, move)
     }
     val effect = move.effect
     val status = statusOf(move)

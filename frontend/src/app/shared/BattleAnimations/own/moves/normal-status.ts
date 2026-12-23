@@ -42,12 +42,14 @@ const swallowed =
     K.rise('mas', 'cura', { t0: 0.75, t1: 1.45, n: 3 + n * 4, r: 5 + n, h: 60 + n * 16 });
   };
 
-/** Perish Song with [n] turns left */
+type Hearers = readonly ('A' | 'D')[];
+
+/** Perish Song with [n] turns left for those in [who]: usually both, as both hear it */
 const countdown =
-  (n: number): Draw =>
+  (n: number, who: Hearers = ['A', 'D']): Draw =>
   (t) => {
     K.dk(0.5);
-    for (const w of ['A', 'D'] as const) {
+    for (const w of who) {
       const [x, y] = K.pos(w),
         b = 1 + 0.4 * Math.sin(Math.PI * span(t, 0.2, 0.45));
       K.gl('calavera', x, y - 78, 13 * K.env(0.05, 1.15) * b, 0, 'sombra');
@@ -66,8 +68,38 @@ const countdown =
         if (just) K.sparks(0.35, x + (i - 1) * 20, y - 52, { n: 7, R: 26, c: 'rojo', life: 0.3 });
       }
     }
-    K.rings('sombra', { w: 'A', t0: 0.2, n: 1, R1: 70 });
-    K.rings('sombra', { w: 'D', t0: 0.2, n: 1, R1: 70 });
+    for (const w of who) K.rings('sombra', { w, t0: 0.2, n: 1, R1: 70 });
+  };
+
+/** And with none */
+const countedOut =
+  (who: Hearers = ['A', 'D']): Draw =>
+  (t) => {
+    K.dk(0.85);
+    for (const w of who) {
+      const [x, y] = K.pos(w);
+      K.gl(
+        'calavera',
+        x,
+        y - 60 + 50 * inn(span(t, 0.2, 0.6)),
+        15 + 26 * span(t, 0.2, 0.6),
+        0,
+        'sombra',
+        1 - span(t, 0.75, 1.1),
+      );
+      K.hit(0.62, 'sombra', { w, n: 20, R: 90, star: 40, ring: 90, shake: 5, sp: 16 });
+      K.tint(w, 'sombra', 0.75, 0.55, 1.6, 1);
+      K.drain('aural', {
+        k: 'nota',
+        from: w,
+        to: [x, y - 130],
+        n: 5,
+        t0: 0.75,
+        t1: 1,
+        r: 9,
+        arc: 16,
+      });
+    }
   };
 
 const MOVES: Record<string, OwnMove> = {
@@ -1431,33 +1463,44 @@ const MOVES: Record<string, OwnMove> = {
       [0.05, 'curse'],
       [0.62, 'explosion'],
     ],
-    (t) => {
-      K.dk(0.85);
-      for (const w of ['A', 'D'] as const) {
-        const [x, y] = K.pos(w);
-        K.gl(
-          'calavera',
-          x,
-          y - 60 + 50 * inn(span(t, 0.2, 0.6)),
-          15 + 26 * span(t, 0.2, 0.6),
-          0,
-          'sombra',
-          1 - span(t, 0.75, 1.1),
-        );
-        K.hit(0.62, 'sombra', { w, n: 20, R: 90, star: 40, ring: 90, shake: 5, sp: 16 });
-        K.tint(w, 'sombra', 0.75, 0.55, 1.6, 1);
-        K.drain('aural', {
-          k: 'nota',
-          from: w,
-          to: [x, y - 130],
-          n: 5,
-          t0: 0.75,
-          t1: 1,
-          r: 9,
-          arc: 16,
-        });
-      }
-    },
+    countedOut(),
+  ),
+  // For who hears it alone, as the one that has been left the count by Baton Pass
+  'perish-song:alone-3': ofPieces(
+    1.2,
+    4650,
+    [
+      [0.05, 'curse'],
+      [0.35, 'locked'],
+    ],
+    countdown(3, ['A']),
+  ),
+  'perish-song:alone-2': ofPieces(
+    1.2,
+    4787,
+    [
+      [0.05, 'curse'],
+      [0.35, 'locked'],
+    ],
+    countdown(2, ['A']),
+  ),
+  'perish-song:alone-1': ofPieces(
+    1.2,
+    4924,
+    [
+      [0.05, 'curse'],
+      [0.35, 'locked'],
+    ],
+    countdown(1, ['A']),
+  ),
+  'perish-song:alone-0': ofPieces(
+    1.7,
+    5061,
+    [
+      [0.05, 'curse'],
+      [0.62, 'explosion'],
+    ],
+    countedOut(['A']),
   ),
   'stockpile:1': ofPieces(
     1.35,

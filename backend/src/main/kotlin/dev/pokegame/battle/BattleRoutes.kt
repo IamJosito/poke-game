@@ -29,9 +29,25 @@ data class StartBattleRequest(val mode: String)
 @Serializable
 data class TurnRequest(val version: Int, val action: Action)
 
-/** A move of a member of the player; [disabled] when it cannot be chosen */
+/** Why a move is blocked, the turns it will last and, under Encore, the only one that can be used */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class MoveResponse(val id: String, val pp: Int, val maxPp: Int, val disabled: Boolean)
+data class BlockResponse(
+    val reason: BlockReason,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val move: String? = null,
+)
+
+/** A move of a member of the player; [disabled] when it cannot be chosen */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class MoveResponse(
+    val id: String,
+    val pp: Int,
+    val maxPp: Int,
+    val disabled: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val block: BlockResponse? = null,
+)
 
 /** What a transformed Pokémon looks like */
 @Serializable
@@ -197,7 +213,16 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.status,
             it.confusion > 0,
             if (showMoves) {
-                it.moves.map { move -> MoveResponse(move.id, move.pp, move.maxPp, !canUse(index, move)) }
+                it.moves.map { move ->
+                    val block = if (index == active) state.blockOf(side, move.id) else null
+                    MoveResponse(
+                        move.id,
+                        move.pp,
+                        move.maxPp,
+                        !state.canUse(side, index, move),
+                        block?.let { why -> BlockResponse(why.reason, why.turns, why.move) },
+                    )
+                }
             } else {
                 emptyList()
             },

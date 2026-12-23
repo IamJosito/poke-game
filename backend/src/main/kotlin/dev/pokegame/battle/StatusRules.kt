@@ -28,11 +28,15 @@ private fun BattleTurn.accepts(side: SideId, status: Status): Boolean {
 }
 
 /** Whether the ability of [side] is what keeps [status], coming from [from], off it */
-internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId): Boolean {
+internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId): Boolean =
+    accepts(side, status) && abilityKeepsOff(side, status, from)
+
+/** [abilityBlocks], whatever else there is */
+internal fun BattleTurn.abilityKeepsOff(side: SideId, status: Status, from: SideId): Boolean {
     val target = active(side)
     val ability = if (from == side) target.ability else target.abilityAgainst(active(from))
     val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.weather?.sunny == true
-    return accepts(side, status) && (guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty())
+    return guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty()
 }
 
 internal fun BattleTurn.canTake(side: SideId, status: Status, from: SideId): Boolean =
@@ -48,6 +52,7 @@ internal fun BattleTurn.inflict(
     status: Status,
     from: SideId = side.other,
     hazard: Hazard? = null,
+    yawned: Boolean = false,
 ): Boolean {
     if (!canTake(side, status, from)) {
         return false
@@ -60,7 +65,7 @@ internal fun BattleTurn.inflict(
         val turns = if (status == Status.SLEEP) 2 + random.nextInt(3) else 0
         update(side) { it.copy(status = status, statusTurns = turns) }
     }
-    emit(StatusApplied(side, status, hazard))
+    emit(StatusApplied(side, status, hazard, yawned))
     if (from != side && status in SYNCHRONIZED && active(side).ability == "synchronize" &&
         canTake(from, status, side)
     ) {
@@ -111,6 +116,9 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
     if (side in flinched) {
         message(MessageKey.FLINCHED, side)
         if (active(side).ability == "steadfast") trigger(side, Stat.SPEED, 1)
+        return false
+    }
+    if (stopped(side, move)) {
         return false
     }
     if (active(side).confusion > 0 && !shakesOffConfusion(side)) {

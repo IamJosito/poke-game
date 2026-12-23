@@ -222,7 +222,7 @@ class AbilitiesTest {
 
         val cursed = duel(plain(SQUIRTLE, "tackle", "water-gun"), with("cursed-body", RATTATA, "splash")).turn(Lucky())
         assertEquals("tackle", cursed.state.player.current.disabled?.move)
-        assertFalse(cursed.state.player.usableMoves.any { it.id == "tackle" })
+        assertFalse(cursed.state.usableMoves(SideId.PLAYER).any { it.id == "tackle" })
         assertFailsWith<IllegalArgumentException> { cursed.state.turn() }
         var state = cursed.state
         repeat(4) {

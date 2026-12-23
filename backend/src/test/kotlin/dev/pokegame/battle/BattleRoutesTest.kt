@@ -363,6 +363,36 @@ class BattleRoutesTest {
     }
 
     @Test
+    fun `a blocked move is told with its reason, also after a reload, and refused`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(25))
+        database.run("UPDATE pokemon_copies SET moves = 'growl,thunder-shock', ability = 'static'")
+        val battle = start(ash, "arcade").jsonObject()
+        fun moves(battle: JsonObject) =
+            (battle.members("player").first()["moves"] as JsonArray).map { it as JsonObject }
+        assertTrue(moves(battle).none { "block" in it })
+
+        database.rig { state -> state.withPlayer { it.copy(tauntTurns = 2) } }
+        val (growl, shock) = moves(current(ash, "arcade").jsonObject())
+        assertTrue(growl.bool("disabled"))
+        assertEquals("""{"reason":"TAUNTED","turns":2}""", growl["block"].toString())
+        assertFalse(shock.bool("disabled"))
+        assertFalse("block" in shock)
+        assertEquals(HttpStatusCode.BadRequest, turn(ash, battle, """{"type":"move","move":"growl"}""").status)
+
+        database.rig { state -> state.withPlayer { it.copy(tauntTurns = 0, encored = Encored("growl", 3)) } }
+        val (repeated, other) = moves(current(ash, "arcade").jsonObject())
+        assertFalse(repeated.bool("disabled"))
+        assertEquals("""{"reason":"ENCORED","turns":3,"move":"growl"}""", other["block"].toString())
+
+        database.rig { state -> state.withPlayer { it.copy(encored = null, held = true) } }
+        val held = current(ash, "arcade").jsonObject()
+        assertTrue(held.members("player").first().bool("trapped"))
+        assertFalse(held.bool("canFlee"))
+        assertEquals(HttpStatusCode.BadRequest, turn(ash, battle, """{"type":"flee"}""").status)
+    }
+
+    @Test
     fun `an unfinished battle can be had back, only by its owner and in its mode`() = withApi { database ->
         val ash = registerAndGetToken("ash")
         val gary = registerAndGetToken("gary")

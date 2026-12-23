@@ -1,0 +1,86 @@
+.pg-say .pg-help {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.pg-gm .pg-say .pg-help {
+  margin-top: 1px;
+  font-size: 13px;
+}
+// More than one thing blocks the moves
+.pg-say > span.pg-tight:first-child {
+  font-size: 15px;
+  -webkit-line-clamp: 4;
+}
+.pg-gd .pg-say > span.pg-tight:first-child {
+  font-size: 18px;
+}
+
+// The card of a move: it takes the box of the message or, on a phone, it is over the moves
+.pg-fic {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.pg-fic .pg-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-fic .pg-hd > b {
+  font-size: 20px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.pg-fic .pg-dt {
+  display: flex;
+  gap: 18px;
+  white-space: nowrap;
+}
+.pg-fic .pg-dt b {
+  font-size: 17px;
+}
+.pg-fic .pg-dt .pg-mut {
+  margin-right: 5px;
+}
+// Its bottom edge is over the moves, and a long description makes it taller
+.pg-ficm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 200px;
+  min-height: 190px;
+  z-index: 20;
+  background: linear-gradient(180deg, var(--cardt), var(--cardb));
+  color: var(--ink);
+  border: 2px solid #fff;
+  border-radius: var(--r3);
+  box-shadow:
+    0 0 0 2px var(--edge),
+    0 -8px 24px rgba(8, 13, 32, 0.45);
+  padding: 12px 14px;
+  pointer-events: none;
+}
+.pg-ficm .pg-mut {
+  color: var(--ink2);
+}
+.pg-ficm .pg-dt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pg-ficm .pg-dt > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  background: #fff;
+  border: 2px solid var(--cline);
+  border-radius: var(--r2);
+  padding: 4px 10px;
+}

@@ -33,6 +33,7 @@ import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
+import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
 import { likelyAbilities, likelyMoves } from './battle-view';
 import { LeaveDialogComponent } from './leave-dialog';
@@ -71,6 +72,7 @@ type Ongoing = { mode: BattleMode; gained: number };
     TranslatePipe,
     BattleSceneComponent,
     BattleMenuComponent,
+    BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
     ResultCardComponent,

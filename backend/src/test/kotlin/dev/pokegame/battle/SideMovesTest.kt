@@ -306,7 +306,7 @@ class SideMovesTest {
         assertTrue(levitating.damageTo(FOE) > 0)
 
         val bird = heavy.comeOut().state
-        assertFalse(bird.player.canUse(1, bird.player.current.moves.first()))
+        assertFalse(bird.canUse(SideId.PLAYER, 1, bird.player.current.moves.first()))
         repeat(4) { result = result.state.play("growth") }
         assertEquals(listOf(RoomChanged(Room.GRAVITY, FieldPhase.END)), result.all<RoomChanged>())
         assertEquals(0, result.state.play("mud-slap").damageTo(FOE))
@@ -928,7 +928,7 @@ class SideMovesTest {
                 story = if (story.phase == Phase.REPLACING) {
                     BattleEngine.replace(story, story.player.bench.random(random), random).state
                 } else {
-                    val own = story.player.usableMoves.randomOrNull(random)?.id ?: BattleConfig.STRUGGLE
+                    val own = story.usableMoves(SideId.PLAYER).randomOrNull(random)?.id ?: BattleConfig.STRUGGLE
                     BattleEngine.playTurn(story, Action.UseMove(own), BattleAi.action(story, random), random).state
                 }
             }

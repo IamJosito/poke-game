@@ -262,6 +262,11 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     confusion = passer.confusion,
     trapTurns = passer.trapTurns,
     volatiles = volatiles + passer.volatiles.filter { it == Volatile.CHARGED },
+    tauntTurns = passer.tauntTurns,
+    seeded = passer.seeded,
+    cursed = passer.cursed,
+    perish = passer.perish,
+    abilityGone = passer.abilityGone,
 )
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
@@ -363,6 +368,7 @@ internal fun Combatant.tooHeavyFor(move: String): Boolean =
 internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
+    if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
     HAZARD_MOVES[move.id]?.let {
         return state.player.bench.isEmpty() || state.side(SideId.PLAYER).hazards[it] == it.layers
@@ -386,6 +392,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
 internal fun worthwhile(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
+    if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
     fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
     BARRIER_MOVES[move.id]?.let {
         return when (it) {

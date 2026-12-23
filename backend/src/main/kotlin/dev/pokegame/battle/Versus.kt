@@ -49,7 +49,7 @@ val BattleState.awaiting: Set<SideId>
 fun BattleState.randomAction(side: SideId, random: Random = Random.Default): Action {
     require(side in awaiting) { "That side has nothing to choose" }
     if (phase == Phase.REPLACING) return Action.Switch(team(side).bench.random(random))
-    return Action.UseMove(team(side).usableMoves.randomOrNull(random)?.id ?: BattleConfig.STRUGGLE)
+    return Action.UseMove(usableMoves(side).randomOrNull(random)?.id ?: BattleConfig.STRUGGLE)
 }
 
 /** A versus battle as one of its players sees it: they are always the player and the moves of the rival are not told */

@@ -72,28 +72,25 @@
           }
         }
         @if (!director.stats() && (!director.result() || director.evolution())) {
-          <div class="pg-say" role="status" aria-live="polite" data-message>
-            <span>{{ director.message() }}</span>
-            <span>
-              @if (director.menu() === 'moves') {
-                <button
-                  type="button"
-                  class="pg-btn pg-sec pg-s"
-                  style="min-height: 44px; padding: 0 12px"
-                  data-back
-                  [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
-                  (click)="director.back()"
-                >
-                  <app-pg-icon name="back" [size]="20" />{{ 'battle.back' | translate }}
-                </button>
-              }
-            </span>
-          </div>
+          <app-battle-say
+            [message]="director.message()"
+            [menu]="director.menu()"
+            [moves]="view.player.moves"
+            [catalog]="director.catalog()"
+            [language]="language.language()"
+            [name]="director.name(view.player)"
+            [phone]="phone"
+            [replacing]="view.battle.phase === 'REPLACING'"
+            [viewed]="director.viewed()"
+            (back)="director.back()"
+          />
           <app-battle-menu
             [menu]="director.menu()"
             [moves]="view.player.moves"
             [catalog]="director.catalog()"
             [language]="language.language()"
+            [phone]="phone"
+            [(viewed)]="director.viewed"
             [name]="director.name(view.player)"
             [trapped]="view.player.trapped"
             [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"

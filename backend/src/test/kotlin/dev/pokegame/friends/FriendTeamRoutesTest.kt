@@ -142,10 +142,10 @@ class FriendTeamRoutesTest {
             with(pokemon(143, "immunity", moves = "null,null,null,null")) to "INVALID_TEAM",
             with(pokemon(143, "immunity", moves = """"tackle","tackle",null,null""")) to "INVALID_TEAM",
             with(pokemon(143, "immunity", moves = """"tackle"""")) to "INVALID_TEAM",
-            // Nothing Snorlax learns, one that does not exist, and one Bulbasaur would learn but is disabled
+            // Nothing Snorlax learns, one that does not exist, and one it would learn but is disabled
             with(pokemon(143, "immunity", moves = """"flamethrower",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "immunity", moves = """"splish",null,null,null""")) to "INVALID_MOVE",
-            with(pokemon(1, "overgrow", moves = """"leech-seed",null,null,null""")) to "INVALID_MOVE",
+            with(pokemon(143, "immunity", moves = """"belly-drum",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "blaze", moves = tackle)) to "INVALID_ABILITY",
         )
         for ((body, code) in refused) {

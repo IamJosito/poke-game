@@ -1015,6 +1015,106 @@ describe('BattleComponent', () => {
     expect(passed).toContainEqual({ stages: { ATTACK: 2 }, confused: true });
   });
 
+  it('tells what moves leave on a Pokémon, each with its effect on its side', async () => {
+    const { turn, messages } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const log = (id: string, { attackerIsRival }: { attackerIsRival: boolean }) => {
+      messages.push(`[${id} ${attackerIsRival ? 'rival' : 'player'}]`);
+      return Promise.resolve(true);
+    };
+    vi.spyOn(animations, 'playEffect').mockImplementation(log);
+    vi.spyOn(animations, 'playOwn').mockImplementation(log);
+    const status = vi.spyOn(animations, 'playStatus');
+    const hit = vi.spyOn(animations, 'hit');
+
+    await turn(
+      (['PLAYER', 'RIVAL'] as const).flatMap((side): BattleEvent[] => {
+        const other = side === 'PLAYER' ? 'RIVAL' : 'PLAYER';
+        return [
+          ...(
+            [
+              'SEEDED',
+              'SEED_GONE',
+              'CURSED',
+              'DROWSY',
+              'TAUNTED',
+              'TAUNT_ENDED',
+              'ENCORE_ENDED',
+              'ABILITY_GONE',
+              'WORRIED',
+              'SOAKED',
+              'CANNOT_LEAVE',
+              'SEALING',
+              'BOND_READY',
+              'BOND_TAKES',
+              'PERISH_SONG',
+            ] as const
+          ).map((key) => ({ type: 'message' as const, side, key })),
+          ...(
+            [
+              'ENCORED',
+              'DISABLED_STOPS',
+              'TAUNT_STOPS',
+              'SEAL_STOPS',
+              'NO_PP_LEFT',
+              'SPITED',
+            ] as const
+          ).map((key) => ({ type: 'message' as const, side, key, move: 'growl', amount: 4 })),
+          { type: 'damage', side, amount: 4, hp: 28, source: 'LEECH_SEED' },
+          { type: 'heal', side: other, amount: 4, hp: 32, source: 'LEECH_SEED' },
+          { type: 'damage', side, amount: 8, hp: 20, source: 'CURSE' },
+          { type: 'damage', side, amount: 5, hp: 15, source: 'SACRIFICE' },
+          { type: 'damage', side, amount: 1, hp: 14, source: 'DESTINY_BOND' },
+          { type: 'statusApplied', side, status: 'SLEEP', yawned: true },
+          { type: 'message', side, key: 'PERISH_COUNT', amount: 2 },
+          { type: 'message', side: other, key: 'PERISH_COUNT', amount: 2 },
+          { type: 'message', side, key: 'PERISH_COUNT', amount: 1 },
+          { type: 'message', side: other, key: 'PERISH_COUNT', amount: 3 },
+          { type: 'damage', side, amount: 1, hp: 13, source: 'PERISH_SONG' },
+        ];
+      }),
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect(status).not.toHaveBeenCalled();
+    expect(hit).not.toHaveBeenCalled();
+  });
+
+  it('keeps the blocked moves in sight, also after a reload, and shows a card over the message', async () => {
+    const blocked = battleOf({ version: 2 });
+    blocked.player.members[0].moves[1] = {
+      ...moveOf('growl', 40),
+      disabled: true,
+      block: { reason: 'DISABLED', turns: 3 },
+    };
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const { fixture, element, director, http } = await setup();
+    http.expectOne(`${BATTLES_URL}/current?mode=story`).flush(blocked);
+    answerNames(http);
+    await play(fixture, director);
+    director.openMoves();
+    await settle(fixture);
+
+    const box = () => element.querySelector('[data-message]')!.textContent;
+    expect(box()).toContain('Growl is disabled for 3 turns.');
+    const growl = element.querySelector<HTMLButtonElement>('[data-move="growl"]')!;
+    expect(growl.textContent).toContain('Disabled');
+    growl.click();
+    http.expectNone(`${BATTLES_URL}/7/turn`);
+
+    const over = new MouseEvent('pointermove');
+    Object.defineProperty(over, 'pointerType', { value: 'mouse' });
+    growl.dispatchEvent(over);
+    await settle(fixture);
+    expect(director.viewed()).toBe('growl');
+    expect(box()).toContain('Accuracy');
+    growl.dispatchEvent(new MouseEvent('pointerleave'));
+    element.querySelector<HTMLElement>('[data-back]')!.click();
+    await settle(fixture);
+    expect(director.menu()).toBe('main');
+    expect(box()).not.toContain('disabled');
+  });
+
   it('shows each ability with its banner, and what it causes only once', async () => {
     const { turn, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);

@@ -10,6 +10,7 @@ const {
   crackle,
   cuts,
   dk,
+  drain,
   env,
   flames,
   gl,
@@ -721,6 +722,105 @@ export const EFFECTS = {
           i % 2 ? 'metal' : 'roca',
         );
     }
+  }),
+
+  // What a move leaves on a Pokémon for some turns
+  'lasting:leech-seed': ofPieces(
+    1.2,
+    10603,
+    [
+      [0, 'typeGrass'],
+      [0.25, 'damage'],
+      [0.6, 'healing'],
+    ],
+    (_t, _s, A) => {
+      for (let k = 0; k < 4; k++)
+        ln(
+          Array.from({ length: 13 }, (_, i) => {
+            const w = i / 12,
+              q = w * 7 + k * 1.6;
+            return [A.x + Math.cos(q) * (50 - w * 14), A.foot - 4 - w * A.h * 0.8];
+          }),
+          3.6 * env(0.02, 0.9, 0.15, 0.2),
+          'planta',
+          1,
+          k % 2 === 1,
+        );
+      blinkA(0.25, 0.65);
+      drain('cura', { from: 'A', to: 'D', n: 9, t0: 0.25, t1: 0.6, r: 7, arc: 30 });
+    },
+  ),
+  'lasting:curse': ofPieces(
+    1.2,
+    10983,
+    [
+      [0, 'curse'],
+      [0.32, 'damage'],
+    ],
+    (t, _s, A) => {
+      dk(0.5);
+      flames(A.x, A.foot, 100, 110, 20, 12, env(0.03, 1, 0.15, 0.2), 9, 'sombra', 1);
+      gl(
+        'aguja',
+        A.x,
+        mix(-30, A.y - 20, inn(span(t, 0.1, 0.32))),
+        26 * (1 - span(t, 0.6, 0.8)),
+        Math.PI,
+        'metal',
+      );
+      blinkA(0.32, 0.8);
+      tint('A', 'sombra', 0.5, 0.1, 1, 1);
+    },
+  ),
+  'lasting:yawn': ofPieces(
+    1.6,
+    11058,
+    [
+      [0.38, 'impact'],
+      [0.5, 'doze'],
+    ],
+    (t, s, A, _D, dir) => {
+      dk(0.3);
+      gl('burbuja', A.x, A.y - 60, 24 * env(0, 0.4, 0.15, 0.06), 0, 'hada');
+      hit(0.4, 'hada', { w: [A.x, A.y - 60], n: 0, star: 0, ring: 50, sp: 12, shake: 0 });
+      s.a.rot = -dir * 0.2 * env(0.4, 1.55, 0.3, 0.15);
+      zetas(t - 0.3, A, 2);
+    },
+  ),
+  // It drags the defender
+  'lasting:destiny-bond': ofPieces(
+    1.7,
+    11381,
+    [
+      [0.1, 'curse'],
+      [0.65, 'explosion'],
+    ],
+    (t, _s, A, D) => {
+      dk(0.8);
+      const u = span(t, 0.1, 0.6);
+      for (let i = 0; i < 11; i++)
+        gl(
+          'eslabon',
+          mix(A.x, D.x, i / 10),
+          mix(A.y, D.y, i / 10) + Math.sin((i / 10) * Math.PI) * 34 * (1 - u),
+          14 * (1 - span(t, 0.9, 1.2)),
+          Math.atan2(D.y - A.y, D.x - A.x),
+          Math.floor(t * 12) % 11 === i ? 'rojo' : 'sombra',
+        );
+      hit(0.65, 'sombra', { R: 120, n: 28, star: 64, ring: 110, shake: 9, flash: 0.3 });
+      icon('calavera', 'sombra', 0.7, 1.6, { r: 26, dy: -10 });
+      tint('D', 'sombra', 0.8, 0.6, 1.6, 0);
+    },
+  ),
+  'lasting:blocked': ofPieces(0.9, 11531, [[0.05, 'locked']], () => {
+    icon('candado', 'rojo', 0.03, 0.85, { w: 'A', r: 20, dy: -78, mode: 'shake' });
+    sway(0.1, 0.5, 2.5, 50);
+  }),
+  'lasting:held': ofPieces(1, 11637, [[0.05, 'locked']], (_t, _s, A) => {
+    for (let i = 0; i < 4; i++)
+      gl('eslabon', A.x + (i - 1.5) * 30, A.foot - 12, 13 * env(0.03, 0.9), 0, 'metal');
+    sway(0.15, 0.6, 5, 26);
+    icon('cruz', 'rojo', 0.1, 0.85, { w: 'A', r: 14, dy: -82 });
   }),
 } satisfies Record<string, OwnMove>;
 

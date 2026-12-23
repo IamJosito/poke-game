@@ -41,8 +41,19 @@ export type TrainerCategory =
   | 'ELITE_FOUR'
   | 'CHAMPION';
 
-/** `disabled` when it cannot be picked: no PP, or Teleport with nobody to change to */
-export type BattleMoveSlot = { id: string; pp: number; maxPp: number; disabled: boolean };
+/** Why a move with PP cannot be picked: Encore, Disable, Taunt or Imprison */
+export type BlockReason = 'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED';
+/** `turns` are those left, when they are known, and `move` the only one Encore allows */
+export type MoveBlock = { reason: BlockReason; turns?: number; move?: string };
+
+/** `disabled` when it cannot be picked: blocked, no PP, or Teleport with nobody to change to */
+export type BattleMoveSlot = {
+  id: string;
+  pp: number;
+  maxPp: number;
+  disabled: boolean;
+  block?: MoveBlock;
+};
 
 export type BattleMember = {
   pokemonId: number;
@@ -154,7 +165,29 @@ export type MessageKey =
   | 'WIDE_GUARD_UP'
   | 'WIDE_GUARD_HELD'
   | 'FELL_FOR_FEINT'
-  | 'DRIVEN_AWAY';
+  | 'DRIVEN_AWAY'
+  | 'SEEDED'
+  | 'SEED_GONE'
+  | 'CURSED'
+  | 'DROWSY'
+  | 'TAUNTED'
+  | 'TAUNT_ENDED'
+  | 'ENCORED'
+  | 'ENCORE_ENDED'
+  | 'ABILITY_GONE'
+  | 'WORRIED'
+  | 'SOAKED'
+  | 'CANNOT_LEAVE'
+  | 'SPITED'
+  | 'SEALING'
+  | 'BOND_READY'
+  | 'BOND_TAKES'
+  | 'PERISH_SONG'
+  | 'PERISH_COUNT'
+  | 'DISABLED_STOPS'
+  | 'TAUNT_STOPS'
+  | 'SEAL_STOPS'
+  | 'NO_PP_LEFT';
 
 export type DamageSource =
   | 'MOVE'
@@ -168,16 +201,35 @@ export type DamageSource =
   | 'ABILITY'
   | 'SANDSTORM'
   | 'SPIKES'
-  | 'STEALTH_ROCK';
+  | 'STEALTH_ROCK'
+  | 'LEECH_SEED'
+  | 'CURSE'
+  | 'SACRIFICE'
+  | 'DESTINY_BOND'
+  | 'PERISH_SONG';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =
-  | { type: 'message'; key: MessageKey; side: SideId; move?: string; ability?: string }
+  | {
+      type: 'message';
+      key: MessageKey;
+      side: SideId;
+      move?: string;
+      ability?: string;
+      /** The PP lost or the turns left */
+      amount?: number;
+    }
   | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
   | { type: 'boost'; side: SideId; moveType: PokemonType }
   | { type: 'move'; side: SideId; move: string }
   | { type: 'damage'; side: SideId; amount: number; hp: number; source: DamageSource }
-  | { type: 'heal'; side: SideId; amount: number; hp: number; source?: 'GRASSY_TERRAIN' }
+  | {
+      type: 'heal';
+      side: SideId;
+      amount: number;
+      hp: number;
+      source?: 'GRASSY_TERRAIN' | 'LEECH_SEED';
+    }
   | { type: 'weather'; phase: FieldPhase; id: WeatherId; turns?: number }
   | { type: 'terrain'; phase: FieldPhase; id: TerrainId; turns?: number }
   | { type: 'barrier'; side: SideId; id: BarrierId; phase: BarrierPhase }
@@ -186,7 +238,7 @@ export type BattleEvent =
   | { type: 'miss'; side: SideId }
   | { type: 'critical'; side: SideId }
   | { type: 'effectiveness'; side: SideId; multiplier: number }
-  | { type: 'statusApplied'; side: SideId; status: StatusId; hazard?: HazardId }
+  | { type: 'statusApplied'; side: SideId; status: StatusId; hazard?: HazardId; yawned?: boolean }
   | { type: 'statusActive'; side: SideId; status: StatusId }
   | { type: 'statusCured'; side: SideId; status: StatusId }
   | { type: 'statChange'; side: SideId; stat: BattleStat; change: number; stage: number }

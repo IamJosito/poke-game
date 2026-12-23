@@ -86,6 +86,7 @@ export const PG_ICONS = {
   lock: [{ rect: [5, 11, 14, 9, 2] }, { path: 'M8 11V8a4 4 0 0 1 8 0v3' }],
   warning: [{ path: 'M12 3l10 18H2zM12 10v5M12 18h.01' }],
   check: [{ path: 'M5 12.500l5 5 9-11' }],
+  swap: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
   clock: [{ circle: [12, 12, 8.5] }, { path: 'M12 7v5l3.500 2' }],
 } satisfies Record<string, Shape[]>;
 

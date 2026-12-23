@@ -1,4 +1,4 @@
-import { PokemonType } from '../models/pokemon-detail.model';
+import { PokemonStat, PokemonType, StatName } from '../models/pokemon-detail.model';
 import { StatValues } from '../models/capture.model';
 
 type Names = { es: string; en: string };
@@ -23,6 +23,8 @@ export type CatalogMove = Names & {
  */
 export type PokedexCatalog = {
   species: Record<string, PokemonType[]>;
+  /** In the order of `TRAINING_STATS` */
+  baseStats: Record<string, number[]>;
   natures: Record<string, Names & { up: keyof StatValues | null; down: keyof StatValues | null }>;
   abilities: Record<string, Names & { desc: Names; effect: Names }>;
   moves: Record<string, CatalogMove>;
@@ -54,4 +56,19 @@ export function movesUpTo(
     }
   }
   return [...ids].filter((id) => id in data.moves);
+}
+
+/** Names the stats have in PokeAPI, in the order of `baseStats` */
+const STAT_NAMES: readonly StatName[] = [
+  'hp',
+  'attack',
+  'defense',
+  'special-attack',
+  'special-defense',
+  'speed',
+];
+
+/** The base stats of a species, as PokeAPI lists them */
+export function baseStatsOf(data: PokedexCatalog, speciesId: number): PokemonStat[] {
+  return STAT_NAMES.map((name, index) => ({ name, value: data.baseStats[speciesId][index] }));
 }

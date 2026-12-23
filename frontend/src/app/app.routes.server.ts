@@ -26,6 +26,14 @@ export const serverRoutes: ServerRoute[] = [
     path: 'friends/:id/card',
     renderMode: RenderMode.Client,
   },
+  {
+    path: 'friends/teams',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'friends/teams/:teamId',
+    renderMode: RenderMode.Client,
+  },
   // Which Pokémon has a screen depends on what the trainer caught
   {
     path: 'pokedex/:id',

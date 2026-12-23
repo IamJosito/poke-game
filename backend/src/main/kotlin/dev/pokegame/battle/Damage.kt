@@ -17,6 +17,9 @@ private const val VEIL_ACCURACY = 3277
 private const val GRAVITY_ACCURACY = 6840
 private const val SUNNY_STORM_ACCURACY = 50
 
+/** Micle Berry, out of 4096 */
+private const val MICLE_ACCURACY = 4915
+
 /** A stat moved by its stage: [base] 2 for the stats, 3 for accuracy and evasion */
 private fun stagedBy(value: Int, stage: Int, base: Int) = value * (base + maxOf(stage, 0)) / (base + maxOf(-stage, 0))
 
@@ -81,6 +84,7 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: 
     if (own == "compound-eyes") chance = chance * 13 / 10
     if (own == "hustle" && move.damageClass == "physical") chance = chance * 4 / 5
     if (other == "tangled-feet" && defender.confusion > 0) chance /= 2
+    if (attacker.aiming) chance = chance * MICLE_ACCURACY / 4096
     val veiled = (other == "sand-veil" && conditions.weather == Weather.SANDSTORM) ||
         (other == "snow-cloak" && conditions.weather == Weather.SNOW)
     if (veiled) chance = chance * VEIL_ACCURACY / 4096

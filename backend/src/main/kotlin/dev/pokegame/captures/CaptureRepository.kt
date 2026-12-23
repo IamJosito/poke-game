@@ -718,6 +718,35 @@ private fun returnHeldItems(copyIds: Collection<Long>) {
     PokemonCopies.update({ PokemonCopies.id inList copyIds }) { it[heldItem] = null }
 }
 
+/**
+ * That copy has eaten its [berry] in a battle: it no longer holds it. If it was given to another one
+ * or taken off meanwhile, it comes from the inventory, and with none there nothing is lost. Inside a
+ * transaction that holds the user only.
+ */
+internal fun spendBerry(userId: Long, copyId: Long, berry: String) {
+    val taken = PokemonCopies.update({
+        (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq berry)
+    }) { it[heldItem] = null }
+    val left = itemsOf(userId)[berry] ?: 0
+    if (taken == 0 && left > 0) setItem(userId, berry, left - 1)
+}
+
+/**
+ * Gives that copy, which ate its [berry] in a battle, another one of the inventory. It is left as it
+ * is when the user no longer has it, it holds something else, it is reserved or another one of its
+ * team already holds that berry. Answers whether it holds one in the end. Inside a transaction that
+ * holds the user only.
+ */
+internal fun holdAnother(userId: Long, copyId: Long, berry: String): Boolean {
+    val copy = copiesOf(userId, listOf(copyId)).singleOrNull() ?: return false
+    if (copy.heldItem != null || copy.reserved) return copy.heldItem == berry
+    val left = itemsOf(userId)[berry] ?: 0
+    if (left == 0 || (copy.teamSlot != null && teamCopies(userId).any { it.heldItem == berry })) return false
+    setItem(userId, berry, left - 1)
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) { it[heldItem] = berry }
+    return true
+}
+
 /** Leaves the copies of the user that hold [itemId] without it, and gives nothing back. Inside a transaction only. */
 internal fun takeOff(userId: Long, itemId: String) {
     PokemonCopies.update({ (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq itemId) }) {

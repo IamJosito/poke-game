@@ -132,6 +132,12 @@ enum class MessageKey {
     ABILITY_COPIED,
     /** With the move it has learnt */
     MIMICKED,
+    /** With the move and the PP a berry has given it back */
+    PP_RESTORED,
+    /** Its next move will be more accurate */
+    AIMING,
+    /** A berry makes it go first */
+    RUSHES,
 }
 
 @Serializable
@@ -154,6 +160,8 @@ enum class DamageSource {
     SACRIFICE,
     DESTINY_BOND,
     PERISH_SONG,
+    /** The item of who it has hit */
+    ITEM,
 }
 
 /** Only told for the heals no other event explains */

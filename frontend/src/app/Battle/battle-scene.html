@@ -24,6 +24,9 @@
   [member]="rival()"
   [name]="director.name(rival())"
   [itemState]="itemState('RIVAL')"
+  [phone]="phone()"
+  [disabled]="!director.free()"
+  (pressed)="director.openStats('RIVAL')"
 />
 <app-hp-box
   class="mebox"
@@ -34,6 +37,9 @@
   [exp]="director.exp()"
   [experience]="experience()"
   [itemState]="itemState('PLAYER')"
+  [phone]="phone()"
+  [disabled]="!director.free()"
+  (pressed)="director.openStats('PLAYER')"
 />
 @for (banner of director.banners(); track banner.id) {
   <app-ability-banner [banner]="banner" />

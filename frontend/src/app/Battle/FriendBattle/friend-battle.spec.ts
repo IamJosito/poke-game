@@ -181,6 +181,19 @@ describe('FriendBattleComponent', () => {
     expect(find('.pg-gh').textContent).toContain('Against Brock');
   });
 
+  it('shows the types and the changes of stats, but nothing of the items', async () => {
+    const { find, tell, click, element } = await setup();
+    await tell({ events: [] });
+    expect(find('.mebox [data-types]').textContent).not.toBe('');
+    await click('[data-stats]');
+    expect(element.querySelectorAll('[data-stats-panel] [data-stat]')).toHaveLength(7);
+    expect(find('[data-panel-status]')).not.toBeNull();
+    expect(find('[data-panel-item]')).toBeNull();
+    // The clock goes on: what comes next closes it
+    await tell({ version: 2, events: used });
+    expect(find('[data-stats-panel]')).toBeNull();
+  });
+
   it('sends what is chosen once, waits for the friend and plays the turn', async () => {
     const { tell, click, find, live, said, waiting } = await setup();
     await tell({ events: [] });

@@ -1,0 +1,87 @@
+.bp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+}
+.bp-body .pg-seg button {
+  min-height: 40px;
+}
+.bp-stats {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bp-stats li {
+  display: grid;
+  grid-template-columns: 92px 1fr 40px 52px;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--cline);
+  font-size: 15px;
+}
+.bp-stats li:last-child {
+  border: 0;
+}
+.bp-pips {
+  display: flex;
+  gap: 4px;
+}
+.bp-pips i {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--trackl);
+  box-shadow: inset 0 0 0 1px var(--ctrl);
+}
+.bp-stats .up .bp-pips .on {
+  background: var(--green2);
+}
+.bp-stats .down .bp-pips .on {
+  background: var(--red);
+}
+.bp-stage {
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--trackl);
+  color: var(--ink2);
+}
+// As the chips of the box of HP
+.bp-stats .up .bp-stage {
+  background: #c9f3d8;
+  color: #0c5a2d;
+}
+.bp-stats .down .bp-stage {
+  background: #cfe0ff;
+  color: #17407f;
+}
+.bp-factor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+// Always as high, whatever there is to tell
+.bp-item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 8px 12px;
+  line-height: 1.3;
+  overflow: auto;
+}
+.bp-icon.spent {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.bp-status {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+}

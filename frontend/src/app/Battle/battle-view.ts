@@ -1,4 +1,5 @@
 import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
@@ -93,6 +94,13 @@ export type StatsView = {
   rows: StatRow[];
 };
 
+/** A berry eaten in the battle, with what is told of it */
+export type BerryView = {
+  item: string;
+  key: TranslationKey;
+  params: { item: string; name: string; count: number };
+};
+
 export type ResultView = {
   outcome: 'WON' | 'LOST';
   trainer: boolean;
@@ -102,6 +110,8 @@ export type ResultView = {
   streak: number;
   /** Wins in a row of the Arcade series; only there */
   runWins?: number;
+  /** Those eaten in it, if there are any */
+  berries?: BerryView[];
 };
 
 export type EvolutionView = {

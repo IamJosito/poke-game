@@ -76,6 +76,10 @@ data class CombatantResponse(
     val stages: Map<Stat, Int>,
     /** The item it holds; that of the rival is only told once it has been seen */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val heldItem: String? = null,
+    /** The last one it has spent in this battle, which is always seen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val spentItem: String? = null,
+    /** Those it has now, which a move may have changed */
+    val types: List<String>,
 )
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -110,7 +114,18 @@ data class BattleResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
 )
 
-/** What a turn did; [wallet] and [reputation] only come with the one that ends the battle */
+/**
+ * A berry the member of the team at [index] has eaten in a battle that is over: how many are [left]
+ * in the bag, and whether it [holds] another one
+ */
+@Serializable
+data class EatenBerryResponse(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+
+/** What giving up a battle leaves */
+@Serializable
+data class AbandonResponse(val berries: List<EatenBerryResponse>)
+
+/** What a turn did; [wallet], [reputation] and [berries] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -118,6 +133,7 @@ data class TurnResponse(
     val battle: BattleResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val wallet: WalletResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val berries: List<EatenBerryResponse>? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
@@ -146,8 +162,8 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
         delete("/{id}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
-            if (!battles.abandon(userId, id)) return@delete call.respondNotFound()
-            call.respond(HttpStatusCode.NoContent)
+            val berries = battles.abandon(userId, id) ?: return@delete call.respondNotFound()
+            call.respond(AbandonResponse(berries.map { it.toResponse() }))
         }
 
         post("/{id}/turn") {
@@ -178,7 +194,15 @@ private suspend fun ApplicationCall.respondInvalidAction() =
     respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
 
 private fun PlayResult.Played.toResponse() =
-    TurnResponse(events, battle.toResponse(), balance?.toResponse(), reputation?.toResponse())
+    TurnResponse(
+        events,
+        battle.toResponse(),
+        balance?.toResponse(),
+        reputation?.toResponse(),
+        berries?.map { it.toResponse() },
+    )
+
+private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
 
 private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
@@ -232,6 +256,8 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
             it.stages.filterValues { stage -> stage != 0 },
             it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
+            it.spentItem,
+            it.types,
         )
     },
     state.side(side).hazards,

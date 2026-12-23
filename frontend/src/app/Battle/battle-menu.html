@@ -72,7 +72,8 @@
     <!-- Always there, also while the turn is played: dimmed and not clickable -->
     <button
       type="button"
-      class="pg-btn pg-w2"
+      class="pg-btn"
+      [class.pg-w2]="!canFlee()"
       [class.pg-zz]="locked()"
       data-fight
       [disabled]="locked()"
@@ -83,13 +84,22 @@
     <button
       type="button"
       class="pg-btn pg-sec"
-      [class.pg-w2]="!canFlee()"
       [class.pg-zz]="locked() || trapped()"
       data-party
       [disabled]="locked() || trapped()"
       (click)="party.emit()"
     >
       <app-pg-icon name="box" [size]="24" />{{ 'battle.pokemon' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn pg-sec"
+      [class.pg-zz]="locked()"
+      data-stats
+      [disabled]="locked()"
+      (click)="stats.emit()"
+    >
+      <app-pg-icon name="stats" [size]="24" />{{ 'battle.stats' | translate }}
     </button>
     @if (canFlee()) {
       <button

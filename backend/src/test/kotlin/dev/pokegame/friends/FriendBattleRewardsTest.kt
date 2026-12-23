@@ -40,7 +40,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val CHARMANDER = 4
 private const val CHARMELEON = 5
@@ -162,7 +161,7 @@ class FriendBattleRewardsTest {
     }
 
     @Test
-    fun `when both lose the connection only one wins, once`() = battles(LiveTimes(back = 200.milliseconds)) {
+    fun `when both lose the connection only one wins, once`() = battles(LiveTimes(back = SHORT_BACK)) {
         val both = arrive(openBattle()).toList()
         coroutineScope { both.forEach { launch { it.close(CloseReason(CloseReason.Codes.GOING_AWAY, "")) } } }
 

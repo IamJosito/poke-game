@@ -16,6 +16,9 @@ const PARTS = [
   ...['hyper-beam:2', 'giga-impact:2'],
   ...['1', '2', '3'].flatMap((n) => [`stockpile:${n}`, `spit-up:${n}`, `swallow:${n}`]),
   ...['1', '2', '3', '4', '5'].map((n) => `echoed-voice:${n}`),
+  ...['1', '2', '3', '4', '5'].map((part) => `rollout:${part}`),
+  ...['1', '2', '3'].map((part) => `fury-cutter:${part}`),
+  'future-sight:hit',
 ];
 
 describe('MoveTurns', () => {
@@ -151,6 +154,50 @@ describe('MoveTurns', () => {
     turns.follow(message('ASLEEP'));
     await dance();
     expect(seen).toEqual(['petal-dance:n', 'petal-dance', 'petal-dance']);
+  });
+
+  it('grows each time it hits in a row', async () => {
+    const { turns, use, message, seen } = setup();
+    const times = async (count: number, move: string) => {
+      for (let turn = 0; turn < count; turn++) {
+        await use('RIVAL', move);
+      }
+      return seen.splice(0).map((id) => id.replace(`${move}:`, ''));
+    };
+
+    // Rollout stops after five turns, and Fury Cutter goes on as big as it gets
+    expect(await times(6, 'rollout')).toEqual(['1', '2', '3', '4', '5', '1']);
+    expect(await times(5, 'fury-cutter')).toEqual(['1', '2', '3', '3', '3']);
+
+    // Another move, a failure, a lost turn or a miss end it; being left confused does not
+    await use('RIVAL', 'surf');
+    seen.length = 0;
+    expect(await times(2, 'fury-cutter')).toEqual(['1', '2']);
+    turns.follow({ type: 'statusApplied', side: 'RIVAL', status: 'CONFUSION' });
+    await use('RIVAL', 'fury-cutter', message('NO_EFFECT'));
+    expect(seen.splice(0)).toEqual(['fury-cutter:3']);
+    expect(await times(1, 'fury-cutter')).toEqual(['1']);
+    turns.follow(message('PARALYZED'));
+    expect(await times(2, 'fury-cutter')).toEqual(['1', '2']);
+    expect(await turns.missed('RIVAL')).toBe(false);
+    expect(await times(1, 'fury-cutter')).toEqual(['1']);
+  });
+
+  it('strikes with what was foreseen, from the other side', async () => {
+    const seen: unknown[] = [];
+    const animations = {
+      playOwn: async (id: string, stage: Stage) => seen.push([id, stage]) > 0,
+    } as unknown as BattleAnimationsService;
+    const stage = (attacker: SideId) => attacker as unknown as Stage;
+    const turns = new MoveTurns(animations, stage, new AbortController().signal);
+
+    await turns.tell('PLAYER', 'FUTURE_SIGHT_HIT');
+    await turns.tell('RIVAL', 'FUTURE_SIGHT_HIT');
+
+    expect(seen).toEqual([
+      ['future-sight:hit', 'RIVAL'],
+      ['future-sight:hit', 'PLAYER'],
+    ]);
   });
 
   it('concentrates and strikes, or loses its focus', async () => {

@@ -1806,7 +1806,14 @@
     "heldToBagMany": "They go to your Bag.",
     "heldRepeated": "Repeated: you get {amount}."
   },
+  "battleItems": {
+    "gem": "The {item} strengthened {move}!",
+    "typeBerry": "The {item} weakened the damage to {name}!",
+    "used": "{name} used its {item}!"
+  },
   "battle": {
+    "itemOf": "{name}’s item",
+    "heldItem": "Item: {item}",
     "abilityBanner": "{name}’s {ability} ability",
     "abilityStatDown": "{name}’s {ability} lowered {target}’s {stat}!",
     "abilityBoost": "{name}’s {ability} powered up its {type}-type moves!",

@@ -259,7 +259,8 @@ object BattleEngine {
     }
 
     /**
-     * Switching goes before any move; moves go by their priority and then by speed. The Teleport
+     * Switching goes before any move; moves go by their priority, by what the items held do and
+     * then by speed. The Teleport
      * of a person goes last, as the turn then waits for them to choose who comes out.
      */
     private fun BattleTurn.order(): List<SideId> {
@@ -274,7 +275,8 @@ object BattleEngine {
             }
         }
         // The sort is stable, so sides of the same priority stay in the order of their speed
-        return bySpeed().sortedByDescending(::priority)
+        fun place(side: SideId) = if (actions.getValue(side) is Action.UseMove) itemOrder(side) else 0
+        return bySpeed().sortedWith(compareByDescending(::priority).thenByDescending(::place))
     }
 
     /**

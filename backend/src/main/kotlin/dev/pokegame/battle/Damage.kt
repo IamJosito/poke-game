@@ -84,7 +84,7 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: 
     val veiled = (other == "sand-veil" && conditions.weather == Weather.SANDSTORM) ||
         (other == "snow-cloak" && conditions.weather == Weather.SNOW)
     if (veiled) chance = chance * VEIL_ACCURACY / 4096
-    return chance
+    return chance * (defender.itemRules?.aimedAt ?: 4096) / 4096
 }
 
 /**
@@ -109,6 +109,8 @@ fun damage(
     plain: Boolean = false,
     /** A barrier takes half of it */
     softened: Boolean = false,
+    /** What the item of the defender leaves of it */
+    byItem: Double = 1.0,
 ): Int {
     if (multiplier == 0.0) {
         return 0
@@ -148,6 +150,7 @@ fun damage(
         if (own == "tinted-lens" && multiplier < 1) total *= 2
     }
     if (softened) total /= 2
+    total = (total * byItem).toInt()
     return maxOf(total, 1)
 }
 

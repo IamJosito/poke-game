@@ -5,6 +5,8 @@ import type { MoveSound } from '../../sound/move-sounds';
 import { SoundService } from '../../sound/sound.service';
 import { FeedbackService } from '../Feedback/feedback.service';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
+import type { PokemonType } from '../../models/pokemon-detail.model';
+import type { ItemPart } from './item-animations';
 import type { EffectId } from './own/effects';
 import { OwnMove, withOver } from './own/frame';
 import { ownAnimation, ownAnimations } from './own/moves';
@@ -71,6 +73,15 @@ export const ABILITIES_LOADER = new InjectionToken<() => Promise<typeof import('
   { providedIn: 'root', factory: () => () => import('./own/abilities') },
 );
 
+/** Fetches the animations of the items held */
+export const ITEMS_LOADER = new InjectionToken<() => Promise<typeof import('./item-animations')>>(
+  'ITEMS_LOADER',
+  { providedIn: 'root', factory: () => () => import('./item-animations') },
+);
+
+/** The sounds of the items that go off */
+const ITEM_SOUNDS: MoveSound[] = ['itemUse', 'berryBite', 'itemBreak'];
+
 /** Fetches what paints the weather and the terrain */
 export const OWN_FIELD_LOADER = new InjectionToken<() => Promise<typeof import('./own/own-field')>>(
   'OWN_FIELD_LOADER',
@@ -100,15 +111,25 @@ export class BattleAnimationsService {
   private readonly loadEffects = inject(EFFECTS_LOADER);
   private readonly loadAbilities = inject(ABILITIES_LOADER);
   private readonly loadField = inject(OWN_FIELD_LOADER);
+  private readonly loadItems = inject(ITEMS_LOADER);
 
   /**
    * Fetches the own animations of the moves and abilities of a battle and the effects of any of
-   * them, what paints them and their sounds, before they are used.
+   * them, what paints them and their sounds, before they are used; with `items`, also those of the
+   * items held.
    * One that has not arrived when it is played is fetched then
    */
-  async prepare(moves: Iterable<string>, abilities: Iterable<string> = []): Promise<void> {
+  async prepare(
+    moves: Iterable<string>,
+    abilities: Iterable<string> = [],
+    items = false,
+  ): Promise<void> {
     // Asked for again by the first animation that needs it
     void this.loadScene().catch(() => undefined);
+    if (items) {
+      void this.loadItems().catch(() => undefined);
+      this.sound.prepareMoves(ITEM_SOUNDS);
+    }
     const [effects, known, ...animations] = await Promise.all([
       this.loadEffects().catch(() => undefined),
       Promise.all([...new Set(abilities)].map((ability) => this.ability(ability))),
@@ -213,6 +234,26 @@ export class BattleAnimationsService {
   ): Promise<boolean> {
     const animation = await arrived(this.ability(id));
     return !!animation && this.playAnimation(animation, stage, signal, links);
+  }
+
+  /**
+   * What the item of `stage.attacker` does, in the colour of `type` and opened by `sound`. Gives
+   * false when it cannot be shown, as with `playOwn`
+   */
+  async playItem(
+    part: ItemPart,
+    sound: MoveSound,
+    stage: Stage,
+    signal?: AbortSignal,
+    type?: PokemonType | null,
+  ): Promise<boolean> {
+    const file = await arrived(this.loadItems());
+    return !!file && this.playAnimation(file.itemAnimation(part, sound, type), stage, signal);
+  }
+
+  /** Only the sound of an item, for those that are not seen */
+  soundItem(sound: MoveSound): void {
+    this.sound.playMove(sound, gsap.globalTimeline.timeScale());
   }
 
   private async ability(id: string): Promise<OwnMove | null> {

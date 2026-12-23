@@ -194,7 +194,11 @@ export class BattleComponent implements CanLeave {
     }
     void loadCatalog()
       .then((catalog) =>
-        this.animations.prepare(likelyMoves(battle, catalog), likelyAbilities(battle, catalog)),
+        this.animations.prepare(
+          likelyMoves(battle, catalog),
+          likelyAbilities(battle, catalog),
+          battle.player.members.some(({ heldItem }) => heldItem),
+        ),
       )
       // Without it they are fetched as they are used
       .catch(() => undefined);

@@ -12,6 +12,10 @@ const PARTS = [
   ...['1', 'wait', '2', 'sun'].map((part) => `solar-beam:${part}`),
   'petal-dance:n',
   ...['1', '2', 'fail'].map((part) => `focus-punch:${part}`),
+  ...['n', 'end'].map((part) => `uproar:${part}`),
+  ...['hyper-beam:2', 'giga-impact:2'],
+  ...['1', '2', '3'].flatMap((n) => [`stockpile:${n}`, `spit-up:${n}`, `swallow:${n}`]),
+  ...['1', '2', '3', '4', '5'].map((n) => `echoed-voice:${n}`),
 ];
 
 describe('MoveTurns', () => {
@@ -156,6 +160,96 @@ describe('MoveTurns', () => {
     await use('PLAYER', 'focus-punch', message('LOST_FOCUS', 'PLAYER'));
 
     expect(seen).toEqual(['focus-punch:1', 'focus-punch:2', 'focus-punch:fail']);
+  });
+
+  it('calms down as the turn in which an uproar ends is over', async () => {
+    const { turns, use, message, seen } = setup();
+    const shout = async (next?: BattleEvent) => {
+      await use('RIVAL', 'uproar', next);
+      await turns.calmDown();
+    };
+
+    for (let turn = 0; turn < 4; turn++) {
+      await shout();
+    }
+    expect(seen.splice(0)).toEqual(['uproar', 'uproar:n', 'uproar:n', 'uproar:end', 'uproar']);
+
+    // Not when it is cut, nor when its user is not there any more
+    await shout(message('NO_EFFECT'));
+    await shout();
+    await shout();
+    await use('RIVAL', 'uproar');
+    turns.follow({ type: 'fainted', side: 'RIVAL' });
+    await turns.calmDown();
+    expect(seen).toEqual(['uproar:n', 'uproar', 'uproar:n', 'uproar:n']);
+  });
+
+  it('rests after the moves that need it, if they were seen', async () => {
+    const { turns, use, seen } = setup();
+
+    await turns.tell('RIVAL', 'RECHARGING');
+    await use('RIVAL', 'giga-impact');
+    await use('PLAYER', 'hyper-beam');
+    await turns.tell('RIVAL', 'RECHARGING');
+    await turns.tell('PLAYER', 'RECHARGING');
+
+    expect(seen).toEqual(['giga-impact', 'hyper-beam', 'giga-impact:2', 'hyper-beam:2']);
+  });
+
+  it('counts what Stockpile keeps until it is used or its user leaves', async () => {
+    const { turns, use, message, seen } = setup();
+
+    await use('RIVAL', 'stockpile');
+    await use('RIVAL', 'stockpile');
+    await use('RIVAL', 'spit-up');
+    await use('RIVAL', 'stockpile');
+    await use('RIVAL', 'swallow');
+    // It has nothing left
+    await use('RIVAL', 'swallow');
+    expect(seen.splice(0)).toEqual([
+      'stockpile:1',
+      'stockpile:2',
+      'spit-up:2',
+      'stockpile:1',
+      'swallow:1',
+      'swallow',
+    ]);
+
+    // It was full, though the page was loaded again since
+    await use('PLAYER', 'stockpile', message('FAILED', 'PLAYER'));
+    await use('RIVAL', 'stockpile');
+    turns.follow({ type: 'switch', side: 'RIVAL', from: 0, to: 1 });
+    await use('RIVAL', 'stockpile');
+    await use('PLAYER', 'swallow');
+    turns.clear();
+    await use('RIVAL', 'stockpile');
+    expect(seen).toEqual(['stockpile:3', 'stockpile:1', 'stockpile:1', 'swallow:3', 'stockpile:1']);
+  });
+
+  it('gets louder each turn in a row that somebody uses Echoed Voice', async () => {
+    const { turns, use, message, seen } = setup();
+    const echoes = () => seen.splice(0).filter((id) => id.startsWith('echoed'));
+
+    for (let turn = 0; turn < 6; turn++) {
+      await use('PLAYER', 'echoed-voice');
+      await use('RIVAL', 'tackle');
+    }
+    expect(echoes().map((id) => id.at(-1))).toEqual(['1', '2', '3', '4', '5', '5']);
+
+    // Both in the same turn, and then only the other one
+    turns.clear();
+    await use('PLAYER', 'echoed-voice');
+    await use('RIVAL', 'echoed-voice');
+    await use('PLAYER', 'tackle');
+    await use('RIVAL', 'echoed-voice');
+    expect(echoes()).toEqual(['echoed-voice:1', 'echoed-voice:1', 'echoed-voice:2']);
+
+    // A lost turn, or one with no effect, starts it again
+    turns.follow(message('PARALYZED'));
+    await use('RIVAL', 'echoed-voice');
+    await use('RIVAL', 'echoed-voice', message('NO_EFFECT'));
+    await use('RIVAL', 'echoed-voice');
+    expect(echoes()).toEqual(['echoed-voice:1', 'echoed-voice:2', 'echoed-voice:1']);
   });
 
   it('plays whole what has no parts yet', async () => {

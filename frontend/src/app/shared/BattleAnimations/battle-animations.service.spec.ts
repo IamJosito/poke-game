@@ -78,12 +78,12 @@ describe('BattleAnimationsService', () => {
   it('plays a move with its sound and leaves the scene as it was', async () => {
     const { service, sound } = setup();
     const stage = battleStage();
+    vi.spyOn(OWN_FILES.normal, 'load').mockRejectedValue(new Error('offline'));
 
     await finishAnimations(service.playMove('scratch', stage));
-    await finishAnimations(service.playMove('psybeam', stage));
     await finishAnimations(service.playMove('not-a-move', stage));
 
-    expect(sound.play.mock.calls).toEqual([['slash'], ['throw'], ['throw']]);
+    expect(sound.play.mock.calls).toEqual([['slash'], ['throw']]);
     expect(stage.root.querySelector('.bt-effects')).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('BattleAnimationsService', () => {
       const { service, sound } = setup();
       const stage = battleStage();
 
-      const playing = service.playMove('psybeam', stage);
+      const playing = service.playMove('not-a-move', stage);
       await vi.waitFor(() => expect(stage.root.querySelector('.bt-effects')).not.toBeNull());
       expect(stage.root.querySelector('.own-front')).toBeNull();
       await finishAnimations(playing);
@@ -176,7 +176,7 @@ describe('BattleAnimationsService', () => {
 
     it('leaves the blow for later when the move is not an own one, or does not land', async () => {
       const { service } = setup();
-      for (const move of ['psybeam', 'sunny-day']) {
+      for (const move of ['not-a-move', 'sunny-day']) {
         expect(
           await finishAnimations(service.playMove(move, battleStage(), undefined, 'blow:normal')),
         ).toBe(false);
@@ -267,7 +267,7 @@ describe('BattleAnimationsService', () => {
 
       expect(await finishAnimations(service.playOwn('fire-spin:n', battleStage()))).toBe(true);
       expect(await finishAnimations(service.playOwn('fire-spin:free', battleStage()))).toBe(true);
-      expect(await service.playOwn('wrap:n', battleStage())).toBe(false);
+      expect(await service.playOwn('ember:n', battleStage())).toBe(false);
 
       expect(sound.playMove.mock.calls).toEqual([
         ['typeFire', 1],
@@ -343,7 +343,7 @@ describe('BattleAnimationsService', () => {
     it('fetches ahead the sounds of the moves of a battle', async () => {
       const { service, sound } = setup();
 
-      await service.prepare(['fire-spin', 'psybeam', 'fire-spin']);
+      await service.prepare(['fire-spin', 'not-a-move', 'fire-spin']);
 
       expect([...sound.prepareMoves.mock.calls[0][0]].slice(0, 4)).toEqual([
         'typeFire',
@@ -392,6 +392,7 @@ describe('BattleAnimationsService', () => {
 
     await service.playMove('scratch', stage, AbortSignal.abort());
     const controller = new AbortController();
+    vi.spyOn(OWN_FILES.normal, 'load').mockRejectedValue(new Error('offline'));
     const playing = service.playMove('scratch', stage, controller.signal);
     await new Promise((done) => setTimeout(done));
     controller.abort();
@@ -405,6 +406,7 @@ describe('BattleAnimationsService', () => {
     const { service, sound, feedback } = setup({ still: true, offline: true });
     const stage = battleStage();
 
+    vi.spyOn(OWN_FILES.normalStatus, 'load').mockRejectedValue(new Error('offline'));
     await service.playMove('growl', stage);
     await service.playStatus('brn', stage);
     await service.hit(stage.root, stage.defender);

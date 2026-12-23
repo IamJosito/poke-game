@@ -330,6 +330,7 @@ export class BattleDirector {
         await this.finish(answer, rewards, evolutions);
         return;
       }
+      await this.hold(this.turns.calmDown());
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
       this.syncField(battle);

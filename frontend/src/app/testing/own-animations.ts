@@ -9,18 +9,12 @@ import { fakeCanvas } from './fake-canvas';
 
 const PICTURE = 1 / 30;
 
-/** The own animations of each type, and all of them together */
-const TYPES = await Promise.all(
-  Object.entries(OWN_FILES).map(
-    async ([type, { load }]): Promise<[string, Record<string, OwnMove>]> => [
-      type,
-      (await load()).default,
-    ],
-  ),
-);
+/** Every own animation there is, of any type */
 export const OWN_ANIMATIONS: Record<string, OwnMove> = Object.assign(
   {},
-  ...TYPES.map(([, animations]) => animations),
+  ...(await Promise.all(Object.values(OWN_FILES).map(({ load }) => load()))).map(
+    (file) => file.default,
+  ),
 );
 
 /** Plays it picture by picture, and gives the real seconds it takes and the pictures drawn */
@@ -40,7 +34,8 @@ function watch(scene: OwnScene, longest = 5) {
 
 /**
  * Plays every own animation at a speed, both ways, and checks how long they last, how they sound
- * and that they leave nothing. They are many: each speed has its own spec, to run at the same time
+ * and that they leave nothing. They are many: each speed has its own spec, to run at the same time,
+ * and each animation its own test, so that none takes longer as there are more
  */
 export function playsEveryAnimation(speed: number): void {
   describe(`the own animations at x${speed}`, () => {
@@ -61,15 +56,11 @@ export function playsEveryAnimation(speed: number): void {
       document.body.innerHTML = '';
     });
 
-    const sides = TYPES.flatMap(([type, animations]) =>
-      [false, true].map((byRival) => ({ type, animations, attackerIsRival: byRival })),
-    );
-    it.each(sides)('plays all of $type, by the rival: $attackerIsRival', (every) => {
-      const { animations, attackerIsRival } = every;
+    it.each(Object.entries(OWN_ANIMATIONS))('plays %s both ways', (id, animation) => {
       playAt(speed);
       const wrong: string[] = [];
 
-      for (const [id, animation] of Object.entries(animations)) {
+      for (const attackerIsRival of [false, true]) {
         const stage = battleStage({ attackerIsRival });
         const before = stage.root.outerHTML;
         const sounds: string[] = [];
@@ -100,7 +91,7 @@ export function playsEveryAnimation(speed: number): void {
 
       expect(wrong).toEqual([]);
       expect(canvas.wrong).toEqual([]);
-      expect(canvas.drawn()).toBeGreaterThan(1000);
+      expect(canvas.drawn()).toBeGreaterThan(100);
     });
   });
 }

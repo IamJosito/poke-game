@@ -1,4 +1,4 @@
-import { LevelReward, RewardList } from '../models/reputation.model';
+import { LevelReward, RareChoice, RewardList } from '../models/reputation.model';
 
 export function levelReward(level: number, changes: Partial<LevelReward> = {}): LevelReward {
   return {
@@ -18,6 +18,19 @@ export function lastReward(changes: Partial<LevelReward> = {}): LevelReward {
     items: [],
     pokemon: [151, 150, 144, 145, 146].map((id) => ({ id, shiny: true, level: 100 })),
     ...changes,
+  });
+}
+
+/** A level whose reward is claimed and whose rare item is still to be chosen */
+export function rareReward(level: number, choice: Partial<RareChoice> = {}): LevelReward {
+  return levelReward(level, {
+    state: 'claimed',
+    choice: {
+      state: 'claimable',
+      options: ['choice-band', 'choice-specs', 'life-orb'],
+      money: null,
+      ...choice,
+    },
   });
 }
 

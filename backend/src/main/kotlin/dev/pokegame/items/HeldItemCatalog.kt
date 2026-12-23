@@ -46,6 +46,9 @@ object HeldItemCatalog {
 
     private val BY_ID by lazy { ITEMS.associateBy { it.id } }
 
+    /** The items that are won and never sold */
+    val RARE_IDS: List<String> by lazy { ITEMS.filter { it.rarity == ItemRarity.RARE }.map { it.id } }
+
     /** The item with that name, or null when it cannot be held */
     fun item(id: String): HeldItem? = BY_ID[id]
 

@@ -19,6 +19,12 @@
     </button>
   </ng-template>
 
+  <ng-template #rareTag let-text>
+    <span class="pg-tag pg-vi !text-xs md:!px-1.5"
+      ><app-pg-icon class="[&_path]:fill-current" name="star" [size]="12" />{{ text }}</span
+    >
+  </ng-template>
+
   <div class="flex h-full min-h-0 flex-col gap-2.5 p-3 md:px-6 md:pb-5 md:pt-3">
     <div class="pg-card pg-ghost flex h-[104px] shrink-0 items-center gap-4 !px-[18px] !py-4">
       @if (status(); as status) {
@@ -82,19 +88,19 @@
     @if (store.list()) {
       <ul
         #list
-        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3.5 overflow-auto p-1 md:grid md:auto-rows-[max(178px,calc(50%-7px))] md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]"
+        class="m-0 flex min-h-0 flex-1 list-none flex-col gap-3.5 overflow-auto p-1 md:grid md:auto-rows-[max(186px,calc(50%-7px))] md:grid-cols-[repeat(auto-fill,minmax(128px,1fr))]"
         tabindex="0"
         [attr.aria-label]="'reputation.rewardsTitle' | translate"
       >
         @for (reward of levels(); track reward.level) {
           <li
-            class="pg-card flex min-h-[62px] shrink-0 items-center gap-3 !p-2.5 md:min-h-[178px] md:flex-col md:justify-between md:gap-1"
-            [class.opacity-70]="reward.state === 'claimed'"
-            [class.pg-sel]="reward.state === 'claimable'"
-            [class.pg-shine]="reward.state === 'claimable'"
-            [class.milestone]="reward.milestone && reward.state !== 'claimable'"
+            class="pg-card flex min-h-[62px] shrink-0 items-center gap-3 !p-2.5 md:min-h-[186px] md:flex-col md:justify-between md:gap-1"
+            [class.opacity-70]="reward.status === 'claimed'"
+            [class.pg-sel]="reward.status === 'claimable'"
+            [class.pg-shine]="reward.status === 'claimable'"
+            [class.milestone]="reward.milestone && reward.status !== 'claimable'"
             [attr.data-level]="reward.level"
-            [attr.data-state]="reward.state"
+            [attr.data-state]="reward.status"
             [attr.aria-label]="
               ('reputation.levelN' | translate: { level: reward.level }) + ': ' + reward.name
             "
@@ -103,7 +109,11 @@
               'reputation.level' | translate: { level: reward.level }
             }}</b>
             <span class="flex shrink-0 items-center justify-center gap-0.5" aria-hidden="true">
-              @for (part of reward.parts; track part.key) {
+              @if (reward.onlyRare) {
+                <app-held-item-icon class="md:hidden" id="life-orb" [size]="44" />
+                <app-held-item-icon class="max-md:hidden" id="life-orb" [size]="44" />
+              }
+              @for (part of reward.onlyRare ? [] : reward.parts; track part.key) {
                 @if (part.sprite) {
                   <img
                     [ngSrc]="part.sprite"
@@ -136,8 +146,18 @@
                   <span class="block">{{ line }}</span>
                 }
               }
+              @if (reward.rare) {
+                <span class="mt-0.5 block md:hidden"
+                  ><ng-container *ngTemplateOutlet="rareTag; context: { $implicit: reward.rare }"
+                /></span>
+              }
             </b>
-            @switch (reward.state) {
+            @if (reward.rare) {
+              <span class="flex h-6 shrink-0 items-center max-md:hidden" data-rare>
+                <ng-container *ngTemplateOutlet="rareTag; context: { $implicit: reward.rare }" />
+              </span>
+            }
+            @switch (reward.status) {
               @case ('claimed') {
                 <span class="pg-tag shrink-0">{{ 'reputation.claimed' | translate }}</span>
               }
@@ -224,6 +244,17 @@
       [busy]="busy()"
       (next)="claimNext()"
       (closed)="closeCard()"
+    />
+  }
+  @for (rare of choice(); track rare.level) {
+    <app-rare-choice
+      [level]="rare.level"
+      [options]="rare.options"
+      [money]="rare.money"
+      [problem]="choiceProblem()"
+      [busy]="busy()"
+      (chosen)="take(rare.level, $event)"
+      (closed)="skipChoice()"
     />
   }
   @if (refused()) {

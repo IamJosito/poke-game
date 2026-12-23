@@ -528,7 +528,23 @@
     "loading": "Cargando recompensas…",
     "loadError": "No se han podido cargar las recompensas.",
     "claimError": "No se ha podido reclamar. Inténtalo de nuevo.",
-    "points": "{points} / {next} REP"
+    "points": "{points} / {next} REP",
+    "rareTag": "1 raro a elegir",
+    "rareMilestone": "Hito del nivel {level}.",
+    "rareThree": "Quédate con uno de estos tres objetos, además de tu recompensa.",
+    "rareThreeNote": "Solo salen objetos que no tienes. Los otros dos pueden volver a salir.",
+    "rareTwo": "Quédate con uno de estos dos objetos, además de tu recompensa.",
+    "rareTwoNote": "Son los dos raros que te faltan. El otro puede volver a salir.",
+    "rareOne": "Quédate con este objeto, además de tu recompensa.",
+    "rareOneNote": "Es el último raro que te falta.",
+    "rareNone": "Ya tienes todos los objetos raros, así que recibes dinero a cambio, además de tu recompensa.",
+    "rareNoneNote": "No queda ningún raro que elegir.",
+    "rarePick": "Elige un objeto",
+    "rareChoose": "Elegir {item}",
+    "rareTake": "Recibir ₽{amount}",
+    "rareGiven": "{item}: en tu Mochila.",
+    "rarePaid": "Has recibido ₽{amount}.",
+    "rareChanged": "Lo que puedes elegir ha cambiado. Vuelve a mirarlo."
   },
   "quickShop": {
     "title": "Tienda rápida",
@@ -1752,7 +1768,11 @@
     "copy": "Copia n.º {count} en tu Caja",
     "saving": "Guardando…",
     "effect": "Efecto de lanzamiento",
-    "caught": "¡Capturado!"
+    "caught": "¡Capturado!",
+    "held": "¡Llevaba {item}!",
+    "heldToBag": "Va a tu Mochila.",
+    "heldToBagMany": "Van a tu Mochila.",
+    "heldRepeated": "Repetido: recibes {amount}."
   },
   "battle": {
     "abilityBanner": "Habilidad {ability} de {name}",

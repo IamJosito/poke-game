@@ -174,7 +174,7 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, clock)
+        encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, prices, clock)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
@@ -183,6 +183,7 @@ fun Application.configureApi(
             ReputationRewardRepository(database, clock, random),
             RewardTable.load(),
             sessions,
+            prices,
         )
         battleRoutes(BattleRepository(database, random), sessions)
         authRoutes(users, emails, sessions, registration)

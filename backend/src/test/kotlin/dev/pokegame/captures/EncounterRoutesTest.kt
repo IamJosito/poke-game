@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.items.WildHeldItems
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.TestClock
@@ -33,6 +34,7 @@ import kotlinx.serialization.json.jsonObject
 import java.time.Duration
 import java.util.UUID
 import javax.sql.DataSource
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -331,6 +333,95 @@ class EncounterRoutesTest {
         assertEquals(1, answer["wallet"]!!.jsonObject.int("shinyTokens"))
     }
 
+    @Test
+    fun `the item of a wild Pokémon is decided when it is met and told only once it is caught`() =
+        withApi(random = Random(7)) { dataSource ->
+            val ash = registerAndGetToken("ash")
+            execute(dataSource, "INSERT INTO reputation (user_id, level) VALUES (1, 60)")
+
+            val held = List(120) {
+                val met = meet(ash)
+                assertTrue("heldItem" !in met.keys, "the item is a secret: $met")
+                val stored = query(dataSource, "SELECT coalesce(held_item, '') FROM encounters")
+                val chances = WildHeldItems.BY_SPECIES[met.int("pokemonId")].orEmpty().map { it.id }
+                assertTrue(stored.isEmpty() || stored in chances, "$stored on ${met.int("pokemonId")}")
+                stored
+            }
+
+            assertTrue(held.any { it.isNotEmpty() }, "some of them hold an item")
+            assertTrue(held.any { it.isEmpty() }, "and some do not")
+        }
+
+    @Test
+    fun `the item goes to the bag with the catch, and pays when the user already has it`() = withApi { dataSource ->
+        val ash = registerAndGetToken("ash")
+
+        val first = catchHolding(dataSource, ash, "leftovers")
+        assertEquals("""{"id":"leftovers","money":null}""", first["heldItem"].toString())
+        assertEquals("leftovers", query(dataSource, "SELECT item_id FROM held_items"))
+        assertEquals("", query(dataSource, "SELECT held_item FROM pokemon_copies WHERE held_item IS NOT NULL"))
+        val before = first["wallet"]!!.jsonObject.long("pokedollars")
+
+        val again = catchHolding(dataSource, ash, "leftovers")
+        assertEquals("""{"id":"leftovers","money":10000}""", again["heldItem"].toString())
+        val earned = again["earned"]!!.jsonObject.long("pokedollars")
+        assertEquals(before + earned + 10_000, again["wallet"]!!.jsonObject.long("pokedollars"))
+
+        // Berries pile up
+        repeat(2) {
+            val berry = catchHolding(dataSource, ash, "oran-berry")
+            assertEquals("""{"id":"oran-berry","money":null}""", berry["heldItem"].toString())
+        }
+        assertEquals("2", query(dataSource, "SELECT quantity FROM inventory_items WHERE item_id = 'oran-berry'"))
+
+        val none = catchHolding(dataSource, ash, null)
+        assertEquals(JsonNull, none["heldItem"])
+    }
+
+    @Test
+    fun `the item is given with the Boxes full, but not with a legendary the user already has`() =
+        withApi { dataSource ->
+            val ash = registerAndGetToken("ash")
+            postJson("/api/captures/import", importBody(listOf(150) + List(BOXES * BOX_SIZE - 1) { 25 }), ash)
+
+            val full = catchHolding(dataSource, ash, "leftovers", status = 200)
+            assertEquals(false, full.bool("saved"))
+            assertEquals("leftovers", full["heldItem"]!!.jsonObject.string("id"))
+
+            val met = meet(ash)
+            val change = "pokemon = regexp_replace(pokemon, '\"pokemonId\":\\d+', '\"pokemonId\":150')"
+            execute(dataSource, "UPDATE encounters SET held_item = 'life-orb', $change WHERE used_at IS NULL")
+            val owned = catch(ash, met.string("encounterId")).jsonObject()
+            assertEquals(1, owned.int("quantity"))
+            assertEquals(0, owned["earned"]!!.jsonObject.int("pokedollars"))
+            assertEquals(JsonNull, owned["heldItem"])
+            assertEquals("leftovers", query(dataSource, "SELECT item_id FROM held_items"))
+        }
+
+    @Test
+    fun `the ones of a visitor hold nothing`() = withApi(random = Random(7)) { dataSource ->
+        repeat(60) { postJson("/api/encounters", "{}") }
+        assertEquals("60", query(dataSource, "SELECT count(*) FROM encounters WHERE held_item IS NULL"))
+
+        val met = postJson("/api/encounters", "{}").jsonObject()
+        val caught = catchGuest(met.string("token"), met.string("encounterId")).jsonObject()
+        assertEquals(JsonNull, caught["heldItem"])
+    }
+
+    /** Meets a wild Pokémon, makes it hold [item] and catches it */
+    private suspend fun ApplicationTestBuilder.catchHolding(
+        dataSource: DataSource,
+        token: String,
+        item: String?,
+        status: Int = 201,
+    ): JsonObject {
+        val met = meet(token)
+        execute(dataSource, "UPDATE encounters SET held_item = ${item?.let { "'$it'" }} WHERE used_at IS NULL")
+        val caught = catch(token, met.string("encounterId"))
+        assertEquals(status, caught.status.value)
+        return caught.jsonObject()
+    }
+
     private fun assertEncounter(met: JsonObject, maxLevel: Int) {
         UUID.fromString(met.string("encounterId"))
         assertTrue(met.int("pokemonId") in 1..151, "pokemonId in ${met.int("pokemonId")}")
@@ -374,4 +465,8 @@ class EncounterRoutesTest {
             generateSequence { if (it.next()) it.getString(1) else null }.toList()
         }
     }.joinToString()
+
+    private fun execute(dataSource: DataSource, sql: String) {
+        dataSource.connection.use { connection -> connection.createStatement().use { it.executeUpdate(sql) } }
+    }
 }

@@ -22,6 +22,9 @@ export type Encounter = {
   token?: string;
 };
 
+/** The item a wild Pokémon held; `money` is what it paid when the trainer already had it */
+export type CaughtItem = { id: string; money: number | null };
+
 /**
  * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. It is paid even
  * when it is not saved, because the Boxes are full.
@@ -32,6 +35,8 @@ export type CaptureResult = Reward &
     copy: PokemonCopy | null;
     /** Copies of its species the account has; `null` without one */
     quantity: number | null;
+    /** Already in the Bag, or paid; `null` when it held none, as those of a visitor */
+    heldItem?: CaughtItem | null;
     /** The new signed wallet of a visitor */
     token?: string;
   };

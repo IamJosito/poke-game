@@ -12,6 +12,7 @@ import dev.pokegame.battle.BattleEvent.Experience
 import dev.pokegame.battle.BattleEvent.Fainted
 import dev.pokegame.battle.BattleEvent.HazardChanged
 import dev.pokegame.battle.BattleEvent.Heal
+import dev.pokegame.battle.BattleEvent.Item
 import dev.pokegame.battle.BattleEvent.LevelUp
 import dev.pokegame.battle.BattleEvent.Message
 import dev.pokegame.battle.BattleEvent.Missed
@@ -115,6 +116,7 @@ private fun Outcome.mirrored(): Outcome = when (this) {
 internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is Message -> copy(side = side.other)
     is Ability -> copy(side = side.other)
+    is Item -> copy(side = side.other)
     is Boost -> copy(side = side.other)
     is MoveUsed -> copy(side = side.other)
     is Damage -> copy(side = side.other)

@@ -73,6 +73,8 @@ export type BattleMember = {
   transformedInto?: { pokemonId: number; shiny: boolean } | null;
   /** Only those that are not 0, from -6 to 6 */
   stages?: Partial<Record<BattleStat, number>>;
+  /** What it holds now; that of the rival is only told once it has been seen */
+  heldItem?: string | null;
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -241,6 +243,8 @@ export type BattleEvent =
       pokemonType?: PokemonType;
     }
   | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
+  /** The item it holds goes off, and is gone when it is `spent`; what it does comes after */
+  | { type: 'item'; side: SideId; pokemonId: number; item: string; spent: boolean }
   | { type: 'boost'; side: SideId; moveType: PokemonType }
   /** `called` when another move, such as Metronome, has made it use this one, which costs no PP */
   | { type: 'move'; side: SideId; move: string; called?: boolean }

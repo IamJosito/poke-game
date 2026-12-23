@@ -344,15 +344,16 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
         crash(side, move)
         return false
     }
+    val fixed = fixedDamage(move, active(side), active(target), struck[side])
+    val boost = if (fixed == null) spendOn(side, move) else 1.0
     if (move.id == "feint") liftGuard(target)
     if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
-    val fixed = fixedDamage(move, active(side), active(target), struck[side])
     val landed = if (fixed != null) {
         val dealt = land(target, endured(side, target, fixed), move.damageClass == "physical")
         if (move.knocksOut && active(target).fainted) message(MessageKey.OHKO, target)
         Landed(dealt, listOf(false))
     } else {
-        strike(side, move, multiplier).also {
+        strike(side, move, multiplier, boost).also {
             if (multiplier != 1.0) emit(Effectiveness(target, multiplier))
         }
     }
@@ -363,13 +364,13 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
 /** The HP a move took and, for each of its hits, whether it was critical */
 private data class Landed(val dealt: Int, val criticals: List<Boolean>)
 
-/** Every hit of a move with power */
-private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Landed {
+/** Every hit of a move with power, which an item spent on it may [boost] */
+private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double, boost: Double): Landed {
     val target = side.other
     val rate = move.effect.critRate + if (active(side).focused) FOCUS_ENERGY_RATE else 0
     val odds = BattleConfig.CRITICAL_ODDS[minOf(rate, BattleConfig.CRITICAL_ODDS.lastIndex)]
     val certain = move.id in BattleConfig.ALWAYS_CRITICAL || active(side).laserTurns > 0
-    val power = powerOf(side, move)
+    val power = powerOf(side, move, boost)
     val physical = move.damageClass == "physical"
     var dealt = 0
     val criticals = mutableListOf<Boolean>()
@@ -384,6 +385,8 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
             held = true
             holds(barrier, target)
         }
+        val strike = Strike(active(side), active(target), move.type, physical, multiplier, conditions.weather)
+        val byItem = softenedByItem(target, strike)
         val amount = damage(
             active(side),
             active(target),
@@ -396,6 +399,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, multiplier: Double): Lan
             multiplier,
             hitsDefense = physical || move.id in BattleConfig.HITS_DEFENSE,
             softened = barrier != null,
+            byItem = byItem,
         )
         // False Swipe leaves at least 1 HP
         val limit = if (move.id == "false-swipe") active(target).hp - 1 else amount

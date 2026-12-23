@@ -21,6 +21,54 @@
   background: var(--trackl);
   border-color: var(--ctrl);
 }
+// What it holds hangs from a corner of its box
+.pg-obj {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, var(--cardb));
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 2px var(--avad),
+    0 4px 8px rgba(10, 16, 36, 0.4);
+}
+.mebox .pg-obj {
+  left: -24px;
+  top: -15px;
+}
+.foebox .pg-obj {
+  right: -24px;
+  bottom: -12px;
+}
+.pg-gm .pg-obj {
+  width: 36px;
+  height: 36px;
+}
+.pg-gm .mebox .pg-obj {
+  left: auto;
+  right: -4px;
+  // Over the level, which is in that corner
+  top: -29px;
+}
+.pg-gm .foebox .pg-obj {
+  right: auto;
+  left: -4px;
+  bottom: -27px;
+}
+.pg-obj.pg-on {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 16px 4px rgba(246, 197, 50, 0.8);
+}
+.pg-obj.pg-gone app-held-item-icon {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
 // The row of states is always there, empty or not
 .pg-hp .pg-chp {
   height: 20px;

@@ -68,8 +68,11 @@ internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weathe
     return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
 }
 
-/** The power of [move] as things are, for those that do not always have the same */
-internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
+/**
+ * The power of [move] as things are, for those that do not always have the same. [boost] is that of
+ * an item spent on it
+ */
+internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): Int {
     val user = active(side)
     val target = active(side.other)
     val speeds = state.speedOf(side) to state.speedOf(side.other)
@@ -97,7 +100,7 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
     }
     val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
     val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
-    return (charged * ability * fieldPower(move, target)).toInt()
+    return (charged * ability * itemPower(side, move) * boost * fieldPower(move, target)).toInt()
 }
 
 /** Solar Beam loses half its power in any weather that hides the sun */
@@ -354,8 +357,11 @@ internal fun BattleTurn.futureSight(side: SideId) {
         return
     }
     val user = state.team(side.other).members[future.user]
-    val power = checkNotNull(move.power)
+    // The item of who foresaw it only counts while it is out, and none is spent on it
+    val boost = if (state.team(side.other).active == future.user) itemPower(side.other, move) else 1.0
+    val power = (checkNotNull(move.power) * boost).toInt()
     val barrier = state.barrierAgainst(side.other, physical = false)
+    val byItem = softenedByItem(side, Strike(user, target, move.type, false, multiplier, conditions.weather))
     val amount = damage(
         user,
         target,
@@ -365,6 +371,7 @@ internal fun BattleTurn.futureSight(side: SideId) {
         roll = damageRoll(random),
         conditions = conditions,
         softened = barrier != null,
+        byItem = byItem,
     )
     barrier?.let { holds(it, side) }
     // It is no longer the move of anybody, so Destiny Bond takes nobody along

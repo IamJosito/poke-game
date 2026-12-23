@@ -1,0 +1,76 @@
+// The card of an item, always at the left of the scene, between the two boxes of HP
+.ob-ban {
+  position: absolute;
+  left: 0;
+  top: 42%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 9px 20px 9px 14px;
+  background: var(--side);
+  color: var(--txt);
+  border: 2px solid var(--line);
+  border-left: 0;
+  border-radius: 0 14px 14px 0;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: obIn calc(3s / var(--bt-speed, 1)) ease-out forwards;
+
+  .ic {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    background: var(--cardb);
+  }
+  .pk {
+    margin: 0;
+    color: var(--mut);
+    font-size: 14px;
+  }
+  b {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+}
+
+.pg-gm .ob-ban {
+  top: 44%;
+  gap: 10px;
+  padding: 6px 14px 6px 10px;
+
+  .ic {
+    width: 44px;
+    height: 44px;
+  }
+  b {
+    font-size: 18px;
+  }
+}
+
+@keyframes obIn {
+  0% {
+    transform: translateX(-105%);
+  }
+  11%,
+  82% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-ban {
+    animation: none;
+  }
+}

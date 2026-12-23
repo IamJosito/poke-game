@@ -9,11 +9,16 @@ import {
 import { BattleMember, BattleStat } from '../models/battle.model';
 import { TranslationKey } from '../i18n/translations';
 import { LanguageService } from '../services/language.service';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { heldItem } from '../catalog/held-items';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { genderSign, hpClass, STAT_NAMES, STATUS_STYLES } from './battle-view';
 
 /** The most chips the row of states of the box has room for: with the status among them */
 export const CHIPS = { desktop: 5, phone: 3 };
+
+/** An item going off, and one that is being lost */
+export type ItemState = 'on' | 'gone';
 
 /** The box of HP: name and level, the bar, the status and the stages, and, for the player's, the numbers and the experience */
 @Component({
@@ -21,7 +26,7 @@ export const CHIPS = { desktop: 5, phone: 3 };
   templateUrl: './hp-box.html',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [HeldItemIconComponent, TranslatePipe],
   host: { class: 'pg-hp' },
 })
 export class HpBoxComponent {
@@ -35,6 +40,13 @@ export class HpBoxComponent {
   /** Off where nobody gains any: the bar is not seen, but its place is kept */
   readonly experience = input(true);
   readonly phone = input(false);
+  /** What its item is doing, if anything */
+  readonly itemState = input<ItemState | null>(null);
+
+  protected readonly itemName = computed(() => {
+    const item = this.member().heldItem;
+    return (item && heldItem(item)?.name[this.language.language()]) || '';
+  });
 
   protected readonly gender = computed(() => genderSign(this.member()));
   protected readonly ratio = computed(() => this.member().hp / this.member().maxHp);

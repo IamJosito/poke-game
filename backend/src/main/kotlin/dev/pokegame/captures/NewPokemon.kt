@@ -20,6 +20,8 @@ data class NewPokemon(
     val experience: Int = 0,
     val nickname: String? = null,
     val points: StatBlock = StatBlock(),
+    /** Only told in a battle, where it is the one it came with */
+    val heldItem: String? = null,
 )
 
 /**

@@ -1,4 +1,9 @@
-<app-screen [heading]="'teams.heading' | translate" backLink="/" [guestNotice]="false">
+<app-screen
+  [heading]="'teams.heading' | translate"
+  [backAction]="true"
+  (back)="back()"
+  [guestNotice]="false"
+>
   <div class="flex min-h-full flex-col gap-3 p-3 md:gap-3.5 md:px-6 md:pb-5 md:pt-3.5">
     @if (!authStore.isLoggedIn()) {
       <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>

@@ -119,6 +119,18 @@ object BattleEngine {
         return TurnResult(turn.state, turn.events)
     }
 
+    /** Whether [side], which has to be one of [BattleState.awaiting], may do [action] now in a versus battle */
+    fun allows(state: BattleState, side: SideId, action: Action): Boolean {
+        require(side in state.awaiting) { "That side has nothing to choose" }
+        if (state.phase == Phase.REPLACING) return action is Action.Switch && action.index in state.team(side).bench
+        return try {
+            check(state, side, action)
+            true
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
     /** [side] gives up a versus battle, which the other one wins; it may do so at any moment */
     fun forfeit(state: BattleState, side: SideId): TurnResult {
         require(state.rules.versus && state.phase != Phase.ENDED) { "There is no versus battle to give up" }

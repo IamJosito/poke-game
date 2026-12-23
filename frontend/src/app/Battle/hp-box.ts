@@ -32,6 +32,8 @@ export class HpBoxComponent {
   /** The one of the player: it also has the numbers and the experience */
   readonly own = input(false);
   readonly exp = input(0);
+  /** Off where nobody gains any: the bar is not seen, but its place is kept */
+  readonly experience = input(true);
   readonly phone = input(false);
 
   protected readonly gender = computed(() => genderSign(this.member()));

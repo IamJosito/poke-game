@@ -52,6 +52,7 @@ data class InboxResponse(
     val trades: List<TradeOfferResponse>,
     val gifts: List<GiftOfferResponse>,
     val sent: List<SentOfferResponse>,
+    val challenges: List<ChallengeResponse>,
 )
 
 /** What the trainer card shows: never the email, the money nor what only its owner sets, like the language. */
@@ -85,6 +86,7 @@ fun Route.friendRoutes(
     sessions: SessionRepository,
     hub: NoticeHub,
     live: LiveTrades,
+    battles: LiveBattles,
 ) {
     route("/api/friends") {
         get {
@@ -98,14 +100,16 @@ fun Route.friendRoutes(
                 FriendRequestResponse(it.id, it.from.toResponse(hub), it.createdAt.toString())
             }
             val (received, sent) = offers.offers(userId)
+            val challenges = battles.received(userId).map { it.toResponse(hub) }
             val (trades, gifts) = received.partition { it.kind == OfferKind.TRADE }
             call.respond(
                 InboxResponse(
-                    requests.size + received.size,
+                    requests.size + received.size + challenges.size,
                     requests,
                     trades.map { it.toTrade(hub) },
                     gifts.map { it.toGift(hub) },
                     sent.map { it.toSent(hub) },
+                    challenges,
                 ),
             )
         }
@@ -161,6 +165,7 @@ fun Route.friendRoutes(
             val friendId = call.pathId()
             if (friendId == null || !friends.remove(userId, friendId)) return@delete call.respondNotFriends()
             live.friendshipEnded(userId, friendId)
+            battles.friendshipEnded(userId, friendId)
             hub.friendsChanged(userId, friendId)
             call.respond(HttpStatusCode.NoContent)
         }

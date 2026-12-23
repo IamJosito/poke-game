@@ -32,6 +32,8 @@ export class GameFrameComponent {
   readonly heading = input.required<string>();
   /** Under the title, on wide screens only */
   readonly subtitle = input<string | null>(null);
+  /** Under the title on a phone, where there is little room */
+  readonly phoneSubtitle = input<string | null>(null);
   readonly phone = input(false);
   /** Where the round «Back» button of a phone goes */
   readonly backLink = input('/');

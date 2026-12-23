@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  input,
   output,
   viewChild,
 } from '@angular/core';
@@ -17,6 +18,8 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
   imports: [TranslatePipe, PgIconComponent],
 })
 export class LeaveDialogComponent {
+  /** What is lost by leaving */
+  readonly text = input<string | null>(null);
   readonly left = output<void>();
   readonly stayed = output<void>();
 

@@ -27,6 +27,7 @@ import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import { Music } from '../sound/music';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
@@ -190,13 +191,13 @@ export class BattleDirector {
     this.weather.set(null);
     this.terrain.set(null);
     this.message.set('');
-    const wild = !battle.trainer;
+    const wild = !battle.trainer && !battle.friend;
     const player = battle.player.members[battle.player.active];
     // What the entry abilities changed is shown as their events are told
     this.shown.set(beforeEntry(battle));
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
-    this.releaseMusic = this.sound.holdMusic(wild ? 'wild' : 'trainer');
+    this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
       this.catalog.set(await loadCatalog());
       this.check();
@@ -232,8 +233,8 @@ export class BattleDirector {
         await this.say('battle.wild', { name: rival });
       } else {
         const trainer = this.trainerName();
-        await this.say('battle.challenge', { trainer });
-        await this.sendOut('RIVAL', this.say('battle.sentOut', { trainer, name: rival }));
+        await this.say(this.versus('challenge'), { trainer });
+        await this.sendOut('RIVAL', this.say(this.versus('sentOut'), { trainer, name: rival }));
       }
       await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
       const asked = await this.tellAll({ events: battle.events ?? [], battle });
@@ -252,11 +253,16 @@ export class BattleDirector {
     this.syncField(battle);
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
-    this.releaseMusic = this.sound.holdMusic(battle.trainer ? 'trainer' : 'wild');
+    this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
       this.catalog.set(await loadCatalog());
       this.check();
       this.render();
+      if (battle.phase === 'ENDED') {
+        this.stopMusic();
+        await this.finish({ events: [], battle }, null, []);
+        return;
+      }
       await this.ready();
     });
   }
@@ -274,6 +280,11 @@ export class BattleDirector {
       const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
         this.stopMusic();
+        if (battle.forfeit) {
+          await (battle.forfeit === 'RIVAL'
+            ? this.say('friendBattle.forfeited', { name: this.trainerName() })
+            : this.say('friendBattle.youForfeited'));
+        }
         await this.finish(answer, rewards, evolutions);
         return;
       }
@@ -312,6 +323,10 @@ export class BattleDirector {
 
   /** The menu comes back and the battle waits for the player, or for who comes out */
   async ready(asked?: string): Promise<void> {
+    if (this.shown()!.choosing === false) {
+      this.waitForFriend();
+      return;
+    }
     if (this.shown()!.phase === 'REPLACING') {
       this.askReplacement();
       return;
@@ -321,6 +336,14 @@ export class BattleDirector {
     this.busy.set(false);
     this.render();
     await Promise.all([this.popMenu(), this.type(asked ?? this.askForAction())]);
+  }
+
+  /** The friend has something to choose, and the player does not or has done it already */
+  waitForFriend(): void {
+    this.busy.set(true);
+    this.menu.set('none');
+    this.party.set(false);
+    this.tellAtOnce(this.text('friends.waitingFor', { name: this.trainerName() }));
   }
 
   /** After a fainted one, or after Teleport, which leaves its moves behind the team */
@@ -342,8 +365,13 @@ export class BattleDirector {
   }
 
   private trainerName(): string {
-    const trainer = this.shown()?.trainer;
-    return trainer ? this.text(`battleTrainers.${trainer}`) : '';
+    const battle = this.shown();
+    return battle?.trainer ? this.text(`battleTrainers.${battle.trainer}`) : (battle?.friend ?? '');
+  }
+
+  /** What is said of who is fought, as a friend is called by their name */
+  private versus<T extends 'challenge' | 'sentOut' | 'withdraws' | 'beaten'>(key: T) {
+    return this.shown()?.friend ? (`friendBattle.${key}` as const) : (`battle.${key}` as const);
   }
 
   private moveName(id: string): string {
@@ -812,9 +840,9 @@ export class BattleDirector {
       side === 'RIVAL' &&
       battle.outcome === 'WON' &&
       !rest.some((next) => next.type === 'fainted' && next.side === 'RIVAL');
-    if (lastOfThem && battle.trainer) {
+    if (lastOfThem && (battle.trainer || battle.friend)) {
       this.play('jRaro');
-      await this.say('battle.beaten', { trainer: this.trainerName() });
+      await this.say(this.versus('beaten'), { trainer: this.trainerName() });
     }
   }
 
@@ -824,7 +852,7 @@ export class BattleDirector {
     if (old.hp > 0) {
       await (side === 'PLAYER'
         ? this.say('battle.comeBack', { name: this.name(old) })
-        : this.say('battle.withdraws', { trainer, name: this.name(old) }));
+        : this.say(this.versus('withdraws'), { trainer, name: this.name(old) }));
       await this.recall(side);
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
@@ -845,7 +873,7 @@ export class BattleDirector {
       side,
       side === 'PLAYER'
         ? this.say('battle.go', { name })
-        : this.say('battle.sentOut', { trainer, name }),
+        : this.say(this.versus('sentOut'), { trainer, name }),
     );
   }
 
@@ -976,7 +1004,7 @@ export class BattleDirector {
         this.play('defeat');
         await this.showResult(answer, null);
       }
-      this.store.settle(answer);
+      this.settle(answer);
     }
     const result = this.result();
     for (const evolution of evolutions) {
@@ -996,6 +1024,13 @@ export class BattleDirector {
     this.busy.set(false);
     if (!evolutions.length) {
       this.message.set(this.text(`battleOver.${outcome}`));
+    }
+  }
+
+  /** A battle against a friend saves nothing of its own */
+  private settle(answer: TurnResponse): void {
+    if (!answer.battle.friend) {
+      this.store.settle(answer);
     }
   }
 
@@ -1045,11 +1080,11 @@ export class BattleDirector {
   private async pay(answer: TurnResponse, from: HTMLElement, money: number): Promise<void> {
     const wallet = this.money.target();
     if (!money || !wallet) {
-      this.store.settle(answer);
+      this.settle(answer);
       return;
     }
     const hold = this.money.hold();
-    this.store.settle(answer);
+    this.settle(answer);
     const start = pageCenter(from);
     const end = pageCenter(wallet);
     const timeline = gsap.timeline();
@@ -1589,6 +1624,10 @@ export class BattleDirector {
     gsap.set(this.image(side), { clearProps: 'transform,opacity,filter,transformOrigin' });
     gsap.set(this.el(this.boxOf(side)), { clearProps: 'transform,opacity,boxShadow' });
   }
+}
+
+function musicOf({ friend, trainer }: Battle): Music {
+  return friend ? 'friend' : trainer ? 'trainer' : 'wild';
 }
 
 /** The battle without what the entry abilities show on screen */

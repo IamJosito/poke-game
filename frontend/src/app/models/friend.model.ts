@@ -1,4 +1,5 @@
 import { PokemonCopy } from './capture.model';
+import { Challenge } from './friend-battle.model';
 import { Reputation } from './reputation.model';
 
 /** Someone in the friends panel */
@@ -59,6 +60,7 @@ export type FriendInbox = {
   trades: TradeOffer[];
   gifts: GiftOffer[];
   sent: SentOffer[];
+  challenges: Challenge[];
 };
 
 /** Who was asked, or the new friend when they had asked first */

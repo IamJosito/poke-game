@@ -9,7 +9,7 @@ Tarea: $ARGUMENTS
 
 Coordina sin hacer tú el trabajo pesado. Pasos:
 
-1. **Rama**: sigue el flujo de `CLAUDE.md` (rama `Task-N` desde `origin/dev`).
+1. **Rama**: sigue el flujo de `CLAUDE.md` (rama provisional desde `origin/dev`; pasa a `Task-N`, con el número de la PR, antes del primer commit).
 2. **Contexto mínimo**: usa la skill `mapa` y, si hace falta, el subagente `Explore` para localizar lo existente. No leas archivos enteros tú.
 3. **Contrato**: escribe un plan corto (máximo ~20 líneas) con:
    - endpoints nuevos o cambiados (método, ruta, JSON de entrada y salida, errores),

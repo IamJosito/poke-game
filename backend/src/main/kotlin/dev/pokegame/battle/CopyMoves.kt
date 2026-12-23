@@ -1,0 +1,211 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.Message
+import dev.pokegame.battle.BattleEvent.StagesSet
+import dev.pokegame.pokedex.Move
+import dev.pokegame.pokedex.Pokedex
+
+internal const val SLEEP_TALK = "sleep-talk"
+private const val METRONOME = "metronome"
+private const val COPYCAT = "copycat"
+private const val MIMIC = "mimic"
+
+/** Moves that make their user use another one */
+internal val CALLING_MOVES = setOf(METRONOME, COPYCAT, SLEEP_TALK)
+
+/** Moves that take or swap what the Pokémon in front has, or change the type of their user */
+internal val COPY_MOVES = setOf(
+    "conversion", "conversion-2", "guard-swap", MIMIC, "power-swap", "psych-up", "reflect-type", "role-play",
+)
+
+/** Those Metronome never brings out, among the ones of the Pokédex */
+private val NOT_BY_METRONOME = setOf(
+    "after-you", "belch", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch",
+    "follow-me", "helping-hand", "life-dew", METRONOME, MIMIC, "mirror-coat", "protect", "quick-guard", "rage-fist",
+    "rage-powder", "raging-bull", SLEEP_TALK, "snore", "snowscape", "switcheroo", BattleConfig.TRANSFORM, "wide-guard",
+)
+
+/** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
+private val NOT_BY_COPYCAT = setOf(
+    "belch", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dragon-tail", "endure", "feint", "focus-punch",
+    "follow-me", "helping-hand", METRONOME, MIMIC, "mirror-coat", "protect", "rage-powder", "roar", SLEEP_TALK,
+    BattleConfig.STRUGGLE, "switcheroo", BattleConfig.TRANSFORM, "whirlwind",
+)
+
+/** Those nobody uses in its sleep, with the ones that take a turn before hitting */
+private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys +
+    setOf("belch", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR)
+
+private val NOT_BY_MIMIC = CALLING_MOVES + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
+
+/** Abilities Role Play cannot copy */
+private val NOT_BY_ROLE_PLAY = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
+
+private val DEFENSES = setOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE)
+private val ATTACKS = setOf(Stat.ATTACK, Stat.SPECIAL_ATTACK)
+
+/** What Metronome may bring out: any move the battles can play but for the official exceptions */
+internal val METRONOME_MOVES: List<String> by lazy {
+    (Pokedex.moveIds - Pokedex.disabledMoves - NOT_BY_METRONOME).sorted()
+}
+
+/** The move [caller] makes [side] use, [before] being the last one used until now; null when it fails */
+internal fun BattleTurn.calledBy(side: SideId, caller: Move, before: String?): String? {
+    val user = active(side)
+    return when (caller.id) {
+        METRONOME -> METRONOME_MOVES[random.nextInt(METRONOME_MOVES.size)]
+        COPYCAT -> repeatable(before)
+        // It does not matter whether they have PP left
+        else -> user.moves.map { it.id }.filter { it !in NOT_BY_SLEEP_TALK }
+            .takeIf { user.status == Status.SLEEP && it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
+    }
+}
+
+private fun repeatable(move: String?): String? =
+    move?.takeIf { it !in NOT_BY_COPYCAT && it !in Pokedex.disabledMoves }
+
+/** False when it does nothing */
+internal fun BattleTurn.copyFrom(side: SideId, move: Move): Boolean {
+    val worked = when (move.id) {
+        "conversion" -> changeType(side, Pokedex.move(active(side).moves.first().id).type)
+        "conversion-2" -> resist(side)
+        "guard-swap" -> swapStages(side, DEFENSES, MessageKey.GUARD_SWAPPED)
+        "power-swap" -> swapStages(side, ATTACKS, MessageKey.POWER_SWAPPED)
+        MIMIC -> mimic(side)
+        "psych-up" -> copyStages(side)
+        "reflect-type" -> reflectType(side)
+        else -> playRole(side)
+    }
+    if (!worked) message(MessageKey.FAILED, side)
+    return worked
+}
+
+/** It fails for a type it already has */
+private fun BattleTurn.changeType(side: SideId, type: String): Boolean {
+    if (type in active(side).types) return false
+    update(side) { it.copy(typeOverride = listOf(type)) }
+    emit(Message(MessageKey.TYPE_CHANGED, side, pokemonType = type))
+    return true
+}
+
+/** The types, other than those of [user], that resist or ignore the last move [foe] has used */
+private fun resisting(user: Combatant, foe: Combatant): List<String> {
+    val last = foe.lastUsed ?: return emptyList()
+    val type = if (last == BattleConfig.STRUGGLE) "normal" else Pokedex.move(last).type
+    return TYPES.filter { it !in user.types && effectiveness(type, listOf(it)) < 1 }
+}
+
+private fun BattleTurn.resist(side: SideId): Boolean {
+    val types = resisting(active(side), active(side.other))
+    return types.isNotEmpty() && changeType(side, types[random.nextInt(types.size)])
+}
+
+private fun BattleTurn.reflectType(side: SideId): Boolean {
+    update(side) { it.copy(typeOverride = active(side.other).types) }
+    message(MessageKey.TYPE_COPIED, side)
+    return true
+}
+
+private fun BattleTurn.setStages(side: SideId, stages: Map<Stat, Int>) {
+    val moved = stages.filterValues { it != 0 }
+    update(side) { it.copy(stages = moved) }
+    emit(StagesSet(side, moved))
+}
+
+private fun BattleTurn.swapStages(side: SideId, stats: Set<Stat>, told: MessageKey): Boolean {
+    val own = active(side).stages
+    val other = active(side.other).stages
+    setStages(side, own - stats + other.filterKeys { it in stats })
+    setStages(side.other, other - stats + own.filterKeys { it in stats })
+    message(told, side)
+    return true
+}
+
+/** With what makes the critical hits of the other one more likely, or none of it */
+private fun BattleTurn.copyStages(side: SideId): Boolean {
+    val foe = active(side.other)
+    setStages(side, foe.stages)
+    update(side) { it.copy(focused = foe.focused, laserTurns = foe.laserTurns) }
+    message(MessageKey.STATS_COPIED, side)
+    return true
+}
+
+private fun canPlay(self: Combatant, foe: Combatant): Boolean =
+    foe.baseAbility !in NOT_BY_ROLE_PLAY && foe.baseAbility != self.baseAbility
+
+/** The ability it copies goes off as if it had just come out */
+private fun BattleTurn.playRole(side: SideId): Boolean {
+    val ability = active(side.other).baseAbility
+    if (!canPlay(active(side), active(side.other))) return false
+    loseAbility(side, Message(MessageKey.ABILITY_COPIED, side, ability = ability)) { it.copy(abilityOverride = ability) }
+    cureImmune(side)
+    runEntry(side)
+    return true
+}
+
+/** What Mimic would learn from [foe], if anything */
+private fun learnt(self: Combatant, foe: Combatant): String? = foe.lastMove?.takeIf { last ->
+    self.transformed == null && self.moves.any { it.id == MIMIC } && last !in NOT_BY_MIMIC &&
+        self.moves.none { it.id == last }
+}
+
+/** The move takes the place of Mimic, with all its PP, until its user leaves */
+private fun BattleTurn.mimic(side: SideId): Boolean {
+    val user = active(side)
+    val id = learnt(user, active(side.other)) ?: return false
+    val slot = user.moves.indexOfFirst { it.id == MIMIC }
+    val pp = Pokedex.move(id).pp
+    update(side) {
+        it.copy(
+            mimicked = Mimicked(slot, user.moves[slot]),
+            moves = user.moves.mapIndexed { index, move -> if (index == slot) BattleMove(id, pp, pp) else move },
+        )
+    }
+    emit(Message(MessageKey.MIMICKED, side, move = id))
+    return true
+}
+
+private fun Combatant.sum(stats: Set<Stat>) = stats.sumOf(::stage)
+
+/** How badly who has [types] takes the types of [foe] */
+private fun weakness(foe: Combatant, types: List<String>) = foe.types.maxOf { effectiveness(it, types) }
+
+/** Whether there is no use at all in the rival using [move] now, as there is nothing worth copying */
+internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {
+    val self = state.rival.current
+    val foe = state.player.current
+    return when (move.id) {
+        COPYCAT -> repeatable(state.lastMove) == null
+        "conversion" -> Pokedex.move(self.moves.first().id).type in self.types
+        "conversion-2" -> resisting(self, foe).isEmpty()
+        "guard-swap" -> foe.sum(DEFENSES) <= self.sum(DEFENSES)
+        "power-swap" -> foe.sum(ATTACKS) <= self.sum(ATTACKS)
+        "psych-up" -> foe.stages.values.sum() <= self.stages.values.sum()
+        "reflect-type" -> foe.types.toSet() == self.types.toSet()
+        "role-play" -> !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT
+        MIMIC -> learnt(self, foe) == null
+        else -> false
+    }
+}
+
+/** Whether a rival that thinks finds [move], which is not [pointlessToCopy], worth a turn */
+internal fun worthwhileToCopy(state: BattleState, move: Move): Boolean {
+    val self = state.rival.current
+    val foe = state.player.current
+    fun attacks(id: String?) = id != null && id != BattleConfig.STRUGGLE &&
+        Pokedex.move(id).let { it.damageClass != "status" && multiplierOf(it, self, foe) > 1 }
+    return when (move.id) {
+        // Anything is better than what does nothing
+        METRONOME -> self.moves.map { Pokedex.move(it.id) }
+            .none { it.damageClass != "status" && multiplierOf(it, self, foe) > 0 }
+        COPYCAT -> attacks(state.lastMove)
+        MIMIC -> attacks(foe.lastMove)
+        "conversion", "role-play" -> true
+        "conversion-2" -> weakness(foe, self.types) > 1
+        "guard-swap" -> foe.sum(DEFENSES) - self.sum(DEFENSES) >= 2
+        "power-swap" -> foe.sum(ATTACKS) - self.sum(ATTACKS) >= 2
+        "psych-up" -> foe.stages.values.sum() - self.stages.values.sum() >= 2
+        "reflect-type" -> weakness(foe, foe.types) < weakness(foe, self.types)
+        else -> false
+    }
+}

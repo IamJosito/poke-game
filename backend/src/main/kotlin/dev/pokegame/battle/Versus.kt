@@ -18,6 +18,7 @@ import dev.pokegame.battle.BattleEvent.Missed
 import dev.pokegame.battle.BattleEvent.MoveUsed
 import dev.pokegame.battle.BattleEvent.Rewards
 import dev.pokegame.battle.BattleEvent.RoomChanged
+import dev.pokegame.battle.BattleEvent.StagesSet
 import dev.pokegame.battle.BattleEvent.StatChanged
 import dev.pokegame.battle.BattleEvent.StatusActive
 import dev.pokegame.battle.BattleEvent.StatusApplied
@@ -102,6 +103,7 @@ internal fun BattleState.mirrored(): BattleState = copy(
     sides = sides.mapKeys { it.key.other },
     passing = passing.map { it.other }.toSet(),
     pending = pending.mapKeys { it.key.other },
+    wishes = wishes.map { it.other }.toSet(),
 )
 
 private fun Outcome.mirrored(): Outcome = when (this) {
@@ -126,6 +128,7 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is StatusActive -> copy(side = side.other)
     is StatusCured -> copy(side = side.other)
     is StatChanged -> copy(side = side.other)
+    is StagesSet -> copy(side = side.other)
     is Fainted -> copy(side = side.other)
     is Transformed -> copy(side = side.other)
     is Switched -> copy(side = side.other)

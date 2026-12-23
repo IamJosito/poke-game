@@ -145,7 +145,7 @@ class FriendTeamRoutesTest {
             // Nothing Snorlax learns, one that does not exist, and one it would learn but is disabled
             with(pokemon(143, "immunity", moves = """"flamethrower",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "immunity", moves = """"splish",null,null,null""")) to "INVALID_MOVE",
-            with(pokemon(143, "immunity", moves = """"belly-drum",null,null,null""")) to "INVALID_MOVE",
+            with(pokemon(143, "immunity", moves = """"recycle",null,null,null""")) to "INVALID_MOVE",
             with(pokemon(143, "blaze", moves = tackle)) to "INVALID_ABILITY",
         )
         for ((body, code) in refused) {

@@ -40,6 +40,8 @@ data class Species(
     val baseStats: StatBlock,
     val captureRate: Int,
     val baseExperience: Int,
+    /** In hectograms */
+    val weight: Int,
     val genderRate: Int,
     val growthRate: String,
     val evolution: Evolution? = null,
@@ -138,6 +140,7 @@ object Pokedex {
     val natures: List<Nature> = data.natures
     private val speciesById = data.species.associateBy { it.id }
     private val moves = data.moves.associateBy { it.id }
+    val moveIds: Set<String> = moves.keys
     private val abilities = data.abilities.associateBy { it.id }
     private val naturesById = data.natures.associateBy { it.id }
 

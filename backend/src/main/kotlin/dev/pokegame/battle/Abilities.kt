@@ -83,7 +83,7 @@ fun BattleState.trapped(side: SideId): Boolean = team(side).current.trapped || t
 
 /** Run Away always gets away */
 fun BattleState.fleeBlocked(): Boolean =
-    (trappedByAbility(SideId.PLAYER) || (player.current.held && player.current.trapped)) &&
+    (trappedByAbility(SideId.PLAYER) || (player.current.run { held || rooted } && player.current.trapped)) &&
         player.current.ability != "run-away"
 
 private fun pinch(type: String) = AbilityRules(
@@ -159,7 +159,7 @@ private val BY_ID = listOf(
     "infiltrator", "liquid-ooze", "magic-guard", "moxie", "natural-cure", "no-guard", "poison-touch", "quick-feet",
     "regenerator",
     "rock-head", "run-away", "serene-grace", "shed-skin", "shell-armor", "shield-dust", "skill-link",
-    "sniper", "stench", "steadfast", "sturdy", "synchronize", "tangled-feet", "tinted-lens", "unaware",
+    "sniper", "stench", "steadfast", "synchronize", "tangled-feet", "tinted-lens", "unaware",
     "wonder-skin",
     // Weather
     "chlorophyll", "swift-swim", "leaf-guard", "hydration", "rain-dish", "ice-body", "snow-cloak", "sand-veil",
@@ -229,6 +229,8 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
             },
         ),
     )
+    // It also holds on with 1 HP, which is where the damage is dealt
+    put("sturdy", AbilityRules(immuneTo = { move, _ -> move.knocksOut }))
     put("soundproof", AbilityRules(immuneTo = { move, _ -> MoveFlags.has(move.id, "sound") }))
     put("overcoat", AbilityRules(immuneTo = { move, _ -> MoveFlags.has(move.id, "powder") }))
     put("volt-absorb", drinks("electric"))

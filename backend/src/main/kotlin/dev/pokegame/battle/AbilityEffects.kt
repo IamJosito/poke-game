@@ -36,6 +36,7 @@ internal fun BattleTurn.sentOut(side: SideId) {
     ) {
         update(side) { it.copy(suppressed = true) }
     }
+    grantWish(side)
     stepOnHazards(side)
     runEntry(side)
     if (active(other).entryPending) runEntry(other)
@@ -260,7 +261,7 @@ internal fun BattleTurn.trace(side: SideId) {
 }
 
 /** A copied ability also gets rid of what it does not allow */
-private fun BattleTurn.cureImmune(side: SideId) {
+internal fun BattleTurn.cureImmune(side: SideId) {
     val blocked = active(side).rules?.blocksStatus.orEmpty()
     if (active(side).status in blocked) {
         announce(side)

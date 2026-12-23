@@ -97,11 +97,14 @@ internal val BattleTurn.conditions: Conditions get() = state.conditions()
 
 /** Neither its type nor its ability keep it in the air */
 internal val Combatant.broughtDown: Boolean
-    get() = Volatile.GROUNDED in volatiles || Volatile.HEAVY in volatiles
+    get() = Volatile.GROUNDED in volatiles || Volatile.HEAVY in volatiles || rooted
+
+/** Magnet Rise keeps it out of reach of the Ground moves */
+internal val Combatant.floating: Boolean get() = levitating > 0 && !broughtDown
 
 /** Whether terrains reach it */
 internal val Combatant.grounded: Boolean
-    get() = broughtDown || ("flying" !in types && ability != "levitate")
+    get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0)
 
 /** Whether a move against [target] fails because of the weather or the terrain */
 internal fun Conditions.stops(move: Move, target: Combatant): Boolean {

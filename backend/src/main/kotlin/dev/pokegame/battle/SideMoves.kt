@@ -176,7 +176,11 @@ private fun BattleTurn.open(room: Room): Boolean {
     }
     state = state.copy(rooms = state.rooms + (room to ROOM_TURNS))
     emit(RoomChanged(room, FieldPhase.START))
-    if (room == Room.GRAVITY) SideId.entries.forEach(::weighDown)
+    if (room == Room.GRAVITY) {
+        val fallen = SideId.entries.filter { active(it).floating }
+        SideId.entries.forEach(::weighDown)
+        fallen.forEach { message(MessageKey.GROUNDED, it) }
+    }
     return true
 }
 
@@ -190,7 +194,7 @@ private fun BattleTurn.close(room: Room) {
 
 /** Gravity also reaches those that come out later */
 internal fun BattleTurn.weighDown(side: SideId) {
-    if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY) }
+    if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY, levitating = 0) }
 }
 
 private fun BattleTurn.clearStats(): Boolean {
@@ -267,6 +271,11 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     cursed = passer.cursed,
     perish = passer.perish,
     abilityGone = passer.abilityGone,
+    aquaRing = passer.aquaRing,
+    rooted = passer.rooted,
+    levitating = passer.levitating,
+    focused = passer.focused,
+    laserTurns = passer.laserTurns,
 )
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
@@ -369,6 +378,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
+    if (pointlessForItself(state, move) || pointlessToCopy(state, move)) return true
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
     HAZARD_MOVES[move.id]?.let {
         return state.player.bench.isEmpty() || state.side(SideId.PLAYER).hazards[it] == it.layers
@@ -393,6 +403,8 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
     if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
+    if (move.id in SELF_MOVES) return worthwhileForItself(state, move)
+    if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
     fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
     BARRIER_MOVES[move.id]?.let {
         return when (it) {

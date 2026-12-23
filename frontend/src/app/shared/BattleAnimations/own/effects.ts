@@ -750,6 +750,40 @@ export const EFFECTS = {
       drain('cura', { from: 'A', to: 'D', n: 9, t0: 0.25, t1: 0.6, r: 7, arc: 30 });
     },
   ),
+  'lasting:aqua-ring': ofPieces(
+    1.1,
+    10678,
+    [
+      [0, 'typeWater'],
+      [0.25, 'healing'],
+    ],
+    () => {
+      orbit(null, 'agua', { n: 14, R: 56, sq: 0.28, spd: 5, r: 6, t0: 0.02, t1: 1 });
+      heal(0.2, 1.05, 'A', 'agua');
+    },
+  ),
+  'lasting:ingrain': ofPieces(
+    1.1,
+    10784,
+    [
+      [0, 'typeGrass'],
+      [0.2, 'healing'],
+    ],
+    (_t, _s, A) => {
+      for (let i = 0; i < 6; i++) {
+        const q = (Math.PI * i) / 5;
+        ln(
+          Array.from({ length: 7 }, (_, k) => [
+            A.x + (Math.cos(q) * 80 * k) / 6,
+            A.foot - 6 + (Math.sin(q) * 12 * k) / 6,
+          ]),
+          4 * env(0.02, 0.95),
+          i % 2 ? 'lodo' : 'planta',
+        );
+      }
+      heal(0.15, 1.05);
+    },
+  ),
   'lasting:curse': ofPieces(
     1.2,
     10983,
@@ -812,6 +846,19 @@ export const EFFECTS = {
       tint('D', 'sombra', 0.8, 0.6, 1.6, 0);
     },
   ),
+  'lasting:grounded': ofPieces(0.9, 11580, [[0.3, 'heavyBlow']], (t, s, A) => {
+    s.a.y -= 30 * (1 - inn(span(t, 0.05, 0.3))) * (t < 0.31 ? 1 : 0);
+    hit(0.3, 'arena', {
+      w: [A.x, A.foot - 6],
+      n: 10,
+      R: 50,
+      star: 0,
+      ring: 0,
+      sp: 8,
+      shake: 5,
+    });
+    rings('arena', { w: [A.x, A.foot - 4], t0: 0.3, n: 1, sq: 0.28 });
+  }),
   'lasting:blocked': ofPieces(0.9, 11531, [[0.05, 'locked']], () => {
     icon('candado', 'rojo', 0.03, 0.85, { w: 'A', r: 20, dy: -78, mode: 'shake' });
     sway(0.1, 0.5, 2.5, 50);

@@ -33,6 +33,10 @@ fun Combatant.speed(conditions: Conditions = Conditions()): Int {
     }
 }
 
+/** The speed of who is fighting for [side], with its Tailwind */
+internal fun BattleState.speedOf(side: SideId): Int =
+    team(side).current.speed(conditions()) * if (Barrier.TAILWIND in side(side).barriers) 2 else 1
+
 /** Its Defense and Special Defense, which Wonder Room swaps */
 internal fun Combatant.defenses(conditions: Conditions): Pair<Int, Int> =
     if (conditions.wonderRoom) stats.specialDefense to stats.defense else stats.defense to stats.specialDefense
@@ -65,7 +69,8 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: 
     val own = attacker.ability
     val other = defender.abilityAgainst(attacker)
     var accuracy = accuracyIn(move, conditions.weather) ?: return null
-    if (own == "no-guard" || other == "no-guard") return null
+    if (own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0) return null
+    if (move.knocksOut) return knockOutChance(move, attacker, defender)
     if (other == "wonder-skin" && move.damageClass == "status") accuracy = minOf(accuracy, 50)
     val accuracyStage = if (other == "unaware") 0 else attacker.stage(Stat.ACCURACY)
     val ignoresEvasion = own == "unaware" || own == "keen-eye" || own == "illuminate"

@@ -21,14 +21,23 @@ internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTur
         in BattleConfig.ALWAYS_FAILING -> true
         "fake-out" -> !firstTurn
         "dream-eater" -> target.status != Status.SLEEP
-        "snore" -> user.status != Status.SLEEP
+        "snore", SLEEP_TALK -> user.status != Status.SLEEP
+        "spit-up", "swallow" -> user.stockpile == 0
         // It needs every other move used since it came out
         "last-resort" -> user.moves.size < 2 || user.moves.any { it.id != move.id && it.id !in user.usedMoves }
         else -> false
     }
 
-/** [cannotWork], and Sucker Punch unless the target is about to attack */
+/**
+ * [cannotWork], and also Sucker Punch unless the target is about to attack and Counter and Mirror
+ * Coat without a hit of their class to give back, or when they were not chosen themselves
+ */
 internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): Boolean {
+    if (move.id in PARRYING_MOVES) {
+        // It has to be waiting for the hit since the turn began, which one called by another move is not
+        val waiting = actions[side] == Action.UseMove(move.id)
+        return !waiting || struck[side]?.physical != (move.id == COUNTER)
+    }
     if (move.id != "sucker-punch") {
         return cannotWork(move, active(side), active(side.other), firstTurn)
     }
@@ -51,6 +60,7 @@ internal fun reaches(move: Move, target: Combatant): Boolean =
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
 internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
+    if (move.type == "ground" && target.floating) return 0.0
     val grounded = move.type == "ground" && target.broughtDown
     val types = if (grounded) target.types.filter { it != "flying" } else target.types
     val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
@@ -62,7 +72,8 @@ internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weathe
 internal fun BattleTurn.powerOf(side: SideId, move: Move): Int {
     val user = active(side)
     val target = active(side.other)
-    val power = checkNotNull(move.power)
+    val speeds = state.speedOf(side) to state.speedOf(side.other)
+    val power = move.power ?: checkNotNull(variedPower(move, user, target, speeds.first, speeds.second))
     fun doubled(condition: Boolean) = if (condition) power * 2 else power
     val base = when (move.id) {
         "hex" -> doubled(target.status != null)
@@ -129,6 +140,7 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
     // The rival that used it has already left, and nothing of it goes to the one coming in
     if (worked && (move.id == BattleConfig.TELEPORT || move.id == BattleConfig.BATON_PASS)) return
     val spendsCharge = move.type == "electric" && move.damageClass != "status"
+    if (move.id == "spit-up") spendStockpile(side)
     update(side) {
         it.copy(
             usedMoves = it.usedMoves + move.id,
@@ -137,10 +149,7 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
             volatiles = if (spendsCharge) it.volatiles - Volatile.CHARGED else it.volatiles,
         )
     }
-    if (move.id in BattleConfig.SELF_FAINTING && !active(side).fainted && dampSide(side) == null) {
-        causes[side] = move.id
-        hurt(side, active(side).hp, DamageSource.SELF_DESTRUCT)
-    }
+    if (move.id in BattleConfig.SELF_FAINTING && dampSide(side) == null) faintFrom(side, move)
     if (worked && move.id in BattleConfig.RECHARGING) {
         update(side) { it.copy(lock = Lock(LockKind.RECHARGE, move.id)) }
     }
@@ -195,6 +204,8 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
             stats = target.stats.copy(hp = it.stats.hp),
             stages = target.stages,
             typeOverride = target.typeOverride,
+            focused = target.focused,
+            laserTurns = target.laserTurns,
             moves = target.moves.map { move ->
                 val pp = minOf(move.maxPp, TRANSFORMED_PP)
                 BattleMove(move.id, pp, pp)
@@ -231,7 +242,11 @@ internal fun BattleTurn.stockpiled(side: SideId): Boolean {
         message(MessageKey.FAILED, side)
         return false
     }
-    update(side) { it.copy(stockpile = it.stockpile + 1) }
+    update(side) { user ->
+        val raised = listOf(Stat.DEFENSE, Stat.SPECIAL_DEFENSE).filter { user.stage(it) < BattleConfig.MAX_STAGE }
+        val raises = user.stockpileRaises + raised.associateWith { (user.stockpileRaises[it] ?: 0) + 1 }
+        user.copy(stockpile = user.stockpile + 1, stockpileRaises = raises)
+    }
     return true
 }
 
@@ -277,8 +292,9 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
             message(MessageKey.STATS_CLEARED, target)
         }
         "fell-stinger" -> if (active(target).fainted) raiseAttack(side)
-        "smack-down" -> if (!active(target).fainted && "flying" in active(target).types) {
-            update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED) }
+        FINAL_GAMBIT -> faintFrom(side, move)
+        "smack-down" -> if (!active(target).fainted && active(target).run { "flying" in types || levitating > 0 }) {
+            update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0) }
             message(MessageKey.GROUNDED, target)
         }
         "dragon-tail" -> dragOut(target)
@@ -303,7 +319,7 @@ private fun BattleTurn.raiseAttack(side: SideId) = boost(side, listOf(Stat.ATTAC
 /** Another one, at random, takes the place of the Pokémon of [side] */
 internal fun BattleTurn.dragOut(side: SideId) {
     val bench = state.team(side).bench
-    if (active(side).fainted || bench.isEmpty()) return
+    if (active(side).fainted || bench.isEmpty() || staysRooted(side)) return
     dragged += side
     switchTo(side, bench[random.nextInt(bench.size)], MessageKey.DRAGGED_OUT)
 }

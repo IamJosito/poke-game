@@ -89,7 +89,9 @@ private fun BattleTurn.stopped(side: SideId, status: Status, key: MessageKey): B
 }
 
 /** Nobody falls asleep during an uproar */
-private fun BattleTurn.uproaring(): Boolean = SideId.entries.any { active(it).lock?.kind == LockKind.UPROAR }
+private fun BattleTurn.uproaring(): Boolean = state.uproaring()
+
+internal fun BattleState.uproaring(): Boolean = SideId.entries.any { team(it).current.lock?.kind == LockKind.UPROAR }
 
 /** What may happen before the active Pokémon of [side] uses [move]; false when it cannot */
 internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
@@ -99,8 +101,8 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
             update(side) { it.copy(statusTurns = it.statusTurns - slept) }
             if (active(side).statusTurns <= 0) {
                 cure(side)
-            } else if (move == "snore") {
-                // Snore only works asleep
+            } else if (move == "snore" || move == SLEEP_TALK) {
+                // They only work asleep
                 emit(StatusActive(side, Status.SLEEP))
                 message(MessageKey.ASLEEP, side)
             } else {

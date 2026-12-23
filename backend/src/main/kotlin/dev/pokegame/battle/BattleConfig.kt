@@ -69,8 +69,9 @@ object BattleConfig {
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
     val UNPROTECTED = setOf(
         "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
+        "conversion-2", "psych-up", "role-play",
         // Still disabled
-        "after-you", "conversion-2", "psych-up", "role-play",
+        "after-you",
     )
 
     /** They take down Reflect and Light Screen */
@@ -119,7 +120,7 @@ object BattleConfig {
     val EXTRA_RECOIL = mapOf("wave-crash" to 33)
 
     /** Double power against a Pokémon that used Minimize */
-    val STOMPING = setOf("stomp", "body-slam", "dragon-rush")
+    val STOMPING = setOf("stomp", "body-slam", "dragon-rush", "heavy-slam")
 
     val ALWAYS_CRITICAL = setOf("storm-throw")
 

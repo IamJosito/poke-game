@@ -23,6 +23,8 @@ const UPROAR = 'uproar';
 
 /** The moves that leave their user resting the turn after */
 const TIRING = ['hyper-beam', 'giga-impact'];
+/** The moves that make their user use another one, which is told right after */
+const CALLING = ['metronome', 'copycat', 'sleep-talk'];
 /** How much Stockpile keeps, and how loud Echoed Voice gets */
 const MOST_KEPT = 3;
 const LOUDEST = 5;
@@ -91,6 +93,8 @@ export class MoveTurns {
   /** Nothing tells that a turn starts: it does when somebody acts again */
   private turn = 0;
   private readonly acted = new Set<SideId>();
+  /** Who is about to use the move another one has called, in the same turn */
+  private calling?: SideId;
   /** The last turn of Echoed Voice, which is the same one for both sides */
   private echo = { turn: 0, times: 0 };
 
@@ -131,11 +135,12 @@ export class MoveTurns {
   /** Ends what an event cuts, before it is told */
   follow(event: BattleEvent): void {
     if (event.type === 'move' || (event.type === 'message' && IDLE_TURNS.includes(event.key))) {
-      if (this.acted.has(event.side)) {
+      if (this.acted.has(event.side) && this.calling !== event.side) {
         this.turn++;
         this.acted.clear();
       }
       this.acted.add(event.side);
+      this.calling = event.type === 'move' && CALLING.includes(event.move) ? event.side : undefined;
     }
     if (event.type === 'move') {
       const foe = this.going[event.side === 'PLAYER' ? 'RIVAL' : 'PLAYER'];

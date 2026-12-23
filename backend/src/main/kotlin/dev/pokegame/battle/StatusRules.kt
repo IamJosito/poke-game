@@ -36,10 +36,19 @@ internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId
 }
 
 internal fun BattleTurn.canTake(side: SideId, status: Status, from: SideId): Boolean =
-    accepts(side, status) && !abilityBlocks(side, status, from)
+    accepts(side, status) && !shelters(Barrier.SAFEGUARD, side, from) && !abilityBlocks(side, status, from)
+
+/** Whether Safeguard is what keeps [status], coming from [from], off [side] */
+internal fun BattleTurn.safeguarded(side: SideId, status: Status, from: SideId): Boolean =
+    accepts(side, status) && shelters(Barrier.SAFEGUARD, side, from)
 
 /** Gives [status] to the active Pokémon of [side]; false when it cannot take it */
-internal fun BattleTurn.inflict(side: SideId, status: Status, from: SideId = side.other): Boolean {
+internal fun BattleTurn.inflict(
+    side: SideId,
+    status: Status,
+    from: SideId = side.other,
+    hazard: Hazard? = null,
+): Boolean {
     if (!canTake(side, status, from)) {
         return false
     }
@@ -51,7 +60,7 @@ internal fun BattleTurn.inflict(side: SideId, status: Status, from: SideId = sid
         val turns = if (status == Status.SLEEP) 2 + random.nextInt(3) else 0
         update(side) { it.copy(status = status, statusTurns = turns) }
     }
-    emit(StatusApplied(side, status))
+    emit(StatusApplied(side, status, hazard))
     if (from != side && status in SYNCHRONIZED && active(side).ability == "synchronize" &&
         canTake(from, status, side)
     ) {
@@ -133,7 +142,16 @@ private fun BattleTurn.shakesOffConfusion(side: SideId): Boolean {
     }
     message(MessageKey.HURT_ITSELF, side)
     val self = active(side)
-    val amount = damage(self, self, BattleConfig.CONFUSION_POWER, type = null, physical = true, plain = true)
+    val room = Conditions(wonderRoom = conditions.wonderRoom)
+    val amount = damage(
+        self,
+        self,
+        BattleConfig.CONFUSION_POWER,
+        type = null,
+        physical = true,
+        conditions = room,
+        plain = true,
+    )
     hurt(side, amount, DamageSource.CONFUSION)
     return false
 }

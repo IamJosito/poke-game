@@ -36,6 +36,7 @@ internal fun BattleTurn.sentOut(side: SideId) {
     ) {
         update(side) { it.copy(suppressed = true) }
     }
+    stepOnHazards(side)
     runEntry(side)
     if (active(other).entryPending) runEntry(other)
     announceTrap(side)
@@ -128,9 +129,14 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
     if (active(side).fainted) return
     val foe = from != side
     var blocked = false
+    var misted = false
     var lowered = false
     for ((stat, delta) in changes) {
         val target = active(side)
+        if (delta < 0 && shelters(Barrier.MIST, side, from)) {
+            misted = true
+            continue
+        }
         val ability = if (foe) target.abilityAgainst(active(from)) else target.ability
         if (foe && delta < 0 && stat in ABILITIES[ability]?.blocksDrops.orEmpty()) {
             blocked = true
@@ -142,6 +148,7 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
         if (after < before) lowered = true
     }
+    if (misted && !secondary) holds(Barrier.MIST, side)
     if (blocked && !secondary) {
         announce(side)
         message(MessageKey.STAT_NOT_LOWERED, side)
@@ -235,8 +242,8 @@ internal fun BattleTurn.intimidate(side: SideId) {
 internal fun BattleTurn.download(side: SideId) {
     val foe = active(side.other)
     fun staged(value: Int, stat: Stat) = value * (2 + maxOf(foe.stage(stat), 0)) / (2 + maxOf(-foe.stage(stat), 0))
-    val weakerSpecial = staged(foe.stats.defense, Stat.DEFENSE) >=
-        staged(foe.stats.specialDefense, Stat.SPECIAL_DEFENSE)
+    val (defense, specialDefense) = foe.defenses(conditions)
+    val weakerSpecial = staged(defense, Stat.DEFENSE) >= staged(specialDefense, Stat.SPECIAL_DEFENSE)
     trigger(side, if (weakerSpecial) Stat.SPECIAL_ATTACK else Stat.ATTACK, 1)
 }
 

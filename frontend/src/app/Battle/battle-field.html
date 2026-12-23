@@ -1,4 +1,4 @@
-@if (indicators().length) {
+@if (indicators().length || rivalHazards().length) {
   <div class="hb-inds">
     @for (field of indicators(); track field.id) {
       @let name = field.key | translate;
@@ -33,5 +33,52 @@
         }
       </div>
     }
+    <ng-container
+      [ngTemplateOutlet]="hazards"
+      [ngTemplateOutletContext]="{ $implicit: rivalHazards(), side: 'battleHazard.rival' }"
+    />
   </div>
 }
+@if (ownHazards().length) {
+  <div class="hb-inds own">
+    <ng-container
+      [ngTemplateOutlet]="hazards"
+      [ngTemplateOutletContext]="{ $implicit: ownHazards(), side: 'battleHazard.own' }"
+    />
+  </div>
+}
+<ng-template #hazards let-cards let-side="side">
+  @if (cards.length) {
+    <ul class="hb-hazards" [attr.aria-label]="side | translate">
+      @for (card of cards; track card.id) {
+        @let name = card.key | translate;
+        <li
+          class="hb-ind pg-tag pg-dk"
+          [attr.aria-label]="
+            card.layers > 1
+              ? ('battleHazard.layers' | translate: { name, count: card.layers })
+              : name
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="card.icon" />
+          </svg>
+          {{ name }}
+          @if (card.layers > 1) {
+            <span class="t">×{{ card.layers }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

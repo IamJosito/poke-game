@@ -1,0 +1,414 @@
+package dev.pokegame.battle
+
+import dev.pokegame.battle.BattleEvent.BarrierChanged
+import dev.pokegame.battle.BattleEvent.HazardChanged
+import dev.pokegame.battle.BattleEvent.RoomChanged
+import dev.pokegame.pokedex.Move
+import dev.pokegame.pokedex.Pokedex
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+private const val ROOM_TURNS = 5
+private const val STEALTH_ROCK_PART = 8
+
+/** Part of the maximum HP, out of 24, that each layer of Spikes takes */
+private val SPIKES_DAMAGE = listOf(0, 3, 4, 6)
+
+/** Protecting itself again and again never gets harder than this many times in a row */
+private const val MAX_GUARD_STREAK = 6
+
+/** What guards one side, whoever is out, for [turns] counting the one it is set in */
+@Serializable
+enum class Barrier(val turns: Int = 5) {
+    @SerialName("reflect")
+    REFLECT,
+
+    @SerialName("light-screen")
+    LIGHT_SCREEN,
+
+    @SerialName("safeguard")
+    SAFEGUARD,
+
+    @SerialName("mist")
+    MIST,
+
+    @SerialName("tailwind")
+    TAILWIND(4),
+}
+
+/** What waits on one side for those that come out, with up to [layers] */
+@Serializable
+enum class Hazard(val layers: Int) {
+    @SerialName("spikes")
+    SPIKES(3),
+
+    @SerialName("toxic-spikes")
+    TOXIC_SPIKES(2),
+
+    @SerialName("stealth-rock")
+    STEALTH_ROCK(1),
+}
+
+/** What changes the rules for both sides */
+@Serializable
+enum class Room {
+    @SerialName("gravity")
+    GRAVITY,
+
+    @SerialName("wonder-room")
+    WONDER_ROOM,
+}
+
+/** What is on one side of the field: the turns left of its barriers and the layers of its hazards */
+@Serializable
+data class SideState(
+    val barriers: Map<Barrier, Int> = emptyMap(),
+    val hazards: Map<Hazard, Int> = emptyMap(),
+)
+
+@Serializable
+enum class BarrierPhase {
+    @SerialName("start")
+    START,
+
+    /** It has just softened a hit or kept something off */
+    @SerialName("hold")
+    HOLD,
+
+    @SerialName("end")
+    END,
+
+    /** Taken down by a move */
+    @SerialName("broken")
+    BROKEN,
+}
+
+@Serializable
+enum class HazardPhase {
+    /** Set, or one layer more */
+    @SerialName("start")
+    START,
+
+    /** A Poison type takes in the Toxic Spikes as it comes out */
+    @SerialName("absorbed")
+    ABSORBED,
+
+    /** Blown away */
+    @SerialName("end")
+    END,
+}
+
+/** What a Pokémon, or its side, does to get through a turn; [falters] when repeating it may fail */
+internal enum class Guard(val falters: Boolean, val up: MessageKey, val held: MessageKey) {
+    PROTECT(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    ENDURE(true, MessageKey.BRACED, MessageKey.ENDURED),
+    QUICK(false, MessageKey.QUICK_GUARD_UP, MessageKey.QUICK_GUARD_HELD),
+    WIDE(false, MessageKey.WIDE_GUARD_UP, MessageKey.WIDE_GUARD_HELD),
+    ;
+
+    /** Only of who used it, so it leaves with them */
+    val personal: Boolean get() = this == PROTECT || this == ENDURE
+}
+
+internal val BARRIER_MOVES = mapOf(
+    "reflect" to Barrier.REFLECT,
+    "light-screen" to Barrier.LIGHT_SCREEN,
+    "safeguard" to Barrier.SAFEGUARD,
+    "mist" to Barrier.MIST,
+    "tailwind" to Barrier.TAILWIND,
+)
+internal val HAZARD_MOVES = mapOf(
+    "spikes" to Hazard.SPIKES,
+    "toxic-spikes" to Hazard.TOXIC_SPIKES,
+    "stealth-rock" to Hazard.STEALTH_ROCK,
+)
+internal val ROOM_MOVES = mapOf("gravity" to Room.GRAVITY, "wonder-room" to Room.WONDER_ROOM)
+internal val GUARD_MOVES = mapOf(
+    "protect" to Guard.PROTECT,
+    "detect" to Guard.PROTECT,
+    "endure" to Guard.ENDURE,
+    "quick-guard" to Guard.QUICK,
+    "wide-guard" to Guard.WIDE,
+)
+
+/** They reach a whole field or their own user, never the Pokémon in front */
+internal fun isSideMove(move: Move): Boolean = move.id == BattleConfig.HAZE || move.id == BattleConfig.BATON_PASS ||
+    move.id in BARRIER_MOVES || move.id in HAZARD_MOVES || move.id in ROOM_MOVES || move.id in GUARD_MOVES
+
+/** Moves that would hit several Pokémon, which Wide Guard stops also one on one */
+internal val Move.spread: Boolean get() = target == "all-opponents" || target == "all-other-pokemon"
+
+fun BattleState.side(side: SideId): SideState = sides[side] ?: SideState()
+
+internal fun BattleTurn.setSide(side: SideId, change: (SideState) -> SideState) {
+    state = state.copy(sides = state.sides + (side to change(state.side(side))))
+}
+
+/** False when it does nothing */
+internal fun BattleTurn.useSideMove(side: SideId, move: Move): Boolean {
+    BARRIER_MOVES[move.id]?.let { return raise(side, it) }
+    HAZARD_MOVES[move.id]?.let { return lay(side.other, it) }
+    ROOM_MOVES[move.id]?.let { return open(it) }
+    GUARD_MOVES[move.id]?.let { return guard(side, it) }
+    return if (move.id == BattleConfig.HAZE) clearStats() else passBaton(side)
+}
+
+private fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
+    if (barrier in state.side(side).barriers) return false
+    setSide(side) { it.copy(barriers = it.barriers + (barrier to barrier.turns)) }
+    emit(BarrierChanged(side, barrier, BarrierPhase.START))
+    return true
+}
+
+private fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
+    val layers = (state.side(side).hazards[hazard] ?: 0) + 1
+    if (layers > hazard.layers) return false
+    setSide(side) { it.copy(hazards = it.hazards + (hazard to layers)) }
+    emit(HazardChanged(side, hazard, HazardPhase.START, layers))
+    return true
+}
+
+/** Wonder Room used again closes it, while Gravity fails */
+private fun BattleTurn.open(room: Room): Boolean {
+    if (room in state.rooms) {
+        if (room == Room.WONDER_ROOM) close(room)
+        return room == Room.WONDER_ROOM
+    }
+    state = state.copy(rooms = state.rooms + (room to ROOM_TURNS))
+    emit(RoomChanged(room, FieldPhase.START))
+    if (room == Room.GRAVITY) SideId.entries.forEach(::weighDown)
+    return true
+}
+
+private fun BattleTurn.close(room: Room) {
+    state = state.copy(rooms = state.rooms - room)
+    if (room == Room.GRAVITY) {
+        SideId.entries.forEach { side -> update(side) { it.copy(volatiles = it.volatiles - Volatile.HEAVY) } }
+    }
+    emit(RoomChanged(room, FieldPhase.END))
+}
+
+/** Gravity also reaches those that come out later */
+internal fun BattleTurn.weighDown(side: SideId) {
+    if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY) }
+}
+
+private fun BattleTurn.clearStats(): Boolean {
+    SideId.entries.forEach { side -> update(side) { it.copy(stages = emptyMap()) } }
+    message(MessageKey.ALL_STATS_CLEARED, SideId.PLAYER)
+    return true
+}
+
+/** It needs somebody left to act, and each time in a row it is three times less likely to work */
+private fun BattleTurn.guard(side: SideId, guard: Guard): Boolean {
+    val other = side.other
+    if (other in done || other in dragged || active(other).fainted) return false
+    val streak = guardStreaks[side] ?: 0
+    var odds = 1
+    repeat(streak) { odds *= 3 }
+    if (guard.falters && streak > 0 && random.nextInt(odds) != 0) return false
+    guards[side] = guard
+    update(side) { it.copy(guardStreak = minOf(streak + 1, MAX_GUARD_STREAK)) }
+    message(guard.up, side)
+    return true
+}
+
+/** What [target] does this turn to stop [move], if it does stop it */
+internal fun BattleTurn.guardAgainst(target: SideId, move: Move): Guard? {
+    if (move.id in BattleConfig.UNPROTECTED) return null
+    return guards[target]?.takeIf {
+        when (it) {
+            Guard.PROTECT -> true
+            Guard.QUICK -> move.priority > 0
+            Guard.WIDE -> move.spread
+            Guard.ENDURE -> false
+        }
+    }
+}
+
+/** Feint lifts what protects its target */
+internal fun BattleTurn.liftGuard(target: SideId) {
+    if ((guards[target] ?: Guard.ENDURE) == Guard.ENDURE) return
+    guards -= target
+    message(MessageKey.FELL_FOR_FEINT, target)
+}
+
+/** Endure leaves at least 1 HP, however many hits there are */
+internal fun BattleTurn.braced(side: SideId, amount: Int): Int {
+    val hp = active(side).hp
+    if (guards[side] != Guard.ENDURE || amount < hp) return amount
+    if (braced.add(side)) message(MessageKey.ENDURED, side)
+    return hp - 1
+}
+
+/**
+ * Whoever plays [side] then chooses who comes out, and what is left of the turn waits for them;
+ * the AI does it at once.
+ */
+private fun BattleTurn.passBaton(side: SideId): Boolean {
+    if (state.team(side).bench.isEmpty()) return false
+    state = state.copy(passing = state.passing + side)
+    when {
+        state.rules.versus -> state = state.copy(phase = Phase.REPLACING, replacing = setOf(side))
+        side == SideId.PLAYER -> state = state.copy(phase = Phase.REPLACING)
+        else -> switchTo(side, BattleAi.replacement(state))
+    }
+    return true
+}
+
+/** What Baton Pass leaves of [passer] on this one */
+internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
+    stages = passer.stages,
+    confusion = passer.confusion,
+    trapTurns = passer.trapTurns,
+    volatiles = volatiles + passer.volatiles.filter { it == Volatile.CHARGED },
+)
+
+/** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
+internal fun BattleTurn.driveOut(side: SideId): Boolean {
+    val target = side.other
+    if (state.rules.opponent == OpponentKind.WILD) {
+        if (active(side).pokemon.level < active(target).pokemon.level) return false
+        message(MessageKey.DRIVEN_AWAY, target)
+        finish(Outcome.FLED)
+        return true
+    }
+    if (state.team(target).bench.isEmpty()) return false
+    dragOut(target)
+    return true
+}
+
+/** The barrier of [target] that softens a hit of [attacker]; a critical one or Infiltrator go through */
+internal fun BattleState.barrierAgainst(attacker: SideId, physical: Boolean, critical: Boolean = false): Barrier? {
+    if (critical || team(attacker).current.ability == "infiltrator") return null
+    val barrier = if (physical) Barrier.REFLECT else Barrier.LIGHT_SCREEN
+    return barrier.takeIf { it in side(attacker.other).barriers }
+}
+
+/** Whether [barrier] keeps off [side] what comes from [from] */
+internal fun BattleTurn.shelters(barrier: Barrier, side: SideId, from: SideId): Boolean =
+    from != side && barrier in state.side(side).barriers && active(from).ability != "infiltrator"
+
+internal fun BattleTurn.holds(barrier: Barrier, side: SideId) = emit(BarrierChanged(side, barrier, BarrierPhase.HOLD))
+
+/** Brick Break takes down the screens before it hits */
+internal fun BattleTurn.breakScreens(side: SideId) {
+    for (barrier in listOf(Barrier.REFLECT, Barrier.LIGHT_SCREEN)) {
+        if (barrier !in state.side(side).barriers) continue
+        setSide(side) { it.copy(barriers = it.barriers - barrier) }
+        emit(BarrierChanged(side, barrier, BarrierPhase.BROKEN))
+    }
+}
+
+private fun BattleTurn.removeHazard(side: SideId, hazard: Hazard, phase: HazardPhase) {
+    setSide(side) { it.copy(hazards = it.hazards - hazard) }
+    emit(HazardChanged(side, hazard, phase))
+}
+
+internal fun BattleTurn.sweepHazards(side: SideId) =
+    state.side(side).hazards.keys.forEach { removeHazard(side, it, HazardPhase.END) }
+
+/** What the active Pokémon of [side], which has just come out, finds on its side */
+internal fun BattleTurn.stepOnHazards(side: SideId) {
+    for ((hazard, layers) in state.side(side).hazards) {
+        val target = active(side)
+        if (target.fainted) return
+        val max = target.stats.hp
+        when (hazard) {
+            Hazard.STEALTH_ROCK -> {
+                val amount = max * effectiveness("rock", target.types) / STEALTH_ROCK_PART
+                hurt(side, maxOf(amount.toInt(), 1), DamageSource.STEALTH_ROCK)
+            }
+            Hazard.SPIKES -> if (target.grounded) {
+                hurt(side, maxOf(max * SPIKES_DAMAGE[layers] / 24, 1), DamageSource.SPIKES)
+            }
+            Hazard.TOXIC_SPIKES -> if (target.grounded) stepOnToxicSpikes(side, layers)
+        }
+    }
+}
+
+private fun BattleTurn.stepOnToxicSpikes(side: SideId, layers: Int) {
+    if ("poison" in active(side).types) {
+        removeHazard(side, Hazard.TOXIC_SPIKES, HazardPhase.ABSORBED)
+        return
+    }
+    // Infiltrator is only for moves
+    if (Barrier.SAFEGUARD in state.side(side).barriers) return
+    // Nobody in front does it, so Synchronize has nobody to give it back to
+    val status = if (layers > 1) Status.BAD_POISON else Status.POISON
+    inflict(side, status, from = side, hazard = Hazard.TOXIC_SPIKES)
+}
+
+/** At the end of a turn, the barriers and then the rooms get closer to going away */
+internal fun BattleTurn.countSides() {
+    for (side in SideId.entries) {
+        for ((barrier, turns) in state.side(side).barriers) {
+            val left = turns - 1
+            setSide(side) {
+                it.copy(barriers = if (left > 0) it.barriers + (barrier to left) else it.barriers - barrier)
+            }
+            if (left == 0) emit(BarrierChanged(side, barrier, BarrierPhase.END))
+        }
+    }
+    for ((room, turns) in state.rooms) {
+        if (turns > 1) state = state.copy(rooms = state.rooms + (room to turns - 1)) else close(room)
+    }
+}
+
+/** Whether Gravity keeps this one from using [move] */
+internal fun Combatant.tooHeavyFor(move: String): Boolean =
+    Volatile.HEAVY in volatiles && move in BattleConfig.AIRBORNE
+
+/** Whether there is no use at all in the rival using [move] now */
+internal fun pointless(state: BattleState, move: Move): Boolean {
+    val self = state.rival.current
+    val foe = state.player.current
+    BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
+    HAZARD_MOVES[move.id]?.let {
+        return state.player.bench.isEmpty() || state.side(SideId.PLAYER).hazards[it] == it.layers
+    }
+    ROOM_MOVES[move.id]?.let { return it in state.rooms }
+    GUARD_MOVES[move.id]?.let { guard ->
+        val foes = foe.moves.map { Pokedex.move(it.id) }
+        return self.guardStreak > 0 ||
+            (guard == Guard.QUICK && foes.none { it.priority > 0 }) || (guard == Guard.WIDE && foes.none { it.spread })
+    }
+    return when (move.id) {
+        BattleConfig.HAZE -> foe.stages.values.sum() <= 0 && self.stages.values.sum() >= 0
+        BattleConfig.BATON_PASS -> state.rival.bench.isEmpty()
+        // It would only end the battle of a wild one
+        in BattleConfig.DRIVING_OUT -> state.rules.opponent == OpponentKind.WILD || state.player.bench.isEmpty()
+        else -> false
+    }
+}
+
+/** Whether a rival that thinks finds [move], which is not [pointless], worth a turn */
+internal fun worthwhile(state: BattleState, move: Move): Boolean {
+    val self = state.rival.current
+    val foe = state.player.current
+    fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
+    BARRIER_MOVES[move.id]?.let {
+        return when (it) {
+            Barrier.REFLECT -> foe.hitsPhysically()
+            Barrier.LIGHT_SCREEN -> !foe.hitsPhysically()
+            Barrier.SAFEGUARD -> self.status == null
+            Barrier.MIST -> self.stages.values.any { stage -> stage > 0 }
+            Barrier.TAILWIND -> self.speed(state.conditions()) < foe.speed(state.conditions())
+        }
+    }
+    return when (move.id) {
+        in HAZARD_MOVES, BattleConfig.HAZE, "quick-guard", "wide-guard" -> true
+        "gravity" -> !foe.grounded && self.moves.any { Pokedex.move(it.id).let { own -> own.type == "ground" } }
+        "wonder-room" -> {
+            val (hit, other) = foe.stats.defense to foe.stats.specialDefense
+            if (self.hitsPhysically()) hit > other else other > hit
+        }
+        // The foe loses HP meanwhile
+        "protect", "detect" ->
+            foe.trapTurns > 0 || foe.status in setOf(Status.BURN, Status.POISON, Status.BAD_POISON)
+        BattleConfig.BATON_PASS -> self.stages.values.sum() >= 2
+        in BattleConfig.DRIVING_OUT ->
+            foe.stages.values.sum() >= 2 || state.side(SideId.PLAYER).hazards.isNotEmpty()
+        else -> false
+    }
+}

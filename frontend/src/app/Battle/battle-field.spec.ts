@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { OWN_FIELD_LOADER } from '../shared/BattleAnimations/battle-animations.service';
+import { snapshotHtml } from '../testing/html';
 import { SoundService } from '../sound/sound.service';
 import { BattleFieldComponent } from './battle-field';
 
@@ -53,6 +54,27 @@ describe('BattleFieldComponent', () => {
     expect(play).not.toHaveBeenCalled();
     fixture.destroy();
     expect(field.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the hazards of each side apart, those of the rival after the weather', async () => {
+    const { element } = await render({
+      weather: { id: 'rain', turns: 4 },
+      terrain: { id: 'grassy', turns: 3 },
+      rival: { spikes: 3, 'stealth-rock': 1, 'toxic-spikes': 2 },
+      own: { 'toxic-spikes': 1 },
+    });
+
+    const [rival, own] = element.querySelectorAll<HTMLElement>('.hb-inds');
+    expect(labels(rival)).toEqual([
+      'Rain, 4 turns',
+      'Grassy Terrain, 3 turns',
+      'Spikes, 3 layers',
+      'Stealth Rock',
+      'Toxic Spikes, 2 layers',
+    ]);
+    expect(labels(own)).toEqual(['Toxic Spikes']);
+    expect(own.classList).toContain('own');
+    expect(snapshotHtml(rival.querySelector('.hb-hazards')!)).toMatchSnapshot();
   });
 
   it('is heard once when it starts without what draws it', async () => {

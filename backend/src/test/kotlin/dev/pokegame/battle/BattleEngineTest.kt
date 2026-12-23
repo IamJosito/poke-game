@@ -148,10 +148,10 @@ class BattleEngineTest {
 
     @Test
     fun `every battle starts full and without the moves it cannot play`() {
-        val state = battle(pokemon(CHARMANDER, 15, "protect", "scratch"), pokemon(CHARMANDER, 15, "protect"))
+        val state = battle(pokemon(CHARMANDER, 15, "counter", "scratch"), pokemon(CHARMANDER, 15, "counter"))
 
         assertEquals(listOf(BattleMove("scratch", 35, 35)), state.player.current.moves)
-        assertTrue(state.rival.current.moves.none { it.id == "protect" })
+        assertTrue(state.rival.current.moves.none { it.id == "counter" })
         assertEquals(state.player.current.stats.hp, state.player.current.hp)
     }
 }

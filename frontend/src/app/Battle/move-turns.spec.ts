@@ -179,6 +179,12 @@ describe('MoveTurns', () => {
     expect(await times(1, 'fury-cutter')).toEqual(['1']);
     turns.follow(message('PARALYZED'));
     expect(await times(2, 'fury-cutter')).toEqual(['1', '2']);
+    // So does a move that protects the target, and Gravity
+    await use('RIVAL', 'fury-cutter', message('SHIELDED', 'PLAYER'));
+    expect(seen.splice(0)).toEqual(['fury-cutter:3']);
+    expect(await times(2, 'fury-cutter')).toEqual(['1', '2']);
+    turns.follow(message('GRAVITY_STOPS'));
+    expect(await times(2, 'fury-cutter')).toEqual(['1', '2']);
     expect(await turns.missed('RIVAL')).toBe(false);
     expect(await times(1, 'fury-cutter')).toEqual(['1']);
   });

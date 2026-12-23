@@ -59,10 +59,39 @@ enum class MessageKey {
     INFATUATED,
     IN_LOVE,
     IMMOBILIZED_BY_LOVE,
+    /** Haze, for both sides */
+    ALL_STATS_CLEARED,
+    /** With the move Gravity does not let it use */
+    GRAVITY_STOPS,
+    /** Protect and Detect: getting ready and stopping a move */
+    SHIELD_UP,
+    SHIELDED,
+    /** Ready to endure */
+    BRACED,
+    QUICK_GUARD_UP,
+    QUICK_GUARD_HELD,
+    WIDE_GUARD_UP,
+    WIDE_GUARD_HELD,
+    FELL_FOR_FEINT,
+    /** A Roar ends the battle with a wild Pokémon */
+    DRIVEN_AWAY,
 }
 
 @Serializable
-enum class DamageSource { MOVE, CONFUSION, BURN, POISON, RECOIL, SELF_DESTRUCT, CRASH, TRAP, ABILITY, SANDSTORM }
+enum class DamageSource {
+    MOVE,
+    CONFUSION,
+    BURN,
+    POISON,
+    RECOIL,
+    SELF_DESTRUCT,
+    CRASH,
+    TRAP,
+    ABILITY,
+    SANDSTORM,
+    SPIKES,
+    STEALTH_ROCK,
+}
 
 /** Only told for the heals no other event explains */
 @Serializable
@@ -125,6 +154,25 @@ sealed interface BattleEvent {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
     ) : BattleEvent
 
+    /** Something happens to a barrier of [side] */
+    @Serializable
+    @SerialName("barrier")
+    data class BarrierChanged(val side: SideId, val id: Barrier, val phase: BarrierPhase) : BattleEvent
+
+    /** Something happens to a hazard on [side]; [layers] are those it has, once set */
+    @Serializable
+    @SerialName("hazard")
+    data class HazardChanged(
+        val side: SideId,
+        val id: Hazard,
+        val phase: HazardPhase,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val layers: Int? = null,
+    ) : BattleEvent
+
+    @Serializable
+    @SerialName("room")
+    data class RoomChanged(val id: Room, val phase: FieldPhase) : BattleEvent
+
     /** The attack of [side] missed */
     @Serializable
     @SerialName("miss")
@@ -141,7 +189,12 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("statusApplied")
-    data class StatusApplied(val side: SideId, val status: Status) : BattleEvent
+    data class StatusApplied(
+        val side: SideId,
+        val status: Status,
+        /** What it stepped on as it came out */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val hazard: Hazard? = null,
+    ) : BattleEvent
 
     /** A status showing itself again, to play its animation */
     @Serializable
@@ -172,7 +225,14 @@ sealed interface BattleEvent {
 
     @Serializable
     @SerialName("switch")
-    data class Switched(val side: SideId, val from: Int, val to: Int) : BattleEvent
+    data class Switched(
+        val side: SideId,
+        val from: Int,
+        val to: Int,
+        /** What Baton Pass has left it, if anything */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val stages: Map<Stat, Int>? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val confused: Boolean = false,
+    ) : BattleEvent
 
     /** [experience] is what it has inside [level] afterwards. [side] is only told when it is the rival. */
     @Serializable

@@ -22,16 +22,16 @@ object BattleAi {
         val usable = all.filter {
             it.id !in BattleConfig.SELF_FAINTING || self.hp * 4 <= self.stats.hp ||
                 expected(it, self, foe, conditions) >= foe.hp
-        }.ifEmpty { all }
+        }.ifEmpty { all }.let { some -> some.filterNot { pointless(state, it) }.ifEmpty { some } }
         val move = when (state.rules.difficulty) {
             Difficulty.EASY -> usable.random(random)
             Difficulty.NORMAL ->
                 if (random.nextInt(4) == 0) usable.random(random) else strongest(usable, self, foe, conditions, random)
-            Difficulty.HARD, Difficulty.VERY_HARD -> smart(usable, self, foe, conditions, random)
+            Difficulty.HARD, Difficulty.VERY_HARD -> smart(state, usable, random)
             // Gym leaders also switch when the player has the upper hand
             Difficulty.BOSS -> {
                 betterMatchup(state)?.let { return Action.Switch(it) }
-                smart(usable, self, foe, conditions, random)
+                smart(state, usable, random)
             }
         }
         return Action.UseMove(move.id)
@@ -48,7 +48,9 @@ object BattleAi {
 
     /** The damage [move] can be expected to do, counting how often it hits */
     private fun expected(move: Move, self: Combatant, foe: Combatant, conditions: Conditions): Int {
-        if (move.damageClass == "status" || typeMultiplier(move.type, self, foe.types) == 0.0) return 0
+        if (move.damageClass == "status") return 0
+        val multiplier = multiplierOf(move, self, foe, conditions.weather)
+        if (multiplier == 0.0) return 0
         if (cannotWork(move, self, foe) || conditions.stops(move, foe)) return 0
         val amount = when (move.id) {
             in BattleConfig.LEVEL_DAMAGE -> self.pokemon.level
@@ -57,7 +59,16 @@ object BattleAi {
                 val hits = move.effect.minHits ?: 1
                 val physical = move.damageClass == "physical"
                 val power = move.power ?: 0
-                hits * damage(self, foe, power, move.type, physical, roll = USUAL_ROLL, conditions = conditions)
+                hits * damage(
+                    self,
+                    foe,
+                    power,
+                    move.type,
+                    physical,
+                    roll = USUAL_ROLL,
+                    conditions = conditions,
+                    multiplier = multiplier,
+                )
             }
         }
         return amount * (hitChance(move, self, foe, conditions) ?: 100) / 100
@@ -75,13 +86,10 @@ object BattleAi {
     }
 
     /** Finishes the foe when it can, and uses statuses and stats while it is healthy */
-    private fun smart(
-        moves: List<Move>,
-        self: Combatant,
-        foe: Combatant,
-        conditions: Conditions,
-        random: Random,
-    ): Move {
+    private fun smart(state: BattleState, moves: List<Move>, random: Random): Move {
+        val self = state.rival.current
+        val foe = state.player.current
+        val conditions = state.conditions()
         val finishers = moves.filter { expected(it, self, foe, conditions) >= foe.hp }
         if (finishers.isNotEmpty()) {
             return finishers.maxWith(compareBy<Move> { it.priority }.thenBy { it.accuracy ?: 100 })
@@ -90,7 +98,8 @@ object BattleAi {
         val statuses = moves.filter {
             it.damageClass == "status" &&
                 (
-                    (it.effect.ailment != null && foe.status == null && foe.confusion == 0) ||
+                    worthwhile(state, it) ||
+                        (it.effect.ailment != null && !isSideMove(it) && foe.status == null && foe.confusion == 0) ||
                         (it.effect.statChanges.isNotEmpty() && self.stages.isEmpty() && foe.stages.isEmpty())
                     )
         }

@@ -80,19 +80,28 @@ enum class FieldPhase {
 }
 
 /** The weather and terrain whose effects count right now */
-data class Conditions(val weather: Weather? = null, val terrain: Terrain? = null)
+data class Conditions(
+    val weather: Weather? = null,
+    val terrain: Terrain? = null,
+    /** Defense and Special Defense are swapped */
+    val wonderRoom: Boolean = false,
+)
 
 /** Cloud Nine leaves the weather there, without its effects */
 fun BattleState.conditions(): Conditions {
     val calm = SideId.entries.any { side -> team(side).current.let { !it.fainted && it.ability == "cloud-nine" } }
-    return Conditions(weather?.id?.takeUnless { calm }, terrain?.id)
+    return Conditions(weather?.id?.takeUnless { calm }, terrain?.id, Room.WONDER_ROOM in rooms)
 }
 
 internal val BattleTurn.conditions: Conditions get() = state.conditions()
 
+/** Neither its type nor its ability keep it in the air */
+internal val Combatant.broughtDown: Boolean
+    get() = Volatile.GROUNDED in volatiles || Volatile.HEAVY in volatiles
+
 /** Whether terrains reach it */
 internal val Combatant.grounded: Boolean
-    get() = Volatile.GROUNDED in volatiles || ("flying" !in types && ability != "levitate")
+    get() = broughtDown || ("flying" !in types && ability != "levitate")
 
 /** Whether a move against [target] fails because of the weather or the terrain */
 internal fun Conditions.stops(move: Move, target: Combatant): Boolean {

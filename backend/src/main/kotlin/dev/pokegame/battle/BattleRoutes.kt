@@ -60,8 +60,16 @@ data class CombatantResponse(
     val stages: Map<Stat, Int>,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class SideResponse(val active: Int, val members: List<CombatantResponse>)
+data class SideResponse(
+    val active: Int,
+    val members: List<CombatantResponse>,
+    /** What waits on this side for those that come out, with its layers */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hazards: Map<Hazard, Int> = emptyMap(),
+    /** Whoever comes out next gets what Baton Pass leaves */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val passing: Boolean = false,
+)
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -198,4 +206,6 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.stages.filterValues { stage -> stage != 0 },
         )
     },
+    state.side(side).hazards,
+    side in state.passing,
 )

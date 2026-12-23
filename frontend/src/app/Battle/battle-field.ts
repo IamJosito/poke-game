@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -12,7 +13,7 @@ import {
   untracked,
   ViewEncapsulation,
 } from '@angular/core';
-import { TerrainId, WeatherId } from '../models/battle.model';
+import { HazardId, Hazards, TerrainId, WeatherId } from '../models/battle.model';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import type { OwnField } from '../shared/BattleAnimations/own/own-field';
 import { SoundService } from '../sound/sound.service';
@@ -35,9 +36,25 @@ const ICONS: Record<WeatherId | TerrainId, string> = {
   psychic: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
 };
 
+const HAZARD_ICONS: Record<HazardId, string> = {
+  spikes: 'M3 20l4-10 4 10zM13 20l4-14 4 14z',
+  'toxic-spikes': 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM10 15h.01M14 15h.01',
+  'stealth-rock': 'M5 20l-2-6 5-7 5 3 2 10zM15 20l1-9 4 2 1 7z',
+};
+
+/** The card of each hazard of a side, in the order they were set */
+function cardsOf(hazards: Hazards | undefined) {
+  return (Object.entries(hazards ?? {}) as [HazardId, number][]).map(([id, layers]) => ({
+    id,
+    layers,
+    icon: HAZARD_ICONS[id],
+    key: `battleHazard.${id}` as const,
+  }));
+}
+
 /**
  * The weather and the terrain in the scene, which the own animations draw, each with its indicator
- * of the turns left. Without their file there is only the indicator, and a sound as they start
+ * of the turns left, and a card for each hazard on either side. Without their file there is only the indicator, and a sound as they start
  */
 @Component({
   selector: 'app-battle-field',
@@ -45,11 +62,15 @@ const ICONS: Record<WeatherId | TerrainId, string> = {
   styleUrl: './battle-field.scss',
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [NgTemplateOutlet, TranslatePipe],
 })
 export class BattleFieldComponent {
   readonly weather = input<FieldView<WeatherId> | null>(null);
   readonly terrain = input<FieldView<TerrainId> | null>(null);
+
+  /** The hazards on the side of the player and on that of the rival */
+  readonly own = input<Hazards>();
+  readonly rival = input<Hazards>();
 
   private readonly animations = inject(BattleAnimationsService);
   private readonly sound = inject(SoundService);
@@ -91,6 +112,9 @@ export class BattleFieldComponent {
       });
     });
   }
+
+  protected readonly ownHazards = computed(() => cardsOf(this.own()));
+  protected readonly rivalHazards = computed(() => cardsOf(this.rival()));
 
   protected readonly indicators = computed(() =>
     [this.weather(), this.terrain()]

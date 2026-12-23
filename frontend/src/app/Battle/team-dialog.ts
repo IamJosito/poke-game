@@ -33,6 +33,8 @@ export class TeamDialogComponent {
   readonly closable = input(true);
   /** Name of the one leaving with Teleport */
   readonly teleporting = input<string | null>(null);
+  /** It leaves with Baton Pass instead */
+  readonly passing = input(false);
   readonly phone = input(false);
   readonly picked = output<number>();
   readonly closed = output<void>();

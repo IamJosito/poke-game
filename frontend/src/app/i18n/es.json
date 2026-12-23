@@ -1825,6 +1825,7 @@
     "transformedAsk": "{name} se ha transformado en {rival}. ¿Qué debería hacer {name}?",
     "teleported": "{name} usó TELETRANSPORTE. Elige un Pokémon.",
     "teleportNote": "Con TELETRANSPORTE, {name} vuelve a su Poké Ball y sale el Pokémon que elijas.",
+    "passNote": "Con RELEVO, {name} vuelve a su Poké Ball y el Pokémon que elijas hereda sus cambios de stats.",
     "noSwitch": "Sin Pokémon para cambiar",
     "struggle": "Forcejeo",
     "struggleNote": "Le quita PS a {name}",
@@ -1839,7 +1840,10 @@
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
     "nowIs": "{name} es ahora {evolution}",
-    "entryFight": "Combatir"
+    "entryFight": "Combatir",
+    "passing": "{name} usó RELEVO. Elige un Pokémon.",
+    "spikesHurt": "¡{name} se ha herido con las púas!",
+    "stealthRockHurts": "¡Unas piedras puntiagudas han dañado a {name}!"
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",
@@ -1905,7 +1909,18 @@
     "FUTURE_SIGHT_USED": "¡{name} ha previsto un ataque!",
     "FUTURE_SIGHT_HIT": "¡{name} ha recibido el ataque de Premonición!",
     "GROUNDED": "¡{name} ha caído al suelo!",
-    "COINS": "¡Las monedas se han esparcido por todas partes!"
+    "COINS": "¡Las monedas se han esparcido por todas partes!",
+    "ALL_STATS_CLEARED": "¡Se han anulado todos los cambios en las características!",
+    "GRAVITY_STOPS": "¡{name} no puede usar {move} debido a la gravedad!",
+    "SHIELD_UP": "¡{name} se está protegiendo!",
+    "SHIELDED": "¡{name} se ha protegido!",
+    "BRACED": "¡{name} se ha preparado para aguantar los ataques!",
+    "QUICK_GUARD_UP": "¡Anticipo protege al equipo de {name}!",
+    "QUICK_GUARD_HELD": "¡Anticipo ha protegido a {name}!",
+    "WIDE_GUARD_UP": "¡Vasta Guardia protege al equipo de {name}!",
+    "WIDE_GUARD_HELD": "¡Vasta Guardia ha protegido a {name}!",
+    "FELL_FOR_FEINT": "¡{name} ha caído en el amago!",
+    "DRIVEN_AWAY": "¡{name} ha huido del combate!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",
@@ -1964,6 +1979,68 @@
     "grassy": "Campo de Hierba",
     "misty": "Campo de Niebla",
     "psychic": "Campo Psíquico"
+  },
+  "battleHazard": {
+    "spikes": "Púas",
+    "toxic-spikes": "Púas Tóxicas",
+    "stealth-rock": "Trampa Rocas",
+    "layers": "{name}, {count} capas",
+    "own": "Trampas de tu lado",
+    "rival": "Trampas del lado rival"
+  },
+  "battleHazardStart": {
+    "PLAYER-spikes": "¡Tu equipo ha quedado rodeado de púas!",
+    "RIVAL-spikes": "¡El equipo rival ha quedado rodeado de púas!",
+    "PLAYER-toxic-spikes": "¡Tu equipo ha quedado rodeado de púas tóxicas!",
+    "RIVAL-toxic-spikes": "¡El equipo rival ha quedado rodeado de púas tóxicas!",
+    "PLAYER-stealth-rock": "¡Tu equipo ha quedado rodeado de piedras puntiagudas!",
+    "RIVAL-stealth-rock": "¡El equipo rival ha quedado rodeado de piedras puntiagudas!"
+  },
+  "battleHazards": {
+    "absorbed": "¡{name} ha absorbido las púas tóxicas!",
+    "end": "¡{name} ha despejado las trampas de su lado!"
+  },
+  "battleBarrierStart": {
+    "PLAYER-reflect": "¡Reflejo ha aumentado la resistencia de tu equipo a los ataques físicos!",
+    "RIVAL-reflect": "¡Reflejo ha aumentado la resistencia del equipo rival a los ataques físicos!",
+    "PLAYER-light-screen": "¡Pantalla de Luz ha aumentado la resistencia de tu equipo a los ataques especiales!",
+    "RIVAL-light-screen": "¡Pantalla de Luz ha aumentado la resistencia del equipo rival a los ataques especiales!",
+    "PLAYER-safeguard": "¡Velo Sagrado envuelve a tu equipo!",
+    "RIVAL-safeguard": "¡Velo Sagrado envuelve al equipo rival!",
+    "PLAYER-mist": "¡Neblina ha cubierto a tu equipo!",
+    "RIVAL-mist": "¡Neblina ha cubierto al equipo rival!",
+    "PLAYER-tailwind": "¡Sopla un viento afín a favor de tu equipo!",
+    "RIVAL-tailwind": "¡Sopla un viento afín a favor del equipo rival!"
+  },
+  "battleBarrierEnd": {
+    "PLAYER-reflect": "Reflejo ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-reflect": "Reflejo ha dejado de hacer efecto en el equipo rival.",
+    "PLAYER-light-screen": "Pantalla de Luz ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-light-screen": "Pantalla de Luz ha dejado de hacer efecto en el equipo rival.",
+    "PLAYER-safeguard": "Velo Sagrado ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-safeguard": "Velo Sagrado ha dejado de hacer efecto en el equipo rival.",
+    "PLAYER-mist": "Neblina ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-mist": "Neblina ha dejado de hacer efecto en el equipo rival.",
+    "PLAYER-tailwind": "El viento afín a tu equipo ha dejado de soplar.",
+    "RIVAL-tailwind": "El viento afín al equipo rival ha dejado de soplar."
+  },
+  "battleBarrierHold": {
+    "reflect": "¡Reflejo ha frenado el golpe contra {name}!",
+    "light-screen": "¡Pantalla de Luz ha frenado el ataque contra {name}!",
+    "safeguard": "¡Velo Sagrado protege a {name}!",
+    "mist": "¡Neblina protege a {name}!"
+  },
+  "battleBarrierBroken": {
+    "PLAYER": "¡Se han roto las barreras de tu equipo!",
+    "RIVAL": "¡Se han roto las barreras del equipo rival!"
+  },
+  "battleRoomStart": {
+    "gravity": "¡La gravedad se ha intensificado!",
+    "wonder-room": "¡Se ha creado un espacio extraño que intercambia la Defensa y la Defensa Especial!"
+  },
+  "battleRoomEnd": {
+    "gravity": "La gravedad ha vuelto a la normalidad.",
+    "wonder-room": "El espacio extraño ha desaparecido y las defensas han vuelto a la normalidad."
   },
   "battleFieldStart": {
     "rain": "¡Ha empezado a llover!",

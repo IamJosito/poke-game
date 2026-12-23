@@ -1,4 +1,9 @@
-<app-battle-field [weather]="director.weather()" [terrain]="director.terrain()" />
+<app-battle-field
+  [weather]="director.weather()"
+  [terrain]="director.terrain()"
+  [own]="director.shown()?.player?.hazards"
+  [rival]="director.shown()?.rival?.hazards"
+/>
 <span class="pg-plat plat-rival"></span>
 <span class="pg-plat plat-own"></span>
 <div class="cb-mon foe" data-bt="foe">

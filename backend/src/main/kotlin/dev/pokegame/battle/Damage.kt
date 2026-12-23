@@ -12,6 +12,9 @@ private const val TERRAIN_BONUS = 1.3
 
 /** Snow Cloak and Sand Veil, out of 4096 */
 private const val VEIL_ACCURACY = 3277
+
+/** Gravity, out of 4096 */
+private const val GRAVITY_ACCURACY = 6840
 private const val SUNNY_STORM_ACCURACY = 50
 
 /** A stat moved by its stage: [base] 2 for the stats, 3 for accuracy and evasion */
@@ -29,6 +32,10 @@ fun Combatant.speed(conditions: Conditions = Conditions()): Int {
         else -> speed
     }
 }
+
+/** Its Defense and Special Defense, which Wonder Room swaps */
+internal fun Combatant.defenses(conditions: Conditions): Pair<Int, Int> =
+    if (conditions.wonderRoom) stats.specialDefense to stats.defense else stats.defense to stats.specialDefense
 
 /** The type chart, with Scrappy hitting the Ghost types */
 internal fun typeMultiplier(type: String, attacker: Combatant, types: List<String>): Double {
@@ -65,6 +72,7 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: 
     val evasion = if (ignoresEvasion) 0 else defender.stage(Stat.EVASION)
     val stage = (accuracyStage - evasion).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
     var chance = stagedBy(accuracy, stage, 3)
+    if (Volatile.HEAVY in attacker.volatiles) chance = chance * GRAVITY_ACCURACY / 4096
     if (own == "compound-eyes") chance = chance * 13 / 10
     if (own == "hustle" && move.damageClass == "physical") chance = chance * 4 / 5
     if (other == "tangled-feet" && defender.confusion > 0) chance /= 2
@@ -94,6 +102,8 @@ fun damage(
     hitsDefense: Boolean = physical,
     /** The hit of confusion, which no ability changes */
     plain: Boolean = false,
+    /** A barrier takes half of it */
+    softened: Boolean = false,
 ): Int {
     if (multiplier == 0.0) {
         return 0
@@ -106,7 +116,8 @@ fun damage(
     val attackStage = if (critical) maxOf(raw, 0) else raw
     val defenseStage = if (own == "unaware") 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
     val attack = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
-    val staged = stagedBy(if (hitsDefense) defender.stats.defense else defender.stats.specialDefense, defenseStage, 2)
+    val (usual, special) = defender.defenses(conditions)
+    val staged = stagedBy(if (hitsDefense) usual else special, defenseStage, 2)
     // Sandstorm toughens the Rock types against special moves and snow the Ice ones against physical ones
     val toughened = if (hitsDefense) {
         conditions.weather == Weather.SNOW && "ice" in defender.types
@@ -131,6 +142,7 @@ fun damage(
         total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
         if (own == "tinted-lens" && multiplier < 1) total *= 2
     }
+    if (softened) total /= 2
     return maxOf(total, 1)
 }
 

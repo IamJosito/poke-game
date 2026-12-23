@@ -892,6 +892,129 @@ describe('BattleComponent', () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
+  /** What happens on each side of the field, on both */
+  const ON_THE_FIELD: BattleEvent[] = (['PLAYER', 'RIVAL'] as const).flatMap((side) => [
+    ...(['reflect', 'light-screen', 'safeguard', 'mist', 'tailwind'] as const).flatMap((id) => [
+      { type: 'barrier' as const, side, id, phase: 'start' as const },
+      ...(id === 'tailwind'
+        ? []
+        : [{ type: 'barrier' as const, side, id, phase: 'hold' as const }]),
+      { type: 'barrier' as const, side, id, phase: 'end' as const },
+    ]),
+    { type: 'barrier', side, id: 'reflect', phase: 'broken' },
+    { type: 'barrier', side, id: 'light-screen', phase: 'broken' },
+    { type: 'hazard', side, id: 'spikes', phase: 'start', layers: 2 },
+    { type: 'hazard', side, id: 'stealth-rock', phase: 'start', layers: 1 },
+    { type: 'hazard', side, id: 'toxic-spikes', phase: 'start', layers: 1 },
+    { type: 'damage', side, amount: 1, hp: 30, source: 'SPIKES' },
+    { type: 'damage', side, amount: 1, hp: 29, source: 'STEALTH_ROCK' },
+    { type: 'statusApplied', side, status: 'POISON', hazard: 'toxic-spikes' },
+    { type: 'hazard', side, id: 'toxic-spikes', phase: 'absorbed' },
+    { type: 'hazard', side, id: 'spikes', phase: 'end' },
+    { type: 'hazard', side, id: 'stealth-rock', phase: 'end' },
+    ...(
+      [
+        'SHIELD_UP',
+        'SHIELDED',
+        'BRACED',
+        'QUICK_GUARD_UP',
+        'QUICK_GUARD_HELD',
+        'WIDE_GUARD_UP',
+        'WIDE_GUARD_HELD',
+        'FELL_FOR_FEINT',
+        'ALL_STATS_CLEARED',
+        'DRIVEN_AWAY',
+      ] as const
+    ).map((key) => ({ type: 'message' as const, side, key })),
+    { type: 'message', side, key: 'GRAVITY_STOPS', move: 'splash' },
+    { type: 'room', id: 'gravity', phase: 'start' },
+    { type: 'room', id: 'gravity', phase: 'end' },
+    { type: 'room', id: 'wonder-room', phase: 'start' },
+    { type: 'room', id: 'wonder-room', phase: 'end' },
+  ]);
+
+  it('tells barriers, hazards, guards and rooms, each with its effect on its side', async () => {
+    const { turn, messages, element } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    vi.spyOn(animations, 'playEffect').mockImplementation(async (id, stage) => {
+      messages.push(`[${id} ${stage.attackerIsRival ? 'rival' : 'player'}]`);
+      return true;
+    });
+    const status = vi.spyOn(animations, 'playStatus');
+
+    await turn(ON_THE_FIELD);
+
+    expect(messages).toMatchSnapshot();
+    // The spikes are what poisons it
+    expect(status).not.toHaveBeenCalled();
+    expect(element.querySelector('.hb-ind')).toBeNull();
+  });
+
+  it('keeps a card for each hazard while it is there, also after a reload', async () => {
+    const cards = (element: HTMLElement) =>
+      [...element.querySelectorAll('.hb-hazards')].map(
+        (list) =>
+          `${list.getAttribute('aria-label')}: ${[...list.children].map((card) => card.getAttribute('aria-label')).join(', ')}`,
+      );
+    const { turn, director, element } = await started();
+    const seen: unknown[] = [];
+    const set = director.shown.set.bind(director.shown);
+    director.shown.set = (battle) => {
+      set(battle);
+      seen.push(battle?.rival.hazards);
+    };
+    const laid = battleOf({ version: 2, weather: { id: 'rain', turns: 4 } });
+    laid.player.hazards = { 'stealth-rock': 1 };
+    laid.rival.hazards = { spikes: 2 };
+    await turn([{ type: 'hazard', side: 'RIVAL', id: 'spikes', phase: 'start', layers: 2 }], laid);
+    expect(seen).toContainEqual({ spikes: 2 });
+    const shown = [
+      "Hazards on the rival's side: Spikes, 2 layers",
+      'Hazards on your side: Stealth Rock',
+    ];
+    expect(cards(element)).toEqual(shown);
+    expect(element.querySelectorAll('.hb-ind')).toHaveLength(3);
+
+    TestBed.resetTestingModule();
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const again = await setup();
+    again.http.expectOne(`${BATTLES_URL}/current?mode=story`).flush(laid);
+    answerNames(again.http);
+    await play(again.fixture, again.director);
+    expect(cards(again.element)).toEqual(shown);
+  });
+
+  it('asks who takes the baton, and leaves it the stats', async () => {
+    const { turn, director, element } = await started({ phone: true });
+    const waiting = battleOf({ version: 2, phase: 'REPLACING' });
+    waiting.player.passing = true;
+    await turn([{ type: 'move', side: 'PLAYER', move: 'baton-pass' }], waiting);
+    expect(element.querySelector('app-team-dialog')!.textContent).toContain(
+      'gets its stat changes',
+    );
+    expect(director.menu()).toBe('moves');
+    expect(director.message()).toContain('used BATON PASS. Choose a Pokémon.');
+
+    const passed: unknown[] = [];
+    const set = director.shown.set.bind(director.shown);
+    director.shown.set = (battle) => {
+      set(battle);
+      const { stages, confused } = battle!.rival.members[battle!.rival.active];
+      passed.push({ stages, confused });
+    };
+    const after = battleOf({ version: 3 });
+    const switched = {
+      type: 'switch',
+      side: 'RIVAL',
+      from: 0,
+      to: 0,
+      stages: { ATTACK: 2 },
+      confused: true,
+    } as const;
+    await director.playTurn({ events: [switched], battle: after });
+    expect(passed).toContainEqual({ stages: { ATTACK: 2 }, confused: true });
+  });
+
   it('shows each ability with its banner, and what it causes only once', async () => {
     const { turn, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);

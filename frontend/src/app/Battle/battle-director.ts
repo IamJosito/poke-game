@@ -7,9 +7,11 @@ import {
   Battle,
   BattleEvent,
   BattleMember,
+  BarrierId,
   BattleStat,
   DamageSource,
   FieldState,
+  Hazards,
   MessageKey,
   SideId,
   StatusId,
@@ -88,6 +90,18 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   INFATUATED: 'start:love',
   IMMOBILIZED_BY_LOVE: 'turn:love',
   ENDURED: 'blow:endured',
+  SHIELDED: 'barrier:protect',
+  QUICK_GUARD_HELD: 'barrier:protect',
+  WIDE_GUARD_HELD: 'barrier:protect',
+  FELL_FOR_FEINT: 'barrier:ends',
+};
+
+/** How a barrier stops something; Tailwind stops nothing */
+const HOLDS: Partial<Record<BarrierId, EffectId>> = {
+  reflect: 'barrier:reflect',
+  'light-screen': 'barrier:light-screen',
+  safeguard: 'barrier:safeguard',
+  mist: 'barrier:mist',
 };
 
 /** The statuses that go away in their own way */
@@ -98,6 +112,8 @@ const HURTS: Partial<Record<DamageSource, EffectId>> = {
   RECOIL: 'hp:recoil',
   CRASH: 'hp:recoil',
   SANDSTORM: 'hp:sandstorm',
+  SPIKES: 'hazard:spikes',
+  STEALTH_ROCK: 'hazard:stealth-rock',
 };
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
@@ -392,14 +408,16 @@ export class BattleDirector {
     this.tellAtOnce(this.text('friends.waitingFor', { name: this.trainerName() }));
   }
 
-  /** After a fainted one, or after Teleport, which leaves its moves behind the team */
+  /** After a fainted one, or after Teleport or Baton Pass, which leave its moves behind the team */
   private askReplacement(): void {
     const teleported = this.active('PLAYER').hp > 0;
     this.menu.set(teleported ? 'moves' : 'none');
     this.party.set(true);
     this.message.set(
       teleported
-        ? this.text('battle.teleported', { name: this.sideName('PLAYER') })
+        ? this.text(this.shown()!.player.passing ? 'battle.passing' : 'battle.teleported', {
+            name: this.sideName('PLAYER'),
+          })
         : this.text('battle.choose'),
     );
     this.busy.set(false);
@@ -446,6 +464,15 @@ export class BattleDirector {
         return 0;
       case 'terrain':
         await this.field(this.terrain, event);
+        return 0;
+      case 'barrier':
+        return this.barrier(event, rest);
+      case 'hazard':
+        return this.hazard(event, rest);
+      case 'room':
+        await this.say(
+          event.phase === 'start' ? `battleRoomStart.${event.id}` : `battleRoomEnd.${event.id}`,
+        );
         return 0;
       case 'boost':
         this.boost(event);
@@ -707,6 +734,64 @@ export class BattleDirector {
     }
   }
 
+  /** A barrier goes up, stops something or goes away; it leaves nothing on screen */
+  private async barrier(
+    { side, id, phase }: EventOf<'barrier'>,
+    rest: BattleEvent[],
+  ): Promise<number> {
+    if (phase === 'broken') {
+      await this.playEffect('barrier:broken', this.other(side));
+      await this.say(`battleBarrierBroken.${side}`);
+      // The other one falls with it
+      return rest[0]?.type === 'barrier' && rest[0].phase === 'broken' ? 1 : 0;
+    }
+    const effect = phase === 'hold' ? HOLDS[id] : phase === 'end' ? 'barrier:ends' : undefined;
+    if (effect) {
+      await this.playEffect(effect, side);
+    }
+    const name = this.sideName(side);
+    if (phase === 'hold') {
+      await this.say(`battleBarrierHold.${id}` as TranslationKey, { name });
+    } else {
+      await this.say(
+        phase === 'start' ? `battleBarrierStart.${side}-${id}` : `battleBarrierEnd.${side}-${id}`,
+      );
+    }
+    return 0;
+  }
+
+  /** A hazard gets a layer more, or is taken away along with the others */
+  private async hazard(event: EventOf<'hazard'>, rest: BattleEvent[]): Promise<number> {
+    const { side, phase, id, layers } = event;
+    const name = this.sideName(side);
+    if (phase === 'start') {
+      this.setHazards(side, { ...this.hazardsOf(side), [id]: layers });
+      await this.say(`battleHazardStart.${side}-${id}`);
+      return 0;
+    }
+    const others = rest.findIndex((next) => next.type !== 'hazard' || next.phase !== 'end');
+    const swept = phase === 'end' ? rest.slice(0, others < 0 ? rest.length : others) : [];
+    await this.playEffect(phase === 'end' ? 'hazard:swept' : 'hazard:absorbed', side);
+    const left = { ...this.hazardsOf(side) };
+    for (const gone of [event, ...swept]) {
+      delete left[(gone as EventOf<'hazard'>).id];
+    }
+    this.setHazards(side, left);
+    await this.say(`battleHazards.${phase}`, { name });
+    return swept.length;
+  }
+
+  private hazardsOf(side: SideId): Hazards {
+    const battle = this.shown()!;
+    return (side === 'PLAYER' ? battle.player : battle.rival).hazards ?? {};
+  }
+
+  private setHazards(side: SideId, hazards: Hazards): void {
+    const battle = this.shown()!;
+    const team = side === 'PLAYER' ? 'player' : 'rival';
+    this.shown.set({ ...battle, [team]: { ...battle[team], hazards } });
+  }
+
   /** Its move gets stronger, which is seen with the ability that does it */
   private boost(event: EventOf<'boost'>): void {
     if (!this.seen.has(event)) {
@@ -789,8 +874,10 @@ export class BattleDirector {
         TRAP: 'battle.trapHurts',
         ABILITY: 'battle.abilityHurts',
         SANDSTORM: 'battle.sandstormHurts',
+        SPIKES: 'battle.spikesHurt',
+        STEALTH_ROCK: 'battle.stealthRockHurts',
       } as const
-    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM'];
+    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM' | 'SPIKES' | 'STEALTH_ROCK'];
     if (said) {
       await this.say(said, { name: this.sideName(side) });
     }
@@ -819,8 +906,10 @@ export class BattleDirector {
   }
 
   private async statusApplied(event: EventOf<'statusApplied'>): Promise<void> {
-    const { side, status } = event;
-    await this.playStatus(side, STATUS_STYLES[status].anim);
+    const { side, status, hazard } = event;
+    if (!hazard || !(await this.playEffect('hazard:toxic-spikes', side))) {
+      await this.playStatus(side, STATUS_STYLES[status].anim);
+    }
     this.showStatus(event);
     await this.say(`battleStatusOn.${status}`, { name: this.sideName(side) });
   }
@@ -886,7 +975,7 @@ export class BattleDirector {
       await this.playTrap(side, 'free');
       delete this.traps[side];
     }
-    if (key === 'STATS_CLEARED') {
+    if (key === 'STATS_CLEARED' || key === 'ALL_STATS_CLEARED') {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
     }
@@ -993,7 +1082,12 @@ export class BattleDirector {
     }
   }
 
-  private async switch({ side, to }: EventOf<'switch'>): Promise<void> {
+  private async switch({
+    side,
+    to,
+    stages = {},
+    confused = false,
+  }: EventOf<'switch'>): Promise<void> {
     const old = this.active(side);
     const trainer = this.trainerName();
     if (old.hp > 0) {
@@ -1008,6 +1102,8 @@ export class BattleDirector {
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
+    // Baton Pass leaves some on the next one
+    this.patch(side, { stages, confused });
     const member = this.active(side);
     if (side === 'PLAYER') {
       this.exp.set(expPercent(member.experience, member.experienceToNext));

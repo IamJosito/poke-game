@@ -1,5 +1,5 @@
 import type { Fighter, Frame, OwnMove } from './frame';
-import { inn, mix, span, TAU } from './maths';
+import { inn, mix, rnd, soft, span, TAU } from './maths';
 import type { Material } from './palettes';
 import { K, ofPieces } from './pieces';
 
@@ -17,6 +17,7 @@ const {
   hit,
   hop,
   icon,
+  ln,
   lz,
   orbit,
   pos,
@@ -28,6 +29,7 @@ const {
   sway,
   tint,
   tornado,
+  wall,
   winds,
 } = K;
 
@@ -87,9 +89,22 @@ function shudder(t: number, s: Frame, until: number, much: number): void {
   if (t < until) s.a.x += Math.floor(t * 14) % 2 ? much : -much;
 }
 
+/** A hit stopped by what is in front of the attacker */
+function hitWall(p: Material): void {
+  const [x, y] = pos('A'),
+    d = Math.sign(pos('D')[0] - x);
+  hit(0.18, p, { w: [x + d * 62, y - 14], n: 0, star: 40, ring: 70, sp: 18, shake: 3 });
+}
+
+function caltrops(A: Fighter, p: Material): void {
+  for (let i = 0; i < 8; i++)
+    gl('pua', A.x + (i - 3.5) * 24, A.foot - 2 + (i % 2) * 5, 10 * env(-0.2, 0.95), 0, p);
+}
+
 /**
  * What happens in a battle besides the moves: statuses, stats, HP and how a blow was. All of them
- * happen to the attacker but those of a blow, whose defender is the one hit
+ * happen to the attacker but those of a blow, whose defender is the one hit, and breaking a barrier,
+ * which is the one of the defender
  */
 export const EFFECTS = {
   // A status, when it is caught
@@ -484,6 +499,229 @@ export const EFFECTS = {
       aura('oro', { t0: 0.2, t1: 0.95, n: 20, size: 10 });
     },
   ),
+
+  // The barriers, when they stop something and when they are gone
+  'barrier:reflect': ofPieces(0.9, 8274, [[0.18, 'holdBack']], () => {
+    wall('psi', -0.4, 0.85, { k: 'carta', rows: 2, r: 19, d: 60 });
+    hitWall('psi');
+  }),
+  'barrier:light-screen': ofPieces(0.9, 8442, [[0.18, 'holdBack']], (_t, _s, A, _D, z) => {
+    const e = env(-0.2, 0.85);
+    for (let i = 0; i < 9; i++) {
+      const x = A.x + z * (48 + i * 4);
+      ln(
+        [
+          [x, A.foot - 4],
+          [x, A.foot - 132],
+        ],
+        4.4 * e,
+        i % 2 ? 'oro' : 'luz',
+        0.5,
+      );
+    }
+    hitWall('oro');
+  }),
+  'barrier:safeguard': ofPieces(1, 8455, [[0.05, 'barrier']], (t, _s, A) => {
+    const e = env(-0.2, 0.95);
+    for (let i = 0; i < 7; i++)
+      ln(
+        Array.from({ length: 9 }, (_, k) => [
+          A.x - 66 + i * 22 + Math.sin(k * 0.8 + t * 6 + i) * 6,
+          A.foot - 134 + k * 16.5,
+        ]),
+        7 * e,
+        i % 2 ? 'aural' : 'cura',
+        0.5,
+        i % 2 === 1,
+      );
+    hit(0.2, 'aural', { w: 'A', n: 0, star: 0, ring: 100, sp: 16, shake: 0 });
+  }),
+  'barrier:mist': ofPieces(
+    1,
+    8685,
+    [
+      [0.05, 'typeFlying'],
+      [0.42, 'holdBack'],
+    ],
+    () => {
+      clouds('viento', { w: 'A', n: 14, t0: -0.4, t1: 0.95, W: 170, H: 80, r: 19 });
+      icon('flecha', 'aural', 0.05, 0.45, { w: 'A', q: Math.PI, r: 14, dy: -84 });
+      hit(0.42, 'viento', {
+        w: [pos('A')[0], pos('A')[1] - 80],
+        n: 0,
+        star: 24,
+        ring: 40,
+        sp: 10,
+        shake: 0,
+      });
+    },
+  ),
+  'barrier:protect': ofPieces(
+    1,
+    8915,
+    [
+      [0, 'barrier'],
+      [0.15, 'holdBack'],
+    ],
+    (t, s, A, _D, z) => {
+      const R = A.h * 0.68,
+        e = 1 - span(t, 0.7, 0.95),
+        q = (t - 0.15) / 0.55;
+      dk(0.25);
+      if (e > 0) s.front.dome.push([A.x + 4 * z, A.y + 4, R, e, q > 0 && q < 1 ? q : -1, 1, z]);
+      lz('A', 'cura', 130, 0.6 * e);
+      hit(0.15, 'cura', {
+        w: [A.x + z * R * 0.88, A.y - z * R * 0.43],
+        n: 0,
+        star: 36,
+        ring: 60,
+        sp: 20,
+        shake: 3,
+      });
+    },
+  ),
+  'barrier:ends': ofPieces(0.9, 9308, [[0.1, 'shatter']], (t, _s, A, _D, z) => {
+    const u = span(t, 0.1, 0.8);
+    for (let i = 0; i < 14; i++)
+      gl(
+        'gema',
+        A.x + z * (50 + 40 * u * rnd(i)),
+        A.y - 60 + i * 9 + 50 * u * u,
+        8 * (1 - u),
+        u * 6 + i,
+        i % 2 ? 'aural' : 'psi',
+        1 - u,
+      );
+  }),
+  'barrier:broken': ofPieces(1, 9445, [[0.15, 'shatter']], (t, _s, _A, D, z) => {
+    hit(0.15, 'luz', { w: [D.x - z * 56, D.y], n: 0, star: 56, ring: 70, sp: 20, shake: 7 });
+    for (let i = 0; i < 18; i++) {
+      const u = span(t, 0.15, 0.85);
+      if (u > 0 && u < 1)
+        gl(
+          'carta',
+          D.x - z * 56 + (rnd(i) - 0.4) * 200 * u * z,
+          D.y - 60 + i * 7 + 110 * u * u - 40 * u,
+          10 * (1 - u * 0.6),
+          u * 9 + i,
+          i % 2 ? 'psi' : 'oro',
+          1 - u * 0.6,
+        );
+    }
+  }),
+
+  // What waits for who comes out
+  'hazard:spikes': ofPieces(
+    1,
+    9520,
+    [
+      [0.25, 'sting'],
+      [0.3, 'damage'],
+    ],
+    (_t, _s, A) => {
+      caltrops(A, 'metal');
+      hit(0.25, 'luz', { w: [A.x, A.foot - 12], n: 0, star: 36, ring: 0, sp: 14, shake: 4 });
+      hop(0.25, 0.5, 16);
+      blinkA(0.25, 0.7);
+    },
+  ),
+  'hazard:toxic-spikes': ofPieces(
+    1.2,
+    9750,
+    [
+      [0.25, 'sting'],
+      [0.35, 'typePoison'],
+    ],
+    (_t, _s, A) => {
+      caltrops(A, 'veneno');
+      hit(0.25, 'veneno', {
+        w: [A.x, A.foot - 12],
+        n: 6,
+        R: 50,
+        star: 30,
+        ring: 0,
+        sp: 10,
+        shake: 3,
+      });
+      hop(0.25, 0.5, 14);
+      rise('burbuja', 'veneno', { t0: 0.3, t1: 1.15, n: 14, r: 8, life: 0.5 });
+      tint('A', 'veneno', 0.55, 0.35, 1.1);
+    },
+  ),
+  'hazard:absorbed': ofPieces(
+    1.1,
+    9887,
+    [
+      [0.1, 'typePoison'],
+      [0.55, 'statusHealed'],
+    ],
+    (t, _s, A) => {
+      for (let i = 0; i < 8; i++) {
+        const u = soft(span(t, 0.1 + i * 0.04, 0.55 + i * 0.04));
+        if (u < 1)
+          gl(
+            'pua',
+            mix(A.x + (i - 3.5) * 24, A.x, u),
+            mix(A.foot, A.y, u),
+            10 * (1 - u * 0.6),
+            u * 5,
+            'veneno',
+          );
+      }
+      rings('veneno', { t0: 0.55, n: 2 });
+      tint('A', 'veneno', 0.4, 0.5, 1.05);
+    },
+  ),
+  'hazard:stealth-rock': ofPieces(
+    1.1,
+    9962,
+    [
+      [0.05, 'typeRock'],
+      [0.32, 'heavyBlow'],
+    ],
+    (t, _s, A) => {
+      for (let i = 0; i < 7; i++) {
+        const q = (i / 7) * TAU + 0.5,
+          u = inn(span(t, 0.05 + i * 0.02, 0.3 + i * 0.02));
+        if (u < 1)
+          gl(
+            'cristal',
+            A.x + Math.cos(q) * mix(130, 20, u),
+            A.y + Math.sin(q) * mix(86, 14, u),
+            20,
+            q + 1.57,
+            'roca',
+            1,
+            Math.sin(q) < 0,
+          );
+      }
+      hit(0.32, 'roca', { w: 'A', n: 10, R: 80, star: 54, ring: 70, sp: 18, shake: 7 });
+      blinkA(0.32, 0.8);
+    },
+  ),
+  'hazard:swept': ofPieces(1, 10373, [[0.05, 'typeFlying']], (t, _s, A) => {
+    winds('viento', {
+      n: 5,
+      t0: 0.02,
+      t1: 0.7,
+      w: 3,
+      len: 0.35,
+      y0: A.foot - 60,
+      y1: Math.min(236, A.foot + 6),
+    });
+    for (let i = 0; i < 8; i++) {
+      const u = inn(span(t, 0.1 + i * 0.03, 0.7 + i * 0.03));
+      if (u < 1)
+        gl(
+          i % 2 ? 'pua' : 'cristal',
+          A.x + (i - 3.5) * 26 - 260 * u * Math.sign(256 - A.x),
+          A.foot - 4 - 80 * u * rnd(i),
+          11 * (1 - u),
+          u * 14,
+          i % 2 ? 'metal' : 'roca',
+        );
+    }
+  }),
 } satisfies Record<string, OwnMove>;
 
 export type EffectId = keyof typeof EFFECTS;

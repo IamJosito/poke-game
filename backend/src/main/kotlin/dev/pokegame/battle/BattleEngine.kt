@@ -70,8 +70,8 @@ object BattleEngine {
     }
 
     /**
-     * The player chooses who comes out, which costs no turn. After a Teleport the turn was not
-     * over, so what happens at its end happens to the one coming in.
+     * The player chooses who comes out, which costs no turn. After a Teleport or a Baton Pass the
+     * turn was not over, so what is left of it happens to the one coming in.
      */
     fun replace(state: BattleState, index: Int, random: Random = Random.Default): TurnResult {
         require(!state.rules.versus) { "Each side of a versus battle chooses for itself" }
@@ -80,7 +80,8 @@ object BattleEngine {
         val teleported = !state.player.current.fainted
         val turn = BattleTurn(state.copy(phase = Phase.CHOOSING), random)
         turn.switchTo(SideId.PLAYER, index)
-        if (teleported) turn.endTurn()
+        turn.settleFaints(SideId.PLAYER)
+        turn.goOn(halfway = teleported)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -115,7 +116,8 @@ object BattleEngine {
         } else {
             choices.forEach { (side, index) -> turn.switchTo(side, index) }
         }
-        if (teleported) turn.endTurn()
+        choices.keys.forEach { turn.settleFaints(it) }
+        turn.goOn(halfway = teleported)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -158,20 +160,42 @@ object BattleEngine {
         }
     }
 
-    private fun BattleTurn.play() {
-        for (side in order()) {
-            // Over, or the player is choosing who comes out after a Teleport
-            if (state.phase != Phase.CHOOSING) return
+    /**
+     * Goes on once somebody has come out: with what was left of the turn, when it was stopped
+     * [halfway], or else with who comes out for those the hazards have knocked out.
+     */
+    private fun BattleTurn.goOn(halfway: Boolean) {
+        if (ended) return
+        if (!halfway) {
+            replaceFainted()
+            return
+        }
+        actions = state.pending
+        state = state.copy(pending = emptyMap())
+        done += SideId.entries - actions.keys
+        play(actions.keys.toList())
+    }
+
+    private fun BattleTurn.play(order: List<SideId> = order()) {
+        for ((position, side) in order.withIndex()) {
             if (side in dragged) continue
+            done += side
             val action = actions.getValue(side)
             if (action is Action.Switch) {
                 switchTo(side, action.index)
+                settleFaints(side)
             } else if (action is Action.UseMove && !active(side).fainted) {
                 useMove(side, action.move)
                 settleFaints(side)
             }
+            if (state.phase == Phase.CHOOSING) continue
+            // Over, or somebody is choosing who comes out after a Teleport or a Baton Pass
+            if (!ended) {
+                val left = order.drop(position + 1).filterNot { it in dragged }
+                state = state.copy(pending = left.associateWith(actions::getValue))
+            }
+            return
         }
-        if (state.phase != Phase.CHOOSING) return
         // Somebody has used Teleport in a versus battle
         if (state.replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING) else endTurn()
     }
@@ -198,6 +222,7 @@ object BattleEngine {
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
         if (ended) return
+        countSides()
         countTerrain()
         replaceFainted()
     }
@@ -251,26 +276,35 @@ object BattleEngine {
             if (replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING, replacing = replacing)
             return
         }
-        if (active(SideId.RIVAL).fainted) {
+        // The hazards may knock it out as well
+        while (!ended && active(SideId.RIVAL).fainted) {
             switchTo(SideId.RIVAL, BattleAi.replacement(state))
+            settleFaints(SideId.RIVAL)
         }
+        if (ended) return
         if (active(SideId.PLAYER).fainted) {
             state = state.copy(phase = Phase.REPLACING)
         }
     }
 
     private fun BattleTurn.lose(side: SideId) = finish(if (side == SideId.PLAYER) Outcome.LOST else Outcome.WON)
+}
 
-    /** Nothing evolves for who loses, and a versus battle has no rewards here */
-    private fun BattleTurn.finish(outcome: Outcome) {
-        if (ended) return
-        if (outcome != Outcome.LOST) {
-            evolve(SideId.PLAYER)
-        } else if (state.rules.versus) {
-            evolve(SideId.RIVAL)
-        }
-        if (outcome == Outcome.WON && !state.rules.versus) emit(rewards(state))
-        state = state.copy(phase = Phase.ENDED, outcome = outcome, replacing = emptySet())
-        emit(BattleEvent.Ended(outcome))
+/** Nothing evolves for who loses, and a versus battle has no rewards here */
+internal fun BattleTurn.finish(outcome: Outcome) {
+    if (ended) return
+    if (outcome != Outcome.LOST) {
+        evolve(SideId.PLAYER)
+    } else if (state.rules.versus) {
+        evolve(SideId.RIVAL)
     }
+    if (outcome == Outcome.WON && !state.rules.versus) emit(rewards(state))
+    state = state.copy(
+        phase = Phase.ENDED,
+        outcome = outcome,
+        replacing = emptySet(),
+        passing = emptySet(),
+        pending = emptyMap(),
+    )
+    emit(BattleEvent.Ended(outcome))
 }

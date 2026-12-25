@@ -127,7 +127,7 @@ object BattleConfig {
     /** Special moves that hit the Defense */
     val HITS_DEFENSE = setOf("psyshock", "psystrike")
 
-    /** Belch needs a berry and there are no items */
+    /** Belch needs to have eaten a berry, which is not looked at yet */
     val ALWAYS_FAILING = setOf("belch")
 
     const val STOCKPILE_LIMIT = 3

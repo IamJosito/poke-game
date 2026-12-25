@@ -40,7 +40,7 @@ internal class Reaction(
     val eaten: BattleTurn.(SideId, Blow) -> Unit,
 )
 
-private fun Combatant.halfway() = hp * 2 <= stats.hp
+internal fun Combatant.halfway() = hp * 2 <= stats.hp
 
 /** A quarter of its HP or less */
 private fun Combatant.cornered() = hp * 4 <= stats.hp
@@ -174,7 +174,7 @@ private fun BattleTurn.wantsBerry(side: SideId): Boolean =
     !active(side).fainted && active(side).itemRules?.wants?.invoke(this, side) == true
 
 /**
- * Whoever is out eats what it holds if it needs it now, the faster one first. The speed is only
+ * Whoever is out eats or uses up what it holds if it needs it now, the faster one first. The speed is only
  * looked at when both do, so that a battle without items draws nothing more.
  */
 internal fun BattleTurn.eatBerries() {
@@ -197,13 +197,14 @@ internal fun BattleTurn.answer(side: SideId, blow: Blow, at: Answer) {
     reaction.eaten(this, side, blow)
 }
 
-/** Those that eat something to go before the others of their priority in this turn, which are to use a move */
+/** Those whose item makes them go before the others of their priority in this turn, which are to use a move */
 internal fun BattleTurn.rushing(order: List<SideId>): Set<SideId> = order.filter { side ->
     val rushes = !active(side).fainted && active(side).lock?.kind != LockKind.RECHARGE &&
         active(side).itemRules?.rushes?.invoke(this, side) == true
     if (rushes) {
-        activateItem(side, spent = true)
-        message(MessageKey.RUSHES, side)
+        val spent = active(side).itemRules?.lasts != true
+        activateItem(side, spent)
+        if (spent) message(MessageKey.RUSHES, side)
     }
     rushes
 }.toSet()

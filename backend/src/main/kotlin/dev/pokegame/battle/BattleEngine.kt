@@ -26,6 +26,7 @@ object BattleEngine {
         val state = BattleState(Team(player.map(::combatant)), Team(rival.map(::combatant)), rules)
         val turn = BattleTurn(state, random)
         turn.enterAll()
+        turn.eatBerries()
         return TurnResult(turn.state, turn.events)
     }
 
@@ -245,6 +246,11 @@ object BattleEngine {
             if (ended) return
         }
         countTerrain()
+        for (side in itemTurnEnds()) {
+            itemTurnEnd(side)
+            settleFaints(side)
+            if (ended) return
+        }
         replaceFainted()
     }
 
@@ -284,7 +290,14 @@ object BattleEngine {
             in moving -> itemOrder(side)
             else -> 0
         }
-        return speeds.sortedWith(compareByDescending(::priority).thenByDescending(::place))
+        fun sorted(place: (SideId) -> Int) =
+            speeds.sortedWith(compareByDescending(::priority).thenByDescending(place))
+        val order = sorted(::place)
+        // Seen only when it would have gone before without it
+        moving.filter { active(it).carries(LAGGING_TAIL) && active(it).lock?.kind != LockKind.RECHARGE }
+            .filter { slowed -> sorted { if (it == slowed) 0 else place(it) } != order }
+            .forEach { activateItem(it, spent = false) }
+        return order
     }
 
     /**

@@ -23,13 +23,24 @@ internal class ItemRules(
     val aimedAt: Int = 4096,
     /** Goes before others of its same priority above 0, and after them below */
     val order: (BattleTurn.(SideId) -> Int)? = null,
-    /** Whether its holder, which has HP left, eats it as things are, and what it does then */
+    /** What multiplies the accuracy of its moves, out of 4096, knowing whether the other side has already acted */
+    val aims: ((Boolean) -> Int)? = null,
+    /** What it adds to the critical rate of its moves */
+    val critRate: Int = 0,
+    /** Its moves may make the target flinch */
+    val startles: Boolean = false,
+    /** Halves its Speed */
+    val slows: Boolean = false,
+    /** Whether its holder, which has HP left, eats it or uses it up as things are, and what it does then */
     val wants: (BattleTurn.(SideId) -> Boolean)? = null,
     val eaten: (BattleTurn.(SideId) -> Unit)? = null,
-    /** Eaten because of a hit */
+    /** Eaten, or broken, because of a hit */
     val reaction: Reaction? = null,
-    /** Whether it is eaten as the turn begins to go before the others of its same priority */
+    /** Whether as the turn begins it makes its holder go before the others of its same priority */
     val rushes: (BattleTurn.(SideId) -> Boolean)? = null,
+    /** It is still there after that */
+    val lasts: Boolean = false,
+    val turnEnd: TurnEnd? = null,
 )
 
 private fun boosts(type: String) = ItemRules(power = { _, move -> if (move.type == type) BOOSTED else 1.0 })
@@ -94,6 +105,7 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     put("lax-incense", ItemRules(aimedAt = INCENSE_ACCURACY))
     put("full-incense", ItemRules(order = { -1 }))
     putAll(BERRIES)
+    putAll(SUPPORT_ITEMS)
 }
 
 /** What the item it holds does, if anything */

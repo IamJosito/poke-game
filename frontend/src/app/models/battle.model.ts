@@ -216,7 +216,8 @@ export type MessageKey =
   | 'MIMICKED'
   | 'PP_RESTORED'
   | 'AIMING'
-  | 'RUSHES';
+  | 'RUSHES'
+  | 'BARB_STUCK';
 
 export type DamageSource =
   | 'MOVE'
@@ -236,7 +237,9 @@ export type DamageSource =
   | 'SACRIFICE'
   | 'DESTINY_BOND'
   | 'PERISH_SONG'
-  | 'ITEM';
+  | 'ITEM'
+  /** What it holds itself, which tells of it before */
+  | 'OWN_ITEM';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =

@@ -7,7 +7,7 @@ import { authInterceptor } from '../interceptors/auth.interceptor';
 import { GameActivity } from '../Minigames/game-activity';
 import { Notice } from '../models/notice.model';
 import { AUTH_URL } from '../services/auth.service';
-import { FRIENDS_URL } from '../services/friend.service';
+import { FRIEND_ACTIVITY_URL, FRIENDS_URL } from '../services/friend.service';
 import {
   NOTICE_FETCH,
   NOTICES_READ_URL,
@@ -167,6 +167,34 @@ describe('NoticeStore', () => {
     await flushFriends(http, [BROCK, DAWN]);
 
     expect(TestBed.inject(FriendStore).friends()).toEqual([BROCK, DAWN]);
+  });
+
+  it('tells what the player is doing on each connection and when it changes', async () => {
+    const { http, streams } = setup();
+    const activity = TestBed.inject(GameActivity);
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
+
+    streams[0].events.opened();
+    const first = http.expectOne(FRIEND_ACTIVITY_URL);
+    expect(first.request.method).toBe('PUT');
+    expect(first.request.body).toEqual({ activity: null });
+    first.flush(null);
+    await settle();
+
+    activity.arcade.set('memory');
+    TestBed.tick();
+    http.expectOne(FRIEND_ACTIVITY_URL).flush(null);
+    await settle();
+    // The next round of the same minigame
+    activity.arcade.set('memory');
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
+
+    TestBed.inject(SessionStorageService).clear();
+    activity.arcade.set(null);
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
   });
 
   it('shows a reset before anything else, and the gifts sent after it once closed', async () => {

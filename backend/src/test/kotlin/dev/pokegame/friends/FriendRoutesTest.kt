@@ -12,12 +12,17 @@ import dev.pokegame.support.withApi
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readUTF8Line
@@ -45,6 +50,7 @@ class FriendRoutesTest {
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/friends/inbox").status)
         assertEquals(HttpStatusCode.Unauthorized, client.get("/api/friends/1/card").status)
         assertEquals(HttpStatusCode.Unauthorized, client.delete("/api/friends/1").status)
+        assertEquals(HttpStatusCode.Unauthorized, activity(null, "null").status)
         assertEquals(HttpStatusCode.Unauthorized, postJson("/api/friends/requests", """{"username":"ash"}""").status)
         assertEquals(HttpStatusCode.Unauthorized, client.post("/api/friends/requests/1/accept").status)
         assertEquals(HttpStatusCode.Unauthorized, client.post("/api/friends/requests/1/reject").status)
@@ -81,7 +87,12 @@ class FriendRoutesTest {
         assertEquals(0, inbox(brock).int("count"))
         assertEquals(listOf("ash"), friends(brock).map { it.string("username") })
         val mine = friends(ash).single()
-        assertEquals(setOf("id", "username", "trainerSprite", "online", "level", "groupId"), mine.keys)
+        assertEquals(
+            setOf("id", "username", "trainerSprite", "online", "level", "groupId", "activity", "lastSeen"),
+            mine.keys,
+        )
+        assertEquals(JsonNull, mine["activity"])
+        assertEquals(JsonNull, mine["lastSeen"])
         assertEquals(JsonNull, mine["groupId"])
         assertEquals("Brock", mine.string("username"))
         assertEquals(JsonNull, mine["trainerSprite"])
@@ -313,6 +324,80 @@ class FriendRoutesTest {
             }
         }
     }
+
+    @Test
+    fun `friends see what someone does as it changes, and nobody else does`() = withApi(clock) { dataSource ->
+        val ash = registerAndGetToken("ash")
+        val brock = registerAndGetToken("brock")
+        befriend(ash, brock, "brock")
+        exec(dataSource, "UPDATE users SET last_seen_at = '2026-12-20T10:00:00Z'")
+
+        client.prepareGet("/api/notices/stream") { bearerAuth(ash) }.execute { response ->
+            val body = response.bodyAsChannel()
+            withTimeout(20.seconds) {
+                assertEquals(listOf(": ping", ""), body.lines(2))
+                client.prepareGet("/api/notices/stream") {
+                    bearerAuth(brock)
+                    header("X-Tab", "one")
+                }.execute { other ->
+                    assertEquals(listOf(": ping", ""), other.bodyAsChannel().lines(2))
+                    assertEquals(friendsEvent, body.lines(3))
+                    // Online, so when they were last seen is not told
+                    assertEquals(JsonNull, friends(ash).single()["lastSeen"])
+                    for (doing in listOf("battle", "circle", "memory", "reflex", "story")) {
+                        val answer = activity(brock, "\"$doing\"")
+                        assertEquals(HttpStatusCode.NoContent, answer.status)
+                        assertEquals(friendsEvent, body.lines(3))
+                        assertEquals(doing, friends(ash).single().string("activity"))
+                    }
+                    assertEquals(HttpStatusCode.NoContent, activity(brock, "null").status)
+                    assertEquals(friendsEvent, body.lines(3))
+                    assertEquals(JsonNull, friends(ash).single()["activity"])
+                }
+                assertEquals(HttpStatusCode.NoContent, post(ash, "/api/auth/logout").status)
+            }
+        }
+    }
+
+    @Test
+    fun `an activity that does not exist is rejected`() = withApi(clock) {
+        val ash = registerAndGetToken("ash")
+
+        val answer = activity(ash, "\"shop\"")
+        assertEquals(HttpStatusCode.BadRequest, answer.status)
+        assertEquals(
+            """{"error":"activity must be null or one of battle, circle, memory, reflex, story"}""",
+            answer.bodyAsText(),
+        )
+        assertEquals(HttpStatusCode.BadRequest, activity(ash, "7").status)
+    }
+
+    @Test
+    fun `the last connection of a friend is only told when they show it`() = withApi(clock) { dataSource ->
+        val ash = registerAndGetToken("ash")
+        val brock = registerAndGetToken("brock")
+        befriend(ash, brock, "brock")
+        exec(dataSource, "UPDATE users SET last_seen_at = '2026-12-20T10:00:00Z' WHERE id = 2")
+
+        assertEquals("2026-12-20T10:00:00Z", friends(ash).single().string("lastSeen"))
+        // Never connected since it is saved
+        assertEquals(JsonNull, friends(brock).single()["lastSeen"])
+
+        exec(dataSource, "UPDATE users SET show_last_seen = FALSE WHERE id = 2")
+        exec(dataSource, "UPDATE users SET last_seen_at = '2026-12-21T10:00:00Z' WHERE id = 1")
+        val answer = client.get("/api/friends") { bearerAuth(ash) }.bodyAsText()
+        assertFalse("2026-12-20" in answer, answer)
+        // Hiding one's own does not hide those of the others
+        assertEquals("2026-12-21T10:00:00Z", friends(brock).single().string("lastSeen"))
+    }
+
+    private suspend fun ApplicationTestBuilder.activity(token: String?, activity: String) =
+        client.put("/api/friends/activity") {
+            token?.let { bearerAuth(it) }
+            header("X-Tab", "one")
+            contentType(ContentType.Application.Json)
+            setBody("""{"activity":$activity}""")
+        }
 
     private val friendsEvent = listOf("event: friends", "data: {}", "")
 

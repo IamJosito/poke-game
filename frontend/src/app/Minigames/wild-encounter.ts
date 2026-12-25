@@ -185,7 +185,11 @@ export class WildEncounter {
     // Nothing pops up over a round being played
     const activity = inject(GameActivity);
     effect(() => activity.set(this.game() !== null && (!this.ended() || this.running())));
-    this.destroyRef.onDestroy(() => activity.set(false));
+    effect(() => activity.arcade.set(this.mode === 'arcade' ? this.game() : null));
+    this.destroyRef.onDestroy(() => {
+      activity.set(false);
+      activity.arcade.set(null);
+    });
   }
 
   /** Arcade only: goes back to choosing a minigame, which ends the game being played */

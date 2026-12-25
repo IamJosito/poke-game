@@ -18,11 +18,18 @@ import kotlin.time.Duration.Companion.seconds
  */
 val OFFLINE_AFTER: Duration = 15.seconds
 
+/** The tab of who does not say it. */
+const val NO_TAB = ""
+
+/** Tabs of a user whose activity is known at once: far more than anyone has on screen. */
+private const val MAX_TABS = 20
+
 /**
  * An open notice stream: [signals] receives a value when there is something to tell it, and is
- * closed when its session ends. [sessionKey] is the hash of the session token, never the token.
+ * closed when its session ends. [sessionKey] is the hash of the session token, never the token, and
+ * [tab] the name that the browser tab gives itself, if any.
  */
-class NoticeConnection internal constructor(val userId: Long, val sessionKey: String) {
+class NoticeConnection internal constructor(val userId: Long, val sessionKey: String, val tab: String = NO_TAB) {
     // Conflated: several signals before the stream writes are one "go and look" all the same
     internal val signals = Channel<Unit>(Channel.CONFLATED)
 
@@ -78,7 +85,7 @@ private class UserStreams {
  * user with as many as devices or tabs. It never touches the database.
  *
  * It also knows who is online: who has a stream open, or closed the last one less than
- * [offlineAfter] ago. The waits run in [scope].
+ * [offlineAfter] ago. The waits run in [scope]. And what each of them is doing, as their tabs say.
  */
 class NoticeHub(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -86,12 +93,22 @@ class NoticeHub(
 ) : SessionEndListener {
     private val connections = ConcurrentHashMap<Long, UserStreams>()
 
+    /**
+     * What each tab of each user is doing. Apart from the streams: a tab may say it a moment before
+     * its own is registered, and saying it does not make anyone be online. The maps never change.
+     */
+    private val activities = ConcurrentHashMap<Long, Map<String, PlayerActivity>>()
+
     /** Called with a user when they come online or go offline. */
     @Volatile
     var presenceChanged: (Long) -> Unit = {}
 
-    fun register(userId: Long, sessionKey: String): NoticeConnection {
-        val connection = NoticeConnection(userId, sessionKey)
+    /** Called with a user who is online when what their friends see them doing changes. */
+    @Volatile
+    var activityChanged: (Long) -> Unit = {}
+
+    fun register(userId: Long, sessionKey: String, tab: String = NO_TAB): NoticeConnection {
+        val connection = NoticeConnection(userId, sessionKey, tab)
         var cameOnline = false
         // Added inside compute, so it never races with going offline
         connections.compute(userId) { _, streams ->
@@ -110,12 +127,50 @@ class NoticeHub(
             if (streams.open.remove(connection) && streams.open.isEmpty()) departure = ++streams.departures
             streams
         }
-        departure?.let {
-            scope.launch {
-                delay(offlineAfter)
-                leave(userId, it)
+        scope.launch {
+            delay(offlineAfter)
+            departure?.let { leave(userId, it) }
+            forget(userId, connection.tab)
+        }
+    }
+
+    /** What [userId] is doing: the first activity of all their tabs. Null when offline or in any other screen. */
+    fun activityOf(userId: Long): PlayerActivity? =
+        if (isOnline(userId)) activities[userId]?.values?.minOrNull() else null
+
+    /** [tab] of [userId] shows [activity], or any other screen when it is null. */
+    fun setActivity(userId: Long, tab: String, activity: PlayerActivity?) {
+        change(userId) { tabs ->
+            when {
+                activity == null -> tabs - tab
+                tab in tabs || tabs.size < MAX_TABS -> tabs + (tab to activity)
+                else -> tabs
             }
         }
+        // Its stream opens at any moment. If it never does, nothing else would forget it
+        if (activity != null && !hasStream(userId, tab)) {
+            scope.launch {
+                delay(offlineAfter)
+                forget(userId, tab)
+            }
+        }
+    }
+
+    /** The activity of [tab] goes, unless it opened another stream. */
+    private fun forget(userId: Long, tab: String) {
+        if (!hasStream(userId, tab)) change(userId) { it - tab }
+    }
+
+    private fun hasStream(userId: Long, tab: String) = connections[userId]?.open?.any { it.tab == tab } ?: false
+
+    private fun change(userId: Long, update: (Map<String, PlayerActivity>) -> Map<String, PlayerActivity>) {
+        var changed = false
+        activities.compute(userId) { _, before ->
+            val after = update(before.orEmpty())
+            changed = before?.values?.minOrNull() != after.values.minOrNull()
+            after.ifEmpty { null }
+        }
+        if (changed && isOnline(userId)) activityChanged(userId)
     }
 
     /** Goes offline, unless another stream was opened since that [departure]. */

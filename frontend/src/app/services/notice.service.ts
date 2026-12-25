@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { NoticeList } from '../models/notice.model';
+import { TAB_HEADER, tabName } from './tab-name';
 
 export const NOTICES_URL = '/api/notices';
 export const NOTICES_READ_URL = `${NOTICES_URL}/read`;
@@ -157,7 +158,11 @@ export class NoticeService {
     const current = () => this.connection === connection;
     try {
       const response = await this.fetch(NOTICE_STREAM_URL, {
-        headers: { Authorization: `Bearer ${this.token}`, Accept: 'text/event-stream' },
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          Accept: 'text/event-stream',
+          [TAB_HEADER]: tabName(),
+        },
         cache: 'no-store',
         signal: connection.signal,
       });

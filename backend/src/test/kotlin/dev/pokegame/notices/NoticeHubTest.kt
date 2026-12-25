@@ -1,5 +1,9 @@
 package dev.pokegame.notices
 
+import dev.pokegame.notices.PlayerActivity.BATTLE
+import dev.pokegame.notices.PlayerActivity.CIRCLE
+import dev.pokegame.notices.PlayerActivity.MEMORY
+import dev.pokegame.notices.PlayerActivity.STORY
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -11,6 +15,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -216,6 +221,93 @@ class NoticeHubTest {
         advanceTimeBy(6.seconds)
         assertFalse(hub.isOnline(1))
         assertEquals(listOf(1L), changes)
+    }
+
+    @Test
+    fun `an activity is told only when it changes`() {
+        val hub = NoticeHub()
+        val changes = mutableListOf<PlayerActivity?>()
+        hub.activityChanged = { changes.add(hub.activityOf(it)) }
+        hub.register(1, "phone", "one")
+        assertNull(hub.activityOf(1))
+
+        hub.setActivity(1, "one", null)
+        hub.setActivity(1, "one", STORY)
+        hub.setActivity(1, "one", STORY)
+        hub.setActivity(1, "one", BATTLE)
+        hub.setActivity(1, "one", null)
+
+        assertEquals(listOf(STORY, BATTLE, null), changes)
+    }
+
+    @Test
+    fun `with several tabs the first activity of the list is seen, until that tab is closed`() = runTest {
+        val hub = NoticeHub(backgroundScope)
+        val changes = mutableListOf<PlayerActivity?>()
+        hub.activityChanged = { changes.add(hub.activityOf(it)) }
+        val phone = hub.register(1, "phone", "one")
+        hub.register(1, "laptop", "two")
+
+        hub.setActivity(1, "one", BATTLE)
+        hub.setActivity(1, "two", STORY)
+        hub.setActivity(1, "two", MEMORY)
+        assertEquals(BATTLE, hub.activityOf(1))
+
+        // A cut of its stream is not noticed
+        hub.unregister(phone)
+        advanceTimeBy(10.seconds)
+        val back = hub.register(1, "phone", "one")
+        advanceTimeBy(1.minutes)
+        assertEquals(BATTLE, hub.activityOf(1))
+        assertEquals(listOf<PlayerActivity?>(BATTLE), changes)
+
+        hub.unregister(back)
+        advanceTimeBy(OFFLINE_AFTER)
+        assertEquals(BATTLE, hub.activityOf(1))
+        runCurrent()
+        assertEquals(MEMORY, hub.activityOf(1))
+        assertEquals(listOf<PlayerActivity?>(BATTLE, MEMORY), changes)
+    }
+
+    @Test
+    fun `who is offline does nothing, and comes back without what they did`() = runTest {
+        val hub = NoticeHub(backgroundScope)
+        val changes = mutableListOf<Long>()
+        hub.activityChanged = { changes.add(it) }
+
+        // Said a moment before the stream opens
+        hub.setActivity(1, "one", BATTLE)
+        assertFalse(hub.isOnline(1))
+        assertNull(hub.activityOf(1))
+        val connection = hub.register(1, "phone", "one")
+        advanceTimeBy(1.minutes)
+        assertEquals(BATTLE, hub.activityOf(1))
+
+        hub.unregister(connection)
+        advanceTimeBy(1.minutes)
+        assertNull(hub.activityOf(1))
+        hub.register(1, "phone", "one")
+        assertNull(hub.activityOf(1))
+        // Never with a stream, so it is forgotten
+        hub.setActivity(1, "two", CIRCLE)
+        assertEquals(CIRCLE, hub.activityOf(1))
+        advanceTimeBy(1.minutes)
+        assertNull(hub.activityOf(1))
+        assertEquals(listOf(1L, 1L), changes)
+    }
+
+    @Test
+    fun `only so many tabs count`() = runTest {
+        val hub = NoticeHub(backgroundScope)
+        hub.register(1, "phone", "one")
+        repeat(20) { hub.setActivity(1, "tab $it", STORY) }
+
+        hub.setActivity(1, "one", BATTLE)
+        assertEquals(STORY, hub.activityOf(1))
+        // One of them makes room
+        hub.setActivity(1, "tab 0", null)
+        hub.setActivity(1, "one", BATTLE)
+        assertEquals(BATTLE, hub.activityOf(1))
     }
 
     @Test

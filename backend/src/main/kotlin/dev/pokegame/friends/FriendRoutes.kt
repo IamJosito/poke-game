@@ -3,6 +3,8 @@ package dev.pokegame.friends
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.notices.NoticeHub
+import dev.pokegame.notices.PlayerActivity
+import dev.pokegame.notices.tabName
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -15,6 +17,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
@@ -42,7 +45,15 @@ data class ListedFriendResponse(
     val online: Boolean,
     val level: Int,
     val groupId: Long?,
+    /** One of [PlayerActivity]; null when they are offline or in any other screen */
+    val activity: String?,
+    /** ISO 8601 instant; null while they are online, when they hide it and when it is not known */
+    val lastSeen: String?,
 )
+
+/** What the tab of the player shows: one of [PlayerActivity], or null for any other screen. */
+@Serializable
+data class ActivityRequest(val activity: String?)
 
 /** [limit] is how many friends anyone can have. The [groups] come in order, without «General». */
 @Serializable
@@ -111,17 +122,43 @@ fun Route.friendRoutes(
             val groupOf = groups.groupOfFriends(userId)
             val all = groups.groups(userId).map { it.toResponse() }
             val ids = all.map { it.id }.toSet()
+            val lastSeen = friends.lastSeen(userId)
             call.respond(
                 FriendsResponse(
                     list.map {
                         // A group deleted between the two questions leaves nobody in it
                         val groupId = groupOf[it.id]?.takeIf(ids::contains)
-                        ListedFriendResponse(it.id, it.username, it.trainerSprite, hub.isOnline(it.id), it.level, groupId)
+                        val online = hub.isOnline(it.id)
+                        ListedFriendResponse(
+                            it.id,
+                            it.username,
+                            it.trainerSprite,
+                            online,
+                            it.level,
+                            groupId,
+                            hub.activityOf(it.id)?.id,
+                            if (online) null else lastSeen[it.id]?.toString(),
+                        )
                     },
                     MAX_FRIENDS,
                     all,
                 ),
             )
+        }
+
+        put("/activity") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val id = call.receive<ActivityRequest>().activity
+            val activity = id?.let(PlayerActivity::of)
+            if (id != null && activity == null) {
+                val known = PlayerActivity.entries.joinToString { it.id }
+                return@put call.respond(
+                    HttpStatusCode.BadRequest,
+                    ErrorResponse("activity must be null or one of $known"),
+                )
+            }
+            hub.setActivity(userId, call.tabName(), activity)
+            call.respond(HttpStatusCode.NoContent)
         }
 
         get("/inbox") {

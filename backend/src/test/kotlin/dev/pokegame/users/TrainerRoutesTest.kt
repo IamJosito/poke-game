@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.Test
 
@@ -32,16 +33,28 @@ class TrainerRoutesTest {
         )
 
         assertEquals("""
-            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
-            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
-            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
-            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
-            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
-            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":null,"role":"USER","alwaysShiny":false}
-            choose the free sounds -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false}
-            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false}
-            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            new user -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            choose sprite -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            choose style -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"leaf-gen3","cardStyle":"classic","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            both -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            choose language -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            choose the free theme -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
+            choose the free sounds -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false,"showLastSeen":true}
+            stored -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":"red","cardStyle":"midnight","language":"es","theme":"kanto","soundStyle":"aventura","role":"USER","alwaysShiny":false,"showLastSeen":true}
+            other user -> 200 {"id":2,"username":"misty","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
+    }
+
+    @Test
+    fun `hiding the last connection stays in the account`() = withApi {
+        val ash = registerAndGetToken("ash")
+
+        assertContains(me(ash), """"showLastSeen":true""")
+        assertContains(change(ash, """{"showLastSeen":false}"""), """"showLastSeen":false""")
+        // Something else changes, and it does not
+        assertContains(change(ash, """{"language":"es"}"""), """"showLastSeen":false""")
+        assertContains(me(ash), """"showLastSeen":false""")
+        assertContains(change(ash, """{"showLastSeen":true}"""), """"showLastSeen":true""")
     }
 
     @Test
@@ -63,7 +76,7 @@ class TrainerRoutesTest {
         )
 
         assertEquals("""
-            nothing -> 400 {"error":"trainerSprite, cardStyle, language, theme or soundStyle is required"}
+            nothing -> 400 {"error":"trainerSprite, cardStyle, language, theme, soundStyle or showLastSeen is required"}
             sprite with a path -> 400 {"error":"trainerSprite is not valid"}
             empty style -> 400 {"error":"cardStyle is not valid"}
             too long style -> 400 {"error":"cardStyle is not valid"}
@@ -73,7 +86,7 @@ class TrainerRoutesTest {
             unknown sound style -> 400 {"error":"soundStyle must be one of aventura, calma, neon"}
             sound style not bought -> 403 {"error":"Buy it in the shop first"}
             without session -> 401 {"error":"login required"}
-            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false}
+            unchanged -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"USER","alwaysShiny":false,"showLastSeen":true}
         """.trimIndent(), exchanges.joinToString("\n") { (name, result) -> "$name -> $result" })
     }
 

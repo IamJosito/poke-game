@@ -13,8 +13,9 @@ describe('FriendDrag', () => {
   });
 
   afterEach(() => {
-    vi.useRealTimers();
+    // In this order: the frames stubbed were those of the fake timers, which would stay otherwise
     vi.unstubAllGlobals();
+    vi.useRealTimers();
     document.body.replaceChildren();
   });
 

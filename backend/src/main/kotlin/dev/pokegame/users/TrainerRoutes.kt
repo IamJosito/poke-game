@@ -22,6 +22,7 @@ class TrainerRequest(
     val language: String? = null,
     val theme: String? = null,
     val soundStyle: String? = null,
+    val showLastSeen: Boolean? = null,
 )
 
 // The catalogs live in the frontend, so only the shape of the identifiers is checked here
@@ -31,7 +32,10 @@ private val stylePattern = Regex("[a-z0-9-]{1,32}")
 /** The languages the app is translated to. */
 val LANGUAGES = setOf("en", "es")
 
-/** How the logged in user's trainer looks, and the language, theme and sounds they use the app in. */
+/**
+ * How the logged in user's trainer looks, the language, theme and sounds they use the app in, and
+ * whether their friends see when they were last connected.
+ */
 fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inventories: InventoryRepository) {
     patch("/api/trainer") {
         val userId = call.requireUserId(sessions) ?: return@patch
@@ -61,14 +65,21 @@ fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inve
             request.language,
             request.theme,
             request.soundStyle,
+            request.showLastSeen,
         )
         call.respond(checkNotNull(user) { "A session outlived its user" }.toResponse())
     }
 }
 
 private fun validate(request: TrainerRequest): String? = when {
-    request.trainerSprite == null && request.cardStyle == null && request.language == null && request.theme == null && request.soundStyle == null ->
-        "trainerSprite, cardStyle, language, theme or soundStyle is required"
+    listOfNotNull(
+        request.trainerSprite,
+        request.cardStyle,
+        request.language,
+        request.theme,
+        request.soundStyle,
+        request.showLastSeen,
+    ).isEmpty() -> "trainerSprite, cardStyle, language, theme, soundStyle or showLastSeen is required"
     request.trainerSprite?.let { spritePattern.matches(it) } == false -> "trainerSprite is not valid"
     request.cardStyle?.let { stylePattern.matches(it) } == false -> "cardStyle is not valid"
     request.language?.let { it in LANGUAGES } == false -> "language must be one of ${LANGUAGES.joinToString()}"

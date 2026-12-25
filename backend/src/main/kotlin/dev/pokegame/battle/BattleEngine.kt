@@ -23,7 +23,12 @@ object BattleEngine {
         require(player.size in 1..BattleConfig.TEAM_SIZE && rival.size in 1..BattleConfig.TEAM_SIZE) {
             "Each side needs from 1 to ${BattleConfig.TEAM_SIZE} Pokémon"
         }
-        val state = BattleState(Team(player.map(::combatant)), Team(rival.map(::combatant)), rules)
+        val state = BattleState(
+            Team(player.map(::combatant)),
+            Team(rival.map(::combatant)),
+            rules,
+            eatenBerries = emptySet(),
+        )
         val turn = BattleTurn(state, random)
         turn.enterAll()
         turn.eatBerries()
@@ -257,6 +262,7 @@ object BattleEngine {
             wearOffTaunt(side)
             wearOffEncore(side)
             wearOffDisable(side)
+            wearOffEmbargo(side)
             wearOffOwnMoves(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
@@ -271,6 +277,7 @@ object BattleEngine {
             if (ended) return
         }
         countTerrain()
+        gatherItems()
         for (side in itemTurnEnds()) {
             itemTurnEnd(side)
             settleFaints(side)

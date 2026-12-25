@@ -60,6 +60,10 @@ enum class Room {
 
     @SerialName("wonder-room")
     WONDER_ROOM,
+
+    /** What anybody holds does nothing */
+    @SerialName("magic-room")
+    MAGIC_ROOM,
 }
 
 /** What is on one side of the field: the turns left of its barriers and the layers of its hazards */
@@ -125,7 +129,8 @@ internal val HAZARD_MOVES = mapOf(
     "toxic-spikes" to Hazard.TOXIC_SPIKES,
     "stealth-rock" to Hazard.STEALTH_ROCK,
 )
-internal val ROOM_MOVES = mapOf("gravity" to Room.GRAVITY, "wonder-room" to Room.WONDER_ROOM)
+internal val ROOM_MOVES = 
+    mapOf("gravity" to Room.GRAVITY, "wonder-room" to Room.WONDER_ROOM, "magic-room" to Room.MAGIC_ROOM)
 internal val GUARD_MOVES = mapOf(
     "protect" to Guard.PROTECT,
     "detect" to Guard.PROTECT,
@@ -171,11 +176,11 @@ private fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
     return true
 }
 
-/** Wonder Room used again closes it, while Gravity fails */
+/** Wonder Room and Magic Room used again close it, while Gravity fails */
 private fun BattleTurn.open(room: Room): Boolean {
     if (room in state.rooms) {
-        if (room == Room.WONDER_ROOM) close(room)
-        return room == Room.WONDER_ROOM
+        if (room != Room.GRAVITY) close(room)
+        return room != Room.GRAVITY
     }
     state = state.copy(rooms = state.rooms + (room to ROOM_TURNS))
     emit(RoomChanged(room, FieldPhase.START))
@@ -184,6 +189,7 @@ private fun BattleTurn.open(room: Room): Boolean {
         SideId.entries.forEach(::weighDown)
         fallen.forEach { message(MessageKey.GROUNDED, it) }
     }
+    if (room == Room.MAGIC_ROOM) SideId.entries.forEach(::enchant)
     return true
 }
 
@@ -192,12 +198,20 @@ private fun BattleTurn.close(room: Room) {
     if (room == Room.GRAVITY) {
         SideId.entries.forEach { side -> update(side) { it.copy(volatiles = it.volatiles - Volatile.HEAVY) } }
     }
+    if (room == Room.MAGIC_ROOM) {
+        SideId.entries.forEach { side -> update(side) { it.copy(volatiles = it.volatiles - Volatile.SPELLBOUND) } }
+    }
     emit(RoomChanged(room, FieldPhase.END))
 }
 
 /** Gravity also reaches those that come out later */
 internal fun BattleTurn.weighDown(side: SideId) {
     if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY, levitating = 0) }
+}
+
+/** So does Magic Room */
+internal fun BattleTurn.enchant(side: SideId) {
+    if (Room.MAGIC_ROOM in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.SPELLBOUND) }
 }
 
 private fun BattleTurn.clearStats(): Boolean {
@@ -280,6 +294,7 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     levitating = passer.levitating,
     focused = passer.focused,
     laserTurns = passer.laserTurns,
+    embargo = passer.embargo,
 )
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
@@ -385,7 +400,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
-    if (pointlessForItself(state, move) || pointlessToCopy(state, move)) return true
+    if (pointlessForItself(state, move) || pointlessToCopy(state, move) || pointlessWithItems(state, move)) return true
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
     HAZARD_MOVES[move.id]?.let {
         return state.player.bench.isEmpty() || state.side(SideId.PLAYER).hazards[it] == it.layers
@@ -412,6 +427,7 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
     if (move.id in SELF_MOVES) return worthwhileForItself(state, move)
     if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
+    if (move.id in ITEM_MOVES || move.id == MAGIC_ROOM || move.id == TEATIME) return worthwhileWithItems(state, move)
     fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
     BARRIER_MOVES[move.id]?.let {
         return when (it) {

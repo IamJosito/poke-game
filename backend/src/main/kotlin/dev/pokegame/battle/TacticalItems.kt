@@ -173,7 +173,7 @@ internal fun BattleTurn.noteStages(side: SideId, raised: Map<Stat, Int>, lowered
 /** Those with a Mirror Herb take the stats the other one has just raised, as far as they can */
 internal fun BattleTurn.copyRaises() {
     val waiting = SideId.entries.filter { side ->
-        !active(side).fainted && copying[side].orEmpty().keys.any(active(side)::canRaise)
+        !active(side).fainted && active(side).carries(MIRROR_HERB) && copying[side].orEmpty().keys.any(active(side)::canRaise)
     }
     // One of them copying does not set off the other
     for (side in if (waiting.size == 2) bySpeed() else waiting) {
@@ -197,7 +197,8 @@ internal fun BattleTurn.expel() {
 /** Who has to leave because of what it held. Only one does it at once, the faster one of two */
 internal fun BattleTurn.leaver(): SideId? {
     val pressed = ejected
-    val scared = shaken.filter { !active(it).fainted && state.team(it).bench.isNotEmpty() }
+    // It may have been taken from it meanwhile
+    val scared = shaken.filter { !active(it).fainted && active(it).carries(EJECT_PACK) && state.team(it).bench.isNotEmpty() }
     ejected = null
     shaken.clear()
     if (pressed != null) return pressed.takeUnless { active(it).fainted }

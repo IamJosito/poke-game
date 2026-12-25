@@ -53,7 +53,21 @@ enum class Volatile {
 
     /** Under Gravity, which everybody that is out is */
     HEAVY,
+
+    /** In a Magic Room, as everybody that is out is, so what it holds does nothing */
+    SPELLBOUND,
+
+    /** It has lost what it held while its Unburden worked */
+    UNBURDENED,
 }
+
+/** The member of the team of [side] at [index], who came to the battle with an item */
+@Serializable
+data class ItemOwner(val side: SideId, val index: Int)
+
+/** An [item] a Pokémon has used up in that [turn] and may be had back, and [owner], who brought it */
+@Serializable
+data class UsedItem(val item: String, val owner: ItemOwner, val turn: Int)
 
 /** What Transform took over from a Pokémon of [pokemonId]; [moves] and [stats] are its own, to get them back */
 @Serializable
@@ -159,12 +173,20 @@ data class Combatant(
     /** Ends of turn left without missing who is in front */
     val lockTurns: Int = 0,
     val mimicked: Mimicked? = null,
-    /** The item it holds now, which is gone for the rest of the battle once it is spent */
+    /** The item it holds now. Whether it does anything is told by [workingItem] */
     val heldItem: String? = null,
-    /** The other side knows what it holds */
+    /** Who brought it, when it was not this one */
+    val itemOwner: ItemOwner? = null,
+    /** The other side knows what it holds, or that it holds nothing */
     val itemSeen: Boolean = false,
     /** The last item it has spent in this battle, which both sides have seen */
     val spentItem: String? = null,
+    /** The one it could get back with Recycle or Harvest, which stays when it leaves */
+    val usedItem: UsedItem? = null,
+    /** It has eaten a berry in this battle, so it can belch */
+    val ateBerry: Boolean = false,
+    /** Ends of turn left without what it holds doing anything */
+    val embargo: Int = 0,
     /** A Micle Berry makes its next move more accurate */
     val aiming: Boolean = false,
     val insisting: Insisting? = null,
@@ -243,6 +265,7 @@ data class Combatant(
         lockTurns = 0,
         mimicked = null,
         aiming = false,
+        embargo = 0,
         insisting = null,
         choice = null,
     )
@@ -355,6 +378,13 @@ data class BattleState(
     val wishes: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
+    /**
+     * The members of the player whose own berry one of their team has used up. Null only in the battles
+     * saved before the items could change hands, see [withBerries]
+     */
+    val eatenBerries: Set<Int>? = null,
+    /** Those whose berry the user no longer has, which only who saves the battle looks at */
+    val paidBerries: Set<Int> = emptySet(),
 ) {
     fun team(side: SideId): Team = if (side == SideId.PLAYER) player else rival
 

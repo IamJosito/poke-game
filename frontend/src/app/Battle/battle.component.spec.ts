@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
-import { BattleEvent } from '../models/battle.model';
+import { BattleEvent, ItemFate, SideId } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
 import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -1691,6 +1691,96 @@ describe('BattleComponent', () => {
     expect(director.panel()).toBeNull();
     director.openStats('PLAYER');
     expect(director.panel()).toBeNull();
+  });
+
+  const movedTo = (fate: ItemFate, side: SideId, item: string, emptied?: SideId): BattleEvent => ({
+    type: 'itemMoved',
+    side,
+    pokemonId: 4,
+    item,
+    fate,
+    emptied,
+  });
+
+  it.each<[ItemFate, SideId, SideId | undefined, string, string, string]>([
+    ['REMOVED', 'RIVAL', 'RIVAL', '#19 lost its Leftovers!', 'fire-gem', 'nothing'],
+    ['BURNED', 'RIVAL', 'RIVAL', '#19’s Leftovers was burned up!', 'fire-gem', 'nothing'],
+    ['CORRODED', 'RIVAL', 'RIVAL', '#19’s Leftovers melted away!', 'fire-gem', 'nothing'],
+    ['THROWN', 'PLAYER', 'PLAYER', '#4 flung its Leftovers!', 'nothing', 'nothing'],
+    ['OFFERED', 'PLAYER', 'PLAYER', '#4 draws power from its Leftovers!', 'nothing', 'nothing'],
+    ['REVEALED', 'RIVAL', undefined, '#19 is holding an item: Leftovers.', 'fire-gem', 'leftovers'],
+    ['EATEN', 'PLAYER', 'RIVAL', '#4 ate #19’s Leftovers!', 'fire-gem', 'nothing'],
+    ['STOLEN', 'PLAYER', 'RIVAL', '#4 stole #19’s Leftovers!', 'leftovers', 'nothing'],
+    [
+      'SWAPPED',
+      'RIVAL',
+      'PLAYER',
+      '#19 got an item in the swap: Leftovers!',
+      'nothing',
+      'leftovers',
+    ],
+    ['GIVEN', 'RIVAL', 'PLAYER', '#19 received #4’s Leftovers!', 'nothing', 'leftovers'],
+    ['RECYCLED', 'PLAYER', undefined, '#4 got its item back: Leftovers!', 'leftovers', 'nothing'],
+    ['HARVESTED', 'RIVAL', undefined, '#19 harvested its Leftovers!', 'fire-gem', 'leftovers'],
+    ['PICKED_UP', 'RIVAL', undefined, '#19 picked up an item: Leftovers!', 'fire-gem', 'leftovers'],
+  ])('tells an item %s of %s', async (fate, side, emptied, told, mine, theirs) => {
+    const { turn, messages, held, seen } = await withItems(false);
+    const after: string[] = [];
+
+    await turn([
+      movedTo(fate, side, 'leftovers', emptied),
+      { type: 'move', side: 'PLAYER', move: 'ember' },
+    ]);
+
+    after.push(...seen.filter((it) => it.startsWith('move')));
+    expect(messages).toContain(told);
+    expect(seen.filter((it) => it.startsWith('banner')).length).toBeLessThanOrEqual(1);
+    expect(after).toEqual([`move ember, ${mine} and ${theirs}`]);
+    expect(held('player')).toBeDefined();
+  });
+
+  it('shows both items change hands, and what is thrown before it hits', async () => {
+    const { turn, messages, seen } = await withItems(false);
+
+    await turn([
+      { type: 'move', side: 'PLAYER', move: 'trick' },
+      movedTo('SWAPPED', 'PLAYER', 'leftovers'),
+      movedTo('SWAPPED', 'RIVAL', 'iron-ball'),
+      { type: 'move', side: 'RIVAL', move: 'fling' },
+      movedTo('THROWN', 'RIVAL', 'iron-ball', 'RIVAL'),
+      { type: 'damage', side: 'PLAYER', amount: 6, hp: 26, source: 'MOVE' },
+    ]);
+
+    expect(messages).toContain('#4 got an item in the swap: Leftovers!');
+    expect(messages).toContain('#19 got an item in the swap: Iron Ball!');
+    expect(seen.filter((it) => it.startsWith('move'))).toEqual([
+      'move trick, fire-gem and nothing',
+      'move fling, leftovers and nothing',
+    ]);
+  });
+
+  it('tells in the result what was taken from a wild one, or what it paid', async () => {
+    const { element, http, click, fixture, director } = await started();
+    await click('[data-fight]');
+    await click('[data-move="scratch"]');
+    http.expectOne(`${BATTLES_URL}/7/turn`).flush({
+      ...turnOf([], battleOf({ version: 2, phase: 'ENDED', outcome: 'WON' })),
+      wallet: { pokedollars: 14, shinyTokens: 0 },
+      berries: [{ index: 1, berry: 'sitrus-berry', left: 0, holds: false }],
+      items: [
+        { index: 1, itemId: 'leftovers' },
+        { index: 0, itemId: 'choice-band', money: 10000 },
+      ],
+    });
+    await play(fixture, director);
+    const lines = [...element.querySelectorAll('[data-berries] li')].map((it) =>
+      it.textContent!.trim(),
+    );
+    expect(lines).toEqual([
+      '#25’s Sitrus Berry: you have none left.',
+      'Leftovers, taken by #25: it goes to your Bag.',
+      'Choice Band, taken by #4: repeated, +₽10,000.',
+    ]);
   });
 
   it.each([

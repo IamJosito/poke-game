@@ -39,9 +39,9 @@ class CopyMovesTest : DuelTest() {
     fun `Metronome never brings out the official exceptions nor a disabled move`() {
         assertTrue(METRONOME_MOVES.none { it in Pokedex.disabledMoves })
         val exceptions = listOf(
-            "belch", "copycat", "counter", "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch", "life-dew",
+            "belch", "bestow", "copycat", "counter", "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch", "life-dew",
             "metronome", "mimic", "mirror-coat", "protect", "quick-guard", "rage-fist", "raging-bull", "sleep-talk", "snore",
-            "snowscape", "transform", "wide-guard",
+            "snowscape", "switcheroo", "thief", "transform", "trick", "wide-guard",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)

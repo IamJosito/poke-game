@@ -20,16 +20,17 @@ internal val COPY_MOVES = setOf(
 
 /** Those Metronome never brings out, among the ones of the Pokédex */
 private val NOT_BY_METRONOME = setOf(
-    "after-you", "belch", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch",
+    "after-you", "belch", "bestow", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch",
     "follow-me", "helping-hand", "life-dew", METRONOME, MIMIC, "mirror-coat", "protect", "quick-guard", "rage-fist",
-    "rage-powder", "raging-bull", SLEEP_TALK, "snore", "snowscape", "switcheroo", BattleConfig.TRANSFORM, "wide-guard",
+    "rage-powder", "raging-bull", SLEEP_TALK, "snore", "snowscape", "switcheroo", "thief",
+    BattleConfig.TRANSFORM, "trick", "wide-guard",
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
 private val NOT_BY_COPYCAT = setOf(
-    "belch", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dragon-tail", "endure", "feint", "focus-punch",
+    "belch", "bestow", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dragon-tail", "endure", "feint", "focus-punch",
     "follow-me", "helping-hand", METRONOME, MIMIC, "mirror-coat", "protect", "rage-powder", "roar", SLEEP_TALK,
-    BattleConfig.STRUGGLE, "switcheroo", BattleConfig.TRANSFORM, "whirlwind",
+    BattleConfig.STRUGGLE, "switcheroo", "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
 )
 
 /** Those nobody uses in its sleep, with the ones that take a turn before hitting */

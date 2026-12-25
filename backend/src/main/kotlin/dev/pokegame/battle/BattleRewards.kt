@@ -75,7 +75,7 @@ internal fun BattleTurn.evolve(side: SideId) {
         val team = state.team(side)
         val member = team.members[index]
         // Without the stone it will do it the next time it goes up a level
-        if (member.carries(EVERSTONE)) continue
+        if (member.heldItem == EVERSTONE) continue
         val from = member.pokemon.pokemonId
         val to = Pokedex.species.firstOrNull {
             val evolution = it.evolution

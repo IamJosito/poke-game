@@ -3,6 +3,7 @@ package dev.pokegame.battle
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.prices.PriceRepository
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -121,11 +122,23 @@ data class BattleResponse(
 @Serializable
 data class EatenBerryResponse(val index: Int, val berry: String, val left: Int, val holds: Boolean)
 
+/**
+ * An item the member of the team at [index] took from a wild Pokémon in a battle that is over; [money]
+ * is what was paid for it as the user already had one
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class WonItemResponse(
+    val index: Int,
+    val itemId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null,
+)
+
 /** What giving up a battle leaves */
 @Serializable
 data class AbandonResponse(val berries: List<EatenBerryResponse>)
 
-/** What a turn did; [wallet], [reputation] and [berries] only come with the one that ends the battle */
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -134,10 +147,11 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val wallet: WalletResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val berries: List<EatenBerryResponse>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val items: List<WonItemResponse>? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
-fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
+fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, prices: PriceRepository) {
     route("/api/battles") {
         post {
             val userId = call.requireUserId(sessions) ?: return@post
@@ -171,7 +185,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
             val id = call.parameters["id"]?.toLongOrNull() ?: return@post call.respondNotFound()
             val request = runCatching { call.receive<TurnRequest>() }.getOrNull()
                 ?: return@post call.respondInvalidAction()
-            when (val result = battles.play(userId, id, request.version, request.action)) {
+            when (val result = battles.play(userId, id, request.version, request.action, prices.current())) {
                 is PlayResult.Played -> call.respond(result.toResponse())
                 PlayResult.NotFound -> call.respondNotFound()
                 PlayResult.Ended ->
@@ -200,6 +214,7 @@ private fun PlayResult.Played.toResponse() =
         balance?.toResponse(),
         reputation?.toResponse(),
         berries?.map { it.toResponse() },
+        items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
     )
 
 private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)

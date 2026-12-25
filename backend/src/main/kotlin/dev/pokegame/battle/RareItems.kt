@@ -26,7 +26,7 @@ internal const val ASSAULT_VEST = "assault-vest"
 internal const val HEAVY_DUTY_BOOTS = "heavy-duty-boots"
 internal const val EVERSTONE = "everstone"
 
-private val CHOICE_ITEMS = setOf("choice-band", "choice-specs", "choice-scarf")
+internal val CHOICE_ITEMS = setOf("choice-band", "choice-specs", "choice-scarf")
 
 /** The only status move Assault Vest lets its holder choose, as it ends up being an attack */
 private const val ME_FIRST = "me-first"
@@ -63,12 +63,12 @@ data class Choice(val item: String, val move: String)
 
 /** The only move its choice item lets it use, while it still holds it and knows the move */
 internal val Combatant.tiedTo: String?
-    get() = choice?.takeIf { it.item == heldItem && moves.any { move -> move.id == it.move } }?.move
+    get() = choice?.takeIf { it.item == workingItem && moves.any { move -> move.id == it.move } }?.move
 
 /** The first [move] used with a choice item, even if it fails, is the only one from then on */
 internal fun BattleTurn.tie(side: SideId, move: String) {
     val holder = active(side)
-    val item = holder.heldItem?.takeIf { it in CHOICE_ITEMS && holder.tiedTo == null } ?: return
+    val item = holder.workingItem?.takeIf { it in CHOICE_ITEMS && holder.tiedTo == null } ?: return
     update(side) { it.copy(choice = Choice(item, move)) }
 }
 
@@ -148,9 +148,9 @@ internal fun BattleTurn.dent(side: SideId, move: String) {
 
 /** The money of the battle is doubled as soon as the one with an Amulet Coin has been out, whatever comes later */
 internal fun BattleTurn.countCoin() {
-    if (active(SideId.PLAYER).carries(AMULET_COIN)) state = state.copy(prizeDoubled = true)
+    if (active(SideId.PLAYER).heldItem == AMULET_COIN) state = state.copy(prizeDoubled = true)
 }
 
 /** What [holder] gets with its Lucky Egg, if it has one */
 internal fun ExperienceMultipliers.with(holder: Combatant): ExperienceMultipliers =
-    if (holder.carries(LUCKY_EGG)) copy(luckyEgg = luckyEgg * EGG_EXPERIENCE) else this
+    if (holder.heldItem == LUCKY_EGG) copy(luckyEgg = luckyEgg * EGG_EXPERIENCE) else this

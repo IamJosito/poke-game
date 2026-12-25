@@ -47,10 +47,10 @@ class AbilitiesTest {
         val catalog = Pokedex.species.flatMap { species -> species.abilities.map { it.id } }.toSet()
 
         assertEquals(emptySet(), catalog - ABILITIES.keys)
-        // Weather and terrain ones no species of the catalog has yet
+        // Those of weather, terrain and weight no species of the catalog has yet
         val unused = setOf(
             "drizzle", "sand-stream", "snow-warning", "primordial-sea", "desolate-land", "delta-stream",
-            "electric-surge", "grassy-surge", "misty-surge", "psychic-surge",
+            "electric-surge", "grassy-surge", "misty-surge", "psychic-surge", "light-metal",
         )
         assertEquals(emptySet(), ABILITIES.keys - catalog - unused)
         assertTrue(catalog.containsAll(WITHOUT_EFFECT))

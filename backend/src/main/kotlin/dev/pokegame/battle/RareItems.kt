@@ -146,9 +146,9 @@ internal fun BattleTurn.dent(side: SideId, move: String) {
     hurt(side.other, maxOf(attacker.stats.hp / HELMET_PART, 1), DamageSource.ITEM)
 }
 
-/** The money of the battle is doubled as soon as the one with an Amulet Coin has been out, whatever comes later */
+/** The money of the battle, if it gives any by itself, is doubled as soon as the one with an Amulet Coin has been out, whatever comes later */
 internal fun BattleTurn.countCoin() {
-    if (active(SideId.PLAYER).heldItem == AMULET_COIN) state = state.copy(prizeDoubled = true)
+    if (!state.rules.versus && active(SideId.PLAYER).heldItem == AMULET_COIN) state = state.copy(prizeDoubled = true)
 }
 
 /** What [holder] gets with its Lucky Egg, if it has one */

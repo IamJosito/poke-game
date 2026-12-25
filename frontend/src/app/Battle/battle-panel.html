@@ -53,26 +53,24 @@
         </li>
       }
     </ul>
-    @if (items()) {
-      <div class="pg-well bp-item" data-panel-item>
-        @if (item(); as item) {
-          <span class="bp-icon" [class.spent]="item.spent">
-            <app-held-item-icon [id]="item.id" [size]="48" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <b class="text-[16px]">{{ item.name }}</b>
-            @if (item.spent) {
-              · {{ 'battlePanel.spent' | translate }}
-            }
-            <span class="pg-mut block">{{ item.does }}</span>
-          </span>
-        } @else {
-          <span>{{
-            (side() === 'PLAYER' ? 'battlePanel.noItem' : 'battlePanel.unknownItem') | translate
-          }}</span>
-        }
-      </div>
-    }
+    <div class="pg-well bp-item" data-panel-item>
+      @if (item(); as item) {
+        <span class="bp-icon" [class.spent]="item.spent">
+          <app-held-item-icon [id]="item.id" [size]="48" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <b class="text-[16px]">{{ item.name }}</b>
+          @if (item.spent) {
+            · {{ 'battlePanel.spent' | translate }}
+          }
+          <span class="pg-mut block">{{ item.does }}</span>
+        </span>
+      } @else {
+        <span>{{
+          (side() === 'PLAYER' ? 'battlePanel.noItem' : 'battlePanel.unknownItem') | translate
+        }}</span>
+      }
+    </div>
     <div class="pg-well bp-status" data-panel-status>
       @for (problem of problems(); track problem.id) {
         <span class="flex items-center gap-1.5">
@@ -91,11 +89,9 @@
         <span>{{ 'battlePanel.noStatus' | translate }}</span>
       }
     </div>
-    @if (items()) {
-      <!-- Its place is kept, so changing sides moves nothing -->
-      <p class="pg-mut text-[13px]" [class.invisible]="side() === 'PLAYER'">
-        {{ 'battlePanel.rivalNote' | translate }}
-      </p>
-    }
+    <!-- Its place is kept, so changing sides moves nothing -->
+    <p class="pg-mut text-[13px]" [class.invisible]="side() === 'PLAYER'">
+      {{ 'battlePanel.rivalNote' | translate }}
+    </p>
   </div>
 </dialog>

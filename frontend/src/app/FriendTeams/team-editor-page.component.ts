@@ -17,6 +17,8 @@ import { LanguageService } from '../services/language.service';
 import { CanLeave } from '../shared/can-leave.guard';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -30,6 +32,7 @@ import { PokemonEditorComponent } from '../Training/pokemon-editor';
 import { Draft, pointsLeft } from '../Training/training-draft';
 import { shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
 import { SpeciesPickerComponent } from './species-picker';
+import { TeamItemPickerComponent } from './team-item-picker';
 import {
   completeTeam,
   EMPTY_TEAM,
@@ -52,12 +55,14 @@ import {
   imports: [
     ConfirmDialogComponent,
     EmptyStateComponent,
+    HeldItemIconComponent,
     NgOptimizedImage,
     PgIconComponent,
     PokemonEditorComponent,
     RouterLink,
     ScreenComponent,
     SpeciesPickerComponent,
+    TeamItemPickerComponent,
     TranslatePipe,
     TypeLabelComponent,
   ],
@@ -70,6 +75,7 @@ export class TeamEditorPageComponent implements CanLeave {
   private readonly toasts = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly router = inject(Router);
+  protected readonly itemNames = inject(HeldItemNames);
 
   protected readonly size = FRIEND_TEAM_SIZE;
   protected readonly totalMax = TOTAL_POINTS_MAX;
@@ -99,6 +105,7 @@ export class TeamEditorPageComponent implements CanLeave {
   private readonly place = signal(0);
   /** The place a Pokémon is being chosen for */
   protected readonly choosingFor = signal<number | null>(null);
+  protected readonly choosingItem = signal(false);
   protected readonly saving = signal(false);
   /** Waiting for the answer of the warning about losing changes */
   protected readonly discarding = signal<((leave: boolean) => void) | null>(null);
@@ -180,6 +187,18 @@ export class TeamEditorPageComponent implements CanLeave {
         });
   });
 
+  /** Who holds each item in the rest of the team, which nobody else can hold */
+  protected readonly itemHolders = computed(
+    () =>
+      new Map(
+        this.draft().flatMap((member, index): [string, string][] =>
+          member?.heldItem && index !== this.place()
+            ? [[member.heldItem, this.speciesNames().get(member.pokemonId) ?? '']]
+            : [],
+        ),
+      ),
+  );
+
   private readonly complete = computed(() => completeTeam(this.draft()));
   protected readonly canSave = computed(() => this.complete() !== null && !this.saving());
 
@@ -238,6 +257,12 @@ export class TeamEditorPageComponent implements CanLeave {
   protected toggleShiny(): void {
     const member = this.draft()[this.place()]!;
     this.put(this.place(), { ...member, shiny: !member.shiny });
+  }
+
+  protected hold(heldItem: string | null): void {
+    this.choosingItem.set(false);
+    this.sound.play(heldItem ? 'equip' : 'unequip');
+    this.put(this.place(), { ...this.draft()[this.place()]!, heldItem });
   }
 
   private put(place: number, member: TeamPokemon): void {

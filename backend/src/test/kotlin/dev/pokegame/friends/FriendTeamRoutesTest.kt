@@ -1,5 +1,8 @@
 package dev.pokegame.friends
 
+import dev.pokegame.battle.AWAITING_THEIR_POKEMON
+import dev.pokegame.battle.REWARD_ITEMS
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -21,9 +24,14 @@ import io.ktor.server.testing.ApplicationTestBuilder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -169,6 +177,73 @@ class FriendTeamRoutesTest {
     }
 
     @Test
+    fun `each Pokemon holds any item, had or not, that can be changed and taken off`() = withApi {
+        val ash = registerAndGetToken("ash")
+        // A rare one, a berry and one that only does something for another species
+        val orb = pokemon(6, "blaze", moves = """"scratch",null,null,null""", item = "life-orb")
+        val berry = pokemon(143, "immunity", item = "sitrus-berry")
+        val club = pokemon(25, "static", moves = """"thunder-shock",null,null,null""", item = "thick-club")
+
+        val created = postJson(TEAMS, team(orb, berry, club), ash)
+
+        assertEquals(HttpStatusCode.Created, created.status)
+        assertEquals("[$orb,$berry,$club]", teams(ash).single().getValue("pokemon").toString())
+        val id = created.jsonObject().long("id")
+        val changed = change(ash, id, team(pokemon(6, "blaze", moves = """"scratch",null,null,null""", item = "sitrus-berry"), snorlax, club))
+        assertEquals(HttpStatusCode.OK, changed.status)
+        val held = teams(ash).single().getValue("pokemon").jsonArray.map { it.jsonObject.getValue("heldItem").toString() }
+        assertEquals(listOf("\"sitrus-berry\"", "null", "\"thick-club\""), held)
+        // Nothing is taken from the bag nor put into it
+        assertEquals("""{"items":[]}""", client.get("/api/held-items") { bearerAuth(ash) }.bodyAsText())
+    }
+
+    @Test
+    fun `an item that does not exist, does nothing there or is repeated is refused`() = withApi {
+        val ash = registerAndGetToken("ash")
+        val id = postJson(TEAMS, team(charizard, mewtwo, pikachu), ash).jsonObject().long("id")
+        val refused = listOf("", "master-ball", "LEFTOVERS", "fire-memory", "booster-energy", "lucky-egg", "amulet-coin", "everstone")
+            .map { with(pokemon(143, "immunity", item = it)) to "INVALID_ITEM" } +
+            listOf("leftovers", "sitrus-berry").map {
+                team(pokemon(6, "blaze", moves = """"scratch",null,null,null""", item = it), mewtwo, pokemon(143, "immunity", item = it)) to "REPEATED_ITEM"
+            }
+        for ((body, code) in refused) {
+            for (answer in listOf(postJson(TEAMS, body, ash), change(ash, id, body))) {
+                assertEquals(HttpStatusCode.BadRequest, answer.status, body)
+                assertEquals(code, answer.jsonObject().string("code"), body)
+            }
+        }
+        assertEquals("[$charizard,$mewtwo,$pikachu]", teams(ash).single().getValue("pokemon").toString())
+    }
+
+    @Test
+    fun `a team without items is as good as ever, and an item no longer allowed is gone`() = withApi { source ->
+        val ash = registerAndGetToken("ash")
+        // As the app sent it before, and as it was saved
+        val old = listOf(charizard, mewtwo, pikachu).map { it.replace(",\"heldItem\":null", "") }
+        val created = postJson(TEAMS, team(*old.toTypedArray()), ash)
+        assertEquals(HttpStatusCode.Created, created.status)
+        assertEquals("[$charizard,$mewtwo,$pikachu]", teams(ash).single().getValue("pokemon").toString())
+
+        transaction(Database.connect(source)) {
+            exec("UPDATE friend_team_pokemon SET held_item = 'everstone' WHERE position = 0")
+            exec("UPDATE friend_team_pokemon SET held_item = 'leftovers' WHERE position = 1")
+        }
+        val held = teams(ash).single().getValue("pokemon").jsonArray.map { it.jsonObject.getValue("heldItem").toString() }
+        assertEquals(listOf("null", "\"leftovers\"", "null"), held)
+        val saved = teams(ash).single().getValue("pokemon").toString()
+        assertEquals(HttpStatusCode.OK, change(ash, created.jsonObject().long("id"), """{"pokemon":$saved}""").status)
+    }
+
+    @Test
+    fun `the app leaves out the same items`() {
+        val file = File("../frontend/src/app/FriendTeams/left-out-items.json").readText()
+        val leftOut = Json.parseToJsonElement(file).jsonArray.map { it.jsonPrimitive.content }
+
+        assertEquals(HeldItemCatalog.ITEMS.map { it.id }.filterNot(::isEvenItem), leftOut)
+        assertEquals(AWAITING_THEIR_POKEMON + REWARD_ITEMS.keys, leftOut.toSet())
+    }
+
+    @Test
     fun `a team that is no number does not exist`() = withApi {
         val ash = registerAndGetToken("ash")
         assertEquals(HttpStatusCode.NotFound, client.delete("$TEAMS/mine") { bearerAuth(ash) }.status)
@@ -181,7 +256,9 @@ class FriendTeamRoutesTest {
         points: String = "0,0,0,0,0,0",
         moves: String = """"tackle",null,null,null""",
         shiny: Boolean = false,
-    ) = """{"pokemonId":$id,"nature":"$nature","ability":"$ability","points":[$points],"moves":[$moves],"shiny":$shiny}"""
+        item: String? = null,
+    ) = """{"pokemonId":$id,"nature":"$nature","ability":"$ability","points":[$points],"moves":[$moves],"shiny":$shiny,""" +
+        """"heldItem":${item?.let { "\"$it\"" }}}"""
 
     private fun team(vararg pokemon: String) = """{"pokemon":[${pokemon.joinToString(",")}]}"""
 

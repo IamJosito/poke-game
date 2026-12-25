@@ -379,8 +379,8 @@ data class BattleState(
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
     /**
-     * The members of the player whose own berry one of their team has used up. Null only in the battles
-     * saved before the items could change hands, see [withBerries]
+     * The members of the player whose own berry one of their team has used up, which a versus battle does
+     * not count. Null only in the battles saved before the items could change hands, see [withBerries]
      */
     val eatenBerries: Set<Int>? = null,
     /** Those whose berry the user no longer has, which only who saves the battle looks at */

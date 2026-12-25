@@ -98,9 +98,9 @@ sealed interface PlayResult {
     data object Invalid : PlayResult
 }
 
-/** A copy as it goes into a battle, without the item it holds: battles between friends have none */
+/** A copy as it goes into a battle, with the item it holds */
 internal fun PokemonCopy.toBattle() =
-    NewPokemon(pokemonId, shiny, level, nature, ability, gender, moves, experience, nickname, statPoints)
+    NewPokemon(pokemonId, shiny, level, nature, ability, gender, moves, experience, nickname, statPoints, heldItem)
 
 /** The team of the user, ready for a battle; empty when they have none. Inside a transaction only. */
 fun battleTeam(userId: Long): List<NewPokemon> = teamCopies(userId).map { it.toBattle() }
@@ -131,7 +131,7 @@ class BattleRepository(private val database: Database, private val random: Rando
             resetBattleStreak(userId)
         }
 
-        val team = copies.map { it.toBattle().copy(heldItem = it.heldItem) }
+        val team = copies.map { it.toBattle() }
         // A series goes on only from an arcade battle that was won; any other way out ends it
         var runWins = 0
         if (before != null && before[Battles.mode] == BattleMode.ARCADE.id) {

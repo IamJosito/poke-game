@@ -29,6 +29,11 @@
   pointer-events: none;
 }
 
+/* The hazards of the player go over the tag */
+.bt-root .hb-inds.own {
+  bottom: 172px;
+}
+
 /* Over the box of the Pokémon of the player */
 .fb-tag {
   position: absolute;
@@ -52,16 +57,27 @@
 }
 
 .bt-root .pg-gm {
+  // What the Pokémon holds goes on that corner of its box
   .fb-tag {
-    right: 8px;
+    right: 46px;
     bottom: 122px;
-    max-width: 216px;
+    max-width: 200px;
   }
 
   .fb-timer {
     top: 92px;
     right: auto;
-    left: 8px;
+    // Beside what the rival holds, on that corner of its box
+    left: 42px;
     width: 132px;
+  }
+
+  // The weather and the hazards of the rival, under the clock
+  .hb-inds:not(.own) {
+    top: 156px;
+  }
+
+  .hb-inds.own {
+    bottom: 154px;
   }
 }

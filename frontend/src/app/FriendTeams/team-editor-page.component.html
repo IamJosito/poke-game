@@ -163,7 +163,88 @@
                   {{ 'training.left' | translate: { left: shown.left, total: totalMax } }}
                 </span>
               </div>
+              <button
+                type="button"
+                class="pg-li !h-[60px] !px-2.5 !py-1.5 md:hidden"
+                (click)="choosingItem.set(true)"
+                data-sound="open"
+                data-item-mobile
+              >
+                @if (shown.member.heldItem; as item) {
+                  <app-held-item-icon [id]="item" [size]="44" />
+                } @else {
+                  <span
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r2)] border-2 border-dashed border-[var(--ctrl)] text-[var(--ink2)]"
+                  >
+                    <app-pg-icon name="plus" [size]="18" />
+                  </span>
+                }
+                <span class="min-w-0 flex-1 text-left leading-[1.2]">
+                  <span class="pg-mut block text-[13px]">{{ 'heldItems.title' | translate }}</span>
+                  <b class="block truncate">{{
+                    shown.member.heldItem
+                      ? itemNames.item(shown.member.heldItem)
+                      : ('heldItems.none' | translate)
+                  }}</b>
+                </span>
+                <span class="pg-mut text-[13px]">{{
+                  (shown.member.heldItem ? 'heldItems.change' : 'teams.pickItem') | translate
+                }}</span>
+                <app-pg-icon name="chevron" [size]="16" />
+              </button>
             </div>
+            <!-- The same height with an item and without it, small enough to see it all without scrolling -->
+            <section
+              editorFooter
+              class="pg-card flex shrink-0 flex-col gap-1.5 !py-2.5 max-md:hidden"
+              [attr.aria-label]="'heldItems.title' | translate"
+              data-item-card
+            >
+              @let held = shown.member.heldItem;
+              <div class="flex h-11 items-center gap-2">
+                @if (held) {
+                  <app-held-item-icon [id]="held" [size]="44" />
+                }
+                <span class="min-w-0 flex-1 leading-[1.2]">
+                  <span class="pg-mut block truncate text-[13px]">
+                    {{ 'heldItems.title' | translate }}
+                    @if (held) {
+                      · {{ itemNames.kind(held) }}
+                    }
+                  </span>
+                  <b class="block truncate text-[17px]" data-item-name>{{
+                    held ? itemNames.item(held) : ('heldItems.none' | translate)
+                  }}</b>
+                </span>
+                @if (held) {
+                  <button
+                    type="button"
+                    class="pg-btn pg-lt pg-s !min-h-11 shrink-0"
+                    (click)="hold(null)"
+                    data-silent
+                    data-item-remove
+                  >
+                    {{ 'heldItems.remove' | translate }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="pg-btn pg-lt pg-s !min-h-11 shrink-0"
+                  (click)="choosingItem.set(true)"
+                  data-sound="open"
+                  data-item-choose
+                >
+                  {{ (held ? 'heldItems.change' : 'heldItems.choose') | translate }}
+                </button>
+              </div>
+              <p
+                class="pg-mut m-0 h-[38px] overflow-y-auto text-sm leading-[19px]"
+                tabindex="0"
+                data-item-description
+              >
+                {{ held ? itemNames.description(held) : ('teams.anyItem' | translate) }}
+              </p>
+            </section>
           </app-pokemon-editor>
         </div>
       } @else {
@@ -204,6 +285,17 @@
         [taken]="taken()"
         (picked)="pick($event)"
         (closed)="choosingFor.set(null)"
+      />
+    }
+  }
+  @if (choosingItem()) {
+    @if (current(); as shown) {
+      <app-team-item-picker
+        [name]="shown.name"
+        [current]="shown.member.heldItem"
+        [holders]="itemHolders()"
+        (picked)="hold($event)"
+        (closed)="choosingItem.set(false)"
       />
     }
   }

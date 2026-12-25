@@ -127,6 +127,7 @@ class MigrationTest {
                 friend_team_pokemon.special_defense_points integer not null
                 friend_team_pokemon.speed_points integer not null
                 friend_team_pokemon.moves character varying not null
+                friend_team_pokemon.held_item character varying null
                 friend_teams.id bigint not null
                 friend_teams.user_id bigint not null
                 friendships.user_id bigint not null

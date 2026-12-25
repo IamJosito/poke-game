@@ -24,7 +24,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * A Pokémon of a team, both sent and answered: six [points] and four [moves], null for an empty
- * place, as in the training zone.
+ * place, as in the training zone. [heldItem] is any item of the catalog, had or not, or none.
  */
 @Serializable
 data class TeamPokemonBody(
@@ -34,6 +34,7 @@ data class TeamPokemonBody(
     val points: List<Int>,
     val moves: List<String?>,
     val shiny: Boolean = false,
+    val heldItem: String? = null,
 )
 
 @Serializable
@@ -99,6 +100,8 @@ private suspend fun ApplicationCall.receiveTeam(): List<TeamPokemon>? {
             CodedErrorResponse("a team has $FRIEND_TEAM_SIZE Pokémon", "INVALID_TEAM")
         pokemon.distinctBy { it.pokemonId }.size != pokemon.size ->
             CodedErrorResponse("a team cannot repeat a species", "REPEATED_POKEMON")
+        pokemon.mapNotNull { it.heldItem }.run { distinct().size != size } ->
+            CodedErrorResponse("a team cannot repeat an item", "REPEATED_ITEM")
         else -> pokemon.firstNotNullOfOrNull { it.error() }
     }
     if (error != null) {
@@ -121,6 +124,8 @@ private fun TeamPokemonBody.error(): CodedErrorResponse? {
             CodedErrorResponse("a move is not one ${species.name} learns", "INVALID_MOVE")
         species.abilities.none { it.id == ability } ->
             CodedErrorResponse("that ability is not one of ${species.name}", "INVALID_ABILITY")
+        heldItem != null && !isEvenItem(heldItem) ->
+            CodedErrorResponse("that item cannot be held in an even battle", "INVALID_ITEM")
         else -> null
     }
 }
@@ -134,11 +139,12 @@ private fun TeamPokemonBody.toTeamPokemon() = TeamPokemon(
         nature,
         ability,
     ),
+    heldItem,
 )
 
 private fun FriendTeam.toResponse() = FriendTeamResponse(
     id,
-    pokemon.map { (pokemonId, shiny, training) ->
+    pokemon.map { (pokemonId, shiny, training, heldItem) ->
         val points = training.points
         TeamPokemonBody(
             pokemonId,
@@ -154,6 +160,7 @@ private fun FriendTeam.toResponse() = FriendTeamResponse(
             ),
             List(MOVE_PLACES) { training.moves.getOrNull(it) },
             shiny,
+            heldItem,
         )
     },
 )

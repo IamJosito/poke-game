@@ -1904,7 +1904,9 @@
     "POISON": "Envenenado",
     "BAD_POISON": "Gravemente envenenado",
     "FREEZE": "Congelado",
-    "CONFUSION": "Confuso"
+    "CONFUSION": "Confuso",
+    "turns": "{count} turnos",
+    "lastTurn": "1 turno"
   },
   "battle": {
     "itemOf": "Objeto de {name}",
@@ -2025,7 +2027,8 @@
     "pointToSee": "Pasa el ratón por un ataque para ver qué hace.",
     "stats": "Stats",
     "statsOf": "Ver los cambios de stats de {name}",
-    "itemHurts": "¡El objeto de {rival} ha hecho daño a {name}!"
+    "itemHurts": "¡El objeto de {rival} ha hecho daño a {name}!",
+    "saltHurts": "¡Salazón hace daño a {name}!"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2034,7 +2037,10 @@
     "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
     "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
     "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto.",
-    "BERRY": "{move} necesita una baya."
+    "BERRY": "{move} necesita una baya.",
+    "RECENT": "{move} no puede usarse dos veces seguidas.",
+    "SILENCED": "{name} no puede usar ataques de sonido durante {count} turnos.",
+    "HEALING": "{name} no puede usar ataques que recuperan PS durante {count} turnos."
   },
   "battleBlockLast": {
     "DISABLED": "{move} está anulado durante 1 turno.",
@@ -2043,7 +2049,10 @@
     "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
     "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
     "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto.",
-    "BERRY": "{move} necesita una baya."
+    "BERRY": "{move} necesita una baya.",
+    "RECENT": "{move} no puede usarse dos veces seguidas.",
+    "SILENCED": "{name} no puede usar ataques de sonido durante 1 turno.",
+    "HEALING": "{name} no puede usar ataques que recuperan PS durante 1 turno."
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",
@@ -2175,7 +2184,26 @@
     "MAGNITUDE": "¡Magnitud {amount}!",
     "ALL_OUT": "¡{name} ataca con todo!",
     "RAGING": "¡La furia de {name} está creciendo!",
-    "BURNT_OUT": "¡{name} se ha quedado sin fuego!"
+    "BURNT_OUT": "¡{name} se ha quedado sin fuego!",
+    "ELECTRICITY_SPENT": "¡{name} ha gastado toda su electricidad!",
+    "BIDING": "¡{name} está acumulando energía!",
+    "HEATING_BEAK": "¡{name} está calentando el pico!",
+    "SETTING_TRAP": "¡{name} ha colocado una Coraza Trampa!",
+    "TRAP_UNSPRUNG": "¡La Coraza Trampa de {name} no ha funcionado!",
+    "DOOM_DESIRE_USED": "¡{name} ha pedido un Deseo Oculto!",
+    "DOOM_DESIRE_HIT": "¡{name} ha recibido el ataque de Deseo Oculto!",
+    "GUARD_BROKEN": "¡El ataque ha atravesado la protección de {name}!",
+    "STATS_STOLEN": "¡{name} ha robado las mejoras de stats de {rival}!",
+    "NEITHER_LEAVES": "¡Ninguno de los dos puede escapar!",
+    "ION_DELUGE": "¡Una lluvia de iones cae sobre el terreno de combate!",
+    "SALTED": "¡{name} está en salazón!",
+    "SYRUPED": "¡{name} se ha cubierto de caramelo!",
+    "SYRUP_SLOWS": "¡El caramelo entorpece a {name}!",
+    "SILENCED": "¡{name} no puede usar ataques de sonido!",
+    "HEAL_BLOCKED": "¡{name} no puede recuperar PS!",
+    "HEAL_BLOCK_ENDED": "¡{name} ya puede volver a recuperar PS!",
+    "SILENCE_STOPS": "¡{name} no puede usar {move} por culpa de Golpe Mordaza!",
+    "HEAL_BLOCK_STOPS": "¡{name} no puede usar {move} porque no puede recuperar PS!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",
@@ -2203,6 +2231,20 @@
     "BAD_POISON": "ENV",
     "FREEZE": "CON",
     "CONFUSION": ""
+  },
+  "battleLastingTag": {
+    "SALT_CURE": "SAL",
+    "SYRUP_BOMB": "CAR",
+    "THROAT_CHOP": "MOR",
+    "HEAL_BLOCK": "ANT",
+    "GLAIVE_RUSH": "VUL"
+  },
+  "battleLasting": {
+    "SALT_CURE": "Salazón: pierde PS cada turno",
+    "SYRUP_BOMB": "Caramelizado: pierde Velocidad cada turno",
+    "THROAT_CHOP": "Mordaza: sin ataques de sonido",
+    "HEAL_BLOCK": "Anticura: no puede recuperar PS",
+    "GLAIVE_RUSH": "Expuesto: recibe el doble de daño"
   },
   "battleStatusLabel": {
     "BURN": "Estado: Quemado",

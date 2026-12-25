@@ -28,9 +28,6 @@ internal const val EVERSTONE = "everstone"
 
 internal val CHOICE_ITEMS = setOf("choice-band", "choice-specs", "choice-scarf")
 
-/** The only status move Assault Vest lets its holder choose, as it ends up being an attack */
-private const val ME_FIRST = "me-first"
-
 /**
  * The species of the first generation that evolve into something in the official games, also into
  * those that came later and are not in this Pokédex, which are the ones apart. Taken from the
@@ -72,7 +69,7 @@ internal fun BattleTurn.tie(side: SideId, move: String) {
     update(side) { it.copy(choice = Choice(item, move)) }
 }
 
-/** Whether its Assault Vest keeps this one from choosing a move of [damageClass] */
+/** Whether its Assault Vest keeps this one from choosing a move of [damageClass]. Me First ends up being an attack */
 internal fun Combatant.vestStops(move: String, damageClass: String): Boolean =
     carries(ASSAULT_VEST) && damageClass == "status" && move != ME_FIRST
 

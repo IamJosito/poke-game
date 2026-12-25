@@ -51,7 +51,8 @@ internal fun Combatant.halfway() = hp * 2 <= stats.hp
 /** A quarter of its HP or less, or half of it for the Gluttony of those that do not wait that long */
 private fun Combatant.cornered() = hp * 4 <= stats.hp || (ability == "gluttony" && halfway())
 
-internal val Combatant.hurt: Boolean get() = hp < stats.hp
+/** It has HP to recover, and nothing keeps it from doing it */
+internal val Combatant.hurt: Boolean get() = hp < stats.hp && healBlock == 0
 
 private fun cures(vararg statuses: Status) = ItemRules(
     wants = { active(it).status in statuses },

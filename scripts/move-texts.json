@@ -7,6 +7,10 @@
     "es": "El usuario acelera su motor con ímpetu y embiste al objetivo. Puede causar parálisis.",
     "en": "The user revs its engine forcefully and rams into the target. This may also leave the target with paralysis."
   },
+  "core-enforcer": {
+    "es": "Inflige daño al rival, y si este ya ha hecho uso de algún movimiento, pierde su habilidad.",
+    "en": "If the Pokémon the user has inflicted damage on have already used their moves, this move eliminates the effect of the target’s Ability."
+  },
   "dark-void": {
     "es": "Envía al objetivo a un mundo de tinieblas y lo duerme. Solo Darkrai puede usarlo.",
     "en": "The target is dragged into a world of total darkness that makes it sleep. Only Darkrai can use it."
@@ -15,29 +19,85 @@
     "es": "Si el usuario está quemado, paralizado o envenenado, se duplica la potencia del movimiento.",
     "en": "The user attacks with a power that is doubled if the user is poisoned, paralyzed, or burned."
   },
+  "first-impression": {
+    "es": "Movimiento de gran potencia que solo puede usarse en el turno en que el usuario entra en combate.",
+    "en": "Although this move has great power, it works only on the first turn each time the user enters battle."
+  },
   "frustration": {
     "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
     "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "gigaton-hammer": {
+    "es": "El usuario se ayuda de su propio peso corporal para propinar un golpe con un enorme martillo. Este movimiento no puede usarse dos veces seguidas.",
+    "en": "The user swings its whole body around to attack with its huge hammer. This move can’t be used twice in a row."
+  },
+  "glaive-rush": {
+    "es": "Embiste de forma temeraria con todo el cuerpo. Los ataques que reciba antes de su siguiente turno no fallarán y causarán el doble de daño.",
+    "en": "The user throws its entire body into a reckless charge. After this move is used, attacks on the user cannot miss and will inflict double damage until the user’s next turn."
   },
   "hidden-power": {
     "es": "Ataque con el poder oculto del Pokémon. Su tipo depende de los valores individuales, y como aquí todos son los máximos, es siempre de tipo Siniestro.",
     "en": "An attack with the hidden power of the Pokémon. Its type depends on the individual values and, as here they are all the highest, it is always a Dark-type move."
   },
+  "hyperspace-fury": {
+    "es": "Ataca al objetivo con una ráfaga de golpes que pasan por alto los efectos de movimientos como Protección o Detección. Reduce la Defensa del usuario.",
+    "en": "Using its many arms, the user unleashes a barrage of attacks that ignore the effects of moves like Protect and Detect. This also lowers the user’s Defense stat."
+  },
+  "hyperspace-hole": {
+    "es": "El usuario aparece junto al objetivo usando un agujero dimensional y le asesta un golpe que movimientos como Protección o Detección no pueden evitar.",
+    "en": "Using a hyperspace hole, the user appears right next to the target and strikes. This attack can hit a target using a move such as Protect or Detect."
+  },
   "magical-torque": {
     "es": "El usuario acelera su motor lleno de energía feérica y embiste al objetivo. Puede causar confusión.",
     "en": "The user revs its fae-powered engine and rams into the target. This may also confuse the target."
+  },
+  "mortal-spin": {
+    "es": "Ataque giratorio que envenena al objetivo y anula los efectos de movimientos como Atadura, Constricción y Drenadoras.",
+    "en": "The user performs a spin attack that can also eliminate the effects of such moves as Bind, Wrap, and Leech Seed. This also poisons opposing Pokémon."
   },
   "noxious-torque": {
     "es": "El usuario acelera su motor cargado de veneno y embiste al objetivo. Puede envenenar.",
     "en": "The user revs its poisonous engine and rams into the target. This may also poison the target."
   },
+  "order-up": {
+    "es": "Ataca con porte gallardo. Si lleva un Tatsugiri en la boca, aumenta una de sus características en función de la forma de este último.",
+    "en": "The user attacks with elegant poise. If the user has a Tatsugiri in its mouth, this move boosts one of the user’s stats based on the Tatsugiri’s form."
+  },
   "pika-papow": {
     "es": "Ataque infalible que golpea siempre con toda su fuerza.",
     "en": "An attack that never misses and always hits with all its strength."
   },
+  "plasma-fists": {
+    "es": "El usuario ataca con puños cargados de electricidad. Convierte los movimientos de tipo Normal en movimientos de tipo Eléctrico.",
+    "en": "The user attacks with electrically charged fists. This move changes Normal-type moves to Electric-type moves."
+  },
+  "psychic-fangs": {
+    "es": "Ataca a su objetivo con poderes psíquicos que además destruyen barreras como Pantalla de Luz y Reflejo.",
+    "en": "The user attacks by biting the target with its psychic capabilities. This move can also break barriers, such as Light Screen and Reflect."
+  },
   "return": {
     "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
     "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "sacred-sword": {
+    "es": "El usuario ataca con una espada, ignorando cualquier cambio en las características del objetivo.",
+    "en": "The user attacks by slicing with a sword. The target’s stat changes don’t affect the damage inflicted by this move."
+  },
+  "salt-cure": {
+    "es": "Deja en salazón al objetivo, que pierde PS cada turno. Afecta especialmente a Pokémon de tipo Acero y tipo Agua.",
+    "en": "The user salt cures the target, inflicting damage every turn. Steel and Water types are more strongly affected by this move."
+  },
+  "scale-shot": {
+    "es": "Lanza escamas al objetivo de dos a cinco veces seguidas. Aumenta la Velocidad del usuario, pero reduce su Defensa.",
+    "en": "The user attacks by shooting scales two to five times in a row. This move boosts the user’s Speed stat but lowers its Defense stat."
+  },
+  "spectral-thief": {
+    "es": "El usuario se esconde en la sombra del objetivo y lo ataca tras robarle las mejoras en sus características.",
+    "en": "The user hides in the target’s shadow, steals the target’s stat boosts, and then attacks."
+  },
+  "stone-axe": {
+    "es": "Ataca con un hacha de piedra y, al hacerlo, se desprenden fragmentos que rodean al objetivo.",
+    "en": "The user swings its stone axes at the target. Stone splinters left behind by this attack float around the target."
   },
   "tera-blast": {
     "es": "Inflige daño con la característica más alta entre el Ataque y el Ataque Especial del usuario.",
@@ -46,6 +106,14 @@
   "tera-starstorm": {
     "es": "Ataca al objetivo irradiando el poder de sus cristales.",
     "en": "With the power of its crystals, the user bombards the target."
+  },
+  "thousand-arrows": {
+    "es": "Acierta incluso a Pokémon que estén en el aire y los hace caer al suelo.",
+    "en": "This move also hits opposing Pokémon that are in the air. Those Pokémon are knocked down to the ground."
+  },
+  "thousand-waves": {
+    "es": "El usuario genera ondas sísmicas que se propagan por el suelo y sacuden a los oponentes. Los Pokémon alcanzados no podrán huir del combate.",
+    "en": "The user attacks with a wave that crawls along the ground. Those it hits can’t flee from battle."
   },
   "veevee-volley": {
     "es": "Ataque infalible que golpea siempre con toda su fuerza.",

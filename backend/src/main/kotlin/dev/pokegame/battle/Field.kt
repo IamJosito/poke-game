@@ -124,12 +124,14 @@ data class Conditions(
     val terrain: Terrain? = null,
     /** Defense and Special Defense are swapped */
     val wonderRoom: Boolean = false,
+    /** Plasma Fists has made Electric the Normal moves of this turn */
+    val ionized: Boolean = false,
 )
 
 /** Cloud Nine leaves the weather there, without its effects */
 fun BattleState.conditions(): Conditions {
     val calm = SideId.entries.any { side -> team(side).current.let { !it.fainted && it.ability == "cloud-nine" } }
-    return Conditions(weather?.id?.takeUnless { calm }, terrain?.id, Room.WONDER_ROOM in rooms)
+    return Conditions(weather?.id?.takeUnless { calm }, terrain?.id, Room.WONDER_ROOM in rooms, ionized)
 }
 
 internal val BattleTurn.conditions: Conditions get() = state.conditions()
@@ -148,13 +150,13 @@ internal val Combatant.floating: Boolean get() = levitating > 0 && !broughtDown
 internal val Combatant.grounded: Boolean
     get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0 && !ballooned)
 
-/** Whether a move against [target] fails because of the weather or the terrain */
+/** Whether a move against [target] fails because of the weather or the terrain, or for want of one */
 internal fun Conditions.stops(move: Move, target: Combatant): Boolean {
     val damaging = move.damageClass != "status"
     val drowned = damaging && weather == Weather.HEAVY_RAIN && move.type == "fire"
     val evaporated = damaging && weather == Weather.EXTREME_SUN && move.type == "water"
     val blocked = terrain == Terrain.PSYCHIC && move.priority > 0 && target.grounded
-    return drowned || evaporated || blocked
+    return drowned || evaporated || blocked || (move.id == STEEL_ROLLER && terrain == null)
 }
 
 /** Whether the weather or the terrain keeps [status] off [target] */
@@ -232,12 +234,18 @@ internal fun BattleTurn.countWeather() {
     emit(WeatherChanged(FieldPhase.TURN, current.id, left, current.extendedBy))
 }
 
+/** A move takes away the terrain, if there is any */
+internal fun BattleTurn.clearTerrain() {
+    val current = state.terrain ?: return
+    state = state.copy(terrain = null)
+    emit(TerrainChanged(FieldPhase.END, current.id))
+}
+
 internal fun BattleTurn.countTerrain() {
     val current = state.terrain ?: return
     val left = current.turns - 1
     if (left == 0) {
-        state = state.copy(terrain = null)
-        emit(TerrainChanged(FieldPhase.END, current.id))
+        clearTerrain()
         return
     }
     state = state.copy(terrain = current.copy(turns = left))

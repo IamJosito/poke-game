@@ -84,7 +84,14 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val spentItem: String? = null,
     /** Those it has now, which a move may have changed */
     val types: List<String>,
+    /** What the moves have left on it, if anything */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val lasting: List<LastingResponse> = emptyList(),
 )
+
+/** [turns] are the ends of turn it will still last, when they are known */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class LastingResponse(val id: Lasting, @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null)
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -345,6 +352,7 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
             it.spentItem,
             it.types.filter { type -> type != NO_TYPE },
+            it.lasting.map { (id, turns) -> LastingResponse(id, turns) },
         )
     },
     state.side(side).hazards,

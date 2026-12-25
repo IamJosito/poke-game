@@ -34,7 +34,7 @@ enum class Difficulty(val money: Int) {
 
 object BattleConfig {
     /** Moves PokeAPI lists as plain poison which poison badly */
-    val BADLY_POISONING = setOf("toxic", "poison-fang")
+    val BADLY_POISONING = setOf("toxic", "poison-fang", "malignant-chain")
 
     /** Damaging moves without power that take as much HP as the level of the user */
     val LEVEL_DAMAGE = setOf("night-shade", "seismic-toss")
@@ -73,12 +73,13 @@ object BattleConfig {
     val UNPROTECTED = setOf(
         "bestow", "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
         "conversion-2", "psych-up", "role-play", "confide", "decorate", "tearful-look",
+        "hyper-drill", "hyperspace-fury", "hyperspace-hole", "mighty-cleave",
         // Still disabled
         "after-you",
     )
 
     /** They take down Reflect and Light Screen */
-    val SCREEN_BREAKING = setOf("brick-break")
+    val SCREEN_BREAKING = setOf("brick-break", "psychic-fangs")
 
     /** The user faints, even if the move fails */
     val SELF_FAINTING = setOf("self-destruct", "explosion", "misty-explosion")
@@ -118,7 +119,7 @@ object BattleConfig {
         "bind", "wrap", "fire-spin", "whirlpool", "sand-tomb", "clamp", "infestation", "magma-storm", "snap-trap",
         "thunder-cage",
     )
-    const val TRAP_REMOVER = "rapid-spin"
+    val TRAP_REMOVERS = setOf("rapid-spin", "mortal-spin")
 
     /** 4 or 5 of them hurt, as the count ends on the one that frees it */
     const val MIN_TRAP_COUNT = 5

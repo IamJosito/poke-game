@@ -123,6 +123,20 @@ export class BattlePanelComponent {
     }));
   });
 
+  /** What the moves have left on it, with the turns it has left */
+  protected readonly lasting = computed(() =>
+    (this.member().lasting ?? []).map(({ id, turns }) => ({
+      id,
+      tag: this.translations.translate(`battleLastingTag.${id}`),
+      name: this.translations.translate(`battleLasting.${id}`),
+      turns: turns
+        ? this.translations.translate(turns === 1 ? 'battlePanel.lastTurn' : 'battlePanel.turns', {
+            count: turns,
+          })
+        : '',
+    })),
+  );
+
   protected choose(side: string): void {
     this.side.set(side as SideId);
   }

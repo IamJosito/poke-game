@@ -453,6 +453,25 @@ class VersusItemsTest : DuelTest() {
     }
 
     @Test
+    fun `and with those that depend on when they are used or leave something behind`() {
+        val hunters = listOf(
+            pokemon(charizard, 52, "pursuit", "beak-blast", "glaive-rush", "me-first").holding("choice-scarf"),
+            pokemon(ABRA, 53, "salt-cure", "spectral-thief", "plasma-fists", "bide").holding("sitrus-berry"),
+            pokemon(RATTATA, 54, "syrup-bomb", "throat-chop", "core-enforcer", "pursuit").holding("eject-pack"),
+        )
+        val hunted = listOf(
+            pokemon(SNORLAX, 55, "shell-trap", "psychic-noise", "swords-dance", "recycle").holding("eject-button"),
+            pokemon(GEODUDE, 56, "grassy-terrain", "steel-roller", "doom-desire", "pursuit").holding("terrain-extender"),
+            pokemon(PIKACHU, 58, "double-shock", "jaw-lock", "alluring-voice", "present").holding("red-card"),
+        )
+        val told = fightOut(hunters, hunted, battles = 100).filterIsInstance<BattleEvent.Message>().map { it.key }
+
+        assertTrue(
+            listOf(MessageKey.HEATING_BEAK, MessageKey.SALTED, MessageKey.SYRUPED, MessageKey.DOOM_DESIRE_HIT).all { it in told },
+        )
+    }
+
+    @Test
     fun `the plate that gives its type to Judgment is not told, and both see a Fire type burnt out`() {
         for (side in SideId.entries) {
             val holder = plain(charizard, "judgment", "burn-up").holding("splash-plate")

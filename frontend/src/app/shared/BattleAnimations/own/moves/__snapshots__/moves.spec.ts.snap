@@ -19,6 +19,32 @@ exports[`the own animations of the moves > of the bug type last and sound as des
 ]
 `;
 
+exports[`the own animations of the moves > of the bugMore type last and sound as designed 1`] = `
+[
+  "attack-order 1.9: typeBug 0.1, impact 0.72, impact 0.92, impact 1.12",
+  "defend-order 1.7: typeBug 0.1, statRiseHigh 0.85",
+  "first-impression 1.4: typeBug 0.1, cut 0.42",
+  "heal-order 1.8: typeBug 0.1, healing 0.8",
+  "infestation 1.9: typeBug 0.1, impact 0.75",
+  "lunge 1.5: typeBug 0.1, heavyBlow 0.5, statFall 0.8",
+  "pollen-puff 1.7: typeBug 0.1, impact 0.7",
+  "pounce 1.6: typeBug 0.1, heavyBlow 0.6, statFall 0.9",
+  "powder 1.7: typeBug 0.1",
+  "signal-beam 1.8: typeBug 0.1, impact 0.62, impact 0.95",
+  "silk-trap 1.8: typeBug 0.1",
+  "silver-wind 1.8: typeBug 0.1, impact 0.8",
+  "skitter-smack 1.7: typeBug 0.1, impact 0.7, statFall 1",
+  "spider-web 1.8: typeBug 0.05",
+  "steamroller 1.9: typeBug 0.1, explosion 0.82",
+  "sticky-web 1.9: typeBug 0.1",
+  "struggle-bug 1.7: typeBug 0.1, impact 0.7, statFall 1",
+  "tail-glow 1.7: typeBug 0.1, statRiseHigh 0.85",
+  "twineedle 1.5: typeBug 0.1, sting 0.46, sting 0.74",
+  "u-turn 1.7: typeBug 0.1, impact 0.5",
+  "infestation:n 1.1: typeBug 0.03, damage 0.35",
+]
+`;
+
 exports[`the own animations of the moves > of the dark type last and sound as designed 1`] = `
 [
   "assurance 1.6: typeDark 0.1, punch 0.42, punch 0.62",
@@ -39,6 +65,44 @@ exports[`the own animations of the moves > of the dark type last and sound as de
 ]
 `;
 
+exports[`the own animations of the moves > of the darkMore type last and sound as designed 1`] = `
+[
+  "baddy-bad 1.9: typeDark 0.1, impact 0.85, barrier 0.95",
+  "beat-up 2: typeDark 0.1, volley 0.3, volley 0.5, volley 0.7, volley 0.9, impact 1.12",
+  "brutal-swing 1.6: typeDark 0.1, heavyBlow 0.6",
+  "ceaseless-edge 1.8: typeDark 0.1, cut 0.6",
+  "comeuppance 1.8: typeDark 0.1, explosion 0.82",
+  "dark-void 2.1: typeDark 0.1",
+  "darkest-lariat 1.8: typeDark 0.1, blow 0.66, heavyBlow 0.9",
+  "embargo 1.7: typeDark 0.1",
+  "false-surrender 1.8: typeDark 0.1, sting 0.85",
+  "feint-attack 1.7: typeDark 0.1, punch 0.75",
+  "fiery-wrath 2: typeDark 0.1, impact 0.9",
+  "foul-play 1.8: typeDark 0.1, heavyBlow 0.8",
+  "hone-claws 1.6: typeDark 0.1, cut 0.15, cut 0.38, cut 0.61, statRiseHigh 0.85",
+  "hyperspace-fury 2.2: typeDark 0.1, volley 0.34, volley 0.64, volley 0.79, volley 0.94, explosion 1.3, statFall 1.6",
+  "jaw-lock 1.8: typeDark 0.1, bite 0.62",
+  "kowtow-cleave 1.8: typeDark 0.1, cut 0.86",
+  "lash-out 1.7: typeDark 0.1, cut 0.54, cut 0.66, cut 0.82",
+  "night-daze 2: typeDark 0.05, impact 0.85",
+  "obstruct 1.7: typeDark 0.1, statFallLow 0.95",
+  "parting-shot 1.9: typeDark 0.1, statFallLow 0.85",
+  "power-trip 1.8: typeDark 0.05, heavyBlow 0.75",
+  "punishment 1.8: statRiseHigh 0.05, typeDark 0.1, cut 0.72",
+  "pursuit 1.6: typeDark 0.1, cut 0.62",
+  "quash 1.6: typeDark 0.1",
+  "ruination 2: typeDark 0.1, explosion 1",
+  "snarl 1.7: typeDark 0.1, bite 0.3, bite 0.72, statFall 0.95",
+  "snatch 1.5: typeDark 0.1",
+  "thief 1.7: typeDark 0.1, punch 0.55",
+  "throat-chop 1.6: typeDark 0.1, punch 0.56",
+  "topsy-turvy 1.7: typeDark 0.1",
+  "torment 1.7: typeDark 0.1",
+  "wicked-blow 1.8: typeDark 0.1, cut 0.72",
+  "wicked-torque 1.8: typeDark 0.1, heavyBlow 0.7",
+]
+`;
+
 exports[`the own animations of the moves > of the dragon type last and sound as designed 1`] = `
 [
   "dragon-breath 1.8: typeDragon 0.1, impact 0.55",
@@ -51,6 +115,32 @@ exports[`the own animations of the moves > of the dragon type last and sound as 
   "outrage 2.5: typeDragon 0.05, cut 0.62, cut 0.86, cut 1.1, cut 1.34, cut 1.62",
   "twister 2: typeDragon 0.1, typeFlying 0.5, impact 0.8",
   "outrage:n 1.8: typeDragon 0, cut 0.32, cut 0.54, cut 0.76, cut 1",
+]
+`;
+
+exports[`the own animations of the moves > of the dragonMore type last and sound as designed 1`] = `
+[
+  "breaking-swipe 1.7: typeDragon 0.1, heavyBlow 0.62, statFall 0.98",
+  "clanging-scales 2: typeDragon 0.1, impact 0.82, statFall 1.3",
+  "clangorous-soul 2: typeDragon 0.1, statRiseHigh 1",
+  "core-enforcer 2.2: typeDragon 0.1, explosion 1",
+  "draco-meteor 2.4: typeDragon 0.1, volley 0.96, volley 1.1, volley 1.38, volley 1.52, volley 1.66, statFallLow 1.8",
+  "dragon-cheer 1.8: typeDragon 0.1",
+  "dragon-darts 1.7: typeDragon 0.1, impact 0.58, impact 0.91",
+  "dragon-energy 2.2: charge 0, typeDragon 0.62, explosion 0.82, impact 1.3",
+  "dragon-hammer 1.8: typeDragon 0.1, quake 0.7",
+  "dragon-rage 1.8: typeDragon 0.05, impact 0.8",
+  "dynamax-cannon 2.3: charge 0, typeDragon 0.75, explosion 0.92",
+  "eternabeam 2.4: charge 0, typeDragon 0.82, explosion 1",
+  "fickle-beam 1.9: typeDragon 0.1, impact 0.72",
+  "glaive-rush 2: typeDragon 0.1, heavyBlow 0.82",
+  "nihil-light 2.3: typeDragon 0.1, explosion 1.02",
+  "order-up 1.8: typeDragon 0.1, punch 0.72",
+  "roar-of-time 2.4: typeDragon 0.1, explosion 1.05",
+  "scale-shot 1.7: typeDragon 0.1, volley 0.48, volley 0.63, volley 0.78, volley 0.93, impact 1.08, statFall 1.15",
+  "spacial-rend 2.1: typeDragon 0.1, cut 0.5, explosion 0.85",
+  "roar-of-time:2 1.4: moveFailed 0.1",
+  "eternabeam:2 1.4: moveFailed 0.1",
 ]
 `;
 
@@ -87,6 +177,34 @@ exports[`the own animations of the moves > of the fairy type last and sound as d
   "moonlight 2.1: typeFairy 0.1, healing 1",
   "play-rough 2: typeFairy 0.1, volley 0.42, volley 0.62, volley 0.82, volley 1.02, volley 1.22, heavyBlow 1.34",
   "sweet-kiss 1.7: typeFairy 0.1, volley 0.68",
+]
+`;
+
+exports[`the own animations of the moves > of the fairyMore type last and sound as designed 1`] = `
+[
+  "alluring-voice 1.9: typeFairy 0.1, impact 0.85",
+  "aromatic-mist 1.7: typeFairy 0.05, statRise 0.8",
+  "crafty-shield 1.7: typeFairy 0.1, barrier 0.2",
+  "decorate 1.8: typeFairy 0.1, statRiseHigh 1",
+  "draining-kiss 1.8: typeFairy 0.1, punch 0.7, healing 1.15",
+  "fairy-lock 1.8: typeFairy 0.1",
+  "fairy-wind 1.5: typeFairy 0.1, impact 0.7",
+  "fleur-cannon 2.3: charge 0, typeFairy 0.68, explosion 0.85, statFallLow 1.7",
+  "floral-healing 1.9: typeFairy 0.1, healing 0.6",
+  "flower-shield 1.8: typeFairy 0.1, statRise 0.9",
+  "geomancy 2.4: typeFairy 0.1, statRiseHigh 1.4",
+  "light-of-ruin 2.3: charge 0, typeFairy 0.65, explosion 0.82",
+  "magical-torque 1.8: typeFairy 0.1, heavyBlow 0.7",
+  "misty-explosion 2.2: typeFairy 0.1, explosion 0.92, impact 1.12",
+  "misty-terrain 2.1: typeFairy 0.1",
+  "natures-madness 2.1: typeFairy 0.1, explosion 1",
+  "sparkly-swirl 2: typeFairy 0.1, impact 0.95",
+  "spirit-break 1.7: typeFairy 0.05, punch 0.66, statFall 1",
+  "springtide-storm 2.3: typeFairy 0.1, impact 0.8, impact 1.35",
+  "strange-steam 1.9: typeFairy 0.1, impact 0.75",
+  "geomancy:1 1.6: typeFairy 0.03, charge 0.15",
+  "geomancy:wait 2: ",
+  "geomancy:2 1.3: typeFairy 0.05",
 ]
 `;
 
@@ -184,6 +302,35 @@ exports[`the own animations of the moves > of the ghost type last and sound as d
   "shadow-ball 1.9: typeGhost 0.05, explosion 0.95",
   "shadow-punch 1.6: typeGhost 0.1, punch 0.7",
   "spite 1.8: typeGhost 0.1",
+]
+`;
+
+exports[`the own animations of the moves > of the ghostMore type last and sound as designed 1`] = `
+[
+  "astral-barrage 2.3: typeGhost 0.1, explosion 1.42",
+  "bitter-malice 1.9: typeGhost 0.1, impact 0.85, statFall 1.15",
+  "grudge 1.8: typeGhost 0.05",
+  "infernal-parade 2: typeGhost 0.1, impact 0.78, impact 1, impact 1.25",
+  "last-respects 2: typeGhost 0.1, explosion 0.98",
+  "moongeist-beam 2.2: typeGhost 0.1, explosion 0.76",
+  "nightmare 2: typeGhost 0.1",
+  "ominous-wind 1.9: typeGhost 0.1, impact 0.85",
+  "phantom-force 2.2: typeGhost 0.1, explosion 1.2",
+  "poltergeist 2: typeGhost 0.1, volley 0.75, volley 0.93, volley 1.11, explosion 1.2",
+  "shadow-bone 1.7: typeGhost 0.1, punch 0.62, statFall 1",
+  "shadow-claw 1.6: typeGhost 0.1, cut 0.46",
+  "shadow-force 2.3: typeGhost 0.1, cut 1.2",
+  "shadow-sneak 1.4: typeGhost 0.1, punch 0.52",
+  "spectral-thief 2: typeGhost 0.1, impact 0.95",
+  "spirit-shackle 1.8: typeGhost 0.1, impact 0.7",
+  "trick-or-treat 1.8: typeGhost 0.1",
+  "shadow-force:1 1.2: typeGhost 0.1, moveFailed 0.4",
+  "shadow-force:wait 2: ",
+  "shadow-force:2 1.7: typeGhost 0.05, cut 0.55",
+  "phantom-force:1 1.2: typeGhost 0.1, moveFailed 0.4",
+  "phantom-force:wait 2: ",
+  "phantom-force:2 1.7: typeGhost 0.05, cut 0.55",
+  "nightmare:n 1.1: typeGhost 0.03, damage 0.35",
 ]
 `;
 
@@ -339,6 +486,62 @@ exports[`the own animations of the moves > of the normal type last and sound as 
 ]
 `;
 
+exports[`the own animations of the moves > of the normalMore type last and sound as designed 1`] = `
+[
+  "barrage 1.8: typeNormal 0.1, volley 0.46, volley 0.63, volley 0.8, volley 0.97, impact 1.14",
+  "bide 1.9: charge 0.03, typeNormal 0.88, impact 0.92, explosion 1",
+  "blood-moon 2.3: typeNormal 0.1, explosion 0.86",
+  "boomburst 2.1: typeNormal 0.1, explosion 0.82",
+  "chip-away 1.7: typeNormal 0.1, cut 0.48, cut 0.7, cut 0.92",
+  "comet-punch 1.7: typeNormal 0.1, volley 0.42, volley 0.57, volley 0.72, volley 0.87, punch 1.02",
+  "constrict 1.6: typeNormal 0.1, blow 0.72, statFall 0.9",
+  "crush-grip 1.9: typeNormal 0.1, explosion 0.8",
+  "dizzy-punch 1.7: typeNormal 0.1, punch 0.55",
+  "double-slap 1.7: typeNormal 0.1, volley 0.42, volley 0.57, volley 0.72, volley 0.87, punch 1.02",
+  "egg-bomb 1.8: typeNormal 0.1, explosion 0.76",
+  "facade 1.6: typeNormal 0.1, heavyBlow 0.56",
+  "frustration 1.7: typeNormal 0.1, heavyBlow 0.58, blow 0.8",
+  "head-charge 2: typeNormal 0.1, heavyBlow 0.85",
+  "hidden-power 1.8: typeNormal 0.1, impact 0.85",
+  "hold-back 1.5: typeNormal 0.1, punch 0.56",
+  "hyper-drill 1.8: typeNormal 0.1, blow 0.64, blow 0.8, blow 0.96, blow 1.1",
+  "hyper-fang 1.6: typeNormal 0.1, quake 0.56",
+  "judgment 2.4: typeNormal 0.1, volley 0.75, volley 0.91, volley 1.07, volley 1.23, volley 1.39, explosion 1.45",
+  "multi-attack 1.9: typeNormal 0.1, cut 0.5, cut 0.7, cut 0.86",
+  "natural-gift 1.8: typeNormal 0.1, impact 0.84",
+  "population-bomb 2.1: typeNormal 0.1, volley 0.42, volley 0.54, volley 0.66, volley 0.9, volley 1.26, impact 1.38",
+  "present 1.8: typeNormal 0.1, impact 0.85",
+  "rage 1.6: typeNormal 0.05, heavyBlow 0.56",
+  "razor-wind 2.2: typeNormal 0.05, cut 1, cut 1.12, cut 1.36",
+  "relic-song 2.1: typeNormal 0.1, impact 1, impact 1.4",
+  "return 1.6: typeNormal 0.1, heavyBlow 0.56",
+  "revelation-dance 2: charge 0, typeNormal 0.6, impact 0.85",
+  "rock-climb 1.9: typeNormal 0.1, explosion 0.85",
+  "secret-power 1.7: typeNormal 0.1, heavyBlow 0.68",
+  "skull-bash 2.2: typeNormal 0.1, heavyBlow 1.15",
+  "smelling-salts 1.6: typeNormal 0.1, punch 0.6",
+  "sonic-boom 1.4: typeNormal 0.1, impact 0.58",
+  "spike-cannon 1.6: typeNormal 0.1, volley 0.41, volley 0.56, volley 0.71, volley 0.86, impact 1.01",
+  "tail-slap 1.7: typeNormal 0.1, volley 0.42, volley 0.57, volley 0.72, volley 0.87, blow 1.02",
+  "techno-blast 2.2: charge 0, typeNormal 0.68, explosion 0.84",
+  "tera-blast 2.2: charge 0, typeNormal 0.68, explosion 0.85",
+  "tera-starstorm 2.4: typeNormal 0.1, volley 0.88, volley 1.06, volley 1.24, volley 1.42, explosion 1.58",
+  "terrain-pulse 1.9: typeNormal 0.1, impact 0.82",
+  "trump-card 1.8: typeNormal 0.1, volley 0.72, volley 0.86, impact 1",
+  "veevee-volley 1.8: typeNormal 0.1, heavyBlow 0.72",
+  "weather-ball 1.9: typeNormal 0.1, impact 0.83",
+  "wring-out 1.8: typeNormal 0.1, blow 0.8",
+  "razor-wind:1 1.3: typeFlying 0.05, charge 0.3",
+  "razor-wind:wait 2: ",
+  "razor-wind:2 1.35: typeFlying 0.05, cut 0.27, cut 0.39",
+  "skull-bash:1 1.3: typeNormal 0.03, charge 0.15",
+  "skull-bash:wait 2: ",
+  "skull-bash:2 1.35: typeNormal 0.05, heavyBlow 0.3",
+  "bide:1 1.2: charge 0.05, holdBack 0.3",
+  "bide:2 1.3: typeNormal 0.05, impact 0.32, explosion 0.4",
+]
+`;
+
 exports[`the own animations of the moves > of the normalStatus type last and sound as designed 1`] = `
 [
   "acupressure 1.7: charge 0.05, impact 0.42, impact 0.64",
@@ -418,6 +621,51 @@ exports[`the own animations of the moves > of the normalStatus type last and sou
 ]
 `;
 
+exports[`the own animations of the moves > of the normalStatusMore type last and sound as designed 1`] = `
+[
+  "assist 1.8: typeNormal 0.1",
+  "attract 1.8: typeNormal 0.1",
+  "bestow 1.7: typeNormal 0.1",
+  "camouflage 1.7: typeNormal 0.1",
+  "captivate 1.7: typeNormal 0.1, statFallLow 0.95",
+  "celebrate 2: typeNormal 0.1",
+  "confide 1.6: typeNormal 0.1, statFall 0.95",
+  "court-change 1.8: typeNormal 0.1",
+  "doodle 1.9: typeNormal 0.1",
+  "entrainment 2: typeNormal 0.1",
+  "fillet-away 1.8: typeNormal 0.1, cut 0.2, cut 0.32, cut 0.44, statRiseHigh 0.9",
+  "flash 1.5: typeNormal 0.1, statFall 0.75",
+  "foresight 1.6: typeNormal 0.1",
+  "happy-hour 1.8: typeNormal 0.1",
+  "heal-bell 1.9: typeNormal 0.1, healing 0.9",
+  "hold-hands 1.8: typeNormal 0.1",
+  "lucky-chant 1.8: typeNormal 0.05",
+  "me-first 1.4: typeNormal 0.1",
+  "milk-drink 1.8: typeNormal 0.1, healing 0.75",
+  "mind-reader 1.7: typeNormal 0.1",
+  "morning-sun 2: typeNormal 0.1, healing 0.75",
+  "nature-power 1.9: typeNormal 0.05",
+  "noble-roar 1.8: typeNormal 0.1, statFallLow 1.05",
+  "odor-sleuth 1.7: typeNormal 0.1",
+  "pain-split 1.9: typeNormal 0.1",
+  "power-shift 1.7: typeNormal 0.1",
+  "refresh 1.6: typeNormal 0.1",
+  "revival-blessing 2.2: typeNormal 0.1",
+  "sharpen 1.5: typeNormal 0.1, statRise 0.8",
+  "shed-tail 1.8: typeNormal 0.1",
+  "simple-beam 1.7: typeNormal 0.1",
+  "sketch 2: typeNormal 0.1",
+  "spotlight 1.7: typeNormal 0.1",
+  "stuff-cheeks 1.7: typeNormal 0.1, statRiseHigh 0.9",
+  "substitute 1.9: typeNormal 0.1",
+  "tearful-look 1.7: typeNormal 0.1, statFallLow 0.85",
+  "teatime 1.9: typeNormal 0.1",
+  "tidy-up 1.8: typeNormal 0.1, statRiseHigh 1",
+  "wish 1.9: typeNormal 0.1",
+  "wish:hit 1.6: typeFairy 0.1, healing 0.55",
+]
+`;
+
 exports[`the own animations of the moves > of the poison type last and sound as designed 1`] = `
 [
   "acid 1.5: typePoison 0.1, volley 0.52, volley 0.66, volley 0.8",
@@ -481,6 +729,55 @@ exports[`the own animations of the moves > of the psychic type last and sound as
 ]
 `;
 
+exports[`the own animations of the moves > of the psychicMore type last and sound as designed 1`] = `
+[
+  "barrier 1.7: barrier 0.1, barrier 0.22, barrier 0.34, statRiseHigh 0.85",
+  "eerie-spell 1.9: typePsychic 0.1, impact 0.9",
+  "esper-wing 1.8: typePsychic 0.1, cut 0.6, cut 0.88, statRise 1.15",
+  "expanding-force 2: typePsychic 0.1, explosion 0.9",
+  "freezing-glare 1.8: typePsychic 0.1, impact 0.6",
+  "glitzy-glow 1.9: typePsychic 0.1, impact 0.85, barrier 0.95",
+  "guard-split 1.8: typePsychic 0.1",
+  "heal-block 1.7: typePsychic 0.1",
+  "heart-stamp 1.6: typePsychic 0.1, punch 0.58",
+  "heart-swap 1.9: typePsychic 0.1",
+  "hyperspace-hole 2: typePsychic 0.1, heavyBlow 0.92",
+  "instruct 1.8: typePsychic 0.1",
+  "lumina-crash 2: typePsychic 0.1, explosion 0.93, statFallLow 1.3",
+  "lunar-blessing 2: typePsychic 0.1, healing 0.9",
+  "lunar-dance 2.1: typePsychic 0.1",
+  "luster-purge 2: typePsychic 0.05, explosion 0.85, statFall 1.3",
+  "magic-coat 1.8: typePsychic 0.1",
+  "magic-powder 1.7: typePsychic 0.1",
+  "magic-room 2.1: typePsychic 0.1",
+  "meditate 1.6: typePsychic 0.1, statRise 0.85",
+  "miracle-eye 1.7: typePsychic 0.1",
+  "mist-ball 1.9: typePsychic 0.1, impact 0.83, statFall 1.25",
+  "mystical-power 1.9: typePsychic 0.1, impact 0.82, statRise 1.2",
+  "photon-geyser 2.2: typePsychic 0.1, explosion 0.65",
+  "power-split 1.8: typePsychic 0.1",
+  "power-trick 1.7: typePsychic 0.1",
+  "prismatic-laser 2.3: typePsychic 0.1, explosion 0.82",
+  "psyblade 1.7: typePsychic 0.1, cut 0.56",
+  "psychic-fangs 1.7: typePsychic 0.1, bite 0.62",
+  "psychic-noise 1.8: typePsychic 0.1, impact 0.75",
+  "psychic-terrain 2.1: typePsychic 0.1",
+  "psycho-boost 2.2: typePsychic 0.05, explosion 0.98, statFallLow 1.55",
+  "psycho-shift 1.8: typePsychic 0.1",
+  "psyshield-bash 1.8: barrier 0.1, heavyBlow 0.7, statRise 1.1",
+  "psywave 1.8: typePsychic 0.1",
+  "skill-swap 1.8: typePsychic 0.1",
+  "speed-swap 1.6: typePsychic 0.1",
+  "synchronoise 1.9: typePsychic 0.1, impact 0.9",
+  "take-heart 1.8: typePsychic 0.1, statRiseHigh 1",
+  "telekinesis 1.9: typePsychic 0.1",
+  "trick 1.7: typePsychic 0.1",
+  "trick-room 2.2: typePsychic 0.1",
+  "twin-beam 1.6: typePsychic 0.1, impact 0.4, impact 0.68",
+  "prismatic-laser:2 1.4: moveFailed 0.1",
+]
+`;
+
 exports[`the own animations of the moves > of the rock type last and sound as designed 1`] = `
 [
   "ancient-power 2.1: typeRock 0.05, volley 1.02, volley 1.17, impact 1.3",
@@ -516,6 +813,35 @@ exports[`the own animations of the moves > of the steel type last and sound as d
   "metal-sound 1.8: typeSteel 0.1",
   "meteor-mash 2.1: typeSteel 0.1, heavyBlow 0.88",
   "smart-strike 1.7: typeSteel 0.1, sting 0.74",
+]
+`;
+
+exports[`the own animations of the moves > of the steelMore type last and sound as designed 1`] = `
+[
+  "anchor-shot 1.8: typeSteel 0.1, explosion 0.68",
+  "autotomize 1.7: typeSteel 0.1, statRiseHigh 0.85",
+  "behemoth-bash 2.2: typeSteel 0.05, heavyBlow 0.95",
+  "behemoth-blade 2.2: typeSteel 0.05, cut 0.96",
+  "doom-desire 2.2: typeSteel 0.1",
+  "double-iron-bash 1.9: typeSteel 0.1, punch 0.5, heavyBlow 0.86",
+  "gear-grind 1.7: typeSteel 0.1, impact 0.6, impact 0.85, impact 1.08",
+  "gear-up 1.6: typeSteel 0.1, statRiseHigh 0.7",
+  "gigaton-hammer 2.3: typeSteel 0.1, quake 1.04",
+  "hard-press 1.8: typeSteel 0.1, explosion 0.72",
+  "kings-shield 1.8: typeSteel 0.1",
+  "magnet-bomb 1.8: typeSteel 0.1, volley 0.7, volley 0.88, volley 1.06, impact 1.12",
+  "make-it-rain 2.1: typeSteel 0.05, volley 0.45, impact 0.85, impact 1.15, impact 1.5",
+  "metal-burst 1.9: typeSteel 0.1, impact 0.82",
+  "mirror-shot 1.7: typeSteel 0.1, impact 0.7, statFall 1.05",
+  "shelter 1.7: typeSteel 0.1, statRiseHigh 0.85",
+  "shift-gear 1.8: typeSteel 0.1, statRiseHigh 0.95",
+  "spin-out 1.9: typeSteel 0.1, heavyBlow 0.55, heavyBlow 0.78, heavyBlow 1.02, statFallLow 1.3",
+  "steel-beam 2.2: charge 0, typeSteel 0.65, explosion 0.82",
+  "steel-roller 2: typeSteel 0.1, explosion 0.92",
+  "steel-wing 1.7: typeSteel 0.1, cut 0.64",
+  "sunsteel-strike 2.3: typeSteel 0.1, explosion 0.98",
+  "tachyon-cutter 1.6: typeSteel 0.1, cut 0.48, cut 0.72",
+  "doom-desire:hit 2: typeSteel 0.05, volley 0.35, volley 0.51, volley 0.67, explosion 0.95",
 ]
 `;
 

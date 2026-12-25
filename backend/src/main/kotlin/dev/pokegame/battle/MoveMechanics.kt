@@ -18,7 +18,7 @@ private val GROUND_SHAKING = setOf("earthquake", "bulldoze", "magnitude")
 /** Whether [move] can never work as things are, which the AI also counts on */
 internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTurn: Boolean = !user.acted): Boolean =
     when (move.id) {
-        "fake-out" -> !firstTurn
+        in OPENING -> !firstTurn
         "dream-eater" -> target.status != Status.SLEEP
         "snore", SLEEP_TALK -> user.status != Status.SLEEP
         "spit-up", "swallow" -> user.stockpile == 0
@@ -38,7 +38,7 @@ internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): 
         return !waiting || struck[side]?.physical != (move.id == COUNTER)
     }
     if (move.id != "sucker-punch") {
-        return cannotWork(move, active(side), active(side.other), firstTurn)
+        return mistimed(side, move) || cannotWork(move, active(side), active(side.other), firstTurn)
     }
     val other = side.other
     val action = actions[other] as? Action.UseMove ?: return true
@@ -59,11 +59,17 @@ internal fun reaches(move: Move, target: Combatant): Boolean =
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
 internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
-    if (move.type == "ground" && (target.floating || target.ballooned)) return 0.0
+    if (target.shotDown(move)) return 1.0
+    if (move.type == "ground" && move.id != THOUSAND_ARROWS && (target.floating || target.ballooned)) return 0.0
     // An Iron Ball alone makes any Flying type take them as if it had no weakness nor resistance
     if (move.type == "ground" && target.carries(IRON_BALL) && "flying" in target.types && !target.pulledDown) return 1.0
     val grounded = move.type == "ground" && target.broughtDown
-    val types = if (grounded) target.types.filter { it != "flying" } else target.typesAgainst(move.type)
+    val types = when {
+        grounded -> target.types.filter { it != "flying" }
+        // Not even a Fairy type is out of its reach
+        move.id == NIHIL_LIGHT -> target.types.filter { it != "fairy" }
+        else -> target.typesAgainst(move.type)
+    }
     val single = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
     // It counts as two types at once
     val multiplier = if (move.id == FLYING_PRESS) single * effectiveness("flying", types) else single
@@ -96,6 +102,7 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         "echoed-voice" -> echoedPower(power)
         "fury-cutter" -> power shl minOf(user.furyCutter, 2)
         in AHEAD -> doubled(side.other in arrived || !hasActed(side.other))
+        PURSUIT -> doubled(chasing == side)
         "lash-out" -> doubled(Volatile.LOWERED in user.volatiles)
         in FUSIONS -> doubled(state.fused?.let { it.turn == state.turn && it.move != move.id } == true)
         in BattleConfig.ROLLING -> {
@@ -111,8 +118,9 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         }
     }
     val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
-    val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
-    return (charged * ability * itemPower(side, move) * boost * fieldPower(move, user, target)).toInt()
+    val hastened = if (Volatile.HASTENED in user.volatiles) charged * 3 / 2 else charged
+    val ability = user.rules?.power?.invoke(this, side, move, hastened) ?: 1.0
+    return (hastened * ability * itemPower(side, move) * boost * fieldPower(move, user, target)).toInt()
 }
 
 /** Solar Beam loses half its power in any weather that hides the sun */
@@ -136,6 +144,10 @@ private fun BattleTurn.echoedPower(power: Int): Int {
 
 /** The first turn of the moves that need two; false for the rest */
 internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
+    if (id == BIDE) {
+        startBiding(side)
+        return true
+    }
     val key = BattleConfig.CHARGING[id] ?: return false
     // The sun charges Solar Beam at once
     if (id == "solar-beam" && conditions.over(active(side))?.sunny == true) return false
@@ -152,7 +164,7 @@ internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
 /** It could not move, so whatever it was doing is over */
 internal fun BattleTurn.interrupt(side: SideId) {
     if (hidingMove(active(side)) != null) message(MessageKey.SURFACED, side)
-    update(side) { it.copy(lock = null, furyCutter = 0, lastFailed = true) }
+    update(side) { it.copy(lock = null, bide = 0, furyCutter = 0, lastFailed = true) }
     countInsistence(side, worked = false)
 }
 
@@ -167,6 +179,7 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
     update(side) {
         it.copy(
             usedMoves = it.usedMoves + move.id,
+            bide = if (move.id == BIDE) 0 else it.bide,
             lastFailed = !worked && side !in stoppedByGuard,
             furyCutter = if (worked && move.id == "fury-cutter") it.furyCutter + 1 else 0,
             volatiles = if (spendsCharge) it.volatiles - Volatile.CHARGED else it.volatiles,
@@ -301,7 +314,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
     when (move.id) {
         in BattleConfig.TRAPPING -> trap(target)
         // Sheer Force gives it up along with the Speed
-        BattleConfig.TRAP_REMOVER -> if (!user.fainted && user.ability != "sheer-force") {
+        in BattleConfig.TRAP_REMOVERS -> if (!user.fainted && user.ability != "sheer-force") {
             if (user.trapTurns > 0) {
                 free(side)
                 message(MessageKey.FREED_BY_SPIN, side)
@@ -321,7 +334,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
         }
         "fell-stinger" -> if (active(target).fainted) raiseAttack(side)
         FINAL_GAMBIT -> faintFrom(side, move)
-        "smack-down" -> if (!active(target).fainted && active(target).run { ("flying" in types || levitating > 0) && !carries(IRON_BALL) }) {
+        "smack-down", THOUSAND_ARROWS -> if (!active(target).fainted && active(target).fallsTo(move)) {
             update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0) }
             message(MessageKey.GROUNDED, target)
         }
@@ -336,8 +349,13 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
             state = state.copy(coins = state.coins + BattleConfig.PAY_DAY_COINS * active(side).pokemon.level)
             message(MessageKey.COINS, side)
         }
+        else -> leaveEffect(side, move, additional)
     }
 }
+
+/** Whether [move] brings it down to the ground, which Thousand Arrows also does to those that levitate */
+private fun Combatant.fallsTo(move: Move): Boolean = !carries(IRON_BALL) &&
+    ("flying" in types || levitating > 0 || (move.id == THOUSAND_ARROWS && ability == "levitate" && !pulledDown))
 
 private fun BattleTurn.trap(side: SideId) {
     if (active(side).fainted || active(side).trapTurns > 0) return
@@ -357,15 +375,15 @@ internal fun BattleTurn.dragOut(side: SideId) {
     switchTo(side, bench[random.nextInt(bench.size)], MessageKey.DRAGGED_OUT)
 }
 
-/** Leaves a Future Sight that strikes the other side two turns later */
-internal fun BattleTurn.foresee(side: SideId): Boolean {
+/** Leaves a Future Sight, or a Doom Desire, that strikes the other side two turns later */
+internal fun BattleTurn.foresee(side: SideId, move: Move): Boolean {
     if (side.other in state.futures) {
         message(MessageKey.FAILED, side)
         return false
     }
-    val future = FutureSight(FUTURE_SIGHT_TURNS, state.team(side).active)
+    val future = FutureSight(FUTURE_SIGHT_TURNS, state.team(side).active, move.id)
     state = state.copy(futures = state.futures + (side.other to future))
-    message(MessageKey.FUTURE_SIGHT_USED, side)
+    message(if (move.id == DOOM_DESIRE) MessageKey.DOOM_DESIRE_USED else MessageKey.FUTURE_SIGHT_USED, side)
     return true
 }
 
@@ -379,8 +397,8 @@ internal fun BattleTurn.futureSight(side: SideId) {
     state = state.copy(futures = state.futures - side)
     val target = active(side)
     if (target.fainted) return
-    val move = Pokedex.move(BattleConfig.FUTURE_SIGHT)
-    message(MessageKey.FUTURE_SIGHT_HIT, side)
+    val move = Pokedex.move(future.move)
+    message(if (move.id == DOOM_DESIRE) MessageKey.DOOM_DESIRE_HIT else MessageKey.FUTURE_SIGHT_HIT, side)
     val multiplier = effectiveness(move.type, target.typesAgainst(move.type))
     if (multiplier == 0.0) {
         message(MessageKey.NO_EFFECT, side)

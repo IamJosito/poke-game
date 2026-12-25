@@ -25,6 +25,9 @@ const REASONS: BlockReason[] = [
   'CHOICE',
   'VEST',
   'BERRY',
+  'RECENT',
+  'SILENCED',
+  'HEALING',
 ];
 
 /**

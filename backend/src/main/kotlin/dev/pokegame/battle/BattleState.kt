@@ -36,7 +36,7 @@ data class BattleMove(val id: String, val pp: Int, val maxPp: Int)
 
 /** Why the next turn of a Pokémon is already decided */
 @Serializable
-enum class LockKind { RECHARGE, CHARGE, RAMPAGE, UPROAR, ROLLOUT }
+enum class LockKind { RECHARGE, CHARGE, RAMPAGE, UPROAR, ROLLOUT, BIDE }
 
 /** [turns] are the ones left after the current one, for the moves that go on by themselves */
 @Serializable
@@ -66,13 +66,30 @@ enum class Volatile {
     /** Some of its stats have been lowered in this turn */
     LOWERED,
 
+    /** Some of its stats have been raised in this turn */
+    RAISED,
+
+    /** After a Glaive Rush, everything hits it and twice as hard until it acts again */
+    EXPOSED,
+
+    /** Its beak burns who touches it, and its shell waits for a physical hit or has taken it, until it moves */
+    HEATED,
+    TRAP_SET,
+    TRAP_SPRUNG,
+
     /** The move it is using goes through abilities, or touches although it usually does not */
     PIERCING,
     TOUCHING,
+
+    /** It has got ahead of another one with Me First, so what it uses is stronger */
+    HASTENED,
     ;
 
     /** Only there while a move is being used */
-    val passing: Boolean get() = this == PIERCING || this == TOUCHING
+    val passing: Boolean get() = this == PIERCING || this == TOUCHING || this == HASTENED
+
+    /** Only there until its holder moves */
+    val readying: Boolean get() = this == HEATED || this == TRAP_SET || this == TRAP_SPRUNG
 }
 
 /** The member of the team of [side] at [index], who came to the battle with an item */
@@ -206,6 +223,14 @@ data class Combatant(
     val insisting: Insisting? = null,
     /** What it has used first with a choice item since it came out */
     val choice: Choice? = null,
+    /** The HP the hits have taken from it while it bides its time */
+    val bide: Int = 0,
+    /** Salt Cure takes HP from it at the end of each turn, until it leaves */
+    val salted: Boolean = false,
+    /** Ends of turn left covered in the syrup of who is in front, without being able to use sounds and to recover HP */
+    val syrup: Int = 0,
+    val silenced: Int = 0,
+    val healBlock: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -282,6 +307,11 @@ data class Combatant(
         embargo = 0,
         insisting = null,
         choice = null,
+        bide = 0,
+        salted = false,
+        syrup = 0,
+        silenced = 0,
+        healBlock = 0,
     )
 }
 
@@ -333,9 +363,9 @@ data class BattleRules(
     val versus: Boolean get() = opponent == OpponentKind.FRIEND
 }
 
-/** A Future Sight on its way, thrown by the member at [user] of the other side */
+/** A Future Sight, or a Doom Desire, on its way, thrown by the member at [user] of the other side */
 @Serializable
-data class FutureSight(val turns: Int, val user: Int)
+data class FutureSight(val turns: Int, val user: Int, val move: String = BattleConfig.FUTURE_SIGHT)
 
 /**
  * [REPLACING] waits for the player to choose who comes out, after a fainted one, a Teleport or an item; in a
@@ -394,6 +424,8 @@ data class BattleState(
     val lastMove: String? = null,
     /** The last Fusion Flare or Fusion Bolt that has worked */
     val fused: Fused? = null,
+    /** Until the turn ends, the Normal moves are Electric because of Plasma Fists */
+    val ionized: Boolean = false,
     /**
      * The members of the player whose own berry one of their team has used up. Null only in the battles
      * saved before the items could change hands, see [withBerries]

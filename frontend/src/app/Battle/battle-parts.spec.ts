@@ -184,6 +184,48 @@ describe('parts of the battle screen', () => {
     expect(element.classList).toContain('r');
   });
 
+  it('shows what the moves have left on a Pokémon after its status, and how long it lasts', async () => {
+    const member = memberOf({
+      status: 'BURN',
+      stages: { SPEED: -1 },
+      lasting: [
+        { id: 'SALT_CURE' },
+        { id: 'THROAT_CHOP', turns: 2 },
+        { id: 'HEAL_BLOCK', turns: 1 },
+      ],
+    });
+    const { element, fixture } = await render(HpBoxComponent, { member, name: 'CHARMANDER' });
+    const chips = () =>
+      [...element.querySelectorAll('.pg-chp .pg-stg')].map((chip) => chip.textContent!.trim());
+    expect(chips()).toEqual(['BRN', 'SALT', 'THR', 'HEAL', 'Spe ↓']);
+    expect(element.querySelectorAll('.pg-chp .pg-stg')[1].getAttribute('aria-label')).toBe(
+      'Salt Cure: it loses HP each turn',
+    );
+    fixture.componentRef.setInput('phone', true);
+    await fixture.whenStable();
+    expect(chips()).toEqual(['BRN', 'SALT', 'THR', '+2']);
+
+    const panel = await render(BattlePanelComponent, {
+      player: { ...member, status: null },
+      rival: memberOf(),
+      playerName: 'CHARMANDER',
+      rivalName: 'RATTATA',
+      side: 'PLAYER',
+    });
+    expect(
+      [...panel.element.querySelectorAll('[data-lasting]')].map((left) =>
+        left.textContent!.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual([
+      'SALTSalt Cure: it loses HP each turn',
+      'THRThroat Chop: no sound moves2 turns',
+      'HEALHeal Block: it can’t recover HP1 turn',
+    ]);
+    expect(panel.element.querySelector('[data-panel-status]')!.textContent).not.toContain(
+      'No status',
+    );
+  });
+
   it('shows a chip per changed stat, beside the HP of the player and under the rival’s', async () => {
     const member = memberOf({
       status: 'PARALYSIS',
@@ -494,6 +536,16 @@ describe('parts of the battle screen', () => {
     );
     expect(await said([scratch, block(growl, { reason: 'VEST' })])).toBe(
       'CHARIZARD no puede usar ataques de estado con su Chaleco Asalto.',
+    );
+
+    expect(
+      await said([
+        block(scratch, { reason: 'RECENT' }),
+        block(growl, { reason: 'SILENCED', turns: 2 }),
+        block(ember, { reason: 'HEALING', turns: 1 }),
+      ]),
+    ).toBe(
+      'Arañazo no puede usarse dos veces seguidas. CHARIZARD no puede usar ataques de sonido durante 2 turnos. CHARIZARD no puede usar ataques que recuperan PS durante 1 turno.',
     );
 
     // The card takes the place of all that on a wide screen, and nothing of it is there after

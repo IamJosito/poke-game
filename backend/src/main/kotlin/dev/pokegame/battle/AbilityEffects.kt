@@ -98,7 +98,7 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     if (holder.fainted) return
     val max = holder.stats.hp
     fun recover(amount: Int) {
-        if (active(side).hp == max) return
+        if (active(side).hp == max || active(side).healBlock > 0) return
         announce(side)
         heal(side, maxOf(amount, 1))
     }
@@ -139,6 +139,7 @@ internal fun BattleTurn.boost(
     var blocked = false
     var misted = false
     var lowered = false
+    var rose = false
     var kept = false
     val raised = mutableMapOf<Stat, Int>()
     for ((stat, delta) in changes) {
@@ -161,9 +162,11 @@ internal fun BattleTurn.boost(
         update(side) { it.copy(stages = it.stages + (stat to after)) }
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
         if (after < before) lowered = true
+        if (after > before) rose = true
         if (after > before && !mirrored) raised[stat] = after - before
     }
     if (lowered) update(side) { it.copy(volatiles = it.volatiles + Volatile.LOWERED) }
+    if (rose) update(side) { it.copy(volatiles = it.volatiles + Volatile.RAISED) }
     noteStages(side, raised, lowered)
     if (misted && !secondary) holds(Barrier.MIST, side)
     if (blocked && !secondary) {
@@ -367,6 +370,7 @@ internal fun BattleTurn.dampSide(side: SideId): SideId? {
 /** What the ability of the target, and the Poison Touch of the attacker, do about a hit */
 internal fun BattleTurn.afterHit(side: SideId, hit: Hit) {
     active(side).rules?.damaged?.invoke(this, side, hit)
+    meetReady(side, hit)
     val target = active(side)
     val attacker = active(hit.attacker)
     if (attacker.ability == "poison-touch" && !target.fainted && makesContact(attacker, hit.move) &&

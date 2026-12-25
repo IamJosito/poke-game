@@ -1869,6 +1869,19 @@
         "en": "The user attacks with a blade of air that slices even the sky. This may also make targets flinch."
       }
     },
+    "alluring-voice": {
+      "es": "Canto Encantador",
+      "en": "Alluring Voice",
+      "type": "fairy",
+      "cls": "special",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca con un canto angelical y, si las características del objetivo han aumentado en ese turno, lo deja confuso.",
+        "en": "The user attacks the target using its angelic voice. This also confuses the target if its stats have been boosted during the turn."
+      }
+    },
     "ally-switch": {
       "es": "Cambio de Banda",
       "en": "Ally Switch",
@@ -1893,6 +1906,19 @@
       "desc": {
         "es": "El usuario olvida sus preocupaciones y aumenta su Defensa Especial durante un tiempo.",
         "en": "The user boosts its Sp. Def stat for a while by temporarily emptying its mind to forget all concerns."
+      }
+    },
+    "anchor-shot": {
+      "es": "Anclaje",
+      "en": "Anchor Shot",
+      "type": "steel",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Ataca lanzando un ancla al oponente, que queda atrapado y no puede huir.",
+        "en": "The user entangles the target with its anchor chain while attacking. The target becomes unable to flee."
       }
     },
     "ancient-power": {
@@ -2155,6 +2181,19 @@
         "en": "The user stares at the target with its baby-doll eyes, which lowers the target’s Attack stat. This move always goes first."
       }
     },
+    "baddy-bad": {
+      "es": "Umbreozona",
+      "en": "Baddy Bad",
+      "type": "dark",
+      "cls": "special",
+      "power": 80,
+      "accuracy": 95,
+      "pp": 15,
+      "desc": {
+        "es": "Lanza un ataque haciendo gala de su faceta más umbría y alza un extraño muro que mitiga los ataques físicos del adversario.",
+        "en": "The user acts bad and attacks the target. A wondrous wall of light is put up to weaken the power of the opposing Pokémon’s physical moves."
+      }
+    },
     "barb-barrage": {
       "es": "Mil Púas Tóxicas",
       "en": "Barb Barrage",
@@ -2205,6 +2244,19 @@
       "desc": {
         "es": "Cambia el puesto con otro miembro del equipo y le pasa los cambios en las características.",
         "en": "The user switches places with a party Pokémon in waiting and passes along any stat changes."
+      }
+    },
+    "beak-blast": {
+      "es": "Pico Cañón",
+      "en": "Beak Blast",
+      "type": "flying",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Primero aumenta la temperatura de su pico y, luego, ejecuta un ataque. Quema a quien use un movimiento de contacto contra él mientras está calentando el pico.",
+        "en": "The user first heats up its beak, and then it attacks the target. Making direct contact with the user while it’s heating up its beak results in a burn."
       }
     },
     "beat-up": {
@@ -2283,6 +2335,19 @@
       "desc": {
         "es": "Entrega el objeto que lleva al objetivo en caso de que este no tenga ninguno.",
         "en": "The user passes its held item to the target when the target isn’t holding an item."
+      }
+    },
+    "bide": {
+      "es": "Venganza",
+      "en": "Bide",
+      "type": "normal",
+      "cls": "physical",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Espera dos turnos para atacar con el doble de potencia del daño recibido.",
+        "en": "The user endures attacks for two turns, then strikes back to cause double the damage taken."
       }
     },
     "bind": {
@@ -2376,6 +2441,19 @@
         "en": "The user revs its blazing engine and rams into the target. This may also leave the target with a burn."
       }
     },
+    "bleakwind-storm": {
+      "es": "Vendaval Gélido",
+      "en": "Bleakwind Storm",
+      "type": "flying",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 80,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca con un viento muy frío que estremece el cuerpo y la mente y que, además, puede reducir la Velocidad del objetivo.",
+        "en": "The user attacks with savagely cold winds that cause both body and spirit to tremble. This may also lower the Speed stats of opposing Pokémon."
+      }
+    },
     "blizzard": {
       "es": "Ventisca",
       "en": "Blizzard",
@@ -2400,6 +2478,19 @@
       "desc": {
         "es": "Le corta el paso al objetivo para que no pueda huir ni ser cambiado por otro.",
         "en": "The user blocks the target’s way with arms spread wide to prevent the target from fleeing."
+      }
+    },
+    "blood-moon": {
+      "es": "Luna Roja",
+      "en": "Blood Moon",
+      "type": "normal",
+      "cls": "special",
+      "power": 140,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca canalizando toda su fuerza y proyectándola a través de una luna llena de color rojo intenso. Este movimiento no puede usarse dos veces seguidas.",
+        "en": "The user unleashes the full brunt of its spirit from a full moon that shines as red as blood. This move can’t be used twice in a row."
       }
     },
     "blue-flare": {
@@ -2727,6 +2818,19 @@
         "en": "To inflict massive damage, the user burns itself out. After using this move, the user will no longer be Fire type."
       }
     },
+    "burning-jealousy": {
+      "es": "Envidia Ardiente",
+      "en": "Burning Jealousy",
+      "type": "fire",
+      "cls": "special",
+      "power": 70,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al objetivo con la energía generada por la envidia y causa quemaduras a los Pokémon cuyas características hayan aumentado en ese turno.",
+        "en": "The user attacks with energy from jealousy. This leaves all opposing Pokémon that have had their stats boosted during the turn with a burn."
+      }
+    },
     "buzzy-buzz": {
       "es": "Joltioparálisis",
       "en": "Buzzy Buzz",
@@ -2751,6 +2855,19 @@
       "desc": {
         "es": "Mejora la concentración y calma el espíritu para aumentar el Ataque Especial y la Defensa Especial durante un breve período de tiempo.",
         "en": "The user boosts its Sp. Atk and Sp. Def stats for a short time by quietly focusing its mind and calming its spirit."
+      }
+    },
+    "ceaseless-edge": {
+      "es": "Tajo Metralla",
+      "en": "Ceaseless Edge",
+      "type": "dark",
+      "cls": "physical",
+      "power": 65,
+      "accuracy": 90,
+      "pp": 15,
+      "desc": {
+        "es": "Ataca con una espada de conchas y, al hacerlo, se esparcen fragmentos a modo de metralla a los pies del objetivo.",
+        "en": "The user slashes its shell blade at the target. Shell splinters left behind by this attack remain scattered under the target as spikes."
       }
     },
     "charge": {
@@ -2816,6 +2933,19 @@
       "desc": {
         "es": "Ataca rociando un agua gélida y desalentadora que reduce el Ataque del objetivo durante un breve período de tiempo.",
         "en": "The user attacks targets by showering them with water that’s so cold it saps their power. This also lowers targets’ Attack stats for a short time."
+      }
+    },
+    "chip-away": {
+      "es": "Guardia Baja",
+      "en": "Chip Away",
+      "type": "normal",
+      "cls": "physical",
+      "power": 70,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Un ataque que busca los puntos débiles del objetivo. El daño infligido no se ve afectado por los cambios en sus características.",
+        "en": "Looking for an opening, the user strikes consistently. The target’s stat changes don’t affect this attack’s damage."
       }
     },
     "chloroblast": {
@@ -2935,6 +3065,19 @@
         "en": "The user attacks with a flurry of five punches, one after the other."
       }
     },
+    "comeuppance": {
+      "es": "Resarcimiento",
+      "en": "Comeuppance",
+      "type": "dark",
+      "cls": "physical",
+      "power": null,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Devuelve al rival el último ataque recibido, pero con mucha más fuerza.",
+        "en": "The user retaliates with much greater force against the opponent that last inflicted damage on it."
+      }
+    },
     "confide": {
       "es": "Confidencia",
       "en": "Confide",
@@ -3024,6 +3167,19 @@
       "desc": {
         "es": "Imita el movimiento usado justo antes. El movimiento falla si no se ha usado aún ninguno.",
         "en": "The user mimics the move used immediately before it. This move fails if no other move has been used yet."
+      }
+    },
+    "core-enforcer": {
+      "es": "Núcleo Castigo",
+      "en": "Core Enforcer",
+      "type": "dragon",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Inflige daño al rival, y si este ya ha hecho uso de algún movimiento, pierde su habilidad.",
+        "en": "If the Pokémon the user has inflicted damage on have already used their moves, this move eliminates the effect of the target’s Ability."
       }
     },
     "corrosive-gas": {
@@ -3234,6 +3390,19 @@
         "en": "The target is dragged into a world of total darkness that makes it sleep. Only Darkrai can use it."
       }
     },
+    "darkest-lariat": {
+      "es": "Lariat Oscuro",
+      "en": "Darkest Lariat",
+      "type": "dark",
+      "cls": "physical",
+      "power": 85,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Gira sobre sí mismo y golpea al objetivo con ambos brazos. Ignora los cambios en las características del objetivo.",
+        "en": "The user swings both arms and hits the target. The target’s stat changes don’t affect the damage inflicted by this move."
+      }
+    },
     "dazzling-gleam": {
       "es": "Brillo Mágico",
       "en": "Dazzling Gleam",
@@ -3338,6 +3507,19 @@
         "en": "The user attacks by disappearing underground for a short time, then surfacing to strike targets."
       }
     },
+    "dire-claw": {
+      "es": "Garra Nociva",
+      "en": "Dire Claw",
+      "type": "poison",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Ataca al objetivo con unas garras letales que pueden envenenarlo, paralizarlo o dormirlo.",
+        "en": "The user lashes out at the target with ruinous claws. This may also leave the target poisoned, paralyzed, or asleep."
+      }
+    },
     "disable": {
       "es": "Anulación",
       "en": "Disable",
@@ -3403,6 +3585,19 @@
         "en": "The target is hit with rhythmically launched punches. This may also leave the target confused."
       }
     },
+    "doom-desire": {
+      "es": "Deseo Oculto",
+      "en": "Doom Desire",
+      "type": "steel",
+      "cls": "special",
+      "power": 140,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al objetivo con innumerables haces de luz dos turnos después de haber usado el movimiento.",
+        "en": "Two turns after this move is used, a concentrated bundle of light blasts the target."
+      }
+    },
     "double-edge": {
       "es": "Doble Filo",
       "en": "Double-Edge",
@@ -3453,6 +3648,19 @@
       "desc": {
         "es": "Propina dos patadas seguidas, una con cada pie.",
         "en": "The user attacks by kicking the target twice in a row using two feet."
+      }
+    },
+    "double-shock": {
+      "es": "Electropalmas",
+      "en": "Double Shock",
+      "type": "electric",
+      "cls": "physical",
+      "power": 120,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Libera toda la electricidad de su cuerpo para lanzar un ataque devastador. Tras ejecutar el movimiento, el usuario deja de ser de tipo Eléctrico.",
+        "en": "The user discharges all the electricity from its body to perform a high-damage attack. After using this move, the user will no longer be Electric type."
       }
     },
     "double-slap": {
@@ -3817,6 +4025,19 @@
       "desc": {
         "es": "El usuario irradia unas raras ondas que, al alcanzar al objetivo, reducen su Ataque Especial durante un tiempo.",
         "en": "The user generates an eerie impulse from its body, which lowers targets’ Sp. Atk stats for a while."
+      }
+    },
+    "eerie-spell": {
+      "es": "Conjuro Funesto",
+      "en": "Eerie Spell",
+      "type": "psychic",
+      "cls": "special",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario ataca con un poder psíquico de inmensa potencia y elimina 3 PP del último movimiento que haya usado el objetivo.",
+        "en": "The user attacks with its tremendous psychic power. This also drains 3 PP from the move last used by the target."
       }
     },
     "egg-bomb": {
@@ -4313,6 +4534,19 @@
         "en": "The user summons a fierce vortex of fire to surround targets. Opponents within the vortex will take continual damage."
       }
     },
+    "first-impression": {
+      "es": "Escaramuza",
+      "en": "First Impression",
+      "type": "bug",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Movimiento de gran potencia que solo puede usarse en el turno en que el usuario entra en combate.",
+        "en": "Although this move has great power, it works only on the first turn each time the user enters battle."
+      }
+    },
     "fishious-rend": {
       "es": "Branquibocado",
       "en": "Fishious Rend",
@@ -4625,6 +4859,19 @@
         "en": "The user shoots its psychic power from its eyes to attack. This may also leave the target frozen."
       }
     },
+    "freezy-frost": {
+      "es": "Glaceoprisma",
+      "en": "Freezy Frost",
+      "type": "ice",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 90,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca al rival con negros cristales de niebla congelada. Revierte los cambios en las características de todos los Pokémon presentes.",
+        "en": "The user attacks with a crystal made of cold frozen haze. It eliminates every stat change among all the Pokémon engaged in battle."
+      }
+    },
     "frenzy-plant": {
       "es": "Planta Feroz",
       "en": "Frenzy Plant",
@@ -4794,6 +5041,19 @@
         "en": "The user attacks by charging into targets using every bit of its power. The recoil will leave the user unable to move for a short time."
       }
     },
+    "gigaton-hammer": {
+      "es": "Martillo Colosal",
+      "en": "Gigaton Hammer",
+      "type": "steel",
+      "cls": "physical",
+      "power": 160,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario se ayuda de su propio peso corporal para propinar un golpe con un enorme martillo. Este movimiento no puede usarse dos veces seguidas.",
+        "en": "The user swings its whole body around to attack with its huge hammer. This move can’t be used twice in a row."
+      }
+    },
     "glacial-lance": {
       "es": "Lanza Glacial",
       "en": "Glacial Lance",
@@ -4820,6 +5080,19 @@
         "en": "The user attacks by blowing freezing cold air at opposing Pokémon. This also lowers their Speed stats."
       }
     },
+    "glaive-rush": {
+      "es": "Asalto Espadón",
+      "en": "Glaive Rush",
+      "type": "dragon",
+      "cls": "physical",
+      "power": 120,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Embiste de forma temeraria con todo el cuerpo. Los ataques que reciba antes de su siguiente turno no fallarán y causarán el doble de daño.",
+        "en": "The user throws its entire body into a reckless charge. After this move is used, attacks on the user cannot miss and will inflict double damage until the user’s next turn."
+      }
+    },
     "glare": {
       "es": "Deslumbrar",
       "en": "Glare",
@@ -4831,6 +5104,19 @@
       "desc": {
         "es": "Intimida y asusta al objetivo con su temible mirada para dejarlo paralizado.",
         "en": "The user intimidates targets with a frightful glare that will leave them paralyzed."
+      }
+    },
+    "glitzy-glow": {
+      "es": "Espeaura",
+      "en": "Glitzy Glow",
+      "type": "psychic",
+      "cls": "special",
+      "power": 80,
+      "accuracy": 95,
+      "pp": 15,
+      "desc": {
+        "es": "Envuelve al rival con ondas psíquicas y alza un extraño muro que debilita los ataques especiales del adversario.",
+        "en": "The user bombards the target with telekinetic force. A wondrous wall of light is put up to weaken the power of the opposing Pokémon’s special moves."
       }
     },
     "grass-knot": {
@@ -4870,6 +5156,19 @@
       "desc": {
         "es": "Agradable melodía que adormece al objetivo.",
         "en": "The user plays a pleasant melody that lulls the target into a deep sleep."
+      }
+    },
+    "grassy-glide": {
+      "es": "Fitoimpulso",
+      "en": "Grassy Glide",
+      "type": "grass",
+      "cls": "physical",
+      "power": 55,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Ataca al objetivo deslizándose sobre el terreno de combate. Este movimiento tiene prioridad alta cuando el terreno está cubierto por un campo de hierba.",
+        "en": "Gliding on the ground, the user attacks the target. This move always goes first on Grassy Terrain."
       }
     },
     "grassy-terrain": {
@@ -5405,6 +5704,19 @@
         "en": "The user attacks by shooting a powerful beam at targets. The recoil will leave the user unable to move for a short time."
       }
     },
+    "hyper-drill": {
+      "es": "Hipertaladro",
+      "en": "Hyper Drill",
+      "type": "normal",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario hace rotar la parte puntiaguda de su cuerpo a gran velocidad para atacar al objetivo. Pasa por alto los efectos de movimientos como Protección o Detección.",
+        "en": "The user spins the pointed part of its body at high speed to pierce the target. This attack can hit a target using a move such as Protect or Detect."
+      }
+    },
     "hyper-fang": {
       "es": "Hipercolmillo",
       "en": "Hyper Fang",
@@ -5429,6 +5741,32 @@
       "desc": {
         "es": "Grito desgarrador cuyas vibraciones le infligen daño al objetivo.",
         "en": "The user attacks by unleashing horribly loud, resounding vibrations."
+      }
+    },
+    "hyperspace-fury": {
+      "es": "Cerco Dimensión",
+      "en": "Hyperspace Fury",
+      "type": "dark",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": null,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al objetivo con una ráfaga de golpes que pasan por alto los efectos de movimientos como Protección o Detección. Reduce la Defensa del usuario.",
+        "en": "Using its many arms, the user unleashes a barrage of attacks that ignore the effects of moves like Protect and Detect. This also lowers the user’s Defense stat."
+      }
+    },
+    "hyperspace-hole": {
+      "es": "Paso Dimensional",
+      "en": "Hyperspace Hole",
+      "type": "psychic",
+      "cls": "special",
+      "power": 80,
+      "accuracy": null,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario aparece junto al objetivo usando un agujero dimensional y le asesta un golpe que movimientos como Protección o Detección no pueden evitar.",
+        "en": "Using a hyperspace hole, the user appears right next to the target and strikes. This attack can hit a target using a move such as Protect or Detect."
       }
     },
     "hypnosis": {
@@ -5520,6 +5858,19 @@
       "desc": {
         "es": "Crea esquirlas de hielo y las lanza a gran velocidad contra el objetivo.",
         "en": "The user attacks by flash-freezing chunks of ice and hurling them at targets."
+      }
+    },
+    "ice-spinner": {
+      "es": "Pirueta Helada",
+      "en": "Ice Spinner",
+      "type": "ice",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Se recubre las extremidades con una fina capa de hielo y se abalanza sobre el objetivo girando sobre sí. Destruye el campo activo en el terreno de combate.",
+        "en": "The user covers its feet in thin ice and twirls around, slamming into the target. This move’s spinning motion also destroys the terrain."
       }
     },
     "icicle-crash": {
@@ -5689,6 +6040,19 @@
       "desc": {
         "es": "Golpea con un garrote que forma enrollando su liana. El tipo del movimiento varía según la máscara que lleve puesta el usuario. Suele asestar un golpe crítico.",
         "en": "The user strikes with an ivy-wrapped cudgel. This move’s type changes depending on the mask worn by the user, and it has a heightened chance of landing a critical hit."
+      }
+    },
+    "jaw-lock": {
+      "es": "Presa Maxilar",
+      "en": "Jaw Lock",
+      "type": "dark",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Impide que tanto el atacante como el defensor puedan huir o ser cambiados por otros hasta que uno de ellos se debilite o abandone el terreno de combate.",
+        "en": "This move prevents the user and the target from switching out until either of them faints. The effect goes away if either of the Pokémon leaves the field."
       }
     },
     "jet-punch": {
@@ -6237,6 +6601,19 @@
         "en": "The user attacks by throwing out a mass of coins. This also lowers the user’s Sp. Atk stat for a short time. If a target is successfully struck, you will earn money."
       }
     },
+    "malignant-chain": {
+      "es": "Cadena Virulenta",
+      "en": "Malignant Chain",
+      "type": "poison",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Apresa al objetivo con una cadena hecha de ponzoña que le inocula toxinas para minarle las fuerzas. Puede envenenar gravemente.",
+        "en": "The user pours toxins into the target by wrapping them in a toxic, corrosive chain. This may also leave the target badly poisoned."
+      }
+    },
     "matcha-gotcha": {
       "es": "Cañón Batidor",
       "en": "Matcha Gotcha",
@@ -6248,6 +6625,19 @@
       "desc": {
         "es": "Rocía al objetivo con té recién batido y recupera la mitad de los PS del daño que produce. Puede causar quemaduras.",
         "en": "The user fires a blast of tea that it mixed. The user’s HP is restored by up to half the damage taken by the target. This may also leave the target with a burn."
+      }
+    },
+    "me-first": {
+      "es": "Yo Primero",
+      "en": "Me First",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Se adelanta al movimiento que pretende usar el objetivo y lo lanza antes con más fuerza. Si el usuario es más lento, falla.",
+        "en": "The user cuts ahead of the target to copy and use the target’s intended move with greater power. This move fails if it isn’t used first."
       }
     },
     "mean-look": {
@@ -6341,6 +6731,19 @@
         "en": "The user faints. In return, the target’s Attack and Sp. Atk stats are harshly lowered."
       }
     },
+    "metal-burst": {
+      "es": "Represión Metal",
+      "en": "Metal Burst",
+      "type": "steel",
+      "cls": "physical",
+      "power": null,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Devuelve al rival el último ataque recibido, pero con mucha más fuerza.",
+        "en": "The user retaliates with much greater force against the opponent that last inflicted damage on it."
+      }
+    },
     "metal-claw": {
       "es": "Garra Metal",
       "en": "Metal Claw",
@@ -6404,6 +6807,19 @@
       "desc": {
         "es": "Mueve un dedo y estimula su cerebro para usar al azar casi cualquier movimiento.",
         "en": "The user waggles a finger and stimulates its brain to unleash a random move from among the many moves that exist."
+      }
+    },
+    "mighty-cleave": {
+      "es": "Filo Potente",
+      "en": "Mighty Cleave",
+      "type": "rock",
+      "cls": "physical",
+      "power": 95,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Rebana al objetivo con la luz que ha acumulado en la testa. Permite acertar aunque el objetivo esté protegiéndose.",
+        "en": "The user wields the light that has accumulated atop its head to cleave the target. This move hits even if the target protects itself."
       }
     },
     "milk-drink": {
@@ -6536,6 +6952,19 @@
         "en": "The user attacks by using the power of the moon. This may also lower targets’ Sp. Atk stats."
       }
     },
+    "moongeist-beam": {
+      "es": "Rayo Umbrío",
+      "en": "Moongeist Beam",
+      "type": "ghost",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca con un rayo misterioso que ignora la habilidad del objetivo.",
+        "en": "The user emits a sinister ray to attack the target. This move can be used on the target regardless of its Ability."
+      }
+    },
     "moonlight": {
       "es": "Luz Lunar",
       "en": "Moonlight",
@@ -6560,6 +6989,19 @@
       "desc": {
         "es": "El usuario restaura sus PS tomando el sol plácidamente.",
         "en": "The user restores some HP by bathing in the pleasant rays of the sun."
+      }
+    },
+    "mortal-spin": {
+      "es": "Giro Mortífero",
+      "en": "Mortal Spin",
+      "type": "poison",
+      "cls": "physical",
+      "power": 30,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Ataque giratorio que envenena al objetivo y anula los efectos de movimientos como Atadura, Constricción y Drenadoras.",
+        "en": "The user performs a spin attack that can also eliminate the effects of such moves as Bind, Wrap, and Leech Seed. This also poisons opposing Pokémon."
       }
     },
     "mountain-gale": {
@@ -6757,6 +7199,19 @@
         "en": "The user attacks by slashing the instant an opportunity arises. This move has a heightened chance of landing a critical hit."
       }
     },
+    "nihil-light": {
+      "es": "Luz Devastadora",
+      "en": "Nihil Light",
+      "type": "dragon",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Desata una poderosa luz que ignora todas las leyes de la naturaleza. Puede golpear a Pokémon de tipo Hada e ignora los cambios en las características del rival.",
+        "en": "The user attacks by unleashing a powerful light that defies all laws of nature, striking even Fairy types and ignoring any stat changes affecting its targets."
+      }
+    },
     "noble-roar": {
       "es": "Rugido de Guerra",
       "en": "Noble Roar",
@@ -6833,6 +7288,19 @@
       "desc": {
         "es": "Ataca con un viento horripilante que además puede aumentar todas las características del usuario.",
         "en": "The user attacks with a gust of horrible wind that makes targets’ skin crawl. This may also boost all the user’s stats at once."
+      }
+    },
+    "order-up": {
+      "es": "Oído Cocina",
+      "en": "Order Up",
+      "type": "dragon",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca con porte gallardo. Si lleva un Tatsugiri en la boca, aumenta una de sus características en función de la forma de este último.",
+        "en": "The user attacks with elegant poise. If the user has a Tatsugiri in its mouth, this move boosts one of the user’s stats based on the Tatsugiri’s form."
       }
     },
     "origin-pulse": {
@@ -7015,6 +7483,19 @@
       "desc": {
         "es": "Lanza afiladas púas que hieren al objetivo cinco veces seguidas.",
         "en": "The user attacks by shooting out five sharp spikes, one after the other."
+      }
+    },
+    "plasma-fists": {
+      "es": "Puños Plasma",
+      "en": "Plasma Fists",
+      "type": "electric",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "El usuario ataca con puños cargados de electricidad. Convierte los movimientos de tipo Normal en movimientos de tipo Eléctrico.",
+        "en": "The user attacks with electrically charged fists. This move changes Normal-type moves to Electric-type moves."
       }
     },
     "play-nice": {
@@ -7290,6 +7771,19 @@
         "en": "The user attacks targets by manifesting the power of the land into blades."
       }
     },
+    "present": {
+      "es": "Presente",
+      "en": "Present",
+      "type": "normal",
+      "cls": "physical",
+      "power": null,
+      "accuracy": 90,
+      "pp": 15,
+      "desc": {
+        "es": "El usuario ataca al objetivo dándole un regalo con una bomba trampa. Sin embargo, a veces restaura sus PS.",
+        "en": "The user attacks by giving the target a gift with a hidden trap. The gift restores HP sometimes, however."
+      }
+    },
     "prismatic-laser": {
       "es": "Láser Prisma",
       "en": "Prismatic Laser",
@@ -7366,6 +7860,32 @@
       "desc": {
         "es": "Fuerte ataque telequinético que puede reducir la Defensa Especial del objetivo.",
         "en": "The user attacks by directing a strong telekinetic force toward targets. This may also lower targets’ Sp. Def stats."
+      }
+    },
+    "psychic-fangs": {
+      "es": "Psicocolmillo",
+      "en": "Psychic Fangs",
+      "type": "psychic",
+      "cls": "physical",
+      "power": 85,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca a su objetivo con poderes psíquicos que además destruyen barreras como Pantalla de Luz y Reflejo.",
+        "en": "The user attacks by biting the target with its psychic capabilities. This move can also break barriers, such as Light Screen and Reflect."
+      }
+    },
+    "psychic-noise": {
+      "es": "Psicorruido",
+      "en": "Psychic Noise",
+      "type": "psychic",
+      "cls": "special",
+      "power": 75,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca emitiendo una onda sonora desagradable que impide al objetivo usar movimientos, habilidades y objetos equipados que recuperan PS durante dos turnos.",
+        "en": "The user attacks the target with unpleasant sound waves. For two turns, the target is prevented from recovering HP through moves, Abilities, or held items."
       }
     },
     "psycho-boost": {
@@ -7457,6 +7977,19 @@
       "desc": {
         "es": "La fuerza del ataque aumenta cuanto más se ha fortalecido el objetivo con cambios de características.",
         "en": "The more the target has powered up with stat changes, the greater the move’s power."
+      }
+    },
+    "pursuit": {
+      "es": "Persecución",
+      "en": "Pursuit",
+      "type": "dark",
+      "cls": "physical",
+      "power": 40,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Hace el doble de daño al objetivo que pide el relevo.",
+        "en": "The power of this attack move is doubled if it’s used on a target that’s switching out of battle."
       }
     },
     "pyro-ball": {
@@ -8005,6 +8538,19 @@
         "en": "The target is razed with a mystical fire of great intensity. This may also leave the target with a burn."
       }
     },
+    "sacred-sword": {
+      "es": "Espada Santa",
+      "en": "Sacred Sword",
+      "type": "fighting",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "El usuario ataca con una espada, ignorando cualquier cambio en las características del objetivo.",
+        "en": "The user attacks by slicing with a sword. The target’s stat changes don’t affect the damage inflicted by this move."
+      }
+    },
     "safeguard": {
       "es": "Velo Sagrado",
       "en": "Safeguard",
@@ -8016,6 +8562,19 @@
       "desc": {
         "es": "Un poder misterioso que protege de los problemas de estado durante un tiempo. El efecto permanece aunque se cambie de Pokémon.",
         "en": "The user creates a peculiar field that prevents status conditions for a while. This effect continues even if the user is switched out."
+      }
+    },
+    "salt-cure": {
+      "es": "Salazón",
+      "en": "Salt Cure",
+      "type": "rock",
+      "cls": "physical",
+      "power": 40,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Deja en salazón al objetivo, que pierde PS cada turno. Afecta especialmente a Pokémon de tipo Acero y tipo Agua.",
+        "en": "The user salt cures the target, inflicting damage every turn. Steel and Water types are more strongly affected by this move."
       }
     },
     "sand-attack": {
@@ -8044,6 +8603,19 @@
         "en": "The user summons a raging sandstorm to surround targets. Opponents within the sandstorm will take continual damage."
       }
     },
+    "sandsear-storm": {
+      "es": "Simún de Arena",
+      "en": "Sandsear Storm",
+      "type": "ground",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 80,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca al objetivo envolviéndolo en unas arenas tórridas y un fuerte vendaval que pueden causar quemaduras.",
+        "en": "The user attacks by wrapping opposing Pokémon in fierce winds and searingly hot sand. This may also leave them with a burn."
+      }
+    },
     "sandstorm": {
       "es": "Tormenta de Arena",
       "en": "Sandstorm",
@@ -8057,6 +8629,19 @@
         "en": "A five-turn sandstorm is summoned to damage all Pokémon except Rock, Ground, and Steel types. The sandstorm also boosts the Sp. Def stats of Rock types."
       }
     },
+    "sappy-seed": {
+      "es": "Leafitobombas",
+      "en": "Sappy Seed",
+      "type": "grass",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": 90,
+      "pp": 10,
+      "desc": {
+        "es": "Hace brotar un tallo gigante que bombardea al rival con unas semillas que le drenan PS en cada turno.",
+        "en": "The user grows a gigantic stalk that scatters seeds to attack the target. The seeds drain the target’s HP every turn."
+      }
+    },
     "scald": {
       "es": "Escaldar",
       "en": "Scald",
@@ -8068,6 +8653,19 @@
       "desc": {
         "es": "Ataca arrojando agua hirviendo al objetivo. Puede causar quemaduras.",
         "en": "The user attacks by shooting boiling hot water at targets. This may also leave targets with a burn."
+      }
+    },
+    "scale-shot": {
+      "es": "Ráfaga Escamas",
+      "en": "Scale Shot",
+      "type": "dragon",
+      "cls": "physical",
+      "power": 25,
+      "accuracy": 90,
+      "pp": 20,
+      "desc": {
+        "es": "Lanza escamas al objetivo de dos a cinco veces seguidas. Aumenta la Velocidad del usuario, pero reduce su Defensa.",
+        "en": "The user attacks by shooting scales two to five times in a row. This move boosts the user’s Speed stat but lowers its Defense stat."
       }
     },
     "scary-face": {
@@ -8328,6 +8926,19 @@
       "desc": {
         "es": "El usuario rompe su coraza y reduce su Defensa y su Defensa Especial, pero aumenta mucho su Ataque, su Ataque Especial y su Velocidad.",
         "en": "The user breaks its shell, which lowers its Defense and Sp. Def stats but sharply boosts its Attack, Sp. Atk, and Speed stats."
+      }
+    },
+    "shell-trap": {
+      "es": "Coraza Trampa",
+      "en": "Shell Trap",
+      "type": "fire",
+      "cls": "special",
+      "power": 150,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "El caparazón del Pokémon se convierte en una trampa. Si le alcanza un ataque físico, la trampa estalla y los oponentes sufren daño.",
+        "en": "The user sets a shell trap. If the user is hit by a physical move, the trap will explode and inflict damage on opposing Pokémon."
       }
     },
     "shelter": {
@@ -8772,6 +9383,45 @@
         "en": "The user attacks by charging into targets while cloaked in electricity. This may also leave targets paralyzed."
       }
     },
+    "sparkling-aria": {
+      "es": "Aria Burbuja",
+      "en": "Sparkling Aria",
+      "type": "water",
+      "cls": "special",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Libera burbujas al cantar. Este movimiento cura las quemaduras de los Pokémon que reciban daño.",
+        "en": "The user bursts into song, emitting many bubbles. Any Pokémon suffering from a burn will be cured by the touch of these bubbles."
+      }
+    },
+    "sparkly-swirl": {
+      "es": "Sylveotornado",
+      "en": "Sparkly Swirl",
+      "type": "fairy",
+      "cls": "special",
+      "power": 120,
+      "accuracy": 85,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al rival envolviéndolo en un remolino de aroma asfixiante. Cura a los aliados de cualquier problema de estado.",
+        "en": "The user attacks the target by wrapping it with a whirlwind of an overpowering scent. This also heals all status conditions of the user’s party."
+      }
+    },
+    "spectral-thief": {
+      "es": "Robasombra",
+      "en": "Spectral Thief",
+      "type": "ghost",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario se esconde en la sombra del objetivo y lo ataca tras robarle las mejoras en sus características.",
+        "en": "The user hides in the target’s shadow, steals the target’s stat boosts, and then attacks."
+      }
+    },
     "spicy-extract": {
       "es": "Extracto Picante",
       "en": "Spicy Extract",
@@ -8835,6 +9485,19 @@
       "desc": {
         "es": "El usuario ataca al objetivo con tal ímpetu que acaba minando su moral y, en consecuencia, reduce su Ataque Especial.",
         "en": "The user attacks the target with so much force that it could break the target’s spirit. This also lowers the target’s Sp. Atk stat."
+      }
+    },
+    "spirit-shackle": {
+      "es": "Puntada Sombría",
+      "en": "Spirit Shackle",
+      "type": "ghost",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Ataca al objetivo y, al mismo tiempo, fija su sombra al terreno para impedir su huida o que pueda ser cambiado por otro.",
+        "en": "The user attacks while simultaneously stitching the target’s shadow to the ground to prevent the target from fleeing."
       }
     },
     "spit-up": {
@@ -8967,6 +9630,19 @@
         "en": "The user attacks by firing off a fierce beam of steel that has been collected from its entire body. The user will also take some damage."
       }
     },
+    "steel-roller": {
+      "es": "Allanador Férreo",
+      "en": "Steel Roller",
+      "type": "steel",
+      "cls": "physical",
+      "power": 130,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario lanza su ataque y destruye el campo activo en el terreno de combate. Si no hay ninguno en ese momento, el movimiento falla.",
+        "en": "The user attacks while destroying the terrain. This move fails if the ground hasn’t turned into a terrain."
+      }
+    },
     "steel-wing": {
       "es": "Ala de Acero",
       "en": "Steel Wing",
@@ -9017,6 +9693,19 @@
       "desc": {
         "es": "Usa la frustración como revulsivo para atacar. La potencia de Pataleta se duplica si el usuario ha fallado el último movimiento usado.",
         "en": "Driven by frustration, the user attacks the target. This move’s power is doubled if the user’s previous move failed."
+      }
+    },
+    "stone-axe": {
+      "es": "Hachazo Pétreo",
+      "en": "Stone Axe",
+      "type": "rock",
+      "cls": "physical",
+      "power": 65,
+      "accuracy": 90,
+      "pp": 15,
+      "desc": {
+        "es": "Ataca con un hacha de piedra y, al hacerlo, se desprenden fragmentos que rodean al objetivo.",
+        "en": "The user swings its stone axes at the target. Stone splinters left behind by this attack float around the target."
       }
     },
     "stone-edge": {
@@ -9173,6 +9862,19 @@
       "desc": {
         "es": "Hace que se intensifique el efecto del sol durante cinco turnos, lo que potencia los movimientos de tipo Fuego y debilita los de tipo Agua.",
         "en": "The user intensifies the sun for five turns, powering up Fire-type attacks. The sunlight also lowers the power of Water-type attacks."
+      }
+    },
+    "sunsteel-strike": {
+      "es": "Meteoimpacto",
+      "en": "Sunsteel Strike",
+      "type": "steel",
+      "cls": "physical",
+      "power": 100,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al objetivo con la potencia de un meteoro, ignorando su habilidad.",
+        "en": "The user slams into the target with the force of a meteor. This move can be used on the target regardless of its Ability."
       }
     },
     "super-fang": {
@@ -9344,6 +10046,19 @@
         "en": "The user boosts its Attack stat for a while by performing a frenetic dance."
       }
     },
+    "synchronoise": {
+      "es": "Sincrorruido",
+      "en": "Synchronoise",
+      "type": "psychic",
+      "cls": "special",
+      "power": 120,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Una extraña onda que daña a todos los Pokémon adyacentes del mismo tipo que el que la ejecuta.",
+        "en": "Using an odd shock wave, the user inflicts damage on any Pokémon of the same type in the area around it."
+      }
+    },
     "synthesis": {
       "es": "Fotosíntesis",
       "en": "Synthesis",
@@ -9355,6 +10070,19 @@
       "desc": {
         "es": "El usuario restaura sus PS produciendo energía gracias a la fotosíntesis.",
         "en": "The user restores some HP by producing energy through photosynthesis."
+      }
+    },
+    "syrup-bomb": {
+      "es": "Bomba Caramelo",
+      "en": "Syrup Bomb",
+      "type": "grass",
+      "cls": "special",
+      "power": 60,
+      "accuracy": 85,
+      "pp": 10,
+      "desc": {
+        "es": "Impregna al objetivo con una explosión de su viscoso néctar y lo carameliza, lo que hace que su Velocidad se reduzca progresivamente durante tres turnos.",
+        "en": "The user sets off an explosion of sticky candy syrup, which coats the target and causes the target’s Speed stat to drop each turn for three turns."
       }
     },
     "tachyon-cutter": {
@@ -9591,6 +10319,32 @@
         "en": "The user attacks and steals the target’s held item simultaneously. The user can’t steal anything if it already holds an item."
       }
     },
+    "thousand-arrows": {
+      "es": "Mil Flechas",
+      "en": "Thousand Arrows",
+      "type": "ground",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Acierta incluso a Pokémon que estén en el aire y los hace caer al suelo.",
+        "en": "This move also hits opposing Pokémon that are in the air. Those Pokémon are knocked down to the ground."
+      }
+    },
+    "thousand-waves": {
+      "es": "Mil Temblores",
+      "en": "Thousand Waves",
+      "type": "ground",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario genera ondas sísmicas que se propagan por el suelo y sacuden a los oponentes. Los Pokémon alcanzados no podrán huir del combate.",
+        "en": "The user attacks with a wave that crawls along the ground. Those it hits can’t flee from battle."
+      }
+    },
     "thrash": {
       "es": "Saña",
       "en": "Thrash",
@@ -9602,6 +10356,19 @@
       "desc": {
         "es": "El usuario ataca enfurecido durante dos o tres turnos y, después, se queda confuso.",
         "en": "The user rampages and attacks for two to three turns. The user then becomes confused."
+      }
+    },
+    "throat-chop": {
+      "es": "Golpe Mordaza",
+      "en": "Throat Chop",
+      "type": "dark",
+      "cls": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Inflige al objetivo un dolor tan abrumador que le impide utilizar durante dos turnos movimientos que usan sonido.",
+        "en": "The user attacks the target’s throat, and the resultant suffering prevents the target from using sound-based moves for two turns."
       }
     },
     "thunder": {
@@ -9693,6 +10460,19 @@
       "desc": {
         "es": "Potente ataque eléctrico que puede paralizar al objetivo.",
         "en": "The user attacks with a strong electric blast. This may also leave targets paralyzed."
+      }
+    },
+    "thunderclap": {
+      "es": "Relámpago Súbito",
+      "en": "Thunderclap",
+      "type": "electric",
+      "cls": "special",
+      "power": 70,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "Invoca un rayo que cae sobre el objetivo antes de que este pueda realizar cualquier acción. Falla si el objetivo no está preparando ningún ataque.",
+        "en": "This move enables the user to attack first with a jolt of electricity. This move fails if the target is not readying an attack."
       }
     },
     "thunderous-kick": {
@@ -9940,6 +10720,19 @@
       "desc": {
         "es": "Crea un violento tornado para hacer trizas al objetivo. Puede amedrentarlo.",
         "en": "The user attacks by whipping up a vicious tornado to tear at targets. This may also make targets flinch."
+      }
+    },
+    "upper-hand": {
+      "es": "Palma Rauda",
+      "en": "Upper Hand",
+      "type": "fighting",
+      "cls": "physical",
+      "power": 65,
+      "accuracy": 100,
+      "pp": 15,
+      "desc": {
+        "es": "Se anticipa al objetivo golpeándolo rápidamente con la palma y lo amedrenta. Falla si el objetivo no está preparando un movimiento de prioridad alta.",
+        "en": "The user reacts to the target’s movement and strikes with the heel of its palm, making the target flinch. This move fails if the target is not readying a priority move."
       }
     },
     "uproar": {
@@ -10265,6 +11058,19 @@
       "desc": {
         "es": "El usuario se envuelve de electricidad y carga contra el objetivo, pero también se hiere a sí mismo.",
         "en": "The user attacks by charging forward while cloaked in electricity. The user will also take some damage."
+      }
+    },
+    "wildbolt-storm": {
+      "es": "Electormenta",
+      "en": "Wildbolt Storm",
+      "type": "electric",
+      "cls": "special",
+      "power": 100,
+      "accuracy": 80,
+      "pp": 10,
+      "desc": {
+        "es": "Invoca una tormenta eléctrica que ataca al objetivo con fuertes vientos y relámpagos y puede paralizarlo.",
+        "en": "The user summons a thunderous tempest and savagely attacks with lightning and wind. This may also leave opposing Pokémon with paralysis."
       }
     },
     "will-o-wisp": {
@@ -13131,6 +13937,7 @@
       "machine": [
         "acid-spray",
         "amnesia",
+        "bide",
         "body-slam",
         "bullet-seed",
         "charm",
@@ -13151,6 +13958,7 @@
         "giga-drain",
         "grass-knot",
         "grass-pledge",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -13208,6 +14016,7 @@
       "machine": [
         "acid-spray",
         "amnesia",
+        "bide",
         "body-slam",
         "bullet-seed",
         "charm",
@@ -13228,6 +14037,7 @@
         "giga-drain",
         "grass-knot",
         "grass-pledge",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -13288,6 +14098,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "bulldoze",
         "bullet-seed",
@@ -13313,6 +14124,7 @@
         "giga-impact",
         "grass-knot",
         "grass-pledge",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -13378,6 +14190,7 @@
         "acrobatics",
         "aerial-ace",
         "beat-up",
+        "bide",
         "body-slam",
         "breaking-swipe",
         "brick-break",
@@ -13479,6 +14292,7 @@
         "acrobatics",
         "aerial-ace",
         "beat-up",
+        "bide",
         "body-slam",
         "breaking-swipe",
         "brick-break",
@@ -13596,6 +14410,7 @@
         "aerial-ace",
         "air-cutter",
         "beat-up",
+        "bide",
         "blast-burn",
         "blaze-kick",
         "body-slam",
@@ -13688,7 +14503,7 @@
         "will-o-wisp",
         "work-up"
       ],
-      "tutor": ["dual-wingbeat", "ominous-wind", "tailwind", "twister"],
+      "tutor": ["dual-wingbeat", "ominous-wind", "scale-shot", "tailwind", "twister"],
       "egg": ["ancient-power", "belly-drum", "bite", "dragon-rush"]
     },
     "7": {
@@ -13704,6 +14519,7 @@
       },
       "machine": [
         "aura-sphere",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -13733,6 +14549,7 @@
         "hydro-pump",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "iron-defense",
         "iron-tail",
@@ -13806,6 +14623,7 @@
       },
       "machine": [
         "aura-sphere",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -13835,6 +14653,7 @@
         "hydro-pump",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "iron-defense",
         "iron-tail",
@@ -13911,6 +14730,7 @@
       "machine": [
         "aura-sphere",
         "avalanche",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -13951,6 +14771,7 @@
         "hyper-beam",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "iron-defense",
         "iron-tail",
@@ -14043,6 +14864,7 @@
         "aerial-ace",
         "air-slash",
         "baton-pass",
+        "bide",
         "bug-buzz",
         "confide",
         "curse",
@@ -14129,6 +14951,7 @@
         "poison-sting": 1,
         "string-shot": 1,
         "twineedle": 1,
+        "pursuit": 17,
         "focus-energy": 20,
         "assurance": 26,
         "toxic-spikes": 29,
@@ -14139,6 +14962,7 @@
       "machine": [
         "acrobatics",
         "aerial-ace",
+        "bide",
         "brick-break",
         "brutal-swing",
         "confide",
@@ -14198,7 +15022,8 @@
         "knock-off",
         "laser-focus",
         "ominous-wind",
-        "tailwind"
+        "tailwind",
+        "throat-chop"
       ],
       "egg": []
     },
@@ -14215,6 +15040,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "confide",
         "curse",
         "detect",
@@ -14252,7 +15078,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "heat-wave", "ominous-wind", "tailwind", "twister", "uproar"],
-      "egg": ["air-slash", "brave-bird", "feint-attack"]
+      "egg": ["air-slash", "brave-bird", "feint-attack", "pursuit"]
     },
     "17": {
       "level": {
@@ -14267,6 +15093,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "confide",
         "curse",
         "detect",
@@ -14304,7 +15131,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "heat-wave", "ominous-wind", "tailwind", "twister", "uproar"],
-      "egg": ["air-slash", "brave-bird", "feint-attack"]
+      "egg": ["air-slash", "brave-bird", "feint-attack", "pursuit"]
     },
     "18": {
       "level": {
@@ -14321,6 +15148,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "confide",
         "curse",
         "detect",
@@ -14359,7 +15187,7 @@
         "work-up"
       ],
       "tutor": ["air-cutter", "laser-focus", "ominous-wind", "tailwind", "twister", "uproar"],
-      "egg": ["air-slash", "brave-bird", "feint-attack"]
+      "egg": ["air-slash", "brave-bird", "feint-attack", "pursuit"]
     },
     "19": {
       "level": {
@@ -14368,11 +15196,13 @@
         "quick-attack": 4,
         "focus-energy": 7,
         "laser-focus": 13,
+        "pursuit": 13,
         "assurance": 19,
         "hyper-fang": 21,
         "crunch": 22
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -14440,6 +15270,7 @@
         "final-gambit",
         "flame-wheel",
         "fury-swipes",
+        "me-first",
         "revenge",
         "reversal",
         "screech"
@@ -14456,11 +15287,13 @@
         "tackle": 1,
         "tail-whip": 1,
         "laser-focus": 13,
+        "pursuit": 13,
         "assurance": 19,
         "crunch": 24,
         "hyper-fang": 26
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -14524,10 +15357,11 @@
         "stomping-tantrum",
         "sucker-punch",
         "super-fang",
+        "throat-chop",
         "uproar",
         "zen-headbutt"
       ],
-      "egg": ["bite", "final-gambit", "flame-wheel", "revenge", "reversal", "screech"]
+      "egg": ["bite", "final-gambit", "flame-wheel", "me-first", "revenge", "reversal", "screech"]
     },
     "21": {
       "level": {
@@ -14535,6 +15369,7 @@
         "peck": 1,
         "leer": 4,
         "assurance": 8,
+        "pursuit": 8,
         "fury-attack": 11,
         "wing-attack": 18,
         "agility": 25,
@@ -14543,6 +15378,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "confide",
         "curse",
         "detect",
@@ -14592,6 +15428,7 @@
         "leer": 1,
         "peck": 1,
         "pluck": 1,
+        "pursuit": 1,
         "quick-attack": 1,
         "sky-attack": 1,
         "assurance": 8,
@@ -14603,6 +15440,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "confide",
         "curse",
         "detect",
@@ -14647,6 +15485,7 @@
         "laser-focus",
         "ominous-wind",
         "tailwind",
+        "throat-chop",
         "twister",
         "uproar"
       ],
@@ -14670,6 +15509,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "brutal-swing",
         "bulldoze",
@@ -14705,6 +15545,7 @@
         "poison-jab",
         "poison-tail",
         "protect",
+        "psychic-fangs",
         "rage",
         "rain-dance",
         "rest",
@@ -14712,6 +15553,7 @@
         "rock-slide",
         "rock-tomb",
         "round",
+        "scale-shot",
         "scary-face",
         "secret-power",
         "seed-bomb",
@@ -14734,7 +15576,7 @@
         "venoshock"
       ],
       "tutor": ["aqua-tail", "bind", "gastro-acid"],
-      "egg": ["beat-up", "disable", "poison-fang", "slam", "sucker-punch", "switcheroo"]
+      "egg": ["beat-up", "disable", "poison-fang", "pursuit", "slam", "sucker-punch", "switcheroo"]
     },
     "24": {
       "level": {
@@ -14759,6 +15601,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "breaking-swipe",
         "brutal-swing",
@@ -14796,6 +15639,7 @@
         "poison-jab",
         "poison-tail",
         "protect",
+        "psychic-fangs",
         "rage",
         "rain-dance",
         "rest",
@@ -14803,6 +15647,7 @@
         "rock-slide",
         "rock-tomb",
         "round",
+        "scale-shot",
         "scary-face",
         "secret-power",
         "seed-bomb",
@@ -14820,13 +15665,14 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "toxic-spikes",
         "trailblaze",
         "venoshock"
       ],
       "tutor": ["aqua-tail", "bind", "gastro-acid"],
-      "egg": ["beat-up", "disable", "poison-fang", "slam", "switcheroo"]
+      "egg": ["beat-up", "disable", "poison-fang", "pursuit", "slam", "switcheroo"]
     },
     "25": {
       "level": {
@@ -14847,6 +15693,8 @@
       },
       "machine": [
         "agility",
+        "alluring-voice",
+        "bide",
         "body-slam",
         "brick-break",
         "calm-mind",
@@ -14918,6 +15766,7 @@
         "thunderbolt",
         "toxic",
         "trailblaze",
+        "upper-hand",
         "uproar",
         "wild-charge",
         "zap-cannon"
@@ -14931,7 +15780,7 @@
         "signal-beam",
         "volt-tackle"
       ],
-      "egg": ["bestow", "double-slap", "fake-out", "flail", "tickle"]
+      "egg": ["bestow", "double-slap", "fake-out", "flail", "present", "tickle"]
     },
     "26": {
       "level": {
@@ -14960,6 +15809,8 @@
         "thunder-wave": 1
       },
       "machine": [
+        "alluring-voice",
+        "bide",
         "body-slam",
         "brick-break",
         "brutal-swing",
@@ -15028,12 +15879,13 @@
         "thunderbolt",
         "toxic",
         "trailblaze",
+        "upper-hand",
         "uproar",
         "wild-charge",
         "zap-cannon"
       ],
       "tutor": ["counter", "covet", "laser-focus", "magnet-rise", "rising-voltage", "signal-beam"],
-      "egg": ["bestow", "double-slap", "flail", "tickle"]
+      "egg": ["bestow", "double-slap", "flail", "present", "tickle"]
     },
     "27": {
       "level": {
@@ -15049,6 +15901,7 @@
         "aerial-ace",
         "agility",
         "amnesia",
+        "bide",
         "body-slam",
         "brick-break",
         "bulldoze",
@@ -15120,12 +15973,13 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "work-up",
         "x-scissor"
       ],
-      "tutor": ["counter", "covet"],
-      "egg": ["crush-claw", "flail", "night-slash", "rapid-spin"]
+      "tutor": ["counter", "covet", "steel-roller"],
+      "egg": ["chip-away", "crush-claw", "flail", "night-slash", "rapid-spin"]
     },
     "28": {
       "level": {
@@ -15143,6 +15997,7 @@
       "machine": [
         "aerial-ace",
         "amnesia",
+        "bide",
         "body-slam",
         "brick-break",
         "bulldoze",
@@ -15220,12 +16075,13 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "work-up",
         "x-scissor"
       ],
-      "tutor": ["covet"],
-      "egg": ["flail", "night-slash", "rapid-spin"]
+      "tutor": ["covet", "steel-roller"],
+      "egg": ["chip-away", "flail", "night-slash", "rapid-spin"]
     },
     "29": {
       "level": {
@@ -15242,6 +16098,7 @@
       "machine": [
         "aerial-ace",
         "beat-up",
+        "bide",
         "blizzard",
         "body-slam",
         "charm",
@@ -15296,7 +16153,7 @@
         "water-pulse"
       ],
       "tutor": ["counter", "super-fang"],
-      "egg": ["disable", "poison-fang", "poison-tail", "supersonic"]
+      "egg": ["chip-away", "disable", "poison-fang", "poison-tail", "pursuit", "supersonic"]
     },
     "30": {
       "level": {
@@ -15313,6 +16170,7 @@
       "machine": [
         "aerial-ace",
         "beat-up",
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -15371,7 +16229,7 @@
         "water-pulse"
       ],
       "tutor": ["counter", "super-fang"],
-      "egg": ["disable", "poison-fang", "poison-tail", "supersonic"]
+      "egg": ["chip-away", "disable", "poison-fang", "poison-tail", "pursuit", "supersonic"]
     },
     "31": {
       "level": {
@@ -15398,6 +16256,7 @@
         "aerial-ace",
         "avalanche",
         "beat-up",
+        "bide",
         "blizzard",
         "body-press",
         "brick-break",
@@ -15488,6 +16347,7 @@
         "take-down",
         "taunt",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-punch",
         "thunderbolt",
@@ -15498,7 +16358,7 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail", "scorching-sands", "super-fang"],
-      "egg": ["disable", "poison-fang", "poison-tail"]
+      "egg": ["chip-away", "disable", "poison-fang", "poison-tail", "pursuit"]
     },
     "32": {
       "level": {
@@ -15514,6 +16374,7 @@
       "machine": [
         "amnesia",
         "beat-up",
+        "bide",
         "blizzard",
         "body-slam",
         "confide",
@@ -15569,7 +16430,15 @@
         "water-pulse"
       ],
       "tutor": ["counter", "sucker-punch", "super-fang"],
-      "egg": ["confusion", "disable", "head-smash", "poison-tail", "supersonic", "thrash"]
+      "egg": [
+        "chip-away",
+        "confusion",
+        "disable",
+        "head-smash",
+        "poison-tail",
+        "supersonic",
+        "thrash"
+      ]
     },
     "33": {
       "level": {
@@ -15586,6 +16455,7 @@
       "machine": [
         "amnesia",
         "beat-up",
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -15643,7 +16513,15 @@
         "water-pulse"
       ],
       "tutor": ["counter", "sucker-punch", "super-fang"],
-      "egg": ["confusion", "disable", "head-smash", "poison-tail", "supersonic", "thrash"]
+      "egg": [
+        "chip-away",
+        "confusion",
+        "disable",
+        "head-smash",
+        "poison-tail",
+        "supersonic",
+        "thrash"
+      ]
     },
     "34": {
       "level": {
@@ -15670,6 +16548,7 @@
         "amnesia",
         "avalanche",
         "beat-up",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -15760,6 +16639,7 @@
         "take-down",
         "taunt",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-punch",
         "thunderbolt",
@@ -15770,7 +16650,7 @@
         "whirlpool"
       ],
       "tutor": ["aqua-tail", "scorching-sands", "sucker-punch", "super-fang"],
-      "egg": ["confusion", "disable", "head-smash", "poison-tail"]
+      "egg": ["chip-away", "confusion", "disable", "head-smash", "poison-tail"]
     },
     "35": {
       "level": {
@@ -15794,8 +16674,10 @@
         "healing-wish": 48
       },
       "machine": [
+        "alluring-voice",
         "amnesia",
         "baton-pass",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -15906,7 +16788,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "last-resort", "role-play", "signal-beam", "soft-boiled"],
-      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "tickle"]
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle"]
     },
     "36": {
       "level": {
@@ -15933,8 +16815,10 @@
         "sweet-kiss": 1
       },
       "machine": [
+        "alluring-voice",
         "amnesia",
         "baton-pass",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -16044,7 +16928,7 @@
         "zen-headbutt"
       ],
       "tutor": ["covet", "laser-focus", "last-resort", "role-play", "signal-beam", "soft-boiled"],
-      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "tickle"]
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle"]
     },
     "37": {
       "level": {
@@ -16058,7 +16942,9 @@
       "machine": [
         "agility",
         "baton-pass",
+        "bide",
         "body-slam",
+        "burning-jealousy",
         "charm",
         "confide",
         "confuse-ray",
@@ -16155,7 +17041,9 @@
       "machine": [
         "agility",
         "baton-pass",
+        "bide",
         "body-slam",
+        "burning-jealousy",
         "calm-mind",
         "charm",
         "confide",
@@ -16235,8 +17123,10 @@
         "wake-up-slap": 27
       },
       "machine": [
+        "alluring-voice",
         "amnesia",
         "baton-pass",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -16280,6 +17170,7 @@
         "hyper-voice",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "incinerate",
         "knock-off",
@@ -16298,6 +17189,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -16347,11 +17239,12 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "last-resort", "role-play"],
-      "egg": ["feint-attack", "heal-pulse", "perish-song", "punishment"]
+      "tutor": ["covet", "last-resort", "role-play", "steel-roller"],
+      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment"]
     },
     "40": {
       "level": {
+        "bide": 1,
         "body-slam": 1,
         "charm": 1,
         "copycat": 1,
@@ -16376,6 +17269,7 @@
         "sweet-kiss": 1
       },
       "machine": [
+        "alluring-voice",
         "amnesia",
         "baton-pass",
         "blizzard",
@@ -16420,6 +17314,7 @@
         "hyper-beam",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "incinerate",
         "knock-off",
@@ -16438,6 +17333,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -16485,8 +17381,8 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["laser-focus", "last-resort", "role-play"],
-      "egg": ["feint-attack", "heal-pulse", "perish-song", "punishment"]
+      "tutor": ["laser-focus", "last-resort", "role-play", "steel-roller"],
+      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment"]
     },
     "41": {
       "level": {
@@ -16506,6 +17402,7 @@
         "agility",
         "air-slash",
         "assurance",
+        "bide",
         "brave-bird",
         "confide",
         "crunch",
@@ -16553,7 +17450,7 @@
         "zen-headbutt"
       ],
       "tutor": ["air-cutter", "dual-wingbeat", "ominous-wind", "super-fang", "tailwind", "twister"],
-      "egg": ["feint-attack", "gust", "hypnosis", "quick-attack", "wing-attack"]
+      "egg": ["feint-attack", "gust", "hypnosis", "pursuit", "quick-attack", "wing-attack"]
     },
     "42": {
       "level": {
@@ -16578,6 +17475,7 @@
         "agility",
         "air-slash",
         "assurance",
+        "bide",
         "brave-bird",
         "confide",
         "curse",
@@ -16625,7 +17523,7 @@
         "zen-headbutt"
       ],
       "tutor": ["air-cutter", "dual-wingbeat", "ominous-wind", "super-fang", "tailwind", "twister"],
-      "egg": ["feint-attack", "gust", "hypnosis"]
+      "egg": ["feint-attack", "gust", "hypnosis", "pursuit"]
     },
     "43": {
       "level": {
@@ -16641,6 +17539,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "bullet-seed",
         "charm",
         "confide",
@@ -16656,6 +17555,7 @@
         "frustration",
         "giga-drain",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -16705,6 +17605,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "bullet-seed",
         "charm",
         "confide",
@@ -16722,6 +17623,7 @@
         "frustration",
         "giga-drain",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -16779,6 +17681,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "bullet-seed",
         "charm",
@@ -16797,6 +17700,7 @@
         "frustration",
         "giga-impact",
         "grass-knot",
+        "grassy-glide",
         "headbutt",
         "hidden-power",
         "hyper-beam",
@@ -16846,6 +17750,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "body-slam",
         "brick-break",
         "bullet-seed",
@@ -16913,6 +17818,7 @@
         "leech-seed",
         "metal-claw",
         "psybeam",
+        "pursuit",
         "screech",
         "wide-guard"
       ]
@@ -16935,6 +17841,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "body-slam",
         "brick-break",
         "bullet-seed",
@@ -16993,6 +17900,7 @@
         "seed-bomb",
         "string-shot",
         "synthesis",
+        "throat-chop",
         "worry-seed"
       ],
       "egg": [
@@ -17002,6 +17910,7 @@
         "grassy-terrain",
         "metal-claw",
         "psybeam",
+        "pursuit",
         "wide-guard"
       ]
     },
@@ -17021,6 +17930,7 @@
         "acid-spray",
         "agility",
         "baton-pass",
+        "bide",
         "bug-bite",
         "bug-buzz",
         "confide",
@@ -17048,6 +17958,7 @@
         "protect",
         "psybeam",
         "psychic",
+        "psychic-noise",
         "psywave",
         "rage",
         "reflect",
@@ -17100,6 +18011,7 @@
         "aerial-ace",
         "air-cutter",
         "baton-pass",
+        "bide",
         "bug-bite",
         "bug-buzz",
         "confide",
@@ -17130,6 +18042,7 @@
         "protect",
         "psybeam",
         "psychic",
+        "psychic-noise",
         "psywave",
         "rage",
         "reflect",
@@ -17174,6 +18087,7 @@
         "agility",
         "assurance",
         "beat-up",
+        "bide",
         "body-slam",
         "bulldoze",
         "charm",
@@ -17228,12 +18142,21 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "uproar",
         "work-up"
       ],
       "tutor": ["sucker-punch"],
-      "egg": ["ancient-power", "astonish", "feint-attack", "final-gambit", "memento", "mud-bomb"]
+      "egg": [
+        "ancient-power",
+        "astonish",
+        "feint-attack",
+        "final-gambit",
+        "memento",
+        "mud-bomb",
+        "pursuit"
+      ]
     },
     "51": {
       "level": {
@@ -17254,6 +18177,7 @@
         "aerial-ace",
         "assurance",
         "beat-up",
+        "bide",
         "body-slam",
         "bulldoze",
         "charm",
@@ -17310,12 +18234,13 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "uproar",
         "work-up"
       ],
       "tutor": ["sucker-punch"],
-      "egg": ["ancient-power", "feint-attack", "final-gambit", "memento", "mud-bomb"]
+      "egg": ["ancient-power", "feint-attack", "final-gambit", "memento", "mud-bomb", "pursuit"]
     },
     "52": {
       "level": {
@@ -17334,6 +18259,7 @@
         "agility",
         "amnesia",
         "assurance",
+        "bide",
         "body-slam",
         "bubble-beam",
         "charm",
@@ -17400,6 +18326,7 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-wave",
         "thunderbolt",
@@ -17435,6 +18362,7 @@
         "aerial-ace",
         "agility",
         "assurance",
+        "bide",
         "body-slam",
         "bubble-beam",
         "charm",
@@ -17504,6 +18432,7 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-wave",
         "thunderbolt",
@@ -17530,6 +18459,7 @@
       "machine": [
         "aerial-ace",
         "amnesia",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -17584,6 +18514,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "rage",
         "rain-dance",
@@ -17618,13 +18549,14 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "role-play", "signal-beam", "worry-seed"],
-      "egg": ["clear-smog", "cross-chop", "hypnosis", "mud-bomb", "yawn"]
+      "egg": ["clear-smog", "cross-chop", "hypnosis", "mud-bomb", "synchronoise", "yawn"]
     },
     "55": {
       "level": {
         "aqua-jet": 1,
         "confusion": 1,
         "encore": 1,
+        "me-first": 1,
         "scratch": 1,
         "tail-whip": 1,
         "water-gun": 1,
@@ -17636,6 +18568,7 @@
       "machine": [
         "aerial-ace",
         "amnesia",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -17695,6 +18628,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "rage",
         "rain-dance",
@@ -17729,7 +18663,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "laser-focus", "role-play", "signal-beam", "worry-seed"],
-      "egg": ["clear-smog", "cross-chop", "hypnosis", "mud-bomb"]
+      "egg": ["clear-smog", "cross-chop", "hypnosis", "mud-bomb", "synchronoise"]
     },
     "56": {
       "level": {
@@ -17738,6 +18672,7 @@
         "leer": 1,
         "scratch": 1,
         "fury-swipes": 5,
+        "pursuit": 12,
         "karate-chop": 13,
         "cross-chop": 22,
         "assurance": 26,
@@ -17749,6 +18684,7 @@
       "machine": [
         "acrobatics",
         "aerial-ace",
+        "bide",
         "body-slam",
         "brick-break",
         "bulk-up",
@@ -17828,6 +18764,7 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-punch",
         "thunderbolt",
@@ -17850,6 +18787,7 @@
         "scratch": 1,
         "taunt": 1,
         "fury-swipes": 5,
+        "pursuit": 12,
         "karate-chop": 13,
         "cross-chop": 22,
         "assurance": 26,
@@ -17862,6 +18800,7 @@
       "machine": [
         "acrobatics",
         "aerial-ace",
+        "bide",
         "body-slam",
         "brick-break",
         "bulk-up",
@@ -17939,6 +18878,7 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-punch",
         "thunderbolt",
@@ -17955,6 +18895,7 @@
       "machine": [
         "aerial-ace",
         "agility",
+        "bide",
         "body-slam",
         "charm",
         "close-combat",
@@ -17986,6 +18927,7 @@
         "overheat",
         "play-rough",
         "protect",
+        "psychic-fangs",
         "rage",
         "reflect",
         "rest",
@@ -18040,6 +18982,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "body-slam",
         "bulldoze",
         "charm",
@@ -18073,6 +19016,7 @@
         "outrage",
         "overheat",
         "protect",
+        "psychic-fangs",
         "rage",
         "reflect",
         "rest",
@@ -18117,6 +19061,7 @@
       },
       "machine": [
         "amnesia",
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -18190,6 +19135,7 @@
       },
       "machine": [
         "amnesia",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -18289,6 +19235,7 @@
       "machine": [
         "amnesia",
         "baton-pass",
+        "bide",
         "blizzard",
         "brick-break",
         "bulldoze",
@@ -18297,6 +19244,7 @@
         "confide",
         "counter",
         "curse",
+        "darkest-lariat",
         "defense-curl",
         "detect",
         "dig",
@@ -18363,7 +19311,9 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
+        "upper-hand",
         "vacuum-wave",
         "water-pulse",
         "waterfall",
@@ -18377,6 +19327,7 @@
     "63": {
       "level": { "teleport": 1 },
       "machine": [
+        "bide",
         "body-slam",
         "calm-mind",
         "charge-beam",
@@ -18464,6 +19415,7 @@
         "recover": 25
       },
       "machine": [
+        "bide",
         "body-slam",
         "calm-mind",
         "charge-beam",
@@ -18555,6 +19507,7 @@
         "recover": 25
       },
       "machine": [
+        "bide",
         "body-slam",
         "calm-mind",
         "charge-beam",
@@ -18654,6 +19607,7 @@
         "cross-chop": 48
       },
       "machine": [
+        "bide",
         "body-slam",
         "brick-break",
         "bulk-up",
@@ -18731,6 +19685,7 @@
     },
     "67": {
       "level": {
+        "bide": 1,
         "focus-energy": 1,
         "leer": 1,
         "low-kick": 1,
@@ -18817,6 +19772,7 @@
     },
     "68": {
       "level": {
+        "bide": 1,
         "counter": 1,
         "encore": 1,
         "focus-energy": 1,
@@ -18839,6 +19795,7 @@
         "confide",
         "cross-poison",
         "curse",
+        "darkest-lariat",
         "detect",
         "dig",
         "double-edge",
@@ -18902,6 +19859,7 @@
         "swagger",
         "take-down",
         "thief",
+        "throat-chop",
         "thunder-punch",
         "toxic",
         "work-up"
@@ -18924,6 +19882,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "bullet-seed",
         "confide",
         "curse",
@@ -18938,6 +19897,7 @@
         "frustration",
         "giga-drain",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -18995,6 +19955,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "bug-bite",
         "bullet-seed",
@@ -19011,6 +19972,7 @@
         "frustration",
         "giga-drain",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -19083,6 +20045,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "bug-bite",
         "bullet-seed",
@@ -19100,6 +20063,7 @@
         "giga-drain",
         "giga-impact",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -19153,6 +20117,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "blizzard",
         "brine",
         "brutal-swing",
@@ -19212,6 +20177,7 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "toxic-spikes",
         "venoshock",
@@ -19247,6 +20213,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "blizzard",
         "brine",
         "brutal-swing",
@@ -19309,6 +20276,7 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "toxic-spikes",
         "venoshock",
@@ -19330,6 +20298,7 @@
         "rock-throw": 16
       },
       "machine": [
+        "bide",
         "body-slam",
         "brick-break",
         "bulldoze",
@@ -19403,6 +20372,7 @@
     },
     "75": {
       "level": {
+        "bide": 1,
         "defense-curl": 1,
         "rock-polish": 1,
         "sand-attack": 1,
@@ -19489,6 +20459,7 @@
     },
     "76": {
       "level": {
+        "bide": 1,
         "defense-curl": 1,
         "heavy-slam": 1,
         "mega-punch": 1,
@@ -19583,6 +20554,7 @@
       "level": { "growl": 1, "tackle": 1, "tail-whip": 5, "ember": 10, "stomp": 30, "inferno": 45 },
       "machine": [
         "agility",
+        "bide",
         "body-slam",
         "charm",
         "confide",
@@ -19652,6 +20624,7 @@
       "machine": [
         "agility",
         "baton-pass",
+        "bide",
         "body-slam",
         "charm",
         "confide",
@@ -19699,6 +20672,7 @@
         "swift",
         "swords-dance",
         "take-down",
+        "throat-chop",
         "toxic",
         "wild-charge",
         "will-o-wisp"
@@ -19720,6 +20694,7 @@
       "machine": [
         "amnesia",
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -19804,7 +20779,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "block", "signal-beam"],
-      "egg": ["belch", "belly-drum", "stomp"]
+      "egg": ["belch", "belly-drum", "me-first", "stomp"]
     },
     "80": {
       "level": {
@@ -19824,6 +20799,7 @@
         "aerial-ace",
         "amnesia",
         "avalanche",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -19887,6 +20863,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -19929,7 +20906,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "block", "signal-beam"],
-      "egg": ["belch", "belly-drum"]
+      "egg": ["belch", "belly-drum", "me-first"]
     },
     "81": {
       "level": {
@@ -19944,6 +20921,7 @@
         "lock-on": 48
       },
       "machine": [
+        "bide",
         "charge",
         "charge-beam",
         "confide",
@@ -20021,6 +20999,7 @@
         "lock-on": 58
       },
       "machine": [
+        "bide",
         "charge",
         "charge-beam",
         "confide",
@@ -20100,6 +21079,7 @@
         "agility",
         "air-slash",
         "baton-pass",
+        "bide",
         "body-slam",
         "brave-bird",
         "brutal-swing",
@@ -20144,6 +21124,7 @@
         "swords-dance",
         "take-down",
         "thief",
+        "throat-chop",
         "toxic",
         "uproar",
         "whirlwind",
@@ -20162,7 +21143,15 @@
         "tailwind",
         "twister"
       ],
-      "egg": ["feather-dance", "final-gambit", "flail", "gust", "night-slash", "trump-card"]
+      "egg": [
+        "feather-dance",
+        "final-gambit",
+        "first-impression",
+        "flail",
+        "gust",
+        "night-slash",
+        "trump-card"
+      ]
     },
     "84": {
       "level": {
@@ -20170,6 +21159,7 @@
         "peck": 1,
         "leer": 8,
         "fury-attack": 9,
+        "pursuit": 15,
         "wing-attack": 15,
         "double-hit": 19,
         "acupressure": 30,
@@ -20182,6 +21172,7 @@
         "aerial-ace",
         "agility",
         "baton-pass",
+        "bide",
         "body-slam",
         "brave-bird",
         "confide",
@@ -20224,6 +21215,7 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "tri-attack",
         "uproar",
@@ -20243,6 +21235,7 @@
         "supersonic": 1,
         "leer": 8,
         "fury-attack": 12,
+        "pursuit": 15,
         "wing-attack": 15,
         "double-hit": 19,
         "acupressure": 30,
@@ -20255,6 +21248,7 @@
         "aerial-ace",
         "agility",
         "baton-pass",
+        "bide",
         "body-slam",
         "brave-bird",
         "confide",
@@ -20304,6 +21298,7 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
         "trailblaze",
         "uproar",
@@ -20324,6 +21319,7 @@
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -20347,6 +21343,7 @@
         "horn-drill",
         "hydro-pump",
         "ice-beam",
+        "ice-spinner",
         "icicle-spear",
         "icy-wind",
         "iron-tail",
@@ -20413,7 +21410,9 @@
         "aqua-jet": 31
       },
       "machine": [
+        "alluring-voice",
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -20439,6 +21438,7 @@
         "hydro-pump",
         "hyper-beam",
         "ice-beam",
+        "ice-spinner",
         "icicle-spear",
         "iron-tail",
         "knock-off",
@@ -20505,6 +21505,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "confide",
         "confuse-ray",
@@ -20604,6 +21605,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "brick-break",
         "confide",
@@ -20708,6 +21710,7 @@
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "brine",
         "bubble-beam",
@@ -20725,6 +21728,7 @@
         "hidden-power",
         "hydro-pump",
         "ice-beam",
+        "ice-spinner",
         "icicle-spear",
         "icy-wind",
         "iron-defense",
@@ -20791,6 +21795,7 @@
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -20811,6 +21816,7 @@
         "headbutt",
         "hidden-power",
         "hyper-beam",
+        "ice-spinner",
         "icy-wind",
         "light-screen",
         "liquidation",
@@ -20848,7 +21854,7 @@
         "waterfall",
         "weather-ball"
       ],
-      "tutor": ["signal-beam"],
+      "tutor": ["signal-beam", "steel-roller"],
       "egg": ["aqua-ring", "life-dew", "rapid-spin"]
     },
     "92": {
@@ -20863,6 +21869,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "confide",
         "curse",
         "dark-pulse",
@@ -20946,6 +21953,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "confide",
         "curse",
         "dark-pulse",
@@ -21039,6 +22047,7 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "brick-break",
         "confide",
@@ -21090,6 +22099,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psywave",
         "rage",
         "rain-dance",
@@ -21143,6 +22153,7 @@
         "slam": 36
       },
       "machine": [
+        "bide",
         "body-press",
         "body-slam",
         "breaking-swipe",
@@ -21219,9 +22230,11 @@
         "confusion": 9,
         "poison-gas": 17,
         "meditate": 18,
-        "wake-up-slap": 29
+        "wake-up-slap": 29,
+        "synchronoise": 37
       },
       "machine": [
+        "bide",
         "body-slam",
         "brick-break",
         "calm-mind",
@@ -21270,6 +22283,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -21317,10 +22331,12 @@
         "switcheroo": 1,
         "poison-gas": 17,
         "meditate": 18,
-        "wake-up-slap": 29
+        "wake-up-slap": 29,
+        "synchronoise": 37
       },
       "machine": [
         "baton-pass",
+        "bide",
         "body-press",
         "body-slam",
         "brick-break",
@@ -21374,6 +22390,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -21427,6 +22444,7 @@
       "machine": [
         "agility",
         "amnesia",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -21483,7 +22501,7 @@
         "x-scissor"
       ],
       "tutor": ["ancient-power", "knock-off"],
-      "egg": ["flail", "hammer-arm", "haze", "night-slash", "slam", "slash", "tickle"]
+      "egg": ["chip-away", "flail", "hammer-arm", "haze", "night-slash", "slam", "slash", "tickle"]
     },
     "99": {
       "level": {
@@ -21502,6 +22520,7 @@
         "guillotine": 60
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -21564,7 +22583,7 @@
         "x-scissor"
       ],
       "tutor": ["ancient-power", "knock-off"],
-      "egg": ["flail", "haze", "night-slash", "slam", "slash", "tickle"]
+      "egg": ["chip-away", "flail", "haze", "night-slash", "slam", "slash", "tickle"]
     },
     "100": {
       "level": {
@@ -21579,6 +22598,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "charge-beam",
         "confide",
         "curse",
@@ -21646,6 +22666,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "charge-beam",
         "confide",
         "curse",
@@ -21712,6 +22733,7 @@
         "bestow": 50
       },
       "machine": [
+        "bide",
         "bullet-seed",
         "confide",
         "curse",
@@ -21727,6 +22749,7 @@
         "frustration",
         "giga-drain",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "headbutt",
         "hidden-power",
@@ -21742,6 +22765,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psyshock",
         "psywave",
         "rage",
@@ -21800,6 +22824,7 @@
         "worry-seed": 1
       },
       "machine": [
+        "bide",
         "body-slam",
         "bulldoze",
         "calm-mind",
@@ -21819,6 +22844,7 @@
         "future-sight",
         "giga-impact",
         "grass-knot",
+        "grassy-glide",
         "grassy-terrain",
         "gravity",
         "headbutt",
@@ -21836,6 +22862,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psycho-cut",
         "psywave",
         "rage",
@@ -21877,6 +22904,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -21952,7 +22980,7 @@
         "water-gun"
       ],
       "tutor": ["endeavor", "fury-cutter", "knock-off", "scorching-sands"],
-      "egg": ["ancient-power", "belly-drum", "double-kick", "leer", "perish-song"]
+      "egg": ["ancient-power", "belly-drum", "chip-away", "double-kick", "leer", "perish-song"]
     },
     "105": {
       "level": {
@@ -21970,6 +22998,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -22041,13 +23070,14 @@
         "swift",
         "take-down",
         "thief",
+        "throat-chop",
         "thunder-punch",
         "toxic",
         "uproar",
         "water-gun"
       ],
       "tutor": ["endeavor", "fury-cutter", "knock-off", "laser-focus", "scorching-sands"],
-      "egg": ["ancient-power", "belly-drum", "double-kick", "perish-song"]
+      "egg": ["ancient-power", "belly-drum", "chip-away", "double-kick", "perish-song"]
     },
     "106": {
       "level": {
@@ -22066,6 +23096,7 @@
       "machine": [
         "aura-sphere",
         "baton-pass",
+        "bide",
         "blaze-kick",
         "body-slam",
         "bulk-up",
@@ -22131,13 +23162,15 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "toxic",
+        "upper-hand",
         "uproar",
         "vacuum-wave",
         "work-up"
       ],
       "tutor": ["covet", "laser-focus", "role-play", "sucker-punch"],
-      "egg": ["bullet-punch", "feint", "high-jump-kick", "mach-punch", "rapid-spin"]
+      "egg": ["bullet-punch", "feint", "high-jump-kick", "mach-punch", "pursuit", "rapid-spin"]
     },
     "107": {
       "level": {
@@ -22146,6 +23179,7 @@
         "fake-out": 1,
         "feint": 1,
         "focus-energy": 1,
+        "pursuit": 1,
         "tackle": 1,
         "leer": 5,
         "quick-guard": 21,
@@ -22156,6 +23190,7 @@
         "agility",
         "aura-sphere",
         "baton-pass",
+        "bide",
         "body-slam",
         "brick-break",
         "bulk-up",
@@ -22222,9 +23257,11 @@
         "taunt",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder-punch",
         "toxic",
         "trailblaze",
+        "upper-hand",
         "uproar",
         "vacuum-wave",
         "work-up"
@@ -22241,11 +23278,14 @@
         "wrap": 18,
         "disable": 24,
         "stomp": 30,
+        "chip-away": 37,
+        "me-first": 41,
         "slam": 48,
         "wring-out": 57
       },
       "machine": [
         "amnesia",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -22332,7 +23372,7 @@
         "work-up",
         "zen-headbutt"
       ],
-      "tutor": ["aqua-tail", "bind", "knock-off", "terrain-pulse"],
+      "tutor": ["aqua-tail", "bind", "knock-off", "steel-roller", "terrain-pulse"],
       "egg": ["belch", "belly-drum", "hammer-arm", "magnitude", "smelling-salts", "thrash"]
     },
     "109": {
@@ -22349,6 +23389,7 @@
       "machine": [
         "acid-spray",
         "assurance",
+        "bide",
         "body-slam",
         "confide",
         "curse",
@@ -22426,6 +23467,7 @@
       "machine": [
         "acid-spray",
         "assurance",
+        "bide",
         "body-slam",
         "confide",
         "curse",
@@ -22493,10 +23535,12 @@
         "fury-attack": 7,
         "horn-attack": 15,
         "rock-throw": 19,
+        "chip-away": 25,
         "stomp": 25,
         "leer": 50
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -22580,7 +23624,7 @@
         "zap-cannon"
       ],
       "tutor": ["ancient-power", "aqua-tail", "counter", "spite"],
-      "egg": ["crush-claw", "dragon-rush", "magnitude", "thrash"]
+      "egg": ["crush-claw", "dragon-rush", "magnitude", "metal-burst", "pursuit", "thrash"]
     },
     "112": {
       "level": {
@@ -22595,11 +23639,13 @@
         "tail-whip": 1,
         "horn-attack": 15,
         "rock-throw": 19,
+        "chip-away": 25,
         "stomp": 25,
         "leer": 55
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -22710,7 +23756,7 @@
         "zap-cannon"
       ],
       "tutor": ["ancient-power", "aqua-tail", "block", "spite"],
-      "egg": ["crush-claw", "dragon-rush", "magnitude", "thrash"]
+      "egg": ["crush-claw", "dragon-rush", "magnitude", "metal-burst", "pursuit", "thrash"]
     },
     "113": {
       "level": {
@@ -22732,6 +23778,7 @@
         "healing-wish": 52
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -22840,7 +23887,7 @@
         "zen-headbutt"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": ["aromatherapy", "mud-bomb"]
+      "egg": ["aromatherapy", "mud-bomb", "present"]
     },
     "114": {
       "level": {
@@ -22859,6 +23906,7 @@
       },
       "machine": [
         "amnesia",
+        "bide",
         "body-slam",
         "bullet-seed",
         "confide",
@@ -22908,7 +23956,14 @@
         "thief",
         "toxic"
       ],
-      "tutor": ["ancient-power", "endeavor", "knock-off", "synthesis", "worry-seed"],
+      "tutor": [
+        "ancient-power",
+        "endeavor",
+        "grassy-glide",
+        "knock-off",
+        "synthesis",
+        "worry-seed"
+      ],
       "egg": ["confusion", "flail", "leech-seed", "wake-up-slap"]
     },
     "115": {
@@ -22920,6 +23975,7 @@
         "growl": 4,
         "fake-out": 8,
         "bite": 12,
+        "chip-away": 31,
         "double-hit": 32,
         "dizzy-punch": 33,
         "last-resort": 52
@@ -22929,6 +23985,7 @@
         "assurance",
         "avalanche",
         "beat-up",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -23023,6 +24080,7 @@
       "level": { "bubble": 1, "leer": 1, "water-gun": 1, "smokescreen": 5, "laser-focus": 35 },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "brine",
         "bubble-beam",
@@ -23057,6 +24115,7 @@
         "return",
         "round",
         "scald",
+        "scale-shot",
         "secret-power",
         "sleep-talk",
         "snore",
@@ -23086,6 +24145,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "brine",
         "bubble-beam",
@@ -23122,6 +24182,7 @@
         "return",
         "round",
         "scald",
+        "scale-shot",
         "scary-face",
         "secret-power",
         "sleep-talk",
@@ -23155,6 +24216,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -23195,13 +24257,14 @@
         "swift",
         "swords-dance",
         "take-down",
+        "throat-chop",
         "toxic",
         "water-gun",
         "water-pulse",
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "signal-beam"],
+      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "scale-shot", "signal-beam"],
       "egg": ["acupressure", "haze", "psybeam"]
     },
     "119": {
@@ -23221,6 +24284,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "body-slam",
         "bubble-beam",
@@ -23262,12 +24326,13 @@
         "swift",
         "swords-dance",
         "take-down",
+        "throat-chop",
         "toxic",
         "water-gun",
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "signal-beam"],
+      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "scale-shot", "signal-beam"],
       "egg": ["acupressure", "haze"]
     },
     "120": {
@@ -23282,6 +24347,7 @@
         "recover": 48
       },
       "machine": [
+        "bide",
         "blizzard",
         "brine",
         "bubble-beam",
@@ -23365,6 +24431,7 @@
       "machine": [
         "agility",
         "avalanche",
+        "bide",
         "blizzard",
         "confide",
         "curse",
@@ -23441,6 +24508,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "body-slam",
         "brick-break",
         "calm-mind",
@@ -23542,6 +24610,7 @@
         "leer": 1,
         "quick-attack": 1,
         "vacuum-wave": 1,
+        "pursuit": 9,
         "wing-attack": 12,
         "double-hit": 20,
         "slash": 24
@@ -23554,6 +24623,7 @@
         "air-slash",
         "assurance",
         "baton-pass",
+        "bide",
         "brick-break",
         "brutal-swing",
         "bug-bite",
@@ -23636,6 +24706,7 @@
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -23724,6 +24795,7 @@
     "125": {
       "level": { "charge": 1, "leer": 1, "quick-attack": 1, "thunder-shock": 1, "discharge": 34 },
       "machine": [
+        "bide",
         "body-slam",
         "brick-break",
         "bulk-up",
@@ -23827,8 +24899,10 @@
       },
       "machine": [
         "acid-spray",
+        "bide",
         "body-slam",
         "brick-break",
+        "burning-jealousy",
         "confide",
         "confuse-ray",
         "counter",
@@ -23917,6 +24991,7 @@
         "slash": 49
       },
       "machine": [
+        "bide",
         "body-slam",
         "brick-break",
         "brutal-swing",
@@ -23976,16 +25051,18 @@
         "swords-dance",
         "take-down",
         "thief",
+        "throat-chop",
         "toxic",
         "x-scissor"
       ],
       "tutor": ["bind", "bug-bite", "knock-off", "string-shot"],
-      "egg": ["feint", "feint-attack", "flail", "fury-attack", "quick-attack", "thrash"]
+      "egg": ["feint", "feint-attack", "flail", "fury-attack", "me-first", "quick-attack", "thrash"]
     },
     "128": {
       "level": {
         "tackle": 1,
         "tail-whip": 1,
+        "pursuit": 15,
         "horn-attack": 20,
         "stomp": 21,
         "leer": 24,
@@ -23995,6 +25072,7 @@
       },
       "machine": [
         "assurance",
+        "bide",
         "blizzard",
         "body-slam",
         "bulldoze",
@@ -24060,6 +25138,7 @@
         "take-down",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunderbolt",
         "toxic",
@@ -24095,6 +25174,7 @@
       },
       "machine": [
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -24150,6 +25230,7 @@
         "round",
         "sandstorm",
         "scald",
+        "scale-shot",
         "scary-face",
         "secret-power",
         "sleep-talk",
@@ -24190,7 +25271,9 @@
         "sheer-cold": 65
       },
       "machine": [
+        "alluring-voice",
         "avalanche",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -24240,6 +25323,7 @@
         "outrage",
         "protect",
         "psychic",
+        "psychic-noise",
         "psywave",
         "rage",
         "rain-dance",
@@ -24273,7 +25357,7 @@
         "zen-headbutt"
       ],
       "tutor": ["ancient-power", "aqua-tail", "block", "signal-beam"],
-      "egg": ["aurora-beam", "fissure", "freeze-dry", "tickle"]
+      "egg": ["aurora-beam", "fissure", "freeze-dry", "sparkling-aria", "tickle"]
     },
     "132": { "level": { "transform": 1 }, "machine": [], "tutor": [], "egg": [] },
     "133": {
@@ -24290,7 +25374,9 @@
         "trump-card": 45
       },
       "machine": [
+        "alluring-voice",
         "baton-pass",
+        "bide",
         "body-slam",
         "calm-mind",
         "charm",
@@ -24339,7 +25425,7 @@
         "work-up"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": ["double-kick", "flail", "tickle", "yawn"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle", "yawn"]
     },
     "134": {
       "level": {
@@ -24365,6 +25451,8 @@
         "acid-armor": 45
       },
       "machine": [
+        "alluring-voice",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -24429,7 +25517,7 @@
         "work-up"
       ],
       "tutor": ["aqua-tail", "laser-focus", "last-resort", "signal-beam"],
-      "egg": ["double-kick", "flail", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
     },
     "135": {
       "level": {
@@ -24453,6 +25541,8 @@
       },
       "machine": [
         "agility",
+        "alluring-voice",
+        "bide",
         "body-slam",
         "calm-mind",
         "charge",
@@ -24519,7 +25609,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort", "magnet-rise", "rising-voltage", "signal-beam"],
-      "egg": ["double-kick", "flail", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
     },
     "136": {
       "level": {
@@ -24544,7 +25634,10 @@
         "leer": 47
       },
       "machine": [
+        "alluring-voice",
+        "bide",
         "body-slam",
+        "burning-jealousy",
         "calm-mind",
         "confide",
         "curse",
@@ -24609,7 +25702,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": ["double-kick", "flail", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
     },
     "137": {
       "level": {
@@ -24626,6 +25719,7 @@
       "machine": [
         "aerial-ace",
         "agility",
+        "bide",
         "blizzard",
         "charge",
         "charge-beam",
@@ -24705,6 +25799,7 @@
         "shell-smash": 55
       },
       "machine": [
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -24775,6 +25870,7 @@
     },
     "139": {
       "level": {
+        "bide": 1,
         "bind": 1,
         "constrict": 1,
         "crunch": 1,
@@ -24871,6 +25967,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "blizzard",
         "body-slam",
         "brine",
@@ -24953,6 +26050,7 @@
       },
       "machine": [
         "aerial-ace",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -25045,6 +26143,7 @@
         "aerial-ace",
         "agility",
         "assurance",
+        "bide",
         "brutal-swing",
         "bulldoze",
         "confide",
@@ -25079,6 +26178,7 @@
         "natural-gift",
         "payback",
         "protect",
+        "psychic-fangs",
         "rage",
         "rain-dance",
         "reflect",
@@ -25121,7 +26221,7 @@
         "tailwind",
         "twister"
       ],
-      "egg": ["wide-guard"]
+      "egg": ["pursuit", "wide-guard"]
     },
     "143": {
       "level": {
@@ -25140,12 +26240,14 @@
         "tackle": 1,
         "yawn": 12,
         "bite": 16,
+        "chip-away": 17,
         "harden": 41,
         "hammer-arm": 44,
         "belly-drum": 48
       },
       "machine": [
         "amnesia",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -25158,6 +26260,7 @@
         "counter",
         "crunch",
         "curse",
+        "darkest-lariat",
         "dig",
         "double-edge",
         "double-team",
@@ -25248,8 +26351,8 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["terrain-pulse"],
-      "egg": ["belch", "gastro-acid", "whirlwind"]
+      "tutor": ["steel-roller", "terrain-pulse"],
+      "egg": ["belch", "gastro-acid", "pursuit", "whirlwind"]
     },
     "144": {
       "level": {
@@ -25269,6 +26372,7 @@
         "air-cutter",
         "air-slash",
         "avalanche",
+        "bide",
         "blizzard",
         "brave-bird",
         "bubble-beam",
@@ -25290,6 +26394,7 @@
         "hurricane",
         "hyper-beam",
         "ice-beam",
+        "ice-spinner",
         "icicle-spear",
         "icy-wind",
         "light-screen",
@@ -25346,6 +26451,7 @@
         "agility",
         "air-cutter",
         "baton-pass",
+        "bide",
         "brave-bird",
         "charge",
         "charge-beam",
@@ -25424,7 +26530,9 @@
         "agility",
         "air-cutter",
         "air-slash",
+        "bide",
         "brave-bird",
+        "burning-jealousy",
         "confide",
         "curse",
         "detect",
@@ -25490,6 +26598,7 @@
       "level": { "leer": 1, "wrap": 1, "slam": 25 },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "body-slam",
         "breaking-swipe",
@@ -25536,6 +26645,7 @@
         "return",
         "round",
         "safeguard",
+        "scale-shot",
         "secret-power",
         "shock-wave",
         "sleep-talk",
@@ -25570,6 +26680,7 @@
       },
       "machine": [
         "agility",
+        "bide",
         "blizzard",
         "body-slam",
         "breaking-swipe",
@@ -25616,6 +26727,7 @@
         "return",
         "round",
         "safeguard",
+        "scale-shot",
         "secret-power",
         "shock-wave",
         "sleep-talk",
@@ -25661,6 +26773,7 @@
         "agility",
         "air-cutter",
         "air-slash",
+        "bide",
         "blizzard",
         "body-press",
         "body-slam",
@@ -25707,6 +26820,7 @@
         "hyper-beam",
         "ice-beam",
         "ice-punch",
+        "ice-spinner",
         "icy-wind",
         "incinerate",
         "iron-head",
@@ -25734,6 +26848,7 @@
         "round",
         "safeguard",
         "sandstorm",
+        "scale-shot",
         "scary-face",
         "secret-power",
         "shock-wave",
@@ -25779,7 +26894,8 @@
         "mist": 64,
         "psystrike": 72,
         "barrier": 77,
-        "recover": 80
+        "recover": 80,
+        "me-first": 93
       },
       "machine": [
         "aerial-ace",
@@ -25787,6 +26903,7 @@
         "amnesia",
         "aura-sphere",
         "avalanche",
+        "bide",
         "blizzard",
         "body-slam",
         "brick-break",
@@ -25864,6 +26981,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-noise",
         "psycho-cut",
         "psyshock",
         "rage",
@@ -25927,6 +27045,7 @@
         "reflect-type": 1,
         "life-dew": 40,
         "barrier": 44,
+        "me-first": 70,
         "transform": 80
       },
       "machine": [
@@ -25936,12 +27055,14 @@
         "agility",
         "air-cutter",
         "air-slash",
+        "alluring-voice",
         "amnesia",
         "assurance",
         "aura-sphere",
         "avalanche",
         "baton-pass",
         "beat-up",
+        "bide",
         "blast-burn",
         "blaze-kick",
         "blizzard",
@@ -25958,6 +27079,7 @@
         "bulk-up",
         "bulldoze",
         "bullet-seed",
+        "burning-jealousy",
         "calm-mind",
         "charge",
         "charge-beam",
@@ -25973,6 +27095,7 @@
         "curse",
         "cut",
         "dark-pulse",
+        "darkest-lariat",
         "dazzling-gleam",
         "defense-curl",
         "detect",
@@ -26038,6 +27161,7 @@
         "giga-impact",
         "grass-knot",
         "grass-pledge",
+        "grassy-glide",
         "grassy-terrain",
         "gravity",
         "guard-swap",
@@ -26062,6 +27186,7 @@
         "ice-beam",
         "ice-fang",
         "ice-punch",
+        "ice-spinner",
         "icicle-spear",
         "icy-wind",
         "imprison",
@@ -26118,6 +27243,8 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-fangs",
+        "psychic-noise",
         "psycho-cut",
         "psyshock",
         "psywave",
@@ -26145,6 +27272,7 @@
         "sand-tomb",
         "sandstorm",
         "scald",
+        "scale-shot",
         "scary-face",
         "scorching-sands",
         "screech",
@@ -26196,6 +27324,7 @@
         "temper-flare",
         "tera-blast",
         "thief",
+        "throat-chop",
         "thunder",
         "thunder-fang",
         "thunder-punch",
@@ -26207,6 +27336,7 @@
         "tri-attack",
         "trick",
         "triple-axel",
+        "upper-hand",
         "uproar",
         "vacuum-wave",
         "venoshock",
@@ -26241,6 +27371,7 @@
         "rising-voltage",
         "role-play",
         "signal-beam",
+        "steel-roller",
         "string-shot",
         "sucker-punch",
         "synthesis",

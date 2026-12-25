@@ -33,6 +33,8 @@ internal fun unaffected(move: Move, user: Combatant, target: Combatant): Boolean
     move.knocksOut -> target.pokemon.level > user.pokemon.level || (move.id == SHEER_COLD && "ice" in target.types)
     // It only takes HP down to those of its user
     move.id == "endeavor" -> user.hp >= target.hp
+    // It only resonates with those that share a type with its user
+    move.id == SYNCHRONOISE -> user.types.none { it != NO_TYPE && it in target.types }
     else -> false
 }
 
@@ -44,6 +46,8 @@ internal fun fixedDamage(move: Move, user: Combatant, target: Combatant, struck:
     move.id == PSYWAVE -> user.pokemon.level
     move.id in BattleConfig.HALF_DAMAGE -> maxOf(target.hp / 2, 1)
     move.id in PARRYING_MOVES -> 2 * (struck?.amount ?: 0)
+    move.id in RETURNING -> maxOf((struck?.amount ?: 0) * 3 / 2, 1)
+    move.id == BIDE -> 2 * user.bide
     move.id == "endeavor" -> target.hp - user.hp
     move.id == FINAL_GAMBIT -> user.hp
     move.knocksOut -> target.hp

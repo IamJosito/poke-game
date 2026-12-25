@@ -16,7 +16,8 @@ private const val GOOD_ENOUGH = 60
 /** Moves that fail, or lose the turn, when they are the only one that can be used again and again */
 private val UNSTEADY = setOf(
     "belch", "dream-eater", "fake-out", "fling", "focus-punch", "future-sight", "last-resort", "snore", "spit-up",
-    "sucker-punch",
+    "sucker-punch", "bide", "blood-moon", "comeuppance", "doom-desire", "first-impression", "gigaton-hammer", "metal-burst",
+    "shell-trap", "steel-roller", "thunderclap", "upper-hand",
 )
 
 private const val STURDY_BULK = 230

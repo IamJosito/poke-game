@@ -72,7 +72,7 @@ private fun BattleTurn.pressPoint(side: SideId): Boolean {
 }
 
 /** The whole team is cured, also those that are not out; only the one that is out is told */
-private fun BattleTurn.cureTeam(side: SideId): Boolean {
+internal fun BattleTurn.cureTeam(side: SideId): Boolean {
     val team = state.team(side)
     if (team.members.none { it.ailing }) return false
     message(MessageKey.AROMATHERAPY, side)
@@ -211,6 +211,7 @@ internal fun recovers(move: Move, self: Combatant): Boolean = when {
 /** Whether [move] would give back the kind of hit the foe has last used */
 internal fun answers(move: Move, foe: Combatant): Boolean {
     val last = foe.lastUsed?.takeIf { it != BattleConfig.STRUGGLE }?.let(Pokedex::move) ?: return false
+    if (givesBack(move, last)) return true
     return move.id in PARRYING_MOVES && last.damageClass == if (move.id == COUNTER) "physical" else "special"
 }
 

@@ -87,7 +87,17 @@
           }
           <b>{{ problem.nameKey | translate }}</b>
         </span>
-      } @empty {
+      }
+      @for (left of lasting(); track left.id) {
+        <span class="flex items-center gap-1.5" [attr.data-lasting]="left.id">
+          <span class="pg-stg" aria-hidden="true">{{ left.tag }}</span>
+          <b>{{ left.name }}</b>
+          @if (left.turns) {
+            <span class="pg-mut">{{ left.turns }}</span>
+          }
+        </span>
+      }
+      @if (!problems().length && !lasting().length) {
         <span>{{ 'battlePanel.noStatus' | translate }}</span>
       }
     </div>

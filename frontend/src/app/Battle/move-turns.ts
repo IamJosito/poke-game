@@ -35,7 +35,7 @@ const TIRING = [
   'rock-wrecker',
 ];
 /** The moves that make their user use another one, which is told right after */
-const CALLING = ['metronome', 'copycat', 'sleep-talk'];
+const CALLING = ['metronome', 'copycat', 'sleep-talk', 'me-first'];
 /** How much Stockpile keeps, and how loud Echoed Voice gets */
 const MOST_KEPT = 3;
 const LOUDEST = 5;
@@ -45,6 +45,19 @@ const GROWING: Record<string, { sizes: number; turns: number }> = {
   rollout: { sizes: 5, turns: 5 },
   'ice-ball': { sizes: 5, turns: 5 },
   'fury-cutter': { sizes: 3, turns: Infinity },
+};
+
+/** What gets ready at the start of a turn, or takes hits to give them back later: it leaves nothing on screen */
+const READYING: Partial<Record<MessageKey, string>> = {
+  BIDING: 'bide:1',
+  HEATING_BEAK: 'beak-blast:1',
+  SETTING_TRAP: 'shell-trap:1',
+};
+
+/** What was foreseen two turns before */
+const FORESEEN: Partial<Record<MessageKey, string>> = {
+  FUTURE_SIGHT_HIT: 'future-sight:hit',
+  DOOM_DESIRE_HIT: 'doom-desire:hit',
 };
 
 /** Why a Pokémon loses its turn, and with it the move it was in the middle of */
@@ -60,6 +73,8 @@ const INTERRUPTIONS: MessageKey[] = [
   'TAUNT_STOPS',
   'SEAL_STOPS',
   'NO_PP_LEFT',
+  'SILENCE_STOPS',
+  'HEAL_BLOCK_STOPS',
 ];
 
 /** What tells that a move has not reached its target */
@@ -69,12 +84,14 @@ const STOPS: MessageKey[] = [
   'SHIELDED',
   'QUICK_GUARD_HELD',
   'WIDE_GUARD_HELD',
+  'TRAP_UNSPRUNG',
 ];
 
 /** What is told of a Pokémon that has its turn and does not use a move */
 const IDLE_TURNS: MessageKey[] = [
   ...INTERRUPTIONS,
   'RECHARGING',
+  'BIDING',
   ...(Object.keys(CHARGES) as MessageKey[]),
 ];
 
@@ -181,9 +198,15 @@ export class MoveTurns {
    * foreseen two turns before reaches `side`
    */
   async tell(side: SideId, key: MessageKey): Promise<void> {
-    if (key === 'FUTURE_SIGHT_HIT') {
+    const foreseen = FORESEEN[key];
+    if (foreseen) {
       const foe = side === 'PLAYER' ? 'RIVAL' : 'PLAYER';
-      await this.animations.playOwn('future-sight:hit', this.stage(foe), this.signal);
+      await this.animations.playOwn(foreseen, this.stage(foe), this.signal);
+      return;
+    }
+    const readying = READYING[key];
+    if (readying) {
+      await this.animations.playOwn(readying, this.stage(side), this.signal);
       return;
     }
     if (key === 'SURFACED') {
@@ -316,6 +339,13 @@ function partsOf(
   if (move === 'focus-punch') {
     // Nothing tells that it concentrates as the turn starts, so it is seen with the blow
     return told === 'LOST_FOCUS' ? ['fail'] : ['1', '2'];
+  }
+  if (move === 'shell-trap') {
+    return [told === 'TRAP_UNSPRUNG' ? 'fail' : '2'];
+  }
+  if (move === 'bide') {
+    // It has been getting ready since two turns before
+    return ['2'];
   }
   if (CHARGED.includes(move)) {
     // With no turn before, it is the sun; or the page was loaded again meanwhile

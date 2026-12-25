@@ -31,7 +31,7 @@ private val ROCKS = mapOf(
     Weather.SNOW to "icy-rock",
 )
 
-private fun Combatant.canRaise(stat: Stat) = stage(stat) < BattleConfig.MAX_STAGE
+internal fun Combatant.canRaise(stat: Stat) = stage(stat) < BattleConfig.MAX_STAGE
 
 private fun seed(terrain: Terrain, stat: Stat) = ItemRules(
     wants = { state.terrain?.id == terrain && active(it).canRaise(stat) },

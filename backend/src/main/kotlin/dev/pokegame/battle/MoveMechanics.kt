@@ -368,12 +368,14 @@ internal fun BattleTurn.futureSight(side: SideId) {
         message(MessageKey.NO_EFFECT, side)
         return
     }
-    val user = state.team(side.other).members[future.user]
+    val seer = side.other.takeIf { state.team(it).active == future.user }
     // The item of who foresaw it only counts while it is out, and none is spent on it
-    val boost = if (state.team(side.other).active == future.user) itemPower(side.other, move) else 1.0
+    val user = state.team(side.other).members[future.user].let { if (seer == null) it.copy(heldItem = null) else it }
+    val boost = seer?.let { itemPower(it, move) } ?: 1.0
     val power = (checkNotNull(move.power) * boost).toInt()
     val barrier = state.barrierAgainst(side.other, physical = false)
-    val byItem = softenedByItem(side, Strike(user, target, move.type, false, multiplier, conditions.weather))
+    val byItem = softenedByItem(side, Strike(user, target, move.type, false, multiplier, conditions.weather)) *
+        itemHit(user, multiplier)
     val amount = damage(
         user,
         target,
@@ -388,11 +390,11 @@ internal fun BattleTurn.futureSight(side: SideId) {
     barrier?.let { holds(it, side) }
     // It is no longer the move of anybody, so Destiny Bond takes nobody along
     if (amount >= target.hp) update(side) { it.copy(bonded = false) }
-    hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
+    val dealt = hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
-    val seer = side.other.takeIf { state.team(it).active == future.user }
     val blow = Blow(seer, physical = false, multiplier, type = move.type, foreseen = true)
     Answer.entries.forEach { answer(side, blow, it) }
+    seer?.let { payOrb(it, dealt) }
 }
 
 /** A trapped Pokémon loses HP at the end of each turn until it gets free */

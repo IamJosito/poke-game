@@ -96,16 +96,7 @@
       }
     </div>
     <p class="pg-mut mt-2 text-[13px]">
-      {{
-        (teleporting()
-          ? passing()
-            ? 'battle.passNote'
-            : 'battle.teleportNote'
-          : closable()
-            ? 'battle.switchNote'
-            : 'battle.forcedNote'
-        ) | translate: { name: teleporting() ?? faintedName() }
-      }}
+      {{ noteKey() | translate: { name: teleporting() ?? faintedName() } }}
     </p>
   </div>
 </dialog>

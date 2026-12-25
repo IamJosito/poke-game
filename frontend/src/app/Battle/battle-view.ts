@@ -51,6 +51,14 @@ export function genderSign(member: BattleMember): string {
   return member.gender === 'male' ? '♂' : member.gender === 'female' ? '♀' : '';
 }
 
+/** What makes its holder leave the battle, for another one the player chooses */
+const EJECTING = ['eject-button', 'eject-pack'];
+
+/** Whether it is an item, and not Teleport, that may have made it leave: what is told then is true of both */
+export function ejected({ spentItem }: BattleMember): boolean {
+  return EJECTING.includes(spentItem ?? '');
+}
+
 /** The colours of the tag of each status in the HP box, and the animation that shows it */
 export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: BattleStatus }> = {
   BURN: { bg: '#c8501a', fg: '#ffffff', anim: 'brn' },

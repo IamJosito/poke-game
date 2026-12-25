@@ -304,10 +304,15 @@ internal fun BattleTurn.burnOut(side: SideId) {
     message(MessageKey.BURNT_OUT, side)
 }
 
-/** Whether there is no use at all in the rival using [move], one of this block, now */
+/** Damp stops them, besides Explosion and Self-Destruct */
+private val DAMPED = setOf("mind-blown", "misty-explosion")
+
+/** Whether there is no use at all in the rival using [move] now, for the rules of this file */
 internal fun pointlessNow(state: BattleState, move: Move): Boolean {
+    val self = state.rival.current
     val foe = state.player.current
-    return forbidden(move, state.rival.current) || (move.target != "user" && shakesOffPowder(move, foe)) ||
+    return forbidden(move, self) ||
+        (move.id in DAMPED && (self.ability == "damp" || foe.abilityAgainst(self) == "damp")) || (move.damageClass == "status" && shakesOffPowder(move, foe)) ||
         // It would only make the foe stronger
         move.id == "decorate"
 }

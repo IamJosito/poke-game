@@ -9,7 +9,15 @@ private const val USUAL_ROLL = 92
 
 /** How the rival plays, by the difficulty of the battle */
 object BattleAi {
-    fun action(state: BattleState, random: Random = Random.Default): Action {
+    /** As the rival knows it: the item of the player only counts once it has been seen */
+    private fun BattleState.known(): BattleState {
+        val foe = player.current
+        return if (foe.heldItem == null || foe.itemSeen) this else copy(player = player.with(foe.copy(heldItem = null)))
+    }
+
+    fun action(state: BattleState, random: Random = Random.Default): Action = decide(state.known(), random)
+
+    private fun decide(state: BattleState, random: Random): Action {
         val self = state.rival.current
         val foe = state.player.current
         val conditions = state.conditions()
@@ -41,7 +49,9 @@ object BattleAi {
     }
 
     /** Who the rival sends out after a fainted one: in order, or the best one against the player */
-    fun replacement(state: BattleState): Int {
+    fun replacement(state: BattleState): Int = choose(state.known())
+
+    private fun choose(state: BattleState): Int {
         val bench = state.rival.bench
         if (state.rules.difficulty <= Difficulty.NORMAL) {
             return bench.first()

@@ -300,7 +300,7 @@ class AdminResourcesTest {
     fun `lock-all and reset leave the account empty but keep the arcade and the bonuses`() = withApi(clock) { dataSource ->
         val ash = adminToken(dataSource)
         val brock = registerAndGetToken("brock")
-        catchWild(brock)
+        catchWild(brock, dataSource)
         client.post("/api/arcade/captures") { bearerAuth(brock) }
         assertEquals("""200 {"applied":5,"total":5,"max":999}""", items(ash, 2, "pecha-berry", 5, "give"))
         postJson("/api/inventory/berries", """{"berry":"pecha-berry"}""", brock)
@@ -343,7 +343,7 @@ class AdminResourcesTest {
         assertEquals("204", alwaysShiny(ash, true))
         assertEquals("""{"id":1,"createdAt":"<date>","adminName":"ash","targetName":"ash","action":"ALWAYS_SHINY_CHANGED","enabled":true}""", entries(history(ash, "")))
 
-        val capture = catchWild(ash)
+        val capture = catchWild(ash, dataSource)
         postJson("/api/arcade/games", """{"game":"circle"}""", ash)
         val arcade = client.post("/api/arcade/captures") { bearerAuth(ash) }.describe()
 
@@ -356,7 +356,7 @@ class AdminResourcesTest {
 
         // Only an ADMIN catches always shiny: the flag means nothing for anybody else
         exec(dataSource, "UPDATE users SET role = 'USER' WHERE id = 1")
-        catchWild(ash)
+        catchWild(ash, dataSource)
         assertEquals("false, true", query(dataSource, "SELECT counts_for_ranking::text FROM pokemon_copies ORDER BY id"))
     }
 

@@ -1813,7 +1813,20 @@
     "eaten": "¡{name} se ha comido su {item}!",
     "heals": "¡{name} ha recuperado PS gracias a su {item}!",
     "raises": "¡{name} se ha comido su {item} y su {stat} ha subido!",
-    "raisesHigh": "¡{name} se ha comido su {item} y su {stat} ha subido mucho!"
+    "raisesHigh": "¡{name} se ha comido su {item} y su {stat} ha subido mucho!",
+    "floats": "¡{name} flota con su {item} y no le afecta!",
+    "pops": "¡El {item} de {name} ha reventado!",
+    "endures": "¡{name} ha resistido gracias a su {item}!",
+    "protects": "¡{name} se ha protegido con su {item}!",
+    "keepsStats": "¡Las stats de {name} no bajan gracias a su {item}!",
+    "keepsAbility": "¡{name} conserva su habilidad gracias a su {item}!",
+    "charges": "¡{name} se ha cargado al momento con su {item}!",
+    "goesFirst": "¡{name} se adelanta gracias a su {item}!",
+    "goesLast": "¡{name} actúa después por culpa de su {item}!",
+    "restoresStats": "¡{name} ha recuperado sus stats con su {item}!",
+    "clearsMind": "¡{name} se ha librado de lo que le limitaba con su {item}!",
+    "suffers": "¡{name} sufre el efecto de su {item}!",
+    "sticks": "¡La {item} de {rival} se ha pegado a {name}!"
   },
   "battleBerries": {
     "many": "{item} de {name}: quedan {count} y lleva otra.",
@@ -2099,7 +2112,8 @@
     "MIMICKED": "¡{name} ha aprendido {move}!",
     "PP_RESTORED": "¡{move} de {name} ha recuperado {amount} PP!",
     "AIMING": "¡El próximo movimiento de {name} será más preciso!",
-    "RUSHES": "¡{name} va a moverse antes!"
+    "RUSHES": "¡{name} va a moverse antes!",
+    "BARB_STUCK": "¡La Toxiestrella de {rival} se ha pegado a {name}!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",

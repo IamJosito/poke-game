@@ -1457,6 +1457,102 @@ describe('BattleComponent', () => {
     expect(held('player')).toBe('nothing');
   });
 
+  it('shows each support item in its own way, and hides what is not told of it', async () => {
+    const { turn, messages, held, seen, animations } = await withItems();
+    const goesOff = (item: string, spent = false, side: 'PLAYER' | 'RIVAL' = 'PLAYER') =>
+      ({ ...GEM, item, spent, side }) as BattleEvent;
+    const heal = vi.spyOn(animations, 'playEffect');
+
+    await turn([
+      goesOff('quick-claw'),
+      goesOff('lagging-tail'),
+      goesOff('air-balloon'),
+      goesOff('air-balloon', true),
+      goesOff('focus-band'),
+      goesOff('safety-goggles'),
+      goesOff('clear-amulet'),
+      goesOff('ability-shield'),
+      goesOff('power-herb', true),
+      goesOff('white-herb', true),
+      { type: 'stages', side: 'PLAYER', stages: { SPEED: 1 } },
+      goesOff('mental-herb', true),
+      { type: 'heal', side: 'PLAYER', amount: 1, hp: 40 },
+      goesOff('flame-orb'),
+      { type: 'statusApplied', side: 'PLAYER', status: 'BURN' },
+      goesOff('sticky-barb'),
+      { type: 'damage', side: 'PLAYER', amount: 5, hp: 35, source: 'OWN_ITEM' },
+      goesOff('berry-juice', true),
+      { type: 'heal', side: 'PLAYER', amount: 5, hp: 40 },
+    ]);
+
+    const parts = vi.mocked(animations.playItem).mock.calls.map((call) => [call[0], call[5]]);
+    expect(parts).toEqual([
+      ['raise', 'statRise'],
+      ['protect', undefined],
+      ['break', undefined],
+      ['protect', undefined],
+      ['protect', undefined],
+      ['protect', undefined],
+      ['protect', undefined],
+      ['boost', undefined],
+      ['raise', 'statRise'],
+      ['heal', 'statusHealed'],
+      ['heal', 'healing'],
+    ]);
+    expect(seen).toContain('PLAYER gone, air-balloon and nothing');
+    // That heal is not of the herb, so it is seen by itself
+    expect(heal.mock.calls.filter(([effect]) => effect === 'hp:heal')).toHaveLength(1);
+    expect(messages.filter((it) => it.includes('#4'))).toMatchSnapshot();
+    expect(held('player')).toBe('nothing');
+  });
+
+  it('moves a Sticky Barb to whoever touched its holder', async () => {
+    const { turn, director, messages, held } = await withItems();
+    const both: string[] = [];
+    const set = director.actingItem.set.bind(director.actingItem);
+    vi.spyOn(director.actingItem, 'set').mockImplementation((state) => {
+      set(state);
+      both.push(`${held('player')} and ${held('rival')}`);
+    });
+    const after = battleOf({ version: 2 });
+    after.rival.members[0] = { ...after.rival.members[0], heldItem: 'sticky-barb' };
+
+    await turn(
+      [
+        { ...BERRY, item: 'sticky-barb', spent: false },
+        { type: 'message', side: 'RIVAL', key: 'BARB_STUCK' },
+      ],
+      after,
+    );
+
+    expect(both).toContain('nothing and sticky-barb');
+    expect(messages.filter((it) => it.includes('Sticky Barb'))).toEqual([
+      '#4’s Sticky Barb stuck to #19!',
+    ]);
+    expect(held('player')).toBe('nothing');
+  });
+
+  it('keeps an item spent on the way in until it is told', async () => {
+    const battle = battleOf({
+      events: [
+        { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: -1, stage: -1 },
+        { ...GEM, item: 'white-herb' },
+        { type: 'stages', side: 'PLAYER', stages: {} },
+      ],
+    });
+    battle.player.members[0] = memberOf({ spentItem: 'white-herb' });
+    const animations = vi.spyOn(BattleAnimationsService.prototype, 'playItem');
+    const { director } = await started({ calm: true }, battle);
+
+    expect(animations.mock.calls.map(([part]) => part)).toEqual(['raise']);
+    const [own] = director.shown()!.player.members;
+    expect([own.heldItem ?? null, own.spentItem, own.stages ?? {}]).toEqual([
+      null,
+      'white-herb',
+      {},
+    ]);
+  });
+
   it('keeps the types and the PP up to date while the turn is told', async () => {
     const { turn, director } = await started();
     const types: string[] = [];

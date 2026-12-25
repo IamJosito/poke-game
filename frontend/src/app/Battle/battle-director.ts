@@ -46,7 +46,7 @@ import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
 import { ItemState } from './hp-box';
 import { ItemBanner } from './item-banner';
-import { showOf } from './item-shows';
+import { showOf, sticksTo } from './item-shows';
 import {
   battleSprite,
   BerryView,
@@ -720,8 +720,8 @@ export class BattleDirector {
 
   /**
    * The banner of the item, with what it does and what is said of it at once; then it bursts, if it
-   * does so, and is seen no more if it is spent. The HP it gives and the stat it raises are told along
-   * with it
+   * does so, and is seen no more if it is spent. The HP it gives, the stat it raises and who it
+   * sticks to are told along with it
    */
   private async useItem(
     { side, item, spent }: EventOf<'item'>,
@@ -730,13 +730,17 @@ export class BattleDirector {
     await this.hold(loadHeldItems().catch(() => []));
     await this.abilityBannersGone();
     await this.itemBannerGone();
-    const show = showOf(item, side, next);
+    const show = showOf(item, side, spent, next);
     const name = heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
     const holder = this.sideName(side);
     const move = this.used[side];
     // That of the rival is seen from now on
     this.patch(side, { heldItem: item });
-    this.actingItem.set({ side, state: 'on' });
+    const sticks = sticksTo(side, next);
+    if (sticks) {
+      this.patch(this.other(side), { heldItem: undefined });
+    }
+    this.actingItem.set({ side, state: show.part === 'break' ? 'gone' : 'on' });
     this.announceItem({ id: ++this.bannerId, item, name, holder });
     this.render();
     const type = move ? this.catalog()?.moves[move]?.type : undefined;
@@ -759,11 +763,17 @@ export class BattleDirector {
         }
       }
     };
-    if (next && show.effect) {
+    if (next && show.shows) {
       this.seen.add(next);
     }
     const stat = next?.type === 'statChange' ? this.statName(next.stat) : '';
-    const said = { item: name, name: holder, move: move ? this.moveName(move) : '', stat };
+    const said = {
+      item: name,
+      name: holder,
+      rival: this.sideName(this.other(side)),
+      move: move ? this.moveName(move) : '',
+      stat,
+    };
     await Promise.all([
       seen(),
       this.say(show.said, said),
@@ -780,7 +790,7 @@ export class BattleDirector {
     if (spent) {
       this.patch(side, { heldItem: undefined, spentItem: item });
     }
-    return show.said === 'battleItems.heals' || RAISES.includes(show.said) ? 1 : 0;
+    return sticks || show.said === 'battleItems.heals' || RAISES.includes(show.said) ? 1 : 0;
   }
 
   /** The bar fills up along with the animation of the item that does it */
@@ -2157,6 +2167,10 @@ function beforeEntry(battle: Battle): Battle {
       ...member,
       stages: {},
       transformedInto: undefined,
+      // What has been spent on the way in is still held until it is told
+      ...(battle.events?.length && member.spentItem
+        ? { heldItem: member.spentItem, spentItem: undefined }
+        : {}),
     })),
   });
   return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };

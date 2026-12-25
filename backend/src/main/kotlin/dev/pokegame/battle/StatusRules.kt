@@ -35,7 +35,7 @@ internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId
 internal fun BattleTurn.abilityKeepsOff(side: SideId, status: Status, from: SideId): Boolean {
     val target = active(side)
     val ability = if (from == side) target.ability else target.abilityAgainst(active(from))
-    val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.weather?.sunny == true
+    val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.over(target)?.sunny == true
     return guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty()
 }
 

@@ -6,6 +6,8 @@ import { FRIEND_TEAM_SIZE } from '../models/friend-team.model';
 import { LanguageService } from '../services/language.service';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
@@ -26,6 +28,7 @@ import { teamNames } from './team-draft';
   imports: [
     ConfirmDialogComponent,
     EmptyStateComponent,
+    HeldItemIconComponent,
     NgOptimizedImage,
     PgIconComponent,
     RouterLink,
@@ -42,6 +45,7 @@ export class FriendTeamsPageComponent {
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
   private readonly sound = inject(SoundService);
+  private readonly itemNames = inject(HeldItemNames);
 
   protected readonly size = FRIEND_TEAM_SIZE;
   private readonly catalog = signal<PokedexCatalog | null>(null);
@@ -61,11 +65,16 @@ export class FriendTeamsPageComponent {
     return teams.map(({ id, pokemon }, index) => ({
       id,
       name: names[index],
-      pokemon: pokemon.map(({ pokemonId, shiny }) => ({
-        pokemonId,
-        name: species.get(pokemonId)?.displayName ?? '',
-        sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
-      })),
+      pokemon: pokemon.map(({ pokemonId, shiny, heldItem }) => {
+        const name = species.get(pokemonId)?.displayName ?? '';
+        const item = heldItem && this.itemNames.item(heldItem);
+        return {
+          pokemonId,
+          name: item ? this.language.translate('teams.holding', { name, item }) : name,
+          sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
+          heldItem,
+        };
+      }),
     }));
   });
   protected readonly loading = computed(

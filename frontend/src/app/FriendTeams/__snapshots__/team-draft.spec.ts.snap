@@ -3,6 +3,7 @@
 exports[`team draft > starts a Pokémon with the last moves it learns by level 50 and nothing trained 1`] = `
 {
   "ability": "blaze",
+  "heldItem": null,
   "moves": [
     "slash",
     "flamethrower",

@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
@@ -21,7 +22,7 @@ describe('FriendTeamsPageComponent', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
-    await loadCatalog();
+    await Promise.all([loadCatalog(), loadHeldItems()]);
     const fixture = TestBed.createComponent(FriendTeamsPageComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -71,6 +72,10 @@ describe('FriendTeamsPageComponent', () => {
     expect(find('[data-count]')!.textContent).toBe('2 / 8');
     expect(element.querySelectorAll('[data-new-team]')).toHaveLength(6);
     expect(find('[data-team="2"] [data-edit]')!.getAttribute('href')).toBe('/friends/teams/2');
+    // Only Charizard holds something
+    expect(find('[data-team="1"] [data-item="life-orb"]')).not.toBeNull();
+    expect(element.querySelectorAll('[data-item]')).toHaveLength(2);
+    expect(find('[data-team="1"] img')!.getAttribute('alt')).toBe('Charizard with Life Orb');
     expect(snapshotHtml(element.querySelector('main')!)).toMatchSnapshot();
   });
 

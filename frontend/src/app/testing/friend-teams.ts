@@ -12,6 +12,7 @@ export function teamPokemon(data: Partial<TeamPokemon> & { pokemonId: number }):
     ability: 'overgrow',
     points: [0, 0, 0, 0, 0, 0],
     moves: ['tackle', null, null, null],
+    heldItem: null,
     ...data,
   };
 }
@@ -23,6 +24,7 @@ export const CHARIZARD = teamPokemon({
   ability: 'blaze',
   points: [2, 0, 0, 32, 0, 28],
   moves: ['flamethrower', 'air-slash', null, null],
+  heldItem: 'life-orb',
 });
 
 /** Named after Charizard: «Fire team» */

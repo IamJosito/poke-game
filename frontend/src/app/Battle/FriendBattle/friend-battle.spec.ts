@@ -181,17 +181,56 @@ describe('FriendBattleComponent', () => {
     expect(find('.pg-gh').textContent).toContain('Against Brock');
   });
 
-  it('shows the types and the changes of stats, but nothing of the items', async () => {
+  it('shows the types, the changes of stats and the item of each one', async () => {
     const { find, tell, click, element } = await setup();
     await tell({ events: [] });
     expect(find('.mebox [data-types]').textContent).not.toBe('');
     await click('[data-stats]');
     expect(element.querySelectorAll('[data-stats-panel] [data-stat]')).toHaveLength(7);
     expect(find('[data-panel-status]')).not.toBeNull();
-    expect(find('[data-panel-item]')).toBeNull();
+    expect(find('[data-panel-item]').textContent).toContain('It holds no item');
+    await click('[data-segment="RIVAL"]');
+    expect(find('[data-panel-item]').textContent).toContain('not been seen');
     // The clock goes on: what comes next closes it
     await tell({ version: 2, events: used });
     expect(find('[data-stats-panel]')).toBeNull();
+  });
+
+  it('tells what the items do, and lets who had an Eject Button choose who comes out', async () => {
+    const { director, find, tell, click, live } = await setup();
+    const { player: mine, rival: theirs } = friendBattleOf().view;
+    const holding = (side: typeof mine, heldItem?: string, spentItem?: string) => ({
+      ...side,
+      members: side.members.map((member, index) =>
+        index === side.active ? { ...member, heldItem, spentItem } : member,
+      ),
+    });
+    await tell({ events: [] }, { player: holding(mine, 'eject-button') });
+    expect(director.shown()!.rival.members[0].heldItem).toBeUndefined();
+
+    const pokemonId = 4;
+    await tell(
+      {
+        version: 2,
+        events: [
+          { type: 'item', side: 'RIVAL', pokemonId, item: 'leftovers', spent: false },
+          { type: 'item', side: 'PLAYER', pokemonId, item: 'eject-button', spent: true },
+        ],
+      },
+      {
+        phase: 'REPLACING',
+        player: holding(mine, undefined, 'eject-button'),
+        rival: holding(theirs, 'leftovers'),
+      },
+    );
+
+    const { player, rival } = director.shown()!;
+    expect(player.members[player.active].spentItem).toBe('eject-button');
+    expect(rival.members[rival.active].heldItem).toBe('leftovers');
+    // There is no way back from choosing
+    expect(find('app-team-dialog [data-close]')).toBeNull();
+    await click('app-team-dialog [data-slot="1"]');
+    expect(live.said).toEqual([{ type: 'act', version: 2, action: { type: 'switch', index: 1 } }]);
   });
 
   it('sends what is chosen once, waits for the friend and plays the turn', async () => {

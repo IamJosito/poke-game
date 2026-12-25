@@ -6,6 +6,18 @@ import {
 import { Stage } from '../shared/BattleAnimations/stage';
 import { MoveTurns } from './move-turns';
 
+/** The moves that leave their user resting, besides Hyper Beam and Giga Impact */
+const RESTING = [
+  'blast-burn',
+  'eternabeam',
+  'frenzy-plant',
+  'hydro-cannon',
+  'meteor-assault',
+  'prismatic-laser',
+  'roar-of-time',
+  'rock-wrecker',
+];
+
 /** The parts there are, as if other types had their animations */
 const PARTS = [
   ...['1', 'wait', '2', 'fail'].flatMap((part) => [`dive:${part}`, `dig:${part}`]),
@@ -14,9 +26,11 @@ const PARTS = [
   ...['1', '2', 'fail'].map((part) => `focus-punch:${part}`),
   ...['n', 'end'].map((part) => `uproar:${part}`),
   ...['hyper-beam:2', 'giga-impact:2'],
+  ...RESTING.map((move) => `${move}:2`),
   ...['1', '2', '3'].flatMap((n) => [`stockpile:${n}`, `spit-up:${n}`, `swallow:${n}`]),
   ...['1', '2', '3', '4', '5'].map((n) => `echoed-voice:${n}`),
   ...['1', '2', '3', '4', '5'].map((part) => `rollout:${part}`),
+  ...['1', '2', '3', '4', '5'].map((part) => `ice-ball:${part}`),
   ...['1', '2', '3'].map((part) => `fury-cutter:${part}`),
   'future-sight:hit',
 ];
@@ -165,8 +179,9 @@ describe('MoveTurns', () => {
       return seen.splice(0).map((id) => id.replace(`${move}:`, ''));
     };
 
-    // Rollout stops after five turns, and Fury Cutter goes on as big as it gets
+    // Rollout and Ice Ball stop after five turns, and Fury Cutter goes on as big as it gets
     expect(await times(6, 'rollout')).toEqual(['1', '2', '3', '4', '5', '1']);
+    expect(await times(6, 'ice-ball')).toEqual(['1', '2', '3', '4', '5', '1']);
     expect(await times(5, 'fury-cutter')).toEqual(['1', '2', '3', '3', '3']);
 
     // Another move, a failure, a lost turn or a miss end it; being left confused does not
@@ -246,7 +261,12 @@ describe('MoveTurns', () => {
     await turns.tell('RIVAL', 'RECHARGING');
     await turns.tell('PLAYER', 'RECHARGING');
 
-    expect(seen).toEqual(['giga-impact', 'hyper-beam', 'giga-impact:2', 'hyper-beam:2']);
+    expect(seen.splice(0)).toEqual(['giga-impact', 'hyper-beam', 'giga-impact:2', 'hyper-beam:2']);
+    for (const move of RESTING) {
+      await use('RIVAL', move);
+      await turns.tell('RIVAL', 'RECHARGING');
+    }
+    expect(seen).toEqual(RESTING.flatMap((move) => [move, `${move}:2`]));
   });
 
   it('counts what Stockpile keeps until it is used or its user leaves', async () => {

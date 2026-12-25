@@ -381,10 +381,13 @@ class VersusItemsTest : DuelTest() {
         pokemon(PIKACHU, 58, "thunderbolt", "switcheroo", "grassy-terrain").holding("life-orb"),
     )
 
-    @Test
-    fun `in whole battles nobody is ever told of an item before it is seen, and both sides are worth the same`() {
-        val moved = mutableSetOf<ItemFate>()
-        repeat(150) { seed ->
+    /**
+     * Plays whole battles at random and checks that nobody is told of an item before it is seen, and
+     * that both sides are worth the same. Answers everything that has happened
+     */
+    private fun fightOut(red: List<NewPokemon>, blue: List<NewPokemon>, battles: Int): List<BattleEvent> {
+        val happened = mutableListOf<BattleEvent>()
+        repeat(battles) { seed ->
             val choices = Random(seed)
             val known = SideId.entries.associateWith { side ->
                 (if (side == me) red else blue).mapNotNull { it.heldItem }.toMutableSet()
@@ -393,7 +396,7 @@ class VersusItemsTest : DuelTest() {
             var steps = 0
             while (true) {
                 val state = result.state
-                moved += result.all<ItemMoved>().map { it.fate }
+                happened += result.events
                 for (side in SideId.entries) {
                     known.getValue(side) += result.all<Item>().map { it.item } + result.all<ItemMoved>().map { it.item }
                     val hidden = (red + blue).mapNotNull { it.heldItem } - known.getValue(side)
@@ -420,6 +423,49 @@ class VersusItemsTest : DuelTest() {
                 assertEquals(result.events.map { it.mirrored() }, swapped.events)
             }
         }
+        return happened
+    }
+
+    @Test
+    fun `in whole battles nobody is ever told of an item before it is seen, and both sides are worth the same`() {
+        val moved = fightOut(red, blue, battles = 150).filterIsInstance<ItemMoved>().map { it.fate }.toSet()
+
         assertTrue(setOf(ItemFate.STOLEN, ItemFate.SWAPPED, ItemFate.THROWN, ItemFate.RECYCLED).all { it in moved }, "$moved")
+    }
+
+    @Test
+    fun `so it is with the moves whose type, class or power change`() {
+        val changing = listOf(
+            pokemon(charizard, 52, "weather-ball", "burn-up", "sunny-day", "judgment").holding("heat-rock"),
+            pokemon(ABRA, 53, "terrain-pulse", "fusion-bolt", "shell-side-arm", "trump-card").holding("flame-plate"),
+            pokemon(RATTATA, 54, "rage", "beat-up", "secret-power", "lash-out").holding("eject-pack"),
+        )
+        val others = listOf(
+            pokemon(SNORLAX, 55, "magnitude", "facade", "crush-grip", "growl").holding("leftovers"),
+            pokemon(GEODUDE, 56, "weather-ball", "triple-kick", "foul-play", "metronome").holding("red-card"),
+            pokemon(PIKACHU, 58, "grassy-terrain", "fusion-flare", "mind-blown", "fickle-beam").holding("terrain-extender"),
+        )
+        val told = fightOut(changing, others, battles = 100).filterIsInstance<BattleEvent.Message>().map { it.key }
+
+        assertTrue(
+            listOf(MessageKey.MAGNITUDE, MessageKey.ALL_OUT, MessageKey.RAGING, MessageKey.BURNT_OUT).all { it in told },
+        )
+    }
+
+    @Test
+    fun `the plate that gives its type to Judgment is not told, and both see a Fire type burnt out`() {
+        for (side in SideId.entries) {
+            val holder = plain(charizard, "judgment", "burn-up").holding("splash-plate")
+            val judged = begin(side, holder, plain(GEODUDE, "splash")).with(side.other) { it.copy(hp = it.stats.hp) }
+                .play(side, "judgment")
+
+            // Of Water, it is four times as strong against Rock and Ground
+            assertEquals(4.0, judged.all<BattleEvent.Effectiveness>().single().multiplier)
+            assertFalse("splash-plate" in judged.toldTo(side.other))
+
+            val burnt = begin(side, holder, plain(SNORLAX, "splash")).play(side, "burn-up").state
+            assertEquals(listOf("flying"), burnt.viewFor(side).player.members.single().types)
+            assertEquals(listOf("flying"), burnt.viewFor(side.other).rival.members.single().types)
+        }
     }
 }

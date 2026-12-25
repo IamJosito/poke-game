@@ -57,7 +57,7 @@ internal const val PERISH_SONG = "perish-song"
 internal const val CURSE = "curse"
 
 /** Moves Encore cannot repeat, as they would use another one or it again */
-private val UNREPEATABLE = setOf(
+private val UNREPEATABLE = BOSS_MOVES + setOf(
     "copycat", "encore", "metronome", "mimic", "sleep-talk", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM,
 )
 

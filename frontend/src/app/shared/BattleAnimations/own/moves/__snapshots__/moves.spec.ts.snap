@@ -41,6 +41,7 @@ exports[`the own animations of the moves > of the bugMore type last and sound as
   "tail-glow 1.7: typeBug 0.1",
   "twineedle 1.5: typeBug 0.1, sting 0.46, sting 0.74",
   "u-turn 1.7: typeBug 0.1, impact 0.5",
+  "infestation:free 1: shatter 0.25",
   "infestation:n 1.1: typeBug 0.03, damage 0.35",
 ]
 `;
@@ -196,6 +197,7 @@ exports[`the own animations of the moves > of the electricMore type last and sou
   "zippy-zap 1.3: typeElectric 0.1, heavyBlow 0.42",
   "electro-shot:1 1.4: typeElectric 0.03, charge 0.15",
   "electro-shot:wait 2: ",
+  "thunder-cage:free 1: shatter 0.25",
   "thunder-cage:n 1.1: typeElectric 0.03, damage 0.35",
   "electro-shot:2 1.48: typeElectric 0.05, explosion 0.95",
 ]
@@ -365,6 +367,7 @@ exports[`the own animations of the moves > of the fireMore type last and sound a
   "torch-song 2: typeFire 0.1, impact 0.9, impact 1.3",
   "v-create 2.4: typeFire 0.05, heavyBlow 0.98",
   "blast-burn:2 1.4: moveFailed 0.1",
+  "magma-storm:free 1: shatter 0.25",
   "magma-storm:n 1.1: typeFire 0.03, damage 0.35",
   "shell-trap:1 1.2: barrier 0.05, charge 0.35",
   "shell-trap:fail 1: moveFailed 0.2",
@@ -538,6 +541,7 @@ exports[`the own animations of the moves > of the grassMore type last and sound 
   "trailblaze 1.7: typeGrass 0.1, blow 0.62",
   "trop-kick 1.7: typeGrass 0.1, punch 0.62",
   "frenzy-plant:2 1.4: moveFailed 0.1",
+  "snap-trap:free 1: shatter 0.25",
   "snap-trap:n 1.1: typeGrass 0.03, damage 0.35",
   "solar-blade:1 1.5: typeGrass 0.03, charge 0.15",
   "solar-blade:wait 2: ",
@@ -1174,6 +1178,7 @@ exports[`the own animations of the moves > of the waterMore type last and sound 
   "water-shuriken 1.5: typeWater 0.1, impact 0.38, impact 0.56, impact 0.74",
   "water-sport 1.8: typeWater 0.1",
   "water-spout 2.2: typeWater 0.1, impact 1, impact 1.3, impact 1.6",
+  "clamp:free 1: shatter 0.25",
   "clamp:n 1.1: typeWater 0.03, damage 0.35",
   "hydro-cannon:2 1.4: moveFailed 0.1",
 ]

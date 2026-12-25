@@ -7,9 +7,14 @@ import { OWN_FILES, ownAnimation, ownAnimations } from './index';
 const FILES = Object.entries(OWN_FILES);
 
 /** The first file of its type, where a move is unless it is in the `*More` next to it */
-const fileOf = ({ type, cls }: { type: string; cls: string }) =>
-  // Those of status of Normal are apart
-  type === 'normal' && cls === 'status' ? 'normalStatus' : type;
+const fileOf = (id: string, { type, cls }: { type: string; cls: string }) =>
+  // Hidden Power is a move of Normal that always comes out as a Dark one here
+  id === 'hidden-power'
+    ? 'normal'
+    : // Those of status of Normal are apart
+      type === 'normal' && cls === 'status'
+      ? 'normalStatus'
+      : type;
 
 /** Those that sound like a stat for something else than changing one */
 const STAT_SOUNDS = ['focus-punch:fail', 'punishment', 'sunny-day'];
@@ -35,7 +40,9 @@ describe('the own animations of the moves', () => {
     const all = FILES.flatMap(([, { moves }]) => moves as string[]);
     const wrong = FILES.flatMap(([file, { moves }]) =>
       moves
-        .filter((id) => id in catalogMoves && fileOf(catalogMoves[id]) !== file.replace('More', ''))
+        .filter(
+          (id) => id in catalogMoves && fileOf(id, catalogMoves[id]) !== file.replace('More', ''),
+        )
         .map((id) => `${id} is in ${file}`),
     );
 

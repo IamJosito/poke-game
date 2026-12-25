@@ -157,7 +157,8 @@ internal fun touches(attacker: Combatant, move: String): Boolean =
     makesContact(attacker, move) && !attacker.carries("protective-pads")
 
 /** Punching Glove keeps the fists off, also for what its holder does by touching */
-internal fun makesContact(attacker: Combatant, move: String): Boolean = MoveFlags.makesContact(move) &&
+internal fun makesContact(attacker: Combatant, move: String): Boolean =
+    (MoveFlags.makesContact(move) || Volatile.TOUCHING in attacker.volatiles) &&
     !(attacker.carries(PUNCHING_GLOVE) && MoveFlags.has(move, "punch"))
 
 /** Whether the additional effects of the moves of [attacker] do nothing to this one */

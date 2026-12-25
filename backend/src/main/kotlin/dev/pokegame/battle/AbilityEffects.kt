@@ -163,6 +163,7 @@ internal fun BattleTurn.boost(
         if (after < before) lowered = true
         if (after > before && !mirrored) raised[stat] = after - before
     }
+    if (lowered) update(side) { it.copy(volatiles = it.volatiles + Volatile.LOWERED) }
     noteStages(side, raised, lowered)
     if (misted && !secondary) holds(Barrier.MIST, side)
     if (blocked && !secondary) {

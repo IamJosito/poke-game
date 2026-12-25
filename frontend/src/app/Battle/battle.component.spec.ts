@@ -1149,9 +1149,13 @@ describe('BattleComponent', () => {
               'GUARD_SWAPPED',
               'POWER_SWAPPED',
               'TYPE_COPIED',
+              'ALL_OUT',
+              'RAGING',
+              'BURNT_OUT',
             ] as const
           ).map((key) => ({ type: 'message' as const, side, key })),
           { type: 'message', side, key: 'TYPE_CHANGED', pokemonType: 'water' },
+          { type: 'message', side, key: 'MAGNITUDE', amount: 7 },
           { type: 'message', side, key: 'ABILITY_COPIED', ability: 'static' },
           { type: 'message', side, key: 'MIMICKED', move: 'growl' },
           { type: 'heal', side, amount: 2, hp: 20, source: 'AQUA_RING' },
@@ -1665,12 +1669,16 @@ describe('BattleComponent', () => {
       pp = Math.max(pp, own.moves[3].pp);
     });
     await turn([
+      // Its only type goes out, and nothing is shown for it
+      { type: 'message', side: 'PLAYER', key: 'BURNT_OUT' },
       { type: 'message', side: 'PLAYER', key: 'SOAKED' },
       { type: 'message', side: 'PLAYER', key: 'TYPE_CHANGED', pokemonType: 'ice' },
       { type: 'message', side: 'PLAYER', key: 'TYPE_COPIED' },
       { type: 'message', side: 'PLAYER', key: 'PP_RESTORED', move: 'smokescreen', amount: 10 },
     ]);
-    expect([...new Set(types)]).toEqual(expect.arrayContaining(['fire', 'water', 'ice', 'normal']));
+    expect([...new Set(types)]).toEqual(
+      expect.arrayContaining(['fire', '', 'water', 'ice', 'normal']),
+    );
     expect(pp).toBe(10);
     // The server is what counts at the end
     expect(director.shown()!.player.members[0].types).toEqual(['fire']);

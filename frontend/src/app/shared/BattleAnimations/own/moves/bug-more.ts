@@ -3,6 +3,7 @@ import { go } from '../kit';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { trapFree } from './trap-free';
 import { holding } from './turns';
 
 export default {
@@ -450,6 +451,7 @@ export default {
       s.a.op = 1 - K.env(1.15, 1.65, 0.1, 0.1);
     },
   ),
+  'infestation:free': trapFree,
   'infestation:n': holding(
     [
       [0.03, 'typeBug'],

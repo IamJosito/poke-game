@@ -25,21 +25,21 @@ object BattleAi {
         val foe = state.player.current
         val conditions = state.conditions()
         self.lock?.let { return Action.UseMove(it.move) }
-        val all = state.usableMoves(SideId.RIVAL).map { Pokedex.move(it.id).inHandsOf(self) }
+        val all = state.usableMoves(SideId.RIVAL).map { Pokedex.move(it.id).usedBy(self, foe, conditions) }
         if (all.isEmpty()) {
             return Action.UseMove(BattleConfig.STRUGGLE)
         }
         // It only faints itself to finish the foe or when it has little left
         val usable = all.filter {
-            (it.id !in BattleConfig.SELF_FAINTING && it.id !in PARTING_MOVES) || self.hp * 4 <= self.stats.hp ||
-                expected(it, self, foe, conditions) >= foe.hp
+            (it.id !in BattleConfig.SELF_FAINTING && it.id !in PARTING_MOVES && !self.endsItselfWith(it)) ||
+                self.hp * 4 <= self.stats.hp || expected(it, self, foe, state) >= foe.hp
         }.ifEmpty { all }.let { some -> some.filterNot { pointless(state, it) }.ifEmpty { some } }
         val sleepTalk = usable.firstOrNull { it.id == SLEEP_TALK && !self.aboutToWake }
         if (sleepTalk != null && state.rules.difficulty != Difficulty.EASY) return Action.UseMove(sleepTalk.id)
         val move = when (state.rules.difficulty) {
             Difficulty.EASY -> usable.random(random)
             Difficulty.NORMAL ->
-                if (random.nextInt(4) == 0) usable.random(random) else strongest(usable, self, foe, conditions, random)
+                if (random.nextInt(4) == 0) usable.random(random) else strongest(usable, self, foe, state, random)
             Difficulty.HARD, Difficulty.VERY_HARD -> smart(state, usable, random)
             // Gym leaders also switch when the player has the upper hand
             Difficulty.BOSS -> {
@@ -59,11 +59,13 @@ object BattleAi {
         if (state.rules.difficulty <= Difficulty.NORMAL) {
             return bench.first()
         }
-        return bench.maxBy { matchup(state.rival.members[it], state.player.current, state.conditions()) }
+        return bench.maxBy { matchup(state.rival.members[it], state.player.current, state) }
     }
 
     /** The damage [move] can be expected to do, counting how often it hits */
-    private fun expected(move: Move, self: Combatant, foe: Combatant, conditions: Conditions): Int {
+    private fun expected(move: Move, user: Combatant, foe: Combatant, state: BattleState): Int {
+        val self = user.wielding(move)
+        val conditions = state.conditions()
         if (move.damageClass == "status") return 0
         val multiplier = multiplierOf(move, self, foe, conditions.weather)
         if (multiplier == 0.0) return 0
@@ -72,41 +74,53 @@ object BattleAi {
         if (move.id in PARRYING_MOVES || unaffected(move, self, foe)) return 0
         val amount = fixedDamage(move, self, foe)
             ?: run {
-                val hits = move.effect.minHits ?: 1
                 val physical = move.damageClass == "physical"
                 val speeds = self.speed(conditions) to foe.speed(conditions)
                 val power = move.power ?: variedPower(move, self, foe, speeds.first, speeds.second) ?: 0
-                hits * damage(
-                    self,
-                    foe,
-                    armedPower(move, power, self, foe),
-                    move.type,
-                    physical,
-                    roll = USUAL_ROLL,
-                    conditions = conditions,
-                    multiplier = multiplier,
-                )
+                val changed = changedPower(move, armedPower(move, power, self, foe), self, foe, conditions, state.rival)
+                // The rival can only guess who will go first
+                val known = if (move.id in AHEAD && speeds.first > speeds.second) changed * 2 else changed
+                val accuracy = hitChance(move, self, foe, conditions) ?: 100
+                expectedHits(move, known, state.rival, accuracy).sumOf { (hit, odds) ->
+                    val dealt = damage(
+                        self,
+                        foe,
+                        hit,
+                        move.type,
+                        physical,
+                        roll = USUAL_ROLL,
+                        conditions = conditions,
+                        multiplier = multiplier,
+                        hitsDefense = physical || move.id == SECRET_SWORD,
+                        move = move.id,
+                    )
+                    (dealt * odds).toInt()
+                }
             }
-        return amount * (hitChance(move, self, foe, conditions) ?: 100) / 100
+        val taken = if (move.id == HOLD_BACK) minOf(amount, foe.hp - 1) else amount
+        return taken * (hitChance(move, self, foe, conditions) ?: 100) / 100
     }
+
+    /** Whether what [move] costs would knock it out */
+    private fun Combatant.endsItselfWith(move: Move): Boolean =
+        move.id in BattleConfig.COSTLY && hp * 2 <= stats.hp + 1 && ability != "magic-guard"
 
     private fun strongest(
         moves: List<Move>,
         self: Combatant,
         foe: Combatant,
-        conditions: Conditions,
+        state: BattleState,
         random: Random,
     ): Move {
-        val best = moves.maxOf { expected(it, self, foe, conditions) }
-        return moves.filter { expected(it, self, foe, conditions) == best }.random(random)
+        val best = moves.maxOf { expected(it, self, foe, state) }
+        return moves.filter { expected(it, self, foe, state) == best }.random(random)
     }
 
     /** Finishes the foe when it can, and uses statuses and stats while it is healthy */
     private fun smart(state: BattleState, moves: List<Move>, random: Random): Move {
         val self = state.rival.current
         val foe = state.player.current
-        val conditions = state.conditions()
-        val finishers = moves.filter { expected(it, self, foe, conditions) >= foe.hp }
+        val finishers = moves.filter { expected(it, self, foe, state) >= foe.hp }
         if (finishers.isNotEmpty()) {
             // Without giving itself up when there is another way
             return finishers.filterNot { it.id in PARTING_MOVES }.ifEmpty { finishers }
@@ -141,14 +155,17 @@ object BattleAi {
             return statuses.random(random)
         }
         // Leaving the foe without its item is worth hitting a little less
-        val best = moves.maxOf { expected(it, self, foe, conditions) }
-        val disarming = moves.filter { disarms(it, self, foe) && expected(it, self, foe, conditions) * 3 >= best * 2 }
-        return strongest(disarming.ifEmpty { moves }, self, foe, conditions, random)
+        val best = moves.maxOf { expected(it, self, foe, state) }
+        val disarming = moves.filter { disarms(it, self, foe) && expected(it, self, foe, state) * 3 >= best * 2 }
+        return strongest(disarming.ifEmpty { moves }, self, foe, state, random)
     }
 
     /** How well [self] does against [foe]: what it can do minus what it may take */
-    private fun matchup(self: Combatant, foe: Combatant, conditions: Conditions): Double {
-        val attack = self.moves.maxOfOrNull { expected(Pokedex.move(it.id).inHandsOf(self), self, foe, conditions) } ?: 0
+    private fun matchup(self: Combatant, foe: Combatant, state: BattleState): Double {
+        val conditions = state.conditions()
+        val attack = self.moves.maxOfOrNull {
+            expected(Pokedex.move(it.id).usedBy(self, foe, conditions), self, foe, state)
+        } ?: 0
         val weakness = foe.types.maxOf { effectiveness(it, self.types) }
         return attack.toDouble() / maxOf(foe.stats.hp, 1) - weakness / 4
     }
@@ -159,9 +176,8 @@ object BattleAi {
         val foe = state.player.current
         if (state.trapped(SideId.RIVAL)) return null
         if (foe.types.none { effectiveness(it, self.types) > 1 }) return null
-        val conditions = state.conditions()
         val bench = state.rival.bench
-        val best = bench.maxByOrNull { matchup(state.rival.members[it], foe, conditions) } ?: return null
-        return best.takeIf { matchup(state.rival.members[it], foe, conditions) > matchup(self, foe, conditions) + 0.5 }
+        val best = bench.maxByOrNull { matchup(state.rival.members[it], foe, state) } ?: return null
+        return best.takeIf { matchup(state.rival.members[it], foe, state) > matchup(self, foe, state) + 0.5 }
     }
 }

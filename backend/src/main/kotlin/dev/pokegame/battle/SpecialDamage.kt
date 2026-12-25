@@ -39,6 +39,9 @@ internal fun unaffected(move: Move, user: Combatant, target: Combatant): Boolean
 /** The HP taken by the moves that do not use the formula; null for the rest. [struck] is the hit to give back */
 internal fun fixedDamage(move: Move, user: Combatant, target: Combatant, struck: Struck? = null): Int? = when {
     move.id in BattleConfig.LEVEL_DAMAGE -> user.pokemon.level
+    move.id in BattleConfig.SET_DAMAGE -> BattleConfig.SET_DAMAGE.getValue(move.id)
+    // On average, as the hit itself draws it
+    move.id == PSYWAVE -> user.pokemon.level
     move.id in BattleConfig.HALF_DAMAGE -> maxOf(target.hp / 2, 1)
     move.id in PARRYING_MOVES -> 2 * (struck?.amount ?: 0)
     move.id == "endeavor" -> target.hp - user.hp
@@ -59,16 +62,16 @@ internal fun variedPower(move: Move, user: Combatant, target: Combatant, speed: 
             else -> 150
         }
         "gyro-ball" -> minOf(25 * foeSpeed / maxOf(speed, 1) + 1, 150)
-        "heavy-slam" -> when (user.weightFor(target) / target.weightFor(user)) {
+        "heavy-slam", "heat-crash" -> when (user.weightFor(target) / target.weightFor(user)) {
             0, 1 -> 40
             2 -> 60
             3 -> 80
             4 -> 100
             else -> 120
         }
-        "low-kick" -> lowKickPower(target.weightFor(user))
+        "low-kick", "grass-knot" -> lowKickPower(target.weightFor(user))
         "spit-up" -> 100 * user.stockpile
-        else -> null
+        else -> powerByNeed(move, user, target)
     }
 
 /** In hectograms, that of the Pokémon it has turned into if it has, as a move that [other] uses or takes finds it */

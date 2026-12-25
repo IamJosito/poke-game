@@ -1813,7 +1813,20 @@
     "eaten": "{name} ate its {item}!",
     "heals": "{name} restored HP thanks to its {item}!",
     "raises": "{name} ate its {item} and its {stat} rose!",
-    "raisesHigh": "{name} ate its {item} and its {stat} rose sharply!"
+    "raisesHigh": "{name} ate its {item} and its {stat} rose sharply!",
+    "floats": "{name} floats on its {item} and is unaffected!",
+    "pops": "{name}’s {item} popped!",
+    "endures": "{name} hung on thanks to its {item}!",
+    "protects": "{name} protected itself with its {item}!",
+    "keepsStats": "{name}’s stats can’t drop thanks to its {item}!",
+    "keepsAbility": "{name} keeps its Ability thanks to its {item}!",
+    "charges": "{name} charged up at once with its {item}!",
+    "goesFirst": "{name} gets ahead thanks to its {item}!",
+    "goesLast": "{name} moves later because of its {item}!",
+    "restoresStats": "{name} restored its stats with its {item}!",
+    "clearsMind": "{name} shook off what was limiting it with its {item}!",
+    "suffers": "{name} suffers the effect of its {item}!",
+    "sticks": "{rival}’s {item} stuck to {name}!"
   },
   "battleBerries": {
     "many": "{name}’s {item}: {count} left, and it holds another.",
@@ -2099,7 +2112,8 @@
     "MIMICKED": "{name} learned {move}!",
     "PP_RESTORED": "{name}’s {move} got back {amount} PP!",
     "AIMING": "{name}’s next move will be more accurate!",
-    "RUSHES": "{name} is going to move first!"
+    "RUSHES": "{name} is going to move first!",
+    "BARB_STUCK": "{rival}’s Sticky Barb stuck to {name}!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",

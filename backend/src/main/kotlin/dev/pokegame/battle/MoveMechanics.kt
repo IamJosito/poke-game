@@ -60,9 +60,11 @@ internal fun reaches(move: Move, target: Combatant): Boolean =
 
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
 internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
-    if (move.type == "ground" && target.floating) return 0.0
+    if (move.type == "ground" && (target.floating || target.ballooned)) return 0.0
+    // An Iron Ball alone makes any Flying type take them as if it had no weakness nor resistance
+    if (move.type == "ground" && target.carries(IRON_BALL) && "flying" in target.types && !target.pulledDown) return 1.0
     val grounded = move.type == "ground" && target.broughtDown
-    val types = if (grounded) target.types.filter { it != "flying" } else target.types
+    val types = if (grounded) target.types.filter { it != "flying" } else target.typesAgainst(move.type)
     val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
     // It is super effective against Water, which resists the rest of Ice
     return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
@@ -100,12 +102,12 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
     }
     val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
     val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
-    return (charged * ability * itemPower(side, move) * boost * fieldPower(move, target)).toInt()
+    return (charged * ability * itemPower(side, move) * boost * fieldPower(move, user, target)).toInt()
 }
 
 /** Solar Beam loses half its power in any weather that hides the sun */
-private fun BattleTurn.fieldPower(move: Move, target: Combatant): Double {
-    val weather = conditions.weather
+private fun BattleTurn.fieldPower(move: Move, user: Combatant, target: Combatant): Double {
+    val weather = conditions.over(user)
     val dimmed = move.id == "solar-beam" && weather != null && !weather.sunny && weather != Weather.STRONG_WINDS
     val softened = conditions.terrain == Terrain.GRASSY && move.id in GROUND_SHAKING && target.grounded
     return (if (dimmed) 0.5 else 1.0) * (if (softened) 0.5 else 1.0)
@@ -126,9 +128,14 @@ private fun BattleTurn.echoedPower(power: Int): Int {
 internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
     val key = BattleConfig.CHARGING[id] ?: return false
     // The sun charges Solar Beam at once
-    if (id == "solar-beam" && conditions.weather?.sunny == true) return false
-    update(side) { it.copy(lock = Lock(LockKind.CHARGE, id), usedMoves = it.usedMoves + id) }
+    if (id == "solar-beam" && conditions.over(active(side))?.sunny == true) return false
     message(key, side)
+    insistCharging(side, id)
+    if (active(side).carries("power-herb")) {
+        activateItem(side, spent = true)
+        return false
+    }
+    update(side) { it.copy(lock = Lock(LockKind.CHARGE, id), usedMoves = it.usedMoves + id) }
     return true
 }
 
@@ -136,12 +143,14 @@ internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
 internal fun BattleTurn.interrupt(side: SideId) {
     if (hidingMove(active(side)) != null) message(MessageKey.SURFACED, side)
     update(side) { it.copy(lock = null, furyCutter = 0, lastFailed = true) }
+    countInsistence(side, worked = false)
 }
 
 /** What follows any move, whether it worked or not */
 internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, lock: Lock?) {
     // The rival that used it has already left, and nothing of it goes to the one coming in
     if (worked && (move.id == BattleConfig.TELEPORT || move.id == BattleConfig.BATON_PASS)) return
+    countInsistence(side, worked)
     val spendsCharge = move.type == "electric" && move.damageClass != "status"
     if (move.id == "spit-up") spendStockpile(side)
     update(side) {
@@ -270,8 +279,8 @@ internal fun BattleTurn.leaveMark(side: SideId, move: Move) {
 internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
     val target = side.other
     val user = active(side)
-    // Sheer Force gives up the additional effects and Shield Dust stops them
-    val additional = user.ability != "sheer-force" && active(target).abilityAgainst(user) != "shield-dust"
+    // Sheer Force gives up the additional effects, and Shield Dust and Covert Cloak stop them
+    val additional = user.ability != "sheer-force" && !active(target).shrugsOff(user)
     val grace = if (user.ability == "serene-grace") 2 else 1
     when (move.id) {
         in BattleConfig.TRAPPING -> trap(target)
@@ -296,7 +305,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
         }
         "fell-stinger" -> if (active(target).fainted) raiseAttack(side)
         FINAL_GAMBIT -> faintFrom(side, move)
-        "smack-down" -> if (!active(target).fainted && active(target).run { "flying" in types || levitating > 0 }) {
+        "smack-down" -> if (!active(target).fainted && active(target).run { ("flying" in types || levitating > 0) && !carries(IRON_BALL) }) {
             update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0) }
             message(MessageKey.GROUNDED, target)
         }
@@ -351,7 +360,7 @@ internal fun BattleTurn.futureSight(side: SideId) {
     if (target.fainted) return
     val move = Pokedex.move(BattleConfig.FUTURE_SIGHT)
     message(MessageKey.FUTURE_SIGHT_HIT, side)
-    val multiplier = effectiveness(move.type, target.types)
+    val multiplier = effectiveness(move.type, target.typesAgainst(move.type))
     if (multiplier == 0.0) {
         message(MessageKey.NO_EFFECT, side)
         return
@@ -376,7 +385,7 @@ internal fun BattleTurn.futureSight(side: SideId) {
     barrier?.let { holds(it, side) }
     // It is no longer the move of anybody, so Destiny Bond takes nobody along
     if (amount >= target.hp) update(side) { it.copy(bonded = false) }
-    hurt(side, braced(side, amount), DamageSource.MOVE)
+    hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
     val seer = side.other.takeIf { state.team(it).active == future.user }
     Answer.entries.forEach { answer(side, Blow(seer, physical = false, multiplier), it) }

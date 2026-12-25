@@ -133,7 +133,7 @@ internal fun BattleTurn.grantWish(side: SideId) {
 /** What keeps the ability of [user] from letting it sleep, on its own account */
 private fun BattleState.sleepless(user: Combatant): Boolean =
     Status.SLEEP in ABILITIES[user.ability]?.blocksStatus.orEmpty() ||
-        (user.ability == "leaf-guard" && conditions().weather?.sunny == true)
+        (user.ability == "leaf-guard" && conditions().over(user)?.sunny == true)
 
 private fun BattleState.canRest(user: Combatant): Boolean = user.status != Status.SLEEP &&
     user.hp < user.stats.hp && !uproaring() && !conditions().prevents(Status.SLEEP, user)
@@ -178,7 +178,7 @@ internal fun BattleTurn.staysRooted(side: SideId): Boolean {
 
 /** At the end of a turn, what Aqua Ring and Ingrain give back */
 internal fun BattleTurn.recoverByItself(side: SideId) {
-    val part = maxOf(active(side).stats.hp / RECOVERY_PART, 1)
+    val part = fed(side, maxOf(active(side).stats.hp / RECOVERY_PART, 1))
     if (active(side).aquaRing) heal(side, part, HealSource.AQUA_RING)
     if (active(side).rooted) heal(side, part, HealSource.INGRAIN)
 }

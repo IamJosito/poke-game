@@ -24,11 +24,12 @@ private const val MICLE_ACCURACY = 4915
 private fun stagedBy(value: Int, stage: Int, base: Int) = value * (base + maxOf(stage, 0)) / (base + maxOf(-stage, 0))
 
 fun Combatant.speed(conditions: Conditions = Conditions()): Int {
-    val weather = conditions.weather
+    val weather = conditions.over(this)
     val hastened = (ability == "chlorophyll" && weather?.sunny == true) ||
         (ability == "swift-swim" && weather?.rainy == true) ||
         (ability == "sand-rush" && weather == Weather.SANDSTORM)
-    val speed = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
+    val staged = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
+    val speed = if (itemRules?.slows == true) staged / 2 else staged
     return when {
         ability == "quick-feet" && status != null -> speed * 3 / 2
         status == Status.PARALYSIS -> speed / 2
@@ -67,11 +68,20 @@ private fun accuracyIn(move: Move, weather: Weather?): Int? {
     }
 }
 
-/** The accuracy, out of 100, of [move] used by [attacker] on [defender]; null when it cannot miss */
-fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: Conditions = Conditions()): Int? {
+/**
+ * The accuracy, out of 100, of [move] used by [attacker] on [defender]; null when it cannot miss.
+ * [late] tells that the defender has already acted in this turn.
+ */
+fun hitChance(
+    move: Move,
+    attacker: Combatant,
+    defender: Combatant,
+    conditions: Conditions = Conditions(),
+    late: Boolean = false,
+): Int? {
     val own = attacker.ability
     val other = defender.abilityAgainst(attacker)
-    var accuracy = accuracyIn(move, conditions.weather) ?: return null
+    var accuracy = accuracyIn(move, conditions.over(defender)) ?: return null
     if (own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0) return null
     if (move.knocksOut) return knockOutChance(move, attacker, defender)
     if (other == "wonder-skin" && move.damageClass == "status") accuracy = minOf(accuracy, 50)
@@ -88,6 +98,7 @@ fun hitChance(move: Move, attacker: Combatant, defender: Combatant, conditions: 
     val veiled = (other == "sand-veil" && conditions.weather == Weather.SANDSTORM) ||
         (other == "snow-cloak" && conditions.weather == Weather.SNOW)
     if (veiled) chance = chance * VEIL_ACCURACY / 4096
+    attacker.itemRules?.aims?.let { chance = chance * it(late) / 4096 }
     return chance * (defender.itemRules?.aimedAt ?: 4096) / 4096
 }
 
@@ -106,14 +117,14 @@ fun damage(
     roll: Int = 100,
     conditions: Conditions = Conditions(),
     multiplier: Double = type?.let {
-        windswept(it, defender.types, typeMultiplier(it, attacker, defender.types), conditions.weather)
+        windswept(it, defender.types, typeMultiplier(it, attacker, defender.typesAgainst(it)), conditions.weather)
     } ?: 1.0,
     hitsDefense: Boolean = physical,
     /** The hit of confusion, which no ability changes */
     plain: Boolean = false,
     /** A barrier takes half of it */
     softened: Boolean = false,
-    /** What the item of the defender leaves of it */
+    /** What the items multiply it by */
     byItem: Double = 1.0,
 ): Int {
     if (multiplier == 0.0) {
@@ -148,7 +159,7 @@ fun damage(
     if (physical && attacker.status == Status.BURN && own != "guts") total /= 2
     if (!plain) {
         total = (total * fieldBoost(type, attacker, defender, conditions)).toInt()
-        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.weather)
+        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker))
         total = (total * (ABILITIES[own]?.attack?.invoke(strike) ?: 1.0)).toInt()
         total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
         if (own == "tinted-lens" && multiplier < 1) total *= 2
@@ -160,11 +171,12 @@ fun damage(
 
 /** What the weather and the terrain do to a move of [type] */
 private fun fieldBoost(type: String?, attacker: Combatant, defender: Combatant, conditions: Conditions): Double {
+    val above = conditions.over(defender)
     val weather = when {
-        type == "water" && conditions.weather?.rainy == true -> WEATHER_BONUS
-        type == "fire" && conditions.weather?.sunny == true -> WEATHER_BONUS
-        type == "water" && conditions.weather?.sunny == true -> 1 / 2.0
-        type == "fire" && conditions.weather?.rainy == true -> 1 / 2.0
+        type == "water" && above?.rainy == true -> WEATHER_BONUS
+        type == "fire" && above?.sunny == true -> WEATHER_BONUS
+        type == "water" && above?.sunny == true -> 1 / 2.0
+        type == "fire" && above?.rainy == true -> 1 / 2.0
         else -> 1.0
     }
     val terrain = conditions.terrain

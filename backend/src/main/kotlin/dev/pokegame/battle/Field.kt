@@ -95,16 +95,19 @@ fun BattleState.conditions(): Conditions {
 
 internal val BattleTurn.conditions: Conditions get() = state.conditions()
 
-/** Neither its type nor its ability keep it in the air */
-internal val Combatant.broughtDown: Boolean
+/** A move or Gravity do not let it stay in the air */
+internal val Combatant.pulledDown: Boolean
     get() = Volatile.GROUNDED in volatiles || Volatile.HEAVY in volatiles || rooted
+
+/** Neither its type nor its ability keep it in the air */
+internal val Combatant.broughtDown: Boolean get() = pulledDown || carries(IRON_BALL)
 
 /** Magnet Rise keeps it out of reach of the Ground moves */
 internal val Combatant.floating: Boolean get() = levitating > 0 && !broughtDown
 
 /** Whether terrains reach it */
 internal val Combatant.grounded: Boolean
-    get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0)
+    get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0 && !ballooned)
 
 /** Whether a move against [target] fails because of the weather or the terrain */
 internal fun Conditions.stops(move: Move, target: Combatant): Boolean {
@@ -117,7 +120,7 @@ internal fun Conditions.stops(move: Move, target: Combatant): Boolean {
 
 /** Whether the weather or the terrain keeps [status] off [target] */
 internal fun Conditions.prevents(status: Status, target: Combatant): Boolean {
-    if (status == Status.FREEZE && weather?.sunny == true) return true
+    if (status == Status.FREEZE && over(target)?.sunny == true) return true
     if (!target.grounded) return false
     return terrain == Terrain.MISTY || (terrain == Terrain.ELECTRIC && status == Status.SLEEP)
 }
@@ -202,11 +205,12 @@ internal fun BattleTurn.weatherResidual(side: SideId) {
     val target = active(side)
     val weather = conditions.weather
     if (target.fainted || weather == null) return
-    val sheltered = target.types.any { it in SANDPROOF_TYPES } || target.ability in SANDPROOF_ABILITIES
+    val sheltered = target.types.any { it in SANDPROOF_TYPES } || target.ability in SANDPROOF_ABILITIES ||
+        target.goggled
     if (weather == Weather.SANDSTORM && !sheltered && !hidden(target)) {
         hurt(side, maxOf(target.stats.hp / SANDSTORM_DAMAGE, 1), DamageSource.SANDSTORM)
     }
-    weatherAbility(side, weather)
+    conditions.over(target)?.let { weatherAbility(side, it) }
 }
 
 internal fun BattleTurn.grassyHeal(side: SideId) {

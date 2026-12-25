@@ -32,7 +32,7 @@ internal fun BattleTurn.enterAll() {
 internal fun BattleTurn.sentOut(side: SideId) {
     val other = side.other
     if (!active(other).fainted && active(other).ability == "neutralizing-gas" &&
-        active(side).baseAbility != "neutralizing-gas"
+        active(side).baseAbility != "neutralizing-gas" && !shieldsAbility(side)
     ) {
         update(side) { it.copy(suppressed = true) }
     }
@@ -86,7 +86,7 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     announce(side)
     message(MessageKey.NEUTRALIZING_GAS, side)
     val other = side.other
-    if (active(other).baseAbility != "neutralizing-gas") {
+    if (active(other).baseAbility != "neutralizing-gas" && !shieldsAbility(other)) {
         update(other) { it.copy(suppressed = true, entryPending = false) }
         settleWeather()
     }
@@ -132,6 +132,7 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
     var blocked = false
     var misted = false
     var lowered = false
+    var kept = false
     for ((stat, delta) in changes) {
         val target = active(side)
         if (delta < 0 && shelters(Barrier.MIST, side, from)) {
@@ -141,6 +142,10 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
         val ability = if (foe) target.abilityAgainst(active(from)) else target.ability
         if (foe && delta < 0 && stat in ABILITIES[ability]?.blocksDrops.orEmpty()) {
             blocked = true
+            continue
+        }
+        if (foe && delta < 0 && target.carries(CLEAR_AMULET)) {
+            kept = true
             continue
         }
         val before = target.stage(stat)
@@ -154,6 +159,7 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
         announce(side)
         message(MessageKey.STAT_NOT_LOWERED, side)
     }
+    if (kept && !secondary) activateItem(side, spent = false)
     if (foe && lowered) {
         when (active(side).ability) {
             "defiant" -> trigger(side, Stat.ATTACK, 2)
@@ -178,8 +184,8 @@ internal fun BattleTurn.afflict(holder: SideId, target: SideId, status: Status) 
 
 internal fun BattleTurn.spores(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    val immune = "grass" in attacker.types || attacker.ability == "overcoat"
-    if (!MoveFlags.makesContact(hit.move) || immune) return
+    val immune = "grass" in attacker.types || attacker.ability == "overcoat" || attacker.goggled
+    if (!touches(attacker, hit.move) || immune) return
     val roll = random.nextInt(100)
     val status = when {
         roll < 11 -> Status.SLEEP
@@ -195,7 +201,7 @@ private fun opposite(one: Combatant, other: Combatant): Boolean =
 
 internal fun BattleTurn.charm(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    if (!MoveFlags.makesContact(hit.move) || attacker.fainted || attacker.infatuated) return
+    if (!touches(attacker, hit.move) || attacker.fainted || attacker.infatuated) return
     if (attacker.ability == "oblivious" || !opposite(active(side), attacker) || !chance(CHARM_CHANCE)) return
     announce(side)
     update(hit.attacker) { it.copy(infatuated = true) }
@@ -222,7 +228,7 @@ internal fun BattleTurn.wearOffDisable(side: SideId) {
 
 internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    if (!active(side).fainted || attacker.fainted || !MoveFlags.makesContact(hit.move)) return
+    if (!active(side).fainted || attacker.fainted || !touches(attacker, hit.move)) return
     if (attacker.ability == "damp" || attacker.ability == "magic-guard") return
     announce(side)
     hurt(hit.attacker, maxOf(attacker.stats.hp / 4, 1), DamageSource.ABILITY)
@@ -252,7 +258,7 @@ private val UNTRACEABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABIL
 
 internal fun BattleTurn.trace(side: SideId) {
     val ability = active(side.other).ability
-    if (ability in UNTRACEABLE || ability !in ABILITIES) return
+    if (ability in UNTRACEABLE || ability !in ABILITIES || shieldsAbility(side)) return
     announce(side)
     update(side) { it.copy(abilityOverride = ability) }
     emit(BattleEvent.Message(MessageKey.TRACED, side, ability = ability))
@@ -350,8 +356,8 @@ internal fun BattleTurn.afterHit(side: SideId, hit: Hit) {
     active(side).rules?.damaged?.invoke(this, side, hit)
     val target = active(side)
     val attacker = active(hit.attacker)
-    if (attacker.ability == "poison-touch" && !target.fainted && MoveFlags.makesContact(hit.move) &&
-        target.abilityAgainst(attacker) != "shield-dust" && chance(POISON_TOUCH_CHANCE)
+    if (attacker.ability == "poison-touch" && !target.fainted && makesContact(attacker, hit.move) &&
+        !target.shrugsOff(attacker) && chance(POISON_TOUCH_CHANCE)
     ) {
         afflict(hit.attacker, side, Status.POISON)
     }

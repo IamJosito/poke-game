@@ -6,7 +6,8 @@ import type { MoveSound } from '../sound/move-sounds';
 
 /**
  * What is seen, heard and said when an item goes off. `said` may use {item}, {name} for who holds
- * it, {move} for the last one it has used and {stat} for the one it raises
+ * it, {rival} for who is in front, {move} for the last one it has used and {stat} for the one it
+ * raises
  */
 export type ItemShow = {
   part?: ItemPart;
@@ -16,6 +17,8 @@ export type ItemShow = {
   said: TranslationKey;
   /** It bursts once it has done its thing */
   bursts?: boolean;
+  /** What comes after it is seen with it, and must not be seen twice */
+  shows?: boolean;
 };
 
 /** Those of the families that do not only change the numbers */
@@ -23,6 +26,42 @@ const SHOWS: Partial<Record<HeldItemFamily, ItemShow>> = {
   gem: { part: 'boost', sound: 'itemUse', said: 'battleItems.gem', bursts: true },
   'type-berry': { part: 'protect', sound: 'berryBite', said: 'battleItems.typeBerry' },
 };
+
+/** Those that need words of their own, or another part than the one of what comes after them */
+const OWN: Record<string, ItemShow> = {
+  'air-balloon': { part: 'protect', sound: 'itemUse', said: 'battleItems.floats' },
+  'focus-band': { part: 'protect', sound: 'itemUse', said: 'battleItems.endures' },
+  'safety-goggles': { part: 'protect', sound: 'itemUse', said: 'battleItems.protects' },
+  'clear-amulet': { part: 'protect', sound: 'itemUse', said: 'battleItems.keepsStats' },
+  'ability-shield': { part: 'protect', sound: 'itemUse', said: 'battleItems.keepsAbility' },
+  'power-herb': { part: 'boost', sound: 'itemUse', said: 'battleItems.charges' },
+  'quick-claw': {
+    part: 'raise',
+    sound: 'itemUse',
+    effect: 'statRise',
+    said: 'battleItems.goesFirst',
+  },
+  'lagging-tail': { sound: 'itemUse', said: 'battleItems.goesLast' },
+  'white-herb': {
+    part: 'raise',
+    sound: 'itemUse',
+    effect: 'statRise',
+    said: 'battleItems.restoresStats',
+  },
+  'mental-herb': {
+    part: 'heal',
+    sound: 'itemUse',
+    effect: 'statusHealed',
+    said: 'battleItems.clearsMind',
+  },
+  'flame-orb': { sound: 'itemUse', said: 'battleItems.suffers' },
+  'toxic-orb': { sound: 'itemUse', said: 'battleItems.suffers' },
+  'sticky-barb': { sound: 'itemUse', said: 'battleItems.suffers' },
+};
+
+/** The balloon as it goes, and the barb as it sticks to somebody else */
+const POPS: ItemShow = { part: 'break', sound: 'itemBreak', said: 'battleItems.pops' };
+const STICKS: ItemShow = { sound: 'itemUse', said: 'battleItems.sticks' };
 
 const PLAIN: ItemShow = { sound: 'itemUse', said: 'battleItems.used' };
 const EATEN: ItemShow = { sound: 'berryBite', said: 'battleItems.eaten' };
@@ -35,8 +74,22 @@ const MESSAGES: Partial<Record<MessageKey, Pick<ItemShow, 'part' | 'effect'>>> =
   RUSHES: { part: 'raise', effect: 'statRise' },
 };
 
-/** What the item of `side` does, by what happens right `after` it goes off */
-export function showOf(item: string, side: SideId, after?: BattleEvent): ItemShow {
+/** Whether what comes `after` an item tells that it has just stuck to `side` */
+export function sticksTo(side: SideId, after?: BattleEvent): boolean {
+  return after?.type === 'message' && after.key === 'BARB_STUCK' && after.side === side;
+}
+
+/** What the item of `side` does, by whether it is `spent` and what happens right `after` it goes off */
+export function showOf(item: string, side: SideId, spent: boolean, after?: BattleEvent): ItemShow {
+  if (item === 'air-balloon' && spent) {
+    return POPS;
+  }
+  if (sticksTo(side, after)) {
+    return STICKS;
+  }
+  if (item in OWN) {
+    return OWN[item];
+  }
   const family = heldItem(item)?.family;
   const own = family && SHOWS[family];
   if (own) {
@@ -49,14 +102,15 @@ export function showOf(item: string, side: SideId, after?: BattleEvent): ItemSho
   }
   switch (after.type) {
     case 'heal':
-      return { ...show, part: 'heal', effect: 'healing', said: 'battleItems.heals' };
+      return { ...show, part: 'heal', effect: 'healing', said: 'battleItems.heals', shows: true };
     case 'statusCured':
-      return { ...show, part: 'heal', effect: 'statusHealed' };
+      return { ...show, part: 'heal', effect: 'statusHealed', shows: true };
     case 'statChange':
       return after.change > 0
         ? {
             ...show,
             part: 'raise',
+            shows: true,
             effect: after.change > 1 ? 'statRiseHigh' : 'statRise',
             ...(berry && {
               said: after.change > 1 ? 'battleItems.raisesHigh' : 'battleItems.raises',
@@ -64,7 +118,7 @@ export function showOf(item: string, side: SideId, after?: BattleEvent): ItemSho
           }
         : show;
     case 'message':
-      return { ...show, ...MESSAGES[after.key] };
+      return { ...show, ...MESSAGES[after.key], shows: after.key in MESSAGES };
     default:
       return show;
   }

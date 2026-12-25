@@ -105,8 +105,8 @@ internal fun BattleTurn.useFoeEffect(side: SideId, move: Move): Boolean {
         "disable" -> disable(target)
         "encore" -> encore(target)
         "spite" -> spite(target)
-        "gastro-acid" -> dissolveAbility(target)
-        "worry-seed" -> worry(target)
+        "gastro-acid" -> dissolveAbility(target) ?: return false
+        "worry-seed" -> worry(target) ?: return false
         "soak" -> soak(target)
         "block", "mean-look" -> hold(target) ?: return false
         CURSE -> curseFoe(side)
@@ -196,15 +196,18 @@ private fun BattleTurn.spite(target: SideId): Boolean {
     return true
 }
 
-private fun BattleTurn.dissolveAbility(target: SideId): Boolean {
+/** Null when an Ability Shield keeps it off */
+private fun BattleTurn.dissolveAbility(target: SideId): Boolean? {
     if (active(target).abilityGone) return false
+    if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.ABILITY_GONE, target)) { it.copy(abilityGone = true) }
     return true
 }
 
-/** Its ability becomes Insomnia, which also wakes it up */
-private fun BattleTurn.worry(target: SideId): Boolean {
+/** Its ability becomes Insomnia, which also wakes it up; null when an Ability Shield keeps it off */
+private fun BattleTurn.worry(target: SideId): Boolean? {
     if (active(target).baseAbility == "insomnia") return false
+    if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.WORRIED, target)) { it.copy(abilityOverride = "insomnia") }
     if (active(target).status == Status.SLEEP) cure(target)
     return true
@@ -311,9 +314,9 @@ internal fun BattleTurn.drainSeed(side: SideId) {
     if (taken == 0) return
     if (target.ability == "liquid-ooze") {
         announce(side)
-        hurt(other, taken, DamageSource.ABILITY)
+        hurt(other, fed(other, taken), DamageSource.ABILITY)
     } else {
-        heal(other, taken, HealSource.LEECH_SEED)
+        heal(other, fed(other, taken), HealSource.LEECH_SEED)
     }
 }
 
@@ -384,9 +387,10 @@ internal fun pointlessOnFoe(state: BattleState, move: Move): Boolean {
         "disable" -> foe.disabled != null || last == null
         "encore" -> foe.encored != null || last == null || last.id in UNREPEATABLE
         "spite" -> last == null
-        "gastro-acid" -> foe.abilityGone || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES
+        "gastro-acid" -> foe.shieldedAbility || foe.abilityGone || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES
         // An ability with no effect is no loss either
-        "worry-seed" -> foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES || foe.ability == "insomnia"
+        "worry-seed" -> foe.shieldedAbility || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES ||
+            foe.ability == "insomnia"
         "soak" -> foe.types == listOf("water")
         "block", "mean-look" -> state.trapped(SideId.PLAYER) || "ghost" in foe.types ||
             (state.player.bench.isEmpty() && !state.rules.canFlee)

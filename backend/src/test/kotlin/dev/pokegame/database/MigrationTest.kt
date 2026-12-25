@@ -62,6 +62,10 @@ class MigrationTest {
                 batch_sets.limit_every integer null
                 batch_sets.limit_from date null
                 batch_sets.limit_to date null
+                battle_rares.user_id bigint not null
+                battle_rares.wins integer not null
+                battle_rares.chosen integer not null
+                battle_rares.options text null
                 battles.id bigint not null
                 battles.user_id bigint not null
                 battles.mode character varying not null

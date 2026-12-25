@@ -2,8 +2,11 @@ package dev.pokegame.battle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.ItemGain
+import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.prices.PriceRepository
+import dev.pokegame.reputation.ChooseRareRequest
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -134,11 +137,46 @@ data class WonItemResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null,
 )
 
+/** How many wins of those needed for the next rare item to choose there are */
+@Serializable
+data class RareProgressResponse(val wins: Int, val of: Int)
+
+/** The rare item a win gave at random; [money] is what was paid for it as the user already had it */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class WonRareResponse(val itemId: String, @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null)
+
+/** The rare item to choose; with no [options] left it has the [money] it pays instead */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class PendingRareResponse(
+    val options: List<String>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null,
+)
+
+/** The rare items of the story battles at very hard: [won] only comes with the turn that wins one */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class RareResponse(
+    val progress: RareProgressResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val won: WonRareResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val choice: PendingRareResponse? = null,
+)
+
+/** The item given, or null when there was none to give, the [money] paid instead and what is left */
+@Serializable
+data class ChosenBattleRareResponse(
+    val itemId: String?,
+    val money: Long?,
+    val rare: RareResponse,
+    val wallet: WalletResponse,
+)
+
 /** What giving up a battle leaves */
 @Serializable
 data class AbandonResponse(val berries: List<EatenBerryResponse>)
 
-/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items] only come with the one that ends the battle */
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items] and [rare] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -148,6 +186,7 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val berries: List<EatenBerryResponse>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val items: List<WonItemResponse>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rare: RareResponse? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
@@ -171,6 +210,32 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, p
                 ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
             val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
             call.respond(battle.toResponse())
+        }
+
+        get("/rare") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            call.respond(battles.rare(userId).toResponse())
+        }
+
+        // 400 for an item that is not one of the options, which may have changed since they were asked for
+        post("/rare/choice") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val itemId = call.receive<ChooseRareRequest>().itemId
+            val (result, balance) = battles.chooseRare(userId, itemId, prices.current())
+            when (result) {
+                is ChooseBattleRareResult.Chosen -> call.respond(
+                    ChosenBattleRareResponse(
+                        result.rare.itemId,
+                        result.rare.money,
+                        result.standing.toResponse(),
+                        balance.toResponse(),
+                    ),
+                )
+                ChooseBattleRareResult.NotAnOption ->
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("not one of the options"))
+                ChooseBattleRareResult.NonePending ->
+                    call.respond(HttpStatusCode.Conflict, ErrorResponse("no rare item to choose"))
+            }
         }
 
         delete("/{id}") {
@@ -215,7 +280,14 @@ private fun PlayResult.Played.toResponse() =
         reputation?.toResponse(),
         berries?.map { it.toResponse() },
         items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
+        rare?.let { it.standing.toResponse(it.won) },
     )
+
+private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
+    RareProgressResponse(wins, WINS_PER_RARE),
+    won?.let { WonRareResponse(it.itemId, it.money) },
+    options?.let { PendingRareResponse(it, REPEATED_RARE_PAY.takeIf { _ -> it.isEmpty() }) },
+)
 
 private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
 

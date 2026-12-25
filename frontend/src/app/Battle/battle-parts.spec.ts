@@ -596,6 +596,28 @@ describe('parts of the battle screen', () => {
     expect(ending.element.querySelector<HTMLButtonElement>('[data-leave]')!.disabled).toBe(true);
   });
 
+  it('counts the wins for the rare item in the place of the streak, only when told', async () => {
+    const result = {
+      outcome: 'WON',
+      trainer: true,
+      experience: 300,
+      reputation: 12,
+      money: 180,
+      streak: 3,
+      rare: { wins: 7, of: 10 },
+    };
+    const { element, fixture } = await render(ResultCardComponent, { result });
+    const cell = () =>
+      element.querySelector('[data-rare]')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(cell()).toContain('7 / 10 wins');
+    expect(element.textContent).not.toContain('×3');
+    expect(snapshotHtml(element)).toMatchSnapshot();
+
+    fixture.componentRef.setInput('phone', true);
+    await fixture.whenStable();
+    expect(cell()).toMatch(/7 \/ 10$/);
+  });
+
   it('gives money and streak only against a trainer', async () => {
     const result = {
       outcome: 'WON',

@@ -348,7 +348,31 @@ export type EatenBerry = { index: number; berry: string; left: number; holds: bo
 /** What the member at `index` took from a wild Pokémon; `money` is what it paid, as it was a repeated one */
 export type WonItem = { index: number; itemId: string; money?: number };
 
-/** The answer of a turn; the wallet, the reputation, the berries and the items only come when the battle ends */
+/** A rare item won at random; `money` is what it paid, as it was a repeated one */
+export type WonRare = { itemId: string; money?: number };
+
+/** The rare items of the story battles at very hard */
+export type BattleRare = {
+  /** The wins counted, from 1 to `of`, for the next one to choose */
+  progress: { wins: number; of: number };
+  /** Only with the win that gives it */
+  won?: WonRare;
+  /** The one pending to choose; without options it pays `money` instead */
+  choice?: { options: string[]; money?: number };
+};
+
+/** The answer of choosing the pending one: the item given, or the money paid instead */
+export type ChosenRare = {
+  itemId: string | null;
+  money: number | null;
+  rare: BattleRare;
+  wallet: Wallet;
+};
+
+/**
+ * The answer of a turn; the wallet, the reputation, the berries, the items and the rare ones only come
+ * when the battle ends
+ */
 export type TurnResponse = {
   events: BattleEvent[];
   battle: Battle;
@@ -356,4 +380,6 @@ export type TurnResponse = {
   reputation?: Reputation;
   berries?: EatenBerry[];
   items?: WonItem[];
+  /** Only when a story one is won at very hard */
+  rare?: BattleRare;
 };

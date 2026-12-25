@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Inventory } from '../models/inventory.model';
 import { Workshop } from '../models/workshop.model';
 import { WORKSHOP_URL } from '../services/workshop.service';
@@ -41,7 +41,12 @@ describe('BagComponent', () => {
     inventory: Partial<Inventory> = {},
     loaded = true,
     workshop: Partial<Workshop> = {},
-    { copies = [] as PokemonCopy[], items = {} as Record<string, number>, phone = false } = {},
+    {
+      copies = [] as PokemonCopy[],
+      items = {} as Record<string, number>,
+      phone = false,
+      section = '',
+    } = {},
   ) {
     storeSession(ASH_SESSION);
     TestBed.configureTestingModule({
@@ -50,6 +55,14 @@ describe('BagComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PHONE_SCREEN, useValue: () => phone },
+        ...(section
+          ? [
+              {
+                provide: ActivatedRoute,
+                useValue: { snapshot: { queryParamMap: convertToParamMap({ section }) } },
+              },
+            ]
+          : []),
       ],
     });
     await loadHeldItems();
@@ -87,6 +100,17 @@ describe('BagComponent', () => {
     const main = () => find('main')!;
     return { fixture, http, element, find, text, click, pick, rows, answer, toasts, main };
   }
+
+  it('opens in the section the link asks for, also on phones', async () => {
+    const { text } = await setup(
+      {},
+      true,
+      {},
+      { phone: true, section: 'objects', items: { leftovers: 1 } },
+    );
+
+    expect(text('[data-section][aria-pressed="true"]')).toBe('Items');
+  });
 
   it('keeps one card for the description, with or without a chosen item', async () => {
     const { pick, find, click, text } = await setup({

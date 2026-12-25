@@ -11,9 +11,6 @@ object ReputationConfig {
     /** The levels where a rare item is chosen too, apart from the reward of the level */
     val RARE_CHOICE_LEVELS = setOf(30, 50, 70, 90)
 
-    /** How many rare items there are to choose from */
-    const val RARE_OPTIONS = 3
-
     val BASE_POINTS = mapOf(Rarity.COMMON to 10, Rarity.UNCOMMON to 25, Rarity.RARE to 50, Rarity.LEGENDARY to 100)
 }
 

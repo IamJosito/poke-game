@@ -47,15 +47,16 @@
       "
       [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
       [attr.data-money]="cell.key === 'money' ? '' : null"
+      [attr.data-rare]="cell.key === 'rare' ? '' : null"
       [attr.data-run]="cell.key === 'run' ? '' : null"
     >
       <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
       <b
         class="whitespace-nowrap tabular-nums"
         [class.block]="!phone()"
-        [class.text-[20px]]="!phone()"
-        [class.text-[17px]]="phone()"
-        [attr.data-bt]="cell.key === 'streak' ? 'racha' : null"
+        [class.text-[20px]]="!phone() && cell.key !== 'rare'"
+        [class.text-[17px]]="phone() || cell.key === 'rare'"
+        [attr.data-bt]="cell.key === 'streak' || cell.key === 'rare' ? 'racha' : null"
         >{{ cell.value }}</b
       >
     </div>

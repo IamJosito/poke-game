@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { gsap } from 'gsap';
-import { BattleEvent, ItemFate, SideId } from '../models/battle.model';
+import { BattleEvent, BattleRare, ItemFate, SideId } from '../models/battle.model';
 import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
 import { SoundService } from '../sound/sound.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -1803,6 +1803,92 @@ describe('BattleComponent', () => {
     expect(element.querySelector('[data-berries]')!.textContent!.trim()).toBe(
       `#25’s Sitrus Berry: ${told}`,
     );
+  });
+
+  /** A battle won at very hard, which leaves that */
+  async function wonAtVeryHard(rare: BattleRare) {
+    const screen = await started();
+    await screen.click('[data-fight]');
+    await screen.click('[data-move="scratch"]');
+    screen.http.expectOne(`${BATTLES_URL}/7/turn`).flush({
+      ...turnOf([], battleOf({ version: 2, phase: 'ENDED', outcome: 'WON', trainer: 'VETERAN' })),
+      wallet: { pokedollars: 14, shinyTokens: 0 },
+      rare,
+    });
+    await play(screen.fixture, screen.director);
+    await loadHeldItems();
+    await settle(screen.fixture);
+    const find = (selector: string) => screen.element.querySelector<HTMLElement>(selector);
+    return { ...screen, find };
+  }
+
+  it('counts the wins at very hard, with no dialog when there is nothing else', async () => {
+    const { find } = await wonAtVeryHard({ progress: { wins: 7, of: 10 } });
+
+    expect(find('[data-rare]')!.textContent).toContain('7 / 10 wins');
+    expect(find('app-battle-rares')).toBeNull();
+  });
+
+  it('shows the rare item won and then the one to choose, which stays until it is saved', async () => {
+    const { find, click, http, fixture } = await wonAtVeryHard({
+      progress: { wins: 10, of: 10 },
+      won: { itemId: 'life-orb' },
+      choice: { options: ['leftovers', 'choice-band', 'assault-vest'] },
+    });
+
+    expect(find('[data-rare-choice]')).toBeNull();
+    expect(snapshotHtml(find('[data-rare-won]')!)).toMatchSnapshot();
+    await click('[data-rare-won] [data-ok]');
+    expect(find('[data-rare-won]')).toBeNull();
+    expect(snapshotHtml(find('[data-rare-choice]')!)).toMatchSnapshot();
+    await click('[data-rare-choice] [data-option="leftovers"]');
+
+    await click('[data-choose]');
+    const choice = `${BATTLES_URL}/rare/choice`;
+    http.expectOne(choice).flush('no', { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    expect(find('[data-rare-note]')!.textContent).toContain('could not be saved');
+
+    await click('[data-choose]');
+    http.expectOne(choice).flush({
+      itemId: 'leftovers',
+      money: null,
+      rare: { progress: { wins: 10, of: 10 } },
+      wallet: { pokedollars: 14, shinyTokens: 0 },
+    });
+    await settle(fixture);
+    expect(find('app-battle-rares')).toBeNull();
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map(({ message }) => message),
+    ).toEqual(['Leftovers: in your Bag.']);
+  });
+
+  it('lets the choice wait for another time', async () => {
+    const { find, click, http } = await wonAtVeryHard({
+      progress: { wins: 10, of: 10 },
+      choice: { options: ['leftovers'] },
+    });
+
+    await click('[data-rare-choice] [data-close-x]');
+
+    expect(find('app-battle-rares')).toBeNull();
+    http.expectNone(`${BATTLES_URL}/rare/choice`);
+  });
+
+  it('pays for a repeated rare item, and leads to the Bag', async () => {
+    const { find, click } = await wonAtVeryHard({
+      progress: { wins: 3, of: 10 },
+      won: { itemId: 'leftovers', money: 10000 },
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    expect(snapshotHtml(find('[data-rare-won]')!)).toMatchSnapshot();
+    await click('[data-to-bag]');
+
+    expect(navigate).toHaveBeenCalledWith(['/bag'], { queryParams: { section: 'objects' } });
+    expect(find('app-battle-rares')).toBeNull();
   });
 
   it('goes on, with a sound and what happened, when no animation arrives', async () => {

@@ -237,8 +237,9 @@
                     aria-haspopup="menu"
                     [attr.aria-expanded]="menuOf()?.id === friend.id"
                     [attr.aria-label]="
-                      (friend.online ? 'friends.rowOnline' : 'friends.rowOffline')
-                        | translate: { name: friend.username, level: friend.level }
+                      'friends.row'
+                        | translate
+                          : { name: friend.username, status: status(friend), level: friend.level }
                     "
                     (click)="openMenu({ kind: 'friend', id: friend.id })"
                     (pointerdown)="drag.press($event, friend.id)"
@@ -790,7 +791,8 @@
     <span
       class="block truncate text-[13px]"
       [style.color]="friend.online ? '#5fe39a' : 'var(--mut)'"
-      >{{ (friend.online ? 'friends.online' : 'friends.offline') | translate }}</span
+      data-status
+      >{{ status(friend) }}</span
     >
   </span>
 </ng-template>

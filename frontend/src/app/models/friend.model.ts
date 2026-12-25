@@ -2,6 +2,9 @@ import { PokemonCopy } from './capture.model';
 import { Challenge } from './friend-battle.model';
 import { Reputation } from './reputation.model';
 
+/** What a friend is doing, by the screen they have open; any other screen has none */
+export type FriendActivity = 'battle' | 'circle' | 'memory' | 'reflex' | 'story';
+
 /** Someone in the friends panel */
 export type Friend = {
   id: number;
@@ -14,6 +17,10 @@ export type Friend = {
   level: number;
   /** Only in the list of friends: the group they are in, or null for «General» */
   groupId?: number | null;
+  /** Only in the list of friends: what they are doing; null when offline or in any other screen */
+  activity?: FriendActivity | null;
+  /** Only in the list of friends, ISO 8601: null while online, when they hide it or it is not known */
+  lastSeen?: string | null;
 };
 
 /** A group that the player made for their friends; only they see it */

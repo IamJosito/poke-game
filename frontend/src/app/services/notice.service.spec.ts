@@ -15,6 +15,7 @@ import {
   SseParser,
 } from './notice.service';
 import { SessionStorageService } from './session-storage.service';
+import { tabName } from './tab-name';
 
 /** A stream the test writes into, as the API would */
 function openStream() {
@@ -122,6 +123,7 @@ describe('NoticeService', () => {
     expect(init!.headers).toEqual({
       Authorization: 'Bearer ash-token',
       Accept: 'text/event-stream',
+      'X-Tab': tabName(),
     });
     expect(events.opened).toHaveBeenCalledTimes(1);
 

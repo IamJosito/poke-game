@@ -1,5 +1,6 @@
 package dev.pokegame.users
 
+import dev.pokegame.database.InstantColumnType
 import org.jetbrains.exposed.v1.core.ColumnType
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.eq
@@ -28,6 +29,8 @@ object Users : Table("users") {
     val starterPackGiven = bool("starter_pack_given").default(false)
     val role = varchar("role", 8).default(Role.USER.name)
     val alwaysShiny = bool("always_shiny").default(false)
+    val lastSeenAt = registerColumn("last_seen_at", InstantColumnType()).nullable()
+    val showLastSeen = bool("show_last_seen").default(true)
 }
 
 /**

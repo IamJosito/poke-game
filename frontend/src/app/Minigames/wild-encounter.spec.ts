@@ -13,6 +13,7 @@ import { REPUTATION_URL } from '../services/reputation.service';
 import { HeldItemStore } from '../store/held-item.store';
 import { storeSession } from '../testing/session';
 import { CaughtItem } from '../models/capture.model';
+import { GameActivity } from './game-activity';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
 
 describe('WildEncounter', () => {
@@ -58,6 +59,34 @@ describe('WildEncounter', () => {
 
     http.expectOne(`${ARCADE_URL}/escapes`).flush({});
     http.expectNone(reset);
+  });
+
+  it('says which minigame of the arcade is on screen, and never one of the story', async () => {
+    for (const mode of ['arcade', 'story'] as const) {
+      const { encounter, http } = setup(mode);
+      const { arcade } = TestBed.inject(GameActivity);
+      TestBed.tick();
+      http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([])));
+      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+      await settle();
+      if (mode === 'story') {
+        encounter.search();
+        await flushEncounter(http, { pokemonId: 1 });
+      } else {
+        encounter.play('memory');
+        expect(arcade()).toBeNull();
+      }
+      flushPokemonDetail(http, 1);
+      await settle();
+      TestBed.tick();
+      expect(encounter.game()).not.toBeNull();
+      expect(arcade()).toBe(mode === 'arcade' ? 'memory' : null);
+
+      encounter.stop();
+      TestBed.tick();
+      expect(arcade()).toBeNull();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('asks for the next Pokémon once a catch is answered, and brings it when told', async () => {

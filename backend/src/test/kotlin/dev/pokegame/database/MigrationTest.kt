@@ -252,6 +252,8 @@ class MigrationTest {
                 users.role character varying not null
                 users.always_shiny boolean not null
                 users.sound_style character varying null
+                users.last_seen_at timestamp with time zone null
+                users.show_last_seen boolean not null
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null

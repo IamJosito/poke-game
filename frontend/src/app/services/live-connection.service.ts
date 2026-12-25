@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken, isDevMode } from '@angular/core';
 import { LiveCommand, LiveEvent } from '../models/live-trade.model';
 import { SessionStorageService } from './session-storage.service';
+import { tabName } from './tab-name';
 
 /**
  * Address of the live connection. The published app goes straight to the API: Vercel cuts what it
@@ -32,9 +33,6 @@ export const SILENCE_MS = 12_000;
 const NORMAL = 1000;
 /** Not allowed in, so trying again would not help */
 const REFUSED = 1008;
-
-/** The name of this tab, kept when it is reloaded, to take its place back in a room */
-export const LIVE_TAB_KEY = 'pokegame.live-tab';
 
 /** What happens in a room */
 export type LiveListener = {
@@ -110,7 +108,7 @@ export class LiveConnectionService {
       current.addEventListener('open', () => {
         if (isCurrent()) {
           current.send(JSON.stringify({ type: 'auth', token }));
-          current.send(JSON.stringify({ type: 'join', room, client: this.tab() }));
+          current.send(JSON.stringify({ type: 'join', room, client: tabName() }));
         }
       });
       current.addEventListener('message', ({ data }) => {
@@ -148,15 +146,5 @@ export class LiveConnectionService {
       },
       close: finish,
     };
-  }
-
-  private tab(): string {
-    let tab = sessionStorage.getItem(LIVE_TAB_KEY);
-    if (!tab) {
-      // `randomUUID` is missing without https, as in a phone that tests the app of the computer
-      tab = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-      sessionStorage.setItem(LIVE_TAB_KEY, tab);
-    }
-    return tab;
   }
 }

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   AddedFriend,
   Friend,
+  FriendActivity,
   FriendCard,
   FriendGroup,
   FriendInbox,
@@ -14,9 +15,11 @@ import {
 } from '../models/friend.model';
 import { BattleHistory, FriendBattleMode } from '../models/friend-battle.model';
 import { LiveSituation } from '../models/live-trade.model';
+import { TAB_HEADER, tabName } from './tab-name';
 
 export const FRIENDS_URL = '/api/friends';
 export const FRIEND_INBOX_URL = `${FRIENDS_URL}/inbox`;
+export const FRIEND_ACTIVITY_URL = `${FRIENDS_URL}/activity`;
 export const FRIEND_REQUESTS_URL = `${FRIENDS_URL}/requests`;
 export const FRIEND_GROUPS_URL = `${FRIENDS_URL}/groups`;
 export const CHALLENGES_URL = `${FRIENDS_URL}/challenges`;
@@ -29,6 +32,12 @@ export class FriendService {
 
   list(): Observable<FriendList> {
     return this.http.get<FriendList>(FRIENDS_URL);
+  }
+
+  /** What this tab shows, for the friends to see; null for a screen that is not told */
+  tellActivity(activity: FriendActivity | null): Observable<void> {
+    const headers = { [TAB_HEADER]: tabName() };
+    return this.http.put<void>(FRIEND_ACTIVITY_URL, { activity }, { headers });
   }
 
   inbox(): Observable<FriendInbox> {

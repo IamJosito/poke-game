@@ -85,4 +85,6 @@ export type TrainerChanges = {
   language?: Language;
   theme?: ThemeId;
   soundStyle?: SoundStyleId;
+  /** Only with an account */
+  showLastSeen?: boolean;
 };

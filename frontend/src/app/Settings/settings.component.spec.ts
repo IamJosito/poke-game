@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { LanguageService } from '../services/language.service';
 import { SOUND_SETTINGS_KEY, SoundService } from '../sound/sound.service';
+import { TRAINER_URL } from '../services/trainer.service';
+import { ToastService } from '../shared/Toast/toast.service';
 import { MotionStore } from '../store/motion.store';
 import { artistCredits } from '../Trainer/catalog/catalog';
 import { snapshotHtml } from '../testing/html';
@@ -117,6 +119,41 @@ describe('SettingsComponent', () => {
     expect(JSON.parse(localStorage.getItem(SOUND_SETTINGS_KEY)!).volume).toBe(0.25);
   });
 
+  it('hides when the trainer was last online, which stays in the account', async () => {
+    storeSession();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const failed = vi.spyOn(TestBed.inject(ToastService), 'error');
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(SettingsComponent);
+    await fixture.whenStable();
+    await open(fixture, 'account');
+    const toggle = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-last-seen]',
+    )!;
+    // A session of before does not say it
+    expect(toggle.ariaChecked).toBe('true');
+
+    toggle.click();
+    const off = http.expectOne(TRAINER_URL);
+    expect(off.request.body).toEqual({ showLastSeen: false });
+    off.flush({ id: 1, username: 'ash', showLastSeen: false });
+    await settle();
+    await fixture.whenStable();
+    expect(toggle.ariaChecked).toBe('false');
+    expect(failed).not.toHaveBeenCalled();
+
+    toggle.click();
+    const on = http.expectOne(TRAINER_URL);
+    expect(on.request.body).toEqual({ showLastSeen: true });
+    on.flush(null, { status: 500, statusText: 'Error' });
+    await settle();
+    await fixture.whenStable();
+    expect(toggle.ariaChecked).toBe('false');
+    expect(failed).toHaveBeenCalledTimes(1);
+  });
+
   it('lets only a logged in trainer change the password and the email', async () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -137,6 +174,7 @@ describe('SettingsComponent', () => {
     const account = fixture.nativeElement.querySelector('[data-testid="account-settings"]');
 
     expect([...account.querySelectorAll('h2')].map((h: Element) => h.textContent?.trim())).toEqual([
+      'Privacy',
       'Change password',
       'Change email',
     ]);

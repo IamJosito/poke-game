@@ -96,7 +96,7 @@ class AdminPokemonDetailsTest {
         // One of a higher level, one its species never learns and one that is disabled
         error("INVALID_MOVE", """"moves":["discharge",null,null,null]""")
         error("INVALID_MOVE", """"moves":["vine-whip",null,null,null]""")
-        error("INVALID_MOVE", """"moves":["surf","fling",null,null]""")
+        error("INVALID_MOVE", """"moves":["surf","after-you",null,null]""")
         error("INVALID_MOVE", """"moves":["nuzzle","nuzzle",null,null]""")
         error("INVALID_POINTS", """"points":[33,0,0,0,0,0]""")
         error("INVALID_POINTS", """"points":[32,32,3,0,0,0]""")

@@ -54,6 +54,10 @@ class CopyMovesTest : DuelTest() {
             "springtide-storm", "steam-eruption", "steel-beam", "strange-steam", "surging-strikes", "techno-blast",
             "tera-starstorm", "thunder-cage", "thunderous-kick", "trailblaze", "twin-beam", "v-create", "veevee-volley",
             "wicked-blow", "wicked-torque", "zippy-zap",
+            "baddy-bad", "beak-blast", "comeuppance", "double-shock", "freezy-frost", "glitzy-glow", "hyper-drill",
+            "hyperspace-fury", "hyperspace-hole", "me-first", "moongeist-beam", "order-up", "plasma-fists", "salt-cure",
+            "sappy-seed", "shell-trap", "sparkly-swirl", "spectral-thief", "sunsteel-strike", "thousand-arrows",
+            "thousand-waves",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)

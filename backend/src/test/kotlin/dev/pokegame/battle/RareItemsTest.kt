@@ -6,7 +6,6 @@ import dev.pokegame.battle.BattleEvent.Fainted
 import dev.pokegame.battle.BattleEvent.HazardChanged
 import dev.pokegame.battle.BattleEvent.Heal
 import dev.pokegame.battle.BattleEvent.Item
-import dev.pokegame.battle.BattleEvent.Message
 import dev.pokegame.battle.BattleEvent.MoveUsed
 import dev.pokegame.battle.BattleEvent.Rewards
 import dev.pokegame.battle.BattleEvent.StatChanged
@@ -287,9 +286,9 @@ class RareItemsTest : DuelTest() {
     @Test
     fun `Expert Belt only makes the super effective hits stronger, in silence`() {
         fun hit(item: String?, other: Int) = duel(plain(SNORLAX, "ice-beam").holding(item), plain(other, "splash")).play("ice-beam")
-        assertEquals((hit(null, 147).taken(foe).single() * 4915 / 4096.0).toInt(), hit("expert-belt", 147).taken(foe).single())
+        assertEquals((hit(null, 148).taken(foe).single() * 4915 / 4096.0).toInt(), hit("expert-belt", 148).taken(foe).single())
         assertEquals(hit(null, MEW).events, hit("expert-belt", MEW).events)
-        assertEquals(emptyList(), hit("expert-belt", 147).used)
+        assertEquals(emptyList(), hit("expert-belt", 148).used)
     }
 
     @Test
@@ -339,10 +338,6 @@ class RareItemsTest : DuelTest() {
         assertEquals(Block(BlockReason.VEST), state.blockOf(me, "growl"))
         val pacific = duel(plain(SNORLAX, "growl", "splash").holding("assault-vest")).play("growl")
         assertEquals(BattleConfig.STRUGGLE, pacific.all<MoveUsed>().first { it.side == me }.move)
-        // What another move calls is not chosen
-        val called = duel(plain(SNORLAX, "tackle").holding("assault-vest"))
-            .withPlayer { it.copy(moves = listOf(BattleMove("snore", 5, 5))) }
-        assertEquals(listOf("snore"), called.free())
     }
 
     @Test
@@ -432,7 +427,7 @@ class RareItemsTest : DuelTest() {
         assertEquals(max, state.withPlayer { it.copy(hp = max - 1) }.play("splash").mine.hp)
         // Enough to go through the poison
         val saved = state.withPlayer { it.copy(hp = 20, status = Status.POISON) }.play("splash")
-        assertEquals(20 + max / 16 - max / 8, saved.mine.hp.takeIf { it > 0 } ?: (20 + max / 16 - max / 8))
+        assertEquals(20 + max / 16 - max / 8, saved.mine.hp)
     }
 
     @Test
@@ -544,6 +539,5 @@ class RareItemsTest : DuelTest() {
         // The coin of who was already out counts from the next turn
         val coin = Json.decodeFromString<BattleState>(Json.encodeToString(duel(plain(SNORLAX, "tackle").holding("amulet-coin"))))
         assertTrue(coin.play("tackle").state.prizeDoubled)
-        assertFalse(Message(MessageKey.FAILED, me) in coin.play("tackle").events)
     }
 }

@@ -31,6 +31,7 @@ const SHOWS: Partial<Record<HeldItemFamily, ItemShow>> = {
 const OWN: Record<string, ItemShow> = {
   'air-balloon': { part: 'protect', sound: 'itemUse', said: 'battleItems.floats' },
   'focus-band': { part: 'protect', sound: 'itemUse', said: 'battleItems.endures' },
+  'focus-sash': { part: 'protect', sound: 'itemUse', said: 'battleItems.endures', bursts: true },
   'safety-goggles': { part: 'protect', sound: 'itemUse', said: 'battleItems.protects' },
   'clear-amulet': { part: 'protect', sound: 'itemUse', said: 'battleItems.keepsStats' },
   'ability-shield': { part: 'protect', sound: 'itemUse', said: 'battleItems.keepsAbility' },
@@ -123,6 +124,9 @@ export function showOf(item: string, side: SideId, spent: boolean, after?: Battl
             }),
           }
         : show;
+    case 'damage':
+      // It is what it holds that hurts it, which the loss of HP does not tell
+      return after.source === 'OWN_ITEM' ? { ...show, said: 'battleItems.losesHp' } : show;
     case 'message':
       return { ...show, ...MESSAGES[after.key], shows: after.key in MESSAGES };
     default:

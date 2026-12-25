@@ -41,9 +41,9 @@ export type TrainerCategory =
   | 'ELITE_FOUR'
   | 'CHAMPION';
 
-/** Why a move with PP cannot be picked: Encore, Disable, Taunt or Imprison */
-export type BlockReason = 'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED';
-/** `turns` are those left, when they are known, and `move` the only one Encore allows */
+/** Why a move with PP cannot be picked: Encore, Disable, Taunt, Imprison, a choice item or Assault Vest */
+export type BlockReason = 'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED' | 'CHOICE' | 'VEST';
+/** `turns` are those left, when they are known, and `move` the only one that is allowed */
 export type MoveBlock = { reason: BlockReason; turns?: number; move?: string };
 
 /** `disabled` when it cannot be picked: blocked, no PP, or Teleport with nobody to change to */

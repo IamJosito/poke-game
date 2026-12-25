@@ -484,6 +484,22 @@ exports[`BattleComponent > tells what moves leave on a Pokémon, each with its e
 ]
 `;
 
+exports[`BattleComponent > tells what the rare items do, and only bursts the Focus Sash 1`] = `
+[
+  "#4 hung on thanks to its Focus Sash!",
+  "#4 lost HP because of its Life Orb!",
+  "#4 restored HP thanks to its Leftovers!",
+  "#4 restored HP thanks to its Black Sludge!",
+  "#4 lost HP because of its Black Sludge!",
+  "#4 used its Rocky Helmet!",
+  "#19 was hurt by #4’s item!",
+  "#4 used its Weakness Policy!",
+  "#4’s Attack rose!",
+  "#4’s Sp. Atk rose!",
+  "What should #4 do?",
+]
+`;
+
 exports[`BattleComponent > turns into the rival with Transform, with its back sprite and moves 1`] = `
 [
   "#4 used TRANSFORM!",

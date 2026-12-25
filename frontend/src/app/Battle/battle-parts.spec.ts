@@ -488,6 +488,13 @@ describe('parts of the battle screen', () => {
       'No puede usar ataques de estado durante 2 turnos. CHARIZARD no puede usar los ataques que también conoce el rival.',
     );
     expect(snapshotHtml(element)).toMatchSnapshot();
+    const tied = { reason: 'CHOICE' as const, move: 'scratch' };
+    expect(await said([scratch, block(growl, tied), block(ember, tied)])).toBe(
+      'CHARIZARD solo puede usar Arañazo mientras lleve su objeto Elección.',
+    );
+    expect(await said([scratch, block(growl, { reason: 'VEST' })])).toBe(
+      'CHARIZARD no puede usar ataques de estado con su Chaleco Asalto.',
+    );
 
     // The card takes the place of all that on a wide screen, and nothing of it is there after
     fixture.componentRef.setInput('viewed', 'growl');

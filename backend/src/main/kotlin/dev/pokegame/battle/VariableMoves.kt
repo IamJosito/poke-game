@@ -29,8 +29,11 @@ private const val POPULATION_BOMB = "population-bomb"
 /** Of a Pokémon that has burnt its own type out. No move is of it, so nothing is strong nor weak against it */
 internal const val NO_TYPE = "none"
 
+/** Hoopa Unbound has a number of its own in PokeAPI, as the Hoopa of the Pokédex cannot use its move */
+private const val HOOPA_UNBOUND = 10086
+
 /** The only species that can use them, by their number in the National Pokédex */
-private val EXCLUSIVE = mapOf("aura-wheel" to 877, "dark-void" to 491)
+private val EXCLUSIVE = mapOf("aura-wheel" to 877, "dark-void" to 491, "hyperspace-fury" to HOOPA_UNBOUND)
 
 /** They are twice as strong when they go before the one in front */
 internal val AHEAD = setOf("bolt-beak", "fishious-rend")
@@ -45,7 +48,7 @@ private val GROWING_HITS = setOf("triple-axel", "triple-kick")
 private val AIMED_EACH_TIME = GROWING_HITS + POPULATION_BOMB
 
 /** They go through the abilities in the way, as a Mold Breaker does */
-private val PIERCING = setOf("photon-geyser")
+private val PIERCING = setOf("photon-geyser", "moongeist-beam", "sunsteel-strike")
 
 /** Chance out of 100 that Fickle Beam goes all out */
 private const val ALL_OUT_CHANCE = 30
@@ -118,7 +121,7 @@ private fun shellDamages(user: Combatant, target: Combatant, conditions: Conditi
 }
 
 /** [inHandsOf], and also what the weather, the terrain and the stats of the two make of this move */
-internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditions): Move = when (id) {
+internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditions): Move = (when (id) {
     WEATHER_BALL -> typeIn(conditions.over(user))?.let { copy(type = it, power = power?.times(2)) }
     TERRAIN_PULSE -> typeOn(conditions.terrain)?.takeIf { user.grounded }?.let { copy(type = it, power = power?.times(2)) }
     "revelation-dance" -> copy(type = user.types.firstOrNull { it != NO_TYPE } ?: NO_TYPE)
@@ -129,8 +132,9 @@ internal fun Move.usedBy(user: Combatant, target: Combatant, conditions: Conditi
     // It would hit everybody in front, which Wide Guard stops
     "expanding-force" -> takeIf { conditions.terrain == Terrain.PSYCHIC && user.grounded }?.copy(target = "all-opponents")
     SECRET_POWER -> on(conditions.terrain)
+    "grassy-glide" -> takeIf { conditions.terrain == Terrain.GRASSY && user.grounded }?.copy(priority = priority + 1)
     else -> null
-} ?: inHandsOf(user)
+} ?: inHandsOf(user)).let { if (conditions.ionized && it.type == "normal") it.copy(type = "electric") else it }
 
 /** The move [id] as the active Pokémon of [side] uses it now */
 internal fun BattleTurn.wield(side: SideId, id: String): Move {
@@ -159,6 +163,7 @@ internal fun Combatant.doneWielding(): Combatant =
 /** Whether what [user] is keeps [move] from ever working */
 internal fun forbidden(move: Move, user: Combatant): Boolean = when (move.id) {
     BURN_UP -> "fire" !in user.types
+    DOUBLE_SHOCK -> "electric" !in user.types
     in EXCLUSIVE -> (user.transformed?.pokemonId ?: user.pokemon.pokemonId) != EXCLUSIVE.getValue(move.id)
     else -> false
 }
@@ -183,6 +188,7 @@ internal fun powerByNeed(move: Move, user: Combatant, target: Combatant): Int? =
     MAGNITUDE -> MAGNITUDES.sumOf { (odds, power) -> odds * power } / 100
     TRUMP_CARD -> trumpPower(user.moves.firstOrNull { it.id == move.id }?.pp?.minus(1))
     BEAT_UP -> user.beatPower
+    PRESENT -> USUAL_PRESENT
     else -> null
 }
 
@@ -294,14 +300,14 @@ internal fun BattleTurn.enrage(side: SideId) {
     boost(side, listOf(Stat.ATTACK to 1), side)
 }
 
-/** The flames of [side] go out, and it loses its Fire type with them */
-internal fun BattleTurn.burnOut(side: SideId) {
+/** The flames of [side] go out, and it loses its Fire type with them; or the same with its electricity */
+internal fun BattleTurn.burnOut(side: SideId, type: String = "fire", told: MessageKey = MessageKey.BURNT_OUT) {
     if (active(side).fainted) return
     update(side) { user ->
         val types = user.typeOverride ?: Pokedex.species(user.transformed?.pokemonId ?: user.pokemon.pokemonId).types
-        user.copy(typeOverride = types.map { if (it == "fire") NO_TYPE else it })
+        user.copy(typeOverride = types.map { if (it == type) NO_TYPE else it })
     }
-    message(MessageKey.BURNT_OUT, side)
+    message(told, side)
 }
 
 /** Damp stops them, besides Explosion and Self-Destruct */
@@ -311,7 +317,7 @@ private val DAMPED = setOf("mind-blown", "misty-explosion")
 internal fun pointlessNow(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
-    return forbidden(move, self) ||
+    return forbidden(move, self) || pointlessByTime(state, move) ||
         (move.id in DAMPED && (self.ability == "damp" || foe.abilityAgainst(self) == "damp")) || (move.damageClass == "status" && shakesOffPowder(move, foe)) ||
         // It would only make the foe stronger
         move.id == "decorate"

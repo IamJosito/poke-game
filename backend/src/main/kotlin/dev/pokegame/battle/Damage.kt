@@ -17,6 +17,9 @@ private const val VEIL_ACCURACY = 3277
 private const val GRAVITY_ACCURACY = 6840
 private const val SUNNY_STORM_ACCURACY = 50
 
+/** They do not miss in the rain either, but the sun does nothing to them */
+private val RAINY_STORMS = setOf("bleakwind-storm", "sandsear-storm", "wildbolt-storm")
+
 /** Micle Berry, out of 4096 */
 private const val MICLE_ACCURACY = 4915
 
@@ -62,7 +65,7 @@ internal fun windswept(type: String, types: List<String>, multiplier: Double, we
 private fun accuracyIn(move: Move, weather: Weather?): Int? {
     val storm = move.id == "thunder" || move.id == "hurricane"
     return when {
-        storm && weather?.rainy == true -> null
+        (storm || move.id in RAINY_STORMS) && weather?.rainy == true -> null
         move.id == "blizzard" && weather == Weather.SNOW -> null
         storm && weather?.sunny == true -> SUNNY_STORM_ACCURACY
         else -> move.accuracy
@@ -84,11 +87,17 @@ fun hitChance(
     val other = defender.abilityAgainst(attacker)
     if (move.id in BattleConfig.SURE_STOMPING && Volatile.MINIMIZED in defender.volatiles) return null
     var accuracy = accuracyIn(move, conditions.over(defender)) ?: return null
-    if (own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0) return null
+    if (
+        own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0 ||
+        Volatile.EXPOSED in defender.volatiles
+    ) {
+        return null
+    }
     if (move.knocksOut) return knockOutChance(move, attacker, defender)
     if (other == "wonder-skin" && move.damageClass == "status") accuracy = minOf(accuracy, 50)
     val accuracyStage = if (other == "unaware") 0 else attacker.stage(Stat.ACCURACY)
-    val ignoresEvasion = own == "unaware" || own == "keen-eye" || own == "illuminate"
+    val ignoresEvasion = own == "unaware" || own == "keen-eye" || own == "illuminate" ||
+        move.id in UNMINDFUL
     val evasion = if (ignoresEvasion) 0 else defender.stage(Stat.EVASION)
     val stage = (accuracyStage - evasion).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
     var chance = stagedBy(accuracy, stage, 3)
@@ -146,7 +155,7 @@ fun damage(
         else -> attacker.stage(attacking)
     }
     val attackStage = if (critical) maxOf(raw, 0) else raw
-    val defenseStage = if (own == "unaware") 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
+    val defenseStage = if (own == "unaware" || move in UNMINDFUL) 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
     val strength = when {
         move == FOUL_PLAY -> defender.stats.attack
         move == BODY_PRESS -> attacker.defenses(conditions).first
@@ -183,6 +192,7 @@ fun damage(
         if (own == "tinted-lens" && multiplier < 1) total *= 2
     }
     if (softened) total /= 2
+    if (!plain && Volatile.EXPOSED in defender.volatiles) total *= 2
     total = (total * byItem).toInt()
     return maxOf(total, 1)
 }

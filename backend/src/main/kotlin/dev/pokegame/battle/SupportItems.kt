@@ -58,7 +58,7 @@ internal val SUPPORT_ITEMS: Map<String, ItemRules> = buildMap {
     )
     put(
         "berry-juice",
-        ItemRules(wants = { active(it).halfway() }, eaten = { heal(it, BERRY_JUICE_HEAL) }),
+        ItemRules(wants = { active(it).halfway() && active(it).hurt }, eaten = { heal(it, BERRY_JUICE_HEAL) }),
     )
     put(
         "white-herb",
@@ -220,7 +220,7 @@ internal fun BattleTurn.fed(side: SideId, amount: Int): Int =
 /** Shell Bell gives back part of the damage of a whole move */
 internal fun BattleTurn.ringBell(side: SideId, dealt: Int) {
     val user = active(side)
-    if (dealt <= 0 || !user.carries("shell-bell") || user.fainted || user.hp == user.stats.hp) return
+    if (dealt <= 0 || !user.carries("shell-bell") || user.fainted || !user.hurt) return
     activateItem(side, spent = false)
     heal(side, maxOf(dealt / BELL_PART, 1))
 }

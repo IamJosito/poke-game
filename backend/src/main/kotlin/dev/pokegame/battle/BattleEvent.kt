@@ -156,6 +156,32 @@ enum class MessageKey {
     RAGING,
     /** Burn Up leaves it without its Fire type */
     BURNT_OUT,
+    /** Double Shock leaves it without its Electric type */
+    ELECTRICITY_SPENT,
+    /** It takes the hits of the turn to give them back later */
+    BIDING,
+    /** Before anybody moves: Beak Blast and Shell Trap, and when nothing has set the trap off */
+    HEATING_BEAK,
+    SETTING_TRAP,
+    TRAP_UNSPRUNG,
+    DOOM_DESIRE_USED,
+    DOOM_DESIRE_HIT,
+    /** A move from hyperspace goes through what protected it */
+    GUARD_BROKEN,
+    /** Of who takes them from the one in front */
+    STATS_STOLEN,
+    /** Neither who does it nor the one in front */
+    NEITHER_LEAVES,
+    /** For both sides, until the turn ends */
+    ION_DELUGE,
+    SALTED,
+    SYRUPED,
+    SILENCED,
+    HEAL_BLOCKED,
+    HEAL_BLOCK_ENDED,
+    /** With the move it was about to use and cannot */
+    SILENCE_STOPS,
+    HEAL_BLOCK_STOPS,
 }
 
 @Serializable
@@ -174,6 +200,7 @@ enum class DamageSource {
     STEALTH_ROCK,
     LEECH_SEED,
     CURSE,
+    SALT_CURE,
     /** What it gives up for a Curse or a Belly Drum */
     SACRIFICE,
     DESTINY_BOND,

@@ -71,7 +71,7 @@ object BattleAi {
         if (multiplier == 0.0) return 0
         if (cannotWork(move, self, foe) || conditions.stops(move, foe)) return 0
         // There is no hit to give back yet
-        if (move.id in PARRYING_MOVES || unaffected(move, self, foe)) return 0
+        if (move.id in PARRYING_MOVES || unaffected(move, self, foe) || unsure(state, move)) return 0
         val amount = fixedDamage(move, self, foe)
             ?: run {
                 val physical = move.damageClass == "physical"
@@ -154,9 +154,9 @@ object BattleAi {
         if (healthy && statuses.isNotEmpty() && random.nextInt(3) == 0) {
             return statuses.random(random)
         }
-        // Leaving the foe without its item is worth hitting a little less
+        // Leaving the foe without its item, or with something worse, is worth hitting a little less
         val best = moves.maxOf { expected(it, self, foe, state) }
-        val disarming = moves.filter { disarms(it, self, foe) && expected(it, self, foe, state) * 3 >= best * 2 }
+        val disarming = moves.filter { (disarms(it, self, foe) || leavesMore(state, it)) && expected(it, self, foe, state) * 3 >= best * 2 }
         return strongest(disarming.ifEmpty { moves }, self, foe, state, random)
     }
 

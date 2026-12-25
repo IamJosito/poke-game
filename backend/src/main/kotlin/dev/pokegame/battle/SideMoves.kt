@@ -161,14 +161,14 @@ internal fun BattleTurn.useSideMove(side: SideId, move: Move): Boolean {
     return if (move.id == BattleConfig.HAZE) clearStats() else passBaton(side)
 }
 
-private fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
+internal fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
     if (barrier in state.side(side).barriers) return false
     setSide(side) { it.copy(barriers = it.barriers + (barrier to barrierTurns(side, barrier))) }
     emit(BarrierChanged(side, barrier, BarrierPhase.START))
     return true
 }
 
-private fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
+internal fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
     val layers = (state.side(side).hazards[hazard] ?: 0) + 1
     if (layers > hazard.layers) return false
     setSide(side) { it.copy(hazards = it.hazards + (hazard to layers)) }
@@ -214,7 +214,7 @@ internal fun BattleTurn.enchant(side: SideId) {
     if (Room.MAGIC_ROOM in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.SPELLBOUND) }
 }
 
-private fun BattleTurn.clearStats(): Boolean {
+internal fun BattleTurn.clearStats(): Boolean {
     SideId.entries.forEach { side -> update(side) { it.copy(stages = emptyMap()) } }
     message(MessageKey.ALL_STATS_CLEARED, SideId.PLAYER)
     return true
@@ -247,11 +247,11 @@ internal fun BattleTurn.guardAgainst(target: SideId, move: Move): Guard? {
     }
 }
 
-/** Feint lifts what protects its target */
-internal fun BattleTurn.liftGuard(target: SideId) {
+/** Feint, and the moves that come from hyperspace, lift what protects their target */
+internal fun BattleTurn.liftGuard(target: SideId, told: MessageKey = MessageKey.FELL_FOR_FEINT) {
     if ((guards[target] ?: Guard.ENDURE) == Guard.ENDURE) return
     guards -= target
-    message(MessageKey.FELL_FOR_FEINT, target)
+    message(told, target)
 }
 
 /** Endure leaves at least 1 HP, however many hits there are */
@@ -295,6 +295,8 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     focused = passer.focused,
     laserTurns = passer.laserTurns,
     embargo = passer.embargo,
+    silenced = passer.silenced,
+    healBlock = passer.healBlock,
 )
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */

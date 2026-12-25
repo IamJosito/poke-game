@@ -29,7 +29,7 @@ fun Combatant.speed(conditions: Conditions = Conditions()): Int {
         (ability == "swift-swim" && weather?.rainy == true) ||
         (ability == "sand-rush" && weather == Weather.SANDSTORM)
     val staged = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
-    val speed = if (itemRules?.slows == true) staged / 2 else staged
+    val speed = (staged * (itemRules?.speed?.invoke(this) ?: 1.0)).toInt()
     return when {
         ability == "quick-feet" && status != null -> speed * 3 / 2
         status == Status.PARALYSIS -> speed / 2
@@ -120,11 +120,11 @@ fun damage(
         windswept(it, defender.types, typeMultiplier(it, attacker, defender.typesAgainst(it)), conditions.weather)
     } ?: 1.0,
     hitsDefense: Boolean = physical,
-    /** The hit of confusion, which no ability changes */
+    /** The hit of confusion, which no ability nor item changes */
     plain: Boolean = false,
     /** A barrier takes half of it */
     softened: Boolean = false,
-    /** What the items multiply it by */
+    /** What the items multiply it by at the end */
     byItem: Double = 1.0,
 ): Int {
     if (multiplier == 0.0) {
@@ -137,7 +137,8 @@ fun damage(
     val raw = if (other == "unaware") 0 else attacker.stage(attacking)
     val attackStage = if (critical) maxOf(raw, 0) else raw
     val defenseStage = if (own == "unaware") 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
-    val attack = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
+    val unaided = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
+    val attack = (unaided * (attacker.itemRules.takeUnless { plain }?.attack?.invoke(physical) ?: 1.0)).toInt()
     val (usual, special) = defender.defenses(conditions)
     val staged = stagedBy(if (hitsDefense) usual else special, defenseStage, 2)
     // Sandstorm toughens the Rock types against special moves and snow the Ice ones against physical ones
@@ -146,7 +147,8 @@ fun damage(
     } else {
         conditions.weather == Weather.SANDSTORM && "rock" in defender.types
     }
-    val defense = if (toughened) staged * 3 / 2 else staged
+    val sturdier = defender.itemRules.takeUnless { plain }?.defense?.invoke(defender, hitsDefense) ?: 1.0
+    val defense = ((if (toughened) staged * 3 / 2 else staged) * sturdier).toInt()
 
     var total = (2 * attacker.pokemon.level / 5 + 2) * power * attack / maxOf(defense, 1) / 50 + 2
     if (critical) total = (total * CRITICAL_BONUS).toInt()

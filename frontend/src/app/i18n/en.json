@@ -1829,6 +1829,7 @@
     "restoresStats": "{name} restored its stats with its {item}!",
     "clearsMind": "{name} shook off what was limiting it with its {item}!",
     "suffers": "{name} suffers the effect of its {item}!",
+    "losesHp": "{name} lost HP because of its {item}!",
     "sticks": "{rival}’s {item} stuck to {name}!"
   },
   "battleBerries": {
@@ -1989,13 +1990,17 @@
     "DISABLED": "{move} is disabled for {count} turns.",
     "TAUNTED": "It cannot use status moves for {count} turns.",
     "ENCORED": "{name} can only use {move} for {count} turns.",
-    "SEALED": "{name} cannot use the moves its rival also knows."
+    "SEALED": "{name} cannot use the moves its rival also knows.",
+    "CHOICE": "{name} can only use {move} while it holds its Choice item.",
+    "VEST": "{name} can’t use status moves with its Assault Vest."
   },
   "battleBlockLast": {
     "DISABLED": "{move} is disabled for 1 turn.",
     "TAUNTED": "It cannot use status moves for 1 turn.",
     "ENCORED": "{name} can only use {move} for 1 turn.",
-    "SEALED": "{name} cannot use the moves its rival also knows."
+    "SEALED": "{name} cannot use the moves its rival also knows.",
+    "CHOICE": "{name} can only use {move} while it holds its Choice item.",
+    "VEST": "{name} can’t use status moves with its Assault Vest."
   },
   "battleErrors": {
     "gone": "This battle is already over.",

@@ -168,6 +168,8 @@ data class Combatant(
     /** A Micle Berry makes its next move more accurate */
     val aiming: Boolean = false,
     val insisting: Insisting? = null,
+    /** What it has used first with a choice item since it came out */
+    val choice: Choice? = null,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -242,6 +244,7 @@ data class Combatant(
         mimicked = null,
         aiming = false,
         insisting = null,
+        choice = null,
     )
 }
 
@@ -324,6 +327,8 @@ data class BattleState(
     val replacing: Set<SideId> = emptySet(),
     /** Money of the Pay Days of the player, paid on winning */
     val coins: Int = 0,
+    /** One of the player with an Amulet Coin has been out, so the money is worth twice as much */
+    val prizeDoubled: Boolean = false,
     /** By the side they are going to hit */
     val futures: Map<SideId, FutureSight> = emptyMap(),
     /** How many turns in a row Echoed Voice has been used, and the last one it was */

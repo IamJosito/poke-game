@@ -1811,7 +1811,7 @@
     "typeBerry": "¡La {item} ha reducido el daño a {name}!",
     "used": "¡{name} ha usado su objeto: {item}!",
     "eaten": "¡{name} se ha comido su {item}!",
-    "heals": "¡{name} ha recuperado PS gracias a su {item}!",
+    "heals": "¡{name} ha recuperado PS gracias a su objeto: {item}!",
     "raises": "¡{name} se ha comido su {item} y su {stat} ha subido!",
     "raisesHigh": "¡{name} se ha comido su {item} y su {stat} ha subido mucho!",
     "floats": "¡{name} flota con su {item} y no le afecta!",
@@ -1829,6 +1829,7 @@
     "restoresStats": "¡{name} ha recuperado sus stats con su {item}!",
     "clearsMind": "¡{name} se ha librado de lo que le limitaba con su {item}!",
     "suffers": "¡{name} sufre el efecto de su {item}!",
+    "losesHp": "¡{name} ha perdido PS por su {item}!",
     "sticks": "¡La {item} de {rival} se ha pegado a {name}!"
   },
   "battleBerries": {
@@ -1989,13 +1990,17 @@
     "DISABLED": "{move} está anulado durante {count} turnos.",
     "TAUNTED": "No puede usar ataques de estado durante {count} turnos.",
     "ENCORED": "{name} solo puede usar {move} durante {count} turnos.",
-    "SEALED": "{name} no puede usar los ataques que también conoce el rival."
+    "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
+    "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
+    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto."
   },
   "battleBlockLast": {
     "DISABLED": "{move} está anulado durante 1 turno.",
     "TAUNTED": "No puede usar ataques de estado durante 1 turno.",
     "ENCORED": "{name} solo puede usar {move} durante 1 turno.",
-    "SEALED": "{name} no puede usar los ataques que también conoce el rival."
+    "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
+    "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
+    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto."
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",

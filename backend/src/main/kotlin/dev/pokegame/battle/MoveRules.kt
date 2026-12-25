@@ -57,6 +57,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     val before = state.lastMove
     update(side) { it.copy(lastMove = id) }
     leaveTrace(side, id)
+    tie(side, id)
     if (lock == null) {
         val cost = ppCost(side, Pokedex.move(id))
         update(side) { user ->
@@ -231,20 +232,23 @@ private fun BattleTurn.struggle(side: SideId) {
         roll = damageRoll(random),
         conditions = conditions,
         softened = barrier != null,
+        byItem = itemHit(user, multiplier = 1.0),
     )
     barrier?.let { holds(it, side.other) }
     val dealt = land(side.other, endured(side, side.other, amount), physical = true)
     afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
     val blow = Blow(side, physical = true)
     answer(side.other, blow, Answer.EACH_HIT)
+    dent(side.other, BattleConfig.STRUGGLE)
     stick(side.other, BattleConfig.STRUGGLE)
     flinch(side, TYPELESS, stopped = false, grace = if (user.ability == "serene-grace") 2 else 1, hits = 1)
     hurt(side, maxOf(user.stats.hp * BattleConfig.STRUGGLE_RECOIL / 100, 1), DamageSource.RECOIL, direct = true)
     answer(side.other, blow, Answer.AFTER_MOVE)
     ringBell(side, dealt)
+    payOrb(side, dealt)
 }
 
-/** What Endure, the Sturdy of one with all its HP or a Focus Band leaves of a hit that would knock it out */
+/** What Endure, the Sturdy of one with all its HP, a Focus Sash or a Focus Band leaves of a hit that would knock it out */
 private fun BattleTurn.endured(side: SideId, target: SideId, hit: Int): Int {
     val amount = braced(target, hit)
     val defender = active(target)
@@ -389,6 +393,7 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
         }
     }
     answer(target, blow, Answer.EACH_HIT)
+    if (attacker != null) dent(target, move.id)
     answer(target, blow, Answer.LAST_HIT)
     afterDamage(side, move, landed, blow)
     return true
@@ -421,7 +426,7 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
             holds(barrier, target)
         }
         val strike = Strike(active(side), active(target), move.type, physical, multiplier, conditions.weather)
-        val byItem = softenedByItem(target, strike) * insistence(active(side))
+        val byItem = softenedByItem(target, strike) * insistence(active(side)) * itemHit(active(side), multiplier)
         val amount = damage(
             active(side),
             active(target),
@@ -442,7 +447,10 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
         if (critical) emit(Critical(target))
         criticals += critical
         // What answers to the last one waits until the whole move has been told
-        if (left > 0) answer(target, blow, Answer.EACH_HIT)
+        if (left > 0 && !active(target).fainted) {
+            answer(target, blow, Answer.EACH_HIT)
+            dent(target, move.id)
+        }
     }
     return Landed(dealt, criticals)
 }
@@ -477,7 +485,11 @@ private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blo
     if (!drags) specialEffect(side, move, dealt)
     val dragged = drags && !active(target).rooted && state.team(target).bench.isNotEmpty()
     answer(target, blow.copy(drags = dragged), Answer.AFTER_MOVE)
-    if (!sheer) ringBell(side, dealt)
+    if (!sheer) {
+        ringBell(side, dealt)
+        // Whoever gives itself up is already gone
+        if (blow.attacker != null) payOrb(side, dealt)
+    }
     if (drags) {
         eatBerries()
         specialEffect(side, move, dealt)

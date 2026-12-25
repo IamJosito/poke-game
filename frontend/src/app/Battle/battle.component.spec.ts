@@ -1572,6 +1572,40 @@ describe('BattleComponent', () => {
     expect(held('player')).toBe('nothing');
   });
 
+  it('tells what the rare items do, and only bursts the Focus Sash', async () => {
+    const { turn, messages, seen, animations } = await withItems();
+    const goesOff = (item: string, spent = false) =>
+      ({ ...GEM, item, spent, side: 'PLAYER' }) as BattleEvent;
+
+    await turn([
+      goesOff('focus-sash', true),
+      goesOff('life-orb'),
+      { type: 'damage', side: 'PLAYER', amount: 4, hp: 36, source: 'OWN_ITEM' },
+      goesOff('leftovers'),
+      { type: 'heal', side: 'PLAYER', amount: 2, hp: 38 },
+      goesOff('black-sludge'),
+      { type: 'heal', side: 'PLAYER', amount: 2, hp: 40 },
+      goesOff('black-sludge'),
+      { type: 'damage', side: 'PLAYER', amount: 5, hp: 35, source: 'OWN_ITEM' },
+      goesOff('rocky-helmet'),
+      { type: 'damage', side: 'RIVAL', amount: 5, hp: 35, source: 'ITEM' },
+      goesOff('weakness-policy', true),
+      { type: 'statChange', side: 'PLAYER', stat: 'ATTACK', change: 2, stage: 2 },
+      { type: 'statChange', side: 'PLAYER', stat: 'SPECIAL_ATTACK', change: 2, stage: 2 },
+    ]);
+
+    const parts = vi.mocked(animations.playItem).mock.calls.map((call) => [call[0], call[5]]);
+    expect(parts).toEqual([
+      ['protect', undefined],
+      ['break', undefined],
+      ['heal', 'healing'],
+      ['heal', 'healing'],
+      ['raise', 'statRiseHigh'],
+    ]);
+    expect(seen).toContain('PLAYER gone, focus-sash and nothing');
+    expect(messages.filter((it) => it.includes('#'))).toMatchSnapshot();
+  });
+
   it('moves a Sticky Barb to whoever touched its holder', async () => {
     const { turn, director, messages, held } = await withItems();
     const both: string[] = [];

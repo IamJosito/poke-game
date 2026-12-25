@@ -51,7 +51,7 @@ internal fun Combatant.halfway() = hp * 2 <= stats.hp
 /** A quarter of its HP or less */
 private fun Combatant.cornered() = hp * 4 <= stats.hp
 
-private val Combatant.hurt: Boolean get() = hp < stats.hp
+internal val Combatant.hurt: Boolean get() = hp < stats.hp
 
 private fun cures(vararg statuses: Status) = ItemRules(
     wants = { active(it).status in statuses },

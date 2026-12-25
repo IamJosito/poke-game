@@ -17,7 +17,7 @@ import { BattleMenu } from './battle-director';
 import { MoveCardComponent } from './move-card';
 
 /** In the order they are told */
-const REASONS: BlockReason[] = ['ENCORED', 'DISABLED', 'TAUNTED', 'SEALED'];
+const REASONS: BlockReason[] = ['ENCORED', 'DISABLED', 'TAUNTED', 'SEALED', 'CHOICE', 'VEST'];
 
 /**
  * The box of the message. While a move is chosen it also tells what blocks some of them or how to

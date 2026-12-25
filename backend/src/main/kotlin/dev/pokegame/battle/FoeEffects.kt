@@ -28,7 +28,18 @@ data class Encored(val move: String, val turns: Int)
 
 /** Why a move with PP left cannot be chosen */
 @Serializable
-enum class BlockReason { ENCORED, DISABLED, TAUNTED, SEALED }
+enum class BlockReason {
+    ENCORED,
+    DISABLED,
+    TAUNTED,
+    SEALED,
+
+    /** A choice item only allows the move it has used first */
+    CHOICE,
+
+    /** Assault Vest does not allow status moves */
+    VEST,
+}
 
 /** [turns] are those it will still last, unknown when it depends on who is in front; [move] is the one to repeat */
 data class Block(val reason: BlockReason, val turns: Int? = null, val move: String? = null)
@@ -63,6 +74,9 @@ private fun stopOf(user: Combatant, foe: Combatant, move: String): Block? = when
     user.disabled?.move == move -> Block(BlockReason.DISABLED, user.disabled.turns)
     user.tauntTurns > 0 && Pokedex.move(move).damageClass == "status" -> Block(BlockReason.TAUNTED, user.tauntTurns)
     foe.sealing && !foe.fainted && foe.moves.any { it.id == move } -> Block(BlockReason.SEALED)
+    // These two only count as it chooses, so what comes from another move or from an Encore goes on
+    user.tiedTo.let { it != null && it != move } -> Block(BlockReason.CHOICE, move = user.tiedTo)
+    user.vestStops(move, Pokedex.move(move).damageClass) -> Block(BlockReason.VEST)
     else -> null
 }
 

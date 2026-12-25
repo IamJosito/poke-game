@@ -52,7 +52,7 @@ internal fun BattleTurn.awardExperience(side: SideId) {
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
         pokemon.level,
-        state.rules.experience,
+        state.rules.experience.with(member),
     )
     val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, pokemon.level, pokemon.experience, amount)
     val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
@@ -74,6 +74,8 @@ internal fun BattleTurn.evolve(side: SideId) {
     for (index in state.levelledUp(side).sorted()) {
         val team = state.team(side)
         val member = team.members[index]
+        // Without the stone it will do it the next time it goes up a level
+        if (member.carries(EVERSTONE)) continue
         val from = member.pokemon.pokemonId
         val to = Pokedex.species.firstOrNull {
             val evolution = it.evolution
@@ -90,7 +92,7 @@ internal fun BattleTurn.evolve(side: SideId) {
 
 /**
  * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
- * of the rival. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
+ * of the rival. An Amulet Coin doubles the money, with that of the Pay Days. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
  */
 fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
@@ -100,5 +102,5 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val money = state.rules.trainer?.let {
         ceil((2 * it.money * count + levels) * state.rules.difficulty.money, 200 * count)
     }
-    return BattleEvent.Rewards(reputation, (money ?: 0) + state.coins)
+    return BattleEvent.Rewards(reputation, ((money ?: 0) + state.coins) * if (state.prizeDoubled) 2 else 1)
 }

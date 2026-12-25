@@ -59,6 +59,7 @@ object BattleEngine {
 
     private fun singleTurn(state: BattleState, player: Action, rival: Action, random: Random): TurnResult {
         val turn = BattleTurn(state.copy(turn = state.turn + 1), random)
+        turn.countCoin()
         if (player == Action.Flee && state.player.current.lock == null) {
             turn.message(MessageKey.FLED, SideId.PLAYER)
             turn.finish(Outcome.FLED)
@@ -238,7 +239,11 @@ object BattleEngine {
         for (side in bySpeed()) {
             if (ended) return
             grassyHeal(side)
+            itemTurnEnd(side, early = true)
+            if (active(side).fainted) settleFaints(side)
         }
+        // Black Sludge may have knocked out the last one
+        if (ended) return
         bySpeed().forEach(::recoverByItself)
         if (!eachSide(::drainSeed) || !eachSide(::endOfTurn) || !eachSide(::curseDamage)) return
         for (side in bySpeed()) {
@@ -248,6 +253,7 @@ object BattleEngine {
             if (ended) return
             futureSight(side)
             settleFaints(side)
+            if (ended) return
             wearOffTaunt(side)
             wearOffEncore(side)
             wearOffDisable(side)

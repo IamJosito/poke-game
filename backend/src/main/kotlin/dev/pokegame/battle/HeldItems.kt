@@ -8,11 +8,10 @@ private const val GEM_BOOST = 1.3
 /** Lax Incense, out of 4096 */
 private const val INCENSE_ACCURACY = 3686
 
-/**
- * What one item does while it is held, as hooks the battle calls. Those of the catalog with no
- * rules here do nothing yet.
- */
+/** What one item does while it is held, as hooks the battle calls */
 internal class ItemRules(
+    /** The only species it does something for, if it is not for all of them */
+    val holders: Set<Int>? = null,
     /** What multiplies the power of the moves of its holder */
     val power: (BattleTurn.(SideId, Move) -> Double)? = null,
     /** What multiplies the power of the one damaging move it is spent on */
@@ -29,8 +28,14 @@ internal class ItemRules(
     val critRate: Int = 0,
     /** Its moves may make the target flinch */
     val startles: Boolean = false,
-    /** Halves its Speed */
-    val slows: Boolean = false,
+    /** What multiplies the Attack, or the Special Attack, that a physical move, or a special one, uses */
+    val attack: ((Boolean) -> Double)? = null,
+    /** What multiplies the Defense of its holder, or its Special Defense when it is not that one that is hit */
+    val defense: ((Combatant, Boolean) -> Double)? = null,
+    /** What multiplies its Speed */
+    val speed: ((Combatant) -> Double)? = null,
+    /** What multiplies the damage of each of its hits, knowing how effective it is */
+    val hits: ((Double) -> Double)? = null,
     /** Whether its holder, which has HP left, eats it or uses it up as things are, and what it does then */
     val wants: (BattleTurn.(SideId) -> Boolean)? = null,
     val eaten: (BattleTurn.(SideId) -> Unit)? = null,
@@ -93,7 +98,7 @@ private val TYPE_BERRIES = mapOf(
     "fairy" to "roseli-berry",
 )
 
-/** Every item that does something in a battle, by its id */
+/** Every item that does something in a battle, by its id. Those of the catalog that are not here are in [AWAITING_THEIR_POKEMON] */
 internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     for ((type, items) in BOOSTERS) {
         items.forEach { put(it, boosts(type)) }
@@ -107,10 +112,17 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     putAll(BERRIES)
     putAll(SUPPORT_ITEMS)
     putAll(TACTICAL_ITEMS)
+    putAll(RARE_ITEMS)
+    putAll(SPECIES_ITEMS)
+    putAll(REWARD_ITEMS)
 }
 
-/** What the item it holds does, if anything */
-internal val Combatant.itemRules: ItemRules? get() = heldItem?.let(HELD_ITEMS::get)
+/** What the item it holds does for it, if anything */
+internal val Combatant.itemRules: ItemRules?
+    get() = heldItem?.let(HELD_ITEMS::get)?.takeIf { it.holders == null || pokemon.pokemonId in it.holders }
+
+/** What the item of [holder] multiplies the damage of a hit by, which is as effective as [multiplier] */
+internal fun itemHit(holder: Combatant, multiplier: Double): Double = holder.itemRules?.hits?.invoke(multiplier) ?: 1.0
 
 /** The item of the active Pokémon of [side] goes off, and from then on both sides know of it */
 internal fun BattleTurn.activateItem(side: SideId, spent: Boolean) {

@@ -95,27 +95,34 @@ internal val SUPPORT_ITEMS: Map<String, ItemRules> = buildMap {
     put(LAGGING_TAIL, ItemRules(order = { -1 }))
     listOf(
         IRON_BALL, "macho-brace", "power-weight", "power-bracer", "power-belt", "power-lens", "power-band", "power-anklet",
-    ).forEach { put(it, ItemRules(slows = true)) }
+    ).forEach { put(it, ItemRules(speed = { 0.5 })) }
     listOf(
         METRONOME_ITEM, "loaded-dice", "power-herb", "focus-band", "safety-goggles", "covert-cloak", CLEAR_AMULET,
         ABILITY_SHIELD, "protective-pads", "utility-umbrella", "shell-bell", "big-root", "ring-target",
     ).forEach { put(it, ItemRules()) }
 }
 
-/** What an item does to its holder at the end of a turn, without being spent, when it [wants] to */
-internal class TurnEnd(val wants: BattleTurn.(SideId) -> Boolean, val does: BattleTurn.(SideId) -> Unit)
+/**
+ * What an item does to its holder at the end of a turn, without being spent, when it [wants] to.
+ * The [early] ones go off before anything that takes HP but the weather, and the rest once everything is over
+ */
+internal class TurnEnd(
+    val early: Boolean = false,
+    val wants: BattleTurn.(SideId) -> Boolean,
+    val does: BattleTurn.(SideId) -> Unit,
+)
 
 /**
  * The orbs and Sticky Barb, the faster one first. As with the berries, the speed is only looked at
  * when both have one, so that a battle without items draws nothing more.
  */
 internal fun BattleTurn.itemTurnEnds(): List<SideId> {
-    val holders = SideId.entries.filter { active(it).itemRules?.turnEnd != null && !active(it).fainted }
+    val holders = SideId.entries.filter { active(it).itemRules?.turnEnd?.early == false && !active(it).fainted }
     return if (holders.size == 2) bySpeed() else holders
 }
 
-internal fun BattleTurn.itemTurnEnd(side: SideId) {
-    val rules = active(side).itemRules?.turnEnd ?: return
+internal fun BattleTurn.itemTurnEnd(side: SideId, early: Boolean = false) {
+    val rules = active(side).itemRules?.turnEnd?.takeIf { it.early == early } ?: return
     if (active(side).fainted || !rules.wants(this, side)) return
     activateItem(side, spent = false)
     rules.does(this, side)
@@ -166,11 +173,14 @@ internal fun BattleTurn.startled(side: SideId, move: Move, hits: Int, grace: Int
     return (1..hits).any { chance(FLINCH_CHANCE * grace) }
 }
 
-/** What a Focus Band leaves of a hit of [amount] that would knock [side] out */
+/** What a Focus Sash, with all its HP, or a Focus Band leave of a hit of [amount] that would knock [side] out */
 internal fun BattleTurn.clung(side: SideId, amount: Int): Int {
-    val hp = active(side).hp
-    if (hp == 0 || amount < hp || !active(side).carries("focus-band") || !chance(FOCUS_BAND_CHANCE)) return amount
-    activateItem(side, spent = false)
+    val holder = active(side)
+    val hp = holder.hp
+    if (hp == 0 || amount < hp) return amount
+    val sash = holder.carries(FOCUS_SASH) && hp == holder.stats.hp
+    if (!sash && !(holder.carries("focus-band") && chance(FOCUS_BAND_CHANCE))) return amount
+    activateItem(side, spent = sash)
     return hp - 1
 }
 

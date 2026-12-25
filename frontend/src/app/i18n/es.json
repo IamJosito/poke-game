@@ -2168,7 +2168,11 @@
     "EMBARGOED": "¡{name} no puede usar su objeto!",
     "EMBARGO_ENDED": "{name} ya puede volver a usar su objeto.",
     "TEATIME": "¡{name} invita a tomar el té y todos se comen sus bayas!",
-    "UNNERVES": "¡{rival} está muy nervioso y no se atreve a comer bayas!"
+    "UNNERVES": "¡{rival} está muy nervioso y no se atreve a comer bayas!",
+    "MAGNITUDE": "¡Magnitud {amount}!",
+    "ALL_OUT": "¡{name} ataca con todo!",
+    "RAGING": "¡La furia de {name} está creciendo!",
+    "BURNT_OUT": "¡{name} se ha quedado sin fuego!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",

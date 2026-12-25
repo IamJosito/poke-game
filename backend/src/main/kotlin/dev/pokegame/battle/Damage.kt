@@ -82,6 +82,7 @@ fun hitChance(
 ): Int? {
     val own = attacker.ability
     val other = defender.abilityAgainst(attacker)
+    if (move.id in BattleConfig.SURE_STOMPING && Volatile.MINIMIZED in defender.volatiles) return null
     var accuracy = accuracyIn(move, conditions.over(defender)) ?: return null
     if (own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0) return null
     if (move.knocksOut) return knockOutChance(move, attacker, defender)
@@ -127,6 +128,8 @@ fun damage(
     softened: Boolean = false,
     /** What the items multiply it by at the end */
     byItem: Double = 1.0,
+    /** The move it is of, for the few that use other stats or follow other rules */
+    move: String? = null,
 ): Int {
     if (multiplier == 0.0) {
         return 0
@@ -135,10 +138,22 @@ fun damage(
     val defending = if (hitsDefense) Stat.DEFENSE else Stat.SPECIAL_DEFENSE
     val own = if (plain) NO_ABILITY else attacker.ability
     val other = if (plain) NO_ABILITY else defender.abilityAgainst(attacker)
-    val raw = if (other == "unaware") 0 else attacker.stage(attacking)
+    // Foul Play uses the strength of who takes it, and Body Press the Defense of who uses it
+    val raw = when {
+        move == FOUL_PLAY -> defender.stage(attacking)
+        other == "unaware" -> 0
+        move == BODY_PRESS -> attacker.stage(Stat.DEFENSE)
+        else -> attacker.stage(attacking)
+    }
     val attackStage = if (critical) maxOf(raw, 0) else raw
     val defenseStage = if (own == "unaware") 0 else defender.stage(defending).let { if (critical) minOf(it, 0) else it }
-    val unaided = stagedBy(if (physical) attacker.stats.attack else attacker.stats.specialAttack, attackStage, 2)
+    val strength = when {
+        move == FOUL_PLAY -> defender.stats.attack
+        move == BODY_PRESS -> attacker.defenses(conditions).first
+        physical -> attacker.stats.attack
+        else -> attacker.stats.specialAttack
+    }
+    val unaided = stagedBy(strength, attackStage, 2)
     val attack = (unaided * (attacker.itemRules.takeUnless { plain }?.attack?.invoke(physical) ?: 1.0)).toInt()
     val (usual, special) = defender.defenses(conditions)
     val staged = stagedBy(if (hitsDefense) usual else special, defenseStage, 2)
@@ -155,13 +170,13 @@ fun damage(
     if (critical) total = (total * CRITICAL_BONUS).toInt()
     if (critical && own == "sniper") total = (total * CRITICAL_BONUS).toInt()
     total = total * roll / 100
-    if (type != null && type in attacker.types) {
+    if (type != null && type != NO_TYPE && type in attacker.types) {
         total = (total * if (own == "adaptability") ADAPTED_BONUS else SAME_TYPE_BONUS).toInt()
     }
     total = (total * multiplier).toInt()
-    if (physical && attacker.status == Status.BURN && own != "guts") total /= 2
+    if (physical && attacker.status == Status.BURN && own != "guts" && move != FACADE) total /= 2
     if (!plain) {
-        total = (total * fieldBoost(type, attacker, defender, conditions)).toInt()
+        total = (total * fieldBoost(type, attacker, defender, conditions, steams = move == HYDRO_STEAM)).toInt()
         val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker))
         total = (total * (ABILITIES[own]?.attack?.invoke(strike) ?: 1.0)).toInt()
         total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
@@ -173,9 +188,17 @@ fun damage(
 }
 
 /** What the weather and the terrain do to a move of [type] */
-private fun fieldBoost(type: String?, attacker: Combatant, defender: Combatant, conditions: Conditions): Double {
+private fun fieldBoost(
+    type: String?,
+    attacker: Combatant,
+    defender: Combatant,
+    conditions: Conditions,
+    /** The sun makes it stronger although it is of Water */
+    steams: Boolean,
+): Double {
     val above = conditions.over(defender)
     val weather = when {
+        steams && conditions.over(attacker)?.sunny == true -> WEATHER_BONUS
         type == "water" && above?.rainy == true -> WEATHER_BONUS
         type == "fire" && above?.sunny == true -> WEATHER_BONUS
         type == "water" && above?.sunny == true -> 1 / 2.0

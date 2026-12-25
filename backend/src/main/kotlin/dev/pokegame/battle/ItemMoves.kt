@@ -121,8 +121,22 @@ private val GIFTS: Map<String, Pair<String, Int>> = buildMap {
 /** The type and the power of Natural Gift with [item]; null when it is not a berry */
 internal fun giftOf(item: String): Pair<String, Int>? = GIFTS[item]
 
-/** This move as [user] would use it now: Fling and Natural Gift are what their user holds */
+/** The type Techno Blast takes from each drive */
+private val DRIVES = mapOf("douse-drive" to "water", "shock-drive" to "electric", "burn-drive" to "fire", "chill-drive" to "ice")
+
+/** The type Ivy Cudgel takes from each mask, which only Ogerpon can wear */
+private val MASKS = mapOf("wellspring-mask" to "water", "hearthflame-mask" to "fire", "cornerstone-mask" to "rock")
+
+/** The type of the plate [item] is */
+private fun typeOfPlate(item: String): String? =
+    item.takeIf { it.endsWith("-plate") }?.let { plate -> BOOSTERS.entries.first { plate in it.value }.key }
+
+/** This move as [user] would use it now: Fling, Natural Gift and the like are what their user holds */
 internal fun Move.inHandsOf(user: Combatant): Move = when (id) {
+    "judgment" -> user.workingItem?.let(::typeOfPlate)?.let { copy(type = it) }
+    "multi-attack" -> user.workingItem?.takeIf { it.endsWith("-memory") }?.let { copy(type = it.removeSuffix("-memory")) }
+    "techno-blast" -> user.workingItem?.let(DRIVES::get)?.let { copy(type = it) }
+    "ivy-cudgel" -> user.workingItem?.takeIf { user.itemRules != null }?.let(MASKS::get)?.let { copy(type = it) }
     FLING -> user.workingItem?.let(::thrownPower)?.let { copy(power = it) }
     NATURAL_GIFT -> user.workingItem?.let(::giftOf)?.let { (type, power) -> copy(type = type, power = power) }
     else -> null

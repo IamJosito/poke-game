@@ -399,6 +399,7 @@ internal fun Combatant.tooHeavyFor(move: String): Boolean =
 internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
+    if (pointlessNow(state, move)) return true
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
     if (pointlessForItself(state, move) || pointlessToCopy(state, move) || pointlessWithItems(state, move)) return true
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }

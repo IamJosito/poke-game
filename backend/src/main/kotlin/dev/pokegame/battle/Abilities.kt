@@ -26,9 +26,9 @@ internal data class Hit(
     val critical: Boolean,
     /** None for Struggle, and for Natural Gift that of its berry */
     val type: String?,
-) {
-    val damageClass: String get() = if (move == BattleConfig.STRUGGLE) "physical" else moveOf(move).damageClass
-}
+    /** As it has been used, which is not always how it is in the Pokédex */
+    val physical: Boolean,
+)
 
 /**
  * What one ability does, as hooks the battle calls. Those with none either do nothing in these
@@ -69,7 +69,9 @@ private val BREAKABLE = setOf(
 
 /** The ability of this one while [attacker] uses a move on it */
 internal fun Combatant.abilityAgainst(attacker: Combatant): String =
-    if (attacker.ability == "mold-breaker" && ability in BREAKABLE && !shieldedAbility) NO_ABILITY else ability
+    if (attacker.piercing && ability in BREAKABLE && !shieldedAbility) NO_ABILITY else ability
+
+private val Combatant.piercing: Boolean get() = ability == "mold-breaker" || Volatile.PIERCING in volatiles
 
 internal val Combatant.rules: AbilityRules? get() = ABILITIES[ability]
 
@@ -202,7 +204,7 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
         "weak-armor",
         AbilityRules(
             damaged = { side, hit ->
-                if (hit.damageClass == "physical" && !active(side).fainted) {
+                if (hit.physical && !active(side).fainted) {
                     announce(side)
                     boost(side, listOf(Stat.DEFENSE to -1, Stat.SPEED to 2), side)
                 }

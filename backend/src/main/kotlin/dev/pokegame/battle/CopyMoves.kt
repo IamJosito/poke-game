@@ -18,26 +18,46 @@ internal val COPY_MOVES = setOf(
     "conversion", "conversion-2", "guard-swap", MIMIC, "power-swap", "psych-up", "reflect-type", "role-play",
 )
 
+/** Moves of one species or of a boss, which hardly anybody else can get hold of */
+internal val BOSS_MOVES = setOf(
+    "blazing-torque", "combat-torque", "dynamax-cannon", "magical-torque", "noxious-torque", "wicked-torque",
+)
+private val HARD_TO_COPY = BOSS_MOVES + setOf("behemoth-bash", "behemoth-blade", "chatter", "tera-starstorm")
+
 /** Those Metronome never brings out, among the ones of the Pokédex */
 private val NOT_BY_METRONOME = setOf(
     "after-you", "belch", "bestow", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch",
     "follow-me", "helping-hand", "life-dew", METRONOME, MIMIC, "mirror-coat", "protect", "quick-guard", "rage-fist",
     "rage-powder", "raging-bull", SLEEP_TALK, "snore", "snowscape", "switcheroo", "thief",
     BattleConfig.TRANSFORM, "trick", "wide-guard",
+    // Those of a species, and most of the ones that came with the last games
+    "apple-acid", "armor-cannon", "astral-barrage", "aura-wheel", "behemoth-bash", "behemoth-blade",
+    "blazing-torque", "body-press", "bouncy-bubble", "branch-poke", "breaking-swipe", "buzzy-buzz", "chatter",
+    "chilling-water", "collision-course", "combat-torque", "decorate", "diamond-storm", "double-iron-bash",
+    "dragon-ascent", "dragon-energy", "drum-beating", "dynamax-cannon", "electro-drift", "eternabeam",
+    "false-surrender", "fiery-wrath", "fleur-cannon", "floaty-fall", "freezing-glare", "glacial-lance",
+    "grav-apple", "jet-punch", "light-of-ruin", "magical-torque", "make-it-rain", "meteor-assault", "mind-blown",
+    "natures-madness", "noxious-torque", "origin-pulse", "overdrive", "photon-geyser", "pika-papow",
+    "population-bomb", "pounce", "precipice-blades", "pyro-ball", "raging-fury", "relic-song", "ruination",
+    "secret-sword", "sizzly-slide", "snap-trap", "snarl", "spicy-extract", "spirit-break", "splishy-splash",
+    "springtide-storm", "steam-eruption", "steel-beam", "strange-steam", "surging-strikes", "techno-blast",
+    "tera-starstorm", "thunder-cage", "thunderous-kick", "trailblaze", "twin-beam", "v-create", "veevee-volley",
+    "wicked-blow", "wicked-torque", "zippy-zap",
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
-private val NOT_BY_COPYCAT = setOf(
+private val NOT_BY_COPYCAT = HARD_TO_COPY + setOf(
     "belch", "bestow", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dragon-tail", "endure", "feint", "focus-punch",
     "follow-me", "helping-hand", METRONOME, MIMIC, "mirror-coat", "protect", "rage-powder", "roar", SLEEP_TALK,
     BattleConfig.STRUGGLE, "switcheroo", "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
 )
 
 /** Those nobody uses in its sleep, with the ones that take a turn before hitting */
-private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys +
-    setOf("belch", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR)
+private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys + BOSS_MOVES +
+    setOf("belch", "chatter", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR)
 
-private val NOT_BY_MIMIC = CALLING_MOVES + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
+private val NOT_BY_MIMIC =
+    CALLING_MOVES + HARD_TO_COPY + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
 
 /** Abilities Role Play cannot copy */
 private val NOT_BY_ROLE_PLAY = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
@@ -68,7 +88,7 @@ private fun repeatable(move: String?): String? =
 /** False when it does nothing */
 internal fun BattleTurn.copyFrom(side: SideId, move: Move): Boolean {
     val worked = when (move.id) {
-        "conversion" -> changeType(side, Pokedex.move(active(side).moves.first().id).type)
+        "conversion" -> changeType(side, active(side).firstType)
         "conversion-2" -> resist(side)
         "guard-swap" -> swapStages(side, DEFENSES, MessageKey.GUARD_SWAPPED)
         "power-swap" -> swapStages(side, ATTACKS, MessageKey.POWER_SWAPPED)
@@ -80,6 +100,10 @@ internal fun BattleTurn.copyFrom(side: SideId, move: Move): Boolean {
     if (!worked) message(MessageKey.FAILED, side)
     return worked
 }
+
+/** The type of its first move for Conversion, which sees Hidden Power as any other of Normal */
+private val Combatant.firstType: String
+    get() = moves.first().id.let { if (it == "hidden-power") "normal" else Pokedex.move(it).type }
 
 /** It fails for a type it already has */
 private fun BattleTurn.changeType(side: SideId, type: String): Boolean {
@@ -102,7 +126,9 @@ private fun BattleTurn.resist(side: SideId): Boolean {
 }
 
 private fun BattleTurn.reflectType(side: SideId): Boolean {
-    update(side) { it.copy(typeOverride = active(side.other).types) }
+    val types = active(side.other).types.filter { it != NO_TYPE }
+    if (types.isEmpty()) return false
+    update(side) { it.copy(typeOverride = types) }
     message(MessageKey.TYPE_COPIED, side)
     return true
 }
@@ -178,12 +204,12 @@ internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     return when (move.id) {
         COPYCAT -> repeatable(state.lastMove) == null
-        "conversion" -> Pokedex.move(self.moves.first().id).type in self.types
+        "conversion" -> self.firstType in self.types
         "conversion-2" -> resisting(self, foe).isEmpty()
         "guard-swap" -> foe.sum(DEFENSES) <= self.sum(DEFENSES)
         "power-swap" -> foe.sum(ATTACKS) <= self.sum(ATTACKS)
         "psych-up" -> foe.stages.values.sum() <= self.stages.values.sum()
-        "reflect-type" -> foe.types.toSet() == self.types.toSet()
+        "reflect-type" -> foe.types.toSet() == self.types.toSet() || foe.types.all { it == NO_TYPE }
         "role-play" -> self.shieldedAbility || !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT
         MIMIC -> learnt(self, foe) == null
         else -> false

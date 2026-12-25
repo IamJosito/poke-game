@@ -59,6 +59,20 @@ enum class Volatile {
 
     /** It has lost what it held while its Unburden worked */
     UNBURDENED,
+
+    /** It has used Rage, and each hit makes it angrier until it does something else */
+    RAGING,
+
+    /** Some of its stats have been lowered in this turn */
+    LOWERED,
+
+    /** The move it is using goes through abilities, or touches although it usually does not */
+    PIERCING,
+    TOUCHING,
+    ;
+
+    /** Only there while a move is being used */
+    val passing: Boolean get() = this == PIERCING || this == TOUCHING
 }
 
 /** The member of the team of [side] at [index], who came to the battle with an item */
@@ -378,6 +392,8 @@ data class BattleState(
     val wishes: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */
     val lastMove: String? = null,
+    /** The last Fusion Flare or Fusion Bolt that has worked */
+    val fused: Fused? = null,
     /**
      * The members of the player whose own berry one of their team has used up. Null only in the battles
      * saved before the items could change hands, see [withBerries]

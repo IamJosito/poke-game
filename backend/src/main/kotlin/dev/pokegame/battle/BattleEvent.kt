@@ -148,6 +148,14 @@ enum class MessageKey {
     TEATIME,
     /** Of who is in front of the ones that dare not eat them */
     UNNERVES,
+    /** With how strong it is, from 4 to 10 */
+    MAGNITUDE,
+    /** Fickle Beam at twice its power */
+    ALL_OUT,
+    /** A hit makes angrier who has used Rage */
+    RAGING,
+    /** Burn Up leaves it without its Fire type */
+    BURNT_OUT,
 }
 
 @Serializable

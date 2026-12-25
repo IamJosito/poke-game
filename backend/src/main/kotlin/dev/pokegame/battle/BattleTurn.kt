@@ -56,6 +56,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     /** Who is using a Fling, until what it holds leaves its hands */
     var flinging: SideId? = null
 
+    /** Who is using a Pursuit on somebody that is leaving */
+    var chasing: SideId? = null
+
     /** The move that made the user of a side faint */
     val causes = mutableMapOf<SideId, String>()
 
@@ -96,7 +99,13 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
-            update(side) { it.copy(hp = it.hp - taken, timesHit = if (byMove) it.timesHit + 1 else it.timesHit) }
+            update(side) {
+                it.copy(
+                    hp = it.hp - taken,
+                    timesHit = if (byMove) it.timesHit + 1 else it.timesHit,
+                    bide = if (byMove && it.lock?.kind == LockKind.BIDE) it.bide + taken else it.bide,
+                )
+            }
             damaged += side
             if (byMove) hit += side
             if (byMove && active(side).fainted) knockedOut += side
@@ -112,7 +121,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     fun heal(side: SideId, amount: Int, source: HealSource? = null): Boolean {
         val target = active(side)
         val healed = minOf(amount, target.stats.hp - target.hp)
-        if (target.fainted || healed <= 0) {
+        if (target.fainted || healed <= 0 || target.healBlock > 0) {
             return false
         }
         update(side) { it.copy(hp = it.hp + healed) }
@@ -155,7 +164,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)
-        update(side.other) { it.copy(lockTurns = 0) }
+        update(side.other) { it.copy(lockTurns = 0, syrup = 0) }
         weighDown(side)
         enchant(side)
         if (side in state.passing) {

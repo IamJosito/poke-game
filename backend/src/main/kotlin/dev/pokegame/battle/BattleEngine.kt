@@ -65,7 +65,7 @@ object BattleEngine {
     private fun singleTurn(state: BattleState, player: Action, rival: Action, random: Random): TurnResult {
         val turn = BattleTurn(state.copy(turn = state.turn + 1), random)
         turn.countCoin()
-        SideId.entries.forEach { side -> turn.update(side) { it.copy(volatiles = it.volatiles - Volatile.LOWERED) } }
+        SideId.entries.forEach { side -> turn.update(side) { it.copy(volatiles = it.volatiles - Volatile.LOWERED - Volatile.RAISED) } }
         if (player == Action.Flee && state.player.current.lock == null) {
             turn.message(MessageKey.FLED, SideId.PLAYER)
             turn.finish(Outcome.FLED)
@@ -206,15 +206,20 @@ object BattleEngine {
 
     private fun BattleTurn.play(order: List<SideId> = order()) {
         for ((position, side) in order.withIndex()) {
-            if (side in dragged) continue
-            done += side
+            // Somebody using Pursuit may have gone before its turn
+            if (side in dragged || side in done) continue
             val action = actions.getValue(side)
+            if (action is Action.UseMove) getReady(order.drop(position))
+            done += side
             if (action is Action.Switch) {
-                switchTo(side, action.index)
-                settleFaints(side)
-                settleItems()
+                if (escapes(side)) {
+                    switchTo(side, action.index)
+                    settleFaints(side)
+                    settleItems()
+                }
             } else if (action is Action.UseMove && !active(side).fainted) {
                 useMove(side, action.move)
+                standDown(side)
                 expel()
                 settleFaints(side)
                 settleItems()
@@ -222,7 +227,7 @@ object BattleEngine {
             if (state.phase == Phase.CHOOSING) continue
             // Over, or somebody is choosing who comes out after a Teleport, a Baton Pass or an item
             if (!ended) {
-                val left = order.drop(position + 1).filterNot { it in dragged }
+                val left = order.drop(position + 1).filterNot { it in dragged || it in done }
                 state = state.copy(
                     pending = left.associateWith(actions::getValue),
                     flinched = flinched intersect left.toSet(),
@@ -235,7 +240,26 @@ object BattleEngine {
         if (state.replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING) else endTurn()
     }
 
+    /**
+     * Whether [side], which has chosen to leave, gets to do it: a Pursuit hits it on its way out. Any
+     * move that also makes its user leave by itself, but for Baton Pass, is to go through here before
+     */
+    private fun BattleTurn.escapes(side: SideId): Boolean {
+        if (!chased(side)) return true
+        val hunter = side.other
+        done += hunter
+        chasing = hunter
+        update(side) { it.copy(bonded = false) }
+        useMove(hunter, PURSUIT)
+        chasing = null
+        expel()
+        settleFaints(hunter)
+        settleItems()
+        return state.phase == Phase.CHOOSING && !active(side).fainted && side !in dragged
+    }
+
     private fun BattleTurn.endTurn() {
+        if (state.ionized) state = state.copy(ionized = false)
         countWeather()
         for (side in bySpeed()) {
             if (ended) return
@@ -257,6 +281,9 @@ object BattleEngine {
             trapDamage(side)
             settleFaints(side)
             if (ended) return
+            saltDamage(side)
+            settleFaints(side)
+            if (ended) return
             futureSight(side)
             settleFaints(side)
             if (ended) return
@@ -265,6 +292,8 @@ object BattleEngine {
             wearOffDisable(side)
             wearOffEmbargo(side)
             wearOffOwnMoves(side)
+            wearOffLasting(side)
+            standDown(side)
             update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
         }
         if (ended) return
@@ -311,7 +340,7 @@ object BattleEngine {
                 lock?.kind == LockKind.RECHARGE -> 0
                 action.move == BattleConfig.STRUGGLE -> 0
                 action.move == BattleConfig.TELEPORT && (side == SideId.PLAYER || state.rules.versus) -> Int.MIN_VALUE
-                else -> Pokedex.move(action.move).priority
+                else -> Pokedex.move(action.move).usedBy(active(side), active(side.other), conditions).priority
             }
         }
         val speeds = bySpeed()
@@ -348,6 +377,7 @@ object BattleEngine {
             emit(BattleEvent.Fainted(side, causes[side]))
             state = state.copy(faintTurns = state.faintTurns + (side to state.turn))
             free(side.other)
+            update(side.other) { it.copy(syrup = 0) }
             leaving(side)
             if (side == actor.other && side in knockedOut && active(actor).ability == "moxie") {
                 trigger(actor, Stat.ATTACK, 1)

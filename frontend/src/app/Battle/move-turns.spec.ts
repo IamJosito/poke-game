@@ -33,6 +33,9 @@ const PARTS = [
   ...['1', '2', '3', '4', '5'].map((part) => `ice-ball:${part}`),
   ...['1', '2', '3'].map((part) => `fury-cutter:${part}`),
   'future-sight:hit',
+  ...['1', '2'].map((part) => `bide:${part}`),
+  'beak-blast:1',
+  ...['1', '2', 'fail'].map((part) => `shell-trap:${part}`),
 ];
 
 describe('MoveTurns', () => {
@@ -214,10 +217,12 @@ describe('MoveTurns', () => {
 
     await turns.tell('PLAYER', 'FUTURE_SIGHT_HIT');
     await turns.tell('RIVAL', 'FUTURE_SIGHT_HIT');
+    await turns.tell('RIVAL', 'DOOM_DESIRE_HIT');
 
     expect(seen).toEqual([
       ['future-sight:hit', 'RIVAL'],
       ['future-sight:hit', 'PLAYER'],
+      ['doom-desire:hit', 'PLAYER'],
     ]);
   });
 
@@ -323,6 +328,32 @@ describe('MoveTurns', () => {
     await use('RIVAL', 'echoed-voice', message('NO_EFFECT'));
     await use('RIVAL', 'echoed-voice');
     expect(echoes()).toEqual(['echoed-voice:1', 'echoed-voice:2', 'echoed-voice:1']);
+  });
+
+  it('stores energy for two turns with Bide and then lets it go', async () => {
+    const { turns, use, message, seen, waiting } = setup();
+    for (let turn = 0; turn < 2; turn++) {
+      turns.follow(message('BIDING'));
+      await turns.tell('RIVAL', 'BIDING');
+      await use('PLAYER', 'tackle');
+    }
+    await use('RIVAL', 'bide');
+    expect(seen).toEqual(['bide:1', 'tackle', 'bide:1', 'tackle', 'bide:2']);
+    expect(waiting()).toBe(0);
+  });
+
+  it('gets Beak Blast and Shell Trap ready before anybody moves', async () => {
+    const { turns, use, message, seen } = setup();
+    await turns.tell('RIVAL', 'HEATING_BEAK');
+    await use('PLAYER', 'tackle');
+    await use('RIVAL', 'beak-blast');
+    expect(seen.splice(0)).toEqual(['beak-blast:1', 'tackle', 'beak-blast']);
+
+    await turns.tell('RIVAL', 'SETTING_TRAP');
+    await use('RIVAL', 'shell-trap');
+    await turns.tell('RIVAL', 'SETTING_TRAP');
+    await use('RIVAL', 'shell-trap', message('TRAP_UNSPRUNG'));
+    expect(seen).toEqual(['shell-trap:1', 'shell-trap:2', 'shell-trap:1', 'shell-trap:fail']);
   });
 
   it('counts a turn once when a move calls another one', async () => {

@@ -14,6 +14,7 @@ import {
   EatenBerry,
   FieldState,
   Hazards,
+  Lasting,
   MessageKey,
   SideId,
   StatusId,
@@ -105,13 +106,25 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   QUICK_GUARD_HELD: 'barrier:protect',
   WIDE_GUARD_HELD: 'barrier:protect',
   FELL_FOR_FEINT: 'barrier:ends',
+  GUARD_BROKEN: 'barrier:ends',
   CANNOT_LEAVE: 'lasting:held',
+  NEITHER_LEAVES: 'lasting:held',
   BOND_TAKES: 'lasting:destiny-bond',
   DISABLED_STOPS: 'lasting:blocked',
   TAUNT_STOPS: 'lasting:blocked',
   SEAL_STOPS: 'lasting:blocked',
   NO_PP_LEFT: 'lasting:blocked',
+  SILENCE_STOPS: 'lasting:blocked',
+  HEAL_BLOCK_STOPS: 'lasting:blocked',
   MAGNET_RISE_ENDED: 'lasting:grounded',
+};
+
+/** What a move leaves on its target as it is told, with the turns it lasts if they are counted */
+const LEAVES: Partial<Record<MessageKey, Lasting>> = {
+  SALTED: { id: 'SALT_CURE' },
+  SYRUPED: { id: 'SYRUP_BOMB', turns: 3 },
+  SILENCED: { id: 'THROAT_CHOP', turns: 2 },
+  HEAL_BLOCKED: { id: 'HEAL_BLOCK', turns: 2 },
 };
 
 /** How a barrier stops something; Tailwind stops nothing */
@@ -157,6 +170,7 @@ const HURT_TEXTS = {
   STEALTH_ROCK: 'battle.stealthRockHurts',
   LEECH_SEED: 'battle.leechSeedHurts',
   CURSE: 'battle.curseHurts',
+  SALT_CURE: 'battle.saltHurts',
   ITEM: 'battle.itemHurts',
 } as const satisfies Partial<Record<DamageSource, TranslationKey>>;
 
@@ -1104,9 +1118,10 @@ export class BattleDirector {
     if (source === 'TRAP') {
       await this.playTrap(side, 'n');
     }
+    const salted = source === 'SALT_CURE' && (await this.playLeft('salt-cure:n', side));
     const blow = source === 'MOVE' ? this.blowOf(rest) : null;
     const { critical, effective } = blow ?? { critical: false, effective: false };
-    let own = seen || this.seen.has(event);
+    let own = seen || salted || this.seen.has(event);
     if (blow) {
       own = this.struck || (await this.playEffect(blow.id, this.other(side)));
       this.struck = false;
@@ -1242,6 +1257,17 @@ export class BattleDirector {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
     }
+    const left = LEAVES[key];
+    if (left) {
+      this.patch(side, { lasting: [...(this.active(side).lasting ?? []), left] });
+    }
+    if (key === 'HEAL_BLOCK_ENDED') {
+      const { lasting = [] } = this.active(side);
+      this.patch(side, { lasting: lasting.filter(({ id }) => id !== 'HEAL_BLOCK') });
+    }
+    if (key === 'SYRUP_SLOWS') {
+      await this.playLeft('syrup-bomb:n', side);
+    }
     const types = this.typesAfter(event);
     if (types) {
       this.patch(side, { types });
@@ -1275,6 +1301,8 @@ export class BattleDirector {
         return pokemonType ? [pokemonType] : null;
       case 'BURNT_OUT':
         return this.active(side).types.filter((type) => type !== 'fire');
+      case 'ELECTRICITY_SPENT':
+        return this.active(side).types.filter((type) => type !== 'electric');
       case 'TYPE_COPIED':
         return this.active(this.other(side)).types;
       default:
@@ -1363,7 +1391,7 @@ export class BattleDirector {
     battle: Battle,
   ): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { hp: 0, stages: {} });
+    this.patch(side, { hp: 0, stages: {}, lasting: [] });
     gsap.set(this.wrap(side), { overflow: 'hidden' });
     this.play('faint');
     await this.go(
@@ -1406,7 +1434,7 @@ export class BattleDirector {
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined, stages: {} });
+    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [] });
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
@@ -2013,6 +2041,12 @@ export class BattleDirector {
       await this.animations.playOwn(`${trap}:${part}`, stage, this.abort.signal);
       this.check();
     }
+  }
+
+  /** What a move left on a Pokémon does to it at the end of a turn */
+  private playLeft(part: string, side: SideId): Promise<boolean> {
+    const stage = this.stage(this.other(side));
+    return this.hold(this.animations.playOwn(part, stage, this.abort.signal));
   }
 
   private playStatus(

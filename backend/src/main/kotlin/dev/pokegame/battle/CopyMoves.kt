@@ -11,7 +11,7 @@ private const val COPYCAT = "copycat"
 private const val MIMIC = "mimic"
 
 /** Moves that make their user use another one */
-internal val CALLING_MOVES = setOf(METRONOME, COPYCAT, SLEEP_TALK)
+internal val CALLING_MOVES = setOf(METRONOME, COPYCAT, SLEEP_TALK, ME_FIRST)
 
 /** Moves that take or swap what the Pokémon in front has, or change the type of their user */
 internal val COPY_MOVES = setOf(
@@ -43,6 +43,10 @@ private val NOT_BY_METRONOME = setOf(
     "springtide-storm", "steam-eruption", "steel-beam", "strange-steam", "surging-strikes", "techno-blast",
     "tera-starstorm", "thunder-cage", "thunderous-kick", "trailblaze", "twin-beam", "v-create", "veevee-volley",
     "wicked-blow", "wicked-torque", "zippy-zap",
+    "baddy-bad", "beak-blast", "comeuppance", "double-shock", "freezy-frost", "glitzy-glow", "hyper-drill",
+    "hyperspace-fury", "hyperspace-hole", ME_FIRST, "moongeist-beam", "order-up", "plasma-fists", "salt-cure",
+    "sappy-seed", "shell-trap", "sparkly-swirl", "spectral-thief", "sunsteel-strike", "thousand-arrows",
+    "thousand-waves",
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
@@ -50,11 +54,13 @@ private val NOT_BY_COPYCAT = HARD_TO_COPY + setOf(
     "belch", "bestow", COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dragon-tail", "endure", "feint", "focus-punch",
     "follow-me", "helping-hand", METRONOME, MIMIC, "mirror-coat", "protect", "rage-powder", "roar", SLEEP_TALK,
     BattleConfig.STRUGGLE, "switcheroo", "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
+    "beak-blast", ME_FIRST, "shell-trap",
 )
 
 /** Those nobody uses in its sleep, with the ones that take a turn before hitting */
 private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys + BOSS_MOVES +
-    setOf("belch", "chatter", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR)
+    setOf("belch", "chatter", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR) +
+    setOf("beak-blast", BIDE, ME_FIRST, "shell-trap")
 
 private val NOT_BY_MIMIC =
     CALLING_MOVES + HARD_TO_COPY + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
@@ -76,6 +82,7 @@ internal fun BattleTurn.calledBy(side: SideId, caller: Move, before: String?): S
     return when (caller.id) {
         METRONOME -> METRONOME_MOVES[random.nextInt(METRONOME_MOVES.size)]
         COPYCAT -> repeatable(before)
+        ME_FIRST -> outrun(side)
         // It does not matter whether they have PP left
         else -> user.moves.map { it.id }.filter { it !in NOT_BY_SLEEP_TALK }
             .takeIf { user.status == Status.SLEEP && it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
@@ -227,7 +234,8 @@ internal fun worthwhileToCopy(state: BattleState, move: Move): Boolean {
         METRONOME -> self.moves.map { Pokedex.move(it.id) }
             .none { it.damageClass != "status" && multiplierOf(it, self, foe) > 0 }
         COPYCAT -> attacks(state.lastMove)
-        MIMIC -> attacks(foe.lastMove)
+        // It is used before the foe does it again
+        MIMIC, ME_FIRST -> attacks(foe.lastMove)
         "conversion", "role-play" -> true
         "conversion-2" -> weakness(foe, self.types) > 1
         "guard-swap" -> foe.sum(DEFENSES) - self.sum(DEFENSES) >= 2

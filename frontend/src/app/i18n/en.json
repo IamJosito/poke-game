@@ -1904,7 +1904,9 @@
     "POISON": "Poisoned",
     "BAD_POISON": "Badly poisoned",
     "FREEZE": "Frozen",
-    "CONFUSION": "Confused"
+    "CONFUSION": "Confused",
+    "turns": "{count} turns",
+    "lastTurn": "1 turn"
   },
   "battle": {
     "itemOf": "{name}’s item",
@@ -2025,7 +2027,8 @@
     "pointToSee": "Point at a move to see what it does.",
     "stats": "Stats",
     "statsOf": "See the stat changes of {name}",
-    "itemHurts": "{name} was hurt by {rival}’s item!"
+    "itemHurts": "{name} was hurt by {rival}’s item!",
+    "saltHurts": "{name} is being hurt by Salt Cure!"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2034,7 +2037,10 @@
     "SEALED": "{name} cannot use the moves its rival also knows.",
     "CHOICE": "{name} can only use {move} while it holds its Choice item.",
     "VEST": "{name} can’t use status moves with its Assault Vest.",
-    "BERRY": "{move} needs a Berry."
+    "BERRY": "{move} needs a Berry.",
+    "RECENT": "{move} can’t be used twice in a row.",
+    "SILENCED": "{name} can’t use sound moves for {count} turns.",
+    "HEALING": "{name} can’t use moves that recover HP for {count} turns."
   },
   "battleBlockLast": {
     "DISABLED": "{move} is disabled for 1 turn.",
@@ -2043,7 +2049,10 @@
     "SEALED": "{name} cannot use the moves its rival also knows.",
     "CHOICE": "{name} can only use {move} while it holds its Choice item.",
     "VEST": "{name} can’t use status moves with its Assault Vest.",
-    "BERRY": "{move} needs a Berry."
+    "BERRY": "{move} needs a Berry.",
+    "RECENT": "{move} can’t be used twice in a row.",
+    "SILENCED": "{name} can’t use sound moves for 1 turn.",
+    "HEALING": "{name} can’t use moves that recover HP for 1 turn."
   },
   "battleErrors": {
     "gone": "This battle is already over.",
@@ -2175,7 +2184,26 @@
     "MAGNITUDE": "Magnitude {amount}!",
     "ALL_OUT": "{name} is going all out!",
     "RAGING": "{name}’s rage is building!",
-    "BURNT_OUT": "{name} burned itself out!"
+    "BURNT_OUT": "{name} burned itself out!",
+    "ELECTRICITY_SPENT": "{name} used up all its electricity!",
+    "BIDING": "{name} is storing energy!",
+    "HEATING_BEAK": "{name} started heating up its beak!",
+    "SETTING_TRAP": "{name} set a shell trap!",
+    "TRAP_UNSPRUNG": "{name}’s shell trap didn’t work!",
+    "DOOM_DESIRE_USED": "{name} chose Doom Desire as its destiny!",
+    "DOOM_DESIRE_HIT": "{name} took the Doom Desire attack!",
+    "GUARD_BROKEN": "It broke through {name}’s protection!",
+    "STATS_STOLEN": "{name} stole {rival}’s boosted stats!",
+    "NEITHER_LEAVES": "Neither Pokémon can run away!",
+    "ION_DELUGE": "A deluge of ions showers the battlefield!",
+    "SALTED": "{name} is being salt cured!",
+    "SYRUPED": "{name} got covered in sticky candy syrup!",
+    "SYRUP_SLOWS": "The syrup slows {name} down!",
+    "SILENCED": "{name} can’t use sound moves!",
+    "HEAL_BLOCKED": "{name} was prevented from healing!",
+    "HEAL_BLOCK_ENDED": "{name} can recover HP again!",
+    "SILENCE_STOPS": "The effects of Throat Chop prevent {name} from using {move}!",
+    "HEAL_BLOCK_STOPS": "{name} can’t use {move}: it was prevented from healing!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",
@@ -2203,6 +2231,20 @@
     "BAD_POISON": "PSN",
     "FREEZE": "FRZ",
     "CONFUSION": ""
+  },
+  "battleLastingTag": {
+    "SALT_CURE": "SALT",
+    "SYRUP_BOMB": "SYR",
+    "THROAT_CHOP": "THR",
+    "HEAL_BLOCK": "HEAL",
+    "GLAIVE_RUSH": "OPEN"
+  },
+  "battleLasting": {
+    "SALT_CURE": "Salt Cure: it loses HP each turn",
+    "SYRUP_BOMB": "Syrupy: it loses Speed each turn",
+    "THROAT_CHOP": "Throat Chop: no sound moves",
+    "HEAL_BLOCK": "Heal Block: it can’t recover HP",
+    "GLAIVE_RUSH": "Exposed: it takes double damage"
   },
   "battleStatusLabel": {
     "BURN": "Status: Burned",

@@ -29,7 +29,7 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     // Doing anything else, or nothing at all, starts the count again
     guardStreaks[side] = active(side).guardStreak
     if (active(side).bonded) bonds += side
-    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING) }
+    update(side) { it.copy(guardStreak = 0, bonded = false, volatiles = it.volatiles - Volatile.RAGING - Volatile.EXPOSED) }
     val firstTurn = !active(side).acted
     val repeated = active(side).repeating?.move?.takeIf { chosen != BattleConfig.STRUGGLE }
     val id = lock?.move ?: repeated ?: chosen
@@ -66,6 +66,8 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
         if (startCharging(side, id)) return
     } else if (lock.kind == LockKind.CHARGE) {
         update(side) { it.copy(lock = null) }
+    } else if (lock.kind == LockKind.BIDE && keepsBiding(side, lock)) {
+        return
     }
     val move = wield(side, id)
     announcePinch(side, move)
@@ -83,7 +85,7 @@ private fun BattleTurn.leaveTrace(side: SideId, move: String) {
     state = state.copy(lastMove = move)
 }
 
-/** Metronome, Copycat and Sleep Talk make [side] use another move, which costs nothing more */
+/** Metronome, Copycat, Sleep Talk and Me First make [side] use another move, which costs nothing more */
 private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, firstTurn: Boolean) {
     val id = calledBy(side, caller, before)
     if (id == null) {
@@ -98,10 +100,15 @@ private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, 
         interrupt(side)
         return
     }
+    if (gagged(side, id)) {
+        interrupt(side)
+        return
+    }
     if (startCharging(side, id)) return
     val move = wield(side, id)
     announcePinch(side, move)
     emit(MoveUsed(side, id, called = true))
+    if (caller.id == ME_FIRST) update(side) { it.copy(volatiles = it.volatiles + Volatile.HASTENED) }
     afterMove(side, move, performed(side, move, firstTurn), lock = null)
 }
 
@@ -111,7 +118,7 @@ private fun targetsSelf(move: Move, user: Combatant) = move.damageClass == "stat
 
 /** Pressure makes the moves against it, and those that seal its own, cost twice as much */
 private fun BattleTurn.ppCost(side: SideId, move: Move): Int {
-    val against = !targetsSelf(move, active(side)) || move.id == "imprison"
+    val against = (!targetsSelf(move, active(side)) && move.id != BIDE) || move.id == "imprison"
     val pressed = against && !active(side.other).fainted && active(side.other).ability == "pressure"
     return if (pressed) 2 else 1
 }
@@ -120,7 +127,9 @@ private fun BattleTurn.ppCost(side: SideId, move: Move): Int {
 private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
     val target = side.other
     val defender = active(target)
-    val rules = ABILITIES[defender.abilityAgainst(active(side))] ?: return false
+    val ability = defender.abilityAgainst(active(side))
+    if (move.id == THOUSAND_ARROWS && ability == "levitate") return false
+    val rules = ABILITIES[ability] ?: return false
     if (rules.immuneTo?.invoke(move, defender) != true) return false
     announce(target)
     rules.absorbed(this, target)
@@ -149,7 +158,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         return false
     }
     if (failsNow(side, move, firstTurn)) {
-        message(MessageKey.FAILED, side)
+        message(failureOf(move), side)
         return false
     }
     val blowsUp = move.id in BattleConfig.SELF_FAINTING || move.id == BattleConfig.MIND_BLOWN
@@ -159,8 +168,8 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         message(MessageKey.FAILED, side)
         return false
     }
-    if (move.id == BattleConfig.FUTURE_SIGHT) {
-        return foresee(side)
+    if (move.id in FORESEEN) {
+        return foresee(side, move)
     }
     if (isFieldMove(move)) {
         return useFieldMove(side, move).also { if (!it) message(MessageKey.FAILED, side) }
@@ -208,7 +217,12 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
             message(MessageKey.NO_EFFECT, targetSide)
             return false
         }
-        val accuracy = hitChance(move, active(side), active(targetSide), conditions, late = hasActed(targetSide))
+        // Whoever is leaving cannot get away from a Pursuit
+        val accuracy = if (chasing == side) {
+            null
+        } else {
+            hitChance(move, active(side), active(targetSide), conditions, late = hasActed(targetSide))
+        }
         // Knocking out at once is not a matter of aim
         if (!move.knocksOut) update(side) { it.copy(aiming = false) }
         if (!reached || (accuracy != null && !chance(accuracy))) {
@@ -218,7 +232,12 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
             return false
         }
     }
-    return if (move.damageClass == "status") useStatusMove(side, targetSide, move) else attack(side, move)
+    return when {
+        move.damageClass == "status" -> useStatusMove(side, targetSide, move)
+        move.id == PRESENT && multiplierOf(move, active(side), active(targetSide)) != 0.0 ->
+            unwrap()?.let { attack(side, move.copy(power = it)) } ?: healWithPresent(targetSide)
+        else -> attack(side, move)
+    }
 }
 
 /** Struggle is not in the Pokédex; nothing but Protect looks at it as a move */
@@ -303,7 +322,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
     val effect = move.effect
     val status = statusOf(move)
     // Thunder Wave is an Electric move, so it does nothing to Ground types
-    if (move.type == "electric" && targetSide != side && multiplierByType(move, active(targetSide)) == 0.0) {
+    if (Pokedex.move(move.id).type == "electric" && targetSide != side && multiplierByType(move, active(targetSide)) == 0.0) {
         message(MessageKey.NO_EFFECT, targetSide)
         return false
     }
@@ -412,7 +431,9 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     val boost = if (fixed == null) spendOn(side, move) else 1.0
     if (move.id == POLTERGEIST) reveal(target)
     if (move.id == "feint") liftGuard(target)
+    if (move.id in HYPERSPACE) liftGuard(target, MessageKey.GUARD_BROKEN)
     if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
+    if (move.id == SPECTRAL_THIEF) stealStages(side)
     val landed = if (fixed != null) {
         val dealt = land(target, endured(side, target, fixed), move.damageClass == "physical")
         if (move.knocksOut && active(target).fainted) message(MessageKey.OHKO, target)

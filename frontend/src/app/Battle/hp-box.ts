@@ -70,7 +70,7 @@ export class HpBoxComponent {
   protected readonly ratio = computed(() => this.member().hp / this.member().maxHp);
   protected readonly barClass = computed(() => hpClass(this.ratio()));
 
-  /** The row of states is always there. The status comes first, then one chip per stage */
+  /** The row of states is always there. The status comes first, then what the moves have left on it and one chip per stage */
   private readonly chips = computed(() => {
     const member = this.member();
     const chips: {
@@ -92,6 +92,15 @@ export class HpBoxComponent {
         up: false,
         bg: style.bg,
         fg: style.fg,
+      });
+    }
+    for (const { id } of member.lasting ?? []) {
+      chips.push({
+        id,
+        text: this.language.translate(`battleLastingTag.${id}`),
+        label: this.language.translate(`battleLasting.${id}`),
+        status: false,
+        up: false,
       });
     }
     const stages = member.stages ?? {};

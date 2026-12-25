@@ -42,6 +42,27 @@ enum class BlockReason {
 
     /** It needs a berry it does not hold, or has not eaten */
     BERRY,
+
+    /** Blood Moon and Gigaton Hammer cannot be used twice in a row */
+    RECENT,
+
+    /** Its throat is hurt, so it cannot use sounds */
+    SILENCED,
+
+    /** It cannot recover HP, nor use the moves that do it */
+    HEALING,
+    ;
+
+    /** What is told when it stops a move that had already been chosen; none for those that only count as it chooses */
+    internal val stops: MessageKey?
+        get() = when (this) {
+            DISABLED -> MessageKey.DISABLED_STOPS
+            TAUNTED -> MessageKey.TAUNT_STOPS
+            SEALED -> MessageKey.SEAL_STOPS
+            SILENCED -> MessageKey.SILENCE_STOPS
+            HEALING -> MessageKey.HEAL_BLOCK_STOPS
+            else -> null
+        }
 }
 
 /** [turns] are those it will still last, unknown when it depends on who is in front; [move] is the one to repeat */
@@ -58,7 +79,7 @@ internal const val CURSE = "curse"
 
 /** Moves Encore cannot repeat, as they would use another one or it again */
 private val UNREPEATABLE = BOSS_MOVES + setOf(
-    "copycat", "encore", "metronome", "mimic", "sleep-talk", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM,
+    "copycat", "encore", ME_FIRST, "metronome", "mimic", "sleep-talk", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM,
 )
 
 /** The move Encore makes this one use, while it still knows it */
@@ -77,6 +98,8 @@ private fun stopOf(user: Combatant, foe: Combatant, move: String): Block? = when
     user.disabled?.move == move -> Block(BlockReason.DISABLED, user.disabled.turns)
     user.tauntTurns > 0 && Pokedex.move(move).damageClass == "status" -> Block(BlockReason.TAUNTED, user.tauntTurns)
     foe.sealing && !foe.fainted && foe.moves.any { it.id == move } -> Block(BlockReason.SEALED)
+    gagOf(user, move) != null -> gagOf(user, move)
+    move in NOT_TWICE && user.lastMove == move -> Block(BlockReason.RECENT)
     // These two only count as it chooses, so what comes from another move or from an Encore goes on
     user.tiedTo.let { it != null && it != move } -> Block(BlockReason.CHOICE, move = user.tiedTo)
     user.vestStops(move, Pokedex.move(move).damageClass) -> Block(BlockReason.VEST)
@@ -99,12 +122,7 @@ fun BattleState.usableMoves(side: SideId): List<BattleMove> =
 /** Tells why [side] cannot use the move it was about to; it may have been set after it was chosen */
 internal fun BattleTurn.stopped(side: SideId, move: String): Boolean {
     if (move == BattleConfig.STRUGGLE) return false
-    val key = when (stopOf(active(side), active(side.other), move)?.reason) {
-        BlockReason.DISABLED -> MessageKey.DISABLED_STOPS
-        BlockReason.TAUNTED -> MessageKey.TAUNT_STOPS
-        BlockReason.SEALED -> MessageKey.SEAL_STOPS
-        else -> return false
-    }
+    val key = stopOf(active(side), active(side.other), move)?.reason?.stops ?: return false
     emit(Message(key, side, move = move))
     return true
 }
@@ -136,7 +154,7 @@ internal fun BattleTurn.useFoeEffect(side: SideId, move: Move): Boolean {
 }
 
 /** Null when its type keeps it off */
-private fun BattleTurn.seed(target: SideId): Boolean? {
+internal fun BattleTurn.seed(target: SideId): Boolean? {
     if ("grass" in active(target).types) return noEffect(target)
     if (active(target).seeded) return false
     update(target) { it.copy(seeded = true) }
@@ -204,9 +222,9 @@ private fun BattleTurn.encore(target: SideId): Boolean {
     return true
 }
 
-private fun BattleTurn.spite(target: SideId): Boolean {
+internal fun BattleTurn.spite(target: SideId, amount: Int = SPITE_PP): Boolean {
     val last = lastMoveOf(target) ?: return false
-    val lost = minOf(last.pp, SPITE_PP)
+    val lost = minOf(last.pp, amount)
     update(target) { foe ->
         foe.copy(moves = foe.moves.map { if (it.id == last.id) it.copy(pp = it.pp - lost) else it })
     }
@@ -215,7 +233,7 @@ private fun BattleTurn.spite(target: SideId): Boolean {
 }
 
 /** Null when an Ability Shield keeps it off */
-private fun BattleTurn.dissolveAbility(target: SideId): Boolean? {
+internal fun BattleTurn.dissolveAbility(target: SideId): Boolean? {
     if (active(target).abilityGone) return false
     if (shieldsAbility(target)) return null
     loseAbility(target, Message(MessageKey.ABILITY_GONE, target)) { it.copy(abilityGone = true) }

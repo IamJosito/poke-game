@@ -2167,6 +2167,10 @@ function beforeEntry(battle: Battle): Battle {
       ...member,
       stages: {},
       transformedInto: undefined,
+      // What has been spent on the way in is still held until it is told
+      ...(battle.events?.length && member.spentItem
+        ? { heldItem: member.spentItem, spentItem: undefined }
+        : {}),
     })),
   });
   return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };

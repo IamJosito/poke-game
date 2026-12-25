@@ -560,6 +560,44 @@ class BattleRoutesTest {
     }
 
     @Test
+    fun `an item that is not a berry stays spent for the whole battle, also after a reload, and is back in the next one`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 0)
+        fun lose(item: String) = database.run("UPDATE pokemon_copies SET held_item = '$item'")
+        lose("berry-juice")
+        database.rig { state -> state.withPlayer { it.copy(heldItem = "berry-juice") } }
+        assertTrue("item" in turn(ash, battle, splash).jsonObject().eventTypes())
+        val reloaded = current(ash, "story").jsonObject()
+        val holder = reloaded.members("player").single()
+        assertEquals(null to "berry-juice", holder.holding() to holder.string("spentItem"))
+
+        // As hungry as before, there is nothing left to drink
+        database.starve()
+        assertFalse("item" in turn(ash, reloaded, splash).jsonObject().eventTypes())
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        val won = turn(ash, current(ash, "story").jsonObject(), ember).jsonObject()
+        assertEquals("[]", won.berries())
+        assertEquals("berry-juice", held(ash).first)
+        assertEquals("berry-juice", start(ash, "story").jsonObject().members("player").single().string("heldItem"))
+    }
+
+    @Test
+    fun `a Sticky Barb that ends up on the rival is still of its owner`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 0)
+        database.run("UPDATE pokemon_copies SET held_item = 'sticky-barb'")
+        database.rig { state ->
+            state.withPlayer { it.copy(heldItem = "sticky-barb") }
+                .copy(rival = Team(listOf(combatant(pokemon(143, 5, "tackle", "tackle")))))
+        }
+        turn(ash, battle, splash)
+        val stuck = current(ash, "story").jsonObject()
+        assertEquals(null, stuck.members("player").single().holding())
+        assertEquals("sticky-barb", stuck.members("rival").single().holding())
+        assertEquals("sticky-barb", held(ash).first)
+        abandon(ash, stuck)
+        assertEquals("sticky-barb", held(ash).first)
+    }
+
+    @Test
     fun `giving up or starting another battle also spends and replaces the berry`() = withApi { database ->
         val (ash, battle) = hungry(database, inBag = 3)
         turn(ash, battle, splash)

@@ -99,6 +99,28 @@ exports[`BattleComponent > shows each ability with its banner, and what it cause
 ]
 `;
 
+exports[`BattleComponent > shows each support item in its own way, and hides what is not told of it 1`] = `
+[
+  "#4 gets ahead thanks to its Quick Claw!",
+  "#4 moves later because of its Lagging Tail!",
+  "#4 floats on its Air Balloon and is unaffected!",
+  "#4’s Air Balloon popped!",
+  "#4 hung on thanks to its Focus Band!",
+  "#4 protected itself with its Safety Goggles!",
+  "#4’s stats can’t drop thanks to its Clear Amulet!",
+  "#4 keeps its Ability thanks to its Ability Shield!",
+  "#4 charged up at once with its Power Herb!",
+  "#4 restored its stats with its White Herb!",
+  "#4 shook off what was limiting it with its Mental Herb!",
+  "#4 regained health!",
+  "#4 suffers the effect of its Flame Orb!",
+  "#4 was burned!",
+  "#4 suffers the effect of its Sticky Barb!",
+  "#4 restored HP thanks to its Berry Juice!",
+  "What should #4 do?",
+]
+`;
+
 exports[`BattleComponent > shows the own effect of everything that happens, on the one it happens to 1`] = `
 [
   "ember with blow:super-effective",

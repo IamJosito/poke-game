@@ -5,6 +5,7 @@ import {
   AddedFriend,
   Friend,
   FriendCard,
+  FriendGroup,
   FriendInbox,
   FriendList,
   OfferKind,
@@ -17,6 +18,7 @@ import { LiveSituation } from '../models/live-trade.model';
 export const FRIENDS_URL = '/api/friends';
 export const FRIEND_INBOX_URL = `${FRIENDS_URL}/inbox`;
 export const FRIEND_REQUESTS_URL = `${FRIENDS_URL}/requests`;
+export const FRIEND_GROUPS_URL = `${FRIENDS_URL}/groups`;
 export const CHALLENGES_URL = `${FRIENDS_URL}/challenges`;
 export const LIVE_TRADES_URL = `${FRIENDS_URL}/live-trades`;
 
@@ -49,6 +51,26 @@ export class FriendService {
 
   remove(friendId: number): Observable<void> {
     return this.http.delete<void>(`${FRIENDS_URL}/${friendId}`);
+  }
+
+  /** 409: the name is taken, or there is no room for another group */
+  createGroup(name: string): Observable<FriendGroup> {
+    return this.http.post<FriendGroup>(FRIEND_GROUPS_URL, { name });
+  }
+
+  /** 404: there is no such group; 409: the name is taken */
+  renameGroup(groupId: number, name: string): Observable<FriendGroup> {
+    return this.http.patch<FriendGroup>(`${FRIEND_GROUPS_URL}/${groupId}`, { name });
+  }
+
+  /** Its friends go to «General» */
+  deleteGroup(groupId: number): Observable<void> {
+    return this.http.delete<void>(`${FRIEND_GROUPS_URL}/${groupId}`);
+  }
+
+  /** Null for «General». 404: they are not a friend, or there is no such group */
+  move(friendId: number, groupId: number | null): Observable<void> {
+    return this.http.put<void>(`${FRIENDS_URL}/${friendId}/group`, { groupId });
   }
 
   /** 404: they are not a friend; 409: the copy cannot be sent */

@@ -33,6 +33,7 @@ import dev.pokegame.email.EmailConfig
 import dev.pokegame.email.EmailSender
 import dev.pokegame.email.emailSenderFor
 import dev.pokegame.friends.FriendBattleRepository
+import dev.pokegame.friends.FriendGroupRepository
 import dev.pokegame.friends.FriendRepository
 import dev.pokegame.friends.FriendTeamRepository
 import dev.pokegame.friends.LiveBattles
@@ -44,6 +45,7 @@ import dev.pokegame.friends.MAX_LIVE_MESSAGE
 import dev.pokegame.friends.OfferRepository
 import dev.pokegame.friends.challengeRoutes
 import dev.pokegame.friends.friendBattleRoutes
+import dev.pokegame.friends.friendGroupRoutes
 import dev.pokegame.friends.friendRoutes
 import dev.pokegame.friends.friendTeamRoutes
 import dev.pokegame.friends.liveOriginsOf
@@ -149,6 +151,7 @@ fun Application.configureApi(
     // The open notice streams, which close when their session logs out, and so who is online
     val noticeHub = NoticeHub(this)
     val friends = FriendRepository(database, clock)
+    val friendGroups = FriendGroupRepository(database)
     val offers = OfferRepository(database, clock)
     val friendTeams = FriendTeamRepository(database)
     lateinit var liveBattles: LiveBattles
@@ -198,7 +201,8 @@ fun Application.configureApi(
         adminRoutes(users, sessions, AdminAccess(admins, heldItems, LoginLimiter(clock), clock))
         batchSetRoutes(sessions, admins, BatchSetRepository(database), icons, clock)
         noticeRoutes(NoticeRepository(database, clock), sessions, noticeHub)
-        friendRoutes(friends, offers, sessions, noticeHub, liveTrades, liveBattles)
+        friendRoutes(friends, friendGroups, offers, sessions, noticeHub, liveTrades, liveBattles)
+        friendGroupRoutes(friendGroups, sessions, noticeHub)
         challengeRoutes(liveBattles, sessions)
         friendBattleRoutes(friendBattles, sessions)
         offerRoutes(offers, sessions, noticeHub)

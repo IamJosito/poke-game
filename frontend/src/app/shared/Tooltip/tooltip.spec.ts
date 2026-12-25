@@ -5,7 +5,10 @@ import { TooltipDirective } from './tooltip';
 import { tooltipPosition } from './tooltip-position';
 
 @Component({
-  template: `<button type="button" [appTooltip]="text()">?</button>`,
+  template: `<button type="button" [appTooltip]="text()">?</button>
+    <dialog open>
+      <button type="button" id="inside" aria-disabled="true" appTooltip="Full">+</button>
+    </dialog>`,
   imports: [TooltipDirective],
 })
 class HostComponent {
@@ -68,6 +71,39 @@ describe('TooltipDirective', () => {
     expect(tooltip()).toBeNull();
   });
 
+  it('goes in the dialog of its element, as a modal one covers the body', async () => {
+    const { fixture, tooltip } = await setup();
+    const inside = (fixture.nativeElement as HTMLElement).querySelector('#inside')!;
+
+    inside.dispatchEvent(new Event('mouseenter'));
+    await fixture.whenStable();
+
+    expect(tooltip()!.parentElement).toBe(inside.closest('dialog'));
+    expect(tooltip()!.textContent!.trim()).toBe('Full');
+  });
+
+  it('stays after a tap until the next one somewhere else', async () => {
+    const { button, tooltip, send, fixture } = await setup();
+    const press = async (target: EventTarget) => {
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await fixture.whenStable();
+    };
+    button.dispatchEvent(Object.assign(new Event('pointerenter'), { pointerType: 'touch' }));
+    await send('mouseenter');
+    await send('mouseleave');
+    await press(button);
+    expect(tooltip()).not.toBeNull();
+
+    await press(document.body);
+    expect(tooltip()).toBeNull();
+
+    // A mouse, later on
+    button.dispatchEvent(Object.assign(new Event('pointerenter'), { pointerType: 'mouse' }));
+    await send('mouseenter');
+    await send('mouseleave');
+    expect(tooltip()).toBeNull();
+  });
+
   it('shows nothing without a text', async () => {
     const { fixture, tooltip, send } = await setup();
     fixture.componentInstance.text.set('');
@@ -93,5 +129,7 @@ describe('TooltipDirective', () => {
       arrow: 2,
       origin: '2px 0',
     });
+    const anchor = { left: 400, top: 500, width: 80, bottom: 520 };
+    expect(tooltipPosition(anchor, 100, 60, true)).toMatchObject({ above: false, top: 528 });
   });
 });

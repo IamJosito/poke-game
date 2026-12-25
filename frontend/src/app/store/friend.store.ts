@@ -14,6 +14,7 @@ import { firstValueFrom, forkJoin, Observable } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
 import {
   Friend,
+  FriendGroup,
   FriendRequest,
   GiftOffer,
   OfferKind,
@@ -23,6 +24,7 @@ import {
 } from '../models/friend.model';
 import { Challenge } from '../models/friend-battle.model';
 import { FriendService } from '../services/friend.service';
+import { RequestQueue } from '../services/request-queue';
 import { SessionStorageService } from '../services/session-storage.service';
 import { CaptureStore } from './capture.store';
 import { SoundService } from '../sound/sound.service';
@@ -30,12 +32,17 @@ import { SoundService } from '../sound/sound.service';
 /** How many friends anyone can have, until the server says it */
 export const FRIEND_LIMIT = 50;
 
+/** How many groups anyone can make, without «General». The server has the last word */
+export const GROUP_LIMIT = 10;
+
 /** Something of the inbox, received or sent */
 export type InboxItem = { kind: 'requests' | OfferKind; id: number };
 
 type FriendState = {
   friends: Friend[];
   limit: number;
+  /** The groups of the player, in order and without «General» */
+  groups: FriendGroup[];
   /** The friend requests to answer, the oldest first */
   requests: FriendRequest[];
   trades: TradeOffer[];
@@ -57,6 +64,7 @@ type FriendState = {
 const initialState: FriendState = {
   friends: [],
   limit: FRIEND_LIMIT,
+  groups: [],
   requests: [],
   trades: [],
   gifts: [],
@@ -78,6 +86,8 @@ const CODE_ERRORS: Record<string, TranslationKey> = {
   OTHER_FRIEND_LIMIT: 'friends.otherLimitReached',
   COPY_NOT_AVAILABLE: 'friends.copyNotAvailable',
   BOXES_FULL: 'friends.boxesFull',
+  GROUP_NAME_TAKEN: 'friends.groupTaken',
+  GROUP_LIMIT: 'friends.groupLimit',
 };
 
 function errorKey(error: unknown): TranslationKey {
@@ -106,23 +116,27 @@ export const FriendStore = signalStore(
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** The last time everything was asked for: an older answer that comes later is dropped */
     _asked: { last: 0 },
+    /** The friends being moved, in the order it was done: the list on screen already has them there */
+    _moves: { waiting: 0, queue: new RequestQueue() },
   })),
-  withComputed(({ friends, limit }) => ({
-    online: computed(() => friends().filter(({ online }) => online)),
-    offline: computed(() => friends().filter(({ online }) => !online)),
+  withComputed(({ friends, limit, groups }) => ({
     full: computed(() => friends().length >= limit()),
+    groupsFull: computed(() => groups().length >= GROUP_LIMIT),
   })),
   withMethods((store) => {
     async function load(): Promise<void> {
       const token = store._session.token();
-      if (!store._browser || !token) {
+      // After the last move everything is asked for again
+      if (!store._browser || !token || store._moves.waiting) {
         return;
       }
       const asked = ++store._asked.last;
       const current = () => store._asked.last === asked && store._session.token() === token;
       try {
-        const [{ friends, limit }, { friendRequests, trades, gifts, sent, challenges, count }] =
-          await firstValueFrom(forkJoin([store._service.list(), store._service.inbox()]));
+        const [
+          { friends, limit, groups },
+          { friendRequests, trades, gifts, sent, challenges, count },
+        ] = await firstValueFrom(forkJoin([store._service.list(), store._service.inbox()]));
         if (current()) {
           const before = idsOf(store.sent());
           const known = store.status() === 'loaded';
@@ -133,6 +147,7 @@ export const FriendStore = signalStore(
           patchState(store, {
             friends,
             limit,
+            groups,
             requests: friendRequests,
             trades,
             gifts,
@@ -201,8 +216,50 @@ export const FriendStore = signalStore(
       return null;
     }
 
+    /** Changes the groups; the error, or null when it went well */
+    async function changeGroups(send: () => Observable<unknown>): Promise<TranslationKey | null> {
+      let key: TranslationKey | null = null;
+      try {
+        await firstValueFrom(send());
+      } catch (error) {
+        key = errorKey(error);
+        // It was deleted in another browser
+        if (!isMissing(error)) {
+          return key;
+        }
+      }
+      await load();
+      return key;
+    }
+
     return {
       load,
+      createGroup: (name: string) => changeGroups(() => store._service.createGroup(name)),
+      renameGroup: (id: number, name: string) =>
+        changeGroups(() => store._service.renameGroup(id, name)),
+      deleteGroup: (id: number) => changeGroups(() => store._service.deleteGroup(id)),
+      /** At once on screen, null for «General». False when the server did not take it, and it is undone */
+      async moveTo(friendId: number, groupId: number | null): Promise<boolean> {
+        patchState(store, ({ friends }) => ({
+          friends: friends.map((friend) =>
+            friend.id === friendId ? { ...friend, groupId } : friend,
+          ),
+        }));
+        // An answer on its way does not know about it
+        store._asked.last++;
+        store._moves.waiting++;
+        let moved = true;
+        try {
+          await store._moves.queue.run(() =>
+            firstValueFrom(store._service.move(friendId, groupId)),
+          );
+        } catch {
+          moved = false;
+        }
+        store._moves.waiting--;
+        await load();
+        return moved;
+      },
       async add(username: string): Promise<AddFriendOutcome> {
         try {
           const { requested, friend } = await firstValueFrom(store._service.add(username));

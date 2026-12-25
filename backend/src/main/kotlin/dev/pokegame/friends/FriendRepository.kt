@@ -38,10 +38,13 @@ private object FriendRequests : Table("friend_requests") {
     override val primaryKey = PrimaryKey(id)
 }
 
-private object Friendships : Table("friendships") {
+internal object Friendships : Table("friendships") {
     val userId = long("user_id")
     val friendId = long("friend_id")
     val createdAt = registerColumn("created_at", InstantColumnType())
+
+    /** Where [userId] has them, of their own groups; null for «General» */
+    val groupId = long("group_id").nullable()
 
     override val primaryKey = PrimaryKey(userId, friendId)
 }

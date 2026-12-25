@@ -280,7 +280,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeIce'],
       [1, 'impact'],
-      [1.35, 'statFall'],
     ],
     (t) => {
       K.dk(0.6);
@@ -378,7 +377,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeIce'],
       [0.75, 'heavyBlow'],
-      [1.25, 'statFall'],
     ],
     (t, _s, _A, D, z) => {
       K.dk(0.45);

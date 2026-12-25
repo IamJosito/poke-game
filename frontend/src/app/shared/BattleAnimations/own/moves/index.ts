@@ -5,8 +5,11 @@ import type { OwnMove } from '../frame';
  * for Normal. To add a type, write its file and list its moves here. The parts of a move of several
  * turns are in the file as `<move>:<part>` and are not listed.
  *
- * Those of the moves no Pokémon can use yet are apart, in `<type>-more.ts` with the key `<type>More`,
- * so that they do not make heavier the download of the others.
+ * The last 457 to come are apart, in `<type>-more.ts` with the key `<type>More`, so that they do not
+ * make heavier the download of the others. Some of them are still in `disabled-moves.json`.
+ *
+ * A move that raises or lowers stats does not sound for it: the effect of the stat, which plays after
+ * the move, already does.
  */
 export const OWN_FILES = {
   fire: {

@@ -37,7 +37,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeWater'],
       [0.85, 'punch'],
-      [1.25, 'statRise'],
     ],
     (_t, _s, A, D) => {
       K.dk(0.3);
@@ -91,7 +90,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.1, 'typeWater'],
       [0.85, 'volley'],
       [0.99, 'volley'],
-      [1.1, 'statFall'],
       [1.2, 'volley'],
     ],
     () => {
@@ -109,22 +107,14 @@ const MOVES: Record<string, OwnMove> = {
       X.down(1, 'aural', 1.1, 1.75);
     },
   ),
-  'chilling-water': ofPieces(
-    1.6,
-    3448,
-    [
-      [0.1, 'typeWater'],
-      [0.9, 'statFall'],
-    ],
-    () => {
-      K.dk(0.3);
-      K.jet('agua', { t0: 0.15, t1: 0.75, r0: 5, r1: 12, n: 30, arc: 34 });
-      K.tint('D', 'hielo', 0.5, 0.65, 1.5, 3);
-      K.sway(0.75, 1.4, 1.6, 60, 'D');
-      K.rain('gota', 'hielo', { t0: 0.7, t1: 1.1, n: 8, r: 6, h: 0, slant: 0 });
-      X.down(1, 'rojo', 0.9, 1.5);
-    },
-  ),
+  'chilling-water': ofPieces(1.6, 3448, [[0.1, 'typeWater']], () => {
+    K.dk(0.3);
+    K.jet('agua', { t0: 0.15, t1: 0.75, r0: 5, r1: 12, n: 30, arc: 34 });
+    K.tint('D', 'hielo', 0.5, 0.65, 1.5, 3);
+    K.sway(0.75, 1.4, 1.6, 60, 'D');
+    K.rain('gota', 'hielo', { t0: 0.7, t1: 1.1, n: 8, r: 6, h: 0, slant: 0 });
+    X.down(1, 'rojo', 0.9, 1.5);
+  }),
   clamp: ofPieces(
     1.7,
     155,

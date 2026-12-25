@@ -13,7 +13,6 @@ export default {
     [
       [0.1, 'typeDragon'],
       [0.62, 'heavyBlow'],
-      [0.98, 'statFall'],
     ],
     (t, s, _A, D, z) => {
       K.dk(0.45);
@@ -41,7 +40,6 @@ export default {
     [
       [0.1, 'typeDragon'],
       [0.82, 'impact'],
-      [1.3, 'statFall'],
     ],
     (t, s, A) => {
       K.dk(0.6);
@@ -64,23 +62,15 @@ export default {
       X.down(1, 'metal', 1.3, 1.92, 'A');
     },
   ),
-  'clangorous-soul': ofPieces(
-    2,
-    1698,
-    [
-      [0.1, 'typeDragon'],
-      [1, 'statRiseHigh'],
-    ],
-    (t, s) => {
-      K.dk(0.6);
-      s.a.x += Math.sin(t * 50) * 4 * K.env(0.05, 1.1);
-      K.rings('oro', { t0: 0.1, n: 6, gap: 0.13, R1: 130 });
-      K.blinkA(0.5, 0.8);
-      K.aura('dragon', { t0: 0.5, t1: 1.9, size: 16, n: 38 });
-      K.orbit('escudo', 'oro', { n: 7, R: 64, r: 13, t0: 0.1, t1: 1.7 });
-      X.up(5, 'oro', 1, 1.92);
-    },
-  ),
+  'clangorous-soul': ofPieces(2, 1698, [[0.1, 'typeDragon']], (t, s) => {
+    K.dk(0.6);
+    s.a.x += Math.sin(t * 50) * 4 * K.env(0.05, 1.1);
+    K.rings('oro', { t0: 0.1, n: 6, gap: 0.13, R1: 130 });
+    K.blinkA(0.5, 0.8);
+    K.aura('dragon', { t0: 0.5, t1: 1.9, size: 16, n: 38 });
+    K.orbit('escudo', 'oro', { n: 7, R: 64, r: 13, t0: 0.1, t1: 1.7 });
+    X.up(5, 'oro', 1, 1.92);
+  }),
   'core-enforcer': ofPieces(
     2.2,
     951,
@@ -118,7 +108,6 @@ export default {
       [1.38, 'volley'],
       [1.52, 'volley'],
       [1.66, 'volley'],
-      [1.8, 'statFallLow'],
     ],
     (t, s, A, D, z) => {
       K.dk(0.8);
@@ -495,7 +484,6 @@ export default {
       [0.78, 'volley'],
       [0.93, 'volley'],
       [1.08, 'impact'],
-      [1.15, 'statFall'],
     ],
     (_t, _s, _A, D) => {
       K.dk(0.35);

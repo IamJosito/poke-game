@@ -43,7 +43,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.05, 'typeRock'],
       [0.9, 'impact'],
-      [1.35, 'statRiseHigh'],
     ],
     () => {
       K.dk(0.55);
@@ -124,48 +123,40 @@ const MOVES: Record<string, OwnMove> = {
       K.cracks('roca', 0.72, 1.7);
     },
   ),
-  'rock-tomb': ofPieces(
-    1.9,
-    279,
+  'rock-tomb': ofPieces(1.9, 279, [[0.1, 'typeRock']], (t, _s, _A, D) => {
+    K.dk(0.4);
     [
-      [0.1, 'typeRock'],
-      [1.1, 'statFall'],
-    ],
-    (t, _s, _A, D) => {
-      K.dk(0.4);
-      [
-        [-52, 0],
-        [52, 0.1],
-        [-28, 0.22],
-        [28, 0.3],
-        [0, 0.42],
-      ].forEach(([x, T], i) => {
-        const u = inn(span(t, 0.15 + T, 0.42 + T)),
-          w = 1 - span(t, 1.55, 1.8);
-        if (t > 0.15 + T)
-          K.gl(
-            'piedra',
-            D.x + x,
-            mix(-40, D.foot - 14 - (i > 1 ? 30 : 0) - (i > 3 ? 26 : 0), u),
-            26 * w,
-            i,
-            'roca',
-            1,
-            i % 2 === 1 && i > 1,
-          );
-        K.hit(0.42 + T, 'roca', {
-          w: [D.x + x, D.foot - 20],
-          n: 0,
-          star: 0,
-          ring: 0,
-          sp: 8,
-          shake: 5,
-          push: 2,
-        });
+      [-52, 0],
+      [52, 0.1],
+      [-28, 0.22],
+      [28, 0.3],
+      [0, 0.42],
+    ].forEach(([x, T], i) => {
+      const u = inn(span(t, 0.15 + T, 0.42 + T)),
+        w = 1 - span(t, 1.55, 1.8);
+      if (t > 0.15 + T)
+        K.gl(
+          'piedra',
+          D.x + x,
+          mix(-40, D.foot - 14 - (i > 1 ? 30 : 0) - (i > 3 ? 26 : 0), u),
+          26 * w,
+          i,
+          'roca',
+          1,
+          i % 2 === 1 && i > 1,
+        );
+      K.hit(0.42 + T, 'roca', {
+        w: [D.x + x, D.foot - 20],
+        n: 0,
+        star: 0,
+        ring: 0,
+        sp: 8,
+        shake: 5,
+        push: 2,
       });
-      X.down(1, 'aural', 1.1, 1.8);
-    },
-  ),
+    });
+    X.down(1, 'aural', 1.1, 1.8);
+  }),
   'rock-wrecker': ofPieces(
     2.2,
     509,
@@ -250,22 +241,14 @@ const MOVES: Record<string, OwnMove> = {
       K.spikes('cristal', 'roca', { t0: 0.85, n: 6, h: 24, W: 140, len: 0.8 });
     },
   ),
-  'tar-shot': ofPieces(
-    1.8,
-    933,
-    [
-      [0.1, 'typeRock'],
-      [1, 'statFall'],
-    ],
-    () => {
-      K.dk(0.35);
-      K.jet('oscuro', { t0: 0.15, t1: 0.8, r0: 7, r1: 20, spr: 50, arc: 60, n: 40 });
-      K.tint('D', 'oscuro', 0.8, 0.7, 1.7, 1);
-      K.rain('gota', 'oscuro', { t0: 0.8, t1: 1.4, n: 9, r: 8, slant: 0, h: 0 });
-      X.down(1, 'aural', 1, 1.7);
-      K.icon('gota', 'lucha', 1.05, 1.7, { r: 12, dx: 36, dy: -60 });
-    },
-  ),
+  'tar-shot': ofPieces(1.8, 933, [[0.1, 'typeRock']], () => {
+    K.dk(0.35);
+    K.jet('oscuro', { t0: 0.15, t1: 0.8, r0: 7, r1: 20, spr: 50, arc: 60, n: 40 });
+    K.tint('D', 'oscuro', 0.8, 0.7, 1.7, 1);
+    K.rain('gota', 'oscuro', { t0: 0.8, t1: 1.4, n: 9, r: 8, slant: 0, h: 0 });
+    X.down(1, 'aural', 1, 1.7);
+    K.icon('gota', 'lucha', 1.05, 1.7, { r: 12, dx: 36, dy: -60 });
+  }),
   'meteor-beam:1': charging(
     'oro',
     1.5,

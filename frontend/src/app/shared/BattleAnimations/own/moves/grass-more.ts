@@ -26,7 +26,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGrass'],
       [0.6, 'impact'],
-      [1.1, 'statFall'],
     ],
     () => {
       K.dk(0.35);
@@ -81,63 +80,47 @@ const MOVES: Record<string, OwnMove> = {
       X.recoil(1.65, 'cura');
     },
   ),
-  'cotton-guard': ofPieces(
-    1.7,
-    1879,
-    [
-      [0.1, 'typeGrass'],
-      [0.8, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.15);
-      for (let i = 0; i < 13; i++) {
-        const q = (i / 13) * TAU,
-          u = out(span(t, 0.1 + i * 0.02, 0.45 + i * 0.02)) * (1 - span(t, 1.4, 1.65));
-        K.pf(
-          A.x + Math.cos(q) * 52 * u,
-          A.y + 6 + Math.sin(q) * 50 * u,
-          19 * u,
-          1,
-          'luz',
-          Math.sin(q) < 0,
-        );
-      }
-      K.size('A', 1.05, 0.3, 1.5);
-      X.up(3, 'metal', 0.8, 1.62);
-    },
-  ),
-  'cotton-spore': ofPieces(
-    1.8,
-    372,
-    [
-      [0.1, 'typeGrass'],
-      [1.05, 'statFallLow'],
-    ],
-    (_t, _s, _A, D) => {
-      K.dk(0.15);
-      K.shots('nube', 'luz', {
-        n: 12,
-        t0: 0.12,
-        gap: 0.06,
-        fl: 0.7,
-        r: 13,
-        arc: 30,
-        spr: 120,
-        face: 0,
-        pop: 0,
-      });
-      for (let i = 0; i < 7; i++)
-        K.gl(
-          'nube',
-          D.x + (rnd(i) - 0.5) * 80,
-          D.y + (rnd(i + 4) - 0.5) * 80,
-          14 * K.env(0.7 + i * 0.05, 1.6),
-          0,
-          'luz',
-        );
-      X.down(2, 'aural', 1.05, 1.75);
-    },
-  ),
+  'cotton-guard': ofPieces(1.7, 1879, [[0.1, 'typeGrass']], (t, _s, A) => {
+    K.dk(0.15);
+    for (let i = 0; i < 13; i++) {
+      const q = (i / 13) * TAU,
+        u = out(span(t, 0.1 + i * 0.02, 0.45 + i * 0.02)) * (1 - span(t, 1.4, 1.65));
+      K.pf(
+        A.x + Math.cos(q) * 52 * u,
+        A.y + 6 + Math.sin(q) * 50 * u,
+        19 * u,
+        1,
+        'luz',
+        Math.sin(q) < 0,
+      );
+    }
+    K.size('A', 1.05, 0.3, 1.5);
+    X.up(3, 'metal', 0.8, 1.62);
+  }),
+  'cotton-spore': ofPieces(1.8, 372, [[0.1, 'typeGrass']], (_t, _s, _A, D) => {
+    K.dk(0.15);
+    K.shots('nube', 'luz', {
+      n: 12,
+      t0: 0.12,
+      gap: 0.06,
+      fl: 0.7,
+      r: 13,
+      arc: 30,
+      spr: 120,
+      face: 0,
+      pop: 0,
+    });
+    for (let i = 0; i < 7; i++)
+      K.gl(
+        'nube',
+        D.x + (rnd(i) - 0.5) * 80,
+        D.y + (rnd(i + 4) - 0.5) * 80,
+        14 * K.env(0.7 + i * 0.05, 1.6),
+        0,
+        'luz',
+      );
+    X.down(2, 'aural', 1.05, 1.75);
+  }),
   'drum-beating': ofPieces(
     2,
     2975,
@@ -146,7 +129,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.45, 'impact'],
       [0.7, 'impact'],
       [0.95, 'impact'],
-      [1.25, 'statFall'],
     ],
     (_t, _s, A, D, z) => {
       K.dk(0.35);
@@ -386,7 +368,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGrass'],
       [0.82, 'explosion'],
-      [1.15, 'statFall'],
     ],
     (t, s, _A, D) => {
       K.dk(0.5);
@@ -654,7 +635,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.05, 'typeGrass'],
       [0.95, 'explosion'],
       [1.15, 'explosion'],
-      [1.5, 'statFallLow'],
     ],
     () => {
       K.dk(0.6);
@@ -736,24 +716,16 @@ const MOVES: Record<string, OwnMove> = {
       K.cuts('planta', { t0: 1.02, q: 1.4, L: 120, w: 22, c: 10, len: 0.5 });
     },
   ),
-  'spicy-extract': ofPieces(
-    1.8,
-    4102,
-    [
-      [0.1, 'typeGrass'],
-      [1, 'statRiseHigh'],
-    ],
-    (t, _s, _A, D, z) => {
-      K.dk(0.3);
-      K.shots('bayas', 'rojo', { n: 3, t0: 0.15, gap: 0.15, fl: 0.45, r: 14, arc: 50, spr: 30 });
-      K.tint('D', 'rojo', 0.6, 0.75, 1.7);
-      for (let i = 0; i < 6; i++) {
-        const u = (t - 0.85 - i * 0.08) / 0.5;
-        if (u > 0 && u < 1) K.F(D.x - z * (20 + 50 * u), D.y - 10 - 40 * u, 13 * (1 - u), u * 0.6);
-      }
-      X.up(2, 'rojo', 1, 1.7, 'D');
-    },
-  ),
+  'spicy-extract': ofPieces(1.8, 4102, [[0.1, 'typeGrass']], (t, _s, _A, D, z) => {
+    K.dk(0.3);
+    K.shots('bayas', 'rojo', { n: 3, t0: 0.15, gap: 0.15, fl: 0.45, r: 14, arc: 50, spr: 30 });
+    K.tint('D', 'rojo', 0.6, 0.75, 1.7);
+    for (let i = 0; i < 6; i++) {
+      const u = (t - 0.85 - i * 0.08) / 0.5;
+      if (u > 0 && u < 1) K.F(D.x - z * (20 + 50 * u), D.y - 10 - 40 * u, 13 * (1 - u), u * 0.6);
+    }
+    X.up(2, 'rojo', 1, 1.7, 'D');
+  }),
   'spiky-shield': ofPieces(1.8, 2153, [[0.1, 'typeGrass']], (_t, _s, A, _D, z) => {
     K.dk(0.4);
     K.icon('escudo', 'planta', 0.1, 1.6, { w: 'A', r: 44, dx: z * 34, dy: 0 });
@@ -776,7 +748,6 @@ const MOVES: Record<string, OwnMove> = {
     2290,
     [
       [0.1, 'typeGrass'],
-      [0.15, 'statFallLow'],
       [1.2, 'healing'],
     ],
     (t, _s, _A, D) => {
@@ -804,7 +775,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGrass'],
       [0.68, 'impact'],
-      [1.1, 'statFall'],
     ],
     (t, _s, _A, D) => {
       K.dk(0.35);
@@ -830,7 +800,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGrass'],
       [0.62, 'blow'],
-      [1, 'statRise'],
     ],
     (t, _s, A, D) => {
       K.dk(0.25);
@@ -859,7 +828,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGrass'],
       [0.62, 'punch'],
-      [0.95, 'statFall'],
     ],
     (_t, _s, _A, D) => {
       K.dk(0.25);
@@ -922,7 +890,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.03, 'typeGrass'],
       [0.35, 'damage'],
-      [0.4, 'statFall'],
     ],
     (t, _s, _A, D) => {
       for (let i = 0; i < 7; i++)

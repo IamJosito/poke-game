@@ -23,7 +23,7 @@ const movesOf = async (chosen: (file: string) => boolean): Promise<Record<string
   );
 const isMore = (file: string) => file.endsWith('More');
 
-/** The effects, the abilities and the moves of any type */
+/** The effects, the abilities and the moves of the first file of each type */
 export const OWN_ANIMATIONS: Record<string, OwnMove> = {
   ...EFFECTS,
   ...Object.fromEntries(
@@ -34,9 +34,8 @@ export const OWN_ANIMATIONS: Record<string, OwnMove> = {
 
 /** Every own animation there is, in the groups they are played in */
 const GROUPS = {
-  'in use': OWN_ANIMATIONS,
-  /** The moves no Pokémon can use yet */
-  'still disabled': await movesOf(isMore),
+  'of the first files': OWN_ANIMATIONS,
+  'of the *More files': await movesOf(isMore),
 };
 
 /** Plays it picture by picture, and gives the real seconds it takes and the pictures drawn */

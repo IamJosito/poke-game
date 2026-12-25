@@ -252,50 +252,34 @@ const MOVES: Record<string, OwnMove> = {
       K.hit(0.84, 'veneno', { R: 105, n: 22, star: 40, ring: 80, flash: 0.25 });
     },
   ),
-  'toxic-thread': ofPieces(
-    1.7,
-    783,
-    [
-      [0.1, 'typePoison'],
-      [0.95, 'statFall'],
-    ],
-    (t, _s, A, D) => {
-      K.dk(0.3);
-      for (let k = 0; k < 4; k++) {
-        const u = span(t, 0.15 + k * 0.06, 0.6 + k * 0.06);
-        if (u > 0 && t < 1.5)
-          K.ln(
-            Array.from({ length: 14 }, (_, i) => {
-              const w = (i / 13) * u;
-              return [
-                mix(A.mx, D.x, w),
-                mix(A.my, D.y + (k - 1.5) * 22, w) + Math.sin(w * 12 + k + t * 8) * 7,
-              ];
-            }),
-            2.6 * (1 - span(t, 1.2, 1.5)),
-            k % 2 ? 'veneno' : 'luz',
-          );
-      }
-      K.tint('D', 'veneno', 0.5, 0.7, 1.6);
-      X.down(1, 'aural', 0.95, 1.6);
-      K.rise('burbuja', 'veneno', { w: 'D', t0: 0.7, n: 7 });
-    },
-  ),
-  'venom-drench': ofPieces(
-    1.9,
-    509,
-    [
-      [0.1, 'typePoison'],
-      [1.05, 'statFallLow'],
-    ],
-    () => {
-      K.dk(0.4);
-      K.jet('veneno', { t0: 0.15, t1: 0.9, r0: 6, r1: 20, spr: 100, arc: 90, n: 50 });
-      K.rain('gota', 'acido', { t0: 0.6, t1: 1.3, n: 18, r: 8 });
-      K.tint('D', 'veneno', 0.6, 0.8, 1.8);
-      X.down(3, 'veneno', 1.05, 1.82);
-    },
-  ),
+  'toxic-thread': ofPieces(1.7, 783, [[0.1, 'typePoison']], (t, _s, A, D) => {
+    K.dk(0.3);
+    for (let k = 0; k < 4; k++) {
+      const u = span(t, 0.15 + k * 0.06, 0.6 + k * 0.06);
+      if (u > 0 && t < 1.5)
+        K.ln(
+          Array.from({ length: 14 }, (_, i) => {
+            const w = (i / 13) * u;
+            return [
+              mix(A.mx, D.x, w),
+              mix(A.my, D.y + (k - 1.5) * 22, w) + Math.sin(w * 12 + k + t * 8) * 7,
+            ];
+          }),
+          2.6 * (1 - span(t, 1.2, 1.5)),
+          k % 2 ? 'veneno' : 'luz',
+        );
+    }
+    K.tint('D', 'veneno', 0.5, 0.7, 1.6);
+    X.down(1, 'aural', 0.95, 1.6);
+    K.rise('burbuja', 'veneno', { w: 'D', t0: 0.7, n: 7 });
+  }),
+  'venom-drench': ofPieces(1.9, 509, [[0.1, 'typePoison']], () => {
+    K.dk(0.4);
+    K.jet('veneno', { t0: 0.15, t1: 0.9, r0: 6, r1: 20, spr: 100, arc: 90, n: 50 });
+    K.rain('gota', 'acido', { t0: 0.6, t1: 1.3, n: 18, r: 8 });
+    K.tint('D', 'veneno', 0.6, 0.8, 1.8);
+    X.down(3, 'veneno', 1.05, 1.82);
+  }),
 };
 
 export default MOVES;

@@ -24,7 +24,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeGround'],
       [0.75, 'heavyBlow'],
-      [1.2, 'statFallLow'],
     ],
     (_t, _s, A, _D, z) => {
       K.dk(0.5);
@@ -143,30 +142,22 @@ const MOVES: Record<string, OwnMove> = {
       K.cracks('lucha', 0.45, 1.9, { L: 140 });
     },
   ),
-  rototiller: ofPieces(
-    1.8,
-    858,
-    [
-      [0.1, 'typeGround'],
-      [0.95, 'statRiseHigh'],
-    ],
-    (t) => {
-      K.dk(0.15);
-      for (const [w, T] of [
-        ['A', 0.15],
-        ['D', 0.3],
-      ] as const) {
-        const [x, q] = K.foot(w);
-        for (let i = 0; i < 9; i++) {
-          const u = span(t, T + i * 0.04, T + 0.4 + i * 0.04);
-          if (u > 0 && u < 1)
-            K.gl('piedra', x + (i - 4) * 20, q - Math.sin(u * Math.PI) * 34, 9, u * 6, 'lodo');
-        }
-        K.spikes('hoja', 'planta', { w, t0: T + 0.5, n: 7, h: 22, len: 0.7 });
+  rototiller: ofPieces(1.8, 858, [[0.1, 'typeGround']], (t) => {
+    K.dk(0.15);
+    for (const [w, T] of [
+      ['A', 0.15],
+      ['D', 0.3],
+    ] as const) {
+      const [x, q] = K.foot(w);
+      for (let i = 0; i < 9; i++) {
+        const u = span(t, T + i * 0.04, T + 0.4 + i * 0.04);
+        if (u > 0 && u < 1)
+          K.gl('piedra', x + (i - 4) * 20, q - Math.sin(u * Math.PI) * 34, 9, u * 6, 'lodo');
       }
-      X.up(2, 'cura', 0.95, 1.7);
-    },
-  ),
+      K.spikes('hoja', 'planta', { w, t0: T + 0.5, n: 7, h: 22, len: 0.7 });
+    }
+    X.up(2, 'cura', 0.95, 1.7);
+  }),
   'sandsear-storm': ofPieces(
     2.2,
     2078,

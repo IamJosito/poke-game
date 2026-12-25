@@ -53,24 +53,28 @@ let nextId = 0;
 export class TooltipComponent {
   readonly text = input.required<string>();
   readonly anchor = input.required<TooltipAnchor>();
+  readonly below = input(false);
 
   /** About the width of the text, so a short one does not float in a wide card */
   protected readonly width = computed(() => Math.min(MAX_WIDTH, this.text().length * 7 + 32));
   protected readonly position = computed(() =>
-    tooltipPosition(this.anchor(), this.width(), HEIGHT),
+    tooltipPosition(this.anchor(), this.width(), HEIGHT, this.below()),
   );
 }
 
 /**
  * Shows `appTooltip` in a tooltip of the app while the pointer is over the element or it has the
- * focus, in place of the `title` of the browser. Screen readers get it as its description.
+ * focus, in place of the `title` of the browser. With a finger, from a tap until the next one
+ * somewhere else. Screen readers get it as its description.
  */
 @Directive({
   selector: '[appTooltip]',
   host: {
+    '(pointerenter)': "touched = $event.pointerType === 'touch'",
     '(mouseenter)': 'show()',
     '(focusin)': 'show()',
-    '(mouseleave)': 'hide()',
+    // A browser may say that the finger left as soon as the tap ends
+    '(mouseleave)': 'touched || hide()',
     '(focusout)': 'hide()',
     '(keydown.escape)': 'hide()',
     '(window:scroll)': 'hide()',
@@ -79,6 +83,8 @@ export class TooltipComponent {
 })
 export class TooltipDirective {
   readonly appTooltip = input.required<string>();
+  /** Always under the element, also when there is room above */
+  readonly appTooltipBelow = input(false);
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly appRef = inject(ApplicationRef);
@@ -86,6 +92,12 @@ export class TooltipDirective {
   protected readonly id = `app-tooltip-${nextId++}`;
   private tooltip: ComponentRef<TooltipComponent> | null = null;
   protected readonly shown = signal(false);
+  protected touched = false;
+  private readonly onPress = (event: Event) => {
+    if (!this.element.nativeElement.contains(event.target as Node)) {
+      this.hide();
+    }
+  };
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.hide());
@@ -95,19 +107,24 @@ export class TooltipDirective {
     if (this.tooltip || !this.appTooltip()) {
       return;
     }
-    // In the body, where no parent with a transform or a clip can move it
+    // In the body, where no parent with a transform or a clip can move it; but nothing there is seen
+    // over a modal dialog, so for what is in one it goes in the dialog
     const tooltip = createComponent(TooltipComponent, { environmentInjector: this.injector });
     tooltip.setInput('text', this.appTooltip());
-    tooltip.setInput('anchor', anchorOf(this.element.nativeElement));
+    const element = this.element.nativeElement;
+    tooltip.setInput('anchor', anchorOf(element));
+    tooltip.setInput('below', this.appTooltipBelow());
     tooltip.location.nativeElement.id = this.id;
     this.appRef.attachView(tooltip.hostView);
-    document.body.appendChild(tooltip.location.nativeElement);
+    (element.closest('dialog') ?? document.body).appendChild(tooltip.location.nativeElement);
     this.tooltip = tooltip;
+    document.addEventListener('pointerdown', this.onPress);
     this.shown.set(true);
   }
 
   protected hide(): void {
     if (this.tooltip) {
+      document.removeEventListener('pointerdown', this.onPress);
       this.appRef.detachView(this.tooltip.hostView);
       this.tooltip.destroy();
       this.tooltip = null;

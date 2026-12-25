@@ -2,7 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FRIEND_INBOX_URL, FRIEND_REQUESTS_URL, FRIENDS_URL } from '../services/friend.service';
+import {
+  FRIEND_GROUPS_URL,
+  FRIEND_INBOX_URL,
+  FRIEND_REQUESTS_URL,
+  FRIENDS_URL,
+} from '../services/friend.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import {
   BRENDAN,
@@ -11,8 +16,10 @@ import {
   BROCK_TRADE,
   DAWN,
   DAWN_GIFT,
+  FAVOURITES,
   flushFriends,
   inboxOf,
+  RIVALS,
   SENT_GIFT,
   settleFriends,
 } from '../testing/friends';
@@ -20,7 +27,7 @@ import { copyOf } from '../testing/captures';
 import { CaptureStore } from './capture.store';
 import { OAK_ADMIN_SESSION, storeSession } from '../testing/session';
 import { SoundService } from '../sound/sound.service';
-import { FriendStore } from './friend.store';
+import { FriendStore, GROUP_LIMIT } from './friend.store';
 
 describe('FriendStore', () => {
   afterEach(() => localStorage.clear());
@@ -42,13 +49,12 @@ describe('FriendStore', () => {
   const conflict = { status: 409, statusText: 'Conflict' };
   const missing = { status: 404, statusText: 'Not Found' };
 
-  it('splits the friends by who is online and counts what waits', async () => {
+  it('has the friends and counts what waits', async () => {
     const { store, http } = setup();
     void store.load();
     await flushFriends(http, [BROCK, DAWN], [BRENDAN_REQUEST]);
 
-    expect(store.online()).toEqual([BROCK]);
-    expect(store.offline()).toEqual([DAWN]);
+    expect(store.friends()).toEqual([BROCK, DAWN]);
     expect(store.pending()).toBe(1);
     expect(store.full()).toBe(false);
     expect(store.status()).toBe('loaded');
@@ -61,7 +67,7 @@ describe('FriendStore', () => {
     const lists = http.match(FRIENDS_URL);
     const inboxes = http.match(FRIEND_INBOX_URL);
     for (const index of [1, 0]) {
-      lists[index].flush({ friends: index ? [BROCK] : [], limit: 50 });
+      lists[index].flush({ friends: index ? [BROCK] : [], limit: 50, groups: [] });
       inboxes[index].flush(inboxOf());
     }
     await settleFriends();
@@ -76,7 +82,7 @@ describe('FriendStore', () => {
       /** The server answers with [count] things waiting, of any kind */
       const receive = async (count: number) => {
         void store.load();
-        http.expectOne(FRIENDS_URL).flush({ friends: [], limit: 50 });
+        http.expectOne(FRIENDS_URL).flush({ friends: [], limit: 50, groups: [] });
         http.expectOne(FRIEND_INBOX_URL).flush({ ...inboxOf(), count });
         await settleFriends();
       };
@@ -327,5 +333,87 @@ describe('FriendStore', () => {
     const server = setup({ platform: 'server' });
     void server.store.load();
     server.http.expectNone(FRIENDS_URL);
+  });
+
+  it('makes, renames and deletes groups, and says why it cannot', async () => {
+    const { store, http } = setup();
+    const created = store.createGroup('Rivals');
+    const request = http.expectOne(FRIEND_GROUPS_URL);
+    expect(request.request.body).toEqual({ name: 'Rivals' });
+    request.flush(RIVALS);
+    await settleFriends();
+    await flushFriends(http, [BROCK], [], {}, [RIVALS]);
+    expect(await created).toBeNull();
+    expect(store.groups()).toEqual([RIVALS]);
+
+    const repeated = store.createGroup('rivals');
+    http.expectOne(FRIEND_GROUPS_URL).flush({ code: 'GROUP_NAME_TAKEN' }, conflict);
+    expect(await repeated).toBe('friends.groupTaken');
+    const tooMany = store.createGroup('Another');
+    http.expectOne(FRIEND_GROUPS_URL).flush({ code: 'GROUP_LIMIT' }, conflict);
+    expect(await tooMany).toBe('friends.groupLimit');
+
+    // Deleted in another browser: the list is asked for again
+    const renamed = store.renameGroup(5, 'Friends');
+    const patch = http.expectOne(`${FRIEND_GROUPS_URL}/5`);
+    expect([patch.request.method, patch.request.body]).toEqual(['PATCH', { name: 'Friends' }]);
+    patch.flush({ code: 'GROUP_NOT_FOUND' }, missing);
+    await settleFriends();
+    await flushFriends(http, [BROCK], [], {}, [FAVOURITES]);
+    expect(await renamed).toBe('friends.failed');
+    expect(store.groups()).toEqual([FAVOURITES]);
+
+    const deleted = store.deleteGroup(6);
+    http.expectOne({ method: 'DELETE', url: `${FRIEND_GROUPS_URL}/6` }).flush(null);
+    await settleFriends();
+    await flushFriends(http, [BROCK]);
+    expect(await deleted).toBeNull();
+    expect(store.groups()).toEqual([]);
+  });
+
+  it('has no room for more groups than the limit', async () => {
+    const { store, http } = setup();
+    const groups = Array.from({ length: GROUP_LIMIT }, (_, id) => ({ id, name: `Group ${id}` }));
+    void store.load();
+    await flushFriends(http, [], [], {}, groups.slice(1));
+    expect(store.groupsFull()).toBe(false);
+    void store.load();
+    await flushFriends(http, [], [], {}, groups);
+    expect(store.groupsFull()).toBe(true);
+  });
+
+  it('moves friends at once, one after the other, and asks for the list after the last', async () => {
+    const { store, http } = setup();
+    void store.load();
+    await flushFriends(http, [BROCK, DAWN], [], {}, [RIVALS]);
+    const groupsOf = () => store.friends().map(({ groupId }) => groupId ?? null);
+
+    // This answer does not know about the move that comes after it
+    void store.load();
+    const old = http.expectOne(FRIENDS_URL);
+    const oldInbox = http.expectOne(FRIEND_INBOX_URL);
+    const first = store.moveTo(2, 5);
+    const second = store.moveTo(3, 5);
+    expect(groupsOf()).toEqual([5, 5]);
+    old.flush({ friends: [BROCK, DAWN], limit: 50, groups: [RIVALS] });
+    oldInbox.flush(inboxOf());
+    await settleFriends();
+    expect(groupsOf()).toEqual([5, 5]);
+
+    const put = http.expectOne(`${FRIENDS_URL}/2/group`);
+    expect([put.request.method, put.request.body]).toEqual(['PUT', { groupId: 5 }]);
+    http.expectNone(`${FRIENDS_URL}/3/group`);
+    // The stream says that something changed, but there is a move to go
+    void store.load();
+    put.flush(null);
+    await settleFriends();
+    http.expectNone(FRIENDS_URL);
+    expect(await first).toBe(true);
+
+    http.expectOne(`${FRIENDS_URL}/3/group`).flush('boom', { status: 500, statusText: 'Error' });
+    await settleFriends();
+    await flushFriends(http, [{ ...BROCK, groupId: 5 }, DAWN], [], {}, [RIVALS]);
+    expect(await second).toBe(false);
+    expect(groupsOf()).toEqual([5, null]);
   });
 });

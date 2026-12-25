@@ -26,7 +26,7 @@ private const val STICKY_BARB = "sticky-barb"
 private const val AIR_BALLOON = "air-balloon"
 private const val ABILITY_SHIELD = "ability-shield"
 internal const val IRON_BALL = "iron-ball"
-internal const val LAGGING_TAIL = "lagging-tail"
+private const val LAGGING_TAIL = "lagging-tail"
 internal const val CLEAR_AMULET = "clear-amulet"
 
 internal fun Combatant.carries(item: String): Boolean = heldItem == item

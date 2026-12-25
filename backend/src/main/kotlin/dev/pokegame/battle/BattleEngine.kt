@@ -27,6 +27,8 @@ object BattleEngine {
         val turn = BattleTurn(state, random)
         turn.enterAll()
         turn.eatBerries()
+        turn.settleItems()
+        if (turn.state.phase == Phase.REPLACING) turn.state = turn.state.copy(turnOver = true)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -79,18 +81,18 @@ object BattleEngine {
         }
 
     /**
-     * The player chooses who comes out, which costs no turn. After a Teleport or a Baton Pass the
-     * turn was not over, so what is left of it happens to the one coming in.
+     * The player chooses who comes out, which costs no turn. After a Teleport, a Baton Pass or
+     * what makes an item go off, unless it was between two turns, the turn was not over, so what is left of it happens to the one coming in.
      */
     fun replace(state: BattleState, index: Int, random: Random = Random.Default): TurnResult {
         require(!state.rules.versus) { "Each side of a versus battle chooses for itself" }
         require(state.phase == Phase.REPLACING) { "There is nobody to replace" }
         require(index in state.player.bench) { "That Pokémon cannot come out" }
-        val teleported = !state.player.current.fainted
-        val turn = BattleTurn(state.copy(phase = Phase.CHOOSING), random)
+        val halfway = !state.player.current.fainted && !state.turnOver
+        val turn = BattleTurn(state.copy(phase = Phase.CHOOSING, turnOver = false), random)
         turn.switchTo(SideId.PLAYER, index)
         turn.settleFaints(SideId.PLAYER)
-        turn.goOn(halfway = teleported)
+        turn.goOn(halfway)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -118,15 +120,15 @@ object BattleEngine {
             action.index
         }
         // As in replace, a Teleport leaves the end of the turn for the one coming in
-        val teleported = choices.keys.any { !state.team(it).current.fainted }
-        val turn = BattleTurn(state.copy(phase = Phase.CHOOSING, replacing = emptySet()), random)
+        val halfway = !state.turnOver && choices.keys.any { !state.team(it).current.fainted }
+        val turn = BattleTurn(state.copy(phase = Phase.CHOOSING, replacing = emptySet(), turnOver = false), random)
         if (choices.size == 2) {
             turn.switchBoth(choices)
         } else {
             choices.forEach { (side, index) -> turn.switchTo(side, index) }
         }
         choices.keys.forEach { turn.settleFaints(it) }
-        turn.goOn(halfway = teleported)
+        turn.goOn(halfway)
         return TurnResult(turn.state, turn.events)
     }
 
@@ -174,13 +176,23 @@ object BattleEngine {
      * [halfway], or else with who comes out for those the hazards have knocked out.
      */
     private fun BattleTurn.goOn(halfway: Boolean) {
+        settleItems()
         if (ended) return
+        // Who has come out may have made somebody else leave
+        val left = state.pending - dragged
+        if (state.phase == Phase.REPLACING) {
+            state = state.copy(pending = left, turnOver = !halfway)
+            return
+        }
         if (!halfway) {
             replaceFainted()
             return
         }
-        actions = state.pending.mapValues { (side, action) -> state.settled(side, action) }
-        state = state.copy(pending = emptyMap())
+        actions = left.mapValues { (side, action) -> state.settled(side, action) }
+        flinched += state.flinched intersect left.keys
+        struck += state.struck.filterKeys { it in left }
+        hit += struck.keys
+        state = state.copy(pending = emptyMap(), flinched = emptySet(), struck = emptyMap())
         done += SideId.entries - actions.keys
         play(actions.keys.toList())
     }
@@ -193,15 +205,22 @@ object BattleEngine {
             if (action is Action.Switch) {
                 switchTo(side, action.index)
                 settleFaints(side)
+                settleItems()
             } else if (action is Action.UseMove && !active(side).fainted) {
                 useMove(side, action.move)
+                expel()
                 settleFaints(side)
+                settleItems()
             }
             if (state.phase == Phase.CHOOSING) continue
-            // Over, or somebody is choosing who comes out after a Teleport or a Baton Pass
+            // Over, or somebody is choosing who comes out after a Teleport, a Baton Pass or an item
             if (!ended) {
                 val left = order.drop(position + 1).filterNot { it in dragged }
-                state = state.copy(pending = left.associateWith(actions::getValue))
+                state = state.copy(
+                    pending = left.associateWith(actions::getValue),
+                    flinched = flinched intersect left.toSet(),
+                    struck = struck.filterKeys { it in left },
+                )
             }
             return
         }
@@ -294,7 +313,7 @@ object BattleEngine {
             speeds.sortedWith(compareByDescending(::priority).thenByDescending(place))
         val order = sorted(::place)
         // Seen only when it would have gone before without it
-        moving.filter { active(it).carries(LAGGING_TAIL) && active(it).lock?.kind != LockKind.RECHARGE }
+        moving.filter { itemOrder(it) < 0 && active(it).lock?.kind != LockKind.RECHARGE }
             .filter { slowed -> sorted { if (it == slowed) 0 else place(it) } != order }
             .forEach { activateItem(it, spent = false) }
         return order
@@ -331,21 +350,48 @@ object BattleEngine {
         lose(if (state.rules.versus && beaten.size == 2) actor else beaten.first())
     }
 
+    /**
+     * What the items that wait for a move to end, or for somebody to come out, do then: the stats
+     * Mirror Herb copies go first, and then who leaves with Eject Button or Eject Pack. For a person
+     * the battle stops until they choose who comes out; the AI does it at once.
+     */
+    private fun BattleTurn.settleItems() {
+        while (!ended && state.phase == Phase.CHOOSING && state.replacing.isEmpty()) {
+            copyRaises()
+            val side = leaver() ?: return
+            // What it was going to do in this turn goes with it
+            dragged += side
+            done += side
+            when {
+                state.rules.versus -> state = state.copy(phase = Phase.REPLACING, replacing = setOf(side))
+                side == SideId.PLAYER -> state = state.copy(phase = Phase.REPLACING)
+                else -> {
+                    switchTo(side, BattleAi.replacement(state))
+                    settleFaints(side)
+                }
+            }
+        }
+    }
+
     /** The AI sends the next one out by itself; people have to choose it */
     private fun BattleTurn.replaceFainted() {
+        settleItems()
         if (state.rules.versus) {
-            val replacing = SideId.entries.filter { active(it).fainted }.toSet()
-            if (replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING, replacing = replacing)
+            val replacing = state.replacing + SideId.entries.filter { active(it).fainted }
+            if (!ended && replacing.isNotEmpty()) {
+                state = state.copy(phase = Phase.REPLACING, replacing = replacing, turnOver = true)
+            }
             return
         }
-        // The hazards may knock it out as well
-        while (!ended && active(SideId.RIVAL).fainted) {
+        // The hazards may knock it out as well, and coming out may make somebody else leave
+        while (!ended && state.phase == Phase.CHOOSING && active(SideId.RIVAL).fainted) {
             switchTo(SideId.RIVAL, BattleAi.replacement(state))
             settleFaints(SideId.RIVAL)
+            settleItems()
         }
         if (ended) return
-        if (active(SideId.PLAYER).fainted) {
-            state = state.copy(phase = Phase.REPLACING)
+        if (state.phase == Phase.REPLACING || active(SideId.PLAYER).fainted) {
+            state = state.copy(phase = Phase.REPLACING, turnOver = true)
         }
     }
 

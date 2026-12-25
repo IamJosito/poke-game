@@ -152,7 +152,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         return foresee(side)
     }
     if (isFieldMove(move)) {
-        return useFieldMove(move).also { if (!it) message(MessageKey.FAILED, side) }
+        return useFieldMove(side, move).also { if (!it) message(MessageKey.FAILED, side) }
     }
     if (isSideMove(move)) {
         return useSideMove(side, move).also { if (!it) message(MessageKey.FAILED, side) }
@@ -193,6 +193,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
         if (!move.knocksOut) update(side) { it.copy(aiming = false) }
         if (!reached || (accuracy != null && !chance(accuracy))) {
             emit(Missed(side))
+            if (reached) insure(side, move)
             crash(side, move)
             return false
         }
@@ -374,7 +375,7 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     // The moves of fixed damage are never super effective
     // Whoever gives itself up is already gone when the hit lands
     val attacker = side.takeUnless { move.id in BattleConfig.SELF_FAINTING || move.id == FINAL_GAMBIT }
-    val blow = Blow(attacker, move.damageClass == "physical", if (fixed == null) multiplier else 1.0, sheer)
+    val blow = Blow(attacker, move.damageClass == "physical", if (fixed == null) multiplier else 1.0, sheer, move.type)
     val boost = if (fixed == null) spendOn(side, move) else 1.0
     if (move.id == "feint") liftGuard(target)
     if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
@@ -474,7 +475,8 @@ private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blo
     // Whoever is dragged out has had the time to eat
     val drags = move.id == "dragon-tail"
     if (!drags) specialEffect(side, move, dealt)
-    answer(target, blow, Answer.AFTER_MOVE)
+    val dragged = drags && !active(target).rooted && state.team(target).bench.isNotEmpty()
+    answer(target, blow.copy(drags = dragged), Answer.AFTER_MOVE)
     if (!sheer) ringBell(side, dealt)
     if (drags) {
         eatBerries()

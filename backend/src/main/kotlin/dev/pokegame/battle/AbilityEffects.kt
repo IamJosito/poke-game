@@ -125,14 +125,22 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
 /**
  * Moves the stats of [side] on behalf of [from]. The drops made by the other side may be blocked,
  * which is not told for the [secondary] effects of a move.
+ * What a Mirror Herb has [mirrored] is not copied again.
  */
-internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from: SideId, secondary: Boolean = false) {
+internal fun BattleTurn.boost(
+    side: SideId,
+    changes: List<Pair<Stat, Int>>,
+    from: SideId,
+    secondary: Boolean = false,
+    mirrored: Boolean = false,
+) {
     if (active(side).fainted) return
     val foe = from != side
     var blocked = false
     var misted = false
     var lowered = false
     var kept = false
+    val raised = mutableMapOf<Stat, Int>()
     for ((stat, delta) in changes) {
         val target = active(side)
         if (delta < 0 && shelters(Barrier.MIST, side, from)) {
@@ -153,7 +161,9 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
         update(side) { it.copy(stages = it.stages + (stat to after)) }
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
         if (after < before) lowered = true
+        if (after > before && !mirrored) raised[stat] = after - before
     }
+    noteStages(side, raised, lowered)
     if (misted && !secondary) holds(Barrier.MIST, side)
     if (blocked && !secondary) {
         announce(side)
@@ -204,8 +214,7 @@ internal fun BattleTurn.charm(side: SideId, hit: Hit) {
     if (!touches(attacker, hit.move) || attacker.fainted || attacker.infatuated) return
     if (attacker.ability == "oblivious" || !opposite(active(side), attacker) || !chance(CHARM_CHANCE)) return
     announce(side)
-    update(hit.attacker) { it.copy(infatuated = true) }
-    message(MessageKey.INFATUATED, hit.attacker)
+    fallInLove(hit.attacker)
 }
 
 /** Cursed Body disables the move that hit it */
@@ -236,14 +245,17 @@ internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
 
 internal fun BattleTurn.intimidate(side: SideId) {
     val other = side.other
+    val attack = active(other).stage(Stat.ATTACK)
     announce(side)
     if (active(other).rules?.blocksIntimidate == true) {
         announce(other)
         message(MessageKey.STAT_NOT_LOWERED, other)
+        rouse(other, attack)
         return
     }
     boost(other, listOf(Stat.ATTACK to -1), side)
     if (active(other).ability == "rattled") trigger(other, Stat.SPEED, 1)
+    rouse(other, attack)
 }
 
 internal fun BattleTurn.download(side: SideId) {

@@ -97,6 +97,8 @@ data class Combatant(
     val lock: Lock? = null,
     /** Turns left trapped by a move such as Wrap */
     val trapTurns: Int = 0,
+    /** Who trapped it held a Binding Band, so it hurts more */
+    val tightlyTrapped: Boolean = false,
     /** Whether it has had a turn since it came out, and the moves it has used since */
     val acted: Boolean = false,
     val usedMoves: Set<String> = emptySet(),
@@ -199,6 +201,7 @@ data class Combatant(
         transformed = null,
         lock = null,
         trapTurns = 0,
+        tightlyTrapped = false,
         acted = false,
         usedMoves = emptySet(),
         lastFailed = false,
@@ -295,7 +298,7 @@ data class BattleRules(
 data class FutureSight(val turns: Int, val user: Int)
 
 /**
- * [REPLACING] waits for the player to choose who comes out, after a fainted one or a Teleport; in a
+ * [REPLACING] waits for the player to choose who comes out, after a fainted one, a Teleport or an item; in a
  * versus battle, for the sides in [BattleState.replacing].
  */
 @Serializable
@@ -336,8 +339,13 @@ data class BattleState(
     val rooms: Map<Room, Int> = emptyMap(),
     /** Sides whose next one gets what Baton Pass leaves */
     val passing: Set<SideId> = emptySet(),
-    /** What is left of a turn stopped halfway by a Baton Pass, until who comes out is chosen */
+    /** What is left of a turn stopped halfway by a Baton Pass or an item, until who comes out is chosen */
     val pending: Map<SideId, Action> = emptyMap(),
+    /** What the sides in [pending] have been through in that turn: who flinched, and the last hit they took */
+    val flinched: Set<SideId> = emptySet(),
+    val struck: Map<SideId, Struck> = emptyMap(),
+    /** Who comes out is chosen between two turns, although the one leaving has not fainted */
+    val turnOver: Boolean = false,
     /** Sides where the next one hurt that comes out is healed by a Healing Wish */
     val wishes: Set<SideId> = emptySet(),
     /** The last move anybody has used, for Copycat */

@@ -1,7 +1,21 @@
+import disabledMoves from '../../../../../../../backend/src/main/resources/pokedex/disabled-moves.json';
 import catalog from '../../../../catalog/pokedex-catalog.json';
 import { MOVE_SOUNDS } from '../../../../sound/move-sounds';
 import { OwnMove } from '../frame';
 import { OWN_FILES, ownAnimation, ownAnimations } from './index';
+
+/** The files of the moves no Pokémon can use yet, which are not in the catalog */
+const isMore = (file: string) => file.endsWith('More');
+const FILES = Object.entries(OWN_FILES);
+const IN_USE = FILES.filter(([file]) => !isMore(file));
+
+/** What is wrong with how a move sounds */
+const wrongSounds = (id: string, { sounds, duration }: OwnMove): string[] => [
+  ...(sounds.length ? [] : [`${id} is silent`]),
+  ...sounds
+    .filter(([at, sound]) => !MOVE_SOUNDS.includes(sound) || at >= duration)
+    .map(([at, sound]) => `${id} does not sound ${sound} at ${at}`),
+];
 
 describe('the own animations of the moves', () => {
   it('are in the file of their type, with the parts of their turns', async () => {
@@ -13,7 +27,7 @@ describe('the own animations of the moves', () => {
 
   it('are all those of their type in the game, and each one sounds', async () => {
     const wrong: string[] = [];
-    for (const [file, { load, moves }] of Object.entries(OWN_FILES)) {
+    for (const [file, { load, moves }] of IN_USE) {
       // Those of status of Normal are apart
       const [type, status] = file.split('Status');
       const learnt = Object.entries(catalog.moves)
@@ -22,23 +36,32 @@ describe('the own animations of the moves', () => {
         .map(([id]) => id);
       expect(moves).toEqual(expect.arrayContaining(learnt));
       const animations = (await load()).default as Record<string, OwnMove>;
-      for (const id of moves) {
-        const { sounds, duration } = animations[id];
-        if (!sounds.length) {
-          wrong.push(`${id} is silent`);
-        }
-        for (const [at, sound] of sounds) {
-          if (!MOVE_SOUNDS.includes(sound) || at >= duration) {
-            wrong.push(`${id} does not sound ${sound} at ${at}`);
-          }
-        }
-      }
+      wrong.push(...moves.flatMap((id) => wrongSounds(id, animations[id])));
     }
     expect(wrong).toEqual([]);
     // And Struggle
-    expect(Object.values(OWN_FILES).flatMap(({ moves }) => moves).length).toBe(
-      17 + 125 + 137 + 111 + 1,
-    );
+    expect(IN_USE.flatMap(([, { moves }]) => moves).length).toBe(17 + 125 + 137 + 111 + 1);
+  });
+
+  it('of the `*More` files are those of moves still disabled, once each, and sound', async () => {
+    const wrong: string[] = [];
+    const seen = new Set<string>();
+    for (const [file, { load, moves }] of FILES.filter(([name]) => isMore(name))) {
+      // Next to those of its type
+      expect(Object.keys(OWN_FILES)).toContain(file.replace('More', ''));
+      const animations = (await load()).default as Record<string, OwnMove>;
+      for (const id of moves) {
+        if (!disabledMoves.includes(id) || id in catalog.moves) {
+          wrong.push(`${id} is not disabled`);
+        }
+        if (seen.has(id)) {
+          wrong.push(`${id} is repeated`);
+        }
+        seen.add(id);
+        wrong.push(...wrongSounds(id, animations[id]));
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('are those of the 390 moves of the game, whether they can be used yet or not', async () => {

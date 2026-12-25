@@ -282,7 +282,7 @@ const PIECES = {
     light(S, x, y, R, LC[p], e * 0.8);
   },
   // chorro continuo
-  jet(p: Material, o: PieceOptions = {}): void {
+  jet(p: Fuel, o: PieceOptions = {}): void {
     const {
         t0 = 0.3,
         t1 = 1.2,
@@ -316,14 +316,14 @@ const PIECES = {
           l * up * (rnd(i + 3) - 0.2) +
           v,
         r = mix(r0, r1, Math.sqrt(u)) * (1 - l * 0.85);
-      if (k) push('gl', !!b, [k, x, y, r, a * 9 + i, p, 1]);
+      if (k) push('gl', !!b, [k, x, y, r, a * 9 + i, p as Material, 1]);
       else F(S, x, y, r, a, p, b);
     }
     const L = env(t0, t1 + 0.3);
     light(S, mix(x0, x1, span(t, t0, t0 + 0.4)), mix(y0, y1, span(t, t0, t0 + 0.4)), 130, LC[p], L);
   },
   // una bola con cola de A a D; devuelve la posición
-  ball(p: Material, t0: number, t1: number, o: PieceOptions = {}): Point {
+  ball(p: Fuel, t0: number, t1: number, o: PieceOptions = {}): Point {
     const {
         r = 15,
         arc = 0,
@@ -354,7 +354,7 @@ const PIECES = {
       if (v < 0) continue;
       F(S, ...Q(v), r * g * (1 - j / (tail + 2)), 0.05 + j * 0.09, p);
     }
-    if (k) push('gl', 0, [k, ...c, r * g, t * spin * z, p, 1]);
+    if (k) push('gl', 0, [k, ...c, r * g, t * spin * z, p as Material, 1]);
     light(S, ...c, r * 5, LC[p], g);
     return c;
   },

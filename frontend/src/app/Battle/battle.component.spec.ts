@@ -1546,7 +1546,11 @@ describe('BattleComponent', () => {
 
     expect(animations.mock.calls.map(([part]) => part)).toEqual(['raise']);
     const [own] = director.shown()!.player.members;
-    expect([own.heldItem ?? null, own.spentItem, own.stages ?? {}]).toEqual([null, 'white-herb', {}]);
+    expect([own.heldItem ?? null, own.spentItem, own.stages ?? {}]).toEqual([
+      null,
+      'white-herb',
+      {},
+    ]);
   });
 
   it('keeps the types and the PP up to date while the turn is told', async () => {

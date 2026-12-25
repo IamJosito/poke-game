@@ -116,10 +116,16 @@ fun importBody(pokemonIds: List<Int>): String = pokemonIds.joinToString(",", """
     """{"seal":"${testGuestWallets.seal(copy)}"}"""
 }
 
-/** Meets a wild Pokémon and catches it: the status and body of the capture */
-suspend fun ApplicationTestBuilder.catchWild(token: String): String {
+/**
+ * Meets a wild Pokémon and catches it: the status and body of the capture. What it may hold is
+ * chance and ends up in the bag or as money, so it is taken from it first.
+ */
+suspend fun ApplicationTestBuilder.catchWild(token: String, dataSource: DataSource): String {
     val met = postJson("/api/encounters", "{}", token).bodyAsText()
     val id = checkNotNull(Regex(""""encounterId":"([^"]+)"""").find(met)) { met }.groupValues[1]
+    dataSource.connection.use { connection ->
+        connection.createStatement().use { it.executeUpdate("UPDATE encounters SET held_item = NULL WHERE used_at IS NULL") }
+    }
     return client.put("/api/captures/encounter/$id") { bearerAuth(token) }.describe()
 }
 

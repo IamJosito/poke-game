@@ -74,7 +74,7 @@ internal fun BattleTurn.copyFrom(side: SideId, move: Move): Boolean {
         MIMIC -> mimic(side)
         "psych-up" -> copyStages(side)
         "reflect-type" -> reflectType(side)
-        else -> playRole(side)
+        else -> playRole(side) ?: return false
     }
     if (!worked) message(MessageKey.FAILED, side)
     return worked
@@ -133,10 +133,11 @@ private fun BattleTurn.copyStages(side: SideId): Boolean {
 private fun canPlay(self: Combatant, foe: Combatant): Boolean =
     foe.baseAbility !in NOT_BY_ROLE_PLAY && foe.baseAbility != self.baseAbility
 
-/** The ability it copies goes off as if it had just come out */
-private fun BattleTurn.playRole(side: SideId): Boolean {
+/** The ability it copies goes off as if it had just come out; null when its own Ability Shield stops it */
+private fun BattleTurn.playRole(side: SideId): Boolean? {
     val ability = active(side.other).baseAbility
     if (!canPlay(active(side), active(side.other))) return false
+    if (shieldsAbility(side)) return null
     loseAbility(side, Message(MessageKey.ABILITY_COPIED, side, ability = ability)) { it.copy(abilityOverride = ability) }
     cureImmune(side)
     runEntry(side)
@@ -182,7 +183,7 @@ internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {
         "power-swap" -> foe.sum(ATTACKS) <= self.sum(ATTACKS)
         "psych-up" -> foe.stages.values.sum() <= self.stages.values.sum()
         "reflect-type" -> foe.types.toSet() == self.types.toSet()
-        "role-play" -> !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT
+        "role-play" -> self.shieldedAbility || !canPlay(self, foe) || foe.baseAbility in WITHOUT_EFFECT
         MIMIC -> learnt(self, foe) == null
         else -> false
     }

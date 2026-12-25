@@ -72,6 +72,10 @@ data class Mimicked(val slot: Int, val own: BattleMove) {
         moves.mapIndexed { index, move -> if (index == slot) own else move }
 }
 
+/** The last move of the holder of a Metronome, and how many [times] in a row it has worked */
+@Serializable
+data class Insisting(val move: String, val times: Int = 0)
+
 /** A move Disable or Cursed Body keep from being chosen for [turns] more */
 @Serializable
 data class Disabled(val move: String, val turns: Int)
@@ -161,6 +165,7 @@ data class Combatant(
     val spentItem: String? = null,
     /** A Micle Berry makes its next move more accurate */
     val aiming: Boolean = false,
+    val insisting: Insisting? = null,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -233,6 +238,7 @@ data class Combatant(
         lockTurns = 0,
         mimicked = null,
         aiming = false,
+        insisting = null,
     )
 }
 

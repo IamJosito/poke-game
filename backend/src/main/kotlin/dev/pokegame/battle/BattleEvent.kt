@@ -138,6 +138,8 @@ enum class MessageKey {
     AIMING,
     /** A berry makes it go first */
     RUSHES,
+    /** The Sticky Barb of the other side is now its own */
+    BARB_STUCK,
 }
 
 @Serializable
@@ -162,6 +164,8 @@ enum class DamageSource {
     PERISH_SONG,
     /** The item of who it has hit */
     ITEM,
+    /** What it holds itself */
+    OWN_ITEM,
 }
 
 /** Only told for the heals no other event explains */

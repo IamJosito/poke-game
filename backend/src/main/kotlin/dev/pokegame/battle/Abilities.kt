@@ -64,7 +64,7 @@ private val BREAKABLE = setOf(
 
 /** The ability of this one while [attacker] uses a move on it */
 internal fun Combatant.abilityAgainst(attacker: Combatant): String =
-    if (attacker.ability == "mold-breaker" && ability in BREAKABLE) NO_ABILITY else ability
+    if (attacker.ability == "mold-breaker" && ability in BREAKABLE && !shieldedAbility) NO_ABILITY else ability
 
 internal val Combatant.rules: AbilityRules? get() = ABILITIES[ability]
 
@@ -94,7 +94,7 @@ private fun pinch(type: String) = AbilityRules(
 /** Contact may give [status] to the attacker */
 private fun contactStatus(status: Status) = AbilityRules(
     damaged = { side, hit ->
-        if (MoveFlags.makesContact(hit.move) && chance(CONTACT_CHANCE)) afflict(side, hit.attacker, status)
+        if (touches(active(hit.attacker), hit.move) && chance(CONTACT_CHANCE)) afflict(side, hit.attacker, status)
     },
 )
 

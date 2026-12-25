@@ -72,7 +72,7 @@ class LimitsTest {
         exec(dataSource, "INSERT INTO wallets (user_id, pokedollars, shiny_tokens) VALUES (1, 999990, 999)")
         exec(dataSource, "INSERT INTO inventory_items (user_id, item_id, quantity) VALUES (1, 'poke-ball', 990)")
 
-        val capture = catchWild(ash).substringAfter(" ")
+        val capture = catchWild(ash, dataSource).substringAfter(" ")
         assertTrue(capture.contains(""""wallet":{"pokedollars":999999,"shinyTokens":999}"""), capture)
 
         exec(dataSource, "UPDATE wallets SET pokedollars = 999000, shiny_tokens = 0")

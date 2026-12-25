@@ -1778,8 +1778,8 @@ describe('BattleComponent', () => {
     );
     expect(lines).toEqual([
       '#25’s Sitrus Berry: you have none left.',
-      'Leftovers, from #25: it goes to your Bag.',
-      'Choice Band, from #4: repeated, +₽10,000.',
+      'Leftovers, taken by #25: it goes to your Bag.',
+      'Choice Band, taken by #4: repeated, +₽10,000.',
     ]);
   });
 

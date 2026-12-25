@@ -1854,8 +1854,8 @@
     "none": "{name}’s {item}: you have none left."
   },
   "battleWon": {
-    "kept": "{item}, from {name}: it goes to your Bag.",
-    "paid": "{item}, from {name}: repeated, +₽{count}."
+    "kept": "{item}, taken by {name}: it goes to your Bag.",
+    "paid": "{item}, taken by {name}: repeated, +₽{count}."
   },
   "battlePanel": {
     "title": "Stat changes",

@@ -1831,10 +1831,10 @@
     "suffers": "¡{name} sufre el efecto de su {item}!",
     "losesHp": "¡{name} ha perdido PS por su {item}!",
     "sticks": "¡La {item} de {rival} se ha pegado a {name}!",
-    "removed": "¡{name} ha perdido su {item}!",
+    "removed": "¡{name} ha perdido su objeto: {item}!",
     "burned": "¡La {item} de {name} se ha quemado!",
     "corroded": "¡El objeto de {name} se ha derretido: {item}!",
-    "thrown": "¡{name} lanza su {item}!",
+    "thrown": "¡{name} lanza su objeto: {item}!",
     "offered": "¡{name} usa el poder de su {item}!",
     "revealed": "{name} lleva un objeto: {item}.",
     "stolenBite": "¡{name} se ha comido la {item} de {rival}!",
@@ -1854,8 +1854,8 @@
     "none": "{item} de {name}: no te quedan más."
   },
   "battleWon": {
-    "kept": "{item}, de {name}: va a tu Mochila.",
-    "paid": "{item}, de {name}: repetido, +₽{count}."
+    "kept": "{item}, que ha conseguido {name}: va a tu Mochila.",
+    "paid": "{item}, que ha conseguido {name}: repetido, +₽{count}."
   },
   "battlePanel": {
     "title": "Cambios de stats",

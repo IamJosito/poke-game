@@ -13,7 +13,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.1, 'typeFire'],
       [0.8, 'impact'],
       [0.92, 'explosion'],
-      [1.4, 'statFallLow'],
     ],
     (t, _s, A, D, z) => {
       K.dk(0.6);
@@ -224,7 +223,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeFire'],
       [0.95, 'impact'],
-      [1.3, 'statRise'],
     ],
     (t, s, _A, _D, z) => {
       K.dk(0.45);
@@ -253,7 +251,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeFire'],
       [0.65, 'cut'],
-      [1, 'statFall'],
     ],
     (t, _s, A, D, z) => {
       K.dk(0.4);
@@ -441,7 +438,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeFire'],
       [0.85, 'impact'],
-      [1.2, 'statFall'],
     ],
     (t, _s, A, D) => {
       K.dk(0.55);
@@ -635,7 +631,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.1, 'typeFire'],
       [0.9, 'impact'],
       [1.3, 'impact'],
-      [1.4, 'statRise'],
     ],
     (t, _s, A, D, z) => {
       K.dk(0.5);
@@ -661,7 +656,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.05, 'typeFire'],
       [0.98, 'heavyBlow'],
-      [1.75, 'statFallLow'],
     ],
     (_t, _s, _A, D) => {
       K.dk(0.75);

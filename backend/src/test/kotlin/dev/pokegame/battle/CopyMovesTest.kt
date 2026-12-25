@@ -44,7 +44,7 @@ class CopyMovesTest : DuelTest() {
             "snowscape", "transform", "wide-guard",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
-        assertEquals(390 - 8 - exceptions.size, METRONOME_MOVES.size)
+        assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)
     }
 
     @Test

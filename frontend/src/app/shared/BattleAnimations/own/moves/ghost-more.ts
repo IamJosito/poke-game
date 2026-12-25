@@ -114,7 +114,6 @@ export default {
     [
       [0.1, 'typeGhost'],
       [0.85, 'impact'],
-      [1.15, 'statFall'],
     ],
     () => {
       K.dk(0.75);
@@ -380,7 +379,6 @@ export default {
     [
       [0.1, 'typeGhost'],
       [0.62, 'punch'],
-      [1, 'statFall'],
     ],
     (_t, _s, _A, D) => {
       K.dk(0.65);

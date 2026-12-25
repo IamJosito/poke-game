@@ -333,7 +333,6 @@ export default {
       [0.15, 'cut'],
       [0.38, 'cut'],
       [0.61, 'cut'],
-      [0.85, 'statRiseHigh'],
     ],
     (_t, _s, A, _D, z) => {
       K.dk(0.45);
@@ -356,7 +355,6 @@ export default {
       [0.79, 'volley'],
       [0.94, 'volley'],
       [1.3, 'explosion'],
-      [1.6, 'statFall'],
     ],
     (_t, _s, _A, D) => {
       K.dk(0.8);
@@ -481,48 +479,32 @@ export default {
       K.hit(0.85, 'rosa', { R: 125, n: 22, star: 58, ring: 110, flash: 0.35, shake: 7 });
     },
   ),
-  obstruct: ofPieces(
-    1.7,
-    3399,
-    [
-      [0.1, 'typeDark'],
-      [0.95, 'statFallLow'],
-    ],
-    (_t, _s, A, _D, z) => {
-      K.dk(0.5);
-      K.icon('cruz', 'oscuro', 0.1, 1.5, { w: 'A', r: 46, dx: z * 30 });
-      K.hit(0.7, 'oscuro', { w: [A.x + z * 44, A.y], n: 0, star: 40, ring: 80, push: 0, sp: 14 });
-      K.shots('bola', 'rojo', {
-        w: 'D',
-        to: [A.x + z * 44, A.y],
-        n: 1,
-        t0: 0.4,
-        fl: 0.3,
-        r: 12,
-        spr: 0,
-        pop: 0,
-      });
-      X.down(2, 'metal', 0.95, 1.6);
-    },
-  ),
-  'parting-shot': ofPieces(
-    1.9,
-    2290,
-    [
-      [0.1, 'typeDark'],
-      [0.85, 'statFallLow'],
-    ],
-    (t, s, A, _D, z) => {
-      K.dk(0.45);
-      K.icon('aviso', 'oscuro', 0.08, 0.5, { w: 'A', r: 14, dx: z * 32, dy: -70 });
-      K.shots('aviso', 'oscuro', { n: 3, t0: 0.25, gap: 0.12, fl: 0.35, r: 14, face: 0 });
-      K.hit(0.7, 'oscuro', { star: 34, n: 0, ring: 50, sp: 8 });
-      X.down(2, 'rojo', 0.85, 1.5);
-      s.a.x -= z * 150 * inn(span(t, 1.05, 1.35)) * (1 - span(t, 1.7, 1.85));
-      s.a.op = 1 - K.env(1.2, 1.85, 0.15, 0.12);
-      K.clouds('arena', { w: [A.x, A.foot - 4], t0: 1, t1: 1.6, n: 6, H: 6, r: 10 });
-    },
-  ),
+  obstruct: ofPieces(1.7, 3399, [[0.1, 'typeDark']], (_t, _s, A, _D, z) => {
+    K.dk(0.5);
+    K.icon('cruz', 'oscuro', 0.1, 1.5, { w: 'A', r: 46, dx: z * 30 });
+    K.hit(0.7, 'oscuro', { w: [A.x + z * 44, A.y], n: 0, star: 40, ring: 80, push: 0, sp: 14 });
+    K.shots('bola', 'rojo', {
+      w: 'D',
+      to: [A.x + z * 44, A.y],
+      n: 1,
+      t0: 0.4,
+      fl: 0.3,
+      r: 12,
+      spr: 0,
+      pop: 0,
+    });
+    X.down(2, 'metal', 0.95, 1.6);
+  }),
+  'parting-shot': ofPieces(1.9, 2290, [[0.1, 'typeDark']], (t, s, A, _D, z) => {
+    K.dk(0.45);
+    K.icon('aviso', 'oscuro', 0.08, 0.5, { w: 'A', r: 14, dx: z * 32, dy: -70 });
+    K.shots('aviso', 'oscuro', { n: 3, t0: 0.25, gap: 0.12, fl: 0.35, r: 14, face: 0 });
+    K.hit(0.7, 'oscuro', { star: 34, n: 0, ring: 50, sp: 8 });
+    X.down(2, 'rojo', 0.85, 1.5);
+    s.a.x -= z * 150 * inn(span(t, 1.05, 1.35)) * (1 - span(t, 1.7, 1.85));
+    s.a.op = 1 - K.env(1.2, 1.85, 0.15, 0.12);
+    K.clouds('arena', { w: [A.x, A.foot - 4], t0: 1, t1: 1.6, n: 6, H: 6, r: 10 });
+  }),
   'power-trip': ofPieces(
     1.8,
     2913,
@@ -621,7 +603,6 @@ export default {
       [0.1, 'typeDark'],
       [0.3, 'bite'],
       [0.72, 'bite'],
-      [0.95, 'statFall'],
     ],
     () => {
       K.dk(0.55);

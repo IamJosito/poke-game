@@ -33,9 +33,9 @@ class MovesTest {
     }
 
     @Test
-    fun `the 457 without rules are disabled, so nobody gets them`() {
+    fun `those without rules yet are disabled, so nobody gets them`() {
         assertTrue(Pokedex.disabledMoves.containsAll(itemsAndDoubles))
-        assertEquals(457, (Pokedex.disabledMoves - itemsAndDoubles).size)
+        assertEquals(286, (Pokedex.disabledMoves - itemsAndDoubles).size)
         assertTrue(Pokedex.moveIds.containsAll(Pokedex.disabledMoves))
         assertTrue(METRONOME_MOVES.none { it in Pokedex.disabledMoves })
         for ((id) in Pokedex.species) {

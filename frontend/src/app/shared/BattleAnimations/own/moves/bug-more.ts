@@ -37,33 +37,25 @@ export default {
         K.hit(T, 'bicho', { star: 34, n: 8, ring: 60, w: [D.x + (T - 0.92) * 60, D.y] });
     },
   ),
-  'defend-order': ofPieces(
-    1.7,
-    1331,
-    [
-      [0.1, 'typeBug'],
-      [0.85, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.35);
-      for (let i = 0; i < 32; i++) {
-        const q = (i / 32) * TAU * 2 + t * 5,
-          R1 = mix(130, 56, out(span(t, 0.05, 0.6)));
-        K.gl(
-          'ala',
-          A.x + Math.cos(q) * R1,
-          A.y - 50 + (i % 6) * 20 + Math.sin(q) * 14,
-          8 * K.env(0.05, 1.5),
-          Math.sin(t * 40 + i) * 0.6,
-          i % 3 ? 'bicho' : 'oro',
-          1,
-          Math.sin(q) < 0,
-        );
-      }
-      K.icon('escudo', 'bicho', 0.5, 1.5, { w: 'A', r: 26 });
-      X.up(2, 'metal', 0.85, 1.62);
-    },
-  ),
+  'defend-order': ofPieces(1.7, 1331, [[0.1, 'typeBug']], (t, _s, A) => {
+    K.dk(0.35);
+    for (let i = 0; i < 32; i++) {
+      const q = (i / 32) * TAU * 2 + t * 5,
+        R1 = mix(130, 56, out(span(t, 0.05, 0.6)));
+      K.gl(
+        'ala',
+        A.x + Math.cos(q) * R1,
+        A.y - 50 + (i % 6) * 20 + Math.sin(q) * 14,
+        8 * K.env(0.05, 1.5),
+        Math.sin(t * 40 + i) * 0.6,
+        i % 3 ? 'bicho' : 'oro',
+        1,
+        Math.sin(q) < 0,
+      );
+    }
+    K.icon('escudo', 'bicho', 0.5, 1.5, { w: 'A', r: 26 });
+    X.up(2, 'metal', 0.85, 1.62);
+  }),
   'first-impression': ofPieces(
     1.4,
     2414,
@@ -140,7 +132,6 @@ export default {
     [
       [0.1, 'typeBug'],
       [0.5, 'heavyBlow'],
-      [0.8, 'statFall'],
     ],
     (_t, _s, _A, _D, z) => {
       K.dk(0.35);
@@ -170,7 +161,6 @@ export default {
     [
       [0.1, 'typeBug'],
       [0.6, 'heavyBlow'],
-      [0.9, 'statFall'],
     ],
     (_t, s) => {
       K.dk(0.3);
@@ -276,7 +266,6 @@ export default {
     [
       [0.1, 'typeBug'],
       [0.7, 'impact'],
-      [1, 'statFall'],
     ],
     (t, s, A, D, z) => {
       K.dk(0.35);
@@ -392,7 +381,6 @@ export default {
     [
       [0.1, 'typeBug'],
       [0.7, 'impact'],
-      [1, 'statFall'],
     ],
     (t, s) => {
       K.dk(0.3);
@@ -403,24 +391,16 @@ export default {
       X.down(1, 'rosa', 1, 1.65);
     },
   ),
-  'tail-glow': ofPieces(
-    1.7,
-    553,
-    [
-      [0.1, 'typeBug'],
-      [0.85, 'statRiseHigh'],
-    ],
-    (t, _s, A, _D, z) => {
-      K.dk(0.6);
-      const k = 0.5 + 0.5 * Math.sin(t * 12),
-        x = A.x - z * 42,
-        q = A.y + 14;
-      K.gl('bola', x, q, 17 * K.env(0.05, 1.5) * (0.8 + 0.4 * k), 0, 'bicho');
-      K.lz([x, q], 'bicho', 170, K.env(0.05, 1.6) * (0.5 + 0.5 * k));
-      K.rings('bicho', { w: [x, q], t0: 0.15, n: 4, gap: 0.22, R1: 80 });
-      X.up(3, 'rosa', 0.85, 1.62);
-    },
-  ),
+  'tail-glow': ofPieces(1.7, 553, [[0.1, 'typeBug']], (t, _s, A, _D, z) => {
+    K.dk(0.6);
+    const k = 0.5 + 0.5 * Math.sin(t * 12),
+      x = A.x - z * 42,
+      q = A.y + 14;
+    K.gl('bola', x, q, 17 * K.env(0.05, 1.5) * (0.8 + 0.4 * k), 0, 'bicho');
+    K.lz([x, q], 'bicho', 170, K.env(0.05, 1.6) * (0.5 + 0.5 * k));
+    K.rings('bicho', { w: [x, q], t0: 0.15, n: 4, gap: 0.22, R1: 80 });
+    X.up(3, 'rosa', 0.85, 1.62);
+  }),
   twineedle: ofPieces(
     1.5,
     279,

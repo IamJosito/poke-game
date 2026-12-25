@@ -41,7 +41,7 @@ Rutas (`app.routes.ts`, todas diferidas): `''` Home · `login` (+ `login/forgot`
 | `i18n/` | `es.json`, `en.json` (+ `startup.*`) |
 | `sound/` | Música y efectos grabados con Web Audio (`sound.service.ts`: paquete activo, muestras de la tienda), nombres (`sound-effects.ts`, `move-sounds.ts` para los ataques y los objetos en combate, `field-sounds.ts` para los bucles de clima y terreno, `music.ts`) y duración de cada bucle (`loops.json`); audio y cintas en `public/assets/sound/<paquete>/`; los cinco efectos de los objetos los genera `scripts/held-item-sounds.mjs` |
 | `interceptors/` | `auth.interceptor.ts` |
-| `testing/` | Datos falsos para tests |
+| `testing/` | Datos falsos para tests; `frames.setup.ts`, que se carga antes de cada spec (`setupFiles` en `angular.json`): fotogramas que no se paran aunque un test falsee los temporizadores |
 
 ## Backend (`backend/src/main/kotlin/dev/pokegame/`)
 

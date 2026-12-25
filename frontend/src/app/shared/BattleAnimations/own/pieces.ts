@@ -282,7 +282,7 @@ const PIECES = {
     light(S, x, y, R, LC[p], e * 0.8);
   },
   // chorro continuo
-  jet(p: Material, o: PieceOptions = {}): void {
+  jet(p: Fuel, o: PieceOptions = {}): void {
     const {
         t0 = 0.3,
         t1 = 1.2,
@@ -316,14 +316,14 @@ const PIECES = {
           l * up * (rnd(i + 3) - 0.2) +
           v,
         r = mix(r0, r1, Math.sqrt(u)) * (1 - l * 0.85);
-      if (k) push('gl', !!b, [k, x, y, r, a * 9 + i, p, 1]);
+      if (k) push('gl', !!b, [k, x, y, r, a * 9 + i, p as Material, 1]);
       else F(S, x, y, r, a, p, b);
     }
     const L = env(t0, t1 + 0.3);
     light(S, mix(x0, x1, span(t, t0, t0 + 0.4)), mix(y0, y1, span(t, t0, t0 + 0.4)), 130, LC[p], L);
   },
   // una bola con cola de A a D; devuelve la posición
-  ball(p: Material, t0: number, t1: number, o: PieceOptions = {}): Point {
+  ball(p: Fuel, t0: number, t1: number, o: PieceOptions = {}): Point {
     const {
         r = 15,
         arc = 0,
@@ -354,7 +354,7 @@ const PIECES = {
       if (v < 0) continue;
       F(S, ...Q(v), r * g * (1 - j / (tail + 2)), 0.05 + j * 0.09, p);
     }
-    if (k) push('gl', 0, [k, ...c, r * g, t * spin * z, p, 1]);
+    if (k) push('gl', 0, [k, ...c, r * g, t * spin * z, p as Material, 1]);
     light(S, ...c, r * 5, LC[p], g);
     return c;
   },
@@ -1014,8 +1014,9 @@ const PIECES = {
     if (t > t0 && t < t0 + 0.14) S.flash = Math.max(S.flash, v * (1 - (t - t0) / 0.14));
   },
   /**
-   * A weather that comes with the animation, `e` of its strength: on the same place as `OwnField`
-   * draws it, which takes over once the animation is over. Only what the sun is made of
+   * A weather or a terrain that comes with the animation, `e` of its strength: on the same place as
+   * `OwnField` draws it, which takes over once the animation is over. Only what the sun and the
+   * misty and psychic terrains are made of
    */
   sky(weather: Scenery, e: number): void {
     const [frame, now] = [S, t];
@@ -1028,8 +1029,16 @@ const PIECES = {
       push('sun', 0, [x + X * k, y + Y * k, r * k, a, q]);
     for (const [P, w, p, a] of sky.back.ln)
       push('ln', 1, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
+    for (const b of [0, 1]) {
+      const marks = b ? sky.back : sky.front;
+      for (const [f, X, Y, r, ...rest] of marks.gl)
+        push('gl', b, [f, x + X * k, y + Y * k, r * k, ...rest]);
+      for (const [X, Y, r, ...rest] of marks.puff)
+        push('puff', b, [x + X * k, y + Y * k, r * k, ...rest]);
+    }
     for (const [X, Y, r, c, a] of sky.light) light(S, x + X * k, y + Y * k, r * k, c, a);
     S.wash = sky.wash;
+    S.wobble = Math.max(S.wobble, sky.wobble);
   },
   fade: (w: Target, a: number, t0: number, t1: number): void => {
     bod(w).op *= mix(1, a, env(t0, t1, 0.1, 0.12));

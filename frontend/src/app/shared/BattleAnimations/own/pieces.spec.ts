@@ -114,6 +114,16 @@ describe('the pieces of the animations', () => {
     expect(canvas.wrong).toEqual([]);
   });
 
+  it('brings a terrain with it, where it is drawn once it is there', () => {
+    const misty = show(() => K.sky(SCENERIES.misty, 1));
+    const psychic = show(() => K.sky(SCENERIES.psychic, 1));
+
+    expect(misty.front.puff.length + misty.back.puff.length).toBe(17);
+    expect(misty.front.gl.length).toBe(12);
+    expect(psychic.back.ln.length).toBe(6);
+    expect(psychic.wobble).toBeCloseTo(0.9);
+  });
+
   it('draws every figure and the marks no piece uses', () => {
     const canvas = fakeCanvas();
     const pen = document.createElement('canvas').getContext('2d')!;

@@ -4,6 +4,9 @@ import type { OwnMove } from '../frame';
  * The moves with an animation of their own, by the file that has them: one for each type, and two
  * for Normal. To add a type, write its file and list its moves here. The parts of a move of several
  * turns are in the file as `<move>:<part>` and are not listed.
+ *
+ * Those of the moves no Pokémon can use yet are apart, in `<type>-more.ts` with the key `<type>More`,
+ * so that they do not make heavier the download of the others.
  */
 export const OWN_FILES = {
   fire: {

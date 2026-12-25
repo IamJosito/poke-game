@@ -59,7 +59,7 @@ fun arcadeDifficulty(average: Int): Difficulty = STORY_TIERS[ARCADE_STEPS.count 
 /**
  * The rival of a battle: a trainer in the story, whose number of Pokémon, level, category and
  * money depend on the team, the reputation and the streak; one wild Pokémon in the arcade, which
- * only depends on the team.
+ * only depends on the team. What they hold depends on the difficulty.
  */
 fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, streak: Int, random: Random): Rival {
     val average = averageLevel(team)
@@ -67,16 +67,21 @@ fun rivalFor(mode: BattleMode, team: List<NewPokemon>, reputationLevel: Int, str
         BattleMode.STORY -> {
             val tier = storyTier(average, reputationLevel, streak)
             val level = average + reputationLevel / REPUTATION_PER_LEVEL + streak / STREAK_PER_LEVEL
+            val rivals = List(minOf(team.size, tier.size)) { randomRival(level, random) }
             Rival(
-                List(minOf(team.size, tier.size)) { randomRival(level, random) },
+                equipped(rivals, tier.difficulty, wild = false, random),
                 BattleRules(OpponentKind.TRAINER, tier.difficulty, tier.trainer),
             )
         }
 
-        BattleMode.ARCADE -> Rival(
-            listOf(randomRival(average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1), random)),
-            BattleRules(OpponentKind.WILD, arcadeDifficulty(average), canFlee = true),
-        )
+        BattleMode.ARCADE -> {
+            val difficulty = arcadeDifficulty(average)
+            val wild = listOf(randomRival(average + random.nextInt(-WILD_SPREAD, WILD_SPREAD + 1), random))
+            Rival(
+                equipped(wild, difficulty, wild = true, random),
+                BattleRules(OpponentKind.WILD, difficulty, canFlee = true),
+            )
+        }
     }
 }
 

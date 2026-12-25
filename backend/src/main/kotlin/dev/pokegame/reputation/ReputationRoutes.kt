@@ -149,8 +149,8 @@ fun Route.reputationRoutes(
             when (val result = rewards.choose(userId, reward.level, itemId, prices.current())) {
                 is ChooseRareResult.Chosen -> call.respond(
                     ChosenRareResponse(
-                        result.gain?.itemId,
-                        result.money,
+                        result.rare.itemId,
+                        result.rare.money,
                         reward.toResponse(result.progress),
                         result.progress.pending,
                         result.balance.toResponse(),

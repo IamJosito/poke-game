@@ -17,7 +17,13 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog } from '../catalog/pokedex-catalog';
-import { BattleAction, BattleMember, BattleMode, EatenBerry } from '../models/battle.model';
+import {
+  BattleAction,
+  BattleMember,
+  BattleMode,
+  EatenBerry,
+  WonRare,
+} from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
@@ -35,6 +41,7 @@ import { BattleStore } from '../store/battle.store';
 import { BattleDirector, COINS } from './battle-director';
 import { BattleMenuComponent } from './battle-menu';
 import { BattlePanelComponent } from './battle-panel';
+import { BattleRaresComponent } from './battle-rares';
 import { BattleSayComponent } from './battle-say';
 import { BattleSceneComponent } from './battle-scene';
 import { likelyAbilities, likelyMoves } from './battle-view';
@@ -75,6 +82,7 @@ type Ongoing = { mode: BattleMode; gained: number };
     BattleSceneComponent,
     BattleMenuComponent,
     BattlePanelComponent,
+    BattleRaresComponent,
     BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
@@ -105,6 +113,9 @@ export class BattleComponent implements CanLeave {
   protected readonly anchors = [0, 1, 2];
   /** True while the warning asks whether to give the battle up */
   protected readonly leaving = signal(false);
+  /** The rare items the battle has left, once its result has been told */
+  protected readonly raresShown = signal(false);
+  protected readonly wonRare = signal<WonRare | undefined>(undefined);
   private leaveAnswer: { promise: Promise<boolean>; resolve: (left: boolean) => void } | null =
     null;
   private abandoned = false;
@@ -327,6 +338,10 @@ export class BattleComponent implements CanLeave {
         this.remember();
       }
       await this.director.playTurn(answer);
+      if (answer.rare && (answer.rare.won || answer.rare.choice)) {
+        this.wonRare.set(answer.rare.won);
+        this.raresShown.set(true);
+      }
       if (answer.battle.outcome === 'FLED') {
         void this.tellBerries(answer.berries ?? [], answer.battle.player.members);
       }

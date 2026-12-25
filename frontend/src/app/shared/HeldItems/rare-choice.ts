@@ -10,23 +10,37 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { TranslationKey } from '../../../i18n/translations';
-import { AmountPipe } from '../../AmountPipe/amount.pipe';
-import { HeldItemIconComponent } from '../../HeldItems/held-item-icon';
-import { HeldItemNames } from '../../HeldItems/held-item-names';
-import { PgIconComponent } from '../../PgIcon/pg-icon';
-import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
+import { TranslationKey } from '../../i18n/translations';
+import { AmountPipe } from '../AmountPipe/amount.pipe';
+import { HeldItemIconComponent } from './held-item-icon';
+import { HeldItemNames } from './held-item-names';
+import { PgIconComponent } from '../PgIcon/pg-icon';
+import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
-/** What is said for as many rare items as there are to choose from */
-const TEXTS: Record<number, { text: TranslationKey; note: TranslationKey }> = {
-  0: { text: 'reputation.rareNone', note: 'reputation.rareNoneNote' },
-  1: { text: 'reputation.rareOne', note: 'reputation.rareOneNote' },
-  2: { text: 'reputation.rareTwo', note: 'reputation.rareTwoNote' },
-  3: { text: 'reputation.rareThree', note: 'reputation.rareThreeNote' },
+/** What is said for as many rare items as there are to choose from, by what gives them */
+const TEXTS: Record<'reputation' | 'battle', readonly TranslationKey[]> = {
+  reputation: [
+    'reputation.rareNone',
+    'reputation.rareOne',
+    'reputation.rareTwo',
+    'reputation.rareThree',
+  ],
+  battle: [
+    'battleRare.chooseNone',
+    'battleRare.chooseOne',
+    'battleRare.chooseTwo',
+    'battleRare.chooseThree',
+  ],
 };
+const NOTES: readonly TranslationKey[] = [
+  'reputation.rareNoneNote',
+  'reputation.rareOneNote',
+  'reputation.rareTwoNote',
+  'reputation.rareThreeNote',
+];
 
 /**
- * The rare item to choose at a level of reputation, for good. With none left to choose it pays
+ * The rare item to choose for a level of reputation, or for the battles won, for good. With none left to choose it pays
  * money. Closing it leaves the choice for another time.
  */
 @Component({
@@ -38,7 +52,11 @@ const TEXTS: Record<number, { text: TranslationKey; note: TranslationKey }> = {
 export class RareChoiceComponent {
   protected readonly names = inject(HeldItemNames);
 
-  readonly level = input.required<number>();
+  /** What gives it */
+  readonly kind = input<'reputation' | 'battle'>('reputation');
+  readonly heading = input.required<string>();
+  /** Why it is given, before what there is to choose from */
+  readonly lead = input.required<string>();
   readonly options = input.required<readonly string[]>();
   /** What it pays when there are no options */
   readonly money = input<number | null>(null);
@@ -48,7 +66,9 @@ export class RareChoiceComponent {
   readonly chosen = output<string | null>();
   readonly closed = output<void>();
 
-  protected readonly texts = computed(() => TEXTS[Math.min(this.options().length, 3)]);
+  private readonly count = computed(() => Math.min(this.options().length, 3));
+  protected readonly text = computed(() => TEXTS[this.kind()][this.count()]);
+  protected readonly note = computed(() => NOTES[this.count()]);
   /** Nothing until the trainer says so, as it cannot be undone; forgotten if it is no longer an option */
   protected readonly picked = linkedSignal<readonly string[], string | null>({
     source: this.options,

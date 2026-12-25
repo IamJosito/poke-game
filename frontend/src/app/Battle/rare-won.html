@@ -1,0 +1,91 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  class="pg-dlg fixed inset-0 z-[60] h-fit !w-[520px] max-md:!w-full"
+  aria-labelledby="rare-won-title"
+  (cancel)="close($event)"
+  data-rare-won
+>
+  <header class="shrink-0">
+    <h2
+      id="rare-won-title"
+      class="m-0 min-w-0 flex-1 text-[20px] font-bold"
+      tabindex="-1"
+      autofocus
+    >
+      {{ (repeated() ? 'battleRare.repeatedTitle' : 'battleRare.wonTitle') | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb shrink-0 max-md:!h-11 max-md:!w-11"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0">
+    <div
+      class="pg-scene pg-noc relative flex h-[220px] shrink-0 items-center justify-center overflow-hidden rounded-2xl md:h-[260px]"
+    >
+      @if (!repeated()) {
+        <span
+          class="pg-rays motion-decor !inset-x-[70px] !inset-y-[-20px]"
+          aria-hidden="true"
+        ></span>
+      }
+      <app-held-item-icon class="relative" [id]="rare().itemId" [size]="120" />
+      <span
+        class="pg-tag absolute left-1/2 top-3.5 -translate-x-1/2 !text-[15px]"
+        [class.pg-vi]="!repeated()"
+        [class.pg-dk]="repeated()"
+      >
+        {{ (repeated() ? 'battleRare.owned' : 'battleRare.tag') | translate }}
+      </span>
+    </div>
+    <div class="flex flex-col items-center gap-2 text-center">
+      <h2 class="m-0 text-[26px] font-bold leading-tight">{{ name() }}</h2>
+      <p class="m-0 min-h-[66px] text-base">
+        {{
+          repeated()
+            ? ('battleRare.repeatedText' | translate: { item: name() })
+            : names.description(rare().itemId)
+        }}
+      </p>
+      @if (repeated()) {
+        <div
+          class="pg-well flex h-[58px] w-full shrink-0 items-center justify-center gap-2.5 text-2xl font-extrabold"
+          data-rare-money
+        >
+          <img
+            src="/assets/ui/sprites/pokedolar.png"
+            alt=""
+            width="32"
+            height="32"
+            class="pg-pixel"
+          />
+          <span class="tabular-nums">+₽{{ rare().money ?? 0 | amount }}</span>
+        </div>
+      } @else {
+        <div class="pg-well flex h-[58px] w-full shrink-0 items-center justify-center gap-2.5">
+          <app-pg-icon name="bag" [size]="24" />
+          <b>{{ saved() | translate }}</b>
+        </div>
+      }
+    </div>
+  </div>
+  <footer class="shrink-0">
+    <button
+      type="button"
+      class="pg-btn pg-lt min-h-11 !px-2.5 max-md:flex-1"
+      (click)="toBag.emit()"
+      data-to-bag
+    >
+      {{ 'battleRare.toBag' | translate }}
+    </button>
+    <button type="button" class="pg-btn min-h-11 max-md:flex-1" (click)="close()" data-ok>
+      {{ 'reputation.ok' | translate }}
+    </button>
+  </footer>
+</dialog>

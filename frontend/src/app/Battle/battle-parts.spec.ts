@@ -124,10 +124,6 @@ describe('parts of the battle screen', () => {
     expect(item).toContain('Leftovers');
     expect(item).not.toContain('Already');
 
-    fixture.componentRef.setInput('items', false);
-    await fixture.whenStable();
-    expect(element.querySelector('[data-panel-item]')).toBeNull();
-
     element.querySelector<HTMLElement>('[data-close]')!.click();
     element.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
     expect(closed).toHaveBeenCalledTimes(2);

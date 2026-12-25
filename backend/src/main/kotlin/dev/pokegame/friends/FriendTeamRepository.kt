@@ -1,9 +1,12 @@
 package dev.pokegame.friends
 
+import dev.pokegame.battle.AWAITING_THEIR_POKEMON
+import dev.pokegame.battle.REWARD_ITEMS
 import dev.pokegame.battle.battleTeam
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.randomGender
 import dev.pokegame.captures.Training
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.users.Users
 import kotlinx.coroutines.Dispatchers
@@ -49,12 +52,25 @@ private object FriendTeamPokemon : Table("friend_team_pokemon") {
     val specialDefensePoints = integer("special_defense_points")
     val speedPoints = integer("speed_points")
     val moves = varchar("moves", 160)
+    val heldItem = varchar("held_item", 32).nullable()
 
     override val primaryKey = PrimaryKey(teamId, position)
 }
 
-/** A Pokémon of a team: any species, had or not, set up as in the training zone. */
-data class TeamPokemon(val pokemonId: Int, val shiny: Boolean, val training: Training)
+/** A Pokémon of a team: any species and item, had or not, set up as in the training zone. */
+data class TeamPokemon(
+    val pokemonId: Int,
+    val shiny: Boolean,
+    val training: Training,
+    val heldItem: String? = null,
+)
+
+/**
+ * Whether [id] can be held in an even battle: any item but those that would do nothing there, as their
+ * Pokémon has not come yet or they only change what a battle gives.
+ */
+internal fun isEvenItem(id: String): Boolean =
+    HeldItemCatalog.item(id) != null && id !in AWAITING_THEIR_POKEMON && id !in REWARD_ITEMS
 
 /** A saved team; the first of its [pokemon] gives it its name in the app. */
 data class FriendTeam(val id: Long, val pokemon: List<TeamPokemon>)
@@ -71,6 +87,7 @@ private fun TeamPokemon.toBattle() = NewPokemon(
     randomGender(pokemonId),
     training.moves,
     points = training.points,
+    heldItem = heldItem,
 )
 
 /** The teams for the even battles. Every call only sees and changes the teams of its user. */
@@ -104,6 +121,8 @@ class FriendTeamRepository(private val database: Database) {
                         it[FriendTeamPokemon.nature],
                         it[FriendTeamPokemon.ability],
                     ),
+                    // One that is no longer allowed is as if it was not there, and goes away on saving the team
+                    it[FriendTeamPokemon.heldItem]?.takeIf(::isEvenItem),
                 )
             }
         ids.map { FriendTeam(it, pokemon.getValue(it)) }
@@ -163,6 +182,7 @@ class FriendTeamRepository(private val database: Database) {
             this[FriendTeamPokemon.specialDefensePoints] = points.specialDefense
             this[FriendTeamPokemon.speedPoints] = points.speed
             this[FriendTeamPokemon.moves] = moves.joinToString(",")
+            this[FriendTeamPokemon.heldItem] = member.heldItem
         }
     }
 

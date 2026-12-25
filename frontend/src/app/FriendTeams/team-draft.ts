@@ -28,12 +28,18 @@ export function newMember(catalog: PokedexCatalog, pokemonId: number): TeamPokem
     moves: Array.from({ length: MOVE_SLOTS }, (_, slot) => moves[slot] ?? null),
     nature: NEUTRAL_NATURE,
     ability: catalog.speciesAbilities[pokemonId][0],
+    heldItem: null,
   };
 }
 
 /** Whether both are the same Pokémon with the same data */
 function isSame(a: TeamPokemon | null, b: TeamPokemon | null): boolean {
-  return a && b ? a.pokemonId === b.pokemonId && a.shiny === b.shiny && !isChanged(a, b) : a === b;
+  return a && b
+    ? a.pokemonId === b.pokemonId &&
+        a.shiny === b.shiny &&
+        a.heldItem === b.heldItem &&
+        !isChanged(a, b)
+    : a === b;
 }
 
 export function isSameTeam(a: TeamDraft, b: TeamDraft): boolean {

@@ -64,6 +64,9 @@ describe('team draft', () => {
 
     expect(isSameTeam(FIRE_TEAM.pokemon, [{ ...first }, second, third])).toBe(true);
     expect(isSameTeam(FIRE_TEAM.pokemon, [{ ...first, shiny: false }, second, third])).toBe(false);
+    expect(isSameTeam(FIRE_TEAM.pokemon, [{ ...first, heldItem: null }, second, third])).toBe(
+      false,
+    );
     expect(isSameTeam(FIRE_TEAM.pokemon, [first, second, teamPokemon({ pokemonId: 9 })])).toBe(
       false,
     );

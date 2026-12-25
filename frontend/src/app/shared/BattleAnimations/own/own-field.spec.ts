@@ -16,7 +16,9 @@ describe('OwnField', () => {
 
   beforeEach(() => {
     canvas = fakeCanvas();
-    // GSAP's clock is moved by hand
+    // GSAP's clock is moved by hand. It may be asleep, and would jump as the first animation wakes it
+    gsap.ticker.wake();
+    gsap.updateRoot(gsap.ticker.time);
     gsap.ticker.remove(gsap.updateRoot);
     start = gsap.ticker.time;
   });

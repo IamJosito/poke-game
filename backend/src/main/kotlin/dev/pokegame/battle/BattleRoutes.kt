@@ -208,7 +208,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, p
                 "You need a team to battle",
                 "NO_TEAM",
             )
-            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events))
+            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events.withSeenTurns()))
         }
 
         get("/current") {
@@ -281,7 +281,7 @@ private suspend fun ApplicationCall.respondInvalidAction() =
 
 private fun PlayResult.Played.toResponse() =
     TurnResponse(
-        events,
+        events.withSeenTurns(),
         battle.toResponse(),
         balance?.toResponse(),
         reputation?.toResponse(),
@@ -311,8 +311,8 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     runWins,
     state.player.toResponse(state, SideId.PLAYER),
     state.rival.toResponse(state, SideId.RIVAL),
-    state.weather,
-    state.terrain,
+    state.weather?.seen(),
+    state.terrain?.seen(),
 )
 
 internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(

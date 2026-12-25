@@ -36,7 +36,8 @@ const STAT_LABELS: Record<keyof StatValues, TranslationKey> = {
  * The stat points, moves, nature and ability of a Pokémon, with the dialogs to choose them: the
  * training zone and the teams for the even battles. It marks what differs from [original] and
  * says what is chosen through [draft]; what that costs or where it is saved is up to the parent,
- * which also puts who it is over the stats (`editorHeader`).
+ * which also puts who it is over the stats (`editorHeader`) and, if there
+ * is something else to choose, that after the ability (`editorFooter`).
  */
 @Component({
   selector: 'app-pokemon-editor',

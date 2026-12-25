@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { FriendTeam } from '../models/friend-team.model';
 import { FRIEND_TEAMS_URL } from '../services/friend-team.service';
@@ -33,7 +34,7 @@ describe('TeamEditorPageComponent', () => {
         provideHttpClientTesting(),
       ],
     });
-    await loadCatalog();
+    await Promise.all([loadCatalog(), loadHeldItems()]);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(`/friends/teams/${teamId}`);
     const http = TestBed.inject(HttpTestingController);
@@ -170,6 +171,37 @@ describe('TeamEditorPageComponent', () => {
     await stable();
     expect(toasts()).toEqual([[true, 'Team saved!']]);
     expect(text('[data-nature-button]')).toContain('Bold');
+  });
+
+  it('chooses, changes and takes off the item of each Pokémon', async () => {
+    const { http, find, text, click } = await setup('1', [FIRE_TEAM]);
+    expect(text('[data-item-card] [data-item-name]')).toBe('Life Orb');
+    expect(text('[data-item-mobile]')).toBe('Held itemLife OrbChange');
+
+    await click('[data-place="1"]');
+    expect(text('[data-item-card] [data-item-name]')).toBe('No item');
+    expect(find('[data-item-remove]')).toBeNull();
+    await click('[data-item-choose]');
+    // That of Charizard is taken
+    expect(find<HTMLButtonElement>('[data-item="life-orb"]')!.disabled).toBe(true);
+    await click('[data-item="leftovers"]');
+    await click('app-team-item-picker [data-pick]');
+    expect(find('app-team-item-picker')).toBeNull();
+    expect(text('[data-item-card] [data-item-name]')).toBe('Leftovers');
+
+    await click('[data-place="0"]');
+    await click('[data-item-remove]');
+    expect(text('[data-item-card] [data-item-name]')).toBe('No item');
+    // Nobody holds it now
+    await click('[data-place="2"]');
+    await click('[data-item-mobile]');
+    await click('[data-item="life-orb"]');
+    await click('app-team-item-picker [data-cancel]');
+    expect(text('[data-item-card] [data-item-name]')).toBe('No item');
+
+    await click('[data-save]');
+    const { pokemon } = http.expectOne(`${FRIEND_TEAMS_URL}/1`).request.body as FriendTeam;
+    expect(pokemon.map(({ heldItem }) => heldItem)).toEqual([null, 'leftovers', null]);
   });
 
   it('changes who is on screen, and the name follows the first of the team', async () => {

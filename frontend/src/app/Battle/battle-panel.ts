@@ -51,8 +51,6 @@ export class BattlePanelComponent {
   readonly rivalName = input.required<string>();
   /** Whose changes are shown */
   readonly side = model.required<SideId>();
-  /** Off where nobody holds any item */
-  readonly items = input(true);
   readonly phone = input(false);
   readonly closed = output<void>();
 

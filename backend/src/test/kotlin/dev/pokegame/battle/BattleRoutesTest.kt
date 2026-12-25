@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.captures.NewPokemon
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
@@ -958,6 +959,35 @@ class BattleRoutesTest {
                 assertFalse("heldItem" in battle["events"].toString())
                 assertTrue(current(ash, "story").jsonObject().members("rival").all { "heldItem" !in it })
             }
+        }
+    }
+
+    @Test
+    fun `what lasts longer because of an item of the rival that is not seen looks as usual, unlike that of the player`() = withApi { database ->
+        for (mode in listOf("story", "arcade")) {
+            val token = registerAndGetToken(mode)
+            team(token, listOf(143))
+            val battle = start(token, mode).jsonObject()
+            val rock = pokemon(143, 100, "sunny-day").copy(heldItem = "heat-rock")
+            val calm = pokemon(143, 100, "splash")
+            fun DataSource.duel(player: NewPokemon, rival: NewPokemon) =
+                rig { it.copy(player = Team(listOf(combatant(player))), rival = Team(listOf(combatant(rival))), weather = null) }
+            fun JsonObject.told() = (this["events"] as JsonArray).map { it as JsonObject }
+                .filter { it.string("type") == "weather" }.map { it.int("turns") }
+            fun JsonObject.left() = (this["weather"] as JsonObject).int("turns")
+
+            database.duel(calm, rock)
+            val hidden = turn(token, battle, """{"type":"move","move":"splash"}""").jsonObject()
+            assertEquals(listOf(5, 4), hidden.told())
+            assertEquals(4, (hidden["battle"] as JsonObject).left())
+            assertEquals(4, now(token, mode).left())
+            assertFalse("extendedBy" in hidden.toString() || "heat-rock" in hidden.toString())
+
+            database.duel(rock, calm)
+            val own = turn(token, hidden["battle"] as JsonObject, """{"type":"move","move":"sunny-day"}""").jsonObject()
+            assertEquals(listOf(8, 7), own.told())
+            assertEquals(7, now(token, mode).left())
+            database.run("DELETE FROM battles")
         }
     }
 

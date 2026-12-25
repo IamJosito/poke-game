@@ -34,12 +34,17 @@ export class HeldItemFiltersComponent {
   readonly berries = input(false);
   /** The rare ones are not sold in the shop */
   readonly rare = input(true);
+  /** Those that only change what a battle gives */
+  readonly rewards = input(true);
   /** `null` while something else decides what shows, as a search */
   readonly filter = model<HeldItemFilter | null>('all');
 
   protected readonly options = computed(() =>
     HELD_ITEM_FILTERS.filter(
-      (id) => (this.berries() || id !== 'berries') && (this.rare() || id !== 'rare'),
+      (id) =>
+        (this.berries() || id !== 'berries') &&
+        (this.rare() || id !== 'rare') &&
+        (this.rewards() || id !== 'rewards'),
     ).map((id) => ({
       id,
       label: this.language.translate(`heldItemFilters.${id}`),

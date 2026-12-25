@@ -3,7 +3,7 @@ package dev.pokegame.battle
 import dev.pokegame.pokedex.Move
 
 /** Turns that what its holder brings lasts with the item for it, counted as the usual ones */
-private const val LONG_TURNS = 8
+private const val LONG_TURNS = LONG_FIELD_TURNS
 
 private const val GRIPPED_TURNS = 7
 private const val TIGHT_TRAP_PART = 6

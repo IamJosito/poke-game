@@ -308,7 +308,12 @@ export class FriendBattleComponent implements CanLeave {
     );
     void loadCatalog()
       .then((catalog) =>
-        this.animations.prepare(likelyMoves(battle, catalog), likelyAbilities(battle, catalog)),
+        this.animations.prepare(
+          likelyMoves(battle, catalog),
+          likelyAbilities(battle, catalog),
+          // Whether the friend has any is not told
+          true,
+        ),
       )
       // Without it they are fetched as they are used
       .catch(() => undefined);

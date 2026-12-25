@@ -2488,7 +2488,12 @@
     "chooseNamed": "Choose {name}",
     "inTeam": "In the team",
     "current": "Current",
-    "noMatch": "No Pokémon matches."
+    "noMatch": "No Pokémon matches.",
+    "holding": "{name} with {item}",
+    "anyItem": "Any item will do in the even teams, for free and without repeating it in the team.",
+    "pickItem": "Choose",
+    "noItemMatch": "No item matches.",
+    "itemOf": "Item of {name}"
   },
   "friends": {
     "title": "Friends",

@@ -2488,7 +2488,12 @@
     "chooseNamed": "Elegir {name}",
     "inTeam": "En el equipo",
     "current": "Actual",
-    "noMatch": "Ningún Pokémon coincide."
+    "noMatch": "Ningún Pokémon coincide.",
+    "holding": "{name} con {item}",
+    "anyItem": "En los equipos igualados vale cualquier objeto, gratis y sin repetir en el equipo.",
+    "pickItem": "Elegir",
+    "noItemMatch": "Ningún objeto coincide.",
+    "itemOf": "Objeto de {name}"
   },
   "friends": {
     "title": "Amigos",

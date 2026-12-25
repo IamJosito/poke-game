@@ -78,7 +78,7 @@ internal val BOOSTERS = mapOf(
 )
 
 /** The berries that halve a super effective hit, by its type */
-private val TYPE_BERRIES = mapOf(
+internal val TYPE_BERRIES = mapOf(
     "fire" to "occa-berry",
     "water" to "passho-berry",
     "electric" to "wacan-berry",

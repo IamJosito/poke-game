@@ -1612,6 +1612,10 @@ export class BattleDirector {
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
+      // As the streak, it starts as it was
+      ...(answer.rare
+        ? { rare: { ...answer.rare.progress, wins: answer.rare.progress.wins - 1 } }
+        : {}),
       ...(lines.length ? { berries: lines } : {}),
     };
     this.result.set(view);
@@ -1630,7 +1634,11 @@ export class BattleDirector {
     if (won) {
       await this.pay(answer, card, view.money);
       if (trainer) {
-        this.result.set({ ...view, streak: battle.streak });
+        this.result.set({
+          ...view,
+          streak: battle.streak,
+          ...(answer.rare ? { rare: answer.rare.progress } : {}),
+        });
         this.render();
         this.feedback.pop(this.el('racha'), 1.5);
         this.play('record');

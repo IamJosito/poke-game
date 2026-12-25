@@ -35,6 +35,16 @@
         }
       </p>
     </div>
+    @if (store.loggedIn() && store.rare()?.choice) {
+      <button
+        type="button"
+        class="pg-btn pg-lt pg-full"
+        (click)="choosing.set(true)"
+        data-rare-pending
+      >
+        <app-pg-icon name="gift" [size]="18" />{{ 'battleRare.chooseTitle' | translate }}
+      </button>
+    }
     <button
       type="button"
       class="pg-btn pg-lg pg-full"
@@ -47,3 +57,6 @@
     </button>
   </div>
 </section>
+@if (choosing()) {
+  <app-battle-rares (closed)="choosing.set(false)" />
+}

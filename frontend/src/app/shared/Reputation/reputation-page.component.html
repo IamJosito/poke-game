@@ -248,7 +248,8 @@
   }
   @for (rare of choice(); track rare.level) {
     <app-rare-choice
-      [level]="rare.level"
+      [heading]="'reputation.rewardLabel' | translate: { level: rare.level }"
+      [lead]="'reputation.rareMilestone' | translate: { level: rare.level }"
       [options]="rare.options"
       [money]="rare.money"
       [problem]="choiceProblem()"

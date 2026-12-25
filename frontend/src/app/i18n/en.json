@@ -1845,6 +1845,27 @@
     "harvested": "{name} harvested its {item}!",
     "pickedUp": "{name} picked up an item: {item}!"
   },
+  "battleRare": {
+    "sure": "Guaranteed rare",
+    "wins": "{count} / {of} wins",
+    "wonTitle": "Rare item",
+    "tag": "Rare",
+    "savedMasculine": "Saved in your Bag.",
+    "savedFeminine": "Saved in your Bag.",
+    "savedMasculines": "Saved in your Bag.",
+    "savedFeminines": "Saved in your Bag.",
+    "toBag": "See in the Bag",
+    "repeatedTitle": "Repeated item",
+    "owned": "You have it",
+    "repeatedText": "You already have {item}, so you get money instead.",
+    "chooseTitle": "Choose your rare item",
+    "lead": "{count} wins at Very hard.",
+    "chooseThree": "Keep one of these three items.",
+    "chooseTwo": "Keep one of these two items.",
+    "chooseOne": "Keep this item.",
+    "chooseNone": "You already have every rare item, so you get money instead.",
+    "failed": "It could not be saved. Try again."
+  },
   "battleBerries": {
     "many": "{name}’s {item}: {count} left, and it holds another.",
     "one": "{name}’s {item}: 1 left, and it holds another.",

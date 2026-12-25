@@ -1014,8 +1014,9 @@ const PIECES = {
     if (t > t0 && t < t0 + 0.14) S.flash = Math.max(S.flash, v * (1 - (t - t0) / 0.14));
   },
   /**
-   * A weather that comes with the animation, `e` of its strength: on the same place as `OwnField`
-   * draws it, which takes over once the animation is over. Only what the sun is made of
+   * A weather or a terrain that comes with the animation, `e` of its strength: on the same place as
+   * `OwnField` draws it, which takes over once the animation is over. Only what the sun and the
+   * misty and psychic terrains are made of
    */
   sky(weather: Scenery, e: number): void {
     const [frame, now] = [S, t];
@@ -1028,8 +1029,16 @@ const PIECES = {
       push('sun', 0, [x + X * k, y + Y * k, r * k, a, q]);
     for (const [P, w, p, a] of sky.back.ln)
       push('ln', 1, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
+    for (const b of [0, 1]) {
+      const marks = b ? sky.back : sky.front;
+      for (const [f, X, Y, r, ...rest] of marks.gl)
+        push('gl', b, [f, x + X * k, y + Y * k, r * k, ...rest]);
+      for (const [X, Y, r, ...rest] of marks.puff)
+        push('puff', b, [x + X * k, y + Y * k, r * k, ...rest]);
+    }
     for (const [X, Y, r, c, a] of sky.light) light(S, x + X * k, y + Y * k, r * k, c, a);
     S.wash = sky.wash;
+    S.wobble = Math.max(S.wobble, sky.wobble);
   },
   fade: (w: Target, a: number, t0: number, t1: number): void => {
     bod(w).op *= mix(1, a, env(t0, t1, 0.1, 0.12));

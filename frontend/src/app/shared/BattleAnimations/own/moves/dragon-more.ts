@@ -2,7 +2,7 @@ import type { OwnMove } from '../frame';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
-import { resting } from './turns-more';
+import { resting } from './turns';
 
 type Point = [x: number, y: number];
 
@@ -565,6 +565,6 @@ export default {
         );
     },
   ),
-  'roar-of-time:2': resting('dragon', [[0.1, 'moveFailed']]),
-  'eternabeam:2': resting('rojo', [[0.1, 'moveFailed']]),
+  'roar-of-time:2': resting('dragon'),
+  'eternabeam:2': resting('rojo'),
 } satisfies Record<string, OwnMove>;

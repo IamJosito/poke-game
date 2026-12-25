@@ -2,6 +2,7 @@ import type { OwnMove } from '../frame';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { part } from './turns';
 
 type Point = [x: number, y: number];
 
@@ -906,9 +907,8 @@ export default {
     K.gather('oro', 0.1, 1, { R: 60, n: 10 });
     K.icon('corazon', 'hada', 0.9, 1.8, { w: 'A', r: 13, dy: -82 });
   }),
-  'wish:hit': ofPieces(
+  'wish:hit': part(
     1.6,
-    31,
     [
       [0.1, 'typeFairy'],
       [0.55, 'healing'],

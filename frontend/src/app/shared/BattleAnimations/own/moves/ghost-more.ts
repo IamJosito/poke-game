@@ -3,6 +3,7 @@ import { cl, inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import type { Material } from '../palettes';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { holding, part } from './turns';
 
 /** The eyes that are left of whoever is not there, where it was; [k] how open they are */
 const eyes = (A: Fighter, k: number, p: Material): void => {
@@ -10,7 +11,7 @@ const eyes = (A: Fighter, k: number, p: Material): void => {
 };
 /** The first turn of Shadow Force and Phantom Force: it goes into the shadows, or gets [small] */
 const vanishing = (p: Material, other: Material, small: boolean, sounds: Cue[]): OwnMove =>
-  ofPieces(1.2, 31, sounds, (t, s, A) => {
+  part(1.2, sounds, (t, s, A) => {
     K.dk(0.6 * (1 - span(t, 0.85, 1.2)) + 0.0001, 9);
     const u = soft(span(t, 0.3, 0.85));
     s.a.op = 1 - u;
@@ -33,13 +34,13 @@ const vanishing = (p: Material, other: Material, small: boolean, sounds: Cue[]):
   });
 /** What is seen of it until the next turn: only its eyes, which blink */
 const unseen = (p: Material): OwnMove =>
-  ofPieces(2, 31, [], (t, s, A) => {
+  part(2, [], (t, s, A) => {
     s.a.op = 0;
     eyes(A, cl(1 - 5.4 * Math.max(0, Math.sin(t * TAU - 1.2) - 0.85), 0.1), p);
   });
 /** The second turn: it comes out next to the other one */
 const appearing = (p: Material, other: Material, sounds: Cue[]): OwnMove =>
-  ofPieces(1.7, 31, sounds, (t, s, A, D, z) => {
+  part(1.7, sounds, (t, s, A, D, z) => {
     K.dk(0.75);
     const T = 0.55,
       k = 1 - soft(span(t, 1, 1.45)),
@@ -556,9 +557,7 @@ export default {
     [0.05, 'typeGhost'],
     [0.55, 'cut'],
   ]),
-  'nightmare:n': ofPieces(
-    1.1,
-    31,
+  'nightmare:n': holding(
     [
       [0.03, 'typeGhost'],
       [0.35, 'damage'],
@@ -574,7 +573,6 @@ export default {
       });
       for (const k of [-1, 1])
         K.gl('ojo', D.x + k * 20, D.y - 66, 13 * K.env(0.1, 0.95), k * 0.3, 'rojo');
-      K.blink(0.35, 0.85, 3);
     },
   ),
 } satisfies Record<string, OwnMove>;

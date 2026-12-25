@@ -3,7 +3,7 @@ import { go } from '../kit';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
-import { charging, holding, secondTurn } from './turns-more';
+import { charged, charging, part, unleashed } from './turns';
 
 /** The wind around whoever makes a Razor Wind */
 const blades: Draw = (t, _s, A) => {
@@ -1363,37 +1363,36 @@ export default {
     },
   ),
   'razor-wind:1': charging(
-    1.3,
     'viento',
+    1.3,
     [
       [0.05, 'typeFlying'],
       [0.3, 'charge'],
     ],
     blades,
   ),
-  'razor-wind:wait': holding('viento', blades),
-  'razor-wind:2': secondTurn(razorWind, 0.85, [
+  'razor-wind:wait': charged('viento', blades),
+  'razor-wind:2': unleashed(razorWind, 0.85, [
     [0.05, 'typeFlying'],
     [0.27, 'cut'],
     [0.39, 'cut'],
   ]),
   'skull-bash:1': charging(
-    1.3,
     'luz',
+    1.3,
     [
       [0.03, 'typeNormal'],
       [0.15, 'charge'],
     ],
     crouched,
   ),
-  'skull-bash:wait': holding('luz', crouched),
-  'skull-bash:2': secondTurn(skullBash, 0.85, [
+  'skull-bash:wait': charged('luz', crouched),
+  'skull-bash:2': unleashed(skullBash, 0.85, [
     [0.05, 'typeNormal'],
     [0.3, 'heavyBlow'],
   ]),
-  'bide:1': ofPieces(
+  'bide:1': part(
     1.2,
-    31,
     [
       [0.05, 'charge'],
       [0.3, 'holdBack'],
@@ -1406,7 +1405,7 @@ export default {
       K.tint('A', 'rojo', 0.4, 0.1, 1.1);
     },
   ),
-  'bide:2': secondTurn(bide, 0.6, [
+  'bide:2': unleashed(bide, 0.6, [
     [0.05, 'typeNormal'],
     [0.32, 'impact'],
     [0.4, 'explosion'],

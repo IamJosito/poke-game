@@ -3,7 +3,7 @@ import { inn, mix, out, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
-import { charging, holding, secondTurn } from './turns-more';
+import { charged, charging, unleashed } from './turns';
 
 /** The lines of the ground that feed Geomancy; [u] how much there is of each */
 const lines = (u: (i: number) => number, s: Frame, A: Fighter): void => {
@@ -540,14 +540,14 @@ export default {
     },
   ),
   'geomancy:1': charging(
-    1.6,
     'oro',
+    1.6,
     [
       [0.03, 'typeFairy'],
       [0.15, 'charge'],
     ],
     fed,
   ),
-  'geomancy:wait': holding('oro', fed),
-  'geomancy:2': secondTurn(geomancy, 1.1, [[0.05, 'typeFairy']]),
+  'geomancy:wait': charged('oro', fed),
+  'geomancy:2': unleashed(geomancy, 1.1, [[0.05, 'typeFairy']]),
 } satisfies Record<string, OwnMove>;

@@ -2,6 +2,7 @@ import type { OwnMove } from '../frame';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { part } from './turns';
 
 export default {
   'anchor-shot': ofPieces(
@@ -665,9 +666,8 @@ export default {
       });
     },
   ),
-  'doom-desire:hit': ofPieces(
+  'doom-desire:hit': part(
     2,
-    31,
     [
       [0.05, 'typeSteel'],
       [0.35, 'volley'],

@@ -3,7 +3,7 @@ import { inn, mix, out, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { SCENERIES } from '../scenery';
 import { X } from '../shortcuts';
-import { resting } from './turns-more';
+import { resting } from './turns';
 
 type Point = [x: number, y: number];
 
@@ -1059,5 +1059,5 @@ export default {
       }
     },
   ),
-  'prismatic-laser:2': resting('psi', [[0.1, 'moveFailed']]),
+  'prismatic-laser:2': resting('psi'),
 } satisfies Record<string, OwnMove>;

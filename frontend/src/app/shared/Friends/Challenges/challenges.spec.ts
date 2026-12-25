@@ -58,7 +58,7 @@ describe('Challenges between friends', () => {
         TestBed.tick();
         http
           .match(FRIENDS_URL)
-          .forEach((request) => request.flush({ friends: [BROCK, DAWN], limit: 50 }));
+          .forEach((request) => request.flush({ friends: [BROCK, DAWN], limit: 50, groups: [] }));
         http.match(`${FRIENDS_URL}/inbox`).forEach((request) =>
           request.flush({
             ...{ friendRequests: [], trades: [], gifts: [], sent: [] },
@@ -126,7 +126,7 @@ describe('Challenges between friends', () => {
     await settle();
     expect(find('app-challenge-dialog')).toBeNull();
     expect(find('[data-friend-menu]')).toBeNull();
-    expect(find('[data-testid="add-message"]').textContent!.trim()).toBe(
+    expect(find('[data-testid="friends-message"]').textContent!.trim()).toBe(
       'You have challenged Brock to a battle.',
     );
   });

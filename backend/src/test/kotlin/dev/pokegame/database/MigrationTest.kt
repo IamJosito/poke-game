@@ -105,6 +105,9 @@ class MigrationTest {
                 friend_battles.loser_id bigint not null
                 friend_battles.forfeit boolean not null
                 friend_battles.ended_at timestamp with time zone not null
+                friend_groups.id bigint not null
+                friend_groups.user_id bigint not null
+                friend_groups.name character varying not null
                 friend_offers.id bigint not null
                 friend_offers.sender_id bigint not null
                 friend_offers.receiver_id bigint not null
@@ -133,6 +136,7 @@ class MigrationTest {
                 friendships.user_id bigint not null
                 friendships.friend_id bigint not null
                 friendships.created_at timestamp with time zone not null
+                friendships.group_id bigint null
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null

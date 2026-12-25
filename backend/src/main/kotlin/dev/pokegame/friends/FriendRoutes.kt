@@ -33,9 +33,24 @@ data class FriendResponse(
     val level: Int,
 )
 
-/** [limit] is how many friends anyone can have. */
+/** A friend in the list of the user, with the group they are in: null for «General». */
 @Serializable
-data class FriendsResponse(val friends: List<FriendResponse>, val limit: Int)
+data class ListedFriendResponse(
+    val id: Long,
+    val username: String,
+    val trainerSprite: String?,
+    val online: Boolean,
+    val level: Int,
+    val groupId: Long?,
+)
+
+/** [limit] is how many friends anyone can have. The [groups] come in order, without «General». */
+@Serializable
+data class FriendsResponse(
+    val friends: List<ListedFriendResponse>,
+    val limit: Int,
+    val groups: List<FriendGroupResponse>,
+)
 
 /** Who was asked, or the new friend when they had asked first: one of the two is null. */
 @Serializable
@@ -82,6 +97,7 @@ private const val OTHER_FRIEND_LIMIT = "OTHER_FRIEND_LIMIT"
  */
 fun Route.friendRoutes(
     friends: FriendRepository,
+    groups: FriendGroupRepository,
     offers: OfferRepository,
     sessions: SessionRepository,
     hub: NoticeHub,
@@ -91,7 +107,21 @@ fun Route.friendRoutes(
     route("/api/friends") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
-            call.respond(FriendsResponse(friends.friends(userId).map { it.toResponse(hub) }, MAX_FRIENDS))
+            val list = friends.friends(userId)
+            val groupOf = groups.groupOfFriends(userId)
+            val all = groups.groups(userId).map { it.toResponse() }
+            val ids = all.map { it.id }.toSet()
+            call.respond(
+                FriendsResponse(
+                    list.map {
+                        // A group deleted between the two questions leaves nobody in it
+                        val groupId = groupOf[it.id]?.takeIf(ids::contains)
+                        ListedFriendResponse(it.id, it.username, it.trainerSprite, hub.isOnline(it.id), it.level, groupId)
+                    },
+                    MAX_FRIENDS,
+                    all,
+                ),
+            )
         }
 
         get("/inbox") {

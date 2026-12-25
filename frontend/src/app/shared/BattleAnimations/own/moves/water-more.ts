@@ -3,6 +3,7 @@ import { go } from '../kit';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { trapFree } from './trap-free';
 import { holding, resting } from './turns';
 
 const MOVES: Record<string, OwnMove> = {
@@ -603,6 +604,7 @@ const MOVES: Record<string, OwnMove> = {
         });
     },
   ),
+  'clamp:free': trapFree,
   'clamp:n': holding(
     [
       [0.03, 'typeWater'],

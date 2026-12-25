@@ -1273,6 +1273,8 @@ export class BattleDirector {
         return ['water'];
       case 'TYPE_CHANGED':
         return pokemonType ? [pokemonType] : null;
+      case 'BURNT_OUT':
+        return this.active(side).types.filter((type) => type !== 'fire');
       case 'TYPE_COPIED':
         return this.active(this.other(side)).types;
       default:

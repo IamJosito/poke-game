@@ -117,7 +117,9 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
             }
         }
         Status.FREEZE -> {
-            if (!chance(BattleConfig.THAW_CHANCE)) return stopped(side, Status.FREEZE, MessageKey.FROZEN)
+            // Its own heat thaws it
+            val melts = MoveFlags.has(move, "defrost") && !forbidden(moveOf(move), active(side))
+            if (!melts && !chance(BattleConfig.THAW_CHANCE)) return stopped(side, Status.FREEZE, MessageKey.FROZEN)
             cure(side)
         }
         else -> {}

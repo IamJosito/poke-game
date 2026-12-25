@@ -131,14 +131,6 @@ class DataMovesTest : DuelTest() {
         }
     }
 
-    @Test
-    fun `those that need rules of their own are still disabled`() {
-        // They ask for the user to be Morpeko or Darkrai, go through Protect, thaw or do nothing to Grass types
-        val pending = listOf("aura-wheel", "dark-void", "confide", "decorate", "tearful-look", "matcha-gotcha", "cotton-spore")
-
-        assertTrue(Pokedex.disabledMoves.containsAll(pending))
-    }
-
     /** What PokeAPI does not tell or tells wrong, by the official games */
     @Test
     fun `the data written by hand are the official ones`() {

@@ -24,7 +24,7 @@ internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTur
         "spit-up", "swallow" -> user.stockpile == 0
         // It needs every other move used since it came out
         "last-resort" -> user.moves.size < 2 || user.moves.any { it.id != move.id && it.id !in user.usedMoves }
-        else -> lacksItem(move, user, target)
+        else -> forbidden(move, user) || lacksItem(move, user, target)
     }
 
 /**
@@ -64,7 +64,9 @@ internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weathe
     if (move.type == "ground" && target.carries(IRON_BALL) && "flying" in target.types && !target.pulledDown) return 1.0
     val grounded = move.type == "ground" && target.broughtDown
     val types = if (grounded) target.types.filter { it != "flying" } else target.typesAgainst(move.type)
-    val multiplier = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
+    val single = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
+    // It counts as two types at once
+    val multiplier = if (move.id == FLYING_PRESS) single * effectiveness("flying", types) else single
     // It is super effective against Water, which resists the rest of Ice
     return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
 }
@@ -85,7 +87,7 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         "brine" -> doubled(target.hp * 2 <= target.stats.hp)
         "payback" -> doubled(side.other in moved)
         // Not against one that has come out after the hit
-        "revenge" -> doubled(side in hit && side.other !in arrived)
+        "revenge", "avalanche" -> doubled(side in hit && side.other !in arrived)
         "assurance" -> doubled(side.other in damaged)
         "retaliate" -> doubled(state.faintTurns[side] == state.turn - 1)
         "stomping-tantrum" -> doubled(user.lastFailed)
@@ -93,13 +95,20 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         "rage-fist" -> power * (1 + minOf(user.timesHit, MAX_RAGE_HITS))
         "echoed-voice" -> echoedPower(power)
         "fury-cutter" -> power shl minOf(user.furyCutter, 2)
-        BattleConfig.ROLLOUT -> {
+        in AHEAD -> doubled(side.other in arrived || !hasActed(side.other))
+        "lash-out" -> doubled(Volatile.LOWERED in user.volatiles)
+        in FUSIONS -> doubled(state.fused?.let { it.turn == state.turn && it.move != move.id } == true)
+        in BattleConfig.ROLLING -> {
             val landed = user.lock?.let { BattleConfig.ROLLOUT_TURNS - it.turns } ?: 0
             (power shl landed) * if (Volatile.CURLED in user.volatiles) 2 else 1
         }
         "acrobatics", "knock-off" -> armedPower(move, power, user, target)
         in BattleConfig.STOMPING -> doubled(Volatile.MINIMIZED in target.volatiles)
-        else -> doubled(hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true)
+        else -> if (hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true) {
+            power * 2
+        } else {
+            changedPower(move, power, user, target, conditions, state.team(side))
+        }
     }
     val charged = if (move.type == "electric" && Volatile.CHARGED in user.volatiles) base * 2 else base
     val ability = user.rules?.power?.invoke(this, side, move, charged) ?: 1.0
@@ -164,13 +173,14 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
         )
     }
     if (move.id in BattleConfig.SELF_FAINTING && dampSide(side) == null) faintFrom(side, move)
+    if (worked && move.id in FUSIONS) state = state.copy(fused = Fused(move.id, state.turn))
     if (worked && move.id in BattleConfig.RECHARGING) {
         update(side) { it.copy(lock = Lock(LockKind.RECHARGE, move.id)) }
     }
     when (move.id) {
         in BattleConfig.RAMPAGES -> goOn(side, LockKind.RAMPAGE, move.id, worked, lock) { 2 + random.nextInt(2) }
         BattleConfig.UPROAR -> goOn(side, LockKind.UPROAR, move.id, worked, lock) { BattleConfig.UPROAR_TURNS }
-        BattleConfig.ROLLOUT -> goOn(side, LockKind.ROLLOUT, move.id, worked, lock) { BattleConfig.ROLLOUT_TURNS }
+        in BattleConfig.ROLLING -> goOn(side, LockKind.ROLLOUT, move.id, worked, lock) { BattleConfig.ROLLOUT_TURNS }
     }
 }
 
@@ -190,12 +200,16 @@ private fun BattleTurn.goOn(side: SideId, kind: LockKind, move: String, worked: 
     }
 }
 
-/** The user of a jump kick that does not hit hurts itself */
+/** The user of a jump kick that does not hit hurts itself, and that of what costs it HP pays all the same */
 internal fun BattleTurn.crash(side: SideId, move: Move) {
+    if (move.id in BattleConfig.COSTLY && move.id != BattleConfig.CHLOROBLAST) giveHalf(side)
     if (move.id in BattleConfig.CRASHING) {
         hurt(side, maxOf(active(side).stats.hp / 2, 1), DamageSource.CRASH)
     }
 }
+
+/** Half its maximum HP, rounded up */
+internal fun BattleTurn.giveHalf(side: SideId) = hurt(side, (active(side).stats.hp + 1) / 2, DamageSource.RECOIL)
 
 /** Turns [side] into the Pokémon in front, except for its HP, level and name */
 internal fun BattleTurn.transform(side: SideId): Boolean {
@@ -312,6 +326,10 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
             message(MessageKey.GROUNDED, target)
         }
         "dragon-tail" -> dragOut(target)
+        "smelling-salts" -> if (active(target).status == Status.PARALYSIS && !active(target).fainted) cure(target)
+        "wake-up-slap" -> if (active(target).status == Status.SLEEP && !active(target).fainted) cure(target)
+        BURN_UP -> burnOut(side)
+        RAGE -> if (!user.fainted) update(side) { it.copy(volatiles = it.volatiles + Volatile.RAGING) }
         "pay-day" -> if (state.rules.versus) {
             if (dealt > 0) message(MessageKey.COINS, side)
         } else if (side == SideId.PLAYER && dealt > 0) {

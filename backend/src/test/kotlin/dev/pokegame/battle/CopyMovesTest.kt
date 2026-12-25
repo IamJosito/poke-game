@@ -42,6 +42,18 @@ class CopyMovesTest : DuelTest() {
             "belch", "bestow", "copycat", "counter", "covet", "destiny-bond", "detect", "endure", "feint", "focus-punch", "life-dew",
             "metronome", "mimic", "mirror-coat", "protect", "quick-guard", "rage-fist", "raging-bull", "sleep-talk", "snore",
             "snowscape", "switcheroo", "thief", "transform", "trick", "wide-guard",
+            "apple-acid", "armor-cannon", "astral-barrage", "aura-wheel", "behemoth-bash", "behemoth-blade",
+            "blazing-torque", "body-press", "bouncy-bubble", "branch-poke", "breaking-swipe", "buzzy-buzz", "chatter",
+            "chilling-water", "collision-course", "combat-torque", "decorate", "diamond-storm", "double-iron-bash",
+            "dragon-ascent", "dragon-energy", "drum-beating", "dynamax-cannon", "electro-drift", "eternabeam",
+            "false-surrender", "fiery-wrath", "fleur-cannon", "floaty-fall", "freezing-glare", "glacial-lance",
+            "grav-apple", "jet-punch", "light-of-ruin", "magical-torque", "make-it-rain", "meteor-assault", "mind-blown",
+            "natures-madness", "noxious-torque", "origin-pulse", "overdrive", "photon-geyser", "pika-papow",
+            "population-bomb", "pounce", "precipice-blades", "pyro-ball", "raging-fury", "relic-song", "ruination",
+            "secret-sword", "sizzly-slide", "snap-trap", "snarl", "spicy-extract", "spirit-break", "splishy-splash",
+            "springtide-storm", "steam-eruption", "steel-beam", "strange-steam", "surging-strikes", "techno-blast",
+            "tera-starstorm", "thunder-cage", "thunderous-kick", "trailblaze", "twin-beam", "v-create", "veevee-volley",
+            "wicked-blow", "wicked-torque", "zippy-zap",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)

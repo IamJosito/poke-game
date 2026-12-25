@@ -40,7 +40,10 @@ object BattleConfig {
     val LEVEL_DAMAGE = setOf("night-shade", "seismic-toss")
 
     /** Damaging moves without power that take half the HP left of the target */
-    val HALF_DAMAGE = setOf("super-fang")
+    val HALF_DAMAGE = setOf("super-fang", "natures-madness", "ruination")
+
+    /** Damaging moves that always take the same HP */
+    val SET_DAMAGE = mapOf("dragon-rage" to 40, "sonic-boom" to 20)
 
     /** Chances out of 100 */
     const val FULL_PARALYSIS_CHANCE = 25
@@ -64,12 +67,12 @@ object BattleConfig {
     val DRIVING_OUT = setOf("roar", "whirlwind")
 
     /** Out of the question under Gravity */
-    val AIRBORNE = setOf("high-jump-kick", "splash", "magnet-rise")
+    val AIRBORNE = setOf("floaty-fall", "flying-press", "high-jump-kick", "jump-kick", "splash", "magnet-rise")
 
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
     val UNPROTECTED = setOf(
         "bestow", "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
-        "conversion-2", "psych-up", "role-play",
+        "conversion-2", "psych-up", "role-play", "confide", "decorate", "tearful-look",
         // Still disabled
         "after-you",
     )
@@ -78,10 +81,18 @@ object BattleConfig {
     val SCREEN_BREAKING = setOf("brick-break")
 
     /** The user faints, even if the move fails */
-    val SELF_FAINTING = setOf("self-destruct", "explosion")
+    val SELF_FAINTING = setOf("self-destruct", "explosion", "misty-explosion")
+
+    /** The user gives up half its maximum HP for them, even if they do not hit but for Chloroblast */
+    const val CHLOROBLAST = "chloroblast"
+    const val MIND_BLOWN = "mind-blown"
+    val COSTLY = setOf(CHLOROBLAST, MIND_BLOWN, "steel-beam")
 
     /** The turn after hitting is lost */
-    val RECHARGING = setOf("hyper-beam", "giga-impact")
+    val RECHARGING = setOf(
+        "hyper-beam", "giga-impact", "blast-burn", "eternabeam", "frenzy-plant", "hydro-cannon", "meteor-assault",
+        "prismatic-laser", "roar-of-time", "rock-wrecker",
+    )
 
     /** They take a turn before hitting; the message tells it */
     val CHARGING = mapOf(
@@ -92,16 +103,21 @@ object BattleConfig {
     )
 
     /** Out of reach while charging, except for these moves, which then have double power */
-    val HIDING = mapOf("dig" to setOf("earthquake"), "dive" to setOf("surf", "whirlpool"))
+    val HIDING = mapOf("dig" to setOf("earthquake", "magnitude"), "dive" to setOf("surf", "whirlpool"))
 
     /** They go on for 2 or 3 turns and leave the user confused */
-    val RAMPAGES = setOf("thrash", "outrage", "petal-dance")
+    val RAMPAGES = setOf("thrash", "outrage", "petal-dance", "raging-fury")
     const val UPROAR = "uproar"
     const val UPROAR_TURNS = 3
-    const val ROLLOUT = "rollout"
+
+    /** They go on for up to 5 turns, each one twice as strong as the one before */
+    val ROLLING = setOf("rollout", ICE_BALL)
     const val ROLLOUT_TURNS = 5
 
-    val TRAPPING = setOf("bind", "wrap", "fire-spin", "whirlpool", "sand-tomb")
+    val TRAPPING = setOf(
+        "bind", "wrap", "fire-spin", "whirlpool", "sand-tomb", "clamp", "infestation", "magma-storm", "snap-trap",
+        "thunder-cage",
+    )
     const val TRAP_REMOVER = "rapid-spin"
 
     /** 4 or 5 of them hurt, as the count ends on the one that frees it */
@@ -111,7 +127,7 @@ object BattleConfig {
     const val TRAP_DAMAGE = 8
 
     /** The user loses half its maximum HP when they do not hit */
-    val CRASHING = setOf("high-jump-kick", "axe-kick")
+    val CRASHING = setOf("high-jump-kick", "axe-kick", "jump-kick", "supercell-slam")
 
     /** Chance out of 100 that Axe Kick confuses */
     const val AXE_KICK_CONFUSION = 30
@@ -120,12 +136,20 @@ object BattleConfig {
     val EXTRA_RECOIL = mapOf("wave-crash" to 33)
 
     /** Double power against a Pokémon that used Minimize */
-    val STOMPING = setOf("stomp", "body-slam", "dragon-rush", "heavy-slam")
+    val STOMPING = setOf(
+        "stomp", "body-slam", "dragon-rush", "heavy-slam", "flying-press", "heat-crash", "steamroller", "supercell-slam",
+    )
+
+    /** Of [STOMPING], those that do not miss it either */
+    val SURE_STOMPING = setOf("flying-press", "heat-crash", "steamroller", "supercell-slam")
 
     val ALWAYS_CRITICAL = setOf("storm-throw")
 
     /** Special moves that hit the Defense */
-    val HITS_DEFENSE = setOf("psyshock", "psystrike")
+    val HITS_DEFENSE = setOf("psyshock", "psystrike", SECRET_SWORD)
+
+    /** They leave at least 1 HP */
+    val SPARING = setOf("false-swipe", HOLD_BACK)
 
     const val STOCKPILE_LIMIT = 3
 

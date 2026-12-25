@@ -50,7 +50,9 @@ const MOVE_TEXTS = JSON.parse(await readFile(new URL('./move-texts.json', import
 const MOVE_EFFECTS = JSON.parse(
   await readFile(new URL('./move-effects.json', import.meta.url), 'utf8'),
 );
-// The power and the accuracy of the moves PokeAPI tells with a 0 when they have none
+// Other values for some moves: no power nor accuracy where PokeAPI has a 0 for those that have none,
+// the highest power of those that depend on friendship, which the game does not have, the type of
+// Hidden Power with every individual value at its most, and who some moves reach
 const MOVE_NUMBERS = JSON.parse(
   await readFile(new URL('./move-numbers.json', import.meta.url), 'utf8'),
 );
@@ -369,9 +371,9 @@ const moves = await each(moveIds, async (id) => {
     power: move.power,
     accuracy: move.accuracy,
     pp: move.pp,
-    ...MOVE_NUMBERS[id],
     priority: move.priority,
     target: move.target.name,
+    ...MOVE_NUMBERS[id],
     effect: MOVE_EFFECTS[id] ?? effectOf(move),
     ...(!move.meta && !MOVE_EFFECTS[id] && { effectMissing: true }),
     description,

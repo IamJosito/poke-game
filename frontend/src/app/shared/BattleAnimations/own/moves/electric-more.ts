@@ -3,6 +3,7 @@ import { boltPts, go } from '../kit';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { trapFree } from './trap-free';
 import { charged, charging, holding, unleashed } from './turns';
 
 const shocks: Draw = (t) => {
@@ -609,6 +610,7 @@ const MOVES: Record<string, OwnMove> = {
     shocks,
   ),
   'electro-shot:wait': charged('elec', shocks),
+  'thunder-cage:free': trapFree,
   'thunder-cage:n': holding(
     [
       [0.03, 'typeElectric'],

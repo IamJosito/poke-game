@@ -12,13 +12,20 @@ export type Friend = {
   online: boolean;
   /** Level of their reputation */
   level: number;
+  /** Only in the list of friends: the group they are in, or null for «General» */
+  groupId?: number | null;
 };
+
+/** A group that the player made for their friends; only they see it */
+export type FriendGroup = { id: number; name: string };
 
 /** Answer of `GET /api/friends`, by name */
 export type FriendList = {
   friends: Friend[];
   /** How many friends anyone can have */
   limit: number;
+  /** In order, without «General» */
+  groups: FriendGroup[];
 };
 
 /** A request received and not answered yet */

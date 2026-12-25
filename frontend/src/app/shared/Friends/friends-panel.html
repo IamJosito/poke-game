@@ -52,106 +52,240 @@
         }
       </button>
     </div>
-  </div>
-
-  <div class="list flex flex-col gap-2.5" (scroll)="onScroll()">
     @if (tab() === 'friends') {
-      <form (submit)="add($event, field)">
-        <label class="pg-fld">
-          {{ 'friends.addLabel' | translate }}
-          <span class="flex items-center gap-2">
-            <input
-              #field
-              class="pg-inp min-w-0 flex-1 disabled:opacity-60"
-              [style.border-color]="outcome()?.error ? '#e0344b' : null"
-              name="username"
-              maxlength="30"
-              autocomplete="off"
-              autocapitalize="none"
-              spellcheck="false"
-              [placeholder]="'friends.username' | translate"
-              [disabled]="store.full()"
-              (input)="typing()"
-              data-testid="friend-name"
-            />
+      <div class="flex items-center gap-2">
+        <b class="min-w-0 flex-1 text-[14px]" data-testid="tool-name">{{
+          TOOLS[tool()].label | translate
+        }}</b>
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11"
+          [class.on]="tool() === 'search'"
+          [attr.aria-label]="'friends.searchFriend' | translate"
+          [title]="'friends.searchFriend' | translate"
+          [attr.aria-pressed]="tool() === 'search'"
+          (click)="use('search')"
+          data-testid="tool-search"
+        >
+          <app-pg-icon name="search" [size]="20" />
+        </button>
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11"
+          [class.on]="tool() === 'add'"
+          [attr.aria-label]="'friends.addFriend' | translate"
+          [title]="'friends.addFriend' | translate"
+          [attr.aria-pressed]="tool() === 'add'"
+          (click)="use('add')"
+          data-testid="tool-add"
+        >
+          <app-pg-icon name="addFriend" [size]="20" />
+        </button>
+        <!-- With no room for another group it stays focusable, so its tooltip can say why -->
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          [class.on]="tool() === 'create' && !store.groupsFull()"
+          [attr.aria-label]="'friends.createGroup' | translate"
+          [attr.aria-pressed]="tool() === 'create'"
+          [attr.aria-disabled]="store.groupsFull() ? 'true' : null"
+          [appTooltip]="store.groupsFull() ? ('friends.groupLimit' | translate) : ''"
+          [appTooltipBelow]="true"
+          (click)="use('create')"
+          data-testid="tool-create"
+        >
+          <app-pg-icon name="newGroup" [size]="20" />
+        </button>
+        <button
+          type="button"
+          class="pg-icb max-md:!h-11 max-md:!w-11"
+          [class.on]="menu()?.kind === 'list'"
+          [attr.aria-label]="'friends.listOptions' | translate"
+          [title]="'friends.listOptions' | translate"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menu()?.kind === 'list'"
+          (click)="openMenu({ kind: 'list' })"
+          data-anchor="list"
+          data-testid="list-options"
+        >
+          <app-pg-icon name="list" [size]="20" />
+        </button>
+      </div>
+
+      <!-- One field for everything. It and its line are always there, so nothing moves -->
+      <form (submit)="submit($event, field)">
+        <span class="flex h-11 items-center gap-2">
+          <input
+            #field
+            class="pg-inp min-w-0 flex-1 disabled:opacity-60"
+            [style.border-color]="outcome()?.error ? '#e0344b' : null"
+            name="name"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.autocapitalize]="tool() === 'search' || tool() === 'add' ? 'none' : null"
+            [attr.maxlength]="TOOLS[tool()].maxLength"
+            [attr.aria-label]="TOOLS[tool()].field | translate"
+            [placeholder]="TOOLS[tool()].field | translate"
+            [disabled]="noRoom()"
+            [value]="text()"
+            (input)="typing(field.value)"
+            data-testid="friends-field"
+          />
+          @if (TOOLS[tool()].action; as action) {
             <button
               type="submit"
               class="pg-btn pg-s"
               style="min-height: 44px"
-              [disabled]="store.full()"
-              data-testid="add-friend"
+              [disabled]="noRoom()"
+              data-testid="friends-submit"
             >
-              {{ 'friends.add' | translate }}
+              {{ action | translate }}
             </button>
-          </span>
-        </label>
-        <!-- Always there, so nothing moves when it says something -->
+          }
+        </span>
         <p
           class="truncate text-[13px] font-bold"
           style="height: 18px; margin-top: 4px"
-          [style.color]="message()?.error ? '#ff9aa8' : '#5fe39a'"
+          [style.color]="message()?.error ? '#ff9aa8' : 'var(--mut)'"
           role="status"
-          data-testid="add-message"
+          data-testid="friends-message"
         >
           @if (message(); as said) {
-            {{ said.key | translate: { name: said.name } }}
+            {{ said.key | translate: { name: said.name ?? '', group: said.group ?? '' } }}
           }
         </p>
       </form>
+    }
+  </div>
 
-      @for (section of sections(); track section.id) {
-        <p class="pg-over">{{ section.label | translate: { count: section.friends.length } }}</p>
-        <div class="flex flex-col gap-2" [attr.data-section]="section.id">
-          @for (friend of section.friends; track friend.id) {
-            <button
-              type="button"
-              class="pg-li shrink-0"
-              [class.pg-sel]="menuOf()?.id === friend.id"
-              [style.opacity]="friend.online ? null : 0.78"
-              aria-haspopup="menu"
-              [attr.aria-expanded]="menuOf()?.id === friend.id"
-              [attr.aria-label]="
-                (friend.online ? 'friends.rowOnline' : 'friends.rowOffline')
-                  | translate: { name: friend.username, level: friend.level }
-              "
-              (click)="toggleMenu(friend)"
-              [attr.data-friend]="friend.id"
+  <div
+    #list
+    class="list flex flex-col gap-2.5"
+    [class.grouped]="tab() === 'friends'"
+    (touchmove)="drag.onTouchMove($event)"
+    (contextmenu)="drag.onContextMenu($event)"
+    (dragstart)="$event.preventDefault()"
+  >
+    @if (tab() === 'friends') {
+      @switch (store.status()) {
+        @case ('loaded') {
+          @for (section of sections(); track section.key) {
+            @let name = section.group?.name ?? ('friends.general' | translate);
+            <section
+              class="group"
+              [class.over]="goingTo() === section.key"
+              [attr.data-group]="section.key"
             >
-              <app-friend-avatar [friend]="friend" />
-              <span class="min-w-0 flex-1">
-                <b class="block truncate text-base leading-[1.3]">{{ friend.username }}</b>
-                @if (friend.online) {
-                  <span class="block text-[13px]" style="color: #5fe39a"
-                    >● {{ 'friends.online' | translate }}</span
+              <div class="flex h-11 items-center rounded-[var(--r2)] bg-[var(--deep)]">
+                <button
+                  type="button"
+                  class="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--r2)] px-3 text-left"
+                  [attr.aria-expanded]="section.open"
+                  (click)="toggleGroup(section)"
+                  data-toggle
+                >
+                  <span class="caret" [class.open]="section.open">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      aria-hidden="true"
+                      fill="currentColor"
+                      style="display: block"
+                    >
+                      <path d="M8 4l10 8-10 8z" />
+                    </svg>
+                  </span>
+                  <b class="truncate text-[15px] uppercase tracking-[0.03em]">{{ name }}</b>
+                  <span class="text-[14px] font-bold tabular-nums text-[color:var(--mut)]"
+                    >({{ section.online }}/{{ section.total }})</span
                   >
-                } @else {
-                  <span class="pg-mut block text-[13px]">{{ 'friends.offline' | translate }}</span>
+                </button>
+                @if (section.group; as group) {
+                  <button
+                    type="button"
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r2)] text-[color:var(--mut)]"
+                    [attr.aria-label]="'friends.groupMenu' | translate: { name: group.name }"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menuGroup()?.id === group.id"
+                    (click)="openMenu({ kind: 'group', id: group.id })"
+                    [attr.data-anchor]="'group-' + group.id"
+                    data-group-options
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="22"
+                      height="22"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="3.4"
+                      stroke-linecap="round"
+                    >
+                      <path d="M5 12h.01M12 12h.01M19 12h.01" />
+                    </svg>
+                  </button>
                 }
-              </span>
-              <span class="pg-lvl" style="width: 30px; height: 30px; font-size: 15px">{{
-                friend.level
-              }}</span>
+              </div>
+              @if (section.open) {
+                @for (friend of section.friends; track friend.id) {
+                  <button
+                    type="button"
+                    class="pg-li friend"
+                    [class.offline]="!friend.online"
+                    [class.lifted]="drag.at()?.friendId === friend.id"
+                    aria-haspopup="menu"
+                    [attr.aria-expanded]="menuOf()?.id === friend.id"
+                    [attr.aria-label]="
+                      (friend.online ? 'friends.rowOnline' : 'friends.rowOffline')
+                        | translate: { name: friend.username, level: friend.level }
+                    "
+                    (click)="openMenu({ kind: 'friend', id: friend.id })"
+                    (pointerdown)="drag.press($event, friend.id)"
+                    [attr.data-anchor]="'friend-' + friend.id"
+                    [attr.data-friend]="friend.id"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="who"
+                      [ngTemplateOutletContext]="{ $implicit: friend }"
+                    />
+                    <span class="pg-lvl" style="width: 30px; height: 30px; font-size: 15px">{{
+                      friend.level
+                    }}</span>
+                  </button>
+                }
+                @if (section.group && !section.total) {
+                  <p
+                    class="text-[13px] text-[color:var(--mut)]"
+                    style="padding: 10px 14px"
+                    data-empty-group
+                  >
+                    {{ 'friends.groupEmpty' | translate }}
+                  </p>
+                }
+              }
+            </section>
+          } @empty {
+            <div class="text-center" style="padding: 48px 20px" data-testid="no-match">
+              <h3>{{ 'friends.noMatchTitle' | translate }}</h3>
+              <p class="mt-1.5 text-[color:var(--mut)]">{{ 'friends.noMatchText' | translate }}</p>
+            </div>
+          }
+          @if (!store.friends().length && !search()) {
+            <div class="text-center" style="padding: 48px 20px" data-testid="no-friends">
+              <h3>{{ 'friends.noneTitle' | translate }}</h3>
+              <p class="mt-1.5 text-[color:var(--mut)]">{{ 'friends.noneText' | translate }}</p>
+            </div>
+          }
+        }
+        @case ('failed') {
+          <div class="pg-slot pg-vac empty" data-testid="friends-failed">
+            <app-pg-icon name="warning" [size]="40" />
+            <h3 class="text-white">{{ 'friends.loadFailed' | translate }}</h3>
+            <button type="button" class="pg-btn pg-sec" (click)="store.load()">
+              {{ 'common.retry' | translate }}
             </button>
-          }
-        </div>
-      } @empty {
-        @switch (store.status()) {
-          @case ('loaded') {
-            <div class="pg-slot pg-vac empty" data-testid="no-friends">
-              <app-pg-icon name="team" [size]="40" />
-              <h3 class="text-white">{{ 'friends.noneTitle' | translate }}</h3>
-              <p>{{ 'friends.noneText' | translate }}</p>
-            </div>
-          }
-          @case ('failed') {
-            <div class="pg-slot pg-vac empty" data-testid="friends-failed">
-              <app-pg-icon name="warning" [size]="40" />
-              <h3 class="text-white">{{ 'friends.loadFailed' | translate }}</h3>
-              <button type="button" class="pg-btn pg-sec" (click)="store.load()">
-                {{ 'common.retry' | translate }}
-              </button>
-            </div>
-          }
+          </div>
         }
       }
     } @else {
@@ -324,10 +458,208 @@
     }
   </div>
 
-  <!-- Over the list, which does not move: under the row of the friend, or over it -->
-  @if (menuOf(); as friend) {
+  <!-- Over the list, which does not move: under what opened it, or over it -->
+  @if (menu(); as open) {
+    <button
+      type="button"
+      class="absolute inset-0 z-[35] cursor-default"
+      [attr.aria-label]="'friends.closeOptions' | translate"
+      (click)="closeMenu()"
+      data-silent
+      data-testid="close-menu"
+    ></button>
+    @switch (open.kind) {
+      @case ('list') {
+        <div
+          #menuBox
+          class="pg-menu menu"
+          role="menu"
+          [attr.aria-label]="'friends.listOptions' | translate"
+          [style.top.px]="menuTop()"
+          (keydown)="onMenuKey($event)"
+          data-list-menu
+        >
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="foldAll(false)"
+            data-testid="unfold-all"
+          >
+            <app-pg-icon name="unfold" />
+            {{ 'friends.unfoldAll' | translate }}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="foldAll(true)"
+            data-testid="fold-all"
+          >
+            <app-pg-icon name="fold" />
+            {{ 'friends.foldAll' | translate }}
+          </button>
+          <hr />
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="toggleOffline()"
+            data-testid="toggle-offline"
+          >
+            <app-pg-icon name="eye" />
+            {{ (view.hideOffline() ? 'friends.showOffline' : 'friends.hideOffline') | translate }}
+          </button>
+        </div>
+      }
+      @case ('group') {
+        <div
+          #menuBox
+          class="pg-menu menu"
+          role="menu"
+          [attr.aria-label]="'friends.groupMenu' | translate: { name: menuGroup()!.name }"
+          [style.top.px]="menuTop()"
+          (keydown)="onMenuKey($event)"
+          data-group-menu
+        >
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="pickFriends(menuGroup()!)"
+            data-testid="add-friends"
+          >
+            <app-pg-icon name="addFriend" />
+            {{ 'friends.addFriends' | translate }}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="startRenaming(menuGroup()!)"
+            data-testid="rename-group"
+          >
+            <app-pg-icon name="edit" />
+            {{ 'friends.changeName' | translate }}
+          </button>
+          <hr />
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            style="color: #a81c32"
+            (click)="askToDelete(menuGroup()!)"
+            data-testid="delete-group"
+          >
+            <app-pg-icon name="trash" />
+            {{ 'friends.deleteGroup' | translate }}
+          </button>
+        </div>
+      }
+      @case ('pick') {
+        <div
+          #menuBox
+          class="pg-menu menu"
+          role="menu"
+          [attr.aria-label]="'friends.addToGroup' | translate: { name: menuGroup()!.name }"
+          [style.top.px]="menuTop()"
+          (keydown)="onMenuKey($event)"
+          data-pick-menu
+        >
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="openMenu({ kind: 'group', id: menuGroup()!.id })"
+            data-testid="menu-back"
+          >
+            <app-pg-icon name="previous" />
+            <b class="min-w-0 truncate">{{
+              'friends.addToGroup' | translate: { name: menuGroup()!.name }
+            }}</b>
+          </button>
+          <hr />
+          <div class="picks flex flex-col overflow-auto">
+            @for (pick of picks(); track pick.friend.id) {
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                class="pg-menu-item option shrink-0"
+                [attr.aria-checked]="pick.inGroup"
+                (click)="togglePick(pick)"
+                [attr.data-pick]="pick.friend.id"
+              >
+                <span class="min-w-0 flex-1 truncate text-left">{{ pick.friend.username }}</span>
+                <span class="min-w-0 max-w-[45%] truncate text-[13px] text-[color:var(--ink2)]">{{
+                  pick.from?.name ?? ('friends.general' | translate)
+                }}</span>
+                <span class="box" [class.checked]="pick.inGroup">
+                  @if (pick.inGroup) {
+                    <app-pg-icon name="check" [size]="15" />
+                  }
+                </span>
+              </button>
+            } @empty {
+              <p
+                class="text-center text-[13px] text-[color:var(--ink2)]"
+                style="padding: 24px 14px"
+                data-testid="all-in-group"
+              >
+                {{ 'friends.allInGroup' | translate }}
+              </p>
+            }
+          </div>
+        </div>
+      }
+      @case ('move') {
+        <div
+          #menuBox
+          class="pg-menu menu"
+          role="menu"
+          [attr.aria-label]="'friends.moveToGroup' | translate"
+          [style.top.px]="menuTop()"
+          (keydown)="onMenuKey($event)"
+          data-move-menu
+        >
+          <button
+            type="button"
+            role="menuitem"
+            class="pg-menu-item option"
+            (click)="backToFriend(menuOf()!)"
+            data-testid="menu-back"
+          >
+            <app-pg-icon name="previous" />
+            <b class="min-w-0 truncate">{{
+              'friends.moveTitle' | translate: { name: menuOf()!.username }
+            }}</b>
+          </button>
+          <hr />
+          <div class="moves flex flex-col overflow-auto">
+            @for (target of targets(); track target.key) {
+              <button
+                type="button"
+                role="menuitemradio"
+                class="pg-menu-item option shrink-0"
+                [attr.aria-checked]="target.current"
+                (click)="moveFromMenu(menuOf()!, target.key)"
+                [attr.data-target]="target.key"
+              >
+                <span class="min-w-0 flex-1 truncate text-left">{{
+                  target.group?.name ?? ('friends.general' | translate)
+                }}</span>
+                @if (target.current) {
+                  <app-pg-icon name="check" />
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+  @if (menu()?.kind === 'friend' ? menuOf() : null; as friend) {
     <div
-      #menu
+      #menuBox
       class="pg-menu menu"
       role="menu"
       [attr.aria-label]="'friends.menu' | translate: { name: friend.username }"
@@ -409,6 +741,16 @@
         <app-pg-icon name="star" [size]="18" />
         {{ 'friends.battleHistory' | translate }}
       </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="pg-menu-item option"
+        (click)="openMenu({ kind: 'move', id: friend.id })"
+        data-testid="move-friend"
+      >
+        <app-pg-icon name="toGroup" />
+        {{ 'friends.moveToGroup' | translate }}
+      </button>
       <hr />
       <button
         type="button"
@@ -423,8 +765,49 @@
       </button>
     </div>
   }
+
+  @if (lifted(); as copy) {
+    <div
+      class="pg-li ghost"
+      aria-hidden="true"
+      [style.left.px]="copy.left"
+      [style.top.px]="copy.top"
+      data-testid="ghost"
+    >
+      <ng-container
+        [ngTemplateOutlet]="who"
+        [ngTemplateOutletContext]="{ $implicit: copy.friend }"
+      />
+    </div>
+  }
 </dialog>
 
+<!-- The face, the name and the state of a friend: in their row and in what follows the pointer -->
+<ng-template #who let-friend>
+  <app-friend-avatar [friend]="friend" />
+  <span class="min-w-0 flex-1">
+    <b class="block truncate text-base leading-[1.3]">{{ friend.username }}</b>
+    <span
+      class="block truncate text-[13px]"
+      [style.color]="friend.online ? '#5fe39a' : 'var(--mut)'"
+      >{{ (friend.online ? 'friends.online' : 'friends.offline') | translate }}</span
+    >
+  </span>
+</ng-template>
+
+@if (deleting(); as group) {
+  <app-confirm-dialog
+    [heading]="'friends.deleteGroupTitle' | translate: { name: group.name }"
+    [message]="'friends.deleteGroupText' | translate"
+    [confirmLabel]="'friends.deleteGroup' | translate"
+    [warning]="false"
+    [danger]="true"
+    [compact]="true"
+    icon="trash"
+    (confirmed)="deleteGroup(group)"
+    (cancelled)="keepGroup(group)"
+  />
+}
 @if (removing(); as friend) {
   <app-confirm-dialog
     [heading]="'friends.removeTitle' | translate: { name: friend.username }"

@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import {
   Friend,
   FriendCard,
+  FriendGroup,
   FriendInbox,
   FriendRequest,
   GiftOffer,
@@ -31,6 +32,9 @@ export const BRENDAN: Friend = {
   online: true,
   level: 3,
 };
+export const RIVALS: FriendGroup = { id: 5, name: 'Rivals' };
+export const FAVOURITES: FriendGroup = { id: 6, name: 'Favourites' };
+
 export const BRENDAN_REQUEST: FriendRequest = {
   id: 9,
   from: BRENDAN,
@@ -94,8 +98,9 @@ export async function flushFriends(
   friends: Friend[] = [],
   friendRequests: FriendRequest[] = [],
   offers: Partial<FriendInbox> = {},
+  groups: FriendGroup[] = [],
 ): Promise<void> {
-  http.expectOne(FRIENDS_URL).flush({ friends, limit: 50 });
+  http.expectOne(FRIENDS_URL).flush({ friends, limit: 50, groups });
   http.expectOne(FRIEND_INBOX_URL).flush(inboxOf({ friendRequests, ...offers }));
   await settleFriends();
 }

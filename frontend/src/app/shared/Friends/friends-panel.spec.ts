@@ -2,14 +2,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Friend, FriendRequest } from '../../models/friend.model';
-import { FRIEND_REQUESTS_URL, FRIENDS_URL } from '../../services/friend.service';
+import { Friend, FriendGroup, FriendRequest } from '../../models/friend.model';
+import { FRIEND_GROUPS_URL, FRIEND_REQUESTS_URL, FRIENDS_URL } from '../../services/friend.service';
 import {
   BRENDAN,
   BRENDAN_REQUEST,
   BROCK,
   DAWN,
+  FAVOURITES,
   flushFriends,
+  RIVALS,
   settleFriends,
 } from '../../testing/friends';
 import { snapshotHtml } from '../../testing/html';
@@ -22,7 +24,11 @@ describe('FriendsPanelComponent', () => {
     document.body.replaceChildren();
   });
 
-  async function setup(friends: Friend[] = [BROCK, DAWN], requests: FriendRequest[] = []) {
+  async function setup(
+    friends: Friend[] = [BROCK, DAWN],
+    requests: FriendRequest[] = [],
+    groups: FriendGroup[] = [],
+  ) {
     storeSession();
     TestBed.configureTestingModule({
       providers: [
@@ -38,7 +44,7 @@ describe('FriendsPanelComponent', () => {
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    await flushFriends(http, friends, requests);
+    await flushFriends(http, friends, requests, {}, groups);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -51,33 +57,314 @@ describe('FriendsPanelComponent', () => {
       find(selector)!.click();
       await fixture.whenStable();
     };
-    const add = async (name: string) => {
-      const field = find<HTMLInputElement>('[data-testid="friend-name"]')!;
-      field.value = name;
+    const type = async (text: string) => {
+      const field = find<HTMLInputElement>('[data-testid="friends-field"]')!;
+      field.value = text;
       field.dispatchEvent(new Event('input'));
-      await press('[data-testid="add-friend"]');
+      await fixture.whenStable();
     };
-    const message = () => find('[data-testid="add-message"]')!.textContent!.trim();
-    return { fixture, element, find, press, add, message, settle, closed, http };
+    const submit = async (text: string) => {
+      await type(text);
+      await press('[data-testid="friends-submit"]');
+    };
+    const add = async (name: string) => {
+      await press('[data-testid="tool-add"]');
+      await submit(name);
+    };
+    const message = () => find('[data-testid="friends-message"]')!.textContent!.trim();
+    /** The groups on screen, with their counter and who is seen in each one */
+    const list = () =>
+      [...element.querySelectorAll('[data-group]')].map((section) => [
+        section.querySelector('[data-toggle]')!.textContent!.replace(/\s+/g, ' ').trim(),
+        ...[...section.querySelectorAll('[data-friend] b')].map((name) => name.textContent),
+      ]);
+    return {
+      fixture,
+      element,
+      find,
+      press,
+      type,
+      submit,
+      add,
+      message,
+      list,
+      settle,
+      closed,
+      http,
+    };
   }
 
   const key = (name: string) =>
     new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
 
-  it('lists who is online and who is not, with their level', async () => {
-    const { element, find } = await setup();
+  /** Brock in «Rivals» and the others in «General», with «Favourites» empty */
+  const grouped = () => setup([BRENDAN, { ...BROCK, groupId: 5 }, DAWN], [], [RIVALS, FAVOURITES]);
 
-    expect(find('[data-testid="friends-count"]')!.textContent!.trim()).toBe('2 / 50');
-    expect(
-      [...element.querySelectorAll('[data-section]')].map((section) => [
-        section.getAttribute('data-section'),
-        section.querySelector('b')!.textContent,
-      ]),
-    ).toEqual([
-      ['online', 'Brock'],
-      ['offline', 'Dawn'],
+  it('lists the groups with who is online first, and «General» the last', async () => {
+    const { element, find, list } = await grouped();
+
+    expect(find('[data-testid="friends-count"]')!.textContent!.trim()).toBe('3 / 50');
+    expect(list()).toEqual([
+      ['Rivals(1/1)', 'Brock'],
+      ['Favourites(0/0)'],
+      ['General(1/2)', 'Brendan', 'Dawn'],
     ]);
+    expect(find('[data-group="6"] [data-empty-group]')).not.toBeNull();
+    // «General» cannot be changed
+    expect(find('[data-group="general"] [data-group-options]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
+  });
+
+  it('folds the groups and hides who is offline, also the next time', async () => {
+    const { press, find, list, fixture } = await grouped();
+    await press('[data-group="5"] [data-toggle]');
+    expect(list()[0]).toEqual(['Rivals(1/1)']);
+
+    await press('[data-testid="list-options"]');
+    expect(find('[data-list-menu]')!.outerHTML).toMatchSnapshot();
+    expect(document.activeElement).toBe(find('[data-testid="unfold-all"]'));
+    await press('[data-testid="toggle-offline"]');
+    // The counter still has everyone
+    expect(list()[2]).toEqual(['General(1/2)', 'Brendan']);
+    expect(document.activeElement).toBe(find('[data-testid="list-options"]'));
+
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    const again = await grouped();
+    expect(again.list()).toEqual([
+      ['Rivals(1/1)'],
+      ['Favourites(0/0)'],
+      ['General(1/2)', 'Brendan'],
+    ]);
+    await again.press('[data-testid="list-options"]');
+    expect(again.find('[data-testid="toggle-offline"]')!.textContent!.trim()).toBe(
+      'Show offline friends',
+    );
+    await again.press('[data-testid="fold-all"]');
+    expect(again.element.querySelectorAll('[data-friend], [data-empty-group]')).toHaveLength(0);
+    await again.press('[data-testid="list-options"]');
+    await again.press('[data-testid="unfold-all"]');
+    expect(again.list()[0]).toEqual(['Rivals(1/1)', 'Brock']);
+  });
+
+  it('finds a friend by name, also in a folded group', async () => {
+    const { press, type, find, list } = await grouped();
+    await press('[data-group="5"] [data-toggle]');
+
+    await type(' BRO ');
+    expect(list()).toEqual([['Rivals(1/1)', 'Brock']]);
+    // They stay open while searching, and folding is for later
+    await press('[data-group="5"] [data-toggle]');
+    expect(list()).toEqual([['Rivals(1/1)', 'Brock']]);
+
+    await type('misty');
+    expect(find('[data-testid="no-match"]')!.outerHTML).toMatchSnapshot();
+    await press('[data-testid="tool-add"]');
+    expect(list()).toHaveLength(3);
+    expect(list()[0]).toEqual(['Rivals(1/1)']);
+  });
+
+  it('creates a group, and keeps a repeated name to correct it', async () => {
+    const { press, submit, find, message, settle, http, list } = await setup();
+    await press('[data-testid="tool-create"]');
+    const field = find<HTMLInputElement>('[data-testid="friends-field"]')!;
+    expect(field.maxLength).toBe(20);
+    expect(find('[data-testid="tool-name"]')!.textContent).toBe('Create group');
+
+    await submit('general');
+    http
+      .expectOne(FRIEND_GROUPS_URL)
+      .flush({ code: 'GROUP_NAME_TAKEN' }, { status: 409, statusText: 'Conflict' });
+    await settle();
+    expect(message()).toBe('You already have a group with that name.');
+    expect(field.value).toBe('general');
+
+    await submit('Rivals');
+    http.expectOne(FRIEND_GROUPS_URL).flush(RIVALS);
+    await settle();
+    await flushFriends(http, [BROCK], [], {}, [RIVALS]);
+    await settle();
+    expect(message()).toBe('Group created.');
+    expect(field.value).toBe('');
+    expect(list()).toEqual([['Rivals(0/0)'], ['General(1/1)', 'Brock']]);
+  });
+
+  it('says why there cannot be another group, without the number', async () => {
+    const groups = Array.from({ length: 10 }, (_, id) => ({ id: id + 1, name: `Group ${id}` }));
+    const { fixture, press, find } = await setup([BROCK], [], groups);
+    const create = find<HTMLButtonElement>('[data-testid="tool-create"]')!;
+    expect(create.getAttribute('aria-disabled')).toBe('true');
+    // Focusable, for the keyboard
+    expect(create.disabled).toBe(false);
+
+    create.dispatchEvent(new Event('focusin'));
+    await fixture.whenStable();
+    expect(find('app-tooltip')!.textContent!.trim()).toBe('Group limit reached');
+    await press('[data-testid="tool-create"]');
+    expect(find('[data-testid="tool-name"]')!.textContent).toBe('Find a friend');
+  });
+
+  it('renames a group with the same field', async () => {
+    const { press, submit, find, message, settle, http, list } = await grouped();
+    await press('[data-group="5"] [data-group-options]');
+    expect(find('[data-group-menu]')!.outerHTML).toMatchSnapshot();
+    await press('[data-testid="rename-group"]');
+    const field = find<HTMLInputElement>('[data-testid="friends-field"]')!;
+    expect(field.value).toBe('Rivals');
+    expect(document.activeElement).toBe(field);
+
+    await submit('Nemesis');
+    const request = http.expectOne(`${FRIEND_GROUPS_URL}/5`);
+    expect(request.request.body).toEqual({ name: 'Nemesis' });
+    request.flush({ id: 5, name: 'Nemesis' });
+    await settle();
+    await flushFriends(http, [{ ...BROCK, groupId: 5 }], [], {}, [{ id: 5, name: 'Nemesis' }]);
+    await settle();
+    expect(list()[0]).toEqual(['Nemesis(1/1)', 'Brock']);
+    expect(message()).toBe('');
+    expect(find('[data-testid="tool-name"]')!.textContent).toBe('Find a friend');
+  });
+
+  it('asks before deleting a group', async () => {
+    const { press, find, message, settle, http, list } = await grouped();
+    const ask = async () => {
+      await press('[data-group="5"] [data-group-options]');
+      await press('[data-testid="delete-group"]');
+    };
+    await ask();
+    expect(snapshotHtml(find('app-confirm-dialog')!)).toMatchSnapshot();
+    await press('app-confirm-dialog .pg-lt');
+    expect(find('app-confirm-dialog')).toBeNull();
+    expect(document.activeElement).toBe(find('[data-group="5"] [data-group-options]'));
+
+    await ask();
+    await press('[data-confirm]');
+    http
+      .expectOne(`${FRIEND_GROUPS_URL}/5`)
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+    expect(message()).toBe('That did not work. Please try again.');
+
+    await ask();
+    await press('[data-confirm]');
+    http.expectOne(`${FRIEND_GROUPS_URL}/5`).flush(null);
+    await settle();
+    await flushFriends(http, [BROCK]);
+    await settle();
+    expect(list()).toEqual([['General(1/1)', 'Brock']]);
+    expect(message()).toBe('');
+  });
+
+  it('moves a friend from their menu', async () => {
+    const { press, find, message, settle, http, list } = await grouped();
+    const open = async () => {
+      await press('[data-friend="2"]');
+      await press('[data-testid="move-friend"]');
+    };
+    await open();
+    expect(find('[data-move-menu]')!.outerHTML).toMatchSnapshot();
+    await press('[data-testid="menu-back"]');
+    expect(document.activeElement).toBe(find('[data-testid="move-friend"]'));
+
+    // Where they are already
+    await press('[data-testid="move-friend"]');
+    await press('[data-target="5"]');
+    expect(find('[data-move-menu]')).toBeNull();
+    http.expectNone(`${FRIENDS_URL}/2/group`);
+
+    await open();
+    await press('[data-target="general"]');
+    expect(message()).toBe('Brock is now in General.');
+    expect(list()[2]).toEqual(['General(2/3)', 'Brendan', 'Brock', 'Dawn']);
+    expect(document.activeElement).toBe(find('[data-friend="2"]'));
+    const request = http.expectOne(`${FRIENDS_URL}/2/group`);
+    expect(request.request.body).toEqual({ groupId: null });
+    request.flush('boom', { status: 500, statusText: 'Error' });
+    await settle();
+    await flushFriends(http, [BRENDAN, { ...BROCK, groupId: 5 }, DAWN], [], {}, [RIVALS]);
+    await settle();
+    expect(message()).toBe('That did not work. Please try again.');
+    expect(list()[0]).toEqual(['Rivals(1/1)', 'Brock']);
+  });
+
+  it('adds several friends to a group, and takes them back to where they were', async () => {
+    const { press, find, element, settle, http, list } = await grouped();
+    await press('[data-group="6"] [data-group-options]');
+    await press('[data-testid="add-friends"]');
+    expect(find('[data-pick-menu]')!.outerHTML).toMatchSnapshot();
+
+    await press('[data-pick="2"]');
+    await press('[data-pick="3"]');
+    expect(list().slice(0, 2)).toEqual([['Rivals(0/0)'], ['Favourites(1/2)', 'Brock', 'Dawn']]);
+    // They stay in the menu, where it says their group before
+    expect(element.querySelectorAll('[data-pick]')).toHaveLength(3);
+    expect(find('[data-pick="2"]')!.getAttribute('aria-checked')).toBe('true');
+    expect(find('[data-pick="2"]')!.textContent).toContain('Rivals');
+    await press('[data-pick="2"]');
+    expect(list()[0]).toEqual(['Rivals(1/1)', 'Brock']);
+
+    const sent: unknown[] = [];
+    for (const id of [2, 3, 2]) {
+      const request = http.expectOne(`${FRIENDS_URL}/${id}/group`);
+      sent.push(request.request.body);
+      request.flush(null);
+      await settle();
+    }
+    expect(sent).toEqual([{ groupId: 6 }, { groupId: 6 }, { groupId: 5 }]);
+  });
+
+  it('has nobody to add when they are all in the group', async () => {
+    const { press, find } = await setup([{ ...BROCK, groupId: 5 }], [], [RIVALS]);
+    await press('[data-group-options]');
+    await press('[data-testid="add-friends"]');
+    expect(find('[data-testid="all-in-group"]')!.textContent!.trim()).toBe(
+      'All your friends are already in this group.',
+    );
+    await press('[data-testid="menu-back"]');
+    expect(find('[data-group-menu]')).not.toBeNull();
+  });
+
+  it('drags a friend to another group, and a click still opens their options', async () => {
+    const { fixture, press, find, message, list, http, closed } = await grouped();
+    let under: Element | null = null;
+    document.elementFromPoint = () => under;
+    const send = async (type: string, x: number, target: EventTarget = window) => {
+      const event = new MouseEvent(type, { clientX: x, clientY: 100, bubbles: true });
+      target.dispatchEvent(Object.assign(event, { pointerId: 1, pointerType: 'mouse' }));
+      await fixture.whenStable();
+    };
+    const row = () => find('[data-friend="2"]')!;
+
+    // Over its own group nothing is marked, and nothing changes
+    under = find('[data-group="5"]');
+    await send('pointerdown', 10, row());
+    await send('pointermove', 60);
+    expect(row().classList).toContain('lifted');
+    expect(find('[data-testid="ghost"]')!.textContent).toContain('Brock');
+    expect(find('.group.over')).toBeNull();
+    // Escape is for the drag
+    find('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await fixture.whenStable();
+    expect(find('[data-testid="ghost"]')).toBeNull();
+    expect(closed).not.toHaveBeenCalled();
+    await send('pointerup', 60);
+
+    await send('pointerdown', 10, row());
+    under = find('[data-group="6"]');
+    await send('pointermove', 60);
+    expect(find('.group.over')!.getAttribute('data-group')).toBe('6');
+    await send('pointerup', 60);
+    expect(message()).toBe('Brock is now in Favourites.');
+    expect(list()[1]).toEqual(['Favourites(1/1)', 'Brock']);
+    http.expectOne(`${FRIENDS_URL}/2/group`);
+    // The click of letting go
+    await press('[data-friend="2"]');
+    expect(find('[data-friend-menu]')).toBeNull();
+
+    await send('pointerdown', 10, row());
+    await send('pointerup', 10);
+    await press('[data-friend="2"]');
+    expect(find('[data-friend-menu]')).not.toBeNull();
   });
 
   it('invites to add someone when there are no friends', async () => {
@@ -97,7 +384,7 @@ describe('FriendsPanelComponent', () => {
     await settle();
 
     expect(message()).toBe('Request sent to MISTY.');
-    expect(find<HTMLInputElement>('[data-testid="friend-name"]')!.value).toBe('');
+    expect(find<HTMLInputElement>('[data-testid="friends-field"]')!.value).toBe('');
   });
 
   it('tells a new friend who had asked first', async () => {
@@ -116,7 +403,7 @@ describe('FriendsPanelComponent', () => {
     http.expectOne(FRIEND_REQUESTS_URL).flush(null, { status: 404, statusText: 'Not Found' });
     await settle();
 
-    const field = find<HTMLInputElement>('[data-testid="friend-name"]')!;
+    const field = find<HTMLInputElement>('[data-testid="friends-field"]')!;
     expect(message()).toBe('There is no user with that name.');
     expect(field.value).toBe('misti');
     expect(field.style.borderColor).not.toBe('');
@@ -131,9 +418,11 @@ describe('FriendsPanelComponent', () => {
     const many = Array.from({ length: 50 }, (_, index) => ({ ...DAWN, id: index + 10 }));
     const { find, press, message } = await setup(many, [BRENDAN_REQUEST]);
 
+    expect(message()).toBe('');
+    await press('[data-testid="tool-add"]');
     expect(message()).toBe('You have reached the limit of 50 friends.');
-    expect(find<HTMLInputElement>('[data-testid="friend-name"]')!.disabled).toBe(true);
-    expect(find<HTMLButtonElement>('[data-testid="add-friend"]')!.disabled).toBe(true);
+    expect(find<HTMLInputElement>('[data-testid="friends-field"]')!.disabled).toBe(true);
+    expect(find<HTMLButtonElement>('[data-testid="friends-submit"]')!.disabled).toBe(true);
 
     await press('[data-testid="requests-tab"]');
     expect(find<HTMLButtonElement>('[data-accept]')!.disabled).toBe(true);
@@ -183,13 +472,13 @@ describe('FriendsPanelComponent', () => {
 
     const card = find('[data-testid="friend-card"]')!;
     const remove = find('[data-testid="remove-friend"]')!;
-    expect(find('[data-friend="2"]')!.classList).toContain('pg-sel');
+    expect(find('[data-friend="2"]')!.getAttribute('aria-expanded')).toBe('true');
     expect(card.getAttribute('href')).toBe('/friends/2/card');
     expect(document.activeElement).toBe(card);
     expect(find('[data-friend-menu]')!.outerHTML).toMatchSnapshot();
 
     const options = ['friend-card', 'challenge', 'live-trade', 'ask-trade', 'give-gift'];
-    for (const id of [...options, 'battle-history']) {
+    for (const id of [...options, 'battle-history', 'move-friend']) {
       expect(document.activeElement).toBe(find(`[data-testid="${id}"]`));
       document.activeElement!.dispatchEvent(key('ArrowDown'));
     }
@@ -214,20 +503,13 @@ describe('FriendsPanelComponent', () => {
     expect(closed).not.toHaveBeenCalled();
   });
 
-  it('closes the menu with its row, a click elsewhere or a scroll', async () => {
-    const { fixture, find, press } = await setup();
-    const open = () => press('[data-friend="2"]');
-
-    await open();
-    await open();
+  it('closes the menu with a click anywhere else', async () => {
+    const { find, press, closed } = await setup();
+    await press('[data-friend="2"]');
+    await press('[data-testid="close-menu"]');
     expect(find('[data-friend-menu]')).toBeNull();
-    await open();
-    await press('h2');
-    expect(find('[data-friend-menu]')).toBeNull();
-    await open();
-    find('.list')!.dispatchEvent(new Event('scroll'));
-    await fixture.whenStable();
-    expect(find('[data-friend-menu]')).toBeNull();
+    expect(document.activeElement).toBe(find('[data-friend="2"]'));
+    expect(closed).not.toHaveBeenCalled();
   });
 
   it('closes to go to the card of a friend', async () => {

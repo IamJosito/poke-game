@@ -88,6 +88,18 @@ export const PG_ICONS = {
   check: [{ path: 'M5 12.500l5 5 9-11' }],
   stats: [{ path: 'M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4' }],
   swap: [{ path: 'M4 8h14l-3-3M20 16H6l3 3' }],
+  addFriend: [
+    { circle: [9, 8, 3.5] },
+    {
+      path: 'M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M19 8v6M16 11h6',
+    },
+  ],
+  newGroup: [{ path: 'M3 6h6l2 2h10v11H3zM12 11v5M9.500 13.500h5' }],
+  toGroup: [{ path: 'M3 6h6l2 2h10v11H3zM9 13.500h6M13 11l2.500 2.500L13 16' }],
+  list: [{ path: 'M8 6h13M8 12h13M8 18h13M3.500 6h.01M3.500 12h.01M3.500 18h.01' }],
+  unfold: [{ path: 'M6 9l6 6 6-6' }],
+  fold: [{ path: 'M6 15l6-6 6 6' }],
+  previous: [{ path: 'M15 5l-7 7 7 7' }],
   clock: [{ circle: [12, 12, 8.5] }, { path: 'M12 7v5l3.500 2' }],
 } satisfies Record<string, Shape[]>;
 

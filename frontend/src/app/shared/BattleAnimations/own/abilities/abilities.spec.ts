@@ -4,7 +4,7 @@ import { frameAt, OwnMove, SCENERY } from '../frame';
 import { SCENERIES } from '../scenery';
 import { ABILITIES } from './index';
 
-/** Those that need held items or double battles, which the game does not have yet */
+/** Those of items, whose banner comes with that of the item, and those of double battles, which do nothing */
 const WAITING = [
   'friend-guard',
   'frisk',

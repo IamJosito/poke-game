@@ -18,9 +18,9 @@ private const val VAPOREON = 134
 private const val MEW = 151
 
 class MovesTest {
-    /** The moves of items and double battles, disabled since before the 457 came */
-    private val itemsAndDoubles =
-        setOf("after-you", "ally-switch", "fling", "follow-me", "helping-hand", "rage-powder", "recycle", "switcheroo")
+    /** The moves of double battles, disabled since before the 457 came */
+    private val doubles =
+        setOf("after-you", "ally-switch", "follow-me", "helping-hand", "rage-powder")
 
     @Test
     fun `the moves of the main games are there, named and described in both languages`() {
@@ -34,8 +34,8 @@ class MovesTest {
 
     @Test
     fun `those without rules yet are disabled, so nobody gets them`() {
-        assertTrue(Pokedex.disabledMoves.containsAll(itemsAndDoubles))
-        assertEquals(286, (Pokedex.disabledMoves - itemsAndDoubles).size)
+        assertTrue(Pokedex.disabledMoves.containsAll(doubles))
+        assertEquals(275, (Pokedex.disabledMoves - doubles).size)
         assertTrue(Pokedex.moveIds.containsAll(Pokedex.disabledMoves))
         assertTrue(METRONOME_MOVES.none { it in Pokedex.disabledMoves })
         for ((id) in Pokedex.species) {

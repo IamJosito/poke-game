@@ -1,6 +1,6 @@
 import { heldItem, HeldItemFamily, isHeldBerry } from '../catalog/held-items';
 import { TranslationKey } from '../i18n/translations';
-import { BattleEvent, MessageKey, SideId } from '../models/battle.model';
+import { BattleEvent, ItemFate, MessageKey, SideId } from '../models/battle.model';
 import type { ItemPart } from '../shared/BattleAnimations/item-animations';
 import type { MoveSound } from '../sound/move-sounds';
 
@@ -80,6 +80,33 @@ const MESSAGES: Partial<Record<MessageKey, Pick<ItemShow, 'part' | 'effect'>>> =
   AIMING: { part: 'raise', effect: 'statRise' },
   RUSHES: { part: 'raise', effect: 'statRise' },
 };
+
+/** How each of the other things that happen to an item is seen, heard and told */
+export const FATES: Record<ItemFate, ItemShow> = {
+  REMOVED: { part: 'break', sound: 'itemBreak', said: 'battleItems.removed' },
+  BURNED: { part: 'break', sound: 'itemBreak', said: 'battleItems.burned' },
+  CORRODED: { part: 'break', sound: 'itemBreak', said: 'battleItems.corroded' },
+  THROWN: { sound: 'itemUse', said: 'battleItems.thrown' },
+  OFFERED: { part: 'boost', sound: 'itemUse', said: 'battleItems.offered' },
+  REVEALED: { sound: 'itemUse', said: 'battleItems.revealed' },
+  EATEN: { sound: 'berryBite', said: 'battleItems.stolenBite' },
+  STOLEN: { sound: 'itemUse', said: 'battleItems.stolen' },
+  SWAPPED: { sound: 'itemUse', said: 'battleItems.swapped' },
+  GIVEN: { sound: 'itemUse', said: 'battleItems.given' },
+  RECYCLED: { sound: 'itemUse', said: 'battleItems.recycled' },
+  HARVESTED: { sound: 'itemUse', said: 'battleItems.harvested' },
+  PICKED_UP: { sound: 'itemUse', said: 'battleItems.pickedUp' },
+};
+
+/** Those after which `side` holds the item */
+export const GAINED: ItemFate[] = [
+  'STOLEN',
+  'SWAPPED',
+  'GIVEN',
+  'RECYCLED',
+  'HARVESTED',
+  'PICKED_UP',
+];
 
 /** Whether what comes `after` an item tells that it has just stuck to `side` */
 export function sticksTo(side: SideId, after?: BattleEvent): boolean {

@@ -678,6 +678,148 @@ class BattleRoutesTest {
         assertNull(copies(ash).first().holding())
     }
 
+    /** The rival, a Snorlax that uses only [move], does it to a Charmander with all its HP and its berry */
+    private fun DataSource.face(move: String, item: String? = null, level: Int = 100) = rig { state ->
+        state.withPlayer { it.copy(hp = it.stats.hp) }
+            .copy(rival = Team(listOf(combatant(pokemon(143, level, move, move).copy(heldItem = item)))))
+    }
+
+    private suspend fun ApplicationTestBuilder.now(token: String, mode: String = "story") = current(token, mode).jsonObject()
+
+    @Test
+    fun `a berry had back is not lost, and one eaten again is lost only once`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 1)
+        val recycle = """{"type":"move","move":"recycle"}"""
+        database.rig { state -> state.withPlayer { it.copy(moves = it.moves + BattleMove("recycle", 10, 10)) } }
+        turn(ash, battle, splash)
+        assertEquals(null to 1, held(ash))
+
+        database.rig { state -> state.withPlayer { it.copy(hp = it.stats.hp) } }
+        val back = turn(ash, now(ash), recycle).jsonObject()
+        assertTrue("itemMoved" in back.eventTypes())
+        assertEquals("sitrus-berry" to 1, held(ash))
+
+        database.starve()
+        turn(ash, now(ash), splash)
+        assertEquals(null to 1, held(ash))
+        database.rig { state -> state.withPlayer { it.copy(hp = it.stats.hp) } }
+        turn(ash, now(ash), recycle)
+        assertEquals("""200 {"berries":[]}""", abandon(ash, now(ash)).describe())
+        assertEquals("sitrus-berry" to 1, held(ash))
+
+        val next = start(ash, "story").jsonObject()
+        database.starve()
+        turn(ash, next, splash)
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":0,"holds":true}]}""", abandon(ash, now(ash)).describe())
+        assertEquals("sitrus-berry" to 0, held(ash))
+    }
+
+    @Test
+    fun `a berry that could not be taken from the user is not given back either`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 0)
+        // Used up somewhere else once the battle had started
+        database.run("UPDATE pokemon_copies SET held_item = NULL")
+        database.rig { state -> state.withPlayer { it.copy(moves = it.moves + BattleMove("recycle", 10, 10)) } }
+        turn(ash, battle, splash)
+        database.rig { state -> state.withPlayer { it.copy(hp = it.stats.hp) } }
+        turn(ash, now(ash), """{"type":"move","move":"recycle"}""")
+        assertEquals("sitrus-berry", now(ash).members("player").single().holding())
+        assertEquals(null to 0, held(ash))
+    }
+
+    @Test
+    fun `a berry stolen, eaten or burnt by the rival comes back at the end`() = withApi { database ->
+        val (ash, first) = hungry(database, inBag = 2)
+        var battle = first
+        for (move in listOf("thief", "bug-bite", "incinerate", "knock-off", "trick")) {
+            database.face(move, level = 5)
+            turn(ash, battle, splash)
+            assertEquals(null, now(ash).members("player").single().holding(), move)
+            assertEquals("sitrus-berry" to 2, held(ash), move)
+            // The thief leaves with it, and it is still of its owner
+            assertEquals("""200 {"berries":[]}""", abandon(ash, now(ash)).describe(), move)
+            assertEquals("sitrus-berry" to 2, held(ash), move)
+            battle = start(ash, "story").jsonObject()
+        }
+    }
+
+    @Test
+    fun `one thrown at the rival is lost, and eating that of the rival costs nothing`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 0)
+        database.face("splash")
+        database.rig { state -> state.withPlayer { it.copy(moves = listOf(BattleMove("fling", 10, 10), BattleMove("bug-bite", 20, 20))) } }
+        turn(ash, battle, """{"type":"move","move":"fling"}""")
+        assertEquals(null to 0, held(ash))
+        database.rig { state -> state.withRival { it.copy(heldItem = "oran-berry") } }
+        val bitten = turn(ash, now(ash), """{"type":"move","move":"bug-bite"}""").jsonObject()
+        assertTrue("itemMoved" in bitten.eventTypes())
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":0,"holds":false}]}""", abandon(ash, now(ash)).describe())
+    }
+
+    /** Charmander, with nothing, steals the [item] of the rival in a battle of [mode] */
+    private suspend fun ApplicationTestBuilder.robbery(database: DataSource, token: String, item: String, mode: String): JsonObject {
+        val battle = start(token, mode).jsonObject()
+        database.face("splash", item)
+        database.rig { state -> state.withPlayer { it.copy(moves = listOf(BattleMove("thief", 25, 25), BattleMove("ember", 25, 25))) } }
+        turn(token, battle, """{"type":"move","move":"thief"}""")
+        return now(token, mode).also { assertEquals(item, it.members("player").single().holding()) }
+    }
+
+    private suspend fun ApplicationTestBuilder.owns(token: String, item: String): Boolean {
+        val objects = client.get("/api/held-items") { bearerAuth(token) }.jsonObject()["items"] as JsonArray
+        return objects.any { (it as JsonObject).string("id") == item }
+    }
+
+    @Test
+    fun `what is stolen from a wild Pokemon is kept, or paid if it was there already, unless the battle is given up`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET ability = 'run-away', level = 50")
+        val flee = """{"type":"flee"}"""
+
+        abandon(ash, robbery(database, ash, "leftovers", "arcade"))
+        assertFalse(owns(ash, "leftovers"))
+
+        val won = turn(ash, robbery(database, ash, "leftovers", "arcade"), flee).jsonObject()
+        assertEquals("""[{"index":0,"itemId":"leftovers"}]""", won["items"].toString())
+        assertTrue(owns(ash, "leftovers"))
+        val before = (won["wallet"] as JsonObject).int("pokedollars")
+
+        val again = turn(ash, robbery(database, ash, "leftovers", "arcade"), flee).jsonObject()
+        assertEquals("""[{"index":0,"itemId":"leftovers","money":10000}]""", again["items"].toString())
+        assertEquals(before + 10_000, (again["wallet"] as JsonObject).int("pokedollars"))
+        // Its own team is as it was
+        assertEquals(null, copies(ash).first().holding())
+
+        // Berries pile up
+        val berry = turn(ash, robbery(database, ash, "oran-berry", "arcade"), flee).jsonObject()
+        assertEquals("""[{"index":0,"itemId":"oran-berry"}]""", berry["items"].toString())
+        assertTrue(owns(ash, "oran-berry"))
+    }
+
+    @Test
+    fun `what is stolen from a trainer is given back`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET ability = 'run-away', level = 50")
+        val battle = robbery(database, ash, "leftovers", "story")
+        database.rig { state -> state.withRival { it.copy(hp = 1) } }
+        val won = turn(ash, battle, ember).jsonObject()
+        assertEquals("WON", (won["battle"] as JsonObject).string("outcome"))
+        assertFalse("items" in won)
+        assertFalse(owns(ash, "leftovers"))
+    }
+
+    @Test
+    fun `a battle saved before the items could change hands does not take its berry twice`() = withApi { database ->
+        val (ash, battle) = hungry(database, inBag = 1)
+        turn(ash, battle, splash)
+        database.rig { state -> state.copy(eatenBerries = null, paidBerries = emptySet()).withPlayer { it.copy(usedItem = null, hp = it.stats.hp) } }
+        turn(ash, now(ash), splash)
+        assertEquals(null to 1, held(ash))
+        assertEquals("""200 {"berries":[{"index":0,"berry":"sitrus-berry","left":0,"holds":true}]}""", abandon(ash, now(ash)).describe())
+    }
+
     @Test
     fun `two requests at once spend and replace a berry only once`() = withApi { database ->
         val (ash, battle) = hungry(database, inBag = 5)

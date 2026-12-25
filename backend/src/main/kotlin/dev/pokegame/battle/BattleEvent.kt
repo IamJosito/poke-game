@@ -140,6 +140,14 @@ enum class MessageKey {
     RUSHES,
     /** The Sticky Barb of the other side is now its own */
     BARB_STUCK,
+    /** An ability does not let go of what it holds */
+    ITEM_KEPT,
+    EMBARGOED,
+    EMBARGO_ENDED,
+    /** Of who invites everybody to eat their berries */
+    TEATIME,
+    /** Of who is in front of the ones that dare not eat them */
+    UNNERVES,
 }
 
 @Serializable
@@ -166,6 +174,33 @@ enum class DamageSource {
     ITEM,
     /** What it holds itself */
     OWN_ITEM,
+}
+
+/** What may happen to an item besides going off, by who it is told of: who holds it until then, or who does from then on */
+@Serializable
+enum class ItemFate {
+    /** Its holder is left without it: knocked off, burnt, melted, thrown or given up for a Natural Gift */
+    REMOVED,
+    BURNED,
+    CORRODED,
+    THROWN,
+    OFFERED,
+
+    /** The other side gets to see it */
+    REVEALED,
+
+    /** The berry of the other side, eaten on the spot */
+    EATEN,
+
+    /** It holds it now, from the other side */
+    STOLEN,
+    SWAPPED,
+    GIVEN,
+
+    /** It holds it now, after it had been used up */
+    RECYCLED,
+    HARVESTED,
+    PICKED_UP,
 }
 
 /** Only told for the heals no other event explains */
@@ -197,6 +232,17 @@ sealed interface BattleEvent {
     @Serializable
     @SerialName("item")
     data class Item(val side: SideId, val pokemonId: Int, val item: String, val spent: Boolean) : BattleEvent
+
+    /** Something else happens to an [item], of the Pokémon of [side]; [emptied] is who has none now because of it */
+    @Serializable
+    @SerialName("itemMoved")
+    data class ItemMoved(
+        val side: SideId,
+        val pokemonId: Int,
+        val item: String,
+        val fate: ItemFate,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val emptied: SideId? = null,
+    ) : BattleEvent
 
     /** The moves of [moveType] of [side] are stronger from now on */
     @Serializable

@@ -281,7 +281,6 @@ class MoveMechanicsTest {
         assertTrue(fails("dream-eater"))
         assertTrue(fails("snore"))
         assertTrue(fails("last-resort"))
-        assertTrue(fails("belch"))
         assertTrue(fails("sucker-punch"))
         assertTrue(solo("focus-punch", pokemon(RATTATA, 30, "tackle")).use("focus-punch", "tackle")
             .told(MessageKey.LOST_FOCUS, SideId.PLAYER))

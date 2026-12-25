@@ -102,11 +102,11 @@ export type StatsView = {
   rows: StatRow[];
 };
 
-/** A berry eaten in the battle, with what is told of it */
+/** A berry eaten in the battle, or an item won in it, with what is told of it */
 export type BerryView = {
   item: string;
   key: TranslationKey;
-  params: { item: string; name: string; count: number };
+  params: { item: string; name: string; count: number | string };
 };
 
 export type ResultView = {
@@ -118,7 +118,7 @@ export type ResultView = {
   streak: number;
   /** Wins in a row of the Arcade series; only there */
   runWins?: number;
-  /** Those eaten in it, if there are any */
+  /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };
 

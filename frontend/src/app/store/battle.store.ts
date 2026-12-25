@@ -152,12 +152,12 @@ export const BattleStore = signalStore(
           patchState(store, { battle: answer.battle });
           const eaten = answer.events.some(
             (event) =>
-              event.type === 'item' &&
-              event.side === 'PLAYER' &&
-              event.spent &&
+              // Spent, or had back
+              ((event.type === 'item' && event.side === 'PLAYER' && event.spent) ||
+                event.type === 'itemMoved') &&
               isHeldBerry(event.item),
           );
-          if (eaten || answer.berries?.length) {
+          if (eaten || answer.berries?.length || answer.items?.length) {
             berriesChanged();
           }
         }

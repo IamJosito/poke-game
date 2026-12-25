@@ -27,7 +27,8 @@ fun Combatant.speed(conditions: Conditions = Conditions()): Int {
     val weather = conditions.over(this)
     val hastened = (ability == "chlorophyll" && weather?.sunny == true) ||
         (ability == "swift-swim" && weather?.rainy == true) ||
-        (ability == "sand-rush" && weather == Weather.SANDSTORM)
+        (ability == "sand-rush" && weather == Weather.SANDSTORM) ||
+        (ability == "unburden" && heldItem == null && Volatile.UNBURDENED in volatiles)
     val staged = stagedBy(stats.speed, stage(Stat.SPEED), 2) * if (hastened) 2 else 1
     val speed = (staged * (itemRules?.speed?.invoke(this) ?: 1.0)).toInt()
     return when {

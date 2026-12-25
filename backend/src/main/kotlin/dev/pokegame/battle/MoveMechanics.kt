@@ -18,14 +18,13 @@ private val GROUND_SHAKING = setOf("earthquake", "bulldoze", "magnitude")
 /** Whether [move] can never work as things are, which the AI also counts on */
 internal fun cannotWork(move: Move, user: Combatant, target: Combatant, firstTurn: Boolean = !user.acted): Boolean =
     when (move.id) {
-        in BattleConfig.ALWAYS_FAILING -> true
         "fake-out" -> !firstTurn
         "dream-eater" -> target.status != Status.SLEEP
         "snore", SLEEP_TALK -> user.status != Status.SLEEP
         "spit-up", "swallow" -> user.stockpile == 0
         // It needs every other move used since it came out
         "last-resort" -> user.moves.size < 2 || user.moves.any { it.id != move.id && it.id !in user.usedMoves }
-        else -> false
+        else -> lacksItem(move, user, target)
     }
 
 /**
@@ -98,6 +97,7 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
             val landed = user.lock?.let { BattleConfig.ROLLOUT_TURNS - it.turns } ?: 0
             (power shl landed) * if (Volatile.CURLED in user.volatiles) 2 else 1
         }
+        "acrobatics", "knock-off" -> armedPower(move, power, user, target)
         in BattleConfig.STOMPING -> doubled(Volatile.MINIMIZED in target.volatiles)
         else -> doubled(hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true)
     }

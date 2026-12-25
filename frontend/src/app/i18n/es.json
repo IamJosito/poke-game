@@ -1830,7 +1830,20 @@
     "clearsMind": "¡{name} se ha librado de lo que le limitaba con su {item}!",
     "suffers": "¡{name} sufre el efecto de su {item}!",
     "losesHp": "¡{name} ha perdido PS por su {item}!",
-    "sticks": "¡La {item} de {rival} se ha pegado a {name}!"
+    "sticks": "¡La {item} de {rival} se ha pegado a {name}!",
+    "removed": "¡{name} ha perdido su objeto: {item}!",
+    "burned": "¡La {item} de {name} se ha quemado!",
+    "corroded": "¡El objeto de {name} se ha derretido: {item}!",
+    "thrown": "¡{name} lanza su objeto: {item}!",
+    "offered": "¡{name} usa el poder de su {item}!",
+    "revealed": "{name} lleva un objeto: {item}.",
+    "stolenBite": "¡{name} se ha comido la {item} de {rival}!",
+    "stolen": "¡{name} le ha robado un objeto a {rival}: {item}!",
+    "swapped": "¡{name} se ha quedado con un objeto en el cambio: {item}!",
+    "given": "¡{name} ha recibido un objeto de {rival}: {item}!",
+    "recycled": "¡{name} ha recuperado su objeto: {item}!",
+    "harvested": "¡{name} ha cosechado su {item}!",
+    "pickedUp": "¡{name} ha recogido un objeto: {item}!"
   },
   "battleBerries": {
     "many": "{item} de {name}: quedan {count} y lleva otra.",
@@ -1839,6 +1852,10 @@
     "manyLeft": "{item} de {name}: quedan {count}.",
     "oneLeft": "{item} de {name}: queda 1.",
     "none": "{item} de {name}: no te quedan más."
+  },
+  "battleWon": {
+    "kept": "{item}, que ha conseguido {name}: va a tu Mochila.",
+    "paid": "{item}, que ha conseguido {name}: repetido, +₽{count}."
   },
   "battlePanel": {
     "title": "Cambios de stats",
@@ -1992,7 +2009,8 @@
     "ENCORED": "{name} solo puede usar {move} durante {count} turnos.",
     "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
     "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
-    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto."
+    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto.",
+    "BERRY": "{move} necesita una baya."
   },
   "battleBlockLast": {
     "DISABLED": "{move} está anulado durante 1 turno.",
@@ -2000,7 +2018,8 @@
     "ENCORED": "{name} solo puede usar {move} durante 1 turno.",
     "SEALED": "{name} no puede usar los ataques que también conoce el rival.",
     "CHOICE": "{name} solo puede usar {move} mientras lleve su objeto Elección.",
-    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto."
+    "VEST": "{name} no puede usar ataques de estado con su Chaleco Asalto.",
+    "BERRY": "{move} necesita una baya."
   },
   "battleErrors": {
     "gone": "Este combate ya ha terminado.",
@@ -2123,7 +2142,12 @@
     "PP_RESTORED": "¡{move} de {name} ha recuperado {amount} PP!",
     "AIMING": "¡El próximo movimiento de {name} será más preciso!",
     "RUSHES": "¡{name} va a moverse antes!",
-    "BARB_STUCK": "¡La Toxiestrella de {rival} se ha pegado a {name}!"
+    "BARB_STUCK": "¡La Toxiestrella de {rival} se ha pegado a {name}!",
+    "ITEM_KEPT": "¡No se le puede quitar el objeto a {name}!",
+    "EMBARGOED": "¡{name} no puede usar su objeto!",
+    "EMBARGO_ENDED": "{name} ya puede volver a usar su objeto.",
+    "TEATIME": "¡{name} invita a tomar el té y todos se comen sus bayas!",
+    "UNNERVES": "¡{rival} está muy nervioso y no se atreve a comer bayas!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",
@@ -2239,11 +2263,13 @@
   },
   "battleRoomStart": {
     "gravity": "¡La gravedad se ha intensificado!",
-    "wonder-room": "¡Se ha creado un espacio extraño que intercambia la Defensa y la Defensa Especial!"
+    "wonder-room": "¡Se ha creado un espacio extraño que intercambia la Defensa y la Defensa Especial!",
+    "magic-room": "¡Se ha creado un espacio extraño que anula los objetos!"
   },
   "battleRoomEnd": {
     "gravity": "La gravedad ha vuelto a la normalidad.",
-    "wonder-room": "El espacio extraño ha desaparecido y las defensas han vuelto a la normalidad."
+    "wonder-room": "El espacio extraño ha desaparecido y las defensas han vuelto a la normalidad.",
+    "magic-room": "El espacio extraño ha desaparecido y los objetos vuelven a actuar."
   },
   "battleFieldStart": {
     "rain": "¡Ha empezado a llover!",

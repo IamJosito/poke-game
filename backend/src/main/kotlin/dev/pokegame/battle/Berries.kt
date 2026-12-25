@@ -48,14 +48,14 @@ internal class Reaction(
 
 internal fun Combatant.halfway() = hp * 2 <= stats.hp
 
-/** A quarter of its HP or less */
-private fun Combatant.cornered() = hp * 4 <= stats.hp
+/** A quarter of its HP or less, or half of it for the Gluttony of those that do not wait that long */
+private fun Combatant.cornered() = hp * 4 <= stats.hp || (ability == "gluttony" && halfway())
 
 internal val Combatant.hurt: Boolean get() = hp < stats.hp
 
 private fun cures(vararg statuses: Status) = ItemRules(
     wants = { active(it).status in statuses },
-    eaten = { cure(it) },
+    eaten = { if (active(it).status in statuses) cure(it) },
 )
 
 private fun heals(when_: (Combatant) -> Boolean, amount: (Combatant) -> Int, then: BattleTurn.(SideId) -> Unit = {}) =
@@ -75,7 +75,7 @@ private fun flavoured(stat: Stat) = heals({ it.cornered() }, { it.stats.hp / 3 }
 
 private fun raises(stat: Stat) = ItemRules(
     wants = { active(it).cornered() && active(it).stage(stat) < BattleConfig.MAX_STAGE },
-    eaten = { boost(it, listOf(stat to 1), it) },
+    eaten = { if (active(it).canRaise(stat)) boost(it, listOf(stat to 1), it) },
 )
 
 /** Those Starf may raise */
@@ -89,8 +89,9 @@ private fun retaliates(physical: Boolean) = ItemRules(
             val attacker = blow.attacker?.let(::active)
             blow.physical == physical && attacker != null && !attacker.fainted && attacker.ability != "magic-guard"
         },
-        eaten = { side, _ ->
-            hurt(side.other, maxOf(active(side.other).stats.hp / RETALIATION_PART, 1), DamageSource.ITEM)
+        eaten = { side, blow ->
+            // Out of its time there is nobody to give the hit back to
+            blow.attacker?.let { hurt(it, maxOf(active(it).stats.hp / RETALIATION_PART, 1), DamageSource.ITEM) }
         },
     ),
 )
@@ -99,16 +100,17 @@ private fun toughens(stat: Stat, physical: Boolean) = ItemRules(
     reaction = Reaction(
         Answer.AFTER_MOVE,
         wants = { side, blow -> blow.physical == physical && active(side).stage(stat) < BattleConfig.MAX_STAGE },
-        eaten = { side, _ -> boost(side, listOf(stat to 1), side) },
+        eaten = { side, _ -> if (active(side).canRaise(stat)) boost(side, listOf(stat to 1), side) },
     ),
 )
 
-/** The PP of the first move that has run out */
+/** The PP of the first move that has run out or, for who eats it before that, of the first one that has used any */
 private fun BattleTurn.refillMove(side: SideId) {
-    val empty = active(side).moves.first { it.pp == 0 }
-    val given = minOf(LEPPA_PP, empty.maxPp)
+    val moves = active(side).moves
+    val empty = moves.firstOrNull { it.pp == 0 } ?: moves.firstOrNull { it.pp < it.maxPp } ?: return
+    val given = minOf(LEPPA_PP, empty.maxPp - empty.pp)
     update(side) { holder ->
-        holder.copy(moves = holder.moves.map { if (it.id == empty.id) it.copy(pp = given) else it })
+        holder.copy(moves = holder.moves.map { if (it.id == empty.id) it.copy(pp = it.pp + given) else it })
     }
     emit(Message(MessageKey.PP_RESTORED, side, move = empty.id, amount = given))
 }
@@ -144,15 +146,17 @@ internal val BERRIES: Map<String, ItemRules> = mapOf(
     "lansat-berry" to ItemRules(
         wants = { active(it).cornered() && !active(it).focused },
         eaten = { side ->
-            update(side) { it.copy(focused = true) }
-            message(MessageKey.PUMPED, side)
+            if (!active(side).focused) {
+                update(side) { it.copy(focused = true) }
+                message(MessageKey.PUMPED, side)
+            }
         },
     ),
     "starf-berry" to ItemRules(
         wants = { active(it).cornered() && active(it).raisable().isNotEmpty() },
         eaten = { side ->
             val stats = active(side).raisable()
-            boost(side, listOf(stats[random.nextInt(stats.size)] to STARF_STAGES), side)
+            if (stats.isNotEmpty()) boost(side, listOf(stats[random.nextInt(stats.size)] to STARF_STAGES), side)
         },
     ),
     "micle-berry" to ItemRules(
@@ -177,7 +181,7 @@ internal val BERRIES: Map<String, ItemRules> = mapOf(
 )
 
 private fun BattleTurn.wantsBerry(side: SideId): Boolean =
-    !active(side).fainted && active(side).itemRules?.wants?.invoke(this, side) == true
+    !active(side).fainted && usableItem(side)?.wants?.invoke(this, side) == true
 
 /**
  * Whoever is out eats or uses up what it holds if it needs it now, the faster one first. The speed is only
@@ -196,17 +200,26 @@ internal fun BattleTurn.eatBerries() {
 
 /** The one of [side] eats what it holds because of [blow], if this is the moment for it */
 internal fun BattleTurn.answer(side: SideId, blow: Blow, at: Answer) {
-    val reaction = active(side).itemRules?.reaction ?: return
+    val reaction = usableItem(side)?.reaction ?: return
     if (reaction.at != at || active(side).fainted || (at == Answer.AFTER_MOVE && blow.sheer)) return
     if (!reaction.wants(this, side, blow)) return
     activateItem(side, spent = true)
     reaction.eaten(this, side, blow)
 }
 
+/** What [berry] does to [side], which has eaten it because of a move and not because it needed it */
+internal fun BattleTurn.savour(side: SideId, berry: String) {
+    if (active(side).fainted) return
+    update(side) { it.copy(ateBerry = true) }
+    if (active(side).itemStopped) return
+    val rules = HELD_ITEMS.getValue(berry)
+    rules.eaten?.invoke(this, side) ?: rules.reaction?.eaten?.invoke(this, side, Blow(null, physical = true))
+}
+
 /** Those whose item makes them go before the others of their priority in this turn, which are to use a move */
 internal fun BattleTurn.rushing(order: List<SideId>): Set<SideId> = order.filter { side ->
     val rushes = !active(side).fainted && active(side).lock?.kind != LockKind.RECHARGE &&
-        active(side).itemRules?.rushes?.invoke(this, side) == true
+        usableItem(side)?.rushes?.invoke(this, side) == true
     if (rushes) {
         val spent = active(side).itemRules?.lasts != true
         activateItem(side, spent)

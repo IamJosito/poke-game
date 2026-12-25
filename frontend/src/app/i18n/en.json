@@ -1830,7 +1830,20 @@
     "clearsMind": "{name} shook off what was limiting it with its {item}!",
     "suffers": "{name} suffers the effect of its {item}!",
     "losesHp": "{name} lost HP because of its {item}!",
-    "sticks": "{rival}’s {item} stuck to {name}!"
+    "sticks": "{rival}’s {item} stuck to {name}!",
+    "removed": "{name} lost its {item}!",
+    "burned": "{name}’s {item} was burned up!",
+    "corroded": "{name}’s {item} melted away!",
+    "thrown": "{name} flung its {item}!",
+    "offered": "{name} draws power from its {item}!",
+    "revealed": "{name} is holding an item: {item}.",
+    "stolenBite": "{name} ate {rival}’s {item}!",
+    "stolen": "{name} stole {rival}’s {item}!",
+    "swapped": "{name} got an item in the swap: {item}!",
+    "given": "{name} received {rival}’s {item}!",
+    "recycled": "{name} got its item back: {item}!",
+    "harvested": "{name} harvested its {item}!",
+    "pickedUp": "{name} picked up an item: {item}!"
   },
   "battleBerries": {
     "many": "{name}’s {item}: {count} left, and it holds another.",
@@ -1839,6 +1852,10 @@
     "manyLeft": "{name}’s {item}: {count} left.",
     "oneLeft": "{name}’s {item}: 1 left.",
     "none": "{name}’s {item}: you have none left."
+  },
+  "battleWon": {
+    "kept": "{item}, taken by {name}: it goes to your Bag.",
+    "paid": "{item}, taken by {name}: repeated, +₽{count}."
   },
   "battlePanel": {
     "title": "Stat changes",
@@ -1992,7 +2009,8 @@
     "ENCORED": "{name} can only use {move} for {count} turns.",
     "SEALED": "{name} cannot use the moves its rival also knows.",
     "CHOICE": "{name} can only use {move} while it holds its Choice item.",
-    "VEST": "{name} can’t use status moves with its Assault Vest."
+    "VEST": "{name} can’t use status moves with its Assault Vest.",
+    "BERRY": "{move} needs a Berry."
   },
   "battleBlockLast": {
     "DISABLED": "{move} is disabled for 1 turn.",
@@ -2000,7 +2018,8 @@
     "ENCORED": "{name} can only use {move} for 1 turn.",
     "SEALED": "{name} cannot use the moves its rival also knows.",
     "CHOICE": "{name} can only use {move} while it holds its Choice item.",
-    "VEST": "{name} can’t use status moves with its Assault Vest."
+    "VEST": "{name} can’t use status moves with its Assault Vest.",
+    "BERRY": "{move} needs a Berry."
   },
   "battleErrors": {
     "gone": "This battle is already over.",
@@ -2123,7 +2142,12 @@
     "PP_RESTORED": "{name}’s {move} got back {amount} PP!",
     "AIMING": "{name}’s next move will be more accurate!",
     "RUSHES": "{name} is going to move first!",
-    "BARB_STUCK": "{rival}’s Sticky Barb stuck to {name}!"
+    "BARB_STUCK": "{rival}’s Sticky Barb stuck to {name}!",
+    "ITEM_KEPT": "{name}’s item can’t be taken!",
+    "EMBARGOED": "{name} can’t use its item anymore!",
+    "EMBARGO_ENDED": "{name} can use its item again!",
+    "TEATIME": "{name} invites everyone to teatime, and they all eat their Berries!",
+    "UNNERVES": "{rival} is too nervous to eat Berries!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",
@@ -2239,11 +2263,13 @@
   },
   "battleRoomStart": {
     "gravity": "Gravity intensified!",
-    "wonder-room": "It created a bizarre area in which Defense and Sp. Def stats are swapped!"
+    "wonder-room": "It created a bizarre area in which Defense and Sp. Def stats are swapped!",
+    "magic-room": "It created a bizarre area in which Pokémon’s held items lose their effects!"
   },
   "battleRoomEnd": {
     "gravity": "Gravity returned to normal!",
-    "wonder-room": "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!"
+    "wonder-room": "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!",
+    "magic-room": "Magic Room wore off, and held items’ effects returned to normal!"
   },
   "battleFieldStart": {
     "rain": "It started to rain!",

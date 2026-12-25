@@ -39,6 +39,9 @@ enum class BlockReason {
 
     /** Assault Vest does not allow status moves */
     VEST,
+
+    /** It needs a berry it does not hold, or has not eaten */
+    BERRY,
 }
 
 /** [turns] are those it will still last, unknown when it depends on who is in front; [move] is the one to repeat */
@@ -77,6 +80,7 @@ private fun stopOf(user: Combatant, foe: Combatant, move: String): Block? = when
     // These two only count as it chooses, so what comes from another move or from an Encore goes on
     user.tiedTo.let { it != null && it != move } -> Block(BlockReason.CHOICE, move = user.tiedTo)
     user.vestStops(move, Pokedex.move(move).damageClass) -> Block(BlockReason.VEST)
+    needsBerry(move, user) -> Block(BlockReason.BERRY)
     else -> null
 }
 
@@ -230,7 +234,11 @@ private fun BattleTurn.worry(target: SideId): Boolean? {
 /** The ability of [side] stops working, and with it what only lasted while it did */
 internal fun BattleTurn.loseAbility(side: SideId, told: Message, change: (Combatant) -> Combatant) {
     val lost = active(side).ability
-    update(side) { change(it).copy(flashFired = false, entryPending = false) }
+    update(side) {
+        change(it).run {
+            copy(flashFired = false, entryPending = false, volatiles = volatiles - Volatile.UNBURDENED)
+        }
+    }
     emit(told)
     settleWeather()
     if (lost == "neutralizing-gas" && active(side.other).suppressed) {

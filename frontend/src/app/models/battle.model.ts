@@ -41,9 +41,24 @@ export type TrainerCategory =
   | 'ELITE_FOUR'
   | 'CHAMPION';
 
-/** Why a move with PP cannot be picked: Encore, Disable, Taunt, Imprison, a choice item or Assault Vest */
+/** Why a move with PP cannot be picked: Encore, Disable, Taunt, Imprison, a choice item, Assault Vest… */
 export type BlockReason =
-  'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED' | 'CHOICE' | 'VEST' | 'BERRY';
+  | 'ENCORED'
+  | 'DISABLED'
+  | 'TAUNTED'
+  | 'SEALED'
+  | 'CHOICE'
+  | 'VEST'
+  | 'BERRY'
+  /** It cannot be used twice in a row */
+  | 'RECENT'
+  /** Its throat is hurt, or it cannot recover HP */
+  | 'SILENCED'
+  | 'HEALING';
+
+/** What a move has left on a Pokémon; `turns` are those left, when they are known */
+export type LastingId = 'SALT_CURE' | 'SYRUP_BOMB' | 'THROAT_CHOP' | 'HEAL_BLOCK' | 'GLAIVE_RUSH';
+export type Lasting = { id: LastingId; turns?: number };
 
 /**
  * What may happen to an item besides going off. Up to `REVEALED` it is told of who holds it, and
@@ -99,6 +114,8 @@ export type BattleMember = {
   spentItem?: string | null;
   /** Those it has now, which a move may have changed */
   types: PokemonType[];
+  /** What the moves have left on it, if anything */
+  lasting?: Lasting[];
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -246,7 +263,26 @@ export type MessageKey =
   | 'MAGNITUDE'
   | 'ALL_OUT'
   | 'RAGING'
-  | 'BURNT_OUT';
+  | 'BURNT_OUT'
+  | 'ELECTRICITY_SPENT'
+  | 'BIDING'
+  | 'HEATING_BEAK'
+  | 'SETTING_TRAP'
+  | 'TRAP_UNSPRUNG'
+  | 'DOOM_DESIRE_USED'
+  | 'DOOM_DESIRE_HIT'
+  | 'GUARD_BROKEN'
+  | 'STATS_STOLEN'
+  | 'NEITHER_LEAVES'
+  | 'ION_DELUGE'
+  | 'SALTED'
+  | 'SYRUPED'
+  | 'SYRUP_SLOWS'
+  | 'SILENCED'
+  | 'HEAL_BLOCKED'
+  | 'HEAL_BLOCK_ENDED'
+  | 'SILENCE_STOPS'
+  | 'HEAL_BLOCK_STOPS';
 
 export type DamageSource =
   | 'MOVE'
@@ -263,6 +299,7 @@ export type DamageSource =
   | 'STEALTH_ROCK'
   | 'LEECH_SEED'
   | 'CURSE'
+  | 'SALT_CURE'
   | 'SACRIFICE'
   | 'DESTINY_BOND'
   | 'PERISH_SONG'

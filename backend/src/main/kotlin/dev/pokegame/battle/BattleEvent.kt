@@ -176,6 +176,8 @@ enum class MessageKey {
     ION_DELUGE,
     SALTED,
     SYRUPED,
+    /** At the end of each turn, before it loses Speed */
+    SYRUP_SLOWS,
     SILENCED,
     HEAL_BLOCKED,
     HEAL_BLOCK_ENDED,

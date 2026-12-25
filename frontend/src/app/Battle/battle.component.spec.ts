@@ -1108,6 +1108,63 @@ describe('BattleComponent', () => {
     expect(hit).not.toHaveBeenCalled();
   });
 
+  it('tells what the moves of the time and what they leave do, with its chip while it is there', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    const log = (id: string, { attackerIsRival }: { attackerIsRival: boolean }) => {
+      messages.push(`[${id} ${attackerIsRival ? 'rival' : 'player'}]`);
+      return Promise.resolve(true);
+    };
+    vi.spyOn(animations, 'playEffect').mockImplementation(log);
+    vi.spyOn(animations, 'playOwn').mockImplementation(log);
+    const lasting: string[] = [];
+    const set = director.shown.set.bind(director.shown);
+    vi.spyOn(director.shown, 'set').mockImplementation((battle) => {
+      set(battle);
+      lasting.push((battle!.player.members[0].lasting ?? []).map(({ id }) => id).join());
+    });
+
+    await turn(
+      (['PLAYER', 'RIVAL'] as const).flatMap((side): BattleEvent[] => [
+        ...(
+          [
+            'BIDING',
+            'HEATING_BEAK',
+            'SETTING_TRAP',
+            'TRAP_UNSPRUNG',
+            'DOOM_DESIRE_USED',
+            'DOOM_DESIRE_HIT',
+            'GUARD_BROKEN',
+            'STATS_STOLEN',
+            'NEITHER_LEAVES',
+            'ION_DELUGE',
+            'ELECTRICITY_SPENT',
+            'SALTED',
+            'SYRUPED',
+            'SYRUP_SLOWS',
+            'SILENCED',
+            'HEAL_BLOCKED',
+            'HEAL_BLOCK_ENDED',
+          ] as const
+        ).map((key) => ({ type: 'message' as const, side, key })),
+        { type: 'message', side, key: 'SILENCE_STOPS', move: 'growl' },
+        { type: 'message', side, key: 'HEAL_BLOCK_STOPS', move: 'growl' },
+        { type: 'damage', side, amount: 4, hp: 20, source: 'SALT_CURE' },
+      ]),
+    );
+
+    expect(messages).toMatchSnapshot();
+    expect([...new Set(lasting)]).toEqual([
+      '',
+      'SALT_CURE',
+      'SALT_CURE,SYRUP_BOMB',
+      'SALT_CURE,SYRUP_BOMB,THROAT_CHOP',
+      'SALT_CURE,SYRUP_BOMB,THROAT_CHOP,HEAL_BLOCK',
+    ]);
+    // The server is what counts at the end
+    expect(director.shown()!.player.members[0].lasting).toBeUndefined();
+  });
+
   it('tells what moves do to their own user, copy or knock out, each with its effect', async () => {
     const { turn, messages, director } = await started();
     const animations = TestBed.inject(BattleAnimationsService);

@@ -176,6 +176,7 @@ internal fun BattleTurn.wearOffLasting(side: SideId) {
     if (before.fainted) return
     if (before.syrup > 0) {
         update(side) { it.copy(syrup = it.syrup - 1) }
+        message(MessageKey.SYRUP_SLOWS, side)
         boost(side, listOf(Stat.SPEED to -1), from = side.other)
     }
     if (before.silenced > 0) update(side) { it.copy(silenced = it.silenced - 1) }

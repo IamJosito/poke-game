@@ -2,6 +2,7 @@ package dev.pokegame.battle
 
 import dev.pokegame.pokedex.Move
 import dev.pokegame.pokedex.Pokedex
+import kotlinx.serialization.Serializable
 
 internal const val COUNTER = "counter"
 internal const val FINAL_GAMBIT = "final-gambit"
@@ -15,7 +16,8 @@ private const val SHEER_COLD_ACCURACY = 20
 private const val SHEER_COLD = "sheer-cold"
 
 /** The last hit of a move a Pokémon has taken in a turn */
-internal data class Struck(val physical: Boolean, val amount: Int)
+@Serializable
+data class Struck(val physical: Boolean, val amount: Int)
 
 /** Whether it takes all the HP of the target, however many they are */
 internal val Move.knocksOut: Boolean get() = MoveFlags.has(id, "ohko")
@@ -70,7 +72,8 @@ internal fun variedPower(move: Move, user: Combatant, target: Combatant, speed: 
     }
 
 /** In hectograms, that of the Pokémon it has turned into if it has */
-private val Combatant.weight: Int get() = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight
+private val Combatant.weight: Int
+    get() = lightened(Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight)
 
 /** The fewer HP it has left, the stronger */
 private fun desperatePower(user: Combatant): Int {

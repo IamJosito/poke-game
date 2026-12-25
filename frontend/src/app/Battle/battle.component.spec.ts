@@ -495,6 +495,27 @@ describe('BattleComponent', () => {
     expect(snapshotHtml(element.querySelector('app-team-dialog')!)).toMatchSnapshot();
   });
 
+  it('asks who comes out after an Eject Button, also after a reload', async () => {
+    const after = battleOf({ version: 2, phase: 'REPLACING' });
+    after.player.members[0] = memberOf({ spentItem: 'eject-button' });
+    const { turn, element, director, messages } = await started({ phone: true });
+
+    await turn(
+      [{ type: 'item', side: 'PLAYER', pokemonId: 4, item: 'eject-button', spent: true }],
+      after,
+    );
+
+    const note = () => element.querySelector('app-team-dialog p')!.textContent!.trim();
+    expect(messages).toContain('#4 leaves the battle with its Eject Button!');
+    expect(director.message()).toBe('#4 is coming back! Choose a Pokémon.');
+    expect(note()).toBe('#4 returns to its Poké Ball and the Pokémon you choose comes out.');
+    expect(element.querySelector('[data-close]')).toBeNull();
+
+    await director.resume(after, 0);
+    expect(director.message()).toBe('#4 is coming back! Choose a Pokémon.');
+    expect(director.party()).toBe(true);
+  });
+
   it('keeps asking who comes out when the switch cannot be sent', async () => {
     const { turn, click, http, element, fixture, director } = await started();
     await turn(
@@ -1454,6 +1475,51 @@ describe('BattleComponent', () => {
     );
     expect(messages).not.toContain('#4 regained health!');
     expect(director.heal()).toBeNull();
+    expect(held('player')).toBe('nothing');
+  });
+
+  it('shows what raises stats and what forces changes, with the stats of each one', async () => {
+    const { turn, messages, held, animations } = await withItems();
+    const goesOff = (item: string, side: 'PLAYER' | 'RIVAL' = 'PLAYER') =>
+      ({ ...GEM, item, spent: true, side }) as BattleEvent;
+    const raises = (stat: 'ATTACK' | 'SPEED' | 'DEFENSE', change: number): BattleEvent => ({
+      type: 'statChange',
+      side: 'PLAYER',
+      stat,
+      change,
+      stage: change,
+    });
+
+    await turn([
+      goesOff('cell-battery'),
+      raises('ATTACK', 1),
+      goesOff('blunder-policy'),
+      raises('SPEED', 2),
+      goesOff('electric-seed'),
+      raises('DEFENSE', 1),
+      goesOff('mirror-herb'),
+      raises('ATTACK', 1),
+      { ...goesOff('full-incense'), spent: false } as BattleEvent,
+      goesOff('red-card'),
+    ]);
+
+    const parts = vi.mocked(animations.playItem).mock.calls.map((call) => [call[0], call[5]]);
+    expect(parts).toEqual([
+      ['raise', 'statRise'],
+      ['raise', 'statRiseHigh'],
+      ['raise', 'statRise'],
+      ['raise', 'statRise'],
+    ]);
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        '#4 used its Cell Battery!',
+        '#4 used its Blunder Policy!',
+        '#4 used its Electric Seed!',
+        '#4 copied #19’s stat boosts with its Mirror Herb!',
+        '#4 moves later because of its Full Incense!',
+        '#4 held up its Red Card against #19!',
+      ]),
+    );
     expect(held('player')).toBe('nothing');
   });
 

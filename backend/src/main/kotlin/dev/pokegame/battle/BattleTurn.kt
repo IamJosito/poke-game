@@ -45,6 +45,14 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     /** Sides whose active Pokémon was knocked out by a hit */
     val knockedOut = mutableSetOf<SideId>()
 
+    /** Who has an Eject Button gone off, and who has been shown a Red Card, until the move is over */
+    var ejected: SideId? = null
+    var expelled: SideId? = null
+
+    /** Sides with an Eject Pack whose stats have fallen, and what those with a Mirror Herb are to copy */
+    val shaken = mutableSetOf<SideId>()
+    val copying = mutableMapOf<SideId, Map<Stat, Int>>()
+
     /** The move that made the user of a side faint */
     val causes = mutableMapOf<SideId, String>()
 
@@ -138,6 +146,8 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         causes -= side
         knockedOut -= side
         bonds -= side
+        shaken -= side
+        copying -= side
         arrived += side
         if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left

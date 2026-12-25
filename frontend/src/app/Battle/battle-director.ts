@@ -50,6 +50,7 @@ import { showOf, sticksTo } from './item-shows';
 import {
   battleSprite,
   BerryView,
+  ejected,
   EvolutionView,
   expPercent,
   ResultView,
@@ -474,16 +475,25 @@ export class BattleDirector {
     this.tellAtOnce(this.text('friends.waitingFor', { name: this.trainerName() }));
   }
 
-  /** After a fainted one, or after Teleport or Baton Pass, which leave its moves behind the team */
+  /**
+   * After a fainted one, or after Teleport, Baton Pass or an item that makes it leave, which leave
+   * its moves behind the team
+   */
   private askReplacement(): void {
-    const teleported = this.active('PLAYER').hp > 0;
+    const active = this.active('PLAYER');
+    const teleported = active.hp > 0;
     this.menu.set(teleported ? 'moves' : 'none');
     this.party.set(true);
     this.message.set(
       teleported
-        ? this.text(this.shown()!.player.passing ? 'battle.passing' : 'battle.teleported', {
-            name: this.sideName('PLAYER'),
-          })
+        ? this.text(
+            this.shown()!.player.passing
+              ? 'battle.passing'
+              : ejected(active)
+                ? 'battle.ejected'
+                : 'battle.teleported',
+            { name: this.sideName('PLAYER') },
+          )
         : this.text('battle.choose'),
     );
     this.busy.set(false);

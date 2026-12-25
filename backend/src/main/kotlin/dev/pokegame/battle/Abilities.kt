@@ -78,8 +78,9 @@ fun BattleState.trappedByAbility(side: SideId): Boolean {
     return !trapper.fainted && "ghost" !in trapped.types && trapper.rules?.traps?.invoke(trapped) == true
 }
 
-/** Whether the active Pokémon of [side] cannot be switched, by a move or by an ability */
-fun BattleState.trapped(side: SideId): Boolean = team(side).current.trapped || trappedByAbility(side)
+/** Whether the active Pokémon of [side] cannot be switched, by a move or by an ability; a Shed Shell always lets it */
+fun BattleState.trapped(side: SideId): Boolean =
+    !team(side).current.carries(SHED_SHELL) && (team(side).current.trapped || trappedByAbility(side))
 
 /** Run Away always gets away */
 fun BattleState.fleeBlocked(): Boolean =
@@ -128,7 +129,7 @@ private fun brings(weather: Weather) = AbilityRules(
     entry = { side ->
         if (canSet(weather)) {
             announce(side)
-            setWeather(weather)
+            setWeather(weather, side)
         }
     },
 )
@@ -137,7 +138,7 @@ private fun brings(terrain: Terrain) = AbilityRules(
     entry = { side ->
         if (state.terrain?.id != terrain) {
             announce(side)
-            setTerrain(terrain)
+            setTerrain(terrain, side)
         }
     },
 )

@@ -392,7 +392,7 @@ internal fun pointlessOnFoe(state: BattleState, move: Move): Boolean {
         "worry-seed" -> foe.shieldedAbility || foe.ability in WITHOUT_EFFECT || foe.ability !in ABILITIES ||
             foe.ability == "insomnia"
         "soak" -> foe.types == listOf("water")
-        "block", "mean-look" -> state.trapped(SideId.PLAYER) || "ghost" in foe.types ||
+        "block", "mean-look" -> state.trapped(SideId.PLAYER) || "ghost" in foe.types || foe.carries(SHED_SHELL) ||
             (state.player.bench.isEmpty() && !state.rules.canFlee)
         CURSE -> if ("ghost" in self.types) {
             foe.cursed || self.hp * 2 <= self.stats.hp

@@ -84,6 +84,14 @@ describe('BattleFieldComponent', () => {
     expect(play.mock.calls).toEqual([['whoosh']]);
   });
 
+  it('counts the 8 turns of those an item makes longer', async () => {
+    const { element } = await render({
+      weather: { id: 'sandstorm', turns: 8 },
+      terrain: { id: 'psychic', turns: 8 },
+    });
+    expect(labels(element)).toEqual(['Sandstorm, 8 turns', 'Psychic Terrain, 8 turns']);
+  });
+
   it('shows how long each one lasts, and fades it when it ends', async () => {
     const { fixture, element } = await render({
       weather: { id: 'rain', turns: 5 },

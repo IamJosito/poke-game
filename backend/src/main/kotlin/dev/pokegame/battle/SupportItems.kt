@@ -22,14 +22,12 @@ private const val MAX_INSISTENCE = 5
 
 private const val METRONOME_ITEM = "metronome"
 private const val PUNCHING_GLOVE = "punching-glove"
-private const val STICKY_BARB = "sticky-barb"
-private const val AIR_BALLOON = "air-balloon"
+internal const val STICKY_BARB = "sticky-barb"
+internal const val AIR_BALLOON = "air-balloon"
 private const val ABILITY_SHIELD = "ability-shield"
 internal const val IRON_BALL = "iron-ball"
-private const val LAGGING_TAIL = "lagging-tail"
+internal const val LAGGING_TAIL = "lagging-tail"
 internal const val CLEAR_AMULET = "clear-amulet"
-
-internal fun Combatant.carries(item: String): Boolean = heldItem == item
 
 private fun strengthens(moves: (Move) -> Boolean) = ItemRules(power = { _, move -> if (moves(move)) STRONGER else 1.0 })
 
@@ -235,8 +233,7 @@ internal fun BattleTurn.stick(side: SideId, move: String) {
     val attacker = side.other
     val user = active(attacker)
     if (!active(side).carries(STICKY_BARB) || user.fainted || user.heldItem != null || !touches(user, move)) return
-    update(side) { it.copy(heldItem = null, itemSeen = false) }
-    update(attacker) { it.copy(heldItem = STICKY_BARB) }
+    pass(side, attacker)
     activateItem(attacker, spent = false)
     message(MessageKey.BARB_STUCK, attacker)
 }

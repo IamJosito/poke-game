@@ -19,7 +19,7 @@ export type HazardPhase = 'start' | 'absorbed' | 'end';
 /** The layers of each hazard of a side, in the order they were set */
 export type Hazards = Partial<Record<HazardId, number>>;
 /** What changes the rules for both sides */
-export type RoomId = 'gravity' | 'wonder-room';
+export type RoomId = 'gravity' | 'wonder-room' | 'magic-room';
 
 export type BattleMode = 'story' | 'arcade';
 /** The one against a friend is played apart, over the live connection */
@@ -42,7 +42,27 @@ export type TrainerCategory =
   | 'CHAMPION';
 
 /** Why a move with PP cannot be picked: Encore, Disable, Taunt, Imprison, a choice item or Assault Vest */
-export type BlockReason = 'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED' | 'CHOICE' | 'VEST';
+export type BlockReason =
+  'ENCORED' | 'DISABLED' | 'TAUNTED' | 'SEALED' | 'CHOICE' | 'VEST' | 'BERRY';
+
+/**
+ * What may happen to an item besides going off. Up to `REVEALED` it is told of who holds it, and
+ * from `EATEN` on of who has it from then on, which eats it at once with `EATEN`
+ */
+export type ItemFate =
+  | 'REMOVED'
+  | 'BURNED'
+  | 'CORRODED'
+  | 'THROWN'
+  | 'OFFERED'
+  | 'REVEALED'
+  | 'EATEN'
+  | 'STOLEN'
+  | 'SWAPPED'
+  | 'GIVEN'
+  | 'RECYCLED'
+  | 'HARVESTED'
+  | 'PICKED_UP';
 /** `turns` are those left, when they are known, and `move` the only one that is allowed */
 export type MoveBlock = { reason: BlockReason; turns?: number; move?: string };
 
@@ -217,7 +237,12 @@ export type MessageKey =
   | 'PP_RESTORED'
   | 'AIMING'
   | 'RUSHES'
-  | 'BARB_STUCK';
+  | 'BARB_STUCK'
+  | 'ITEM_KEPT'
+  | 'EMBARGOED'
+  | 'EMBARGO_ENDED'
+  | 'TEATIME'
+  | 'UNNERVES';
 
 export type DamageSource =
   | 'MOVE'
@@ -256,6 +281,15 @@ export type BattleEvent =
   | { type: 'ability'; side: SideId; pokemonId: number; ability: string }
   /** The item it holds goes off, and is gone when it is `spent`; what it does comes after */
   | { type: 'item'; side: SideId; pokemonId: number; item: string; spent: boolean }
+  /** Something else happens to an item; `emptied` is who has none from then on because of it */
+  | {
+      type: 'itemMoved';
+      side: SideId;
+      pokemonId: number;
+      item: string;
+      fate: ItemFate;
+      emptied?: SideId;
+    }
   | { type: 'boost'; side: SideId; moveType: PokemonType }
   /** `called` when another move, such as Metronome, has made it use this one, which costs no PP */
   | { type: 'move'; side: SideId; move: string; called?: boolean }
@@ -311,11 +345,15 @@ export type BattleEvent =
  */
 export type EatenBerry = { index: number; berry: string; left: number; holds: boolean };
 
-/** The answer of a turn; the wallet, the reputation and the berries only come when the battle ends */
+/** What the member at `index` took from a wild Pokémon; `money` is what it paid, as it was a repeated one */
+export type WonItem = { index: number; itemId: string; money?: number };
+
+/** The answer of a turn; the wallet, the reputation, the berries and the items only come when the battle ends */
 export type TurnResponse = {
   events: BattleEvent[];
   battle: Battle;
   wallet?: Wallet;
   reputation?: Reputation;
   berries?: EatenBerry[];
+  items?: WonItem[];
 };

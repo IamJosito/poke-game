@@ -20,8 +20,13 @@ internal data class Strike(
 )
 
 /** A damaging move of [attacker] that has just hit the holder of an ability */
-internal data class Hit(val attacker: SideId, val move: String, val critical: Boolean) {
-    val type: String? get() = if (move == BattleConfig.STRUGGLE) null else moveOf(move).type
+internal data class Hit(
+    val attacker: SideId,
+    val move: String,
+    val critical: Boolean,
+    /** None for Struggle, and for Natural Gift that of its berry */
+    val type: String?,
+) {
     val damageClass: String get() = if (move == BattleConfig.STRUGGLE) "physical" else moveOf(move).damageClass
 }
 
@@ -56,7 +61,7 @@ internal class AbilityRules(
 private val BREAKABLE = setOf(
     "battle-armor", "big-pecks", "clear-body", "damp", "dry-skin", "filter", "flash-fire",
     "friend-guard", "hyper-cutter", "illuminate", "immunity", "inner-focus", "insomnia", "keen-eye",
-    "leaf-guard", "levitate", "lightning-rod", "limber", "marvel-scale", "multiscale", "oblivious",
+    "leaf-guard", "levitate", "light-metal", "lightning-rod", "limber", "marvel-scale", "multiscale", "oblivious",
     "overcoat", "own-tempo", "sand-veil", "shell-armor", "shield-dust", "snow-cloak", "soundproof",
     "sticky-hold", "sturdy", "tangled-feet", "thick-fat", "unaware", "vital-spirit", "volt-absorb",
     "water-absorb", "water-veil", "wonder-skin",
@@ -144,13 +149,10 @@ private fun brings(terrain: Terrain) = AbilityRules(
 )
 
 /**
- * Do nothing here: there are no held items nor doubles. They are listed so that a new
+ * Do nothing here, as there are no doubles. They are listed so that a new
  * ability of the catalog cannot be forgotten.
  */
 internal val WITHOUT_EFFECT = setOf(
-    // Held items
-    "pickup", "gluttony", "sticky-hold", "unburden", "unnerve", "frisk", "harvest",
-    // Doubles
     "friend-guard", "healer",
 )
 
@@ -165,9 +167,11 @@ private val BY_ID = listOf(
     // Weather
     "chlorophyll", "swift-swim", "leaf-guard", "hydration", "rain-dish", "ice-body", "snow-cloak", "sand-veil",
     "sand-rush",
+    // Items
+    "gluttony", "harvest", "light-metal", "pickup", STICKY_HOLD, "unburden",
 )
 
-/** Every ability of the catalog, and those of weather and terrain no species of it has yet */
+/** Every ability of the catalog, and those of weather, terrain and weight no species of it has yet */
 internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     (WITHOUT_EFFECT + BY_ID).forEach { put(it, AbilityRules()) }
 
@@ -309,6 +313,8 @@ internal val ABILITIES: Map<String, AbilityRules> = buildMap {
     put("forewarn", AbilityRules(entry = { forewarn(it) }, needsFoe = true))
     put("anticipation", AbilityRules(entry = { anticipate(it) }, needsFoe = true))
     put("imposter", AbilityRules(entry = { impersonate(it) }, needsFoe = true))
+    put("frisk", AbilityRules(entry = { frisk(it) }, needsFoe = true))
+    put("unnerve", announces(MessageKey.UNNERVES))
     put("mold-breaker", announces(MessageKey.MOLD_BREAKER))
     put("pressure", announces(MessageKey.PRESSURE))
     put("neutralizing-gas", AbilityRules(entry = { releaseGas(it) }))

@@ -67,13 +67,13 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     } else if (lock.kind == LockKind.CHARGE) {
         update(side) { it.copy(lock = null) }
     }
-    val move = Pokedex.move(id)
+    val move = Pokedex.move(id).inHandsOf(active(side))
     announcePinch(side, move)
     emit(MoveUsed(side, id))
     if (id in CALLING_MOVES) {
         callAnother(side, move, before, firstTurn)
     } else {
-        afterMove(side, move, perform(side, move, firstTurn), lock)
+        afterMove(side, move, performed(side, move, firstTurn), lock)
     }
 }
 
@@ -99,10 +99,10 @@ private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, 
         return
     }
     if (startCharging(side, id)) return
-    val move = Pokedex.move(id)
+    val move = Pokedex.move(id).inHandsOf(active(side))
     announcePinch(side, move)
     emit(MoveUsed(side, id, called = true))
-    afterMove(side, move, perform(side, move, firstTurn), lock = null)
+    afterMove(side, move, performed(side, move, firstTurn), lock = null)
 }
 
 /** Curse is for its user unless it is a Ghost */
@@ -129,6 +129,10 @@ private fun BattleTurn.absorbed(side: SideId, move: Move): Boolean {
 
 /** Whether [side] is not going to use any move later in this turn */
 private fun BattleTurn.hasActed(side: SideId): Boolean = side in done || actions[side] !is Action.UseMove
+
+/** [perform], after which nothing that was thrown stays in the hands of [side] */
+private fun BattleTurn.performed(side: SideId, move: Move, firstTurn: Boolean): Boolean =
+    perform(side, move, firstTurn).also { letGo(side) }
 
 /** False when the move missed or failed */
 private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Boolean {
@@ -161,6 +165,9 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
     if (move.id == PERISH_SONG) {
         return singPerish(side, move)
     }
+    if (move.id == TEATIME) {
+        return serveTea(side, move)
+    }
     if (move.id == CURSE && self) {
         return curseItself(side)
     }
@@ -169,6 +176,7 @@ private fun BattleTurn.perform(side: SideId, move: Move, firstTurn: Boolean): Bo
             message(MessageKey.FAILED, side)
             return false
         }
+        armWith(side, move)
         val guarded = active(side).ability == "no-guard" || active(targetSide).ability == "no-guard" ||
             active(side).lockTurns > 0
         val reached = guarded || reaches(move, active(targetSide))
@@ -236,7 +244,7 @@ private fun BattleTurn.struggle(side: SideId) {
     )
     barrier?.let { holds(it, side.other) }
     val dealt = land(side.other, endured(side, side.other, amount), physical = true)
-    afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false))
+    afterHit(side.other, Hit(side, BattleConfig.STRUGGLE, critical = false, type = null))
     val blow = Blow(side, physical = true)
     answer(side.other, blow, Answer.EACH_HIT)
     dent(side.other, BattleConfig.STRUGGLE)
@@ -278,6 +286,7 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
         in FOE_EFFECT_MOVES -> return useFoeEffect(side, move)
         in SELF_MOVES -> return useOnItself(side, move)
         in COPY_MOVES -> return copyFrom(side, move)
+        in ITEM_MOVES -> return useItemMove(side, move)
     }
     val effect = move.effect
     val status = statusOf(move)
@@ -381,6 +390,7 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
     val attacker = side.takeUnless { move.id in BattleConfig.SELF_FAINTING || move.id == FINAL_GAMBIT }
     val blow = Blow(attacker, move.damageClass == "physical", if (fixed == null) multiplier else 1.0, sheer, move.type)
     val boost = if (fixed == null) spendOn(side, move) else 1.0
+    if (move.id == POLTERGEIST) reveal(target)
     if (move.id == "feint") liftGuard(target)
     if (move.id in BattleConfig.SCREEN_BREAKING) breakScreens(target)
     val landed = if (fixed != null) {
@@ -392,10 +402,11 @@ private fun BattleTurn.attack(side: SideId, move: Move): Boolean {
             if (multiplier != 1.0) emit(Effectiveness(target, multiplier))
         }
     }
+    handleItems(side, move)
     answer(target, blow, Answer.EACH_HIT)
     if (attacker != null) dent(target, move.id)
     answer(target, blow, Answer.LAST_HIT)
-    afterDamage(side, move, landed, blow)
+    afterDamage(side, move, landed, blow, spentGem = boost != 1.0)
     return true
 }
 
@@ -455,12 +466,13 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
     return Landed(dealt, criticals)
 }
 
-private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blow: Blow) {
+private fun BattleTurn.afterDamage(side: SideId, move: Move, landed: Landed, blow: Blow, spentGem: Boolean) {
     val target = side.other
     val dealt = landed.dealt
     val effect = move.effect
-    landed.criticals.forEach { afterHit(target, Hit(side, move.id, it)) }
+    landed.criticals.forEach { afterHit(target, Hit(side, move.id, it, move.type)) }
     stick(target, move.id)
+    seizeItem(side, move, spentGem)
     if (move.type == "fire" && active(target).status == Status.FREEZE && !active(target).fainted) {
         cure(target)
     }

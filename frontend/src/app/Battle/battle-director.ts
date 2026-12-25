@@ -20,6 +20,7 @@ import {
   TerrainId,
   TurnResponse,
   WeatherId,
+  WonItem,
 } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
@@ -46,7 +47,7 @@ import { AbilityBanner } from './ability-banner';
 import { shownBy } from './ability-shows';
 import { ItemState } from './hp-box';
 import { ItemBanner } from './item-banner';
-import { showOf, sticksTo } from './item-shows';
+import { FATES, GAINED, showOf, sticksTo } from './item-shows';
 import {
   battleSprite,
   BerryView,
@@ -537,6 +538,9 @@ export class BattleDirector {
         return this.useAbility(event, rest);
       case 'item':
         return this.useItem(event, rest);
+      case 'itemMoved':
+        await this.moveItem(event);
+        return 0;
       case 'weather':
         await this.field(this.weather, event);
         return 0;
@@ -633,10 +637,15 @@ export class BattleDirector {
       ),
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
-    // What its own item does to the move is seen before the move itself
+    // What its own item does to the move is seen before the move itself, and so is what it throws
     let told = 0;
-    for (let own = after[0]; own?.type === 'item' && own.side === side; own = after[told]) {
-      told += 1 + (await this.useItem(own, after.slice(told + 1)));
+    for (let own = after[0]; ownItem(own, side); own = after[told]) {
+      if (own.type === 'itemMoved') {
+        await this.moveItem(own);
+        told++;
+      } else {
+        told += 1 + (await this.useItem(own, after.slice(told + 1)));
+      }
     }
     const rest = after.slice(told);
     if (rest[0]?.type !== 'miss') {
@@ -741,7 +750,7 @@ export class BattleDirector {
     await this.abilityBannersGone();
     await this.itemBannerGone();
     const show = showOf(item, side, spent, next);
-    const name = heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
+    const name = this.itemName(item);
     const holder = this.sideName(side);
     const move = this.used[side];
     // That of the rival is seen from now on
@@ -801,6 +810,56 @@ export class BattleDirector {
       this.patch(side, { heldItem: undefined, spentItem: item });
     }
     return sticks || show.said === 'battleItems.heals' || RAISES.includes(show.said) ? 1 : 0;
+  }
+
+  /**
+   * The banner of an item that is taken, changes hands, comes back or is seen, with what is said of
+   * it. The boxes tell who holds it from then on
+   */
+  private async moveItem({ side, item, fate, emptied }: EventOf<'itemMoved'>): Promise<void> {
+    await this.hold(loadHeldItems().catch(() => []));
+    await this.abilityBannersGone();
+    await this.itemBannerGone();
+    const { part, sound, said } = FATES[fate];
+    const gained = GAINED.includes(fate);
+    const name = this.itemName(item);
+    if (emptied && emptied !== side) {
+      this.patch(emptied, { heldItem: undefined });
+    }
+    if (fate !== 'EATEN') {
+      // The one it had used up is the one that comes back
+      this.patch(side, { heldItem: item, ...(gained && { spentItem: undefined }) });
+      this.actingItem.set({ side, state: emptied === side ? 'gone' : 'on' });
+    }
+    this.announceItem({ id: ++this.bannerId, item, name, holder: this.sideName(side) });
+    this.render();
+    const seen = async () => {
+      if (
+        !part ||
+        !(await this.hold(
+          this.animations.playItem(part, sound, this.stage(side), this.abort.signal),
+        ))
+      ) {
+        this.animations.soundItem(sound);
+      }
+    };
+    await Promise.all([
+      seen(),
+      this.say(said, {
+        item: name,
+        name: this.sideName(side),
+        rival: this.sideName(this.other(side)),
+      }),
+    ]);
+    this.actingItem.set(null);
+    if (emptied === side) {
+      const spent = fate === 'THROWN' || fate === 'OFFERED';
+      this.patch(side, { heldItem: undefined, ...(spent && { spentItem: item }) });
+    }
+  }
+
+  private itemName(item: string): string {
+    return heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
   }
 
   /** The bar fills up along with the animation of the item that does it */
@@ -1190,7 +1249,7 @@ export class BattleDirector {
     if (key === 'PP_RESTORED') {
       this.patch(side, {
         moves: this.active(side).moves.map((slot) =>
-          slot.id === move ? { ...slot, pp: amount ?? slot.pp } : slot,
+          slot.id === move ? { ...slot, pp: slot.pp + (amount ?? 0) } : slot,
         ),
       });
     }
@@ -1530,10 +1589,17 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
-    if (answer.berries?.length) {
+    if (answer.berries?.length || answer.items?.length) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
     }
+    const lines = [
+      ...(answer.berries ?? []).map((eaten) => ({
+        item: eaten.berry,
+        ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
+      })),
+      ...(answer.items ?? []).map((won) => this.wonItem(won, battle.player.members[won.index])),
+    ];
     const trainer = !!battle.trainer;
     const view: ResultView = {
       outcome: won ? 'WON' : 'LOST',
@@ -1544,14 +1610,7 @@ export class BattleDirector {
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
-      ...(answer.berries?.length
-        ? {
-            berries: answer.berries.map((eaten) => ({
-              item: eaten.berry,
-              ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
-            })),
-          }
-        : {}),
+      ...(lines.length ? { berries: lines } : {}),
     };
     this.result.set(view);
     this.render();
@@ -1597,9 +1656,22 @@ export class BattleDirector {
     return {
       key: `battleBerries.${key}`,
       params: {
-        item: heldItem(berry)?.name[this.language.language()] ?? berry.replaceAll('-', ' '),
+        item: this.itemName(berry),
         name: member.nickname || this.species(member.pokemonId),
         count: left,
+      },
+    };
+  }
+
+  /** What is told, once it is over, of an item `member` has taken from a wild one */
+  private wonItem({ itemId, money }: WonItem, member: BattleMember): BerryView {
+    return {
+      item: itemId,
+      key: money === undefined ? 'battleWon.kept' : 'battleWon.paid',
+      params: {
+        item: this.itemName(itemId),
+        name: member.nickname || this.species(member.pokemonId),
+        count: (money ?? 0).toLocaleString(this.language.language()),
       },
     };
   }
@@ -2165,16 +2237,29 @@ export class BattleDirector {
   }
 }
 
+/** Something the item of `side` does as it uses a move, or the item itself used as one */
+function ownItem(
+  event: BattleEvent | undefined,
+  side: SideId,
+): event is EventOf<'item'> | EventOf<'itemMoved'> {
+  return (
+    (event?.type === 'item' && event.side === side) ||
+    (event?.type === 'itemMoved' && event.emptied === side && event.side === side)
+  );
+}
+
 function musicOf({ friend, trainer }: Battle): Music {
   return friend ? 'friend' : trainer ? 'trainer' : 'wild';
 }
 
 /** The battle without what the entry abilities show on screen */
 function beforeEntry(battle: Battle): Battle {
-  const clean = (team: Battle['player']) => ({
+  const clean = (team: Battle['player'], hidden: boolean) => ({
     ...team,
     members: team.members.map((member) => ({
       ...member,
+      // That of the rival is not known until it is told, as Frisk does
+      ...(hidden && { heldItem: undefined }),
       stages: {},
       transformedInto: undefined,
       // What has been spent on the way in is still held until it is told
@@ -2183,7 +2268,7 @@ function beforeEntry(battle: Battle): Battle {
         : {}),
     })),
   });
-  return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };
+  return { ...battle, player: clean(battle.player, false), rival: clean(battle.rival, true) };
 }
 
 function ignoreStop(error: unknown): void {

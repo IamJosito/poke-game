@@ -9,7 +9,10 @@ private const val USUAL_ROLL = 92
 
 /** How the rival plays, by the difficulty of the battle */
 object BattleAi {
-    /** As the rival knows it: the item of the player only counts once it has been seen */
+    /**
+     * As the rival knows it: the item of the player only counts once it has been seen. Without having
+     * seen it, holding one it does not know of and holding none look the same
+     */
     private fun BattleState.known(): BattleState {
         val foe = player.current
         return if (foe.heldItem == null || foe.itemSeen) this else copy(player = player.with(foe.copy(heldItem = null)))
@@ -22,7 +25,7 @@ object BattleAi {
         val foe = state.player.current
         val conditions = state.conditions()
         self.lock?.let { return Action.UseMove(it.move) }
-        val all = state.usableMoves(SideId.RIVAL).map { Pokedex.move(it.id) }
+        val all = state.usableMoves(SideId.RIVAL).map { Pokedex.move(it.id).inHandsOf(self) }
         if (all.isEmpty()) {
             return Action.UseMove(BattleConfig.STRUGGLE)
         }
@@ -76,7 +79,7 @@ object BattleAi {
                 hits * damage(
                     self,
                     foe,
-                    power,
+                    armedPower(move, power, self, foe),
                     move.type,
                     physical,
                     roll = USUAL_ROLL,
@@ -116,6 +119,7 @@ object BattleAi {
                     worthwhile(state, it) ||
                         (
                             it.effect.ailment != null && !isSideMove(it) && it.id !in FOE_EFFECT_MOVES &&
+                                it.id !in ITEM_MOVES &&
                                 it.id !in SELF_MOVES && foe.status == null && foe.confusion == 0
                             ) ||
                         (it.effect.statChanges.isNotEmpty() && self.stages.isEmpty() && foe.stages.isEmpty())
@@ -136,12 +140,15 @@ object BattleAi {
         if (healthy && statuses.isNotEmpty() && random.nextInt(3) == 0) {
             return statuses.random(random)
         }
-        return strongest(moves, self, foe, conditions, random)
+        // Leaving the foe without its item is worth hitting a little less
+        val best = moves.maxOf { expected(it, self, foe, conditions) }
+        val disarming = moves.filter { disarms(it, self, foe) && expected(it, self, foe, conditions) * 3 >= best * 2 }
+        return strongest(disarming.ifEmpty { moves }, self, foe, conditions, random)
     }
 
     /** How well [self] does against [foe]: what it can do minus what it may take */
     private fun matchup(self: Combatant, foe: Combatant, conditions: Conditions): Double {
-        val attack = self.moves.maxOfOrNull { expected(Pokedex.move(it.id), self, foe, conditions) } ?: 0
+        val attack = self.moves.maxOfOrNull { expected(Pokedex.move(it.id).inHandsOf(self), self, foe, conditions) } ?: 0
         val weakness = foe.types.maxOf { effectiveness(it, self.types) }
         return attack.toDouble() / maxOf(foe.stats.hp, 1) - weakness / 4
     }

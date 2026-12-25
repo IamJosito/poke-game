@@ -59,21 +59,23 @@ internal fun variedPower(move: Move, user: Combatant, target: Combatant, speed: 
             else -> 150
         }
         "gyro-ball" -> minOf(25 * foeSpeed / maxOf(speed, 1) + 1, 150)
-        "heavy-slam" -> when (user.weight / target.weight) {
+        "heavy-slam" -> when (user.weightFor(target) / target.weightFor(user)) {
             0, 1 -> 40
             2 -> 60
             3 -> 80
             4 -> 100
             else -> 120
         }
-        "low-kick" -> lowKickPower(target.weight)
+        "low-kick" -> lowKickPower(target.weightFor(user))
         "spit-up" -> 100 * user.stockpile
         else -> null
     }
 
-/** In hectograms, that of the Pokémon it has turned into if it has */
-private val Combatant.weight: Int
-    get() = lightened(Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight)
+/** In hectograms, that of the Pokémon it has turned into if it has, as a move that [other] uses or takes finds it */
+private fun Combatant.weightFor(other: Combatant): Int {
+    val weight = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight
+    return lightened(if (abilityAgainst(other) == "light-metal") maxOf(weight / 2, 1) else weight)
+}
 
 /** The fewer HP it has left, the stronger */
 private fun desperatePower(user: Combatant): Int {

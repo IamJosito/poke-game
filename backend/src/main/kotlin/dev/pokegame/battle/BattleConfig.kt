@@ -68,7 +68,7 @@ object BattleConfig {
 
     /** Those Protect does not stop, among the ones that reach the Pokémon in front */
     val UNPROTECTED = setOf(
-        "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
+        "bestow", "block", "curse", "feint", "future-sight", "mean-look", "play-nice", "roar", "transform", "whirlwind",
         "conversion-2", "psych-up", "role-play",
         // Still disabled
         "after-you",
@@ -126,9 +126,6 @@ object BattleConfig {
 
     /** Special moves that hit the Defense */
     val HITS_DEFENSE = setOf("psyshock", "psystrike")
-
-    /** Belch needs to have eaten a berry, which is not looked at yet */
-    val ALWAYS_FAILING = setOf("belch")
 
     const val STOCKPILE_LIMIT = 3
 

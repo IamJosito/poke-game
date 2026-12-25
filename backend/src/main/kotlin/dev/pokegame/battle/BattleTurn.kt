@@ -53,6 +53,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val shaken = mutableSetOf<SideId>()
     val copying = mutableMapOf<SideId, Map<Stat, Int>>()
 
+    /** Who is using a Fling, until what it holds leaves its hands */
+    var flinging: SideId? = null
+
     /** The move that made the user of a side faint */
     val causes = mutableMapOf<SideId, String>()
 
@@ -154,6 +157,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         free(side.other)
         update(side.other) { it.copy(lockTurns = 0) }
         weighDown(side)
+        enchant(side)
         if (side in state.passing) {
             state = state.copy(passing = state.passing - side)
             update(side) { it.receiving(team.current) }

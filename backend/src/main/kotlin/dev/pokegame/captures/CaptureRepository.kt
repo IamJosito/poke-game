@@ -11,6 +11,7 @@ import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.prices.PriceList
 import dev.pokegame.prices.TrainingPrices
+import dev.pokegame.shop.changeItem
 import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
 import dev.pokegame.users.Users
@@ -720,15 +721,27 @@ private fun returnHeldItems(copyIds: Collection<Long>) {
 
 /**
  * That copy has eaten its [berry] in a battle: it no longer holds it. If it was given to another one
- * or taken off meanwhile, it comes from the inventory, and with none there nothing is lost. Inside a
- * transaction that holds the user only.
+ * or taken off meanwhile, it comes from the inventory, and with none there nothing is lost, which is
+ * answered with false. Inside a transaction that holds the user only.
  */
-internal fun spendBerry(userId: Long, copyId: Long, berry: String) {
+internal fun spendBerry(userId: Long, copyId: Long, berry: String): Boolean {
     val taken = PokemonCopies.update({
         (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq berry)
     }) { it[heldItem] = null }
+    if (taken > 0) return true
     val left = itemsOf(userId)[berry] ?: 0
-    if (taken == 0 && left > 0) setItem(userId, berry, left - 1)
+    if (left == 0) return false
+    setItem(userId, berry, left - 1)
+    return true
+}
+
+/**
+ * That copy has had back in the same battle the [berry] [spendBerry] took. It goes to the inventory if
+ * the copy cannot hold it now, as in [holdAnother]. Inside a transaction that holds the user only.
+ */
+internal fun restoreBerry(userId: Long, copyId: Long, berry: String) {
+    changeItem(userId, berry, 1, true)
+    holdAnother(userId, copyId, berry)
 }
 
 /**

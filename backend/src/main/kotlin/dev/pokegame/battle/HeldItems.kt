@@ -117,9 +117,27 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     putAll(REWARD_ITEMS)
 }
 
+/**
+ * The item it holds, when it can do something: neither an Embargo nor a Magic Room let it. Everything
+ * an item does goes through here, by [itemRules] or by [carries], but for what still counts then: what
+ * a battle gives, evolving and what only needs there to be one, which look at [Combatant.heldItem].
+ */
+internal val Combatant.workingItem: String? get() = heldItem?.takeUnless { itemStopped }
+
+internal val Combatant.itemStopped: Boolean get() = embargo > 0 || Volatile.SPELLBOUND in volatiles
+
+/** Whether it holds [item] and it can do something */
+internal fun Combatant.carries(item: String): Boolean = workingItem == item
+
 /** What the item it holds does for it, if anything */
 internal val Combatant.itemRules: ItemRules?
-    get() = heldItem?.let(HELD_ITEMS::get)?.takeIf { it.holders == null || pokemon.pokemonId in it.holders }
+    get() = workingItem?.let(HELD_ITEMS::get)?.takeIf { it.holders == null || pokemon.pokemonId in it.holders }
+
+/** [itemRules] as things are for [side]: with an Unnerve in front nobody eats the berry they hold by themselves */
+internal fun BattleTurn.usableItem(side: SideId): ItemRules? =
+    active(side).itemRules?.takeUnless { active(side).heldItem.isBerry && unnerved(side) }
+
+private fun BattleTurn.unnerved(side: SideId) = active(side.other).run { !fainted && ability == "unnerve" }
 
 /** What the item of [holder] multiplies the damage of a hit by, which is as effective as [multiplier] */
 internal fun itemHit(holder: Combatant, multiplier: Double): Double = holder.itemRules?.hits?.invoke(multiplier) ?: 1.0
@@ -128,12 +146,11 @@ internal fun itemHit(holder: Combatant, multiplier: Double): Double = holder.ite
 internal fun BattleTurn.activateItem(side: SideId, spent: Boolean) {
     val holder = active(side)
     val item = checkNotNull(holder.heldItem) { "There is no item to use" }
-    update(side) {
-        it.copy(
-            heldItem = item.takeUnless { spent },
-            itemSeen = !spent,
-            spentItem = if (spent) item else it.spentItem,
-        )
+    if (spent) {
+        useUp(side)
+        if (item.isBerry) update(side) { it.copy(ateBerry = true) }
+    } else {
+        update(side) { it.copy(itemSeen = true) }
     }
     emit(BattleEvent.Item(side, holder.pokemon.pokemonId, item, spent))
 }
@@ -151,7 +168,7 @@ internal fun BattleTurn.spendOn(side: SideId, move: Move): Double {
 
 /** Spends the item of [side] on a hit it is about to take, and returns what it multiplies the damage by */
 internal fun BattleTurn.softenedByItem(side: SideId, strike: Strike): Double {
-    val left = active(side).itemRules?.softens?.invoke(strike) ?: return 1.0
+    val left = usableItem(side)?.softens?.invoke(strike) ?: return 1.0
     if (left != 1.0) activateItem(side, spent = true)
     return left
 }

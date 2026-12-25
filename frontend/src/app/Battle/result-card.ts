@@ -66,7 +66,17 @@ export class ResultCardComponent {
     if (view.runWins !== undefined) {
       cells.push({ key: 'run', label: 'battle.run', value: `×${view.runWins}` });
     }
-    if (view.trainer) {
+    if (view.rare) {
+      // It takes the place of the streak, which is told under the title too
+      const { wins, of } = view.rare;
+      cells.push({
+        key: 'rare',
+        label: 'battleRare.sure',
+        value: this.phone()
+          ? `${wins} / ${of}`
+          : this.language.translate('battleRare.wins', { count: wins, of }),
+      });
+    } else if (view.trainer) {
       cells.push({ key: 'streak', label: 'battle.streak', value: `×${view.streak}` });
     }
     return cells;

@@ -1845,6 +1845,27 @@
     "harvested": "¡{name} ha cosechado su {item}!",
     "pickedUp": "¡{name} ha recogido un objeto: {item}!"
   },
+  "battleRare": {
+    "sure": "Raro seguro",
+    "wins": "{count} / {of} victorias",
+    "wonTitle": "Objeto raro",
+    "tag": "Raro",
+    "savedMasculine": "Guardado en tu Mochila.",
+    "savedFeminine": "Guardada en tu Mochila.",
+    "savedMasculines": "Guardados en tu Mochila.",
+    "savedFeminines": "Guardadas en tu Mochila.",
+    "toBag": "Ver en la Mochila",
+    "repeatedTitle": "Objeto repetido",
+    "owned": "Ya lo tienes",
+    "repeatedText": "Ya tienes {item}, así que recibes dinero a cambio.",
+    "chooseTitle": "Elige tu objeto raro",
+    "lead": "{count} victorias en Muy difícil.",
+    "chooseThree": "Quédate con uno de estos tres objetos.",
+    "chooseTwo": "Quédate con uno de estos dos objetos.",
+    "chooseOne": "Quédate con este objeto.",
+    "chooseNone": "Ya tienes todos los objetos raros, así que recibes dinero a cambio.",
+    "failed": "No se ha podido guardar. Inténtalo de nuevo."
+  },
   "battleBerries": {
     "many": "{item} de {name}: quedan {count} y lleva otra.",
     "one": "{item} de {name}: queda 1 y lleva otra.",

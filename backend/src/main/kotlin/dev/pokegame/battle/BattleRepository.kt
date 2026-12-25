@@ -20,6 +20,7 @@ import dev.pokegame.shop.itemsOf
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
+import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -82,7 +83,7 @@ data class WonItem(val index: Int, val itemId: String, val money: Long?)
 
 /** What happened when a turn was asked for */
 sealed interface PlayResult {
-    /** [balance], [reputation], [berries] and [items] are only there once the battle is over */
+    /** [balance], [reputation], [berries], [items] and [rare] are only there once the battle is over */
     data class Played(
         val battle: Battle,
         val events: List<BattleEvent>,
@@ -90,6 +91,8 @@ sealed interface PlayResult {
         val reputation: ReputationState? = null,
         val berries: List<EatenBerry>? = null,
         val items: List<WonItem>? = null,
+        /** Only when it was won and [givesRares] */
+        val rare: RareWin? = null,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -191,7 +194,7 @@ class BattleRepository(private val database: Database, private val random: Rando
     /**
      * Plays [action] on that battle, which must be at [version]. The berries eaten in it are gone
      * at once, and back as soon as they are had back. When it ends, the experience, levels and
-     * evolutions of the team, the money, the reputation and the streak are saved in the same
+     * evolutions of the team, the money, the reputation, the rare items and the streak are saved in the same
      * transaction, with what was taken from a wild Pokémon, paid at the [prices] of now when the
      * user already has it.
      */
@@ -232,11 +235,15 @@ class BattleRepository(private val database: Database, private val random: Rando
         var reputation: ReputationState? = null
         var berries: List<EatenBerry>? = null
         var items: List<WonItem>? = null
+        var rare: RareWin? = null
         if (result.state.phase == Phase.ENDED) {
             saveTeam(userId, row.copyIds(), result)
             berries = replaceBerries(userId, row.copyIds(), result.state)
             items = result.state.spoils().map { (index, item) ->
                 WonItem(index, item, gainItem(userId, item, prices).money)
+            }
+            if (result.state.outcome == Outcome.WON && result.state.rules.givesRares) {
+                rare = winRare(userId, prices, random)
             }
             val rewards = result.events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
@@ -250,7 +257,22 @@ class BattleRepository(private val database: Database, private val random: Rando
             }
         }
         val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, result.events, balance, reputation, berries, items)
+        PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare)
+    }
+
+    /** The rare item to choose, if there is one pending, and how far the next one is */
+    suspend fun rare(userId: Long): RareStanding = query {
+        lock(userId)
+        rareStanding(userId, random)
+    }
+
+    /**
+     * Gives the pending rare item [itemId], one of its options, once however many requests ask for it.
+     * With every rare item already owned there are no options, so [itemId] is null and it pays money.
+     */
+    suspend fun chooseRare(userId: Long, itemId: String?, prices: PriceList): Pair<ChooseBattleRareResult, Money> = query {
+        lock(userId)
+        chooseRare(userId, itemId, prices, random) to lockWallet(userId)
     }
 
     /** The turn, or the replacement of a fainted Pokémon; null when the action is not allowed */

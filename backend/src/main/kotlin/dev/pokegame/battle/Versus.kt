@@ -79,8 +79,8 @@ fun BattleState.viewFor(side: SideId): VersusView {
         SideId.PLAYER in own.awaiting,
         own.player.toResponse(own, SideId.PLAYER),
         own.rivalSeen(),
-        own.weather?.run { copy(turns = turns?.let { turnsSeen(it, extendedBy) }, extendedBy = null) },
-        own.terrain?.run { copy(turns = turnsSeen(turns, extendedBy), extendedBy = null) },
+        own.weather?.seen(),
+        own.terrain?.seen(),
     )
 }
 
@@ -102,13 +102,7 @@ fun List<BattleEvent>.viewFor(side: SideId): List<BattleEvent> =
         (it is Experience && it.side == SideId.RIVAL) ||
             (it is LevelUp && it.side == SideId.RIVAL) ||
             (it is Evolved && it.side == SideId.RIVAL)
-    }.map {
-        when (it) {
-            is WeatherChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
-            is TerrainChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
-            else -> it
-        }
-    }
+    }.withSeenTurns()
 
 /** The same battle with the sides the other way round */
 internal fun BattleState.mirrored(): BattleState = copy(

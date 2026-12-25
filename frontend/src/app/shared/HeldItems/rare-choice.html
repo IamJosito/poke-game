@@ -3,13 +3,16 @@
   #dialog
   class="pg-dlg fixed inset-0 z-[60] h-fit max-h-[calc(var(--svh)-1rem)] max-md:!w-full"
   [style.width.px]="options().length === 3 ? 820 : 560"
-  [attr.aria-label]="'reputation.rewardLabel' | translate: { level: level() }"
+  [attr.aria-label]="heading()"
   (cancel)="close($event)"
   data-rare-choice
 >
   <header class="shrink-0">
+    @if (kind() === 'battle') {
+      <img src="/assets/ui/sprites/trofeo.png" alt="" width="36" height="36" class="pg-pixel" />
+    }
     <h2 class="m-0 min-w-0 flex-1 text-[20px] font-bold" tabindex="-1" autofocus>
-      {{ 'reputation.rewardLabel' | translate: { level: level() } }}
+      {{ heading() }}
     </h2>
     <button
       type="button"
@@ -23,8 +26,8 @@
   </header>
   <div class="min-h-0">
     <p class="m-0 text-base" data-rare-text>
-      <b>{{ 'reputation.rareMilestone' | translate: { level: level() } }}</b>
-      {{ texts().text | translate }}
+      <b>{{ lead() }}</b>
+      {{ text() | translate }}
     </p>
     @if (options().length) {
       <div
@@ -75,7 +78,7 @@
       @if (problem(); as problem) {
         <b class="text-[#a81c32]" role="alert">{{ problem | translate }}</b>
       } @else {
-        <span class="pg-mut">{{ texts().note | translate }}</span>
+        <span class="pg-mut">{{ note() | translate }}</span>
       }
     </p>
   </div>

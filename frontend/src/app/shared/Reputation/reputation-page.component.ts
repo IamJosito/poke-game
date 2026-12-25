@@ -19,10 +19,10 @@ import { ScreenComponent } from '../Screen/screen.component';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { HeldItemIconComponent } from '../HeldItems/held-item-icon';
 import { HeldItemNames } from '../HeldItems/held-item-names';
+import { RareChoiceComponent } from '../HeldItems/rare-choice';
 import { ToastService } from '../Toast/toast.service';
 import { formatAmount } from './format-amount';
 import { BoxesFullNoticeComponent } from './ReputationDialog/boxes-full-notice';
-import { RareChoiceComponent } from './ReputationDialog/rare-choice';
 import { RewardCardComponent } from './ReputationDialog/reward-card';
 import { injectRewardView } from './ReputationDialog/reward-view';
 

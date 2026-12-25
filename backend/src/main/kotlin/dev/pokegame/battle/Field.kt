@@ -63,7 +63,7 @@ enum class Terrain {
 
 /**
  * [turns] are those left, none for the extreme weathers. [extendedBy] is the side that makes it last
- * longer with an item that, in a versus battle, the other one had not seen, see [turnsSeen]
+ * longer with an item that the other person had not seen, see [turnsSeen]
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -89,6 +89,20 @@ data class TerrainState(
 internal fun turnsSeen(left: Int, extendedBy: SideId?): Int {
     val extra = LONG_FIELD_TURNS - FIELD_TURNS
     return if (extendedBy == SideId.RIVAL && left > extra) left - extra else left
+}
+
+/** As the player is told of it */
+internal fun WeatherState.seen() = copy(turns = turns?.let { turnsSeen(it, extendedBy) }, extendedBy = null)
+
+internal fun TerrainState.seen() = copy(turns = turnsSeen(turns, extendedBy), extendedBy = null)
+
+/** The same events, with the turns the player is told of */
+internal fun List<BattleEvent>.withSeenTurns(): List<BattleEvent> = map {
+    when (it) {
+        is WeatherChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
+        is TerrainChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
+        else -> it
+    }
 }
 
 @Serializable
@@ -173,7 +187,7 @@ internal fun BattleTurn.canSet(weather: Weather): Boolean {
 
 /** Whether what [side] brings lasts more [turns] than usual because of an item the other person has not seen */
 private fun BattleTurn.extendsUnseen(side: SideId, turns: Int): Boolean =
-    state.rules.versus && turns > FIELD_TURNS && !active(side).itemSeen
+    (state.rules.versus || side == SideId.RIVAL) && turns > FIELD_TURNS && !active(side).itemSeen
 
 /** [side] brings it, with what it holds to make it last longer */
 internal fun BattleTurn.setWeather(weather: Weather, side: SideId): Boolean {

@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ThemeId } from '../models/trainer.model';
@@ -326,6 +326,13 @@ export class BagComponent {
   });
 
   constructor() {
+    // A rare item just won leads to where it is
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
+    const page = SECTION_PAGES.findIndex((sections) => sections.some((name) => name === asked));
+    if (page >= 0) {
+      this.sectionPage.set(page);
+      this.section.set(asked as BagSection);
+    }
     this.inventory.show();
     this.workshop.show();
     this.heldItems.show();

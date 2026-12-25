@@ -4,11 +4,12 @@ import dev.pokegame.captures.addRewardCopies
 import dev.pokegame.captures.freePositions
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.database.InstantColumnType
-import dev.pokegame.items.HeldItemCatalog
-import dev.pokegame.items.ItemGain
-import dev.pokegame.items.REPEATED_RARE_PAY
-import dev.pokegame.items.gainItem
-import dev.pokegame.items.ownedObjectsOf
+import dev.pokegame.items.ChosenRare
+import dev.pokegame.items.giveChosenRare
+import dev.pokegame.items.isOption
+import dev.pokegame.items.optionsOf
+import dev.pokegame.items.rareOptions
+import dev.pokegame.items.toColumn
 import dev.pokegame.prices.PriceList
 import dev.pokegame.shop.changeItem
 import dev.pokegame.users.Users
@@ -73,13 +74,7 @@ sealed interface ClaimRewardResult {
 
 /** What happened when a rare item was chosen. Nothing is given unless it is [Chosen]. */
 sealed interface ChooseRareResult {
-    /** [gain] is null when the user had every rare item, which paid [money] */
-    data class Chosen(
-        val gain: ItemGain?,
-        val money: Long?,
-        val progress: RewardProgress,
-        val balance: Money,
-    ) : ChooseRareResult
+    data class Chosen(val rare: ChosenRare, val progress: RewardProgress, val balance: Money) : ChooseRareResult
     data object NotAnOption : ChooseRareResult
     data object NotReached : ChooseRareResult
     data object AlreadyChosen : ChooseRareResult
@@ -137,20 +132,14 @@ class ReputationRewardRepository(
         if (level > reputationOf(userId).level) return@query ChooseRareResult.NotReached
         val choice = choiceOf(userId, level)
         if (choice.settled) return@query ChooseRareResult.AlreadyChosen
-        if (if (choice.options.isEmpty()) itemId != null else itemId !in choice.options) {
-            return@query ChooseRareResult.NotAnOption
-        }
+        if (!isOption(itemId, choice.options)) return@query ChooseRareResult.NotAnOption
 
         RareChoices.update({ (RareChoices.userId eq userId) and (RareChoices.level eq level) }) {
             it[chosenItem] = itemId
             it[settledAt] = clock.instant()
         }
-        val gain = itemId?.let { gainItem(userId, it, prices) }
-        val money = when (gain) {
-            null -> changeWallet(userId, Currency.POKEDOLLARS, REPEATED_RARE_PAY, true).applied
-            else -> gain.money
-        }
-        ChooseRareResult.Chosen(gain, money, progressOf(userId), lockWallet(userId))
+        val rare = giveChosenRare(userId, itemId, prices)
+        ChooseRareResult.Chosen(rare, progressOf(userId), lockWallet(userId))
     }
 
     private fun lockUser(userId: Long) {
@@ -175,16 +164,13 @@ class ReputationRewardRepository(
             .singleOrNull()
         if (row?.get(RareChoices.settledAt) != null) return RareChoice(settled = true, emptyList())
 
-        val kept = row?.get(RareChoices.optionIds)?.split(',')?.filter { it.isNotEmpty() }
-        val missing = HeldItemCatalog.RARE_IDS - ownedObjectsOf(userId)
-        val others = ArrayDeque((missing - kept.orEmpty().toSet()).shuffled(random))
-        val options = kept.orEmpty().mapNotNull { if (it in missing) it else others.removeFirstOrNull() }.toMutableList()
-        while (options.size < ReputationConfig.RARE_OPTIONS && others.isNotEmpty()) options += others.removeFirst()
+        val kept = row?.get(RareChoices.optionIds)?.let(::optionsOf)
+        val options = rareOptions(userId, kept, random)
         if (options != kept) {
             RareChoices.upsert {
                 it[RareChoices.userId] = userId
                 it[RareChoices.level] = level
-                it[RareChoices.optionIds] = options.joinToString(",")
+                it[RareChoices.optionIds] = options.toColumn()
             }
         }
         return RareChoice(settled = false, options)

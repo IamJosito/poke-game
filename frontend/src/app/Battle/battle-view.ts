@@ -118,6 +118,8 @@ export type ResultView = {
   streak: number;
   /** Wins in a row of the Arcade series; only there */
   runWins?: number;
+  /** The wins counted for the next rare item to choose; only in the story at very hard */
+  rare?: { wins: number; of: number };
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

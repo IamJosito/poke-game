@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
@@ -829,6 +830,135 @@ class BattleRoutesTest {
         val left = coroutineScope { List(4) { async { abandon(ash, battle).status } }.awaitAll() }
         assertEquals(1, left.count { it == HttpStatusCode.OK })
         assertEquals("sitrus-berry" to 4, held(ash))
+    }
+
+    /** A story battle at [difficulty] that ends with the next move, won or lost */
+    private suspend fun ApplicationTestBuilder.lastTurn(
+        database: DataSource,
+        token: String,
+        difficulty: Difficulty = Difficulty.VERY_HARD,
+        won: Boolean = true,
+        mode: String = "story",
+    ): JsonObject {
+        val battle = start(token, mode).jsonObject()
+        database.rig { state ->
+            val rival = combatant(pokemon(RATTATA, 5, "swift")).copy(hp = 1)
+            state.withPlayer { it.copy(hp = if (won) it.hp else 1, stats = it.stats.copy(speed = if (won) 999 else 1)) }
+                .copy(rival = Team(listOf(rival)), rules = state.rules.copy(difficulty = difficulty))
+        }
+        return turn(token, battle, """{"type":"move","move":"swift"}""").jsonObject()
+    }
+
+    private suspend fun ApplicationTestBuilder.rare(token: String) =
+        client.get("/api/battles/rare") { bearerAuth(token) }.describe()
+
+    private suspend fun ApplicationTestBuilder.swiftTeam(database: DataSource): String {
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(CHARMANDER))
+        database.run("UPDATE pokemon_copies SET moves = 'swift', ability = 'blaze'")
+        return ash
+    }
+
+    @Test
+    fun `only a story battle won at very hard counts for the rare item, and nothing takes the wins away`() =
+        withApi(random = PercentRoll(99)) { database ->
+            val ash = swiftTeam(database)
+            assertEquals("""200 {"progress":{"wins":0,"of":10}}""", rare(ash))
+
+            assertEquals("""{"progress":{"wins":1,"of":10}}""", lastTurn(database, ash)["rare"].toString())
+            assertFalse("rare" in lastTurn(database, ash, Difficulty.HARD))
+            assertFalse("rare" in lastTurn(database, ash, mode = "arcade"))
+            val lost = lastTurn(database, ash, won = false)
+            assertEquals("LOST", (lost["battle"] as JsonObject).string("outcome"))
+            assertFalse("rare" in lost)
+            abandon(ash, start(ash, "story").jsonObject())
+            start(ash, "story")
+            start(ash, "arcade")
+
+            assertEquals("""200 {"progress":{"wins":1,"of":10}}""", rare(ash))
+            assertEquals("""{"progress":{"wins":2,"of":10}}""", lastTurn(database, ash)["rare"].toString())
+        }
+
+    @Test
+    fun `a rare item won at random is told with the turn, and its money is already in the wallet`() =
+        withApi(random = PercentRoll(0)) { database ->
+            val ash = swiftTeam(database)
+            val won = lastTurn(database, ash)["rare"] as JsonObject
+            val item = (won["won"] as JsonObject).string("itemId")
+            assertEquals("""{"progress":{"wins":1,"of":10},"won":{"itemId":"$item"}}""", won.toString())
+            assertTrue(owns(ash, item))
+
+            database.run("INSERT INTO held_items (user_id, item_id) SELECT 1, unnest(ARRAY[${HeldItemCatalog.RARE_IDS.joinToString { "'$it'" }}]) ON CONFLICT DO NOTHING")
+            database.run("UPDATE wallets SET pokedollars = 0")
+            val again = lastTurn(database, ash)
+            assertTrue(((again["rare"] as JsonObject)["won"] as JsonObject).long("money") == 10_000L)
+            val paid = (again["events"] as JsonArray).map { it as JsonObject }.single { it.string("type") == "rewards" }.int("money")
+            assertEquals(10_000L + paid, (again["wallet"] as JsonObject).long("pokedollars"))
+        }
+
+    @Test
+    fun `the rare item to choose is offered until it is chosen, once however many ask for it`() =
+        withApi(random = PercentRoll(99)) { database ->
+            val ash = swiftTeam(database)
+            val path = "/api/battles/rare/choice"
+            assertEquals("""401 {"error":"login required"}""", client.get("/api/battles/rare").describe())
+            assertEquals("""401 {"error":"login required"}""", postJson(path, "{}").describe())
+            assertEquals("""409 {"error":"no rare item to choose"}""", postJson(path, """{"itemId":"leftovers"}""", ash).describe())
+
+            database.run("INSERT INTO battle_rares (user_id, wins) SELECT id, 9 FROM users")
+            val tenth = lastTurn(database, ash)["rare"] as JsonObject
+            assertEquals("""{"wins":10,"of":10}""", tenth["progress"].toString())
+            val options = ((tenth["choice"] as JsonObject)["options"] as JsonArray).map { it.jsonPrimitive.content }
+            assertEquals(3, options.size)
+            assertEquals("200 $tenth", rare(ash))
+            // Also with the next win
+            assertEquals(tenth["choice"], (lastTurn(database, ash)["rare"] as JsonObject)["choice"])
+
+            val other = HeldItemCatalog.RARE_IDS.first { it !in options }
+            assertEquals("""400 {"error":"not one of the options"}""", postJson(path, """{"itemId":"$other"}""", ash).describe())
+            assertEquals("""400 {"error":"not one of the options"}""", postJson(path, "{}", ash).describe())
+
+            val answers = coroutineScope {
+                options.map { async { postJson(path, """{"itemId":"$it"}""", ash).describe() } }.awaitAll()
+            }
+            assertEquals(2, answers.count { it == """409 {"error":"no rare item to choose"}""" })
+            val given = answers.single { it.startsWith("200") }
+            assertTrue("\"money\":null,\"rare\":{\"progress\":{\"wins\":1,\"of\":10}},\"wallet\":" in given, given)
+            assertEquals(1, options.count { owns(ash, it) })
+            assertEquals("""200 {"progress":{"wins":1,"of":10}}""", rare(ash))
+        }
+
+    @Test
+    fun `with every rare item owned there is money to take`() = withApi(random = PercentRoll(99)) { database ->
+        val ash = swiftTeam(database)
+        database.run("INSERT INTO held_items (user_id, item_id) SELECT 1, unnest(ARRAY[${HeldItemCatalog.RARE_IDS.joinToString { "'$it'" }}])")
+        database.run("INSERT INTO battle_rares (user_id, wins) SELECT id, 10 FROM users")
+        assertEquals("""200 {"progress":{"wins":10,"of":10},"choice":{"options":[],"money":10000}}""", rare(ash))
+
+        val taken = postJson("/api/battles/rare/choice", "{}", ash).describe()
+
+        assertTrue(taken.startsWith("""200 {"itemId":null,"money":10000,"rare":{"progress":{"wins":10,"of":10}},"wallet":{"pokedollars":10000"""), taken)
+    }
+
+    @Test
+    fun `nothing tells what the rival holds until it is seen`() = withApi { database ->
+        val ash = registerAndGetToken("ash")
+        team(ash, listOf(25, 1, 4))
+        database.run("UPDATE pokemon_copies SET level = 60, ability = 'run-away'")
+        repeat(5) {
+            val battle = start(ash, "story").jsonObject()
+            assertEquals("VETERAN", battle.string("trainer"))
+            var held = 0
+            database.rig { state -> state.also { held = it.rival.members.count { member -> member.pokemon.heldItem != null } } }
+            assertEquals(3, held)
+            // One may tell of itself as it comes out, as with an ability or a weather
+            val seen = (battle["events"] as JsonArray).map { it as JsonObject }.filter { it.string("type").startsWith("item") }
+            if (seen.isEmpty()) {
+                assertTrue(battle.members("rival").all { "heldItem" !in it && "spentItem" !in it })
+                assertFalse("heldItem" in battle["events"].toString())
+                assertTrue(current(ash, "story").jsonObject().members("rival").all { "heldItem" !in it })
+            }
+        }
     }
 
     private suspend fun ApplicationTestBuilder.current(token: String, mode: String) =

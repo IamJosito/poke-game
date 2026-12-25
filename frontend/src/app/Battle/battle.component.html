@@ -163,6 +163,9 @@
     @for (anchor of anchors; track anchor) {
       <span class="bt-anchor" [attr.data-bt]="'float' + anchor" aria-hidden="true"></span>
     }
+    @if (raresShown()) {
+      <app-battle-rares [won]="wonRare()" (closed)="raresShown.set(false)" />
+    }
     @if (leaving()) {
       <app-leave-dialog (left)="abandon()" (stayed)="stay()" />
     }

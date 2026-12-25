@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 
 /** Turns a weather or a terrain lasts, counted at the end of each one */
 private const val FIELD_TURNS = 5
+
+/** The same with the item that makes it last longer */
+internal const val LONG_FIELD_TURNS = 8
 private const val SANDSTORM_DAMAGE = 16
 private const val GRASSY_HEAL = 16
 
@@ -58,13 +61,35 @@ enum class Terrain {
     PSYCHIC,
 }
 
-/** [turns] are those left, none for the extreme weathers */
+/**
+ * [turns] are those left, none for the extreme weathers. [extendedBy] is the side that makes it last
+ * longer with an item that, in a versus battle, the other one had not seen, see [turnsSeen]
+ */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class WeatherState(val id: Weather, @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null)
+data class WeatherState(
+    val id: Weather,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val extendedBy: SideId? = null,
+)
 
+/** As in [WeatherState] */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class TerrainState(val id: Terrain, val turns: Int)
+data class TerrainState(
+    val id: Terrain,
+    val turns: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val extendedBy: SideId? = null,
+)
+
+/**
+ * The turns the player is told are left when the [left] ones there really are would give away an item of
+ * the other side: the usual ones, until they are over and it goes on
+ */
+internal fun turnsSeen(left: Int, extendedBy: SideId?): Int {
+    val extra = LONG_FIELD_TURNS - FIELD_TURNS
+    return if (extendedBy == SideId.RIVAL && left > extra) left - extra else left
+}
 
 @Serializable
 enum class FieldPhase {
@@ -146,20 +171,26 @@ internal fun BattleTurn.canSet(weather: Weather): Boolean {
     return current != weather && (weather.extreme || !current.extreme)
 }
 
+/** Whether what [side] brings lasts more [turns] than usual because of an item the other person has not seen */
+private fun BattleTurn.extendsUnseen(side: SideId, turns: Int): Boolean =
+    state.rules.versus && turns > FIELD_TURNS && !active(side).itemSeen
+
 /** [side] brings it, with what it holds to make it last longer */
 internal fun BattleTurn.setWeather(weather: Weather, side: SideId): Boolean {
     if (!canSet(weather)) return false
     val turns = if (weather.extreme) null else weatherTurns(side, weather, FIELD_TURNS)
-    state = state.copy(weather = WeatherState(weather, turns))
-    emit(WeatherChanged(FieldPhase.START, weather, turns))
+    val extendedBy = side.takeIf { turns != null && extendsUnseen(side, turns) }
+    state = state.copy(weather = WeatherState(weather, turns, extendedBy))
+    emit(WeatherChanged(FieldPhase.START, weather, turns, extendedBy))
     return true
 }
 
 internal fun BattleTurn.setTerrain(terrain: Terrain, side: SideId): Boolean {
     if (state.terrain?.id == terrain) return false
     val turns = terrainTurns(side, FIELD_TURNS)
-    state = state.copy(terrain = TerrainState(terrain, turns))
-    emit(TerrainChanged(FieldPhase.START, terrain, turns))
+    val extendedBy = side.takeIf { extendsUnseen(side, turns) }
+    state = state.copy(terrain = TerrainState(terrain, turns, extendedBy))
+    emit(TerrainChanged(FieldPhase.START, terrain, turns, extendedBy))
     return true
 }
 
@@ -184,7 +215,7 @@ internal fun BattleTurn.countWeather() {
         return
     }
     state = state.copy(weather = current.copy(turns = left))
-    emit(WeatherChanged(FieldPhase.TURN, current.id, left))
+    emit(WeatherChanged(FieldPhase.TURN, current.id, left, current.extendedBy))
 }
 
 internal fun BattleTurn.countTerrain() {
@@ -196,7 +227,7 @@ internal fun BattleTurn.countTerrain() {
         return
     }
     state = state.copy(terrain = current.copy(turns = left))
-    emit(TerrainChanged(FieldPhase.TURN, current.id, left))
+    emit(TerrainChanged(FieldPhase.TURN, current.id, left, current.extendedBy))
 }
 
 private val SANDPROOF_TYPES = setOf("rock", "ground", "steel")

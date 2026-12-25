@@ -37,10 +37,14 @@ private fun BattleTurn.receive(side: SideId, item: String, owner: ItemOwner) {
         )
     }
     // Had back by one of the player, it is not lost any more
-    if (side == SideId.PLAYER && owner.side == SideId.PLAYER) {
+    if (counts(side, owner)) {
         state = state.copy(eatenBerries = state.eatenBerries.orEmpty() - owner.index)
     }
 }
+
+/** Whether the berry [owner] brought is one for the user to lose or have back when it is [side] that has it */
+private fun BattleTurn.counts(side: SideId, owner: ItemOwner) =
+    !state.rules.versus && side == SideId.PLAYER && owner.side == SideId.PLAYER
 
 /** What [from] holds changes hands */
 internal fun BattleTurn.pass(from: SideId, to: SideId) {
@@ -52,7 +56,7 @@ internal fun BattleTurn.pass(from: SideId, to: SideId) {
 
 /** A berry that [owner] brought is used up by the one out for [side] */
 private fun BattleTurn.countBerry(side: SideId, item: String, owner: ItemOwner) {
-    if (item.isBerry && side == SideId.PLAYER && owner.side == SideId.PLAYER) {
+    if (item.isBerry && counts(side, owner)) {
         state = state.copy(eatenBerries = state.eatenBerries.orEmpty() + owner.index)
     }
 }

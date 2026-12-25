@@ -5,6 +5,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Texts of the screen that no other event tells; the app writes them in its language */
 @Serializable
@@ -278,6 +279,8 @@ sealed interface BattleEvent {
         val phase: FieldPhase,
         val id: Weather,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+        /** As in [WeatherState], which is never told */
+        @Transient val extendedBy: SideId? = null,
     ) : BattleEvent
 
     @Serializable
@@ -286,6 +289,8 @@ sealed interface BattleEvent {
         val phase: FieldPhase,
         val id: Terrain,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+        /** As in [TerrainState], which is never told */
+        @Transient val extendedBy: SideId? = null,
     ) : BattleEvent
 
     /** Something happens to a barrier of [side] */

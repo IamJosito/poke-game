@@ -78,24 +78,42 @@ fun BattleState.viewFor(side: SideId): VersusView {
         own.outcome,
         SideId.PLAYER in own.awaiting,
         own.player.toResponse(own, SideId.PLAYER),
-        own.rival.toResponse(own, SideId.RIVAL),
-        own.weather,
-        own.terrain,
+        own.rivalSeen(),
+        own.weather?.run { copy(turns = turns?.let { turnsSeen(it, extendedBy) }, extendedBy = null) },
+        own.terrain?.run { copy(turns = turnsSeen(turns, extendedBy), extendedBy = null) },
     )
 }
 
-/** What happened as [side] sees it, without the progress of the Pokémon of the other one, which tells their stats */
+/**
+ * The other side as the player sees it: without what would give away an item nobody has seen, such as
+ * a Lucky Egg by the experience or a Shed Shell by being free to leave
+ */
+private fun BattleState.rivalSeen(): SideResponse {
+    val seen = rival.toResponse(this, SideId.RIVAL)
+    return seen.copy(members = seen.members.map { it.copy(experience = 0, experienceToNext = 0, trapped = false) })
+}
+
+/**
+ * What happened as [side] sees it, without the progress of the Pokémon of the other one, which tells
+ * their stats, nor what would give away an item nobody has seen
+ */
 fun List<BattleEvent>.viewFor(side: SideId): List<BattleEvent> =
     (if (side == SideId.PLAYER) this else map { it.mirrored() }).filterNot {
         (it is Experience && it.side == SideId.RIVAL) ||
             (it is LevelUp && it.side == SideId.RIVAL) ||
             (it is Evolved && it.side == SideId.RIVAL)
+    }.map {
+        when (it) {
+            is WeatherChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
+            is TerrainChanged -> it.copy(turns = it.turns?.let { left -> turnsSeen(left, it.extendedBy) }, extendedBy = null)
+            else -> it
+        }
     }
 
 /** The same battle with the sides the other way round */
 internal fun BattleState.mirrored(): BattleState = copy(
-    player = rival,
-    rival = player,
+    player = rival.mirrored(),
+    rival = player.mirrored(),
     outcome = outcome?.mirrored(),
     levelledUp = rivalLevelledUp,
     rivalLevelledUp = levelledUp,
@@ -108,7 +126,21 @@ internal fun BattleState.mirrored(): BattleState = copy(
     flinched = flinched.map { it.other }.toSet(),
     struck = struck.mapKeys { it.key.other },
     wishes = wishes.map { it.other }.toSet(),
+    weather = weather?.run { copy(extendedBy = extendedBy?.other) },
+    terrain = terrain?.run { copy(extendedBy = extendedBy?.other) },
 )
+
+/** Whoever brought each item is on the other side now */
+private fun Team.mirrored(): Team = copy(
+    members = members.map {
+        it.copy(
+            itemOwner = it.itemOwner?.mirrored(),
+            usedItem = it.usedItem?.run { copy(owner = owner.mirrored()) },
+        )
+    },
+)
+
+private fun ItemOwner.mirrored() = copy(side = side.other)
 
 private fun Outcome.mirrored(): Outcome = when (this) {
     Outcome.WON -> Outcome.LOST
@@ -142,5 +174,7 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is LevelUp -> copy(side = side.other)
     is Evolved -> copy(side = side.other)
     is Ended -> copy(outcome = outcome.mirrored())
-    is WeatherChanged, is TerrainChanged, is RoomChanged, is Rewards -> this
+    is WeatherChanged -> copy(extendedBy = extendedBy?.other)
+    is TerrainChanged -> copy(extendedBy = extendedBy?.other)
+    is RoomChanged, is Rewards -> this
 }

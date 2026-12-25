@@ -82,22 +82,14 @@ const MOVES: Record<string, OwnMove> = {
       K.clouds('arena', { w: [D.x, D.foot - 4], t0: 1, t1: 1.7, n: 7, H: 8, W: 140, r: 12 });
     },
   ),
-  coaching: ofPieces(
-    1.8,
-    2988,
-    [
-      [0.1, 'typeFighting'],
-      [0.9, 'statRiseHigh'],
-    ],
-    (_t, _s, A, _D, z) => {
-      K.dk(0.2);
-      K.icon('aviso', 'oro', 0.1, 0.7, { w: 'A', r: 16, dx: z * 34, dy: -74, mode: 'shake' });
-      K.waves('oro', { w: 'A', to: [A.x - z * 100, A.y], t0: 0.15, n: 3 });
-      K.lean(0.1, 0.6, -0.16);
-      K.orbit('puno', 'lucha', { n: 4, R: 66, r: 12, t0: 0.6, t1: 1.7 });
-      X.up(2, 'rojo', 0.9, 1.7);
-    },
-  ),
+  coaching: ofPieces(1.8, 2988, [[0.1, 'typeFighting']], (_t, _s, A, _D, z) => {
+    K.dk(0.2);
+    K.icon('aviso', 'oro', 0.1, 0.7, { w: 'A', r: 16, dx: z * 34, dy: -74, mode: 'shake' });
+    K.waves('oro', { w: 'A', to: [A.x - z * 100, A.y], t0: 0.15, n: 3 });
+    K.lean(0.1, 0.6, -0.16);
+    K.orbit('puno', 'lucha', { n: 4, R: 66, r: 12, t0: 0.6, t1: 1.7 });
+    X.up(2, 'rojo', 0.9, 1.7);
+  }),
   'collision-course': ofPieces(
     2,
     3784,
@@ -316,31 +308,23 @@ const MOVES: Record<string, OwnMove> = {
       X.big(0.98, 'lucha', { R: 170, star: 100, ring: 170 });
     },
   ),
-  'no-retreat': ofPieces(
-    1.9,
-    2502,
-    [
-      [0.1, 'typeFighting'],
-      [0.8, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.6);
-      K.aura('rojo', { t0: 0.1, t1: 1.8, size: 16, n: 40, h: 1.5 });
-      for (let i = 0; i < 6; i++)
-        K.gl(
-          'espada',
-          A.x + (i - 2.5) * 34,
-          A.foot - 2,
-          22 * out(span(t, 0.1 + i * 0.05, 0.3 + i * 0.05)) * (1 - span(t, 1.6, 1.8)),
-          Math.PI,
-          'metal',
-          1,
-          i % 2,
-        );
-      K.quake(0.15, 0.5, 4);
-      X.up(5, 'rojo', 0.8, 1.8);
-    },
-  ),
+  'no-retreat': ofPieces(1.9, 2502, [[0.1, 'typeFighting']], (t, _s, A) => {
+    K.dk(0.6);
+    K.aura('rojo', { t0: 0.1, t1: 1.8, size: 16, n: 40, h: 1.5 });
+    for (let i = 0; i < 6; i++)
+      K.gl(
+        'espada',
+        A.x + (i - 2.5) * 34,
+        A.foot - 2,
+        22 * out(span(t, 0.1 + i * 0.05, 0.3 + i * 0.05)) * (1 - span(t, 1.6, 1.8)),
+        Math.PI,
+        'metal',
+        1,
+        i % 2,
+      );
+    K.quake(0.15, 0.5, 4);
+    X.up(5, 'rojo', 0.8, 1.8);
+  }),
   octolock: ofPieces(1.9, 2577, [[0.1, 'typeFighting']], (t, _s, _A, D) => {
     K.dk(0.4);
     X.R(0.5, { stay: 0.85 });
@@ -372,7 +356,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeFighting'],
       [0.55, 'punch'],
-      [0.95, 'statRise'],
     ],
     () => {
       K.dk(0.35);
@@ -389,7 +372,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeFighting'],
       [0.5, 'punch'],
-      [0.85, 'statFall'],
     ],
     (_t, _s, _A, D, z) => {
       K.dk(0.3);
@@ -533,7 +515,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.05, 'typeFighting'],
       [0.72, 'heavyBlow'],
-      [1.05, 'statFall'],
     ],
     () => {
       K.dk(0.6);
@@ -554,7 +535,6 @@ const MOVES: Record<string, OwnMove> = {
       [0.5, 'impact'],
       [0.68, 'impact'],
       [0.9, 'impact'],
-      [1.2, 'statFall'],
     ],
     () => {
       K.dk(0.45);
@@ -625,32 +605,24 @@ const MOVES: Record<string, OwnMove> = {
       K.icon('aviso', 'luz', 0.42, 0.95, { r: 14, dy: -58 });
     },
   ),
-  'victory-dance': ofPieces(
-    2,
-    3417,
-    [
-      [0.1, 'typeFighting'],
-      [1.15, 'statRiseHigh'],
-    ],
-    () => {
-      K.dk(0.35);
-      K.hop(0.1, 0.34, 22);
-      K.spin(0.34, 0.8, 2);
-      K.hop(0.82, 1.1, 22);
-      K.orbit('estrella', 'oro', {
-        n: 7,
-        R: 78,
-        r: 11,
-        spd: 7,
-        spin: 5,
-        t0: 0.1,
-        t1: 1.6,
-        rise: 1,
-      });
-      K.aura('lucha', { t0: 0.7, t1: 1.9 });
-      X.up(3, 'oro', 1.15, 1.92);
-    },
-  ),
+  'victory-dance': ofPieces(2, 3417, [[0.1, 'typeFighting']], () => {
+    K.dk(0.35);
+    K.hop(0.1, 0.34, 22);
+    K.spin(0.34, 0.8, 2);
+    K.hop(0.82, 1.1, 22);
+    K.orbit('estrella', 'oro', {
+      n: 7,
+      R: 78,
+      r: 11,
+      spd: 7,
+      spin: 5,
+      t0: 0.1,
+      t1: 1.6,
+      rise: 1,
+    });
+    K.aura('lucha', { t0: 0.7, t1: 1.9 });
+    X.up(3, 'oro', 1.15, 1.92);
+  }),
   'wake-up-slap': ofPieces(
     1.5,
     1331,
@@ -673,7 +645,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.03, 'typeFighting'],
       [0.35, 'damage'],
-      [0.5, 'statFallLow'],
     ],
     (_t, _s, _A, D) => {
       for (let i = 0; i < 8; i++) {

@@ -19,7 +19,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeElectric'],
       [0.78, 'heavyBlow'],
-      [1.2, 'statRise'],
     ],
     (t, s, _A, _D, z) => {
       K.dk(0.5);
@@ -165,7 +164,6 @@ const MOVES: Record<string, OwnMove> = {
     3386,
     [
       [0, 'charge'],
-      [0.2, 'statRise'],
       [0.8, 'typeElectric'],
       [0.95, 'explosion'],
     ],
@@ -185,7 +183,6 @@ const MOVES: Record<string, OwnMove> = {
     [
       [0.1, 'typeElectric'],
       [0.66, 'impact'],
-      [1, 'statFall'],
     ],
     (t, _s, A, D) => {
       K.dk(0.4);
@@ -637,7 +634,6 @@ const MOVES: Record<string, OwnMove> = {
 };
 MOVES['electro-shot:2'] = unleashed(MOVES['electro-shot'], 0.72, [
   [0.05, 'typeElectric'],
-  [0.2, 'statRise'],
   [0.95, 'explosion'],
 ]);
 

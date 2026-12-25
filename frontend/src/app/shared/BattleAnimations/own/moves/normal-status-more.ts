@@ -100,34 +100,26 @@ export default {
       'cura',
     );
   }),
-  captivate: ofPieces(
-    1.7,
-    6307,
-    [
-      [0.1, 'typeNormal'],
-      [0.95, 'statFallLow'],
-    ],
-    (t, s, A, D, z) => {
-      K.dk(0.2);
-      s.a.rot = Math.sin(t * 6) * 0.14 * K.env(0.05, 1.2);
-      K.icon('brillo', 'luz', 0.1, 0.5, { w: 'A', r: 13, dx: z * 24, dy: -56 });
-      const u = span(t, 0.3, 0.75);
-      if (u > 0 && t < 0.8)
-        K.gl('corazon', mix(A.mx, D.x, u), mix(A.my, D.y, u), 14 + 16 * u, 0, 'rosa');
-      K.hit(0.78, 'rosa', { star: 0, n: 0, ring: 90, sp: 12, shake: 0 });
-      K.orbit('corazon', 'rosa', {
-        w: 'D',
-        n: 3,
-        R: 42,
-        r: 9,
-        dy: -54,
-        sq: 0.3,
-        t0: 0.8,
-        t1: 1.62,
-      });
-      X.down(2, 'rosa', 0.95, 1.62);
-    },
-  ),
+  captivate: ofPieces(1.7, 6307, [[0.1, 'typeNormal']], (t, s, A, D, z) => {
+    K.dk(0.2);
+    s.a.rot = Math.sin(t * 6) * 0.14 * K.env(0.05, 1.2);
+    K.icon('brillo', 'luz', 0.1, 0.5, { w: 'A', r: 13, dx: z * 24, dy: -56 });
+    const u = span(t, 0.3, 0.75);
+    if (u > 0 && t < 0.8)
+      K.gl('corazon', mix(A.mx, D.x, u), mix(A.my, D.y, u), 14 + 16 * u, 0, 'rosa');
+    K.hit(0.78, 'rosa', { star: 0, n: 0, ring: 90, sp: 12, shake: 0 });
+    K.orbit('corazon', 'rosa', {
+      w: 'D',
+      n: 3,
+      R: 42,
+      r: 9,
+      dy: -54,
+      sq: 0.3,
+      t0: 0.8,
+      t1: 1.62,
+    });
+    X.down(2, 'rosa', 0.95, 1.62);
+  }),
   celebrate: ofPieces(2, 8362, [[0.1, 'typeNormal']], (t, _s, A) => {
     K.dk(0.05);
     for (let i = 0; i < 44; i++) {
@@ -159,23 +151,15 @@ export default {
       pop: 0,
     });
   }),
-  confide: ofPieces(
-    1.6,
-    8026,
-    [
-      [0.1, 'typeNormal'],
-      [0.95, 'statFall'],
-    ],
-    (_t, _s, _A, D) => {
-      K.dk(0.3);
-      X.R(0.4, { gap: 50, stay: 0.75, back: 0, arc: 0 });
-      K.clouds('luz', { w: [D.x, D.y - 70], t0: 0.4, t1: 1.3, n: 5, W: 60, H: 14, r: 11 });
-      for (let i = 0; i < 3; i++)
-        K.gl('bola', D.x - 14 + i * 14, D.y - 70, 4 * K.env(0.5 + i * 0.12, 1.3), 0, 'oscuro');
-      K.icon('aviso', 'aural', 0.85, 1.3, { r: 11, dx: 34, dy: -50 });
-      X.down(1, 'rosa', 0.95, 1.55);
-    },
-  ),
+  confide: ofPieces(1.6, 8026, [[0.1, 'typeNormal']], (_t, _s, _A, D) => {
+    K.dk(0.3);
+    X.R(0.4, { gap: 50, stay: 0.75, back: 0, arc: 0 });
+    K.clouds('luz', { w: [D.x, D.y - 70], t0: 0.4, t1: 1.3, n: 5, W: 60, H: 14, r: 11 });
+    for (let i = 0; i < 3; i++)
+      K.gl('bola', D.x - 14 + i * 14, D.y - 70, 4 * K.env(0.5 + i * 0.12, 1.3), 0, 'oscuro');
+    K.icon('aviso', 'aural', 0.85, 1.3, { r: 11, dx: 34, dy: -50 });
+    X.down(1, 'rosa', 0.95, 1.55);
+  }),
   'court-change': ofPieces(1.8, 9825, [[0.1, 'typeNormal']], (t) => {
     K.dk(0.25);
     for (const [P, Q, k, c1] of [
@@ -246,7 +230,6 @@ export default {
       [0.2, 'cut'],
       [0.32, 'cut'],
       [0.44, 'cut'],
-      [0.9, 'statRiseHigh'],
     ],
     (t, _s, A) => {
       K.dk(0.4);
@@ -268,43 +251,35 @@ export default {
       X.up(3, 'rojo', 0.9, 1.72);
     },
   ),
-  flash: ofPieces(
-    1.5,
-    1799,
-    [
-      [0.1, 'typeNormal'],
-      [0.75, 'statFall'],
-    ],
-    (_t, _s, A) => {
-      K.dk(0.2);
-      K.hit(0.3, 'luz', {
-        w: 'A',
-        n: 0,
-        star: 100,
-        ring: 180,
-        flash: 1,
-        push: 0,
-        shake: 0,
-        sp: 26,
-      });
-      for (let i = 0; i < 12; i++) {
-        const q = (i / 12) * TAU,
-          w = K.env(0.3, 0.95, 0.04, 0.5);
-        K.ln(
-          [
-            [A.x + Math.cos(q) * 40, A.y + Math.sin(q) * 40],
-            [A.x + Math.cos(q) * 340, A.y + Math.sin(q) * 240],
-          ],
-          8 * w,
-          'luz',
-          0.8,
-          1,
-        );
-      }
-      K.sway(0.5, 1.1, 3, 40, 'D');
-      X.down(1, 'luz', 0.75, 1.42);
-    },
-  ),
+  flash: ofPieces(1.5, 1799, [[0.1, 'typeNormal']], (_t, _s, A) => {
+    K.dk(0.2);
+    K.hit(0.3, 'luz', {
+      w: 'A',
+      n: 0,
+      star: 100,
+      ring: 180,
+      flash: 1,
+      push: 0,
+      shake: 0,
+      sp: 26,
+    });
+    for (let i = 0; i < 12; i++) {
+      const q = (i / 12) * TAU,
+        w = K.env(0.3, 0.95, 0.04, 0.5);
+      K.ln(
+        [
+          [A.x + Math.cos(q) * 40, A.y + Math.sin(q) * 40],
+          [A.x + Math.cos(q) * 340, A.y + Math.sin(q) * 240],
+        ],
+        8 * w,
+        'luz',
+        0.8,
+        1,
+      );
+    }
+    K.sway(0.5, 1.1, 3, 40, 'D');
+    X.down(1, 'luz', 0.75, 1.42);
+  }),
   foresight: ofPieces(1.6, 2745, [[0.1, 'typeNormal']], (t, _s, _A, D, z) => {
     K.dk(0.45);
     K.gl(
@@ -512,36 +487,28 @@ export default {
     K.rings('cura', { t0: 0.05, n: 2, sq: 0.3, dy: 56 });
     K.hit(0.9, 'cura', { R: 115, star: 54, n: 16, ring: 100, shake: 7 });
   }),
-  'noble-roar': ofPieces(
-    1.8,
-    7845,
-    [
-      [0.1, 'typeNormal'],
-      [1.05, 'statFallLow'],
-    ],
-    (_t, _s, A) => {
-      K.dk(0.4);
-      K.lean(0.05, 0.5, -0.2);
-      K.size('A', 1.12, 0.2, 1.3);
-      for (let i = 0; i < 9; i++) {
-        const q = (i / 9) * TAU;
-        K.gl(
-          'petalo',
-          A.x + Math.cos(q) * 40,
-          A.y - 40 + Math.sin(q) * 40,
-          19 * K.env(0.1, 1.4),
-          q + 1.57,
-          'oro',
-          0.8,
-          1,
-        );
-      }
-      K.waves('oro', { t0: 0.4, n: 6, gap: 0.11, r1: 74 });
-      K.quake(0.4, 1.2, 4);
-      K.sway(0.75, 1.4, 4, 50, 'D');
-      X.down(2, 'rojo', 1.05, 1.72);
-    },
-  ),
+  'noble-roar': ofPieces(1.8, 7845, [[0.1, 'typeNormal']], (_t, _s, A) => {
+    K.dk(0.4);
+    K.lean(0.05, 0.5, -0.2);
+    K.size('A', 1.12, 0.2, 1.3);
+    for (let i = 0; i < 9; i++) {
+      const q = (i / 9) * TAU;
+      K.gl(
+        'petalo',
+        A.x + Math.cos(q) * 40,
+        A.y - 40 + Math.sin(q) * 40,
+        19 * K.env(0.1, 1.4),
+        q + 1.57,
+        'oro',
+        0.8,
+        1,
+      );
+    }
+    K.waves('oro', { t0: 0.4, n: 6, gap: 0.11, r1: 74 });
+    K.quake(0.4, 1.2, 4);
+    K.sway(0.75, 1.4, 4, 50, 'D');
+    X.down(2, 'rojo', 1.05, 1.72);
+  }),
   'odor-sleuth': ofPieces(1.7, 5410, [[0.1, 'typeNormal']], (t, _s, A, D, z) => {
     K.dk(0.2);
     for (const T of [0.1, 0.3, 0.5]) K.lean(T, T + 0.16, 0.2);
@@ -633,31 +600,23 @@ export default {
     K.rings('oro', { t0: 0.9, n: 3 });
     K.rise('mas', 'cura', { t0: 0.9, t1: 2.1, n: 10, r: 8 });
   }),
-  sharpen: ofPieces(
-    1.5,
-    2135,
-    [
-      [0.1, 'typeNormal'],
-      [0.8, 'statRise'],
-    ],
-    (t, s, A, _D, z) => {
-      K.dk(0.2);
-      for (const T of [0.1, 0.35, 0.6]) {
-        K.sparks(T + 0.1, A.x + z * 24, A.y - 6, { n: 12, R: 56, c: 'oro', seed: T * 9 });
-        K.ln(
-          [
-            [A.x - 30, A.y - 30 + span(t, T, T + 0.16) * 40],
-            [A.x + 34, A.y - 44 + span(t, T, T + 0.16) * 40],
-          ],
-          4 * K.env(T, T + 0.2, 0.04, 0.08),
-          'metal',
-        );
-      }
-      s.a.s *= 1 + 0.06 * K.env(0.6, 1.3);
-      K.gl('brillo', A.x + z * 24, A.y - 40, 17 * K.env(0.75, 1.2), 0, 'luz');
-      X.up(1, 'rojo', 0.8, 1.42);
-    },
-  ),
+  sharpen: ofPieces(1.5, 2135, [[0.1, 'typeNormal']], (t, s, A, _D, z) => {
+    K.dk(0.2);
+    for (const T of [0.1, 0.35, 0.6]) {
+      K.sparks(T + 0.1, A.x + z * 24, A.y - 6, { n: 12, R: 56, c: 'oro', seed: T * 9 });
+      K.ln(
+        [
+          [A.x - 30, A.y - 30 + span(t, T, T + 0.16) * 40],
+          [A.x + 34, A.y - 44 + span(t, T, T + 0.16) * 40],
+        ],
+        4 * K.env(T, T + 0.2, 0.04, 0.08),
+        'metal',
+      );
+    }
+    s.a.s *= 1 + 0.06 * K.env(0.6, 1.3);
+    K.gl('brillo', A.x + z * 24, A.y - 40, 17 * K.env(0.75, 1.2), 0, 'luz');
+    X.up(1, 'rojo', 0.8, 1.42);
+  }),
   'shed-tail': ofPieces(1.8, 10828, [[0.1, 'typeNormal']], (t, s, A, _D, z) => {
     K.dk(0.25);
     K.blinkA(0.1, 0.35);
@@ -727,32 +686,24 @@ export default {
     K.lz('D', 'oro', 130, q);
     K.icon('estrella', 'oro', 0.5, 1.5, { r: 13, dy: -66, spin: 2 });
   }),
-  'stuff-cheeks': ofPieces(
-    1.7,
-    9551,
-    [
-      [0.1, 'typeNormal'],
-      [0.9, 'statRiseHigh'],
-    ],
-    (t, s, A) => {
-      K.dk(0.15);
-      for (let i = 0; i < 5; i++) {
-        const u = inn(span(t, 0.05 + i * 0.1, 0.28 + i * 0.1));
-        if (u > 0 && u < 1)
-          K.gl(
-            'bayas',
-            A.mx + (i - 2) * 24 * (1 - u),
-            mix(A.my - 80, A.my, u),
-            14,
-            u * 5,
-            (['rojo', 'aural', 'oro', 'cura', 'rosa'] as const)[i],
-          );
-      }
-      s.a.s *= 1 + 0.16 * out(span(t, 0.25, 0.8)) * (1 - span(t, 1.3, 1.55));
-      K.hop(0.85, 1.05, 8);
-      X.up(2, 'metal', 0.9, 1.62);
-    },
-  ),
+  'stuff-cheeks': ofPieces(1.7, 9551, [[0.1, 'typeNormal']], (t, s, A) => {
+    K.dk(0.15);
+    for (let i = 0; i < 5; i++) {
+      const u = inn(span(t, 0.05 + i * 0.1, 0.28 + i * 0.1));
+      if (u > 0 && u < 1)
+        K.gl(
+          'bayas',
+          A.mx + (i - 2) * 24 * (1 - u),
+          mix(A.my - 80, A.my, u),
+          14,
+          u * 5,
+          (['rojo', 'aural', 'oro', 'cura', 'rosa'] as const)[i],
+        );
+    }
+    s.a.s *= 1 + 0.16 * out(span(t, 0.25, 0.8)) * (1 - span(t, 1.3, 1.55));
+    K.hop(0.85, 1.05, 8);
+    X.up(2, 'metal', 0.9, 1.62);
+  }),
   substitute: ofPieces(1.9, 2365, [[0.1, 'typeNormal']], (t, s, A, _D, z) => {
     K.dk(0.3);
     K.blinkA(0.05, 0.4);
@@ -773,27 +724,19 @@ export default {
     K.hit(0.5, 'luz', { w: [x, q - 40], n: 0, star: 40, ring: 60, push: 0 });
     K.clouds('luz', { w: [x, q - 10], t0: 0.45, t1: 1.1, n: 7, H: 20, W: 80, r: 11 });
   }),
-  'tearful-look': ofPieces(
-    1.7,
-    9140,
-    [
-      [0.1, 'typeNormal'],
-      [0.85, 'statFallLow'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.35);
-      for (const k of [-1, 1])
-        for (let i = 0; i < 4; i++) {
-          const u = (t - 0.15 - i * 0.22) / 0.5;
-          if (u > 0 && u < 1)
-            K.gl('gota', A.x + k * 13 + k * 12 * u, A.y - 34 + 50 * u * u, 7, 0, 'agua');
-        }
-      K.gl('ojo', A.x - 14, A.y - 78, 13 * K.env(0.08, 1.3), 0, 'aural');
-      K.gl('ojo', A.x + 14, A.y - 78, 13 * K.env(0.08, 1.3), 0, 'aural');
-      K.tint('D', 'aural', 0.3, 0.6, 1.4);
-      X.down(2, 'rojo', 0.85, 1.62);
-    },
-  ),
+  'tearful-look': ofPieces(1.7, 9140, [[0.1, 'typeNormal']], (t, _s, A) => {
+    K.dk(0.35);
+    for (const k of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const u = (t - 0.15 - i * 0.22) / 0.5;
+        if (u > 0 && u < 1)
+          K.gl('gota', A.x + k * 13 + k * 12 * u, A.y - 34 + 50 * u * u, 7, 0, 'agua');
+      }
+    K.gl('ojo', A.x - 14, A.y - 78, 13 * K.env(0.08, 1.3), 0, 'aural');
+    K.gl('ojo', A.x + 14, A.y - 78, 13 * K.env(0.08, 1.3), 0, 'aural');
+    K.tint('D', 'aural', 0.3, 0.6, 1.4);
+    X.down(2, 'rojo', 0.85, 1.62);
+  }),
   teatime: ofPieces(1.9, 9533, [[0.1, 'typeNormal']], (t) => {
     K.dk(0.1);
     for (const w of ['A', 'D'] as const) {
@@ -829,55 +772,47 @@ export default {
       K.icon('bayas', 'rojo', 0.7, 1.5, { w, r: 11, dy: -20 });
     }
   }),
-  'tidy-up': ofPieces(
-    1.8,
-    10903,
-    [
-      [0.1, 'typeNormal'],
-      [1, 'statRiseHigh'],
-    ],
-    (t, _s, A, _D, z) => {
-      K.dk(0.05);
-      const k = Math.sin(t * 12) * 34 * K.env(0.05, 1.1),
-        w = K.env(0.05, 1.2);
+  'tidy-up': ofPieces(1.8, 10903, [[0.1, 'typeNormal']], (t, _s, A, _D, z) => {
+    K.dk(0.05);
+    const k = Math.sin(t * 12) * 34 * K.env(0.05, 1.1),
+      w = K.env(0.05, 1.2);
+    K.ln(
+      [
+        [A.x + z * 40 + k, A.foot - 6],
+        [A.x + z * 24 + k * 0.4, A.foot - 76],
+      ],
+      5 * w,
+      'lodo',
+    );
+    for (let i = 0; i < 5; i++)
       K.ln(
         [
-          [A.x + z * 40 + k, A.foot - 6],
-          [A.x + z * 24 + k * 0.4, A.foot - 76],
+          [A.x + z * 40 + k, A.foot - 14],
+          [A.x + z * 40 + k * 1.2 + (i - 2) * 7, A.foot],
         ],
-        5 * w,
-        'lodo',
+        4 * w,
+        'oro',
       );
-      for (let i = 0; i < 5; i++)
-        K.ln(
-          [
-            [A.x + z * 40 + k, A.foot - 14],
-            [A.x + z * 40 + k * 1.2 + (i - 2) * 7, A.foot],
-          ],
-          4 * w,
-          'oro',
-        );
-      K.clouds('arena', {
-        w: [A.x + z * 60, A.foot - 4],
-        t0: 0.1,
-        t1: 1.2,
-        n: 7,
-        H: 6,
-        W: 110,
-        r: 9,
-      });
-      for (let i = 0; i < 6; i++)
-        K.gl(
-          'brillo',
-          A.x + (rnd(i) - 0.5) * 170,
-          A.foot - 10 - rnd(i + 3) * 80,
-          11 * K.env(0.8 + i * 0.06, 1.4 + i * 0.06),
-          0,
-          'luz',
-        );
-      X.up(2, 'rojo', 1, 1.72);
-    },
-  ),
+    K.clouds('arena', {
+      w: [A.x + z * 60, A.foot - 4],
+      t0: 0.1,
+      t1: 1.2,
+      n: 7,
+      H: 6,
+      W: 110,
+      r: 9,
+    });
+    for (let i = 0; i < 6; i++)
+      K.gl(
+        'brillo',
+        A.x + (rnd(i) - 0.5) * 170,
+        A.foot - 10 - rnd(i + 3) * 80,
+        11 * K.env(0.8 + i * 0.06, 1.4 + i * 0.06),
+        0,
+        'luz',
+      );
+    X.up(2, 'rojo', 1, 1.72);
+  }),
   wish: ofPieces(1.9, 4371, [[0.1, 'typeNormal']], (t, s) => {
     K.dk(0.6);
     for (let i = 0; i < 7; i++)

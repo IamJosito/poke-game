@@ -273,7 +273,6 @@ export default {
     [
       [0.1, 'typeNormal'],
       [0.72, 'blow'],
-      [0.9, 'statFall'],
     ],
     (t, _s, _A, D) => {
       K.dk(0.25);

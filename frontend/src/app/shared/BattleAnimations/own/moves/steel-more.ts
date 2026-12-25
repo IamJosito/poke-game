@@ -43,34 +43,26 @@ export default {
       K.size('D', 0.92, 0.7, 1.4);
     },
   ),
-  autotomize: ofPieces(
-    1.7,
-    995,
-    [
-      [0.1, 'typeSteel'],
-      [0.85, 'statRiseHigh'],
-    ],
-    (t, s, A) => {
-      K.dk(0.3);
-      K.hit(0.25, 'metal', { w: 'A', n: 0, star: 40, ring: 60, push: 0 });
-      for (let i = 0; i < 10; i++) {
-        const q = (i / 10) * TAU,
-          u = span(t, 0.25, 0.95);
-        if (u > 0 && u < 1)
-          K.gl(
-            'hexa',
-            A.x + Math.cos(q) * (40 + 80 * u),
-            A.y + Math.sin(q) * 60 * (1 + u) + 60 * u * u,
-            13 * (1 - u),
-            u * 7,
-            'metal',
-          );
-      }
-      s.a.y -= 12 * K.env(0.5, 1.5);
-      K.ghosts(0.6, 1.4, 3, 16, 'metal');
-      X.up(2, 'aural', 0.85, 1.62);
-    },
-  ),
+  autotomize: ofPieces(1.7, 995, [[0.1, 'typeSteel']], (t, s, A) => {
+    K.dk(0.3);
+    K.hit(0.25, 'metal', { w: 'A', n: 0, star: 40, ring: 60, push: 0 });
+    for (let i = 0; i < 10; i++) {
+      const q = (i / 10) * TAU,
+        u = span(t, 0.25, 0.95);
+      if (u > 0 && u < 1)
+        K.gl(
+          'hexa',
+          A.x + Math.cos(q) * (40 + 80 * u),
+          A.y + Math.sin(q) * 60 * (1 + u) + 60 * u * u,
+          13 * (1 - u),
+          u * 7,
+          'metal',
+        );
+    }
+    s.a.y -= 12 * K.env(0.5, 1.5);
+    K.ghosts(0.6, 1.4, 3, 16, 'metal');
+    X.up(2, 'aural', 0.85, 1.62);
+  }),
   'behemoth-bash': ofPieces(
     2.2,
     2321,
@@ -202,36 +194,28 @@ export default {
       }
     },
   ),
-  'gear-up': ofPieces(
-    1.6,
-    1450,
-    [
-      [0.1, 'typeSteel'],
-      [0.7, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.25);
-      for (const k of [-1, 1]) {
-        const x = A.x + k * 46,
-          q = K.env(0.08, 1.4),
-          a1 = t * 8 * k;
-        K.gl('cadena', x, A.y - 30, 18 * q, 0, 'metal');
-        for (let n = 0; n < 8; n++) {
-          const w = (n / 8) * TAU + a1;
-          K.ln(
-            [
-              [x + Math.cos(w) * 15, A.y - 30 + Math.sin(w) * 15],
-              [x + Math.cos(w) * 23, A.y - 30 + Math.sin(w) * 23],
-            ],
-            4.5 * q,
-            'metal',
-          );
-        }
+  'gear-up': ofPieces(1.6, 1450, [[0.1, 'typeSteel']], (t, _s, A) => {
+    K.dk(0.25);
+    for (const k of [-1, 1]) {
+      const x = A.x + k * 46,
+        q = K.env(0.08, 1.4),
+        a1 = t * 8 * k;
+      K.gl('cadena', x, A.y - 30, 18 * q, 0, 'metal');
+      for (let n = 0; n < 8; n++) {
+        const w = (n / 8) * TAU + a1;
+        K.ln(
+          [
+            [x + Math.cos(w) * 15, A.y - 30 + Math.sin(w) * 15],
+            [x + Math.cos(w) * 23, A.y - 30 + Math.sin(w) * 23],
+          ],
+          4.5 * q,
+          'metal',
+        );
       }
-      K.aura('metal', { t0: 0.3, t1: 1.5, n: 20 });
-      X.up(2, 'rojo', 0.7, 1.52);
-    },
-  ),
+    }
+    K.aura('metal', { t0: 0.3, t1: 1.5, n: 20 });
+    X.up(2, 'rojo', 0.7, 1.52);
+  }),
   'gigaton-hammer': ofPieces(
     2.3,
     3174,
@@ -423,7 +407,6 @@ export default {
     [
       [0.1, 'typeSteel'],
       [0.7, 'impact'],
-      [1.05, 'statFall'],
     ],
     (t, s, A, D, z) => {
       K.dk(0.45);
@@ -446,68 +429,52 @@ export default {
       X.down(1, 'luz', 1.05, 1.65);
     },
   ),
-  shelter: ofPieces(
-    1.7,
-    2546,
+  shelter: ofPieces(1.7, 2546, [[0.1, 'typeSteel']], (t, _s, A) => {
+    K.dk(0.35);
+    K.size('A', 0.82, 0.15, 1.5);
+    for (let i = 0; i < 4; i++)
+      K.ln(
+        X.arc(
+          A.x,
+          A.foot - 4,
+          72 - i * 9,
+          Math.PI,
+          Math.PI + Math.PI * out(span(t, 0.1 + i * 0.07, 0.45 + i * 0.07)),
+          1.35,
+        ),
+        9 * (1 - span(t, 1.35, 1.55)),
+        i % 2 ? 'metal' : 'roca',
+        1,
+        i > 1,
+      );
+    K.rings('metal', { t0: 0.6, n: 2 });
+    X.up(2, 'aural', 0.85, 1.62);
+  }),
+  'shift-gear': ofPieces(1.8, 1132, [[0.1, 'typeSteel']], (t, _s, A) => {
+    K.dk(0.35);
     [
-      [0.1, 'typeSteel'],
-      [0.85, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.35);
-      K.size('A', 0.82, 0.15, 1.5);
-      for (let i = 0; i < 4; i++)
+      [0, 0, 26, 1],
+      [38, -20, 17, -1.5],
+      [-34, -24, 15, -1.7],
+    ].forEach(([x, k, r1, d], i) => {
+      const q = K.env(0.05 + i * 0.06, 1.6),
+        a1 = t * (t < 0.7 ? 3 : 11) * d;
+      K.gl('cadena', A.x + x, A.y - 62 + k, r1 * q, 0, 'metal');
+      for (let n = 0; n < 8; n++) {
+        const w = (n / 8) * TAU + a1;
         K.ln(
-          X.arc(
-            A.x,
-            A.foot - 4,
-            72 - i * 9,
-            Math.PI,
-            Math.PI + Math.PI * out(span(t, 0.1 + i * 0.07, 0.45 + i * 0.07)),
-            1.35,
-          ),
-          9 * (1 - span(t, 1.35, 1.55)),
-          i % 2 ? 'metal' : 'roca',
-          1,
-          i > 1,
+          [
+            [A.x + x + Math.cos(w) * r1 * 0.85, A.y - 62 + k + Math.sin(w) * r1 * 0.85],
+            [A.x + x + Math.cos(w) * r1 * 1.25, A.y - 62 + k + Math.sin(w) * r1 * 1.25],
+          ],
+          4.5 * q,
+          'metal',
         );
-      K.rings('metal', { t0: 0.6, n: 2 });
-      X.up(2, 'aural', 0.85, 1.62);
-    },
-  ),
-  'shift-gear': ofPieces(
-    1.8,
-    1132,
-    [
-      [0.1, 'typeSteel'],
-      [0.95, 'statRiseHigh'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.35);
-      [
-        [0, 0, 26, 1],
-        [38, -20, 17, -1.5],
-        [-34, -24, 15, -1.7],
-      ].forEach(([x, k, r1, d], i) => {
-        const q = K.env(0.05 + i * 0.06, 1.6),
-          a1 = t * (t < 0.7 ? 3 : 11) * d;
-        K.gl('cadena', A.x + x, A.y - 62 + k, r1 * q, 0, 'metal');
-        for (let n = 0; n < 8; n++) {
-          const w = (n / 8) * TAU + a1;
-          K.ln(
-            [
-              [A.x + x + Math.cos(w) * r1 * 0.85, A.y - 62 + k + Math.sin(w) * r1 * 0.85],
-              [A.x + x + Math.cos(w) * r1 * 1.25, A.y - 62 + k + Math.sin(w) * r1 * 1.25],
-            ],
-            4.5 * q,
-            'metal',
-          );
-        }
-      });
-      K.sparks(0.7, A.x + 20, A.y - 72, { n: 14, R: 60, c: 'oro' });
-      X.up(2, 'aural', 0.95, 1.7);
-    },
-  ),
+      }
+    });
+    K.sparks(0.7, A.x + 20, A.y - 72, { n: 14, R: 60, c: 'oro' });
+    X.up(2, 'aural', 0.95, 1.7);
+  }),
   'spin-out': ofPieces(
     1.9,
     2714,
@@ -516,7 +483,6 @@ export default {
       [0.55, 'heavyBlow'],
       [0.78, 'heavyBlow'],
       [1.02, 'heavyBlow'],
-      [1.3, 'statFallLow'],
     ],
     (t, s, _A, D, z) => {
       K.dk(0.4);

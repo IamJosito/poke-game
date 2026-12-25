@@ -197,28 +197,19 @@ const MOVES: Record<string, OwnMove> = {
       K.orbit('espiral', 'oro', { w: 'D', n: 3, R: 40, r: 9, dy: -58, sq: 0.3, t0: 0.9, t1: 1.75 });
     },
   ),
-  defog: ofPieces(
-    1.8,
-    703,
-    [
-      [0, 'typeFlying'],
-      [1.05, 'statFall'],
-    ],
-    () => {
-      K.dk(0.12);
-      K.clouds('viento', { w: 'C', t0: -0.3, t1: 1.1, n: 16, W: 500, H: 110, r: 19 });
-      K.winds('luz', { n: 11, t0: 0.3, t1: 1.6, w: 4, len: 0.4 });
-      K.hop(0.2, 0.5, 12);
-      X.down(1, 'aural', 1.05, 1.7);
-    },
-  ),
+  defog: ofPieces(1.8, 703, [[0, 'typeFlying']], () => {
+    K.dk(0.12);
+    K.clouds('viento', { w: 'C', t0: -0.3, t1: 1.1, n: 16, W: 500, H: 110, r: 19 });
+    K.winds('luz', { n: 11, t0: 0.3, t1: 1.6, w: 4, len: 0.4 });
+    K.hop(0.2, 0.5, 12);
+    X.down(1, 'aural', 1.05, 1.7);
+  }),
   'dragon-ascent': ofPieces(
     2.3,
     1636,
     [
       [0.1, 'typeFlying'],
       [1.08, 'explosion'],
-      [1.55, 'statFallLow'],
     ],
     (t, s, A, D, z) => {
       K.dk(0.7);

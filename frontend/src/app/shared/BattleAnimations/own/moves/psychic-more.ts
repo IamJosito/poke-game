@@ -15,7 +15,6 @@ export default {
       [0.1, 'barrier'],
       [0.22, 'barrier'],
       [0.34, 'barrier'],
-      [0.85, 'statRiseHigh'],
     ],
     () => {
       K.dk(0.3);
@@ -65,7 +64,6 @@ export default {
       [0.1, 'typePsychic'],
       [0.6, 'cut'],
       [0.88, 'cut'],
-      [1.15, 'statRise'],
     ],
     (_t, _s, A) => {
       K.dk(0.5);
@@ -319,7 +317,6 @@ export default {
     [
       [0.1, 'typePsychic'],
       [0.93, 'explosion'],
-      [1.3, 'statFallLow'],
     ],
     (t, _s, _A, D) => {
       K.dk(0.65);
@@ -384,7 +381,6 @@ export default {
     [
       [0.05, 'typePsychic'],
       [0.85, 'explosion'],
-      [1.3, 'statFall'],
     ],
     (_t, _s, A) => {
       K.dk(0.6);
@@ -461,21 +457,13 @@ export default {
     }
     K.wash('rosa', 0.12, 0.3, 1.9);
   }),
-  meditate: ofPieces(
-    1.6,
-    248,
-    [
-      [0.1, 'typePsychic'],
-      [0.85, 'statRise'],
-    ],
-    (_t, s, A) => {
-      K.dk(0.4);
-      s.a.y -= 14 * K.env(0.15, 1.5, 0.4, 0.3);
-      K.rings('psi', { w: [A.x, A.foot - 4], t0: 0.1, n: 4, gap: 0.28, sq: 0.28, R1: 80 });
-      K.gather('psi', 0.1, 1.1, { R: 80, n: 16 });
-      X.up(1, 'rojo', 0.85, 1.52);
-    },
-  ),
+  meditate: ofPieces(1.6, 248, [[0.1, 'typePsychic']], (_t, s, A) => {
+    K.dk(0.4);
+    s.a.y -= 14 * K.env(0.15, 1.5, 0.4, 0.3);
+    K.rings('psi', { w: [A.x, A.foot - 4], t0: 0.1, n: 4, gap: 0.28, sq: 0.28, R1: 80 });
+    K.gather('psi', 0.1, 1.1, { R: 80, n: 16 });
+    X.up(1, 'rojo', 0.85, 1.52);
+  }),
   'miracle-eye': ofPieces(1.7, 1574, [[0.1, 'typePsychic']], (_t, _s, A, D) => {
     K.dk(0.6);
     K.icon('ojo', 'psi', 0.1, 1.5, { w: 'A', r: 32, dy: -70 });
@@ -507,7 +495,6 @@ export default {
     [
       [0.1, 'typePsychic'],
       [0.83, 'impact'],
-      [1.25, 'statFall'],
     ],
     (t, _s, A, D) => {
       K.dk(0.45);
@@ -546,7 +533,6 @@ export default {
     [
       [0.1, 'typePsychic'],
       [0.82, 'impact'],
-      [1.2, 'statRise'],
     ],
     (t, _s, A) => {
       K.dk(0.6);
@@ -771,7 +757,6 @@ export default {
     [
       [0.05, 'typePsychic'],
       [0.98, 'explosion'],
-      [1.55, 'statFallLow'],
     ],
     (t, s, A, D) => {
       K.dk(0.75);
@@ -816,7 +801,6 @@ export default {
     [
       [0.1, 'barrier'],
       [0.7, 'heavyBlow'],
-      [1.1, 'statRise'],
     ],
     () => {
       K.dk(0.45);
@@ -923,22 +907,14 @@ export default {
       K.quake(0.6, 1.3, 4);
     },
   ),
-  'take-heart': ofPieces(
-    1.8,
-    5516,
-    [
-      [0.1, 'typePsychic'],
-      [1, 'statRiseHigh'],
-    ],
-    (_t, _s, A) => {
-      K.dk(0.35);
-      K.icon('corazon', 'aural', 0.1, 1.1, { w: 'A', r: 28, dy: -30, mode: 'beat' });
-      K.rings('hada', { t0: 0.5, n: 3 });
-      K.sparks(0.5, A.x, A.y - 30, { n: 22, R: 90, c: 'aural' });
-      K.aura('aural', { t0: 0.6, t1: 1.7 });
-      X.up(2, 'psi', 1, 1.72);
-    },
-  ),
+  'take-heart': ofPieces(1.8, 5516, [[0.1, 'typePsychic']], (_t, _s, A) => {
+    K.dk(0.35);
+    K.icon('corazon', 'aural', 0.1, 1.1, { w: 'A', r: 28, dy: -30, mode: 'beat' });
+    K.rings('hada', { t0: 0.5, n: 3 });
+    K.sparks(0.5, A.x, A.y - 30, { n: 22, R: 90, c: 'aural' });
+    K.aura('aural', { t0: 0.6, t1: 1.7 });
+    X.up(2, 'psi', 1, 1.72);
+  }),
   telekinesis: ofPieces(1.9, 2807, [[0.1, 'typePsychic']], (t, s, _A, D) => {
     K.dk(0.45);
     K.lz('A', 'psi', 100, K.env(0.1, 1.6));

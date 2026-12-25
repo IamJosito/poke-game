@@ -1,3 +1,3 @@
 import { playsEveryAnimation } from '../../../testing/own-animations';
 
-playsEveryAnimation(2, 'in use');
+playsEveryAnimation(2, 'of the first files');

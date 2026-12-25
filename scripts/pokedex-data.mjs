@@ -39,13 +39,20 @@ const PREFERRED_GAME = 'scarlet-violet';
 const SPANISH_EFFECTS = JSON.parse(
   await readFile(new URL('./ability-effects.es.json', import.meta.url), 'utf8'),
 );
-// The descriptions of the moves PokeAPI has none of, written by us in both languages
+// The descriptions, written by us in both languages, of the moves PokeAPI has none of or whose own is
+// that of an older game
 const MOVE_TEXTS = JSON.parse(await readFile(new URL('./move-texts.json', import.meta.url), 'utf8'));
-// The effects of the moves PokeAPI has no detail of, by hand and like those of `effectOf`; empty when
-// the rules of the battle need nothing from here. A move missing here too is marked with
-// `effectMissing`, and a test of the backend keeps it disabled
+// The effects of the moves PokeAPI has no detail of, or has them wrong, by hand and like those of
+// `effectOf`; empty when the rules of the battle need nothing from here. Twineedle and Double Iron
+// Bash may poison or make flinch on each of their two hits and the battle draws once by move, so
+// theirs is the chance of the two together. A move missing here too is marked with `effectMissing`,
+// and a test of the backend keeps it disabled
 const MOVE_EFFECTS = JSON.parse(
   await readFile(new URL('./move-effects.json', import.meta.url), 'utf8'),
+);
+// The power and the accuracy of the moves PokeAPI tells with a 0 when they have none
+const MOVE_NUMBERS = JSON.parse(
+  await readFile(new URL('./move-numbers.json', import.meta.url), 'utf8'),
 );
 // Text PokeAPI repeats for the moves a game left out, which describes nothing. That of a move that
 // cannot be used twice in a row is a real one
@@ -362,6 +369,7 @@ const moves = await each(moveIds, async (id) => {
     power: move.power,
     accuracy: move.accuracy,
     pp: move.pp,
+    ...MOVE_NUMBERS[id],
     priority: move.priority,
     target: move.target.name,
     effect: MOVE_EFFECTS[id] ?? effectOf(move),

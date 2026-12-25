@@ -18,5 +18,9 @@
   "wicked-torque": {
     "es": "El usuario acelera su motor con malas intenciones y embiste al objetivo. Puede dormirlo.",
     "en": "The user revs its engine with malicious intent and rams into the target. This may also put the target to sleep."
+  },
+  "zippy-zap": {
+    "es": "Ataque eléctrico a la velocidad del rayo. Este movimiento tiene prioridad alta y aumenta la Evasión del usuario.",
+    "en": "The user attacks the target with bursts of electricity at high speed. This move has high priority and raises the user’s evasiveness."
   }
 }

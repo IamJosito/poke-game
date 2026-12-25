@@ -28,35 +28,27 @@ const fed: Draw = (t, s, A) => {
   lines((i) => 3.4 * u * (0.7 + 0.3 * Math.sin(t * Math.PI + i)), s, A);
 };
 
-const geomancy = ofPieces(
-  2.4,
-  1207,
-  [
-    [0.1, 'typeFairy'],
-    [1.4, 'statRiseHigh'],
-  ],
-  (_t, s, A) => {
-    K.dk(0.7);
-    for (let i = 0; i < 9; i++) {
-      const x = ((30 + i * 57) * s.w) / 512;
-      K.ln(
-        [
-          [x, s.h + 2],
-          [mix(x, A.x, 0.4), (200 * s.h) / 238],
-          [A.x, A.foot - 10],
-        ],
-        4 * K.env(0.1 + i * 0.03, 1.4, 0.3, 0.3),
-        (['cura', 'aural', 'oro', 'hada'] as const)[i % 4],
-        0.8,
-        1,
-      );
-    }
-    K.gather('oro', 0.2, 1.2, { R: 160, n: 34, r: 4 });
-    K.aura('hada', { t0: 0.6, t1: 2.2, size: 17, n: 40, h: 1.6 });
-    K.hit(1.25, 'oro', { w: 'A', n: 0, star: 60, ring: 150, push: 0, flash: 0.5 });
-    X.up(5, 'oro', 1.4, 2.32);
-  },
-);
+const geomancy = ofPieces(2.4, 1207, [[0.1, 'typeFairy']], (_t, s, A) => {
+  K.dk(0.7);
+  for (let i = 0; i < 9; i++) {
+    const x = ((30 + i * 57) * s.w) / 512;
+    K.ln(
+      [
+        [x, s.h + 2],
+        [mix(x, A.x, 0.4), (200 * s.h) / 238],
+        [A.x, A.foot - 10],
+      ],
+      4 * K.env(0.1 + i * 0.03, 1.4, 0.3, 0.3),
+      (['cura', 'aural', 'oro', 'hada'] as const)[i % 4],
+      0.8,
+      1,
+    );
+  }
+  K.gather('oro', 0.2, 1.2, { R: 160, n: 34, r: 4 });
+  K.aura('hada', { t0: 0.6, t1: 2.2, size: 17, n: 40, h: 1.6 });
+  K.hit(1.25, 'oro', { w: 'A', n: 0, star: 60, ring: 150, push: 0, flash: 0.5 });
+  X.up(5, 'oro', 1.4, 2.32);
+});
 
 export default {
   'alluring-voice': ofPieces(
@@ -94,20 +86,12 @@ export default {
       });
     },
   ),
-  'aromatic-mist': ofPieces(
-    1.7,
-    1225,
-    [
-      [0.05, 'typeFairy'],
-      [0.8, 'statRise'],
-    ],
-    () => {
-      K.dk(0.1);
-      K.clouds('hada', { w: 'A', t0: 0.05, t1: 1.6, n: 13, W: 170, H: 90, r: 15 });
-      K.rise('flor', 'rosa', { t0: 0.2, n: 7, r: 8 });
-      X.up(1, 'aural', 0.8, 1.6);
-    },
-  ),
+  'aromatic-mist': ofPieces(1.7, 1225, [[0.05, 'typeFairy']], () => {
+    K.dk(0.1);
+    K.clouds('hada', { w: 'A', t0: 0.05, t1: 1.6, n: 13, W: 170, H: 90, r: 15 });
+    K.rise('flor', 'rosa', { t0: 0.2, n: 7, r: 8 });
+    X.up(1, 'aural', 0.8, 1.6);
+  }),
   'crafty-shield': ofPieces(
     1.7,
     540,
@@ -129,30 +113,22 @@ export default {
       K.rings('hada', { t0: 0.5, n: 2 });
     },
   ),
-  decorate: ofPieces(
-    1.8,
-    2029,
-    [
-      [0.1, 'typeFairy'],
-      [1, 'statRiseHigh'],
-    ],
-    (t, _s, A, D) => {
-      K.dk(0.1);
-      (['flor', 'corazon', 'estrella', 'bayas', 'gema'] as const).forEach((k, i) => {
-        const u = out(span(t, 0.1 + i * 0.1, 0.4 + i * 0.1)),
-          q = Math.PI + ((i + 0.5) / 5) * Math.PI;
-        K.gl(
-          k,
-          mix(A.x, D.x + Math.cos(q) * 52, u),
-          mix(A.y, D.y + 6 + Math.sin(q) * 62, u),
-          14 * u * (1 - span(t, 1.5, 1.72)),
-          Math.sin(t * 5 + i) * 0.2,
-          (['hada', 'rosa', 'oro', 'rojo', 'aural'] as const)[i],
-        );
-      });
-      X.up(2, 'rosa', 1, 1.72, 'D');
-    },
-  ),
+  decorate: ofPieces(1.8, 2029, [[0.1, 'typeFairy']], (t, _s, A, D) => {
+    K.dk(0.1);
+    (['flor', 'corazon', 'estrella', 'bayas', 'gema'] as const).forEach((k, i) => {
+      const u = out(span(t, 0.1 + i * 0.1, 0.4 + i * 0.1)),
+        q = Math.PI + ((i + 0.5) / 5) * Math.PI;
+      K.gl(
+        k,
+        mix(A.x, D.x + Math.cos(q) * 52, u),
+        mix(A.y, D.y + 6 + Math.sin(q) * 62, u),
+        14 * u * (1 - span(t, 1.5, 1.72)),
+        Math.sin(t * 5 + i) * 0.2,
+        (['hada', 'rosa', 'oro', 'rojo', 'aural'] as const)[i],
+      );
+    });
+    X.up(2, 'rosa', 1, 1.72, 'D');
+  }),
   'draining-kiss': ofPieces(
     1.8,
     403,
@@ -230,7 +206,6 @@ export default {
       [0, 'charge'],
       [0.68, 'typeFairy'],
       [0.85, 'explosion'],
-      [1.7, 'statFallLow'],
     ],
     (t, _s, A) => {
       K.dk(0.7);
@@ -290,33 +265,25 @@ export default {
       K.heal(0.6, 1.85, 'D');
     },
   ),
-  'flower-shield': ofPieces(
-    1.8,
-    677,
-    [
-      [0.1, 'typeFairy'],
-      [0.9, 'statRise'],
-    ],
-    (t, _s, A) => {
-      K.dk(0.25);
-      for (let i = 0; i < 6; i++) {
-        const q = (i / 6) * TAU + t * 1.4,
-          u = out(span(t, 0.1, 0.5));
-        K.gl(
-          'petalo',
-          A.x + Math.cos(q) * 46 * u,
-          A.y + Math.sin(q) * 46 * u,
-          36 * u * (1 - span(t, 1.45, 1.65)),
-          q + 1.57,
-          i % 2 ? 'hada' : 'rosa',
-          0.9,
-          Math.sin(q) < 0,
-        );
-      }
-      K.rings('hada', { t0: 0.4, n: 2 });
-      X.up(1, 'metal', 0.9, 1.7);
-    },
-  ),
+  'flower-shield': ofPieces(1.8, 677, [[0.1, 'typeFairy']], (t, _s, A) => {
+    K.dk(0.25);
+    for (let i = 0; i < 6; i++) {
+      const q = (i / 6) * TAU + t * 1.4,
+        u = out(span(t, 0.1, 0.5));
+      K.gl(
+        'petalo',
+        A.x + Math.cos(q) * 46 * u,
+        A.y + Math.sin(q) * 46 * u,
+        36 * u * (1 - span(t, 1.45, 1.65)),
+        q + 1.57,
+        i % 2 ? 'hada' : 'rosa',
+        0.9,
+        Math.sin(q) < 0,
+      );
+    }
+    K.rings('hada', { t0: 0.4, n: 2 });
+    X.up(1, 'metal', 0.9, 1.7);
+  }),
   geomancy,
   'light-of-ruin': ofPieces(
     2.3,
@@ -484,7 +451,6 @@ export default {
     [
       [0.05, 'typeFairy'],
       [0.66, 'punch'],
-      [1, 'statFall'],
     ],
     (t, _s, _A, D) => {
       K.dk(0.45);

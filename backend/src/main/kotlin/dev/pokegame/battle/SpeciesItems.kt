@@ -65,7 +65,8 @@ internal val SPECIES_ITEMS: Map<String, ItemRules> = buildMap {
 
 /**
  * The items that do nothing until the Pokémon they are for comes to the game, as all they do
- * depends on a form, a move or an ability of it. Any other item of the catalog has its rules.
+ * depends on a form, a move or an ability of it. Any other item of the catalog has its rules. The drives
+ * and the memories only give their type to a move, whoever uses it: see [inHandsOf].
  */
 internal val AWAITING_THEIR_POKEMON: Set<String> = buildSet {
     // The type of the Techno Blast of Genesect

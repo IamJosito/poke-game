@@ -20,6 +20,8 @@ data class UserResponse(
     val role: String,
     /** Whether every capture comes out shiny; only an ADMIN can turn it on */
     val alwaysShiny: Boolean,
+    /** Whether their friends are told when they were last connected */
+    val showLastSeen: Boolean,
 )
 
 fun User.toResponse() = UserResponse(
@@ -33,4 +35,5 @@ fun User.toResponse() = UserResponse(
     soundStyle,
     role.name,
     alwaysShiny,
+    showLastSeen,
 )

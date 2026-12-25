@@ -23,6 +23,7 @@ import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Clock
 import java.time.Instant
 
@@ -128,6 +129,20 @@ class FriendRepository(private val database: Database, private val clock: Clock 
     /** [friendId] as [userId] sees them, or null when they are not friends. */
     suspend fun friend(userId: Long, friendId: Long): Friend? = query {
         if (areFriends(userId, friendId)) person(friendId) else null
+    }
+
+    /** When each friend of [userId] was last connected: only of those who show it and have been. */
+    suspend fun lastSeen(userId: Long): Map<Long, Instant> = query {
+        Users
+            .select(Users.id, Users.lastSeenAt)
+            .where { (Users.id inList friendIdsOf(userId)) and (Users.showLastSeen eq true) }
+            .mapNotNull { row -> row[Users.lastSeenAt]?.let { row[Users.id] to it } }
+            .toMap()
+    }
+
+    /** [userId] has just gone offline. */
+    suspend fun saw(userId: Long) {
+        query { Users.update({ Users.id eq userId }) { it[lastSeenAt] = clock.instant() } }
     }
 
     suspend fun friendIds(userId: Long): List<Long> = query { friendIdsOf(userId) }

@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -31,6 +32,7 @@ import { GENERAL, groupKey, GroupSection, groupSections } from './friend-groups'
 import { FriendHistoryComponent } from './friend-history';
 import { FriendListViewService } from './friend-list-view.service';
 import { friendMenuTop } from './friend-menu-place';
+import { friendStatus } from './friend-status';
 import { ChallengeButtonsComponent } from './Challenges/challenge-buttons';
 import { ChallengeDialogComponent } from './Challenges/challenge-dialog';
 import { OfferCardComponent } from './offer-card';
@@ -94,6 +96,9 @@ type Pick = { friend: Friend; from: FriendGroup | null; inGroup: boolean };
 /** The place of «Move to a group» in the menu of a friend */
 const MOVE_OPTION = 6;
 
+/** How often «5 min ago» is counted again while the panel is open */
+const CLOCK_MS = 60_000;
+
 /** Keys that move inside the menu, and how far */
 const STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
@@ -130,6 +135,7 @@ export class FriendsPanelComponent {
   protected readonly battles = inject(FriendBattleStore);
   private readonly live = inject(LiveTradeStore);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly language = inject(LanguageService);
   protected readonly view = inject(FriendListViewService);
   protected readonly TOOLS = TOOLS;
@@ -230,6 +236,9 @@ export class FriendsPanelComponent {
     });
   });
 
+  /** To say how long ago each friend was connected */
+  private readonly now = signal(Date.now());
+
   private readonly removingId = signal<number | null>(null);
   protected readonly historyId = signal<number | null>(null);
   /** Who has the menu open; nobody once they are not a friend any more */
@@ -279,6 +288,13 @@ export class FriendsPanelComponent {
     afterNextRender(() => {
       this.dialog().nativeElement.showModal?.();
       this.shown.set(true);
+      const clock = setInterval(() => this.now.set(Date.now()), CLOCK_MS);
+      this.destroyRef.onDestroy(() => clearInterval(clock));
+    });
+    // Whoever has just left did it after the last time it was counted
+    effect(() => {
+      this.store.friends();
+      this.now.set(Date.now());
     });
     // Next to the row of its friend, which moves when someone comes online or goes offline. The one
     // to add friends to a group stays where it opened: each friend it moves would push it
@@ -299,7 +315,12 @@ export class FriendsPanelComponent {
         );
       }
     });
-    inject(DestroyRef).onDestroy(() => this.drag.stop());
+    this.destroyRef.onDestroy(() => this.drag.stop());
+  }
+
+  /** The line under the name of a friend */
+  protected status(friend: Friend): string {
+    return friendStatus(friend, this.now(), (key, params) => this.language.translate(key, params));
   }
 
   protected close(): void {

@@ -16,6 +16,8 @@ export type User = {
   role?: Role;
   /** Every capture comes out shiny; only an ADMIN can turn it on */
   alwaysShiny?: boolean;
+  /** Whether friends see when they were last connected. Missing in older sessions, which means yes */
+  showLastSeen?: boolean;
 };
 
 /** What an account may do. Only an ADMIN sees the admin panel */

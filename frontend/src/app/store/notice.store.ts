@@ -14,6 +14,7 @@ import { GameActivity } from '../Minigames/game-activity';
 import { Notice, NoticeView } from '../models/notice.model';
 import { NoticeService } from '../services/notice.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { PlayerActivity } from '../shared/Friends/player-activity';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { FriendStore } from './friend.store';
@@ -67,6 +68,7 @@ export const NoticeStore = signalStore(
     _friends: inject(FriendStore),
     _live: inject(LiveTradeStore),
     _activity: inject(GameActivity),
+    _player: inject(PlayerActivity),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** Already marked as read: an answer on its way does not bring them back */
     _read: new Set<number>(),
@@ -165,6 +167,8 @@ export const NoticeStore = signalStore(
               store._prices.refresh();
               void store._friends.load();
               void store._live.load();
+              // The server forgets it once the stream has been closed for a while
+              void store._player.tell();
             },
             notice: () => void store.load(),
             prices: () => store._prices.refresh(),
@@ -176,6 +180,17 @@ export const NoticeStore = signalStore(
           void store.load();
         });
         onCleanup(() => store._service.stop());
+      });
+      // Friends see what the player is doing. The first one is told when the stream opens
+      let told = store._player.current();
+      effect(() => {
+        const activity = store._player.current();
+        if (activity !== told) {
+          told = activity;
+          if (untracked(store._session.token)) {
+            void untracked(() => store._player.tell());
+          }
+        }
       });
       // A modal at a time, and none over a round of a minigame: it waits for the round to end
       effect(() => {

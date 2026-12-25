@@ -5,11 +5,11 @@ import {
   BACK_MS,
   LIVE_RETRY_MS,
   LIVE_SOCKET,
-  LIVE_TAB_KEY,
   LIVE_URL,
   LiveConnectionService,
   SILENCE_MS,
 } from './live-connection.service';
+import { TAB_NAME_KEY } from './tab-name';
 
 class FakeSocket extends EventTarget {
   readyState: number = WebSocket.CONNECTING;
@@ -66,7 +66,7 @@ describe('LiveConnectionService', () => {
     connection.send({ type: 'cancel' });
     sockets[0].open();
 
-    const tab = sessionStorage.getItem(LIVE_TAB_KEY);
+    const tab = sessionStorage.getItem(TAB_NAME_KEY);
     expect(tab).toBeTruthy();
     expect(sockets[0].sent).toEqual([
       { type: 'auth', token: 'ash-token' },

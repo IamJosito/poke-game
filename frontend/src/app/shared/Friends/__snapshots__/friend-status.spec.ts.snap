@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`friendStatus > says what a friend who is online is doing 1`] = `
+[
+  "In a battle",
+  "Playing Shrinking circle",
+  "Playing Memory sequence",
+  "Playing Quick reflexes",
+  "In Story mode",
+  "Online",
+]
+`;
+
+exports[`friendStatus > says when a friend was last connected 1`] = `
+{
+  "23 hours": "Last online 23 h ago",
+  "25 hours and two nights": "Last online 2 days ago",
+  "30 days": "Last online 30 days ago",
+  "31 days": "Last online over a month ago",
+  "5 minutes": "Last online 5 min ago",
+  "59 minutes, the day before": "Last online 59 min ago",
+  "just now": "Last online 1 min ago",
+  "one day": "Last online yesterday",
+  "one hour": "Last online 1 h ago",
+  "the clock is behind": "Last online 1 min ago",
+}
+`;

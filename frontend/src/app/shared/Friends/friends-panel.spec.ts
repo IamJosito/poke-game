@@ -431,6 +431,31 @@ describe('FriendsPanelComponent', () => {
     );
   });
 
+  it('says what each friend is doing, and counts again how long ago they left', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      vi.setSystemTime('2026-12-22T10:05:30Z');
+      const { find, element, fixture } = await setup([
+        { ...BROCK, activity: 'reflex' },
+        { ...DAWN, lastSeen: '2026-12-22T10:00:00Z' },
+      ]);
+      const status = (id: number) =>
+        element.querySelector(`[data-friend="${id}"] [data-status]`)!.textContent;
+      expect([status(2), status(3)]).toEqual(['Playing Quick reflexes', 'Last online 5 min ago']);
+      expect(find('[data-friend="3"]')!.ariaLabel).toBe('Dawn, Last online 5 min ago, level 12');
+
+      vi.advanceTimersByTime(60_000);
+      await fixture.whenStable();
+      expect(status(3)).toBe('Last online 6 min ago');
+      const stop = vi.spyOn(globalThis, 'clearInterval');
+      fixture.destroy();
+      expect(stop).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
   it('invites a friend who is online to a trade in person', async () => {
     const { find, press, message, http, settle } = await setup();
     await press('[data-friend="3"]');

@@ -8,8 +8,10 @@ import dev.pokegame.sessions.sessionToken
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.http.HttpRequestLifecycle
+import io.ktor.server.request.header
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -37,6 +39,14 @@ const val MAX_READ_IDS = 1000
 
 /** How often an open stream says it is still there, so proxies do not close it. */
 val NOTICE_PING: Duration = 25.seconds
+
+/** The header with the name a tab gives itself, so its activity goes away with its stream. */
+const val TAB_HEADER = "X-Tab"
+
+/** A UUID, or something as long; a longer one is cut. */
+private const val MAX_TAB_NAME = 64
+
+internal fun ApplicationCall.tabName(): String = request.header(TAB_HEADER)?.take(MAX_TAB_NAME) ?: NO_TAB
 
 internal const val PING_LINE = ": ping\n\n"
 internal const val NOTICE_EVENT = "event: notice\ndata: {}\n\n"
@@ -84,12 +94,13 @@ fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, h
                 // The database sets the expiry with its own clock, which is the real time too
                 val lifetime = java.time.Duration.between(Instant.now(), session.expiresAt).toKotlinDuration()
                 val sessionKey = SessionToken.hash(token)
+                val tab = call.tabName()
                 call.response.header(HttpHeaders.CacheControl, "no-cache")
                 call.response.header("X-Accel-Buffering", "no")
                 // The writer runs after respondTextWriter returns, so the stream registers in it. It is
                 // registered before the first ping: a notice given after that ping is never missed.
                 call.respondTextWriter(ContentType.Text.EventStream) {
-                    val connection = hub.register(session.userId, sessionKey)
+                    val connection = hub.register(session.userId, sessionKey, tab)
                     try {
                         streamNotices(connection, lifetime) {
                             write(it)

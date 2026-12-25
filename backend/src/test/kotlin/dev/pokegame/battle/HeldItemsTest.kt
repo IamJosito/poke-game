@@ -40,7 +40,8 @@ class HeldItemsTest : DuelTest() {
     @Test
     fun `there are 78 items of a type, and each one does something`() {
         assertEquals(78, items.size)
-        assertEquals(items.map { it.id }.toSet(), HELD_ITEMS.keys - BERRIES.keys - SUPPORT_ITEMS.keys - TACTICAL_ITEMS.keys)
+        val others = listOf(BERRIES, SUPPORT_ITEMS, TACTICAL_ITEMS, RARE_ITEMS, SPECIES_ITEMS, REWARD_ITEMS).flatMap { it.keys }
+        assertEquals(items.map { it.id }.toSet(), HELD_ITEMS.keys - others.toSet())
     }
 
     @Test

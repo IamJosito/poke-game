@@ -789,15 +789,27 @@
   },
   "adamant-crystal": {
     "es": "Dialga cambia a su forma Origen",
-    "en": "Dialga takes its Origin Forme"
+    "en": "Dialga takes its Origin Forme",
+    "long": {
+      "es": "Dialga cambia a su forma Origen y sus movimientos de tipo Acero y Dragón hacen un 20 % más de daño.",
+      "en": "Dialga takes its Origin Forme and its Steel- and Dragon-type moves deal 20% more damage."
+    }
   },
   "lustrous-globe": {
     "es": "Palkia cambia a su forma Origen",
-    "en": "Palkia takes its Origin Forme"
+    "en": "Palkia takes its Origin Forme",
+    "long": {
+      "es": "Palkia cambia a su forma Origen y sus movimientos de tipo Agua y Dragón hacen un 20 % más de daño.",
+      "en": "Palkia takes its Origin Forme and its Water- and Dragon-type moves deal 20% more damage."
+    }
   },
   "griseous-core": {
     "es": "Giratina cambia a su forma Origen",
-    "en": "Giratina takes its Origin Forme"
+    "en": "Giratina takes its Origin Forme",
+    "long": {
+      "es": "Giratina cambia a su forma Origen y sus movimientos de tipo Fantasma y Dragón hacen un 20 % más de daño.",
+      "en": "Giratina takes its Origin Forme and its Ghost- and Dragon-type moves deal 20% more damage."
+    }
   },
   "douse-drive": {
     "es": "Genesect: Tecno Shock de tipo Agua",

@@ -158,6 +158,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             state = state.copy(passing = state.passing - side)
             update(side) { it.receiving(team.current) }
         }
+        if (side == SideId.PLAYER) countCoin()
         val stages = active(side).stages.filterValues { it != 0 }.ifEmpty { null }
         emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0))
     }

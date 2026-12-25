@@ -332,12 +332,14 @@ internal fun BattleTurn.stepOnHazards(side: SideId) {
         val target = active(side)
         if (target.fainted) return
         val max = target.stats.hp
+        // A Poison type still takes the Toxic Spikes away
+        val booted = target.carries(HEAVY_DUTY_BOOTS)
         when (hazard) {
-            Hazard.STEALTH_ROCK -> {
+            Hazard.STEALTH_ROCK -> if (!booted) {
                 val amount = max * effectiveness("rock", target.types) / STEALTH_ROCK_PART
                 hurt(side, maxOf(amount.toInt(), 1), DamageSource.STEALTH_ROCK)
             }
-            Hazard.SPIKES -> if (target.grounded) {
+            Hazard.SPIKES -> if (target.grounded && !booted) {
                 hurt(side, maxOf(max * SPIKES_DAMAGE[layers] / 24, 1), DamageSource.SPIKES)
             }
             Hazard.TOXIC_SPIKES -> if (target.grounded) stepOnToxicSpikes(side, layers)
@@ -350,6 +352,7 @@ private fun BattleTurn.stepOnToxicSpikes(side: SideId, layers: Int) {
         removeHazard(side, Hazard.TOXIC_SPIKES, HazardPhase.ABSORBED)
         return
     }
+    if (active(side).carries(HEAVY_DUTY_BOOTS)) return
     // Infiltrator is only for moves
     if (Barrier.SAFEGUARD in state.side(side).barriers) return
     // Nobody in front does it, so Synchronize has nobody to give it back to

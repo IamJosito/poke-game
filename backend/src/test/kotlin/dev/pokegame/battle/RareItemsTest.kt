@@ -448,6 +448,32 @@ class RareItemsTest : DuelTest() {
     }
 
     @Test
+    fun `nothing else happens once Black Sludge ends the battle`() {
+        // The slower one falls last in its step, so there is nobody left to look at in it
+        val state = duel(plain(charizard, "splash"), plain(SNORLAX, "splash").holding("black-sludge"))
+            .withRival { it.copy(hp = 1) }
+        val winners = listOf<(Combatant) -> Combatant>(
+            { it.copy(hp = 50, aquaRing = true) },
+            { it.copy(hp = 50, rooted = true) },
+            { it.copy(hp = 50, seeded = true) },
+        )
+        for (winner in winners) {
+            val last = state.withPlayer(winner).play("splash")
+            assertEquals(BattleEvent.Ended(Outcome.WON), last.events.last())
+            assertEquals(50, last.mine.hp - (last.mine.stats.hp - state.player.current.stats.hp))
+        }
+    }
+
+    @Test
+    fun `nor once the Life Orb of a Future Sight does`() {
+        val seen = duel(plain(SNORLAX, "future-sight", "splash").holding("life-orb"), plain(MEW, "splash"))
+            .play("future-sight").state.play("splash").state
+        val last = seen.withPlayer { it.copy(hp = 1) }.withRival { it.copy(encored = Encored("splash", 1)) }.play("splash")
+        assertEquals(1, last.taken(me, DamageSource.OWN_ITEM).size)
+        assertEquals(BattleEvent.Ended(Outcome.LOST), last.events.last())
+    }
+
+    @Test
     fun `Weakness Policy raises both attacks by two after a super effective hit`() {
         fun hit(move: String, change: (Combatant) -> Combatant = { it }) =
             duel(plain(charizard, move), plain(SNORLAX, "splash").holding("weakness-policy")).withRival(change).play(move)

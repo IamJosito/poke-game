@@ -242,6 +242,8 @@ object BattleEngine {
             itemTurnEnd(side, early = true)
             if (active(side).fainted) settleFaints(side)
         }
+        // Black Sludge may have knocked out the last one
+        if (ended) return
         bySpeed().forEach(::recoverByItself)
         if (!eachSide(::drainSeed) || !eachSide(::endOfTurn) || !eachSide(::curseDamage)) return
         for (side in bySpeed()) {
@@ -251,6 +253,7 @@ object BattleEngine {
             if (ended) return
             futureSight(side)
             settleFaints(side)
+            if (ended) return
             wearOffTaunt(side)
             wearOffEncore(side)
             wearOffDisable(side)

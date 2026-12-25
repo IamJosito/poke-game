@@ -42,6 +42,10 @@ const OWN: Record<string, ItemShow> = {
     said: 'battleItems.goesFirst',
   },
   'lagging-tail': { sound: 'itemUse', said: 'battleItems.goesLast' },
+  'full-incense': { sound: 'itemUse', said: 'battleItems.goesLast' },
+  'eject-button': { sound: 'itemUse', said: 'battleItems.leaves' },
+  'eject-pack': { sound: 'itemUse', said: 'battleItems.leaves' },
+  'red-card': { sound: 'itemUse', said: 'battleItems.sendsOff' },
   'white-herb': {
     part: 'raise',
     sound: 'itemUse',
@@ -64,6 +68,8 @@ const POPS: ItemShow = { part: 'break', sound: 'itemBreak', said: 'battleItems.p
 const STICKS: ItemShow = { sound: 'itemUse', said: 'battleItems.sticks' };
 
 const PLAIN: ItemShow = { sound: 'itemUse', said: 'battleItems.used' };
+/** The stats it raises are those of who is in front, which `used` would not tell */
+const COPIES: ItemShow = { sound: 'itemUse', said: 'battleItems.copies' };
 const EATEN: ItemShow = { sound: 'berryBite', said: 'battleItems.eaten' };
 
 /** What is told of an item in a message that comes after it */
@@ -96,7 +102,7 @@ export function showOf(item: string, side: SideId, spent: boolean, after?: Battl
     return own;
   }
   const berry = isHeldBerry(item);
-  const show = berry ? EATEN : PLAIN;
+  const show = berry ? EATEN : item === 'mirror-herb' ? COPIES : PLAIN;
   if (!after || !('side' in after) || after.side !== side) {
     return show;
   }

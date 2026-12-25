@@ -85,7 +85,8 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         "venoshock" -> doubled(target.status == Status.POISON || target.status == Status.BAD_POISON)
         "brine" -> doubled(target.hp * 2 <= target.stats.hp)
         "payback" -> doubled(side.other in moved)
-        "revenge" -> doubled(side in hit)
+        // Not against one that has come out after the hit
+        "revenge" -> doubled(side in hit && side.other !in arrived)
         "assurance" -> doubled(side.other in damaged)
         "retaliate" -> doubled(state.faintTurns[side] == state.turn - 1)
         "stomping-tantrum" -> doubled(user.lastFailed)
@@ -151,6 +152,7 @@ internal fun BattleTurn.afterMove(side: SideId, move: Move, worked: Boolean, loc
     // The rival that used it has already left, and nothing of it goes to the one coming in
     if (worked && (move.id == BattleConfig.TELEPORT || move.id == BattleConfig.BATON_PASS)) return
     countInsistence(side, worked)
+    if (worked) sprayThroat(side, move)
     val spendsCharge = move.type == "electric" && move.damageClass != "status"
     if (move.id == "spit-up") spendStockpile(side)
     update(side) {
@@ -321,8 +323,9 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
 
 private fun BattleTurn.trap(side: SideId) {
     if (active(side).fainted || active(side).trapTurns > 0) return
-    val turns = BattleConfig.MIN_TRAP_COUNT + random.nextInt(2)
-    update(side) { it.copy(trapTurns = turns) }
+    val turns = trapCount(side.other)
+    val tight = active(side.other).tightens
+    update(side) { it.copy(trapTurns = turns, tightlyTrapped = tight) }
     message(MessageKey.TRAPPED, side)
 }
 
@@ -388,7 +391,8 @@ internal fun BattleTurn.futureSight(side: SideId) {
     hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
     val seer = side.other.takeIf { state.team(it).active == future.user }
-    Answer.entries.forEach { answer(side, Blow(seer, physical = false, multiplier), it) }
+    val blow = Blow(seer, physical = false, multiplier, type = move.type, foreseen = true)
+    Answer.entries.forEach { answer(side, blow, it) }
 }
 
 /** A trapped Pokémon loses HP at the end of each turn until it gets free */
@@ -399,6 +403,6 @@ internal fun BattleTurn.trapDamage(side: SideId) {
     if (active(side).trapTurns == 0) {
         message(MessageKey.TRAP_ENDED, side)
     } else {
-        hurt(side, maxOf(target.stats.hp / BattleConfig.TRAP_DAMAGE, 1), DamageSource.TRAP)
+        hurt(side, maxOf(target.stats.hp / target.trapPart, 1), DamageSource.TRAP)
     }
 }

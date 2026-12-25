@@ -12,7 +12,7 @@ import {
 import { BattleTeam } from '../models/battle.model';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { battleSprite, genderSign, hpClass } from './battle-view';
+import { battleSprite, ejected, genderSign, hpClass } from './battle-view';
 
 /** The team always has six places, taken or not */
 const PLACES = 6;
@@ -31,7 +31,7 @@ export class TeamDialogComponent {
   readonly disabled = input(false);
   /** Off when someone has to be chosen */
   readonly closable = input(true);
-  /** Name of the one leaving with Teleport */
+  /** Name of the one leaving with Teleport or because of what it held */
   readonly teleporting = input<string | null>(null);
   /** It leaves with Baton Pass instead */
   readonly passing = input(false);
@@ -69,6 +69,19 @@ export class TeamDialogComponent {
         barClass: hpClass(ratio),
       };
     });
+  });
+
+  /** What is told under the team, by why somebody has to be chosen */
+  protected readonly noteKey = computed(() => {
+    if (!this.teleporting()) {
+      return this.closable() ? 'battle.switchNote' : 'battle.forcedNote';
+    }
+    const { members, active } = this.team();
+    return this.passing()
+      ? 'battle.passNote'
+      : ejected(members[active])
+        ? 'battle.ejectNote'
+        : 'battle.teleportNote';
   });
 
   /** The places with nobody in them */

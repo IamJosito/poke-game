@@ -106,6 +106,7 @@ internal val HELD_ITEMS: Map<String, ItemRules> = buildMap {
     put("full-incense", ItemRules(order = { -1 }))
     putAll(BERRIES)
     putAll(SUPPORT_ITEMS)
+    putAll(TACTICAL_ITEMS)
 }
 
 /** What the item it holds does, if anything */

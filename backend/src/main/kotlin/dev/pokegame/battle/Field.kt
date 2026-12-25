@@ -137,8 +137,8 @@ private val TERRAIN_MOVES = mapOf("electric-terrain" to Terrain.ELECTRIC, "grass
 internal fun isFieldMove(move: Move): Boolean = move.id in WEATHER_MOVES || move.id in TERRAIN_MOVES
 
 /** False when what the move brings cannot be set */
-internal fun BattleTurn.useFieldMove(move: Move): Boolean =
-    WEATHER_MOVES[move.id]?.let { setWeather(it) } ?: setTerrain(TERRAIN_MOVES.getValue(move.id))
+internal fun BattleTurn.useFieldMove(side: SideId, move: Move): Boolean =
+    WEATHER_MOVES[move.id]?.let { setWeather(it, side) } ?: setTerrain(TERRAIN_MOVES.getValue(move.id), side)
 
 /** Only an extreme weather takes the place of another one */
 internal fun BattleTurn.canSet(weather: Weather): Boolean {
@@ -146,18 +146,20 @@ internal fun BattleTurn.canSet(weather: Weather): Boolean {
     return current != weather && (weather.extreme || !current.extreme)
 }
 
-internal fun BattleTurn.setWeather(weather: Weather): Boolean {
+/** [side] brings it, with what it holds to make it last longer */
+internal fun BattleTurn.setWeather(weather: Weather, side: SideId): Boolean {
     if (!canSet(weather)) return false
-    val turns = if (weather.extreme) null else FIELD_TURNS
+    val turns = if (weather.extreme) null else weatherTurns(side, weather, FIELD_TURNS)
     state = state.copy(weather = WeatherState(weather, turns))
     emit(WeatherChanged(FieldPhase.START, weather, turns))
     return true
 }
 
-internal fun BattleTurn.setTerrain(terrain: Terrain): Boolean {
+internal fun BattleTurn.setTerrain(terrain: Terrain, side: SideId): Boolean {
     if (state.terrain?.id == terrain) return false
-    state = state.copy(terrain = TerrainState(terrain, FIELD_TURNS))
-    emit(TerrainChanged(FieldPhase.START, terrain, FIELD_TURNS))
+    val turns = terrainTurns(side, FIELD_TURNS)
+    state = state.copy(terrain = TerrainState(terrain, turns))
+    emit(TerrainChanged(FieldPhase.START, terrain, turns))
     return true
 }
 

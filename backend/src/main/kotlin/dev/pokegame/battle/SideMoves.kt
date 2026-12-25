@@ -17,14 +17,17 @@ private val SPIKES_DAMAGE = listOf(0, 3, 4, 6)
 /** Protecting itself again and again never gets harder than this many times in a row */
 private const val MAX_GUARD_STREAK = 6
 
-/** What guards one side, whoever is out, for [turns] counting the one it is set in */
+/**
+ * What guards one side, whoever is out, for [turns] counting the one it is set in. A [screen] softens
+ * hits, and so Light Clay makes it last longer
+ */
 @Serializable
-enum class Barrier(val turns: Int = 5) {
+enum class Barrier(val turns: Int = 5, val screen: Boolean = false) {
     @SerialName("reflect")
-    REFLECT,
+    REFLECT(screen = true),
 
     @SerialName("light-screen")
-    LIGHT_SCREEN,
+    LIGHT_SCREEN(screen = true),
 
     @SerialName("safeguard")
     SAFEGUARD,
@@ -155,7 +158,7 @@ internal fun BattleTurn.useSideMove(side: SideId, move: Move): Boolean {
 
 private fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
     if (barrier in state.side(side).barriers) return false
-    setSide(side) { it.copy(barriers = it.barriers + (barrier to barrier.turns)) }
+    setSide(side) { it.copy(barriers = it.barriers + (barrier to barrierTurns(side, barrier))) }
     emit(BarrierChanged(side, barrier, BarrierPhase.START))
     return true
 }
@@ -265,6 +268,7 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     stages = passer.stages,
     confusion = passer.confusion,
     trapTurns = passer.trapTurns,
+    tightlyTrapped = passer.tightlyTrapped,
     volatiles = volatiles + passer.volatiles.filter { it == Volatile.CHARGED },
     tauntTurns = passer.tauntTurns,
     seeded = passer.seeded,

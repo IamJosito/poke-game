@@ -19,6 +19,12 @@ internal data class Blow(
     val physical: Boolean,
     val multiplier: Double = 1.0,
     val sheer: Boolean = false,
+    /** None for Struggle */
+    val type: String? = null,
+    /** The move drags out who it hits */
+    val drags: Boolean = false,
+    /** It is a Future Sight, which was used turns before */
+    val foreseen: Boolean = false,
 )
 
 /** When the berries that answer to a hit are eaten */

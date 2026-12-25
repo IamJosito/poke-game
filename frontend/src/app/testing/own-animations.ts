@@ -11,16 +11,33 @@ import { fakeCanvas } from './fake-canvas';
 
 const PICTURE = 1 / 30;
 
-/** Every own animation there is: the effects, the abilities and the moves of any type */
-export const OWN_ANIMATIONS: Record<string, OwnMove> = Object.assign(
-  { ...EFFECTS },
-  Object.fromEntries(
+/** The moves of the files whose key is chosen */
+const movesOf = async (chosen: (file: string) => boolean): Promise<Record<string, OwnMove>> =>
+  Object.assign(
+    {},
+    ...(await Promise.all(
+      Object.entries(OWN_FILES)
+        .filter(([file]) => chosen(file))
+        .map(async ([, { load }]) => (await load()).default),
+    )),
+  );
+const isMore = (file: string) => file.endsWith('More');
+
+/** The effects, the abilities and the moves of any type */
+export const OWN_ANIMATIONS: Record<string, OwnMove> = {
+  ...EFFECTS,
+  ...Object.fromEntries(
     Object.entries(ABILITIES).map(([id, animation]) => [`ability ${id}`, animation]),
   ),
-  ...(await Promise.all(Object.values(OWN_FILES).map(({ load }) => load()))).map(
-    (file) => file.default,
-  ),
-);
+  ...(await movesOf((file) => !isMore(file))),
+};
+
+/** Every own animation there is, in the groups they are played in */
+const GROUPS = {
+  'in use': OWN_ANIMATIONS,
+  /** The moves no Pokémon can use yet */
+  'still disabled': await movesOf(isMore),
+};
 
 /** Plays it picture by picture, and gives the real seconds it takes and the pictures drawn */
 function watch(scene: OwnScene, longest = 5) {
@@ -39,11 +56,11 @@ function watch(scene: OwnScene, longest = 5) {
 
 /**
  * Plays every own animation at a speed, both ways, and checks how long they last, how they sound
- * and that they leave nothing. They are many: each speed has its own spec, to run at the same time,
- * and each animation its own test, so that none takes longer as there are more
+ * and that they leave nothing. They are many: each speed and group has its own spec, to run at the
+ * same time, and each animation its own test, so that none takes longer as there are more
  */
-export function playsEveryAnimation(speed: number): void {
-  describe(`the own animations at x${speed}`, () => {
+export function playsEveryAnimation(speed: number, group: keyof typeof GROUPS): void {
+  describe(`the own animations ${group} at x${speed}`, () => {
     let canvas: ReturnType<typeof fakeCanvas>;
 
     beforeEach(() => {
@@ -61,7 +78,7 @@ export function playsEveryAnimation(speed: number): void {
       document.body.innerHTML = '';
     });
 
-    it.each(Object.entries(OWN_ANIMATIONS))('plays %s both ways', (id, animation) => {
+    it.each(Object.entries(GROUPS[group]))('plays %s both ways', (id, animation) => {
       playAt(speed);
       const wrong: string[] = [];
 

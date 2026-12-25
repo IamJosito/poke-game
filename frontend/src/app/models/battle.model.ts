@@ -242,7 +242,11 @@ export type MessageKey =
   | 'EMBARGOED'
   | 'EMBARGO_ENDED'
   | 'TEATIME'
-  | 'UNNERVES';
+  | 'UNNERVES'
+  | 'MAGNITUDE'
+  | 'ALL_OUT'
+  | 'RAGING'
+  | 'BURNT_OUT';
 
 export type DamageSource =
   | 'MOVE'

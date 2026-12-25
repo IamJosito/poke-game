@@ -56,7 +56,7 @@ private fun softens(type: String) =
     ItemRules(softens = { if (it.type == type && it.multiplier > 1) 0.5 else 1.0 })
 
 /** The type of the moves that Silk Scarf and the like, the plates and the incenses power up */
-private val BOOSTERS = mapOf(
+internal val BOOSTERS = mapOf(
     "normal" to listOf("silk-scarf"),
     "fire" to listOf("charcoal", "flame-plate"),
     "water" to listOf("mystic-water", "splash-plate", "sea-incense", "wave-incense"),

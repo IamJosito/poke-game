@@ -65,6 +65,7 @@ object BattleEngine {
     private fun singleTurn(state: BattleState, player: Action, rival: Action, random: Random): TurnResult {
         val turn = BattleTurn(state.copy(turn = state.turn + 1), random)
         turn.countCoin()
+        SideId.entries.forEach { side -> turn.update(side) { it.copy(volatiles = it.volatiles - Volatile.LOWERED) } }
         if (player == Action.Flee && state.player.current.lock == null) {
             turn.message(MessageKey.FLED, SideId.PLAYER)
             turn.finish(Outcome.FLED)

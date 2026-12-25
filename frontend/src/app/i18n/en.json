@@ -2147,7 +2147,11 @@
     "EMBARGOED": "{name} can’t use its item anymore!",
     "EMBARGO_ENDED": "{name} can use its item again!",
     "TEATIME": "{name} invites everyone to teatime, and they all eat their Berries!",
-    "UNNERVES": "{rival} is too nervous to eat Berries!"
+    "UNNERVES": "{rival} is too nervous to eat Berries!",
+    "MAGNITUDE": "Magnitude {amount}!",
+    "ALL_OUT": "{name} is going all out!",
+    "RAGING": "{name}’s rage is building!",
+    "BURNT_OUT": "{name} burned itself out!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",

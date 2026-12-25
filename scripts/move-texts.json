@@ -7,6 +7,22 @@
     "es": "El usuario acelera su motor con ímpetu y embiste al objetivo. Puede causar parálisis.",
     "en": "The user revs its engine forcefully and rams into the target. This may also leave the target with paralysis."
   },
+  "dark-void": {
+    "es": "Envía al objetivo a un mundo de tinieblas y lo duerme. Solo Darkrai puede usarlo.",
+    "en": "The target is dragged into a world of total darkness that makes it sleep. Only Darkrai can use it."
+  },
+  "facade": {
+    "es": "Si el usuario está quemado, paralizado o envenenado, se duplica la potencia del movimiento.",
+    "en": "The user attacks with a power that is doubled if the user is poisoned, paralyzed, or burned."
+  },
+  "frustration": {
+    "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
+    "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "hidden-power": {
+    "es": "Ataque con el poder oculto del Pokémon. Su tipo depende de los valores individuales, y como aquí todos son los máximos, es siempre de tipo Siniestro.",
+    "en": "An attack with the hidden power of the Pokémon. Its type depends on the individual values and, as here they are all the highest, it is always a Dark-type move."
+  },
   "magical-torque": {
     "es": "El usuario acelera su motor lleno de energía feérica y embiste al objetivo. Puede causar confusión.",
     "en": "The user revs its fae-powered engine and rams into the target. This may also confuse the target."
@@ -14,6 +30,26 @@
   "noxious-torque": {
     "es": "El usuario acelera su motor cargado de veneno y embiste al objetivo. Puede envenenar.",
     "en": "The user revs its poisonous engine and rams into the target. This may also poison the target."
+  },
+  "pika-papow": {
+    "es": "Ataque infalible que golpea siempre con toda su fuerza.",
+    "en": "An attack that never misses and always hits with all its strength."
+  },
+  "return": {
+    "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
+    "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "tera-blast": {
+    "es": "Inflige daño con la característica más alta entre el Ataque y el Ataque Especial del usuario.",
+    "en": "Inflicts damage with the user’s Attack or Sp. Atk stat, whichever is higher."
+  },
+  "tera-starstorm": {
+    "es": "Ataca al objetivo irradiando el poder de sus cristales.",
+    "en": "With the power of its crystals, the user bombards the target."
+  },
+  "veevee-volley": {
+    "es": "Ataque infalible que golpea siempre con toda su fuerza.",
+    "en": "An attack that never misses and always hits with all its strength."
   },
   "wicked-torque": {
     "es": "El usuario acelera su motor con malas intenciones y embiste al objetivo. Puede dormirlo.",

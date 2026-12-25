@@ -16,13 +16,24 @@ const CHARGES: Partial<Record<MessageKey, { move: string; hides: boolean }>> = {
 const CHARGED = Object.values(CHARGES).map(({ move }) => move);
 
 /** The moves that go on by themselves, shorter after the first turn, and the most they last */
-const RAMPAGES = ['petal-dance', 'thrash', 'outrage', 'uproar'];
+const RAMPAGES = ['petal-dance', 'thrash', 'outrage', 'raging-fury', 'uproar'];
 const RAMPAGE_TURNS = 3;
 /** Always lasts all of them, and calms down after the last one */
 const UPROAR = 'uproar';
 
 /** The moves that leave their user resting the turn after */
-const TIRING = ['hyper-beam', 'giga-impact'];
+const TIRING = [
+  'hyper-beam',
+  'giga-impact',
+  'blast-burn',
+  'eternabeam',
+  'frenzy-plant',
+  'hydro-cannon',
+  'meteor-assault',
+  'prismatic-laser',
+  'roar-of-time',
+  'rock-wrecker',
+];
 /** The moves that make their user use another one, which is told right after */
 const CALLING = ['metronome', 'copycat', 'sleep-talk'];
 /** How much Stockpile keeps, and how loud Echoed Voice gets */
@@ -32,6 +43,7 @@ const LOUDEST = 5;
 /** The moves that grow each time they hit in a row: how many sizes they have, and how long they go on */
 const GROWING: Record<string, { sizes: number; turns: number }> = {
   rollout: { sizes: 5, turns: 5 },
+  'ice-ball': { sizes: 5, turns: 5 },
   'fury-cutter': { sizes: 3, turns: Infinity },
 };
 

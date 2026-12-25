@@ -272,7 +272,7 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.stages.filterValues { stage -> stage != 0 },
             it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
             it.spentItem,
-            it.types,
+            it.types.filter { type -> type != NO_TYPE },
         )
     },
     state.side(side).hazards,

@@ -2,6 +2,7 @@ import { Draw, OwnMove } from '../frame';
 import { inn, mix, out, rnd, soft, span, TAU } from '../maths';
 import { K, ofPieces } from '../pieces';
 import { X } from '../shortcuts';
+import { trapFree } from './trap-free';
 import { charged, charging, holding, part, resting, unleashed } from './turns';
 
 /** The sunbeams Solar Blade takes in */
@@ -851,6 +852,7 @@ const MOVES: Record<string, OwnMove> = {
     },
   ),
   'frenzy-plant:2': resting('planta'),
+  'snap-trap:free': trapFree,
   'snap-trap:n': holding(
     [
       [0.03, 'typeGrass'],

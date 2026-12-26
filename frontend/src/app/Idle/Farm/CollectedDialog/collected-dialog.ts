@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../../i18n/translations';
 import { CollectedItem } from '../../../models/farm.model';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { SoundService } from '../../../sound/sound.service';
 import { BonguriSpriteComponent } from '../BonguriTree/bonguri-sprite';
@@ -21,7 +22,7 @@ import { BonguriSpriteComponent } from '../BonguriTree/bonguri-sprite';
   selector: 'app-collected-dialog',
   templateUrl: './collected-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, BonguriSpriteComponent],
+  imports: [PgIconComponent, TranslatePipe, RouterLink, BonguriSpriteComponent],
 })
 export class CollectedDialogComponent {
   readonly collected = input.required<readonly CollectedItem[]>();

@@ -23,7 +23,7 @@ describe('ToastsComponent', () => {
     await fixture.whenStable();
 
     expect(toasts().map((toast) => toast.dataset['toast'])).toEqual(['ok', 'error']);
-    expect(toasts()[1].classList).toContain('toast--error');
+    expect(toasts()[1].classList).toContain('pg-rd');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

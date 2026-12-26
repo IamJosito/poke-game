@@ -2,59 +2,45 @@
 <dialog
   #dialog
   aria-labelledby="mine-result-title"
-  class="fixed inset-0 z-50 m-auto h-fit w-[min(28.75rem,calc(100vw-2rem))] overflow-visible rounded-2xl border-4 border-dex-ink bg-white p-5 text-gray-900 shadow-2xl backdrop:bg-dex-ink/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(500px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
   (cancel)="cancel($event)"
 >
-  <button
-    type="button"
-    class="close-button !absolute -right-3.5 -top-3.5 !border-[3px]"
-    [attr.aria-label]="'common.close' | translate"
-    (click)="closed.emit()"
-    data-close-x
-  >
-    ✕
-  </button>
-  <div class="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto">
-    <h2 id="mine-result-title" class="detail-heading mb-0">{{ 'mine.overTitle' | translate }}</h2>
-    <p class="text-sm text-gray-700" data-reason>{{ message() | translate }}</p>
-    @if (rows().length) {
-      <ul class="flex flex-col gap-2">
-        @for (row of rows(); track row.itemId) {
-          <li
-            class="flex min-h-14 items-center gap-3 rounded-xl border-2 border-dex-ink px-3 py-1 font-bold text-dex-ink"
-            [attr.data-collected]="row.itemId"
-          >
-            <span
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-dex-ink bg-dex-cream p-1"
-            >
-              <img
-                [src]="row.image"
-                alt=""
-                class="h-full w-full object-contain [image-rendering:pixelated]"
-              />
-            </span>
-            <span class="min-w-0 flex-1">{{ row.name | translate }}</span>
-            <span class="text-lg tabular-nums">+{{ row.quantity }}</span>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="text-center font-bold text-dex-ink" data-nothing>
-        {{ 'mine.nothing' | translate }}
-      </p>
-    }
-    <div class="flex flex-wrap justify-end gap-2">
-      <a routerLink="/bag" class="game-button game-button--sm min-h-11 !bg-dex-ink" data-to-bag>{{
-        'mine.toBag' | translate
-      }}</a>
-      <button
-        type="button"
-        class="game-button game-button--sm min-h-11"
-        (click)="closed.emit()"
-        data-back
-      >
-        {{ 'mine.backToMine' | translate }}
-      </button>
-    </div>
+  <header>
+    <h2 id="mine-result-title" class="min-w-0 flex-1">{{ 'mine.overTitle' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div>
+    <p class="m-0" data-reason>{{ message() | translate }}</p>
+    <ul class="m-0 flex h-[190px] list-none flex-col gap-2 overflow-y-auto p-0">
+      @for (row of rows(); track row.itemId) {
+        <li class="pg-li h-14 !min-h-0" [attr.data-collected]="row.itemId">
+          <img
+            [src]="row.image"
+            alt=""
+            width="36"
+            height="36"
+            class="pg-pixel h-9 w-9 shrink-0 object-contain"
+          />
+          <b class="min-w-0 flex-1 truncate">{{ row.name | translate }}</b>
+          <b class="tabular-nums">+{{ row.quantity }}</b>
+        </li>
+      } @empty {
+        <li class="pg-mut m-auto font-bold" data-nothing>{{ 'mine.nothing' | translate }}</li>
+      }
+    </ul>
   </div>
+  <footer class="max-md:[&>*]:flex-1">
+    <a routerLink="/bag" class="pg-btn pg-lt" data-to-bag>{{ 'mine.toBag' | translate }}</a>
+    <button type="button" class="pg-btn" (click)="closed.emit()" data-back>
+      {{ 'mine.backToMine' | translate }}
+    </button>
+  </footer>
 </dialog>

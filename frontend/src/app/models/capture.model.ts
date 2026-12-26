@@ -22,6 +22,9 @@ export type Encounter = {
   token?: string;
 };
 
+/** The item a wild Pokémon held; `money` is what it paid when the trainer already had it */
+export type CaughtItem = { id: string; money: number | null };
+
 /**
  * What catching an encounter did; the answer of `PUT /api/captures/encounter/:id`. It is paid even
  * when it is not saved, because the Boxes are full.
@@ -32,6 +35,8 @@ export type CaptureResult = Reward &
     copy: PokemonCopy | null;
     /** Copies of its species the account has; `null` without one */
     quantity: number | null;
+    /** Already in the Bag, or paid; `null` when it held none, as those of a visitor */
+    heldItem?: CaughtItem | null;
     /** The new signed wallet of a visitor */
     token?: string;
   };
@@ -68,6 +73,8 @@ export type PokemonCopy = {
   shiny?: boolean;
   /** Working in the farm, so it cannot be released or moved; only accounts have it */
   working?: boolean;
+  /** In a trade or a gift a friend has not answered: as a protected one, and it cannot be used */
+  reserved?: boolean;
   level: number;
   experience: number;
   experienceToNext: number;
@@ -80,12 +87,17 @@ export type PokemonCopy = {
   freeStatPoints: number;
   stats: StatValues & { total: number };
   moves: { id: string; pp: number }[];
+  /** The item it holds, by its PokeAPI name; the copies of a visitor hold none */
+  heldItem?: string | null;
   originalTrainer: string | null;
   fromAdmin: boolean;
   currentTrainer: string | null;
   /** Signature of the server, only in the copies of a visitor, which is what they import */
   seal?: string;
 };
+
+/** Protected, or reserved for a friend: it shows the lock and cannot be released */
+export const isLocked = (copy: PokemonCopy): boolean => copy.protected || !!copy.reserved;
 
 /** The most Pokémon a team holds */
 export const TEAM_SIZE = 6;

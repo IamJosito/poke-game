@@ -27,7 +27,11 @@ describe('AdminResourcesComponent', () => {
     vi.restoreAllMocks();
   });
 
-  async function setup(query: Record<string, string> = {}, before?: () => void) {
+  async function setup(
+    query: Record<string, string> = {},
+    before?: () => void,
+    owned: string[] = [],
+  ) {
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [
@@ -56,6 +60,9 @@ describe('AdminResourcesComponent', () => {
       TestBed.tick();
       http.match(`${AUTH_URL}/me`).forEach((request) => request.flush(OAK_ADMIN_SESSION.user));
       http.match(CAPTURES_URL).forEach((request) => request.flush({ captures: [] }));
+      http
+        .match((request) => request.url.endsWith('/items'))
+        .forEach((request) => request.flush({ objects: owned }));
       http.match('/api/wallet').forEach((request) => request.flush({}));
     };
     TestBed.tick();
@@ -90,7 +97,9 @@ describe('AdminResourcesComponent', () => {
     };
     /** Opens the selector and adds what those tiles show, choosing each filter first */
     const addToBatch = async (...chosen: (readonly [filter: string, tile: string])[]) => {
-      await click('[data-add-resources]');
+      find('[data-add-resources]').click();
+      background();
+      await settle();
       for (const [filter, tile] of chosen) {
         await click(`[data-filter="${filter}"]`);
         await click(`[data-tile="${tile}"]`);
@@ -138,7 +147,7 @@ describe('AdminResourcesComponent', () => {
   it('builds a batch with the selector and changes its quantities', async () => {
     const { element, find, click, addToBatch, quantity, settle } = await setup();
     expect(element.querySelector('[data-empty-batch]')).not.toBeNull();
-    expect(element.querySelector('[data-review]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-review]').disabled).toBe(true);
 
     await addToBatch(['balls', 'item:great-ball'], ['coins', 'currency:shinyTokens']);
     expect(quantity('item:great-ball')).toBe('10');
@@ -189,8 +198,8 @@ describe('AdminResourcesComponent', () => {
     await click('[data-review]');
     expect(find('[data-review-target]').textContent!.trim()).toBe('brock');
     expect(find('[data-review-mode]').textContent!.trim()).toBe('Give');
-    expect(find('[data-review-line="item:great-ball"]').textContent).toContain('× 10');
-    await click('dialog .card-button--ghost');
+    expect(find('[data-review-line="item:great-ball"]').textContent).toContain('×10');
+    await click('dialog .pg-lt');
     expect(element.querySelector('dialog')).toBeNull();
 
     await send();
@@ -301,7 +310,7 @@ describe('AdminResourcesComponent', () => {
 
     await click('[data-reset]');
     expect(find('dialog').textContent).toContain('The progress of brock is reset');
-    await click('dialog .card-button--ghost');
+    await click('dialog .pg-lt');
     expect(element.querySelector('dialog')).toBeNull();
 
     await click('[data-reset]');
@@ -327,8 +336,9 @@ describe('AdminResourcesComponent', () => {
     http
       .expectOne(`${ADMIN_URL}/me/always-shiny`)
       .flush(null, { status: 500, statusText: 'Server Error' });
-    await vi.waitFor(() =>
-      expect(find<HTMLInputElement>('[data-always-shiny]').checked).toBe(true),
+    await vi.waitFor(() => expect(lastToast()?.ok).toBe(false));
+    expect(find('[data-always-shiny]').getAttribute('aria-checked')).toBe(
+      String(session.user()?.alwaysShiny),
     );
 
     await click('[data-unlock-all]');
@@ -340,7 +350,6 @@ describe('AdminResourcesComponent', () => {
 
     await click('[data-lock-all]');
     const dialog = find('dialog');
-    expect(dialog.querySelector('.justify-center')).not.toBeNull();
     expect(snapshotHtml(dialog)).toMatchSnapshot();
     [...element.querySelectorAll<HTMLElement>('dialog button')].at(-1)!.click();
     http
@@ -409,5 +418,30 @@ describe('AdminResourcesComponent', () => {
     );
 
     expect(quantity('item:poke-ball')).toBe('7');
+  });
+
+  it('does not offer again an item the account has, but takes it away', async () => {
+    const { find, click, addToBatch, background, settle } = await setup({}, undefined, [
+      'leftovers',
+    ]);
+    const open = async () => {
+      find('[data-add-resources]').click();
+      background();
+      await settle();
+      await click('[data-filter="objects"]');
+    };
+    const leftovers = () => find<HTMLButtonElement>('[data-tile="item:leftovers"]');
+
+    await open();
+    expect(leftovers().disabled).toBe(true);
+    await click('[data-cancel]');
+    await click('[data-mode="remove"]');
+    await open();
+    expect(leftovers().disabled).toBe(false);
+    await click('[data-cancel]');
+
+    await addToBatch(['objects', 'item:leftovers']);
+    const field = find<HTMLInputElement>('[data-line="item:leftovers"] [data-quantity]');
+    expect([field.value, field.max]).toEqual(['1', '1']);
   });
 });

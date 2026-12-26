@@ -13,13 +13,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { TranslationKey } from '../../i18n/translations';
 import { roleOf } from '../../models/auth.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
 import { SoundService } from '../../sound/sound.service';
 import { PokemonArtworkComponent } from '../../shared/PokemonArtwork/pokemon-artwork';
+import { ArcadePillsComponent } from '../../Arcade/ArcadePills/arcade-pills';
+import { GameFrameComponent } from '../../shared/GameFrame/game-frame';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { CaptureStore } from '../../store/capture.store';
@@ -28,7 +31,7 @@ import { EffectStore } from '../../store/effect.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { QuickShopComponent } from './QuickShop/quick-shop';
 import { BallInventoryService } from './ball-inventory.service';
-import { ballSpriteUrl, throwAnimation } from './balls/ball-catalog';
+import { ballSpriteUrl, SURE_BALL, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
 import { VIBRATE } from '../../shared/Feedback/effects-tokens';
@@ -57,11 +60,10 @@ import { WildEncounter } from '../wild-encounter';
 import { ArcadeStore } from '../../store/arcade.store';
 import { fleeChanceWith } from '../wild-weights';
 import { Rarity, rarityOf } from '../rarity';
-import { habitatGround, habitatImage, habitatOf } from './habitat';
+import { habitatOf } from './habitat';
 import { Temper, temperOf } from './temper';
 import {
   clampDrag,
-  HIT_RADIUS,
   IDEAL_FLICK,
   isThrow,
   landingPoint,
@@ -69,6 +71,7 @@ import {
   releaseVelocity,
   Sample,
 } from './throw-physics';
+import { pagePoint } from '../../shared/page-zoom';
 
 /** Chance of a shiny wild Pokémon in the arcade, which can be changed for events or tests */
 export const SHINY_ODDS = new InjectionToken<number>('SHINY_ODDS', {
@@ -81,12 +84,11 @@ type Phase = 'aiming' | 'flying' | 'catching' | 'landed' | 'fled';
 /** What the last throw did, until the next one */
 type Feedback = 'brokeFree' | 'missed' | 'tooSoft';
 
-/** Radius of the ring at its largest, and how much of the ball counts as inside it */
 /** A Pokémon that gets away after this many shakes was nearly caught */
 const ALMOST_SHAKES = 3;
 const BREAK_VIBRATION = [60];
-const RING_RADIUS = 72;
-const BALL_EDGE = 16;
+/** Pixels past a ring that still count as inside it: a bit of help that is not drawn */
+const RING_MARGIN = 16;
 
 const RING_COLORS: Record<Difficulty, string> = {
   easy: '#2ecc71',
@@ -110,10 +112,12 @@ const RING_COLORS: Record<Difficulty, string> = {
     BallDialogComponent,
     QuickShopComponent,
     RoundEndComponent,
-    RouterLink,
+    GameFrameComponent,
+    PgIconComponent,
+    ArcadePillsComponent,
   ],
   host: {
-    class: 'flex min-w-0 flex-col',
+    class: 'block min-w-0',
     '(document:keydown.enter)': 'throwByKey($event)',
     '(document:keydown.space)': 'throwByKey($event)',
   },
@@ -141,6 +145,9 @@ export class CircleCatchComponent {
   private readonly anchor = viewChild<ElementRef<HTMLElement>>('anchor');
   private readonly mover = viewChild<ElementRef<HTMLElement>>('mover');
   private readonly target = viewChild<ElementRef<HTMLElement>>('target');
+  private readonly rays = viewChild<ElementRef<HTMLElement>>('rays');
+  protected readonly targetElement = computed(() => this.target()?.nativeElement ?? null);
+  protected readonly raysElement = computed(() => this.rays()?.nativeElement ?? null);
   private readonly overlay = viewChild<ElementRef<HTMLElement>>('overlay');
   private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
 
@@ -148,6 +155,22 @@ export class CircleCatchComponent {
   private readonly arcade = inject(ArcadeStore);
   /** In the arcade the balls are not spent */
   protected readonly free = this.encounter.mode === 'arcade';
+  protected readonly phone = inject(PHONE_SCREEN)();
+  /** The Pokémon wins in a night scene, bigger */
+  protected readonly won = computed(() => this.encounter.closing() === 'won');
+  /**
+   * Where everything hangs in the scene, as fractions of it and in pixels of the design, which are
+   * the same for the Pokémon, the platform and the ring on any size of the scene
+   */
+  protected readonly layouts = this.phone
+    ? {
+        wild: { top: '36%', box: 180, art: 105, plat: { top: '52%', width: 230, height: 58 } },
+        won: { top: '46%', box: 240, art: 136, plat: { top: '52%', width: 230, height: 58 } },
+      }
+    : {
+        wild: { top: '42%', box: 230, art: 135, plat: { top: '58%', width: 330, height: 76 } },
+        won: { top: '46%', box: 380, art: 215, plat: { top: '58%', width: 330, height: 76 } },
+      };
   /** The balls that can be picked */
   protected readonly offered = computed(() =>
     this.free ? this.inventory.free() : this.inventory.owned(),
@@ -183,6 +206,47 @@ export class CircleCatchComponent {
   protected readonly rescuesLeft = computed(() => {
     const rescue = this.rescue();
     return rescue && rescue !== 'asking' ? rescue.rescuesLeft : 0;
+  });
+  /** What went wrong and, if it can be asked again, how */
+  protected readonly problem = computed(
+    (): { text: TranslationKey; retry: (() => void) | null } | null => {
+      const loadError = this.captureStore.loadError();
+      if (loadError) {
+        return { text: loadError, retry: () => this.captureStore.reload() };
+      }
+      const saveError = this.captureStore.saveError();
+      if (saveError) {
+        return { text: saveError, retry: null };
+      }
+      const failed = this.failedId();
+      if (failed) {
+        return { text: 'errors.loadDetail', retry: () => this.lookFor(failed) };
+      }
+      return this.encounter.searchFailed()
+        ? { text: 'errors.encounter', retry: () => this.search() }
+        : null;
+    },
+  );
+  /** The second action asks again for what failed instead of looking for another one */
+  protected readonly retryable = computed(
+    () => !!this.problem()?.retry || this.rescueNotice() === 'failed',
+  );
+  /** The ball can be changed, or bought when none is left, only while aiming */
+  protected readonly canChange = computed(
+    () => !this.caught() && this.phase() === 'aiming' && !this.encounter.closing(),
+  );
+  protected readonly canSearch = computed(
+    () =>
+      !this.encounter.closing() &&
+      this.available().length > 0 &&
+      this.phase() !== 'flying' &&
+      this.phase() !== 'catching' &&
+      !this.searching() &&
+      !this.savingNow(),
+  );
+  private readonly savingNow = computed(() => {
+    const id = this.wild()?.id;
+    return id !== undefined && this.captureStore.savingIds().includes(id);
   });
   protected readonly choosing = signal(false);
   /** The quick shop over the minigame, to buy balls without leaving it */
@@ -223,8 +287,6 @@ export class CircleCatchComponent {
 
   /** Where the wild Pokémon is found, which sets the landscape */
   protected readonly habitat = computed(() => habitatOf(this.wildDetail()?.types ?? []));
-  protected readonly background = computed(() => habitatImage(this.habitat()));
-  protected readonly ground = computed(() => habitatGround(this.habitat()));
 
   protected readonly temper = computed(() => {
     const detail = this.wildDetail();
@@ -298,6 +360,12 @@ export class CircleCatchComponent {
         untracked(() => void this.askForRescue());
       }
     });
+    // Once today's rescue balls are spent, the quick shop opens by itself
+    effect(() => {
+      if (this.rescueNotice() === 'spent') {
+        untracked(() => this.shopping.set(true));
+      }
+    });
     // A ring closes whenever there is one on screen; its speed depends on the species
     afterRenderEffect((onCleanup) => {
       const element = this.ringElement()?.nativeElement;
@@ -358,6 +426,25 @@ export class CircleCatchComponent {
     this.rescue.set(await this.inventoryStore.rescue());
   }
 
+  /** Asks again for what failed */
+  protected retry(): void {
+    const problem = this.problem();
+    if (problem?.retry) {
+      problem.retry();
+    } else {
+      void this.askForRescue();
+    }
+  }
+
+  /** Without balls the quick shop opens, as there is nothing to choose from */
+  protected changeBall(): void {
+    if (this.outOfBalls()) {
+      this.shopping.set(true);
+    } else {
+      this.choosing.set(true);
+    }
+  }
+
   protected choose(ball: BallDefinition): void {
     this.chosen.set(ball);
     this.choosing.set(false);
@@ -370,7 +457,7 @@ export class CircleCatchComponent {
     event.preventDefault();
     // Keeps receiving the drag outside the ball; missing in the test DOM
     (event.target as Element).setPointerCapture?.(event.pointerId);
-    const start = { x: event.clientX, y: event.clientY };
+    const start = pagePoint(event);
     this.drag = {
       pointer: event.pointerId,
       start,
@@ -386,9 +473,10 @@ export class CircleCatchComponent {
       return;
     }
     const { start, samples } = this.drag;
-    const moved = { x: event.clientX - start.x, y: event.clientY - start.y };
+    const at = pagePoint(event);
+    const moved = { x: at.x - start.x, y: at.y - start.y };
     this.drag.offset = clampDrag(moved, stage.scene.clientWidth / 2);
-    samples.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
+    samples.push({ ...at, time: event.timeStamp });
     this.animator.drag(stage.ball, this.drag.offset);
   }
 
@@ -456,7 +544,8 @@ export class CircleCatchComponent {
 
   /**
    * The flight is aimed on release, but it is on arrival that the Pokémon has to be there
-   * and the size of the ring counts. Then the outcome is rolled and acted out.
+   * and the size of the ring counts. Then the outcome is rolled and acted out. A Master Ball goes
+   * straight to the Pokémon, which waits for it, and always catches it.
    */
   private async throwBall(from: Point, velocity: Point): Promise<void> {
     const pokemon = this.wild();
@@ -470,8 +559,14 @@ export class CircleCatchComponent {
     const ball = this.ball();
     const animation = throwAnimation(ball, this.effects.effectFor(ball.name));
     this.thrown.set(ball);
-    const toAnchor = this.animator.offset(stage.ball, anchor);
-    const landing = landingPoint(from, velocity, -(toAnchor.y + from.y));
+    const sure = ball === SURE_BALL;
+    if (sure) {
+      this.motion?.pause();
+    }
+    const aim = this.animator.offset(stage.ball, sure ? stage.mover : anchor);
+    const landing = sure
+      ? { x: aim.x + from.x, y: aim.y + from.y }
+      : landingPoint(from, velocity, -(aim.y + from.y));
     this.inventory.remember(ball);
     if (!this.free) {
       void this.inventoryStore.throwBall(ball.name);
@@ -493,7 +588,8 @@ export class CircleCatchComponent {
 
     const gap = this.animator.offset(stage.ball, stage.mover);
     const distance = Math.hypot(gap.x, gap.y);
-    if (distance > HIT_RADIUS) {
+    const ringRadius = this.layouts.wild.box / 2;
+    if (!sure && distance > ringRadius + RING_MARGIN) {
       this.streak.set(0);
       this.sound.play('miss');
       this.vibrate(MISS_VIBRATION);
@@ -505,12 +601,12 @@ export class CircleCatchComponent {
     }
 
     const ringSize = this.ring?.size() ?? 1;
-    const insideRing = distance <= ringSize * RING_RADIUS + BALL_EDGE;
+    const insideRing = distance <= ringSize * ringRadius + RING_MARGIN;
     const quality = throwQuality(insideRing ? ringSize : 1);
     const streak = streakAfter(this.streak(), quality.name);
     this.streak.set(streak);
     const bonus = quality.bonus * streakBonus(streak);
-    const outcome = rollThrow(catchChance(detail.captureRate, bonus));
+    const outcome = rollThrow(sure ? 1 : catchChance(detail.captureRate, bonus));
     const fled =
       !outcome.caught &&
       Math.random() < fleeChanceWith(fleeChance(detail.captureRate), this.encounter.berry());

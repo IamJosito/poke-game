@@ -1,0 +1,313 @@
+<app-screen [heading]="name()" backLink="/friends/teams" [guestNotice]="false">
+  <span screenHeadingNote class="pg-mut font-bold tabular-nums"> · {{ count() }}/{{ size }}</span>
+  <div class="flex min-h-full flex-col gap-3 p-3 md:gap-3.5 md:px-6 md:pb-5 md:pt-3.5">
+    @if (!authStore.isLoggedIn()) {
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'teams.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else if (store.status() === 'failed') {
+      <app-empty-state
+        [heading]="'teams.loadFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-failed
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="store.load()" data-retry>
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else if (loading()) {
+      <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+        {{ 'teams.loading' | translate }}
+      </p>
+    } @else if (missing()) {
+      <app-empty-state
+        [heading]="'teams.missingTitle' | translate"
+        [message]="'teams.missingText' | translate"
+        data-missing
+      >
+        <app-pg-icon emptyIcon name="fight" [size]="40" />
+        <a emptyAction class="pg-btn" routerLink="/friends/teams">
+          {{ 'teams.seeTeams' | translate }}
+        </a>
+      </app-empty-state>
+    } @else {
+      <section
+        class="pg-panel shrink-0 max-md:h-[146px] max-md:!px-2.5 max-md:!pb-3 max-md:!pt-2 md:!p-3"
+        [attr.aria-label]="'teams.team' | translate"
+      >
+        <div class="mb-1.5 flex h-11 items-center justify-between md:hidden">
+          <h3 class="m-0">
+            {{ 'teams.team' | translate }}
+            <span class="pg-mut tabular-nums">{{ count() }} / {{ size }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pg-btn pg-s pg-sec !min-h-11"
+            (click)="chooseCurrent()"
+            data-choose-mobile
+          >
+            <app-pg-icon name="swap" [size]="18" />
+            {{ (current() ? 'teams.changeShort' : 'teams.choose') | translate }}
+          </button>
+        </div>
+        <ul
+          class="m-0 grid list-none grid-cols-3 gap-2 p-0 md:grid-cols-[repeat(3,minmax(0,1fr))_200px] md:gap-2.5"
+        >
+          @for (slot of slots(); track slot.index) {
+            <li class="flex min-w-0">
+              @if (slot.member; as member) {
+                <button
+                  type="button"
+                  class="pg-slot h-[76px] w-full !px-px !py-1 md:!grid md:h-[72px] md:grid-cols-[56px_minmax(0,1fr)] md:items-center md:justify-items-center md:gap-2.5 md:!px-3"
+                  [class.pg-sel]="slot.selected"
+                  [attr.aria-pressed]="slot.selected"
+                  (click)="open(slot.index)"
+                  [attr.data-place]="slot.index"
+                >
+                  <img
+                    [ngSrc]="member.sprite"
+                    alt=""
+                    width="96"
+                    height="96"
+                    class="pg-pixel -my-1.5 h-[60px] w-[60px] max-w-none object-contain md:my-0 md:h-[70px] md:w-[70px]"
+                  />
+                  <span
+                    class="block w-full min-w-0 text-center leading-[1.2] md:text-left md:text-[15px]"
+                  >
+                    <span class="block truncate">{{ member.name }}</span>
+                    <small class="block tabular-nums max-md:hidden">{{
+                      'training.level' | translate: { level: 50 }
+                    }}</small>
+                  </span>
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="pg-slot pg-vac h-[76px] w-full !gap-0.5 md:h-[72px]"
+                  [attr.aria-label]="'teams.vacantPlace' | translate: { place: slot.index + 1 }"
+                  (click)="open(slot.index)"
+                  [attr.data-place]="slot.index"
+                >
+                  <app-pg-icon name="plus" [size]="20" />
+                  {{ 'teams.vacant' | translate }}
+                </button>
+              }
+            </li>
+          }
+          <li class="flex max-md:hidden">
+            <button
+              type="button"
+              class="pg-slot pg-dark h-[72px] w-full !gap-1"
+              (click)="chooseCurrent()"
+              data-choose
+            >
+              <app-pg-icon name="swap" [size]="18" />
+              {{ (current() ? 'teams.change' : 'teams.choose') | translate }}
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      @if (current(); as shown) {
+        <!-- As tall as what it holds, 412 px on wide screens, unlike in the training zone -->
+        <div class="shrink-0">
+          <app-pokemon-editor
+            [catalog]="catalog()"
+            [speciesId]="shown.member.pokemonId"
+            [learnLevel]="learnLevel"
+            [stats]="shown.stats"
+            [statsAreCurrent]="false"
+            [original]="shown.member"
+            [draft]="shown.member"
+            (draftChange)="change($event)"
+          >
+            <div editorHeader class="-mb-0.5 flex flex-col gap-2.5">
+              <div class="flex h-14 items-center gap-2 md:gap-3.5">
+                <img
+                  [ngSrc]="shown.sprite"
+                  [alt]="shown.name"
+                  width="96"
+                  height="96"
+                  class="pg-pixel h-14 w-14 shrink-0 object-contain"
+                />
+                <div class="min-w-0 flex-1">
+                  <h2 class="m-0 truncate" data-name>{{ shown.name }}</h2>
+                  <div class="mt-0.5 flex gap-1.5" data-types>
+                    @for (type of shown.types; track type) {
+                      <app-type-label [type]="type" />
+                    }
+                  </div>
+                </div>
+                <b class="max-md:hidden">{{ 'teams.level' | translate }}</b>
+                <button
+                  type="button"
+                  class="pg-sw"
+                  role="switch"
+                  [attr.aria-checked]="shown.member.shiny"
+                  (click)="toggleShiny()"
+                  data-shiny
+                >
+                  {{ 'teams.shiny' | translate }}<i></i>
+                </button>
+                <span class="pg-tag pg-dk tabular-nums max-md:hidden" data-points-left>
+                  {{ 'training.left' | translate: { left: shown.left, total: totalMax } }}
+                </span>
+              </div>
+              <div class="flex h-[26px] items-center justify-between md:hidden">
+                <b>{{ 'teams.level' | translate }}</b>
+                <span class="pg-tag pg-dk tabular-nums">
+                  {{ 'training.left' | translate: { left: shown.left, total: totalMax } }}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="pg-li !h-[60px] !px-2.5 !py-1.5 md:hidden"
+                (click)="choosingItem.set(true)"
+                data-sound="open"
+                data-item-mobile
+              >
+                @if (shown.member.heldItem; as item) {
+                  <app-held-item-icon [id]="item" [size]="44" />
+                } @else {
+                  <span
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r2)] border-2 border-dashed border-[var(--ctrl)] text-[var(--ink2)]"
+                  >
+                    <app-pg-icon name="plus" [size]="18" />
+                  </span>
+                }
+                <span class="min-w-0 flex-1 text-left leading-[1.2]">
+                  <span class="pg-mut block text-[13px]">{{ 'heldItems.title' | translate }}</span>
+                  <b class="block truncate">{{
+                    shown.member.heldItem
+                      ? itemNames.item(shown.member.heldItem)
+                      : ('heldItems.none' | translate)
+                  }}</b>
+                </span>
+                <span class="pg-mut text-[13px]">{{
+                  (shown.member.heldItem ? 'heldItems.change' : 'teams.pickItem') | translate
+                }}</span>
+                <app-pg-icon name="chevron" [size]="16" />
+              </button>
+            </div>
+            <!-- The same height with an item and without it, small enough to see it all without scrolling -->
+            <section
+              editorFooter
+              class="pg-card flex shrink-0 flex-col gap-1.5 !py-2.5 max-md:hidden"
+              [attr.aria-label]="'heldItems.title' | translate"
+              data-item-card
+            >
+              @let held = shown.member.heldItem;
+              <div class="flex h-11 items-center gap-2">
+                @if (held) {
+                  <app-held-item-icon [id]="held" [size]="44" />
+                }
+                <span class="min-w-0 flex-1 leading-[1.2]">
+                  <span class="pg-mut block truncate text-[13px]">
+                    {{ 'heldItems.title' | translate }}
+                    @if (held) {
+                      · {{ itemNames.kind(held) }}
+                    }
+                  </span>
+                  <b class="block truncate text-[17px]" data-item-name>{{
+                    held ? itemNames.item(held) : ('heldItems.none' | translate)
+                  }}</b>
+                </span>
+                @if (held) {
+                  <button
+                    type="button"
+                    class="pg-btn pg-lt pg-s !min-h-11 shrink-0"
+                    (click)="hold(null)"
+                    data-silent
+                    data-item-remove
+                  >
+                    {{ 'heldItems.remove' | translate }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="pg-btn pg-lt pg-s !min-h-11 shrink-0"
+                  (click)="choosingItem.set(true)"
+                  data-sound="open"
+                  data-item-choose
+                >
+                  {{ (held ? 'heldItems.change' : 'heldItems.choose') | translate }}
+                </button>
+              </div>
+              <p
+                class="pg-mut m-0 h-[38px] overflow-y-auto text-sm leading-[19px]"
+                tabindex="0"
+                data-item-description
+              >
+                {{ held ? itemNames.description(held) : ('teams.anyItem' | translate) }}
+              </p>
+            </section>
+          </app-pokemon-editor>
+        </div>
+      } @else {
+        <p
+          class="pg-card pg-ghost m-0 flex h-[370px] shrink-0 items-center justify-center text-center text-lg md:h-[412px]"
+          data-none
+        >
+          {{ 'teams.none' | translate }}
+        </p>
+      }
+
+      <!-- At the foot of the screen while the rest scrolls -->
+      <section
+        class="pg-panel sticky bottom-0 z-10 flex h-[118px] shrink-0 flex-col justify-between gap-2 max-md:-mx-3 max-md:mt-auto max-md:-mb-3 max-md:!rounded-b-none max-md:!rounded-t-2xl md:h-[72px] md:flex-row md:items-center"
+        style="box-shadow: 0 -8px 20px rgba(8, 13, 32, 0.35)"
+      >
+        <p class="pg-mut m-0 max-md:text-[13px]">{{ 'teams.note' | translate }}</p>
+        <button
+          type="button"
+          class="pg-btn !min-h-11 shrink-0"
+          [disabled]="!canSave()"
+          (click)="save()"
+          data-save
+        >
+          <app-pg-icon name="check" [size]="18" />
+          {{ 'teams.save' | translate }}
+        </button>
+      </section>
+    }
+  </div>
+
+  @if (catalog(); as data) {
+    @if (choosingFor() !== null) {
+      <app-species-picker
+        [catalog]="data"
+        [message]="pickerMessage()"
+        [current]="leaving()"
+        [taken]="taken()"
+        (picked)="pick($event)"
+        (closed)="choosingFor.set(null)"
+      />
+    }
+  }
+  @if (choosingItem()) {
+    @if (current(); as shown) {
+      <app-team-item-picker
+        [name]="shown.name"
+        [current]="shown.member.heldItem"
+        [holders]="itemHolders()"
+        (picked)="hold($event)"
+        (closed)="choosingItem.set(false)"
+      />
+    }
+  }
+  @if (discarding()) {
+    <app-confirm-dialog
+      [heading]="'teams.leaveTitle' | translate"
+      [message]="'training.leaveMessage' | translate"
+      [confirmLabel]="'training.leave' | translate"
+      [cancelLabel]="'training.stay' | translate"
+      [danger]="true"
+      (confirmed)="answer(true)"
+      (cancelled)="answer(false)"
+    />
+  }
+</app-screen>

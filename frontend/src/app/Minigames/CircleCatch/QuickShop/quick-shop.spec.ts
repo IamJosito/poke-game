@@ -47,7 +47,7 @@ describe('QuickShopComponent', () => {
   it('sells the balls and the berries in two tabs, with a cart of its own', async () => {
     const { element, find, text, click } = await setup();
 
-    expect(text('[data-balance]')).toBe('₽5,000');
+    expect(text('[data-balance]')).toBe('5,000');
     expect(find('[data-item="poke-ball"]')).not.toBeNull();
     expect(find('[data-item="razz-berry"]')).toBeNull();
     expect(text('[data-empty-cart]')).toBe('The cart is empty.');
@@ -55,7 +55,7 @@ describe('QuickShopComponent', () => {
 
     await click('[data-item="poke-ball"] [data-add]');
     expect(text('[data-line="poke-ball"]')).toContain('Poké Ball');
-    expect(text('[data-total]')).toMatch(/^Total₽[\d,]+$/);
+    expect(text('[data-total]')).toMatch(/^₽[\d,]+$/);
     expect(text('[data-pay]')).toMatch(/^Pay ₽/);
 
     await click('[data-segment="berries"]');

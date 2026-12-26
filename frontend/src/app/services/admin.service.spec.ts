@@ -60,6 +60,7 @@ describe('AdminService', () => {
         'POST',
         `${ADMIN_URL}/users/3/batch`,
       ],
+      [service.ownedObjects(3), 'GET', `${ADMIN_URL}/users/3/items`],
       [service.sentBatches(), 'GET', `${ADMIN_URL}/batches`],
       [service.reset(3), 'POST', `${ADMIN_URL}/users/3/reset`],
       [service.setAlwaysShiny(true), 'PUT', `${ADMIN_URL}/me/always-shiny`],

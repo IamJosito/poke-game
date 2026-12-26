@@ -1,0 +1,23 @@
+@let shown = view();
+<span class="pg-hd">
+  <b>{{ shown.struggle ? ('battle.struggle' | translate) : shown.name }}</b>
+  <span class="pg-type" [style.background]="shown.color">{{ shown.typeKey | translate }}</span>
+  <span class="pg-tag">{{ shown.classKey | translate }}</span>
+</span>
+<span class="pg-dt">
+  <span>
+    <span class="pg-mut">{{ 'moveModal.power' | translate }}</span>
+    <b class="tabular-nums">{{ shown.power }}</b>
+  </span>
+  <span>
+    <span class="pg-mut">{{ 'moveModal.accuracy' | translate }}</span>
+    <b class="tabular-nums">{{
+      shown.accuracy === null ? '—' : ('battle.percent' | translate: { value: shown.accuracy })
+    }}</b>
+  </span>
+  <span>
+    <span class="pg-mut">{{ 'moveModal.pp' | translate }}</span>
+    <b class="tabular-nums">{{ shown.pp }}</b>
+  </span>
+</span>
+<span>{{ shown.struggle ? ('battle.struggleText' | translate) : shown.description }}</span>

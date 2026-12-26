@@ -1,0 +1,14 @@
+/* The measure the designs are drawn for (940 × 620), and as much more as the window has */
+.card-frame {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(620px, calc(var(--svh) - 160px), 680px);
+}
+
+/* Under this width they turn into their tall version */
+@media (max-width: 939.98px) {
+  .card-frame {
+    height: auto;
+    min-height: 940px;
+  }
+}

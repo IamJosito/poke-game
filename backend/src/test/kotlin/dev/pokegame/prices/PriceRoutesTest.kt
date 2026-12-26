@@ -1,6 +1,7 @@
 package dev.pokegame.prices
 
 import dev.pokegame.idle.Mine
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.shop.BallCatalog
 import dev.pokegame.shop.CosmeticCatalog
@@ -65,12 +66,13 @@ class PriceRoutesTest {
 
     @Test
     fun `the list has every item with its prices, nulls included`() = withApi(clock) { dataSource ->
-        val answer = list(adminToken(dataSource))
+        val token = adminToken(dataSource)
+        val answer = list(token)
 
         val expected = BallCatalog.BALLS.size + BerryConfig.BERRIES.size + WorkshopCatalog.MATERIALS.size +
             WorkshopCatalog.RECIPE_ITEMS.size + CosmeticCatalog.CARD_STYLE_PRICES.size +
             CosmeticCatalog.TRAINER_SPRITE_PRICES.size + CosmeticCatalog.THEME_PRICES.size + Mine.PICKAXES.size - 1 +
-            TrainingPrices.DEFAULTS.size
+            CosmeticCatalog.SOUND_STYLE_PRICES.size + TrainingPrices.DEFAULTS.size + HeldItemCatalog.ITEMS.size - BerryConfig.BERRIES.size
         assertEquals(expected, Regex(""""kind":""").findAll(answer).count())
         assertContains(answer, """200 {"items":[{"kind":"ball","id":"poke-ball","buy":200,"sell":null}""")
         assertContains(answer, """{"kind":"ball","id":"master-ball","buy":null,"sell":null}""")
@@ -79,6 +81,18 @@ class PriceRoutesTest {
         assertContains(answer, """{"kind":"pickaxe","id":"iron","buy":6000,"sell":null}""")
         assertEquals(false, """"id":"wood"""" in answer)
         assertEquals(false, """"id":"kanto"""" in answer)
+        assertContains(answer, """{"kind":"soundStyle","id":"calma","buy":5000,"sell":null}""")
+        assertContains(answer, """{"kind":"soundStyle","id":"neon","buy":5000,"sell":null}""")
+        assertEquals(false, """"id":"aventura"""" in answer)
+        // The berries that only work in battle, and the items to hold, the rare ones without a price
+        assertContains(answer, """{"kind":"berry","id":"sitrus-berry","buy":1500,"sell":null}""")
+        assertContains(answer, """{"kind":"held-item","id":"charcoal","buy":4000,"sell":null}""")
+        assertContains(answer, """{"kind":"held-item","id":"leftovers","buy":null,"sell":null}""")
+        assertEquals(1, Regex(""""id":"cheri-berry"""").findAll(answer).count())
+        assertEquals(
+            """200 {"kind":"soundStyle","id":"neon","buy":6000,"sell":null}""",
+            change(token, "soundStyle/neon", "buy", 6000),
+        )
     }
 
     @Test
@@ -93,7 +107,8 @@ class PriceRoutesTest {
         }
         assertEquals(notSold, change(ash, "ball/master-ball", "buy", 5))
         assertEquals(notSold, change(ash, "material/iron", "buy", 5))
-        for (path in listOf("ball/unknown", "coin/poke-ball", "pickaxe/wood", "theme/kanto")) {
+        assertEquals(notSold, change(ash, "held-item/leftovers", "buy", 5))
+        for (path in listOf("ball/unknown", "coin/poke-ball", "pickaxe/wood", "theme/kanto", "soundStyle/aventura", "held-item/oran-berry")) {
             assertEquals(notFound, change(ash, path, "buy", 5))
         }
         assertEquals("0", query(dataSource, "SELECT count(*) FROM item_prices"))

@@ -1,3 +1,5 @@
+import { NgOptimizedImage } from '@angular/common';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -12,13 +14,12 @@ import { TranslationKey } from '../../../i18n/translations';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 import { RewardView } from './reward-view';
 
-/** The reward just claimed, over the dialog, with the way to the next one */
+/** The reward just claimed, over the screen, with the way to the next one */
 @Component({
   selector: 'app-reward-card',
   templateUrl: './reward-card.html',
-  styleUrl: './reward-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [NgOptimizedImage, PgIconComponent, TranslatePipe],
 })
 export class RewardCardComponent {
   readonly reward = input.required<RewardView>();

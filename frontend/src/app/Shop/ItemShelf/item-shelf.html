@@ -1,0 +1,203 @@
+@if (!auth.isLoggedIn()) {
+  <!-- Visitors see every item, and what they need to have them -->
+  <div
+    class="pg-well flex shrink-0 flex-wrap items-center gap-2.5 !px-3 !py-1.5 leading-[1.2] md:h-14 md:flex-nowrap"
+    data-visitor
+  >
+    <app-pg-icon name="lock" [size]="20" />
+    <p class="m-0 min-w-0 flex-1 text-sm max-md:basis-[80%]">
+      <b>{{ 'shop.needsAccount' | translate }}.</b> {{ 'shop.accountRule' | translate }}
+    </p>
+    <button
+      type="button"
+      class="pg-btn pg-s max-md:!min-h-11 max-md:flex-1"
+      (click)="auth.openLogin()"
+      data-log-in
+    >
+      {{ 'heldItems.logIn' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn pg-s pg-lt max-md:!min-h-11 max-md:flex-1"
+      (click)="auth.openRegister()"
+      data-sign-up
+    >
+      {{ 'heldItems.signUp' | translate }}
+    </button>
+  </div>
+} @else if (!phone) {
+  <div class="pg-well flex h-14 shrink-0 items-center gap-2.5 !px-3 !py-0 leading-[1.2]">
+    <p class="m-0 min-w-0 flex-1 text-sm" data-item-rule>{{ 'shop.objectRule' | translate }}</p>
+    <button
+      type="button"
+      class="pg-sw text-sm"
+      role="switch"
+      [attr.aria-checked]="onlyNotOwned()"
+      (click)="onlyNotOwned.set(!onlyNotOwned())"
+      data-only-not-owned
+    >
+      {{ 'shop.onlyNotOwned' | translate }}<i></i>
+    </button>
+  </div>
+}
+
+<app-held-item-filters
+  class="max-md:sticky max-md:-top-[3px] max-md:z-[5] max-md:-mx-[3px] max-md:-my-1.5 max-md:bg-[var(--bg)] max-md:px-[3px] max-md:py-1.5"
+  [rare]="false"
+  [filter]="filter()"
+  (filterChange)="filter.set($event!)"
+>
+  @if (phone && auth.isLoggedIn()) {
+    <button
+      type="button"
+      class="pg-chip shrink-0 !min-h-11"
+      [attr.aria-pressed]="onlyNotOwned()"
+      (click)="onlyNotOwned.set(!onlyNotOwned())"
+      data-only-not-owned
+    >
+      {{ 'shop.notBought' | translate }}
+    </button>
+    <span class="my-2 w-0.5 shrink-0 bg-[var(--line2)]" aria-hidden="true"></span>
+  }
+</app-held-item-filters>
+
+@if (loading()) {
+  <p class="pg-mut m-auto py-10" role="status" data-loading>
+    {{ 'shop.objectsLoading' | translate }}
+  </p>
+} @else if (!items().length) {
+  <div
+    class="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center"
+    data-all-owned
+  >
+    <app-pg-icon name="check" [size]="40" />
+    <h2 class="m-0 text-[20px] font-bold leading-[1.15]">{{ 'shop.allOwnedTitle' | translate }}</h2>
+    <p class="pg-mut m-0">{{ 'shop.allOwned' | translate }}</p>
+    <button type="button" class="pg-btn pg-lt" (click)="onlyNotOwned.set(false)" data-show-all>
+      {{ 'shop.showAll' | translate }}
+    </button>
+  </div>
+} @else {
+  <ul
+    class="m-0 grid list-none grid-cols-2 gap-2.5 p-0 md:-m-[3px] md:min-h-0 md:flex-1 md:grid-cols-[repeat(auto-fill,minmax(144px,1fr))] md:content-start md:gap-3 md:overflow-y-auto md:p-[3px]"
+    [attr.aria-label]="'shop.objects' | translate"
+    data-items
+  >
+    @for (item of items(); track item.id) {
+      <!-- What is out of sight is not laid out: there are more than a hundred -->
+      @if (phone) {
+        <li
+          class="pg-card flex h-[136px] min-w-0 flex-col justify-between !pb-1.5 !pl-2.5 !pr-2 !pt-2 [contain-intrinsic-height:136px] [content-visibility:auto]"
+          [class.pg-sel]="item.state === 'inCart'"
+          [attr.data-item]="item.id"
+        >
+          <div class="flex h-10 items-center gap-2">
+            <app-held-item-icon [id]="item.id" [size]="40" />
+            <h3 class="m-0 line-clamp-2 min-w-0 flex-1 text-base font-bold leading-[1.1]">
+              {{ item.name }}
+            </h3>
+          </div>
+          <p class="pg-mut m-0 line-clamp-2 h-8 text-[13px] leading-4" data-summary>
+            {{ item.summary }}
+          </p>
+          <div class="flex h-11 items-center justify-between gap-2">
+            <b class="text-base tabular-nums" data-price>₽{{ item.price | amount }}</b>
+            @switch (item.state) {
+              @case ('owned') {
+                <span class="pg-tag pg-gr !h-7" data-owned>
+                  <app-pg-icon name="check" [size]="14" />{{ 'shop.owned' | translate }}
+                </span>
+              }
+              @case ('account') {
+                <span
+                  class="pg-tag !h-7"
+                  role="img"
+                  [attr.aria-label]="'shop.needsAccount' | translate"
+                  data-needs-account
+                >
+                  <app-pg-icon name="lock" [size]="16" />
+                </span>
+              }
+              @default {
+                @let inCart = item.state === 'inCart';
+                <button
+                  type="button"
+                  class="pg-icb !h-11 !w-11"
+                  [class]="inCart ? '!border-[var(--green2)] !bg-[var(--green2)] !text-white' : ''"
+                  [attr.aria-pressed]="inCart"
+                  [attr.aria-label]="
+                    (inCart ? 'shop.removeFromCart' : 'shop.addNamed')
+                      | translate: { name: item.name }
+                  "
+                  (click)="pressed.emit(item.id)"
+                  [attr.data-state]="item.state"
+                >
+                  <app-pg-icon [name]="inCart ? 'check' : 'plus'" [size]="20" />
+                </button>
+              }
+            }
+          </div>
+        </li>
+      } @else {
+        <li
+          class="pg-card flex h-[232px] min-w-0 flex-col items-center justify-between gap-1 !px-2 !py-2.5 text-center [contain-intrinsic-height:232px] [content-visibility:auto]"
+          [class.pg-sel]="item.state === 'inCart'"
+          [attr.data-item]="item.id"
+        >
+          <app-held-item-icon [id]="item.id" [size]="56" />
+          <h3 class="m-0 w-full truncate text-base font-bold" [title]="item.name">
+            {{ item.name }}
+          </h3>
+          <p class="pg-mut m-0 h-[52px] overflow-y-auto text-[13px] leading-[1.3]" data-summary>
+            {{ item.summary }}
+          </p>
+          <b class="tabular-nums" data-price>₽{{ item.price | amount }}</b>
+          @switch (item.state) {
+            @case ('owned') {
+              <button
+                type="button"
+                class="pg-btn pg-s pg-full pg-lt !min-h-[40px]"
+                disabled
+                data-owned
+              >
+                <app-pg-icon name="check" [size]="18" />
+                {{ 'shop.owned' | translate }}
+              </button>
+            }
+            @case ('account') {
+              <button
+                type="button"
+                class="pg-btn pg-s pg-full pg-lt !min-h-[40px] !px-1"
+                disabled
+                data-needs-account
+              >
+                <app-pg-icon name="lock" [size]="16" />
+                {{ 'shop.needsAccount' | translate }}
+              </button>
+            }
+            @default {
+              @let inCart = item.state === 'inCart';
+              <button
+                type="button"
+                class="pg-btn pg-s pg-full pg-lt !min-h-[40px] !px-1"
+                [attr.aria-pressed]="inCart ? true : null"
+                [attr.aria-label]="
+                  (inCart ? 'shop.removeFromCart' : 'shop.addNamed')
+                    | translate: { name: item.name }
+                "
+                (click)="pressed.emit(item.id)"
+                [attr.data-state]="item.state"
+              >
+                <app-pg-icon [name]="inCart ? 'check' : 'plus'" [size]="18" />
+                {{ (inCart ? 'shop.inCart' : 'shop.add') | translate }}
+              </button>
+            }
+          }
+        </li>
+      }
+    }
+  </ul>
+  @if (phone && auth.isLoggedIn()) {
+    <p class="pg-mut m-0 text-center text-sm" data-item-rule>{{ 'shop.objectRule' | translate }}</p>
+  }
+}

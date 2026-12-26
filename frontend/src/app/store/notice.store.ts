@@ -14,9 +14,13 @@ import { GameActivity } from '../Minigames/game-activity';
 import { Notice, NoticeView } from '../models/notice.model';
 import { NoticeService } from '../services/notice.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { PlayerActivity } from '../shared/Friends/player-activity';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { FriendStore } from './friend.store';
+import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
+import { LiveTradeStore } from './live-trade.store';
 import { PriceStore } from './price.store';
 import { WalletStore } from './wallet.store';
 
@@ -42,9 +46,12 @@ export function nextView(notices: readonly Notice[]): NoticeView | null {
   return gifts.length ? { kind: 'GIFT', notices: gifts } : null;
 }
 
+const isAnswer = ({ kind }: Notice) => kind !== 'GIFT' && kind !== 'RESET';
+
 /**
- * What an admin did to the account, told as soon as it happens: the stream is open while there is
- * a session, and a modal says what changed, never over a minigame being played.
+ * What an admin did to the account and what friends answered, told as soon as it happens: the
+ * stream is open while there is a session, and a modal, or a toast for the answers, says what
+ * changed, never over a minigame being played.
  */
 export const NoticeStore = signalStore(
   { providedIn: 'root' },
@@ -55,15 +62,25 @@ export const NoticeStore = signalStore(
     _auth: inject(AuthStore),
     _wallet: inject(WalletStore),
     _inventory: inject(InventoryStore),
+    _heldItems: inject(HeldItemStore),
     _captures: inject(CaptureStore),
     _prices: inject(PriceStore),
+    _friends: inject(FriendStore),
+    _live: inject(LiveTradeStore),
     _activity: inject(GameActivity),
+    _player: inject(PlayerActivity),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
     /** Already marked as read: an answer on its way does not bring them back */
     _read: new Set<number>(),
   })),
-  withComputed(({ notices }) => ({
+  withComputed(({ notices, _activity }) => ({
     next: computed(() => nextView(notices())),
+    /** The answers of friends to show, the oldest first. A reset took away what they tell about */
+    answers: computed(() =>
+      _activity.playing() || notices().some(({ kind }) => kind === 'RESET')
+        ? []
+        : notices().filter(isAnswer),
+    ),
   })),
   withMethods((store) => {
     /** Asks for the unread notices of the session */
@@ -75,9 +92,13 @@ export const NoticeStore = signalStore(
       try {
         const { notices } = await firstValueFrom(store._service.list());
         if (store._session.token() === token) {
-          patchState(store, {
-            notices: notices.filter(({ id }) => !store._read.has(id)),
-          });
+          const known = new Set(store.notices().map(({ id }) => id));
+          const unread = notices.filter(({ id }) => !store._read.has(id));
+          patchState(store, { notices: unread });
+          // An accepted trade has left another Pokémon in the Box
+          if (unread.some((notice) => isAnswer(notice) && !known.has(notice.id))) {
+            store._captures.reload();
+          }
         }
       } catch {
         // The next signal of the stream, or the next reconnection, asks again
@@ -88,29 +109,36 @@ export const NoticeStore = signalStore(
     function reloadAll(): void {
       void store._wallet.load();
       void store._inventory.load();
+      void store._heldItems.load();
       void store._auth.refresh();
       store._captures.reload();
     }
 
+    /** The API may not hear it: then they are shown again with the next session */
+    async function markRead(ids: number[]): Promise<void> {
+      ids.forEach((id) => store._read.add(id));
+      patchState(store, ({ notices }) => ({
+        notices: notices.filter(({ id }) => !ids.includes(id)),
+      }));
+      try {
+        await firstValueFrom(store._service.markRead(ids));
+      } catch {
+        // Nothing to undo: they were seen
+      }
+    }
+
     return {
       load,
+      /** The answer of a friend was seen */
+      closeAnswer: (id: number) => markRead([id]),
       /** The modal was closed: its notices are read, and what they changed is asked for again */
       async close(): Promise<void> {
         const shown = store.showing();
         if (!shown) {
           return;
         }
-        const ids = shown.notices.map(({ id }) => id);
-        ids.forEach((id) => store._read.add(id));
-        patchState(store, ({ notices }) => ({
-          showing: null,
-          notices: notices.filter(({ id }) => !ids.includes(id)),
-        }));
-        try {
-          await firstValueFrom(store._service.markRead(ids));
-        } catch {
-          // Shown again with the next session if the API did not hear it
-        }
+        patchState(store, { showing: null });
+        await markRead(shown.notices.map(({ id }) => id));
         reloadAll();
       },
     };
@@ -137,15 +165,32 @@ export const NoticeStore = signalStore(
               void store.load();
               // Prices may have changed while not listening
               store._prices.refresh();
+              void store._friends.load();
+              void store._live.load();
+              // The server forgets it once the stream has been closed for a while
+              void store._player.tell();
             },
             notice: () => void store.load(),
             prices: () => store._prices.refresh(),
+            friends: () => void store._friends.load(),
+            live: () => void store._live.load(),
             // Only the usual check of the session may log out
             rejected: () => void store._auth.refresh(),
           });
           void store.load();
         });
         onCleanup(() => store._service.stop());
+      });
+      // Friends see what the player is doing. The first one is told when the stream opens
+      let told = store._player.current();
+      effect(() => {
+        const activity = store._player.current();
+        if (activity !== told) {
+          told = activity;
+          if (untracked(store._session.token)) {
+            void untracked(() => store._player.tell());
+          }
+        }
       });
       // A modal at a time, and none over a round of a minigame: it waits for the round to end
       effect(() => {

@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,7 +13,9 @@ import { Notice } from '../../../models/notice.model';
 import { LanguageService } from '../../../services/language.service';
 import { PokemonStore } from '../../../store/pokemon.store';
 import { ResourceRef, resourceView, ResourceView } from '../../resources/resource-view';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
+import { AmountPipe } from '../../AmountPipe/amount.pipe';
 
 /** One line of the gift: an item, a currency or a Pokémon, with how many came */
 export type GiftLine = ResourceView & { quantity: number };
@@ -24,7 +25,7 @@ export type GiftLine = ResourceView & { quantity: number };
   selector: 'app-gift-notice',
   templateUrl: './gift-notice.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
+  imports: [TranslatePipe, AmountPipe, PgIconComponent],
 })
 export class GiftNoticeComponent {
   private readonly languageService = inject(LanguageService);

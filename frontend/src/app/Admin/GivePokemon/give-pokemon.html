@@ -1,20 +1,12 @@
-<article
-  class="trainer-card auth-card relative rounded-3xl border-8 border-black text-white shadow-2xl has-[[role=listbox]]:z-30"
-  aria-labelledby="give-heading"
->
-  <div
-    class="relative flex flex-wrap items-center gap-x-4 gap-y-1 px-2.5 py-1.5 has-[[role=listbox]]:z-30 md:px-4"
-  >
-    <app-poke-ball class="h-6 w-6" />
-    <h2 id="give-heading" class="card-title">
-      {{ 'adminGive.title' | translate }}
-    </h2>
-    <div class="flex w-full items-center gap-2 md:w-[26rem]">
-      <span class="auth-label" id="give-account-label">{{
-        'adminResources.account' | translate
-      }}</span>
+<!-- From 1180px everything fits at once: the cards share the height that is left -->
+<div class="flex flex-col gap-3 min-[1180px]:min-h-full">
+  <div class="flex shrink-0 flex-wrap items-end justify-between gap-3">
+    <div
+      class="pg-fld relative w-full has-[[role=listbox]]:z-30 md:w-auto md:!flex-row md:items-center md:!gap-3"
+    >
+      <span>{{ 'adminResources.account' | translate }}</span>
       <app-search-select
-        class="flex-1"
+        class="md:w-[260px]"
         [options]="accountOptions()"
         [label]="'adminResources.account' | translate"
         [placeholder]="'adminUsers.searchPlaceholder' | translate"
@@ -23,66 +15,68 @@
         data-account
       />
     </div>
-    <p class="min-w-40 flex-1 text-xs text-white/80 md:order-last">
-      {{ 'adminResources.accountNote' | translate }}
-    </p>
-    @if (accountsFailed()) {
-      <p class="notice-error w-full text-sm font-bold" role="alert" data-accounts-error>
-        {{ 'adminUsers.loadFailed' | translate }}
-        <button type="button" class="text-link" (click)="retryAccounts()">
-          {{ 'common.retry' | translate }}
-        </button>
-      </p>
-    }
+    <button
+      type="button"
+      class="pg-btn pg-s pg-sec !min-h-11 max-md:w-full"
+      aria-haspopup="dialog"
+      [disabled]="!batch().length"
+      (click)="reviewing.set(true)"
+      data-open-batch
+    >
+      {{ 'adminGive.batch' | translate: { count: batch().length } }}
+    </button>
   </div>
+  @if (accountsFailed()) {
+    <p class="font-bold" role="alert" data-accounts-error>
+      {{ 'adminUsers.loadFailed' | translate }}
+      <button type="button" class="pg-lnk" (click)="retryAccounts()">
+        {{ 'common.retry' | translate }}
+      </button>
+    </p>
+  }
 
   <div
-    class="grid items-start gap-3 px-2.5 pb-2 md:grid-cols-2 md:px-4 lg:grid-cols-[12rem_18rem_minmax(0,1fr)]"
+    class="grid items-start gap-3 lg:grid-cols-2 min-[1180px]:flex-1 min-[1180px]:grid-cols-[220px_290px_minmax(0,1fr)] min-[1180px]:items-stretch"
   >
-    <div class="flex min-w-0 flex-col gap-2">
-      <div class="flex flex-col items-center gap-1.5">
-        <div
-          class="flex h-32 w-40 items-center justify-center rounded-xl border-4 border-dex-frame bg-dex-stripes"
-        >
-          @if (sprite(); as src) {
-            <img
-              [ngSrc]="src"
-              [alt]="speciesName()"
-              width="96"
-              height="96"
-              class="h-28 w-28 object-contain [image-rendering:pixelated]"
-              data-sprite
-            />
-          } @else {
-            <app-poke-ball class="h-16 w-16 opacity-50" />
-          }
-        </div>
-        <label
-          class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-[var(--card-row)] px-4 text-sm font-bold text-[var(--card-ink)]"
-        >
-          {{ 'adminResources.shiny' | translate }} ✨
-          <input
-            type="checkbox"
-            class="switch"
-            role="switch"
-            [checked]="shiny()"
-            (change)="shiny.set($any($event.target).checked)"
-            data-shiny
+    <div
+      class="pg-card pg-ghost flex min-w-0 flex-col items-center gap-2.5 !overflow-x-clip !overflow-y-visible has-[[role=listbox]]:z-30"
+    >
+      <div class="flex h-[112px] items-center justify-center min-[1180px]:flex-1">
+        @if (sprite(); as src) {
+          <img
+            [ngSrc]="src"
+            [alt]="speciesName()"
+            width="96"
+            height="96"
+            class="h-28 w-28 object-contain [image-rendering:pixelated]"
+            data-sprite
           />
-        </label>
-        <div
-          class="data-types flex flex-wrap justify-center gap-1"
-          [attr.aria-label]="'pokemonData.types' | translate"
-          data-types
-        >
-          @for (type of types(); track type) {
-            <app-type-label [type]="type" />
-          }
-        </div>
+        } @else {
+          <app-poke-ball class="h-16 w-16 opacity-50" />
+        }
       </div>
-
-      <div class="relative flex flex-col gap-1 has-[[role=listbox]]:z-20">
-        <span class="auth-label">{{ 'adminGive.species' | translate }}</span>
+      <div
+        class="flex min-h-6 flex-wrap justify-center gap-[5px]"
+        [attr.aria-label]="'pokemonData.types' | translate"
+        data-types
+      >
+        @for (type of types(); track type) {
+          <app-type-label [type]="type" />
+        }
+      </div>
+      <button
+        type="button"
+        class="pg-sw"
+        role="switch"
+        [attr.aria-checked]="shiny()"
+        (click)="shiny.set(!shiny())"
+        data-shiny
+      >
+        <i></i>
+        {{ 'adminResources.shiny' | translate }}
+      </button>
+      <div class="pg-fld relative w-full has-[[role=listbox]]:z-20">
+        <span>{{ 'adminGive.species' | translate }}</span>
         <app-search-select
           [options]="speciesOptions()"
           [label]="'adminGive.species' | translate"
@@ -92,38 +86,69 @@
           data-species
         />
       </div>
-
-      <label
-        class="game-panel flex flex-col gap-1 rounded-xl border-[3px] border-dex-frame px-2.5 py-1.5 text-dex-ink"
-      >
-        <b class="text-[13px]">{{ 'adminGive.nickname' | translate }}</b>
+      <label class="pg-fld w-full">
+        {{ 'adminGive.nickname' | translate }}
         <input
           type="text"
           autocomplete="off"
+          class="pg-inp"
           [maxLength]="nicknameMax"
           [value]="nickname()"
-          class="min-h-10 w-full min-w-0 rounded-xl border-2 border-dex-ink bg-white px-2.5 font-bold text-dex-ink"
           [placeholder]="'adminGive.nicknamePlaceholder' | translate: { max: nicknameMax }"
           (input)="typeNickname($event)"
           data-nickname
         />
       </label>
+      <div class="pg-fld w-full">
+        <span>{{ 'adminGive.heldItem' | translate }}</span>
+        <span class="flex gap-1">
+          <button
+            type="button"
+            class="pg-li h-14 min-w-0 flex-1 cursor-pointer !gap-1.5 !px-2"
+            aria-haspopup="dialog"
+            (click)="openItems()"
+            data-pick-item
+          >
+            @if (heldItem(); as item) {
+              <app-held-item-icon [id]="item" [size]="34" />
+              <span class="min-w-0 flex-1 leading-[1.15]">
+                <span class="line-clamp-2" data-item-name>{{ names.item(item) }}</span>
+              </span>
+            } @else {
+              <span class="min-w-0 flex-1 truncate">{{ 'adminGive.noItem' | translate }}</span>
+            }
+            <app-pg-icon name="chevron" [size]="16" />
+          </button>
+          @if (heldItem()) {
+            <button
+              type="button"
+              class="pg-icb !h-14 !w-9"
+              [attr.aria-label]="'adminGive.removeItem' | translate"
+              (click)="heldItem.set(null)"
+              data-remove-item
+            >
+              <app-pg-icon name="close" [size]="16" />
+            </button>
+          }
+        </span>
+        @if (itemOwned()) {
+          <span class="text-[13px] leading-[1.2] text-[#b3261e]" role="alert" data-item-owned>{{
+            'adminGive.itemOwned' | translate
+          }}</span>
+        }
+      </div>
     </div>
 
-    <div class="flex min-w-0 flex-col gap-2">
-      <div
-        class="game-panel flex flex-col gap-1.5 rounded-xl border-[3px] border-dex-frame px-2.5 py-1.5 text-dex-ink"
-      >
-        <b class="text-[13px]" id="give-level-label">{{ 'adminResources.level' | translate }}</b>
-        <div
-          class="flex items-center justify-between gap-1.5"
-          role="group"
-          aria-labelledby="give-level-label"
-        >
+    <div
+      class="pg-card flex min-w-0 flex-col gap-2.5 !overflow-x-clip !overflow-y-visible has-[[role=listbox]]:z-20"
+    >
+      <div class="pg-fld">
+        <span id="give-level-label">{{ 'adminResources.level' | translate }}</span>
+        <span class="flex items-center gap-1.5" role="group" aria-labelledby="give-level-label">
           @for (step of levelSteps.slice(0, 2); track step) {
             <button
               type="button"
-              class="screen-action min-h-11 min-w-11 px-0 tabular-nums"
+              class="pg-stp pg-w !h-11 tabular-nums disabled:opacity-45"
               [disabled]="level() <= levelMin"
               (click)="changeLevel(level() + step)"
               [attr.data-level-step]="step"
@@ -137,7 +162,7 @@
             [min]="levelMin"
             [max]="levelMax"
             [value]="level()"
-            class="min-h-11 w-16 min-w-0 rounded-xl border-2 border-dex-ink bg-white text-center font-bold text-dex-ink"
+            class="pg-inp !w-16 min-w-0 !px-0 text-center tabular-nums"
             [attr.aria-label]="'adminResources.level' | translate"
             (change)="typeLevel($event)"
             data-level
@@ -145,7 +170,7 @@
           @for (step of levelSteps.slice(2); track step) {
             <button
               type="button"
-              class="screen-action min-h-11 min-w-11 px-0 tabular-nums"
+              class="pg-stp pg-w !h-11 tabular-nums disabled:opacity-45"
               [disabled]="level() >= levelMax"
               (click)="changeLevel(level() + step)"
               [attr.data-level-step]="step"
@@ -153,27 +178,28 @@
               +{{ step }}
             </button>
           }
-        </div>
-        <label class="flex flex-col gap-1">
-          <b class="text-[13px]">{{ 'adminGive.experience' | translate }}</b>
-          <input
-            type="number"
-            inputmode="numeric"
-            min="0"
-            [value]="experience()"
-            [disabled]="experienceOff()"
-            class="min-h-10 w-full rounded-xl border-2 border-dex-ink bg-white px-2.5 font-bold text-dex-ink disabled:opacity-60"
-            (change)="typeExperience($event)"
-            data-experience
-          />
-          <span class="text-xs leading-tight">{{ 'adminGive.experienceNote' | translate }}</span>
-        </label>
+        </span>
       </div>
-
-      <div class="flex flex-col gap-1">
-        <span class="auth-label" id="give-gender-label">{{ 'adminGive.gender' | translate }}</span>
+      <label class="pg-fld">
+        {{ 'adminGive.experience' | translate }}
+        <input
+          type="number"
+          inputmode="numeric"
+          min="0"
+          class="pg-inp disabled:opacity-60"
+          [value]="experience()"
+          [disabled]="experienceOff()"
+          (change)="typeExperience($event)"
+          data-experience
+        />
+        <span class="pg-mut text-[13px] font-medium">{{
+          'adminGive.experienceNote' | translate
+        }}</span>
+      </label>
+      <div class="pg-fld">
+        <span id="give-gender-label">{{ 'adminGive.gender' | translate }}</span>
         @if (genderless()) {
-          <p class="data-row min-h-[52px] font-bold md:min-h-12" data-genderless>
+          <p class="flex min-h-9 items-center" data-genderless>
             {{ 'pokemonData.genderless' | translate }}
           </p>
         } @else {
@@ -185,35 +211,39 @@
           />
         }
       </div>
-
-      <div class="relative flex flex-col gap-0.5 text-sm has-[[role=listbox]]:z-20">
-        <div class="data-row">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="pg-fld min-w-0">
           <span>{{ 'training.nature' | translate }}</span>
-          <span class="flex justify-end gap-1.5">
+          <span class="flex gap-1">
             <button
               type="button"
-              class="chip min-h-11 px-4"
+              class="pg-li !min-h-11 min-w-0 flex-1 cursor-pointer"
               (click)="choosingNature.set(true)"
               data-pick-nature
             >
-              {{ natureName() ?? ('adminGive.random' | translate) }}
+              <span class="min-w-0 flex-1 truncate">{{
+                natureName() ?? ('adminGive.random' | translate)
+              }}</span>
+              @if (!nature()) {
+                <app-pg-icon name="chevron" [size]="16" />
+              }
             </button>
-            <button
-              type="button"
-              class="chip min-h-11 min-w-11 px-0"
-              [class.invisible]="!nature()"
-              [attr.aria-label]="'adminGive.random' | translate"
-              (click)="nature.set(null)"
-              data-nature-random
-            >
-              ✕
-            </button>
+            @if (nature()) {
+              <button
+                type="button"
+                class="pg-icb !h-11 !w-9"
+                [attr.aria-label]="'adminGive.random' | translate"
+                (click)="nature.set(null)"
+                data-nature-random
+              >
+                <app-pg-icon name="close" [size]="16" />
+              </button>
+            }
           </span>
         </div>
-        <div class="data-row">
+        <div class="pg-fld min-w-0">
           <span>{{ 'training.ability' | translate }}</span>
           <app-select-menu
-            class="w-44"
             [options]="abilityOptions()"
             [label]="'training.ability' | translate"
             [value]="ability() ?? ''"
@@ -221,63 +251,43 @@
             data-ability
           />
         </div>
-        <p class="data-row">
-          <span>{{ 'pokemonData.originalTrainer' | translate }}</span>
-          <b>{{ 'pokemonData.adminTrainer' | translate }}</b>
-        </p>
       </div>
     </div>
 
-    <div
-      class="flex min-w-0 flex-col gap-2 text-sm md:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1"
-    >
+    <div class="pg-card flex min-w-0 flex-col gap-2.5 lg:col-span-2 min-[1180px]:col-span-1">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--card-accent)]">
-          {{ 'adminGive.points' | translate }}
-        </h3>
-        <span class="ml-auto font-bold">
-          {{ 'pokemonData.total' | translate }}:
-          <span class="tabular-nums" data-total>{{ statTotal() }}</span>
-        </span>
-        <span class="role-pill whitespace-nowrap tabular-nums" data-points-left>
+        <h3>{{ 'adminGive.points' | translate }}</h3>
+        <span class="pg-tag pg-dk tabular-nums" data-points-left>
           {{ 'training.left' | translate: { left: pointsLeft(), total: totalMax } }}
         </span>
       </div>
-      <ul class="grid gap-1.5 sm:grid-cols-2">
+      <ul
+        class="grid list-none gap-2 p-0 md:grid-cols-2 min-[1180px]:flex-1 min-[1180px]:auto-rows-fr"
+      >
         @for (stat of statViews(); track stat.key) {
           <li
-            class="training-stat text-dex-ink"
-            [class.training-stat--changed]="stat.points > 0"
+            class="pg-well flex min-h-[72px] flex-col justify-between !px-2.5 !py-1.5"
             [attr.data-stat]="stat.key"
           >
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-sm font-bold">
+            <div class="flex items-center justify-between gap-2 text-[13px]">
+              <b>
                 {{ stat.label | translate }}
                 @if (stat.effect === 'up') {
-                  <b class="text-dex-red" [attr.aria-label]="'pokemonData.raised' | translate">▲</b>
+                  <span class="text-[#b3261e]" [attr.aria-label]="'pokemonData.raised' | translate"
+                    >▲</span
+                  >
                 } @else if (stat.effect === 'down') {
-                  <b [attr.aria-label]="'pokemonData.lowered' | translate">▼</b>
+                  <span [attr.aria-label]="'pokemonData.lowered' | translate">▼</span>
                 }
-              </span>
-              <span class="text-xs tabular-nums" data-value>{{
+              </b>
+              <span class="pg-mut tabular-nums" data-value>{{
                 'training.statNow' | translate: { value: stat.value }
               }}</span>
             </div>
-            <div
-              class="flex gap-px"
-              role="img"
-              [attr.aria-label]="
-                'training.pointsOf' | translate: { points: stat.points, max: pointsMax }
-              "
-            >
-              @for (segment of stat.segments; track $index) {
-                <i class="segment h-3 min-w-0 flex-1" [attr.data-segment]="segment"></i>
-              }
-            </div>
-            <div class="flex items-center gap-1">
+            <div class="flex items-center justify-between gap-1">
               <button
                 type="button"
-                class="chip min-h-11 px-3 lg:min-h-8 lg:px-1.5 lg:text-xs"
+                class="pg-stp pg-w !px-1 disabled:opacity-45"
                 [disabled]="!stat.canRemove"
                 (click)="setPoints(stat.index, 0)"
                 [attr.data-min]="stat.key"
@@ -286,7 +296,7 @@
               </button>
               <button
                 type="button"
-                class="chip min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 lg:px-1"
+                class="pg-stp disabled:opacity-45"
                 [disabled]="!stat.canRemove"
                 [attr.aria-label]="
                   'training.remove' | translate: { stat: (stat.label | translate) }
@@ -296,12 +306,12 @@
               >
                 −
               </button>
-              <span class="min-w-10 flex-1 text-center text-xs font-bold tabular-nums" data-points>
+              <b class="whitespace-nowrap tabular-nums" data-points>
                 {{ stat.points }} / {{ pointsMax }}
-              </span>
+              </b>
               <button
                 type="button"
-                class="chip min-h-11 min-w-11 lg:min-h-8 lg:min-w-8 lg:px-1"
+                class="pg-stp disabled:opacity-45"
                 [disabled]="!stat.canAdd"
                 [attr.aria-label]="'training.add' | translate: { stat: (stat.label | translate) }"
                 (click)="addPoint(stat.index, 1)"
@@ -311,7 +321,7 @@
               </button>
               <button
                 type="button"
-                class="chip min-h-11 px-3 lg:min-h-8 lg:px-1.5 lg:text-xs"
+                class="pg-stp pg-w !px-1 disabled:opacity-45"
                 [disabled]="!stat.canAdd"
                 (click)="setPoints(stat.index, pointsMax)"
                 [attr.data-max]="stat.key"
@@ -323,39 +333,16 @@
         }
       </ul>
 
-      <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--card-accent)]">
-        {{ 'training.moves' | translate }}
-      </h3>
-      <ul class="grid grid-cols-2 gap-1.5">
-        @for (move of moveViews(); track move.slot) {
-          <li>
-            <button
-              type="button"
-              class="data-row move-row h-[3.5rem] w-full justify-center text-left hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
-              [disabled]="!learnable().length"
-              (click)="moveSlot.set(move.slot)"
-              [attr.data-pick-move]="move.slot"
-            >
-              <b>{{
-                move.name ?? ((moves() ? 'training.noMove' : 'adminGive.automatic') | translate)
-              }}</b>
-              @if (move.type; as type) {
-                <span class="flex items-center justify-between gap-1.5 self-stretch">
-                  <app-type-label [type]="type" />
-                  <b class="text-xs tabular-nums">{{
-                    'pokemonData.pp' | translate: { pp: move.pp ?? 0 }
-                  }}</b>
-                </span>
-              }
-            </button>
-          </li>
-        }
-      </ul>
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-xs text-white/80">{{ 'adminGive.movesNote' | translate }}</p>
+      <div class="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 md:flex-nowrap">
+        <h3 class="max-md:flex-1">{{ 'training.moves' | translate }}</h3>
+        <p
+          class="pg-mut min-w-0 text-[13px] leading-[1.25] max-md:order-last max-md:w-full md:flex-1"
+        >
+          {{ 'adminGive.movesNote' | translate }}
+        </p>
         <button
           type="button"
-          class="chip min-h-11 shrink-0 px-4"
+          class="pg-btn pg-s pg-lt shrink-0 max-md:!min-h-11"
           [class.invisible]="!moves()"
           (click)="moves.set(null)"
           data-moves-auto
@@ -363,81 +350,115 @@
           {{ 'adminGive.automatic' | translate }}
         </button>
       </div>
-    </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2 md:col-span-2 lg:row-start-2">
-      <div class="flex items-center gap-2">
-        <span class="font-bold" id="give-quantity-label">{{
-          'adminGive.quantity' | translate
-        }}</span>
-        <app-quantity-stepper
-          [value]="quantity()"
-          [max]="maxCopies"
-          [min]="1"
-          [name]="'adminGive.quantity' | translate"
-          (changed)="setQuantity($event)"
-        />
-      </div>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          class="card-button card-button--ghost"
-          [disabled]="pokemonId() === null"
-          (click)="addToBatch()"
-          data-add-to-batch
-        >
-          {{ 'adminGive.addToBatch' | translate }}
-        </button>
-        <button
-          type="button"
-          class="card-button"
-          [disabled]="!canGive() || sending()"
-          (click)="give()"
-          data-give
-        >
-          {{ 'adminGive.give' | translate }}
-        </button>
-      </div>
+      <ul class="grid list-none grid-cols-2 gap-2 p-0">
+        @for (move of moveViews(); track move.slot) {
+          <li class="min-w-0">
+            <button
+              type="button"
+              class="pg-li h-full !min-h-[54px] cursor-pointer !py-1 disabled:cursor-not-allowed disabled:opacity-60"
+              [disabled]="!learnable().length"
+              (click)="moveSlot.set(move.slot)"
+              [attr.data-pick-move]="move.slot"
+            >
+              <span class="min-w-0 flex-1">
+                <span class="block truncate" [class.pg-mut]="!move.name">{{
+                  move.name ?? ((moves() ? 'training.noMove' : 'adminGive.automatic') | translate)
+                }}</span>
+                @if (move.type; as type) {
+                  <span class="flex items-center gap-1.5">
+                    <app-type-label [type]="type" />
+                    <span class="text-xs tabular-nums">{{
+                      'pokemonData.pp' | translate: { pp: move.pp ?? 0 }
+                    }}</span>
+                  </span>
+                }
+              </span>
+              <app-pg-icon name="chevron" [size]="16" />
+            </button>
+          </li>
+        }
+      </ul>
     </div>
   </div>
-</article>
 
-@if (batch().length) {
-  <app-card
+  <div class="pg-panel flex shrink-0 flex-wrap items-center gap-2.5 !px-3.5 !py-1.5 max-md:!py-3">
+    <b id="give-quantity-label">{{ 'adminGive.quantity' | translate }}</b>
+    <app-quantity-stepper
+      class="flex items-center gap-1.5"
+      [value]="quantity()"
+      [max]="maxCopies()"
+      [min]="1"
+      [name]="'adminGive.quantity' | translate"
+      (changed)="setQuantity($event)"
+    />
+    <span class="min-w-0 flex-1"></span>
+    <button
+      type="button"
+      class="pg-btn pg-sec !min-h-11"
+      [disabled]="pokemonId() === null"
+      (click)="addToBatch()"
+      data-add-to-batch
+    >
+      {{ 'adminGive.addToBatch' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn !min-h-11"
+      [disabled]="!canGive() || sending()"
+      (click)="give()"
+      data-give
+    >
+      {{ 'adminGive.give' | translate }}
+    </button>
+  </div>
+</div>
+
+@if (reviewing()) {
+  <app-confirm-dialog
     [heading]="'adminGive.batch' | translate: { count: batch().length }"
-    headingId="give-batch-heading"
+    [message]="'adminResources.reviewNote' | translate"
+    [confirmLabel]="'adminGive.sendBatch' | translate"
+    [cancelLabel]="'common.back' | translate"
+    [warning]="false"
+    (confirmed)="reviewing.set(false); sendBatch()"
+    (cancelled)="reviewing.set(false)"
   >
     <app-batch-lines
-      class="max-h-[min(30rem,55dvh)] overflow-y-auto"
+      class="max-h-[max(250px,calc(var(--svh)-400px))] overflow-y-auto"
       [resources]="batch()"
-      labelledBy="give-batch-heading"
-      (changed)="batch.set($event)"
+      labelledBy="confirm-dialog-title"
+      (changed)="batch.set($event); reviewing.set(!!$event.length)"
     />
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <button type="button" class="danger-button" (click)="batch.set([])" data-clear>
+    <div class="flex flex-wrap justify-end gap-2.5">
+      <button
+        type="button"
+        class="pg-btn pg-s pg-lt !min-h-11"
+        (click)="reviewing.set(false); batch.set([])"
+        data-clear
+      >
         {{ 'adminResources.deleteBatch' | translate }}
       </button>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          class="card-button card-button--ghost"
-          (click)="openSaveSet()"
-          data-save-set
-        >
-          {{ 'adminSets.saveAsSet' | translate }}
-        </button>
-        <button
-          type="button"
-          class="card-button"
-          [disabled]="!target() || sending()"
-          (click)="sendBatch()"
-          data-send-batch
-        >
-          {{ 'adminGive.sendBatch' | translate }}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="pg-btn pg-s pg-lt !min-h-11"
+        (click)="reviewing.set(false); openSaveSet()"
+        data-save-set
+      >
+        {{ 'adminSets.saveAsSet' | translate }}
+      </button>
     </div>
-  </app-card>
+  </app-confirm-dialog>
+}
+
+@if (choosingItem()) {
+  <app-resource-picker
+    [holding]="true"
+    addKey="resourcePicker.choose"
+    [owned]="ownedObjects()"
+    [batch]="batch()"
+    (added)="pickItem($event)"
+    (closed)="choosingItem.set(false)"
+  />
 }
 
 @if (savingSet(); as draft) {

@@ -14,25 +14,10 @@ describe('ReputationBarComponent', () => {
   it('shows the level and how far the next one is', () => {
     const element = setup({ level: 2, points: 30, next: 120 });
 
-    expect(element.querySelector('[data-level]')!.textContent).toBe('Lv. 2');
-    expect(element.querySelector('[data-points]')!.textContent!.trim()).toBe('30/120');
+    expect(element.querySelector('[data-level]')!.textContent).toBe('2');
+    expect(element.querySelector('[data-level]')!.getAttribute('aria-label')).toBe('Level 2');
+    expect(element.querySelector('[data-points]')!.textContent!.trim()).toBe('30 / 120');
     expect(element.querySelector<HTMLElement>('[data-fill]')!.style.width).toBe('25%');
-    expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
-  it('writes the level over the bar when big', () => {
-    const fixture = TestBed.createComponent(ReputationBarComponent);
-    fixture.componentRef.setInput('reputation', {
-      level: 7,
-      points: 45,
-      next: 100,
-    });
-    fixture.componentRef.setInput('big', true);
-    fixture.detectChanges();
-    const element = fixture.nativeElement as HTMLElement;
-
-    expect(element.querySelector('[data-level]')!.textContent).toBe('Lv. 7');
-    expect(element.querySelector<HTMLElement>('[data-fill]')!.style.width).toBe('45%');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

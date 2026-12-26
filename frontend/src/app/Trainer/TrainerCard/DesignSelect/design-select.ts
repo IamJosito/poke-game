@@ -1,5 +1,4 @@
-import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
-import { IconComponent } from '../../../shared/Icon/icon';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -39,11 +38,10 @@ let nextId = 0;
   selector: 'app-design-select',
   templateUrl: './design-select.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe],
+  imports: [PgIconComponent, TranslatePipe],
   host: { '(document:pointerdown)': 'onOutside($event)' },
 })
 export class DesignSelectComponent {
-  protected readonly icons = { open: faChevronDown };
   readonly options = input.required<DesignOption[]>();
   /** Id of the design on the card now, worn or previewed */
   readonly selected = input.required<string>();

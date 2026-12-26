@@ -1,0 +1,136 @@
+<dialog
+  #dialog
+  class="pg-dlg pg-more-sheet"
+  [attr.aria-label]="'nav.more' | translate"
+  (click)="onClick($event)"
+  (cancel)="close($event)"
+  data-testid="more-sheet"
+>
+  <header>
+    <h2 class="min-w-0 flex-1" style="margin: 0; font-size: 20px; font-weight: 700">
+      {{ 'nav.more' | translate }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-silent
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1 overflow-auto">
+    <div class="flex items-center gap-2.5">
+      <span class="pg-ava" style="width: 52px; height: 52px">
+        <img
+          [ngSrc]="spriteUrl()"
+          alt=""
+          width="80"
+          height="80"
+          class="h-16 w-16 max-w-none translate-y-2.5 object-contain [image-rendering:pixelated]"
+        />
+      </span>
+      <div class="min-w-0 flex-1">
+        <h3 style="margin: 0" class="truncate">
+          {{ authStore.user()?.username ?? ('nav.guest' | translate) }}
+        </h3>
+        <p class="pg-mut" style="margin: 0">
+          @if (authStore.isLoggedIn()) {
+            @if (level(); as current) {
+              {{ 'nav.trainerLevel' | translate: { level: current } }}
+            } @else {
+              {{ 'nav.trainer' | translate }}
+            }
+          } @else {
+            {{ 'nav.noAccount' | translate }}
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <a
+        class="pg-li"
+        style="height: 56px"
+        routerLink="/card"
+        (click)="close()"
+        data-testid="more-card"
+      >
+        <app-pg-icon name="card" [size]="22" />
+        <b class="min-w-0 flex-1">{{ 'menu.trainerCard' | translate }}</b>
+        <app-pg-icon name="chevron" [size]="22" />
+      </a>
+      @if (authStore.isLoggedIn()) {
+        <a
+          class="pg-li"
+          style="height: 56px"
+          routerLink="/reputation"
+          (click)="close()"
+          data-testid="more-reputation"
+        >
+          <app-pg-icon name="star" [size]="22" />
+          <b class="min-w-0 flex-1">{{ 'reputation.title' | translate }}</b>
+          <app-pg-icon name="chevron" [size]="22" />
+        </a>
+      }
+      <a
+        class="pg-li"
+        style="height: 56px"
+        [routerLink]="settings.path"
+        (click)="close()"
+        data-testid="more-settings"
+      >
+        <app-pg-icon [name]="settings.icon" [size]="22" />
+        <b class="min-w-0 flex-1">{{ settings.label | translate }}</b>
+        <app-pg-icon name="chevron" [size]="22" />
+      </a>
+      @if (canAdmin()) {
+        <a
+          class="pg-li"
+          style="height: 56px"
+          [routerLink]="admin.path"
+          (click)="close()"
+          data-testid="more-admin"
+        >
+          <app-pg-icon [name]="admin.icon" [size]="22" />
+          <b class="min-w-0 flex-1">{{ admin.label | translate }}</b>
+          <app-pg-icon name="chevron" [size]="22" />
+        </a>
+      }
+    </div>
+
+    <button type="button" class="pg-li" style="height: 56px" (click)="toggleSound()" data-silent>
+      <app-pg-icon [name]="muted() ? 'soundOff' : 'soundOn'" [size]="22" />
+      <b class="min-w-0 flex-1">{{ (muted() ? 'sound.unmute' : 'sound.mute') | translate }}</b>
+    </button>
+    <div class="pg-li" style="height: 56px">
+      <app-pg-icon name="globe" [size]="22" />
+      <b class="min-w-0 flex-1">{{ 'language.label' | translate }}</b>
+      <app-language-selector />
+    </div>
+
+    @if (authStore.isLoggedIn()) {
+      <button
+        type="button"
+        class="pg-btn pg-dan pg-full"
+        style="min-height: 44px"
+        (click)="logOut()"
+        data-testid="more-log-out"
+      >
+        <app-pg-icon name="logOut" [size]="18" />
+        {{ 'common.logOut' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="pg-btn pg-full"
+        style="min-height: 44px"
+        (click)="logIn()"
+        data-testid="more-log-in"
+      >
+        {{ 'common.logIn' | translate }}
+      </button>
+    }
+  </div>
+</dialog>

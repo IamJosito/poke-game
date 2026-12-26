@@ -77,4 +77,4 @@ exports[`TypeLabelComponent > has an icon and a colour for every type 1`] = `
 }
 `;
 
-exports[`TypeLabelComponent > shows the icon and the name of the type, following the language 1`] = `"<span class="flex h-6 items-center gap-0.5 overflow-hidden rounded-full pr-3 text-xs font-bold uppercase text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.8)] sm:h-7 sm:text-sm" style="background-color: rgb(230, 40, 41);"><img alt="" width="60" height="60" loading="eager" class="h-6 w-6 sm:h-7 sm:w-7" fetchpriority="auto" decoding="auto" ng-img="true" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/10.png"> Fire </span>"`;
+exports[`TypeLabelComponent > shows the icon and the name of the type, following the language 1`] = `"<span class="pg-type" style="background-color: rgb(230, 40, 41);">Fire</span>"`;

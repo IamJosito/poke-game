@@ -10,7 +10,10 @@ import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
 import { settle } from '../testing/inventory';
 import { REPUTATION_URL } from '../services/reputation.service';
+import { HeldItemStore } from '../store/held-item.store';
 import { storeSession } from '../testing/session';
+import { CaughtItem } from '../models/capture.model';
+import { GameActivity } from './game-activity';
 import { ENCOUNTER_MODE, EncounterMode, WildEncounter } from './wild-encounter';
 
 describe('WildEncounter', () => {
@@ -58,6 +61,34 @@ describe('WildEncounter', () => {
     http.expectNone(reset);
   });
 
+  it('says which minigame of the arcade is on screen, and never one of the story', async () => {
+    for (const mode of ['arcade', 'story'] as const) {
+      const { encounter, http } = setup(mode);
+      const { arcade } = TestBed.inject(GameActivity);
+      TestBed.tick();
+      http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([])));
+      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+      await settle();
+      if (mode === 'story') {
+        encounter.search();
+        await flushEncounter(http, { pokemonId: 1 });
+      } else {
+        encounter.play('memory');
+        expect(arcade()).toBeNull();
+      }
+      flushPokemonDetail(http, 1);
+      await settle();
+      TestBed.tick();
+      expect(encounter.game()).not.toBeNull();
+      expect(arcade()).toBe(mode === 'arcade' ? 'memory' : null);
+
+      encounter.stop();
+      TestBed.tick();
+      expect(arcade()).toBeNull();
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('asks for the next Pokémon once a catch is answered, and brings it when told', async () => {
     const { encounter, http } = setup('story');
     TestBed.tick();
@@ -88,6 +119,40 @@ describe('WildEncounter', () => {
     await settle();
     expect(encounter.wild()!.id).toBe(2);
     expect(encounter.closing()).toBeNull();
+  });
+
+  it('takes the item it held to the Bag at once, but not one that was paid', async () => {
+    const { encounter, http } = setup('story');
+    TestBed.tick();
+    http.expectOne(CAPTURES_URL).flush(capturesOf([]));
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    await settle();
+    const refresh = vi.spyOn(TestBed.inject(HeldItemStore), 'refresh').mockResolvedValue();
+    const catchHolding = async (heldItem: CaughtItem | null) => {
+      encounter.search();
+      await flushEncounter(http, { pokemonId: 1 });
+      await settle();
+      const capture = encounter.capture(1);
+      http
+        .expectOne((request) => request.url.includes('/encounter/'))
+        .flush(captureResultOf({ copy: copyOf({ pokemonId: 1 }), heldItem }));
+      await capture;
+      await flushEncounter(http, { pokemonId: 2 });
+    };
+    encounter.search();
+    await flushEncounter(http, { pokemonId: 1 });
+    flushPokemonDetail(http, 1);
+    await settle();
+
+    await catchHolding({ id: 'leftovers', money: null });
+    expect(encounter.result()!.heldItem).toEqual({ id: 'leftovers', money: null });
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    await catchHolding({ id: 'leftovers', money: 10_000 });
+    expect(encounter.result()!.heldItem!.money).toBe(10_000);
+    await catchHolding(null);
+    expect(encounter.result()!.heldItem).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('asks for nothing without an account', () => {

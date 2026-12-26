@@ -1,3 +1,4 @@
+import { accessNavigation } from '../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -160,11 +161,30 @@ describe('ArcadeComponent', () => {
     expect(element.querySelector(tag)).not.toBeNull();
     expect(element.querySelector('[data-game]')).toBeNull();
 
-    element.querySelector<HTMLButtonElement>('[data-change]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-testid="back"]')!.click();
     TestBed.tick();
     expect(element.querySelector(GAMES)).toBeNull();
     expect(element.querySelectorAll('[data-game]')).toHaveLength(4);
     http.expectOne(rankingUrl(game)).flush({ entries: [], me: null });
+  });
+
+  it('says that a minigame is loading on its own card', async () => {
+    const { fixture, element, http } = await setup();
+    const loading = () =>
+      [...element.querySelectorAll('[data-opening]')].map((mark) =>
+        mark.closest('[data-game]')!.getAttribute('data-game'),
+      );
+    expect(loading()).toEqual([]);
+
+    element.querySelector<HTMLButtonElement>('[data-game="memory"]')!.click();
+    TestBed.tick();
+    expect(loading()).toEqual(['memory']);
+
+    http.expectOne(`${ARCADE_URL}/games`).flush(standing(50, 4));
+    flushPokemonDetail(http, 1);
+    await fixture.whenStable();
+    expect(loading()).toEqual([]);
+    expect(element.querySelector('app-memory-lights')).not.toBeNull();
   });
 
   it('never saves what is caught', async () => {
@@ -276,32 +296,10 @@ describe('ArcadeComponent', () => {
     expect(element.querySelector('[data-ranking-login]')!.textContent).toContain(
       'Log in to take part',
     );
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('[data-ranking-login] button')!.click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
     http.verify();
-  });
-
-  it('opens the ranking in a sheet and closes it', async () => {
-    const { fixture, element } = await setup();
-
-    element.querySelector<HTMLButtonElement>('[data-open-ranking]')!.click();
-    await fixture.whenStable();
-    const sheet = element.querySelector<HTMLElement>('app-ranking-sheet')!;
-    expect(sheet.querySelectorAll('[data-rank]')).toHaveLength(2);
-    expect(snapshotHtml(sheet)).toMatchSnapshot();
-
-    sheet.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
-    await fixture.whenStable();
-    expect(element.querySelector('app-ranking-sheet')).toBeNull();
-
-    // A press on the backdrop and Escape close it too
-    for (const event of [new MouseEvent('click'), new Event('cancel')]) {
-      element.querySelector<HTMLButtonElement>('[data-open-ranking]')!.click();
-      await fixture.whenStable();
-      element.querySelector('app-ranking-sheet dialog')!.dispatchEvent(event);
-      await fixture.whenStable();
-      expect(element.querySelector('app-ranking-sheet')).toBeNull();
-    }
   });
 
   it('invites the user to enter the ranking when they have no capture', async () => {
@@ -337,7 +335,9 @@ describe('ArcadeComponent', () => {
 
     element.querySelector<HTMLButtonElement>('[data-ranking-retry]')!.click();
     TestBed.tick();
-    expect(element.querySelector('[role="status"]')!.textContent).toContain('Loading the ranking');
+    expect(element.querySelector('[data-ranking] [role="status"]')!.textContent).toContain(
+      'Loading the ranking',
+    );
     http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 1)], me: place(1, 'ash', 1) });
     await fixture.whenStable();
     TestBed.tick();
@@ -350,7 +350,7 @@ describe('ArcadeComponent', () => {
     await play('circle', 1);
     expect(element.querySelector('[data-ranking]')).toBeNull();
 
-    element.querySelector<HTMLButtonElement>('[data-change]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-testid="back"]')!.click();
     TestBed.tick();
     http.expectOne(rankingUrl()).flush({ entries: [place(1, 'ash', 4)], me: place(1, 'ash', 4) });
     await fixture.whenStable();
@@ -431,9 +431,8 @@ describe('ArcadeComponent', () => {
     await fixture.whenStable();
     TestBed.tick();
 
-    const sheet = element.querySelector('app-ranking-sheet')!;
-    expect(sheet.querySelector('[data-ranking-new-record]')).not.toBeNull();
-    expect(element.querySelector('app-game-over-dialog')).not.toBeNull();
+    const ranking = element.querySelector('app-arcade-ranking')!;
+    expect(ranking.querySelector('[data-ranking-new-record]')).not.toBeNull();
   });
 
   it('starts another game from zero', async () => {
@@ -465,7 +464,7 @@ describe('ArcadeComponent', () => {
       }
       expect(intensity).toHaveBeenLastCalledWith(2);
 
-      element.querySelector<HTMLButtonElement>('[data-change]')!.click();
+      element.querySelector<HTMLButtonElement>('[data-testid="back"]')!.click();
       TestBed.tick();
       expect(intensity).toHaveBeenLastCalledWith(0);
       // The requests of the game go one after another, so only the first one is out

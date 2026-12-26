@@ -72,6 +72,36 @@ describe('createSystem', () => {
     assert.ok(messages.includes('Stopping the embedded PostgreSQL...'));
   });
 
+  it('stops a database left by a previous start only if it answers on its port', async () => {
+    const server = createServer();
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    const database = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
+    const exited = new Promise((resolve) => database.once('exit', resolve));
+    const pidFile = join(root, 'backend/.local-db/postmaster.pid');
+    const write = (listeningOn) =>
+      writeFileSync(pidFile, `${database.pid}\ndata\n0\n${listeningOn}\n`);
+    mkdirSync(join(root, 'backend/.local-db'), { recursive: true });
+    messages.length = 0;
+
+    write('');
+    await system.stopLeftoverDatabase();
+    await new Promise((resolve) => server.close(resolve));
+    write(port);
+    await system.stopLeftoverDatabase();
+    assert.deepEqual(messages, []);
+    assert.equal(database.exitCode ?? database.signalCode, null);
+
+    await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+    await system.stopLeftoverDatabase();
+    await exited;
+    await new Promise((resolve) => server.close(resolve));
+
+    assert.deepEqual(messages, [
+      'Stopping the embedded PostgreSQL left running by a previous start...',
+    ]);
+  });
+
   it('waits for the user to interrupt', async () => {
     const interrupted = system.interrupted;
     process.emit('SIGINT');

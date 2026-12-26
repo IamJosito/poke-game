@@ -7,16 +7,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 @Component({
   selector: 'app-empty-state',
   template: `
-    <div
-      class="trainer-card card-surface flex flex-col items-center gap-3 text-center"
-      data-empty-state
-    >
-      <div class="flex h-12 shrink-0 items-center justify-center text-[var(--card-accent)]">
+    <div class="pg-slot pg-vac !gap-2 !p-[22px] text-center" data-empty-state>
+      <div class="flex h-12 shrink-0 items-center justify-center">
         <ng-content select="[emptyIcon]" />
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-1" data-empty-text>
-        <p class="card-title">{{ heading() }}</p>
-        <p class="text-white/90">{{ message() }}</p>
+        <h3 class="text-white">{{ heading() }}</h3>
+        <p class="pg-mut">{{ message() }}</p>
       </div>
       <ng-content select="[emptyAction]" />
     </div>

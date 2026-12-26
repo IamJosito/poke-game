@@ -1,0 +1,122 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="species-picker-title"
+  class="pg-dlg fixed inset-0 z-50 h-[min(624px,calc(var(--svh)-1rem))] w-[min(860px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:h-[min(780px,calc(var(--svh)-1rem))] max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="close($event)"
+  data-species-picker
+>
+  <header class="shrink-0">
+    <h2 id="species-picker-title" class="min-w-0 flex-1">{{ 'teams.choose' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb max-md:!h-11 max-md:!w-11"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="close()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <!-- The search and the filters stay in place while the Pokémon scroll -->
+  <div class="min-h-0 flex-1 !overflow-hidden">
+    <p class="m-0 shrink-0" data-message>{{ message() }}</p>
+    <label class="relative block shrink-0">
+      <span class="absolute left-3 top-[13px] leading-none" style="color: var(--ink2)">
+        <app-pg-icon name="search" [size]="18" />
+      </span>
+      <input
+        type="search"
+        autocomplete="off"
+        class="pg-inp !pl-[38px]"
+        [attr.aria-label]="'teams.search' | translate"
+        [placeholder]="'teams.search' | translate"
+        [value]="query()"
+        (input)="search($event)"
+        data-search
+      />
+    </label>
+    <div class="pg-chips" role="group" [attr.aria-label]="'teams.type' | translate">
+      <button
+        type="button"
+        class="pg-chip shrink-0 max-md:!min-h-11"
+        [attr.aria-pressed]="type() === null"
+        (click)="type.set(null)"
+        data-type="all"
+      >
+        {{ 'teams.allTypes' | translate }}
+      </button>
+      @for (option of types(); track option.id) {
+        <button
+          type="button"
+          class="pg-chip shrink-0 max-md:!min-h-11"
+          [attr.aria-pressed]="type() === option.id"
+          (click)="type.set(option.id)"
+          [attr.data-type]="option.id"
+        >
+          {{ option.label | translate }}
+        </button>
+      }
+    </div>
+    @if (rows().length) {
+      <ul
+        class="m-0 grid min-h-0 flex-1 list-none auto-rows-[92px] grid-cols-4 gap-2.5 overflow-y-auto p-[3px] md:grid-cols-7"
+      >
+        @for (row of rows(); track row.id) {
+          <li class="flex min-w-0">
+            <button
+              type="button"
+              class="pg-slot w-full !px-0.5 !py-1 disabled:cursor-not-allowed"
+              [class.pg-sel]="chosen()?.id === row.id"
+              [disabled]="row.takenKey !== null"
+              [attr.aria-pressed]="chosen()?.id === row.id"
+              (click)="chosenId.set(row.id)"
+              [attr.data-species]="row.id"
+            >
+              <img
+                [ngSrc]="row.sprite"
+                alt=""
+                width="96"
+                height="96"
+                class="pg-pixel -my-2 h-16 w-16 shrink-0 max-w-none object-contain"
+                [class.opacity-50]="row.takenKey !== null"
+              />
+              <span class="max-w-full shrink-0 truncate">{{ row.name }}</span>
+              <small class="shrink-0 tabular-nums">{{
+                row.takenKey ? (row.takenKey | translate) : row.number
+              }}</small>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="pg-slot pg-vac m-0 min-h-0 flex-1 !text-base" role="status" data-no-match>
+        @if (pokemonStore.loading()) {
+          {{ 'common.loadingPokemon' | translate }}
+        } @else {
+          {{ pokemonStore.error() ?? 'teams.noMatch' | translate }}
+        }
+      </p>
+    }
+  </div>
+  <footer
+    class="shrink-0 max-md:[&>button]:min-h-12 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5"
+  >
+    <button type="button" class="pg-btn pg-lt" (click)="close()" data-cancel>
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn"
+      [disabled]="!chosen()"
+      (click)="picked.emit(chosen()!.id)"
+      data-pick
+    >
+      @if (chosen(); as pokemon) {
+        {{ 'teams.chooseNamed' | translate: { name: pokemon.name } }}
+      } @else {
+        {{ 'teams.choose' | translate }}
+      }
+    </button>
+  </footer>
+</dialog>

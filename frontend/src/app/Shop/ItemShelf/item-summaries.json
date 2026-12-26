@@ -1,0 +1,1034 @@
+{
+  "silk-scarf": {
+    "es": "+20 % de daño Normal",
+    "en": "+20% Normal damage",
+    "long": {
+      "es": "Sus movimientos de tipo Normal hacen un 20 % más de daño.",
+      "en": "Its Normal-type moves deal 20% more damage."
+    }
+  },
+  "charcoal": {
+    "es": "+20 % de daño Fuego",
+    "en": "+20% Fire damage",
+    "long": {
+      "es": "Sus movimientos de tipo Fuego hacen un 20 % más de daño.",
+      "en": "Its Fire-type moves deal 20% more damage."
+    }
+  },
+  "mystic-water": {
+    "es": "+20 % de daño Agua",
+    "en": "+20% Water damage",
+    "long": {
+      "es": "Sus movimientos de tipo Agua hacen un 20 % más de daño.",
+      "en": "Its Water-type moves deal 20% more damage."
+    }
+  },
+  "magnet": {
+    "es": "+20 % de daño Eléctrico",
+    "en": "+20% Electric damage",
+    "long": {
+      "es": "Sus movimientos de tipo Eléctrico hacen un 20 % más de daño.",
+      "en": "Its Electric-type moves deal 20% more damage."
+    }
+  },
+  "miracle-seed": {
+    "es": "+20 % de daño Planta",
+    "en": "+20% Grass damage",
+    "long": {
+      "es": "Sus movimientos de tipo Planta hacen un 20 % más de daño.",
+      "en": "Its Grass-type moves deal 20% more damage."
+    }
+  },
+  "never-melt-ice": {
+    "es": "+20 % de daño Hielo",
+    "en": "+20% Ice damage",
+    "long": {
+      "es": "Sus movimientos de tipo Hielo hacen un 20 % más de daño.",
+      "en": "Its Ice-type moves deal 20% more damage."
+    }
+  },
+  "black-belt": {
+    "es": "+20 % de daño Lucha",
+    "en": "+20% Fighting damage",
+    "long": {
+      "es": "Sus movimientos de tipo Lucha hacen un 20 % más de daño.",
+      "en": "Its Fighting-type moves deal 20% more damage."
+    }
+  },
+  "poison-barb": {
+    "es": "+20 % de daño Veneno",
+    "en": "+20% Poison damage",
+    "long": {
+      "es": "Sus movimientos de tipo Veneno hacen un 20 % más de daño.",
+      "en": "Its Poison-type moves deal 20% more damage."
+    }
+  },
+  "soft-sand": {
+    "es": "+20 % de daño Tierra",
+    "en": "+20% Ground damage",
+    "long": {
+      "es": "Sus movimientos de tipo Tierra hacen un 20 % más de daño.",
+      "en": "Its Ground-type moves deal 20% more damage."
+    }
+  },
+  "sharp-beak": {
+    "es": "+20 % de daño Volador",
+    "en": "+20% Flying damage",
+    "long": {
+      "es": "Sus movimientos de tipo Volador hacen un 20 % más de daño.",
+      "en": "Its Flying-type moves deal 20% more damage."
+    }
+  },
+  "twisted-spoon": {
+    "es": "+20 % de daño Psíquico",
+    "en": "+20% Psychic damage",
+    "long": {
+      "es": "Sus movimientos de tipo Psíquico hacen un 20 % más de daño.",
+      "en": "Its Psychic-type moves deal 20% more damage."
+    }
+  },
+  "silver-powder": {
+    "es": "+20 % de daño Bicho",
+    "en": "+20% Bug damage",
+    "long": {
+      "es": "Sus movimientos de tipo Bicho hacen un 20 % más de daño.",
+      "en": "Its Bug-type moves deal 20% more damage."
+    }
+  },
+  "hard-stone": {
+    "es": "+20 % de daño Roca",
+    "en": "+20% Rock damage",
+    "long": {
+      "es": "Sus movimientos de tipo Roca hacen un 20 % más de daño.",
+      "en": "Its Rock-type moves deal 20% more damage."
+    }
+  },
+  "spell-tag": {
+    "es": "+20 % de daño Fantasma",
+    "en": "+20% Ghost damage",
+    "long": {
+      "es": "Sus movimientos de tipo Fantasma hacen un 20 % más de daño.",
+      "en": "Its Ghost-type moves deal 20% more damage."
+    }
+  },
+  "dragon-fang": {
+    "es": "+20 % de daño Dragón",
+    "en": "+20% Dragon damage",
+    "long": {
+      "es": "Sus movimientos de tipo Dragón hacen un 20 % más de daño.",
+      "en": "Its Dragon-type moves deal 20% more damage."
+    }
+  },
+  "black-glasses": {
+    "es": "+20 % de daño Siniestro",
+    "en": "+20% Dark damage",
+    "long": {
+      "es": "Sus movimientos de tipo Siniestro hacen un 20 % más de daño.",
+      "en": "Its Dark-type moves deal 20% more damage."
+    }
+  },
+  "metal-coat": {
+    "es": "+20 % de daño Acero",
+    "en": "+20% Steel damage",
+    "long": {
+      "es": "Sus movimientos de tipo Acero hacen un 20 % más de daño.",
+      "en": "Its Steel-type moves deal 20% more damage."
+    }
+  },
+  "fairy-feather": {
+    "es": "+20 % de daño Hada",
+    "en": "+20% Fairy damage",
+    "long": {
+      "es": "Sus movimientos de tipo Hada hacen un 20 % más de daño.",
+      "en": "Its Fairy-type moves deal 20% more damage."
+    }
+  },
+  "sea-incense": {
+    "es": "+20 % de daño Agua",
+    "en": "+20% Water damage",
+    "long": {
+      "es": "Sus movimientos de tipo Agua hacen un 20 % más de daño.",
+      "en": "Its Water-type moves deal 20% more damage."
+    }
+  },
+  "wave-incense": {
+    "es": "+20 % de daño Agua",
+    "en": "+20% Water damage",
+    "long": {
+      "es": "Sus movimientos de tipo Agua hacen un 20 % más de daño.",
+      "en": "Its Water-type moves deal 20% more damage."
+    }
+  },
+  "rose-incense": {
+    "es": "+20 % de daño Planta",
+    "en": "+20% Grass damage",
+    "long": {
+      "es": "Sus movimientos de tipo Planta hacen un 20 % más de daño.",
+      "en": "Its Grass-type moves deal 20% more damage."
+    }
+  },
+  "odd-incense": {
+    "es": "+20 % de daño Psíquico",
+    "en": "+20% Psychic damage",
+    "long": {
+      "es": "Sus movimientos de tipo Psíquico hacen un 20 % más de daño.",
+      "en": "Its Psychic-type moves deal 20% more damage."
+    }
+  },
+  "rock-incense": {
+    "es": "+20 % de daño Roca",
+    "en": "+20% Rock damage",
+    "long": {
+      "es": "Sus movimientos de tipo Roca hacen un 20 % más de daño.",
+      "en": "Its Rock-type moves deal 20% more damage."
+    }
+  },
+  "lax-incense": {
+    "es": "El rival falla un poco más",
+    "en": "The foe misses a bit more"
+  },
+  "full-incense": {
+    "es": "Actúa siempre de los últimos",
+    "en": "Always moves among the last"
+  },
+  "flame-plate": {
+    "es": "+20 % de daño Fuego",
+    "en": "+20% Fire damage",
+    "long": {
+      "es": "Sus movimientos de tipo Fuego hacen un 20 % más de daño.",
+      "en": "Its Fire-type moves deal 20% more damage."
+    }
+  },
+  "splash-plate": {
+    "es": "+20 % de daño Agua",
+    "en": "+20% Water damage",
+    "long": {
+      "es": "Sus movimientos de tipo Agua hacen un 20 % más de daño.",
+      "en": "Its Water-type moves deal 20% more damage."
+    }
+  },
+  "zap-plate": {
+    "es": "+20 % de daño Eléctrico",
+    "en": "+20% Electric damage",
+    "long": {
+      "es": "Sus movimientos de tipo Eléctrico hacen un 20 % más de daño.",
+      "en": "Its Electric-type moves deal 20% more damage."
+    }
+  },
+  "meadow-plate": {
+    "es": "+20 % de daño Planta",
+    "en": "+20% Grass damage",
+    "long": {
+      "es": "Sus movimientos de tipo Planta hacen un 20 % más de daño.",
+      "en": "Its Grass-type moves deal 20% more damage."
+    }
+  },
+  "icicle-plate": {
+    "es": "+20 % de daño Hielo",
+    "en": "+20% Ice damage",
+    "long": {
+      "es": "Sus movimientos de tipo Hielo hacen un 20 % más de daño.",
+      "en": "Its Ice-type moves deal 20% more damage."
+    }
+  },
+  "fist-plate": {
+    "es": "+20 % de daño Lucha",
+    "en": "+20% Fighting damage",
+    "long": {
+      "es": "Sus movimientos de tipo Lucha hacen un 20 % más de daño.",
+      "en": "Its Fighting-type moves deal 20% more damage."
+    }
+  },
+  "toxic-plate": {
+    "es": "+20 % de daño Veneno",
+    "en": "+20% Poison damage",
+    "long": {
+      "es": "Sus movimientos de tipo Veneno hacen un 20 % más de daño.",
+      "en": "Its Poison-type moves deal 20% more damage."
+    }
+  },
+  "earth-plate": {
+    "es": "+20 % de daño Tierra",
+    "en": "+20% Ground damage",
+    "long": {
+      "es": "Sus movimientos de tipo Tierra hacen un 20 % más de daño.",
+      "en": "Its Ground-type moves deal 20% more damage."
+    }
+  },
+  "sky-plate": {
+    "es": "+20 % de daño Volador",
+    "en": "+20% Flying damage",
+    "long": {
+      "es": "Sus movimientos de tipo Volador hacen un 20 % más de daño.",
+      "en": "Its Flying-type moves deal 20% more damage."
+    }
+  },
+  "mind-plate": {
+    "es": "+20 % de daño Psíquico",
+    "en": "+20% Psychic damage",
+    "long": {
+      "es": "Sus movimientos de tipo Psíquico hacen un 20 % más de daño.",
+      "en": "Its Psychic-type moves deal 20% more damage."
+    }
+  },
+  "insect-plate": {
+    "es": "+20 % de daño Bicho",
+    "en": "+20% Bug damage",
+    "long": {
+      "es": "Sus movimientos de tipo Bicho hacen un 20 % más de daño.",
+      "en": "Its Bug-type moves deal 20% more damage."
+    }
+  },
+  "stone-plate": {
+    "es": "+20 % de daño Roca",
+    "en": "+20% Rock damage",
+    "long": {
+      "es": "Sus movimientos de tipo Roca hacen un 20 % más de daño.",
+      "en": "Its Rock-type moves deal 20% more damage."
+    }
+  },
+  "spooky-plate": {
+    "es": "+20 % de daño Fantasma",
+    "en": "+20% Ghost damage",
+    "long": {
+      "es": "Sus movimientos de tipo Fantasma hacen un 20 % más de daño.",
+      "en": "Its Ghost-type moves deal 20% more damage."
+    }
+  },
+  "draco-plate": {
+    "es": "+20 % de daño Dragón",
+    "en": "+20% Dragon damage",
+    "long": {
+      "es": "Sus movimientos de tipo Dragón hacen un 20 % más de daño.",
+      "en": "Its Dragon-type moves deal 20% more damage."
+    }
+  },
+  "dread-plate": {
+    "es": "+20 % de daño Siniestro",
+    "en": "+20% Dark damage",
+    "long": {
+      "es": "Sus movimientos de tipo Siniestro hacen un 20 % más de daño.",
+      "en": "Its Dark-type moves deal 20% more damage."
+    }
+  },
+  "iron-plate": {
+    "es": "+20 % de daño Acero",
+    "en": "+20% Steel damage",
+    "long": {
+      "es": "Sus movimientos de tipo Acero hacen un 20 % más de daño.",
+      "en": "Its Steel-type moves deal 20% more damage."
+    }
+  },
+  "pixie-plate": {
+    "es": "+20 % de daño Hada",
+    "en": "+20% Fairy damage",
+    "long": {
+      "es": "Sus movimientos de tipo Hada hacen un 20 % más de daño.",
+      "en": "Its Fairy-type moves deal 20% more damage."
+    }
+  },
+  "normal-gem": {
+    "es": "+30 % al primer golpe Normal",
+    "en": "+30% to its first Normal hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Normal. Vuelve al terminar.",
+      "en": "+30% to its first Normal-type hit. Back after the battle."
+    }
+  },
+  "fire-gem": {
+    "es": "+30 % al primer golpe Fuego",
+    "en": "+30% to its first Fire hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Fuego. Vuelve al terminar.",
+      "en": "+30% to its first Fire-type hit. Back after the battle."
+    }
+  },
+  "water-gem": {
+    "es": "+30 % al primer golpe Agua",
+    "en": "+30% to its first Water hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Agua. Vuelve al terminar.",
+      "en": "+30% to its first Water-type hit. Back after the battle."
+    }
+  },
+  "electric-gem": {
+    "es": "+30 % al primer golpe Eléctrico",
+    "en": "+30% to its first Electric hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Eléctrico. Vuelve al terminar.",
+      "en": "+30% to its first Electric-type hit. Back after the battle."
+    }
+  },
+  "grass-gem": {
+    "es": "+30 % al primer golpe Planta",
+    "en": "+30% to its first Grass hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Planta. Vuelve al terminar.",
+      "en": "+30% to its first Grass-type hit. Back after the battle."
+    }
+  },
+  "ice-gem": {
+    "es": "+30 % al primer golpe Hielo",
+    "en": "+30% to its first Ice hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Hielo. Vuelve al terminar.",
+      "en": "+30% to its first Ice-type hit. Back after the battle."
+    }
+  },
+  "fighting-gem": {
+    "es": "+30 % al primer golpe Lucha",
+    "en": "+30% to its first Fighting hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Lucha. Vuelve al terminar.",
+      "en": "+30% to its first Fighting-type hit. Back after the battle."
+    }
+  },
+  "poison-gem": {
+    "es": "+30 % al primer golpe Veneno",
+    "en": "+30% to its first Poison hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Veneno. Vuelve al terminar.",
+      "en": "+30% to its first Poison-type hit. Back after the battle."
+    }
+  },
+  "ground-gem": {
+    "es": "+30 % al primer golpe Tierra",
+    "en": "+30% to its first Ground hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Tierra. Vuelve al terminar.",
+      "en": "+30% to its first Ground-type hit. Back after the battle."
+    }
+  },
+  "flying-gem": {
+    "es": "+30 % al primer golpe Volador",
+    "en": "+30% to its first Flying hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Volador. Vuelve al terminar.",
+      "en": "+30% to its first Flying-type hit. Back after the battle."
+    }
+  },
+  "psychic-gem": {
+    "es": "+30 % al primer golpe Psíquico",
+    "en": "+30% to its first Psychic hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Psíquico. Vuelve al terminar.",
+      "en": "+30% to its first Psychic-type hit. Back after the battle."
+    }
+  },
+  "bug-gem": {
+    "es": "+30 % al primer golpe Bicho",
+    "en": "+30% to its first Bug hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Bicho. Vuelve al terminar.",
+      "en": "+30% to its first Bug-type hit. Back after the battle."
+    }
+  },
+  "rock-gem": {
+    "es": "+30 % al primer golpe Roca",
+    "en": "+30% to its first Rock hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Roca. Vuelve al terminar.",
+      "en": "+30% to its first Rock-type hit. Back after the battle."
+    }
+  },
+  "ghost-gem": {
+    "es": "+30 % al primer golpe Fantasma",
+    "en": "+30% to its first Ghost hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Fantasma. Vuelve al terminar.",
+      "en": "+30% to its first Ghost-type hit. Back after the battle."
+    }
+  },
+  "dragon-gem": {
+    "es": "+30 % al primer golpe Dragón",
+    "en": "+30% to its first Dragon hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Dragón. Vuelve al terminar.",
+      "en": "+30% to its first Dragon-type hit. Back after the battle."
+    }
+  },
+  "dark-gem": {
+    "es": "+30 % al primer golpe Siniestro",
+    "en": "+30% to its first Dark hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Siniestro. Vuelve al terminar.",
+      "en": "+30% to its first Dark-type hit. Back after the battle."
+    }
+  },
+  "steel-gem": {
+    "es": "+30 % al primer golpe Acero",
+    "en": "+30% to its first Steel hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Acero. Vuelve al terminar.",
+      "en": "+30% to its first Steel-type hit. Back after the battle."
+    }
+  },
+  "fairy-gem": {
+    "es": "+30 % al primer golpe Hada",
+    "en": "+30% to its first Fairy hit",
+    "long": {
+      "es": "+30 % a su primer golpe de tipo Hada. Vuelve al terminar.",
+      "en": "+30% to its first Fairy-type hit. Back after the battle."
+    }
+  },
+  "muscle-band": {
+    "es": "+10 % a sus golpes físicos",
+    "en": "+10% to its physical moves"
+  },
+  "wise-glasses": {
+    "es": "+10 % a sus golpes especiales",
+    "en": "+10% to its special moves"
+  },
+  "metronome": {
+    "es": "Más daño al repetir movimiento",
+    "en": "More damage by repeating a move"
+  },
+  "punching-glove": {
+    "es": "+10 % a sus puñetazos, sin contacto",
+    "en": "+10% to punches, without contact"
+  },
+  "loaded-dice": {
+    "es": "Sus golpes múltiples dan más veces",
+    "en": "Its multi-hit moves hit more times"
+  },
+  "scope-lens": {
+    "es": "Más golpes críticos",
+    "en": "More critical hits"
+  },
+  "razor-claw": {
+    "es": "Más golpes críticos",
+    "en": "More critical hits"
+  },
+  "wide-lens": {
+    "es": "+10 % de precisión",
+    "en": "+10% accuracy"
+  },
+  "zoom-lens": {
+    "es": "+20 % de precisión si va después",
+    "en": "+20% accuracy if it moves after"
+  },
+  "kings-rock": {
+    "es": "10 % de hacer retroceder",
+    "en": "10% chance to make the foe flinch"
+  },
+  "razor-fang": {
+    "es": "10 % de hacer retroceder",
+    "en": "10% chance to make the foe flinch"
+  },
+  "power-herb": {
+    "es": "Usa sin esperar un ataque de carga",
+    "en": "Uses a charging move at once"
+  },
+  "quick-claw": {
+    "es": "20 % de atacar primero",
+    "en": "20% chance to move first"
+  },
+  "focus-band": {
+    "es": "10 % de aguantar con 1 PS",
+    "en": "10% chance to hold on with 1 HP"
+  },
+  "bright-powder": {
+    "es": "-10 % de precisión del rival",
+    "en": "-10% accuracy for the foe"
+  },
+  "air-balloon": {
+    "es": "Inmune a Tierra hasta un golpe",
+    "en": "Immune to Ground until it is hit"
+  },
+  "safety-goggles": {
+    "es": "Inmune a la arena y a los polvos",
+    "en": "Immune to sandstorms and powders"
+  },
+  "covert-cloak": {
+    "es": "Sin efectos secundarios del rival",
+    "en": "No added effects from foes’ moves"
+  },
+  "clear-amulet": {
+    "es": "El rival no le baja los stats",
+    "en": "Foes cannot lower its stats"
+  },
+  "ability-shield": {
+    "es": "Nadie cambia su habilidad",
+    "en": "Nobody can change its Ability"
+  },
+  "protective-pads": {
+    "es": "Sin efectos por el contacto",
+    "en": "No effects from making contact"
+  },
+  "utility-umbrella": {
+    "es": "El sol y la lluvia no le afectan",
+    "en": "Unaffected by sun and rain"
+  },
+  "shell-bell": {
+    "es": "Cura 1/8 del daño que hace",
+    "en": "Heals 1/8 of the damage it deals"
+  },
+  "big-root": {
+    "es": "+30 % de PS al drenar",
+    "en": "+30% HP from draining moves"
+  },
+  "berry-juice": {
+    "es": "Cura 20 PS con la mitad o menos",
+    "en": "Heals 20 HP at half HP or less"
+  },
+  "white-herb": {
+    "es": "Recupera los stats bajados, una vez",
+    "en": "Restores lowered stats, once"
+  },
+  "mental-herb": {
+    "es": "Quita Mofa, Otra Vez y similares",
+    "en": "Cures Taunt, Encore and the like"
+  },
+  "absorb-bulb": {
+    "es": "Golpe de Agua: sube At. Esp.",
+    "en": "Hit by Water: Sp. Atk goes up"
+  },
+  "cell-battery": {
+    "es": "Golpe Eléctrico: sube Ataque",
+    "en": "Hit by Electric: Attack goes up"
+  },
+  "luminous-moss": {
+    "es": "Golpe de Agua: sube Def. Esp.",
+    "en": "Hit by Water: Sp. Def goes up"
+  },
+  "snowball": {
+    "es": "Golpe de Hielo: sube Ataque",
+    "en": "Hit by Ice: Attack goes up"
+  },
+  "adrenaline-orb": {
+    "es": "Si lo intimidan, sube Velocidad",
+    "en": "If intimidated, Speed goes up"
+  },
+  "throat-spray": {
+    "es": "Con sonido, sube At. Esp.",
+    "en": "With a sound move, Sp. Atk goes up"
+  },
+  "blunder-policy": {
+    "es": "Si falla, sube mucho la Velocidad",
+    "en": "If it misses, Speed goes way up"
+  },
+  "mirror-herb": {
+    "es": "Copia las subidas del rival, una vez",
+    "en": "Copies the foe’s stat boosts, once"
+  },
+  "damp-rock": {
+    "es": "Lluvia de 8 turnos",
+    "en": "Rain for 8 turns"
+  },
+  "heat-rock": {
+    "es": "Sol de 8 turnos",
+    "en": "Sun for 8 turns"
+  },
+  "smooth-rock": {
+    "es": "Tormenta de arena de 8 turnos",
+    "en": "Sandstorm for 8 turns"
+  },
+  "icy-rock": {
+    "es": "Nieve de 8 turnos",
+    "en": "Snow for 8 turns"
+  },
+  "light-clay": {
+    "es": "Barreras de 8 turnos",
+    "en": "Screens for 8 turns"
+  },
+  "terrain-extender": {
+    "es": "Campos de 8 turnos",
+    "en": "Terrains for 8 turns"
+  },
+  "electric-seed": {
+    "es": "Campo Eléctrico: sube Defensa",
+    "en": "Electric Terrain: Defense goes up"
+  },
+  "grassy-seed": {
+    "es": "Campo de Hierba: sube Defensa",
+    "en": "Grassy Terrain: Defense goes up"
+  },
+  "misty-seed": {
+    "es": "Campo de Niebla: sube Def. Esp.",
+    "en": "Misty Terrain: Sp. Def goes up"
+  },
+  "psychic-seed": {
+    "es": "Campo Psíquico: sube Def. Esp.",
+    "en": "Psychic Terrain: Sp. Def goes up"
+  },
+  "room-service": {
+    "es": "Espacio Raro: baja su Velocidad",
+    "en": "Trick Room: lowers its Speed"
+  },
+  "eject-button": {
+    "es": "Si lo golpean, sale y entra otro",
+    "en": "If hit, it leaves and another enters"
+  },
+  "eject-pack": {
+    "es": "Si le bajan un stat, entra otro",
+    "en": "If a stat drops, another enters"
+  },
+  "red-card": {
+    "es": "Expulsa a quien lo golpea",
+    "en": "Sends out whoever hits it"
+  },
+  "shed-shell": {
+    "es": "Siempre puede salir del combate",
+    "en": "Can always switch out"
+  },
+  "binding-band": {
+    "es": "Atrapar al rival le hace más daño",
+    "en": "Trapping the foe hurts it more"
+  },
+  "grip-claw": {
+    "es": "Atrapa al rival 7 turnos",
+    "en": "Traps the foe for 7 turns"
+  },
+  "destiny-knot": {
+    "es": "Si se enamora, el rival también",
+    "en": "If it falls in love, so does the foe"
+  },
+  "float-stone": {
+    "es": "Pesa la mitad",
+    "en": "Weighs half as much"
+  },
+  "flame-orb": {
+    "es": "Quema a quien la lleva",
+    "en": "Burns its holder"
+  },
+  "toxic-orb": {
+    "es": "Envenena gravemente a quien la lleva",
+    "en": "Badly poisons its holder"
+  },
+  "iron-ball": {
+    "es": "Mitad de Velocidad y toca el suelo",
+    "en": "Half Speed, and it is grounded"
+  },
+  "lagging-tail": {
+    "es": "Actúa siempre de los últimos",
+    "en": "Always moves among the last"
+  },
+  "sticky-barb": {
+    "es": "Pierde 1/8 de PS por turno",
+    "en": "Loses 1/8 of its HP each turn"
+  },
+  "ring-target": {
+    "es": "Pierde las inmunidades de su tipo",
+    "en": "Loses the immunities of its type"
+  },
+  "macho-brace": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-weight": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-bracer": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-belt": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-lens": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-band": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "power-anklet": {
+    "es": "Mitad de Velocidad",
+    "en": "Half Speed"
+  },
+  "light-ball": {
+    "es": "Pikachu: Ataque y At. Esp. ×2",
+    "en": "Pikachu: Attack and Sp. Atk ×2"
+  },
+  "thick-club": {
+    "es": "Cubone y Marowak: Ataque ×2",
+    "en": "Cubone and Marowak: Attack ×2"
+  },
+  "stick": {
+    "es": "Farfetch’d: muchos más críticos",
+    "en": "Farfetch’d: many more critical hits"
+  },
+  "lucky-punch": {
+    "es": "Chansey: muchos más críticos",
+    "en": "Chansey: many more critical hits"
+  },
+  "metal-powder": {
+    "es": "Ditto: Defensa ×2",
+    "en": "Ditto: Defense ×2"
+  },
+  "quick-powder": {
+    "es": "Ditto: Velocidad ×2",
+    "en": "Ditto: Speed ×2"
+  },
+  "deep-sea-tooth": {
+    "es": "Clamperl: At. Esp. ×2",
+    "en": "Clamperl: Sp. Atk ×2"
+  },
+  "deep-sea-scale": {
+    "es": "Clamperl: Def. Esp. ×2",
+    "en": "Clamperl: Sp. Def ×2"
+  },
+  "soul-dew": {
+    "es": "Latios y Latias: +20 % Psíquico y Dragón",
+    "en": "Latios and Latias: +20% Psychic and Dragon"
+  },
+  "adamant-orb": {
+    "es": "Dialga: +20 % Acero y Dragón",
+    "en": "Dialga: +20% Steel and Dragon"
+  },
+  "lustrous-orb": {
+    "es": "Palkia: +20 % Agua y Dragón",
+    "en": "Palkia: +20% Water and Dragon"
+  },
+  "griseous-orb": {
+    "es": "Giratina: +20 % Fantasma y Dragón",
+    "en": "Giratina: +20% Ghost and Dragon"
+  },
+  "adamant-crystal": {
+    "es": "Dialga cambia a su forma Origen",
+    "en": "Dialga takes its Origin Forme",
+    "long": {
+      "es": "Dialga cambia a su forma Origen y sus movimientos de tipo Acero y Dragón hacen un 20 % más de daño.",
+      "en": "Dialga takes its Origin Forme and its Steel- and Dragon-type moves deal 20% more damage."
+    }
+  },
+  "lustrous-globe": {
+    "es": "Palkia cambia a su forma Origen",
+    "en": "Palkia takes its Origin Forme",
+    "long": {
+      "es": "Palkia cambia a su forma Origen y sus movimientos de tipo Agua y Dragón hacen un 20 % más de daño.",
+      "en": "Palkia takes its Origin Forme and its Water- and Dragon-type moves deal 20% more damage."
+    }
+  },
+  "griseous-core": {
+    "es": "Giratina cambia a su forma Origen",
+    "en": "Giratina takes its Origin Forme",
+    "long": {
+      "es": "Giratina cambia a su forma Origen y sus movimientos de tipo Fantasma y Dragón hacen un 20 % más de daño.",
+      "en": "Giratina takes its Origin Forme and its Ghost- and Dragon-type moves deal 20% more damage."
+    }
+  },
+  "douse-drive": {
+    "es": "Genesect: Tecno Shock de tipo Agua",
+    "en": "Genesect: Water-type Techno Blast"
+  },
+  "shock-drive": {
+    "es": "Genesect: Tecno Shock de tipo Eléctrico",
+    "en": "Genesect: Electric-type Techno Blast"
+  },
+  "burn-drive": {
+    "es": "Genesect: Tecno Shock de tipo Fuego",
+    "en": "Genesect: Fire-type Techno Blast"
+  },
+  "chill-drive": {
+    "es": "Genesect: Tecno Shock de tipo Hielo",
+    "en": "Genesect: Ice-type Techno Blast"
+  },
+  "fire-memory": {
+    "es": "Silvally pasa a ser de tipo Fuego",
+    "en": "Silvally becomes Fire type"
+  },
+  "water-memory": {
+    "es": "Silvally pasa a ser de tipo Agua",
+    "en": "Silvally becomes Water type"
+  },
+  "electric-memory": {
+    "es": "Silvally pasa a ser de tipo Eléctrico",
+    "en": "Silvally becomes Electric type"
+  },
+  "grass-memory": {
+    "es": "Silvally pasa a ser de tipo Planta",
+    "en": "Silvally becomes Grass type"
+  },
+  "ice-memory": {
+    "es": "Silvally pasa a ser de tipo Hielo",
+    "en": "Silvally becomes Ice type"
+  },
+  "fighting-memory": {
+    "es": "Silvally pasa a ser de tipo Lucha",
+    "en": "Silvally becomes Fighting type"
+  },
+  "poison-memory": {
+    "es": "Silvally pasa a ser de tipo Veneno",
+    "en": "Silvally becomes Poison type"
+  },
+  "ground-memory": {
+    "es": "Silvally pasa a ser de tipo Tierra",
+    "en": "Silvally becomes Ground type"
+  },
+  "flying-memory": {
+    "es": "Silvally pasa a ser de tipo Volador",
+    "en": "Silvally becomes Flying type"
+  },
+  "psychic-memory": {
+    "es": "Silvally pasa a ser de tipo Psíquico",
+    "en": "Silvally becomes Psychic type"
+  },
+  "bug-memory": {
+    "es": "Silvally pasa a ser de tipo Bicho",
+    "en": "Silvally becomes Bug type"
+  },
+  "rock-memory": {
+    "es": "Silvally pasa a ser de tipo Roca",
+    "en": "Silvally becomes Rock type"
+  },
+  "ghost-memory": {
+    "es": "Silvally pasa a ser de tipo Fantasma",
+    "en": "Silvally becomes Ghost type"
+  },
+  "dragon-memory": {
+    "es": "Silvally pasa a ser de tipo Dragón",
+    "en": "Silvally becomes Dragon type"
+  },
+  "dark-memory": {
+    "es": "Silvally pasa a ser de tipo Siniestro",
+    "en": "Silvally becomes Dark type"
+  },
+  "steel-memory": {
+    "es": "Silvally pasa a ser de tipo Acero",
+    "en": "Silvally becomes Steel type"
+  },
+  "fairy-memory": {
+    "es": "Silvally pasa a ser de tipo Hada",
+    "en": "Silvally becomes Fairy type"
+  },
+  "rusted-sword": {
+    "es": "Zacian: Espada Suprema",
+    "en": "Zacian: Crowned Sword"
+  },
+  "rusted-shield": {
+    "es": "Zamazenta: Escudo Supremo",
+    "en": "Zamazenta: Crowned Shield"
+  },
+  "booster-energy": {
+    "es": "Activa Paleosíntesis y Carga Cuark",
+    "en": "Sets off Protosynthesis and Quark Drive"
+  },
+  "wellspring-mask": {
+    "es": "Ogerpon: tipo Agua y +20 % de daño",
+    "en": "Ogerpon: Water type and +20% damage"
+  },
+  "hearthflame-mask": {
+    "es": "Ogerpon: tipo Fuego y +20 % de daño",
+    "en": "Ogerpon: Fire type and +20% damage"
+  },
+  "cornerstone-mask": {
+    "es": "Ogerpon: tipo Roca y +20 % de daño",
+    "en": "Ogerpon: Rock type and +20% damage"
+  },
+  "lucky-egg": {
+    "es": "Gana un 50 % más de experiencia",
+    "en": "Earns 50% more experience"
+  },
+  "amulet-coin": {
+    "es": "Dobla el dinero del combate",
+    "en": "Doubles the money of the battle"
+  },
+  "everstone": {
+    "es": "Evita que evolucione",
+    "en": "Keeps it from evolving"
+  },
+  "aspear-berry": {
+    "es": "Lo descongela.",
+    "en": "Thaws it out."
+  },
+  "persim-berry": {
+    "es": "Le quita la confusión.",
+    "en": "Cures its confusion."
+  },
+  "lum-berry": {
+    "es": "Cura cualquier problema de estado.",
+    "en": "Cures any status condition."
+  },
+  "oran-berry": {
+    "es": "Cura 10 PS con la mitad o menos.",
+    "en": "Heals 10 HP at half HP or less."
+  },
+  "sitrus-berry": {
+    "es": "Cura 1/4 de los PS con la mitad o menos.",
+    "en": "Heals 1/4 of its HP at half HP or less."
+  },
+  "leppa-berry": {
+    "es": "Recupera 10 PP de un movimiento agotado.",
+    "en": "Restores 10 PP of a move that ran out."
+  },
+  "figy-berry": {
+    "es": "Cura 1/3 de los PS con 1/4 o menos. Puede confundir.",
+    "en": "Heals 1/3 of its HP at 1/4 or less. May confuse."
+  },
+  "wiki-berry": {
+    "es": "Cura 1/3 de los PS con 1/4 o menos. Puede confundir.",
+    "en": "Heals 1/3 of its HP at 1/4 or less. May confuse."
+  },
+  "mago-berry": {
+    "es": "Cura 1/3 de los PS con 1/4 o menos. Puede confundir.",
+    "en": "Heals 1/3 of its HP at 1/4 or less. May confuse."
+  },
+  "aguav-berry": {
+    "es": "Cura 1/3 de los PS con 1/4 o menos. Puede confundir.",
+    "en": "Heals 1/3 of its HP at 1/4 or less. May confuse."
+  },
+  "iapapa-berry": {
+    "es": "Cura 1/3 de los PS con 1/4 o menos. Puede confundir.",
+    "en": "Heals 1/3 of its HP at 1/4 or less. May confuse."
+  },
+  "liechi-berry": {
+    "es": "Con 1/4 de los PS o menos, sube Ataque.",
+    "en": "At 1/4 of its HP or less, Attack goes up."
+  },
+  "ganlon-berry": {
+    "es": "Con 1/4 de los PS o menos, sube Defensa.",
+    "en": "At 1/4 of its HP or less, Defense goes up."
+  },
+  "salac-berry": {
+    "es": "Con 1/4 de los PS o menos, sube Velocidad.",
+    "en": "At 1/4 of its HP or less, Speed goes up."
+  },
+  "petaya-berry": {
+    "es": "Con 1/4 de los PS o menos, sube At. Esp.",
+    "en": "At 1/4 of its HP or less, Sp. Atk goes up."
+  },
+  "apicot-berry": {
+    "es": "Con 1/4 de los PS o menos, sube Def. Esp.",
+    "en": "At 1/4 of its HP or less, Sp. Def goes up."
+  },
+  "lansat-berry": {
+    "es": "Con 1/4 de los PS o menos, más golpes críticos.",
+    "en": "At 1/4 of its HP or less, more critical hits."
+  },
+  "starf-berry": {
+    "es": "Con 1/4 de los PS o menos, sube mucho un stat al azar.",
+    "en": "At 1/4 of its HP or less, a random stat goes way up."
+  },
+  "micle-berry": {
+    "es": "Con 1/4 de los PS o menos, acierta mejor una vez.",
+    "en": "At 1/4 of its HP or less, better accuracy, once."
+  },
+  "custap-berry": {
+    "es": "Con 1/4 de los PS o menos, ataca primero una vez.",
+    "en": "At 1/4 of its HP or less, moves first, once."
+  },
+  "enigma-berry": {
+    "es": "Cura 1/4 de los PS si recibe un golpe supereficaz.",
+    "en": "Heals 1/4 of its HP when hit by a supereffective move."
+  },
+  "jaboca-berry": {
+    "es": "Un golpe físico le quita 1/8 de los PS al atacante.",
+    "en": "A physical hit costs the attacker 1/8 of its HP."
+  },
+  "rowap-berry": {
+    "es": "Un golpe especial le quita 1/8 de los PS al atacante.",
+    "en": "A special hit costs the attacker 1/8 of its HP."
+  },
+  "kee-berry": {
+    "es": "Tras un golpe físico, sube Defensa.",
+    "en": "After a physical hit, Defense goes up."
+  },
+  "maranga-berry": {
+    "es": "Tras un golpe especial, sube Def. Esp.",
+    "en": "After a special hit, Sp. Def goes up."
+  }
+}

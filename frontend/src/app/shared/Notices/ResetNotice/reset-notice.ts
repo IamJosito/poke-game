@@ -7,6 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslationKey } from '../../../i18n/translations';
+import { PgIconComponent } from '../../PgIcon/pg-icon';
 import { TranslatePipe } from '../../TranslatePipe/translate.pipe';
 
 /** What a reset takes away, always the same */
@@ -22,7 +23,7 @@ const LOST: readonly TranslationKey[] = [
   selector: 'app-reset-notice',
   templateUrl: './reset-notice.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class ResetNoticeComponent {
   readonly closed = output<void>();

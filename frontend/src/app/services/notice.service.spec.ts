@@ -15,6 +15,7 @@ import {
   SseParser,
 } from './notice.service';
 import { SessionStorageService } from './session-storage.service';
+import { tabName } from './tab-name';
 
 /** A stream the test writes into, as the API would */
 function openStream() {
@@ -73,7 +74,14 @@ describe('NoticeService', () => {
         { provide: NOTICE_FETCH, useValue: fetch },
       ],
     });
-    const events = { opened: vi.fn(), notice: vi.fn(), prices: vi.fn(), rejected: vi.fn() };
+    const events = {
+      opened: vi.fn(),
+      notice: vi.fn(),
+      prices: vi.fn(),
+      friends: vi.fn(),
+      live: vi.fn(),
+      rejected: vi.fn(),
+    };
     return {
       service: TestBed.inject(NoticeService),
       http: TestBed.inject(HttpTestingController),
@@ -115,6 +123,7 @@ describe('NoticeService', () => {
     expect(init!.headers).toEqual({
       Authorization: 'Bearer ash-token',
       Accept: 'text/event-stream',
+      'X-Tab': tabName(),
     });
     expect(events.opened).toHaveBeenCalledTimes(1);
 
@@ -128,6 +137,14 @@ describe('NoticeService', () => {
     stream.write('event: prices\ndata: {}\n\n');
     await wait();
     expect(events.prices).toHaveBeenCalledTimes(1);
+
+    stream.write('event: friends\ndata: {}\n\n');
+    await wait();
+    expect(events.friends).toHaveBeenCalledTimes(1);
+
+    stream.write('event: live\ndata: {}\n\n');
+    await wait();
+    expect(events.live).toHaveBeenCalledTimes(1);
     expect(events.notice).toHaveBeenCalledTimes(1);
   });
 

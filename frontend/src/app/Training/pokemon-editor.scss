@@ -1,0 +1,45 @@
+/* A move of the training: its type colour on the left, as in the battle */
+.tr-mv {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  border-radius: var(--r2);
+  border: 2px solid #fff;
+  border-left: 10px solid var(--t, #777);
+  box-shadow: 0 0 0 2px var(--edge);
+  background: linear-gradient(180deg, var(--cardt), var(--cardb));
+  color: var(--ink);
+  padding: 5px 10px;
+  font-weight: 700;
+
+  &:hover {
+    filter: brightness(1.04);
+  }
+}
+
+/* The place without a move */
+.tr-mv-empty {
+  --t: #8b93a8;
+  opacity: 0.75;
+}
+
+/* One of the 32 points of a stat: kept, added now, taken off now, or empty */
+.tr-pip {
+  border-radius: 2px;
+  background: var(--trackl);
+
+  &[data-segment='kept'] {
+    background: #2a5cb8;
+  }
+
+  &[data-segment='added'] {
+    background: #e0a81a;
+  }
+
+  &[data-segment='removed'] {
+    background: #e8a0ab;
+  }
+}

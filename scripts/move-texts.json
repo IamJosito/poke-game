@@ -1,0 +1,238 @@
+{
+  "blazing-torque": {
+    "es": "El usuario acelera su motor envuelto en llamas y embiste al objetivo. Puede causar quemaduras.",
+    "en": "The user revs its blazing engine and rams into the target. This may also leave the target with a burn."
+  },
+  "bounce": {
+    "es": "El usuario bota en el primer turno y golpea en el segundo. Puede paralizar al objetivo.",
+    "en": "The user bounces up high on the first turn, then drops onto the target on the next turn. This may also leave the target with paralysis."
+  },
+  "circle-throw": {
+    "es": "Lanza por los aires al objetivo y hace que salga otro Pokémon. Si es uno salvaje, acaba el combate.",
+    "en": "The target is thrown, and a different Pokémon is dragged out. In the wild, this ends a battle against a single Pokémon."
+  },
+  "combat-torque": {
+    "es": "El usuario acelera su motor con ímpetu y embiste al objetivo. Puede causar parálisis.",
+    "en": "The user revs its engine forcefully and rams into the target. This may also leave the target with paralysis."
+  },
+  "core-enforcer": {
+    "es": "Inflige daño al rival, y si este ya ha hecho uso de algún movimiento, pierde su habilidad.",
+    "en": "If the Pokémon the user has inflicted damage on have already used their moves, this move eliminates the effect of the target’s Ability."
+  },
+  "dark-void": {
+    "es": "Envía al objetivo a un mundo de tinieblas y lo duerme. Solo Darkrai puede usarlo.",
+    "en": "The target is dragged into a world of total darkness that makes it sleep. Only Darkrai can use it."
+  },
+  "facade": {
+    "es": "Si el usuario está quemado, paralizado o envenenado, se duplica la potencia del movimiento.",
+    "en": "The user attacks with a power that is doubled if the user is poisoned, paralyzed, or burned."
+  },
+  "first-impression": {
+    "es": "Movimiento de gran potencia que solo puede usarse en el turno en que el usuario entra en combate.",
+    "en": "Although this move has great power, it works only on the first turn each time the user enters battle."
+  },
+  "flip-turn": {
+    "es": "Tras atacar, el usuario da paso a toda prisa a otro Pokémon del equipo.",
+    "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
+  },
+  "fly": {
+    "es": "El usuario vuela en el primer turno y ataca en el segundo.",
+    "en": "The user flies up into the sky on the first turn, then attacks on the next turn."
+  },
+  "forests-curse": {
+    "es": "El objetivo es presa de la maldición del bosque, por lo que pasa a ser un Pokémon de tipo Planta, además de conservar sus tipos habituales.",
+    "en": "The user puts a forest curse on the target. This adds Grass type to the target’s type."
+  },
+  "frustration": {
+    "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
+    "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "geomancy": {
+    "es": "Concentra energía durante el primer turno, de forma que su Velocidad, Ataque Especial y Defensa Especial aumenten mucho en el segundo.",
+    "en": "The user absorbs energy and sharply raises its Sp. Atk, Sp. Def, and Speed stats on the next turn."
+  },
+  "gigaton-hammer": {
+    "es": "El usuario se ayuda de su propio peso corporal para propinar un golpe con un enorme martillo. Este movimiento no puede usarse dos veces seguidas.",
+    "en": "The user swings its whole body around to attack with its huge hammer. This move can’t be used twice in a row."
+  },
+  "glaive-rush": {
+    "es": "Embiste de forma temeraria con todo el cuerpo. Los ataques que reciba antes de su siguiente turno no fallarán y causarán el doble de daño.",
+    "en": "The user throws its entire body into a reckless charge. After this move is used, attacks on the user cannot miss and will inflict double damage until the user’s next turn."
+  },
+  "heal-block": {
+    "es": "Impide que el objetivo recupere PS mediante movimientos, habilidades u objetos durante cinco turnos.",
+    "en": "For five turns, the user prevents the target from using any moves, Abilities, or held items that recover HP."
+  },
+  "hidden-power": {
+    "es": "Ataque con el poder oculto del Pokémon. Su tipo depende de los valores individuales, y como aquí todos son los máximos, es siempre de tipo Siniestro.",
+    "en": "An attack with the hidden power of the Pokémon. Its type depends on the individual values and, as here they are all the highest, it is always a Dark-type move."
+  },
+  "hyperspace-fury": {
+    "es": "Ataca al objetivo con una ráfaga de golpes que pasan por alto los efectos de movimientos como Protección o Detección. Reduce la Defensa del usuario.",
+    "en": "Using its many arms, the user unleashes a barrage of attacks that ignore the effects of moves like Protect and Detect. This also lowers the user’s Defense stat."
+  },
+  "hyperspace-hole": {
+    "es": "El usuario aparece junto al objetivo usando un agujero dimensional y le asesta un golpe que movimientos como Protección o Detección no pueden evitar.",
+    "en": "Using a hyperspace hole, the user appears right next to the target and strikes. This attack can hit a target using a move such as Protect or Detect."
+  },
+  "kings-shield": {
+    "es": "El usuario adopta una postura defensiva y se protege de cualquier daño. Reduce el Ataque de cualquier Pokémon con el que entre en contacto.",
+    "en": "The user takes a defensive stance while it protects itself from damage. It also lowers the Attack stat of any attacker that makes direct contact."
+  },
+  "magical-torque": {
+    "es": "El usuario acelera su motor lleno de energía feérica y embiste al objetivo. Puede causar confusión.",
+    "en": "The user revs its fae-powered engine and rams into the target. This may also confuse the target."
+  },
+  "meteor-beam": {
+    "es": "El usuario dedica el primer turno a aumentar su Ataque Especial acumulando energía cósmica y lanza su ofensiva contra el objetivo en el segundo.",
+    "en": "The user gathers energy from space and boosts its Sp. Atk stat on the first turn, then attacks on the next turn."
+  },
+  "mortal-spin": {
+    "es": "Ataque giratorio que envenena al objetivo y anula los efectos de movimientos como Atadura, Constricción y Drenadoras.",
+    "en": "The user performs a spin attack that can also eliminate the effects of such moves as Bind, Wrap, and Leech Seed. This also poisons opposing Pokémon."
+  },
+  "no-retreat": {
+    "es": "El usuario aumenta todas sus características, pero ya no puede huir ni ser cambiado por otro.",
+    "en": "This move boosts all the user’s stats but prevents the user from switching out or fleeing."
+  },
+  "noxious-torque": {
+    "es": "El usuario acelera su motor cargado de veneno y embiste al objetivo. Puede envenenar.",
+    "en": "The user revs its poisonous engine and rams into the target. This may also poison the target."
+  },
+  "octolock": {
+    "es": "Retiene al objetivo para impedir su huida, a la vez que reduce su Defensa y Defensa Especial cada turno.",
+    "en": "The user locks the target in and prevents it from fleeing. This move also lowers the target’s Defense and Sp. Def every turn."
+  },
+  "order-up": {
+    "es": "Ataca con porte gallardo. Si lleva un Tatsugiri en la boca, aumenta una de sus características en función de la forma de este último.",
+    "en": "The user attacks with elegant poise. If the user has a Tatsugiri in its mouth, this move boosts one of the user’s stats based on the Tatsugiri’s form."
+  },
+  "parting-shot": {
+    "es": "El usuario se cambia por otro Pokémon del equipo, pero antes intimida al objetivo y reduce su Ataque y su Ataque Especial.",
+    "en": "With a parting threat, the user lowers the target’s Attack and Sp. Atk stats. Then it switches places with a party Pokémon in waiting."
+  },
+  "phantom-force": {
+    "es": "El usuario desaparece en el primer turno y ataca a su objetivo en el segundo. Permite acertar aunque el objetivo esté protegiéndose.",
+    "en": "The user vanishes somewhere, then strikes the target on the next turn. This move hits even if the target protects itself."
+  },
+  "pika-papow": {
+    "es": "Ataque infalible que golpea siempre con toda su fuerza.",
+    "en": "An attack that never misses and always hits with all its strength."
+  },
+  "plasma-fists": {
+    "es": "El usuario ataca con puños cargados de electricidad. Convierte los movimientos de tipo Normal en movimientos de tipo Eléctrico.",
+    "en": "The user attacks with electrically charged fists. This move changes Normal-type moves to Electric-type moves."
+  },
+  "psychic-fangs": {
+    "es": "Ataca a su objetivo con poderes psíquicos que además destruyen barreras como Pantalla de Luz y Reflejo.",
+    "en": "The user attacks by biting the target with its psychic capabilities. This move can also break barriers, such as Light Screen and Reflect."
+  },
+  "razor-wind": {
+    "es": "Primero se prepara y en el segundo turno ataca al oponente con ráfagas de viento cortante. Alta probabilidad de ser crítico.",
+    "en": "In this two-turn attack, blades of wind hit opposing Pokémon on the second turn. Critical hits land more easily."
+  },
+  "return": {
+    "es": "Ataque que pega siempre con toda su fuerza, sea cual sea la relación con el Entrenador.",
+    "en": "An attack that always hits with all its strength, however the user feels about its Trainer."
+  },
+  "sacred-sword": {
+    "es": "El usuario ataca con una espada, ignorando cualquier cambio en las características del objetivo.",
+    "en": "The user attacks by slicing with a sword. The target’s stat changes don’t affect the damage inflicted by this move."
+  },
+  "salt-cure": {
+    "es": "Deja en salazón al objetivo, que pierde PS cada turno. Afecta especialmente a Pokémon de tipo Acero y tipo Agua.",
+    "en": "The user salt cures the target, inflicting damage every turn. Steel and Water types are more strongly affected by this move."
+  },
+  "scale-shot": {
+    "es": "Lanza escamas al objetivo de dos a cinco veces seguidas. Aumenta la Velocidad del usuario, pero reduce su Defensa.",
+    "en": "The user attacks by shooting scales two to five times in a row. This move boosts the user’s Speed stat but lowers its Defense stat."
+  },
+  "shed-tail": {
+    "es": "El usuario se cambia por otro Pokémon del equipo, pero antes utiliza parte de los PS propios para crear un sustituto para su relevo.",
+    "en": "The user creates a substitute for itself using its own HP before switching places with a party Pokémon in waiting."
+  },
+  "shore-up": {
+    "es": "Restaura la mitad de los PS máximos del usuario. Durante las tormentas de arena, restaura aún más PS.",
+    "en": "The user restores its own HP by up to half its max HP. It regains more HP in a sandstorm."
+  },
+  "skull-bash": {
+    "es": "El usuario se prepara y sube su Defensa en el primer turno y en el segundo arremete con un cabezazo.",
+    "en": "The user tucks in its head to raise its Defense stat on the first turn, then rams the target on the next turn."
+  },
+  "solar-blade": {
+    "es": "El usuario dedica un turno a absorber energía lumínica y concentrarla en forma de cuchilla, con la que ataca al objetivo en el siguiente turno.",
+    "en": "The user gathers light on the first turn, then fills a blade with the light’s energy and attacks on the next turn."
+  },
+  "spectral-thief": {
+    "es": "El usuario se esconde en la sombra del objetivo y lo ataca tras robarle las mejoras en sus características.",
+    "en": "The user hides in the target’s shadow, steals the target’s stat boosts, and then attacks."
+  },
+  "spiky-shield": {
+    "es": "Protege al usuario de ataques e inflige daño a quien se los lance si entra en contacto con él.",
+    "en": "In addition to protecting the user from attacks, this move also damages any attacker that makes direct contact."
+  },
+  "sticky-web": {
+    "es": "Coloca una red pegajosa alrededor del objetivo que reduce la Velocidad de los rivales que entran en combate.",
+    "en": "The user weaves a sticky net around the opposing team, which lowers their Speed stats upon switching into battle."
+  },
+  "stone-axe": {
+    "es": "Ataca con un hacha de piedra y, al hacerlo, se desprenden fragmentos que rodean al objetivo.",
+    "en": "The user swings its stone axes at the target. Stone splinters left behind by this attack float around the target."
+  },
+  "substitute": {
+    "es": "Utiliza parte de los PS propios para crear un sustituto que actúa como señuelo.",
+    "en": "The user creates a substitute for itself using some of its own HP. The substitute serves as the user’s decoy."
+  },
+  "tera-blast": {
+    "es": "Inflige daño con la característica más alta entre el Ataque y el Ataque Especial del usuario.",
+    "en": "Inflicts damage with the user’s Attack or Sp. Atk stat, whichever is higher."
+  },
+  "tera-starstorm": {
+    "es": "Ataca al objetivo irradiando el poder de sus cristales.",
+    "en": "With the power of its crystals, the user bombards the target."
+  },
+  "thousand-arrows": {
+    "es": "Acierta incluso a Pokémon que estén en el aire y los hace caer al suelo.",
+    "en": "This move also hits opposing Pokémon that are in the air. Those Pokémon are knocked down to the ground."
+  },
+  "thousand-waves": {
+    "es": "El usuario genera ondas sísmicas que se propagan por el suelo y sacuden a los oponentes. Los Pokémon alcanzados no podrán huir del combate.",
+    "en": "The user attacks with a wave that crawls along the ground. Those it hits can’t flee from battle."
+  },
+  "topsy-turvy": {
+    "es": "Invierte por completo los cambios en las características del objetivo.",
+    "en": "All stat changes affecting the target turn topsy-turvy and become the opposite of what they were."
+  },
+  "torment": {
+    "es": "Atormenta y enfurece al objetivo, que no puede usar dos veces seguidas el mismo movimiento.",
+    "en": "The user torments and enrages the target, making it incapable of using the same move twice in a row."
+  },
+  "trick-or-treat": {
+    "es": "Invita al objetivo a celebrar Halloween, lo que añade el tipo Fantasma a los tipos de este.",
+    "en": "The user takes the target trick-or-treating. This adds Ghost type to the target’s type."
+  },
+  "u-turn": {
+    "es": "Tras atacar, el usuario vuelve a toda prisa para dar paso a otro Pokémon del equipo.",
+    "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
+  },
+  "veevee-volley": {
+    "es": "Ataque infalible que golpea siempre con toda su fuerza.",
+    "en": "An attack that never misses and always hits with all its strength."
+  },
+  "volt-switch": {
+    "es": "Tras atacar, el usuario vuelve a toda prisa para dar paso a otro Pokémon del equipo.",
+    "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
+  },
+  "wicked-torque": {
+    "es": "El usuario acelera su motor con malas intenciones y embiste al objetivo. Puede dormirlo.",
+    "en": "The user revs its engine with malicious intent and rams into the target. This may also put the target to sleep."
+  },
+  "wish": {
+    "es": "Restaura en el siguiente turno la mitad de los PS máximos del usuario o se los pasa al Pokémon que lo sustituye.",
+    "en": "One turn after this move is used, the user’s or its replacement’s HP is restored by up to half the user’s max HP."
+  },
+  "zippy-zap": {
+    "es": "Ataque eléctrico a la velocidad del rayo. Este movimiento tiene prioridad alta y aumenta la Evasión del usuario.",
+    "en": "The user attacks the target with bursts of electricity at high speed. This move has high priority and raises the user’s evasiveness."
+  }
+}

@@ -53,7 +53,7 @@ describe('CircleCatchComponent', () => {
       startRing: vi.fn(() => ring),
       startMovement: vi.fn(() => motion),
       offset: vi.fn((_: Element, to: Element) =>
-        to.classList.contains('inset-x-0') ? { x: 0, y: -200 } : { ...gap },
+        to.hasAttribute('data-anchor') ? { x: 0, y: -200 } : { ...gap },
       ),
       drag: vi.fn(),
       snapBack: move(),
@@ -174,7 +174,7 @@ describe('CircleCatchComponent', () => {
     const choose = async (name: string) => {
       find<HTMLButtonElement>('[data-change-ball]')!.click();
       await fixture.whenStable();
-      [...element.querySelectorAll<HTMLButtonElement>('app-ball-dialog li button')]
+      [...element.querySelectorAll<HTMLButtonElement>('app-ball-dialog [data-select]')]
         .find((option) => option.textContent!.includes(name))!
         .click();
       await fixture.whenStable();
@@ -309,7 +309,7 @@ describe('CircleCatchComponent', () => {
         left.textContent!.trim(),
       ),
     ).toEqual(['×3 left', '×1 left']);
-    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
     await fixture.whenStable();
     expect(find('[data-change-ball]')!.textContent).toContain('Dusk Ball');
 
@@ -401,7 +401,7 @@ describe('CircleCatchComponent', () => {
       pokeballs: [],
     });
     await meet();
-    const rescue = () => find('[data-rescue]')!.textContent!.replace(/\s+/g, ' ').trim();
+    const rescue = () => find('[data-message]')!.textContent!.replace(/\s+/g, ' ').trim();
     expect(rescue()).toBe('You have no Poké Balls left. Asking for a rescue ball...');
 
     http.expectOne(`${INVENTORY_URL}/rescue`).flush({
@@ -428,10 +428,9 @@ describe('CircleCatchComponent', () => {
     await settle();
     await fixture.whenStable();
 
-    expect(rescue()).toContain('No Poké Balls and no rescue balls left today.');
-    expect(find('[data-to-arcade]')!.getAttribute('href')).toBe('/arcade');
-    expect(find('[data-to-shop]')!.getAttribute('href')).toBe('/shop');
-    expect(snapshotHtml(find('[data-rescue]')!)).toMatchSnapshot();
+    expect(rescue()).toBe('You have no Poké Balls left.');
+    // The quick shop opens over the minigame to buy more
+    expect(find('app-quick-shop')).not.toBeNull();
   });
 
   it('lets the player ask again for a rescue ball that could not be asked for', async () => {
@@ -445,7 +444,7 @@ describe('CircleCatchComponent', () => {
     http.expectOne(INVENTORY_URL).flush(inventoryOf({ pokeballs: [] }));
     await settle();
     await fixture.whenStable();
-    expect(find('[data-rescue]')!.textContent).toContain('Could not ask for a rescue ball.');
+    expect(find('[data-message]')!.textContent).toContain('Could not ask for a rescue ball.');
 
     find<HTMLButtonElement>('[data-retry-rescue]')!.click();
     await fixture.whenStable();
@@ -456,7 +455,7 @@ describe('CircleCatchComponent', () => {
     });
     await settle();
     await fixture.whenStable();
-    expect(find('[data-rescue]')!.textContent).toContain('0 more left today');
+    expect(find('[data-message]')!.textContent).toContain('0 more left today');
   });
 
   it('shows the landscape where the wild pokemon lives', async () => {
@@ -474,15 +473,12 @@ describe('CircleCatchComponent', () => {
     await fixture.whenStable();
 
     expect(zone().dataset['habitat']).toBe('volcano');
-    expect(find('[data-backdrop]')!.style.backgroundImage).toContain(
-      'assets/backgrounds/volcano.svg',
-    );
   });
 
   it('misses when the ball arrives away from the pokemon', async () => {
     const { animator, find, ball, meet, flick, until, sounds, vibrate } = await setup();
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
 
     await flick();
 
@@ -496,11 +492,49 @@ describe('CircleCatchComponent', () => {
     expect(ball().disabled).toBe(false);
   });
 
+  it('always catches with a Master Ball, however bad the throw is', async () => {
+    localStorage.setItem(LAST_BALL_KEY, 'master-ball');
+    const { http, animator, meet, flick, sounds, encounter } = await setup(
+      [],
+      undefined,
+      'story',
+      0,
+      { pokeballs: [{ id: 'master-ball', quantity: 1 }] },
+    );
+    const capture = vi.spyOn(encounter, 'capture');
+    await meet();
+    // Away from the Pokémon, and with the worst luck
+    animator.gap.x = 500;
+    vi.mocked(Math.random).mockReturnValue(0.99);
+
+    await flick(400);
+    expect(http.expectOne(`${INVENTORY_URL}/throws`).request.body).toEqual({ ball: 'master-ball' });
+
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledWith(1, 'master-ball'));
+    // It flies to where the Pokémon is, from where it was let go
+    expect(animator.fly.mock.calls[0][3]).toEqual({ x: 500, y: -20 });
+    expect(animator.motion.pause).toHaveBeenCalled();
+    expect(animator.miss).not.toHaveBeenCalled();
+    expect(animator.breakOut).not.toHaveBeenCalled();
+    expect(sounds()).not.toContain('miss');
+  });
+
+  it('draws the ring in front of the pokemon, as wide as the white circle', async () => {
+    const { find, meet } = await setup();
+    await meet();
+
+    const ring = find('[data-ring]')!;
+    const artwork = find('app-pokemon-artwork')!;
+    expect(artwork.compareDocumentPosition(ring)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(ring.previousElementSibling!.className).toBe(ring.className);
+  });
+
   it('gives no bonus for hitting outside the ring, and the pokemon can break free', async () => {
     const { animator, find, meet, flick, until, sounds } = await setup();
     const random = vi.mocked(Math.random);
     await meet();
-    animator.gap.x = 55;
+    // On the very edge of the white circle, with the help of the margin
+    animator.gap.x = 130;
     random.mockReturnValue(0.99);
 
     await flick();
@@ -542,7 +576,7 @@ describe('CircleCatchComponent', () => {
 
     find<HTMLButtonElement>('[data-change-ball]')!.click();
     TestBed.tick();
-    element.querySelector<HTMLButtonElement>('[data-close]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-close-x]')!.click();
     TestBed.tick();
     expect(find('app-ball-dialog')).toBeNull();
 
@@ -585,7 +619,7 @@ describe('CircleCatchComponent', () => {
     const { element, animator, ball, button, find, meet, until } = await setup();
     document.body.append(element);
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
     const press = (target: EventTarget, key: string, repeat = false) => {
       const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
       target.dispatchEvent(event);
@@ -611,7 +645,7 @@ describe('CircleCatchComponent', () => {
   it('can be thrown straight from the ball itself', async () => {
     const { animator, ball, meet, until } = await setup();
     await meet();
-    animator.gap.x = 120;
+    animator.gap.x = 132;
 
     ball().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
@@ -636,9 +670,10 @@ describe('CircleCatchComponent', () => {
     await until('The wild Pokémon fled.');
     await vi.waitFor(() => expect(sounds()).toContain('fled'), { timeout: 5000 });
     expect(sounds()).toEqual(['appear', 'throw', 'hit', 'goodThrow', 'breakOut', 'fled']);
-    expect(find('[data-another]')).toBeNull();
+    // The buttons stay where they are, dimmed
+    expect(find<HTMLButtonElement>('[data-another]')!.disabled).toBe(true);
     expect(ball().disabled).toBe(true);
-    expect(find('[data-change-ball]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-change-ball]')!.disabled).toBe(true);
     pointer('pointerdown', 500, 0);
     pointer('pointerup', 100, 50);
     ball().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
@@ -750,7 +785,7 @@ describe('CircleCatchComponent', () => {
     await flushEncounter(http, { pokemonId: 2 });
     TestBed.tick();
     await fail(2);
-    expect(find('[data-message]')).toBeNull();
+    expect(find('[data-message]')!.textContent).toContain('details');
     await retry(2);
     expect(ball().disabled).toBe(false);
   });

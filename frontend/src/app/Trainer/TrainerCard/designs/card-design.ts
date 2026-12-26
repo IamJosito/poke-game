@@ -1,6 +1,7 @@
 import { computed, Directive, inject, input, output } from '@angular/core';
 import { Reputation } from '../../../models/reputation.model';
 import { LanguageService } from '../../../services/language.service';
+import { formatAmount } from '../../../shared/Reputation/format-amount';
 
 /** One of the Pokémon of the team, as every design draws it */
 export type TeamMember = { id: number; name: string; spriteUrl: string };
@@ -11,7 +12,8 @@ export type TrainerCardData = {
   name: string;
   /** Six digits, with zeros on the left */
   trainerId: string;
-  money: number;
+  /** `null` leaves it out: nobody sees the money of a friend */
+  money: number | null;
   /** How many species they have caught, out of `total` */
   caught: number;
   total: number;
@@ -34,6 +36,8 @@ export const MEDAL_COUNT = 8;
 @Directive()
 export abstract class CardDesign {
   readonly data = input.required<TrainerCardData>();
+  /** The card of someone else: nothing in it can be pressed */
+  readonly readOnly = input(false);
   /** The character was pressed: the picker opens */
   readonly changeCharacter = output<void>();
   /** A link inside the card goes somewhere else, so the card closes */
@@ -51,9 +55,10 @@ export abstract class CardDesign {
   protected readonly starCount = STAR_COUNT;
   protected readonly medalCount = MEDAL_COUNT;
 
-  protected readonly money = computed(
-    () => `₽${new Intl.NumberFormat(this.language()).format(this.data().money)}`,
-  );
+  protected readonly money = computed(() => {
+    const { money } = this.data();
+    return money === null ? null : `₽${formatAmount(money, this.language())}`;
+  });
   /** Share of the Pokédex caught, from 0 to 1 */
   protected readonly completion = computed(() => {
     const { caught, total } = this.data();

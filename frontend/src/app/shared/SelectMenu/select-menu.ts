@@ -15,6 +15,7 @@ import {
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons/faChevronDown';
 import { IconComponent } from '../Icon/icon';
 import { SelectOption } from '../SearchSelect/search-select';
+import { pageRect } from '../page-zoom';
 
 let nextId = 0;
 
@@ -25,6 +26,8 @@ const MARGIN = 8;
 const MIN_WIDTH = 280;
 /** Roughly what an option takes, to tell whether the list fits under the pill */
 const OPTION_HEIGHT = 40;
+/** What the hint of an option adds */
+const HINT_HEIGHT = 42;
 
 /** Where the list is drawn, in window coordinates */
 type Place = {
@@ -73,6 +76,13 @@ export class SelectMenuComponent {
   protected readonly current = computed(
     () => this.options().find((option) => option.id === this.value()) ?? null,
   );
+
+  private height(): number {
+    return this.options().reduce(
+      (total, { hint }) => total + OPTION_HEIGHT + (hint ? HINT_HEIGHT : 0),
+      0,
+    );
+  }
 
   protected optionId(index: number): string {
     return `${this.listId}-${index}`;
@@ -174,7 +184,7 @@ export class SelectMenuComponent {
 
   /** Under the pill, or over it when there is more room there; always inside the window */
   private placeList(): Place {
-    const pill = this.trigger().nativeElement.getBoundingClientRect();
+    const pill = pageRect(this.trigger().nativeElement);
     const view = document.documentElement;
     const viewWidth = view.clientWidth || window.innerWidth;
     const viewHeight = view.clientHeight || window.innerHeight;
@@ -182,7 +192,7 @@ export class SelectMenuComponent {
     const left = Math.max(MARGIN, Math.min(pill.left, viewWidth - MARGIN - width));
     const below = viewHeight - pill.bottom - GAP - MARGIN;
     const above = pill.top - GAP - MARGIN;
-    const over = below < this.options().length * OPTION_HEIGHT && above > below;
+    const over = below < this.height() && above > below;
     return {
       left,
       width,

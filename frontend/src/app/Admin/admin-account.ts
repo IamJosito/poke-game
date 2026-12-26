@@ -7,6 +7,7 @@ import { LanguageService } from '../services/language.service';
 import { resourceView } from '../shared/resources/resource-view';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
+import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { WalletStore } from '../store/wallet.store';
 import { WorkshopStore } from '../store/workshop.store';
@@ -15,12 +16,14 @@ import { WorkshopStore } from '../store/workshop.store';
 export function injectReloadOwnAccount(): () => void {
   const wallet = inject(WalletStore);
   const inventory = inject(InventoryStore);
+  const heldItems = inject(HeldItemStore);
   const auth = inject(AuthStore);
   const captures = inject(CaptureStore);
   const workshop = inject(WorkshopStore);
   return () => {
     void wallet.load();
     void inventory.load();
+    void heldItems.load();
     void auth.refresh();
     captures.reload();
     void workshop.load();
@@ -28,7 +31,7 @@ export function injectReloadOwnAccount(): () => void {
 }
 
 /** The lines of a batch that did not go through whole, as `name applied/asked` */
-export function shortList(
+function shortList(
   result: AdminBatchResult,
   language: LanguageService,
   pokemons: readonly Pokemon[],
@@ -41,6 +44,25 @@ export function shortList(
       return `${view?.name}${shiny} ${line.applied}/${line.quantity}`;
     })
     .join(', ');
+}
+
+/** What to say after a batch: [message], what did not go through whole and what came without its item */
+export function batchMessage(
+  message: string,
+  result: AdminBatchResult,
+  language: LanguageService,
+  pokemons: readonly Pokemon[],
+): string {
+  const short = shortList(result, language, pokemons);
+  const skipped = result.resources
+    .filter(({ heldItemSkipped }) => heldItemSkipped)
+    .map((line) => resourceView(line, language, pokemons)?.name)
+    .join(', ');
+  return [
+    message,
+    ...(short ? [language.translate('adminResources.batchShort', { list: short })] : []),
+    ...(skipped ? [language.translate('adminResources.batchSkipped', { list: skipped })] : []),
+  ].join('. ');
 }
 
 const SET_ERRORS: Record<string, TranslationKey> = {

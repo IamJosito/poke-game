@@ -1,22 +1,36 @@
-<h2>
-  {{ stats().title }}
-  @if (phone() && stats().kind === 'level') {
-    · {{ 'battle.statsUpShort' | translate }}
-  }
-</h2>
-@if (!phone()) {
-  <p>{{ (stats().kind === 'level' ? 'battle.statsUp' : 'battle.statsNew') | translate }}</p>
-} @else if (stats().kind === 'evolution') {
-  <p>{{ 'battle.statsNewShort' | translate }}</p>
-}
-<div class="rows">
+<div
+  [class]="
+    phone()
+      ? 'min-w-0'
+      : 'min-w-0 shrink-0 ' + (stats().kind === 'evolution' ? 'w-[230px]' : 'w-[210px]')
+  "
+>
+  <h2 class="m-0 text-[22px] font-extrabold leading-tight">{{ stats().title }}</h2>
+  <p class="pg-mut m-0">{{ stats().subtitle }}</p>
+</div>
+<div
+  class="grid min-h-0 flex-1 gap-2"
+  [style.grid-template-columns]="
+    phone() ? 'repeat(2, minmax(0, 1fr))' : 'repeat(6, minmax(0, 1fr))'
+  "
+>
   @for (row of stats().rows; track row.key) {
-    <div class="line">
-      <span>{{ statKey(row.key) | translate }}</span>
-      <span class="values">
-        <b>{{ phone() ? row.after : row.before + ' → ' + row.after }}</b>
-        <span class="cb-delta" data-delta>+{{ row.after - row.before }}</span>
-      </span>
-    </div>
+    @if (phone()) {
+      <div class="pg-well flex items-center justify-between" style="padding: 8px 10px">
+        <span class="pg-mut text-[13px]">{{ statKey(row.key) | translate }}</span>
+        <span class="flex items-center gap-1.5">
+          <b class="text-[18px] tabular-nums">{{ row.after }}</b>
+          <span class="pg-tag pg-gr" data-delta>+{{ row.after - row.before }}</span>
+        </span>
+      </div>
+    } @else {
+      <div class="pg-well text-center" style="padding: 8px 4px">
+        <span class="pg-mut block text-[13px]">{{ statKey(row.key) | translate }}</span>
+        <span class="flex items-center justify-center gap-1.5">
+          <b class="text-[18px] tabular-nums">{{ row.after }}</b>
+          <span class="pg-tag pg-gr" data-delta>+{{ row.after - row.before }}</span>
+        </span>
+      </div>
+    }
   }
 </div>

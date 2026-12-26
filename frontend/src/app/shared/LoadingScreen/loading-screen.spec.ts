@@ -21,11 +21,11 @@ describe('LoadingScreenComponent', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
-  it('shows the walking pokemon and the progress', async () => {
+  it('shows the logo and the progress', async () => {
     const { element } = await setup();
 
     expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('40');
-    expect(element.querySelectorAll('img[alt=""]')).toHaveLength(4);
+    expect(element.textContent).toContain('40 %');
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

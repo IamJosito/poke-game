@@ -1,55 +1,32 @@
-@if (big()) {
-  <!-- The bar of the dialog: the level is written over it -->
-  <div
-    class="relative h-[76px] overflow-hidden rounded-[20px] border-4 border-white bg-black/50"
-    role="progressbar"
-    [attr.aria-label]="'reputation.label' | translate"
-    aria-valuemin="0"
-    [attr.aria-valuenow]="percent()"
-    aria-valuemax="100"
-    data-reputation-bar
+<div class="flex min-w-0 items-center gap-2.5" data-reputation-bar>
+  <span
+    class="pg-lvl !h-11 !w-11 shrink-0 !text-[20px]"
+    role="img"
+    [attr.aria-label]="'reputation.levelN' | translate: { level: reputation().level }"
+    data-level
+    >{{ reputation().level }}</span
   >
+  <div class="min-w-0 flex-1">
+    <span class="block text-right text-sm font-bold leading-tight tabular-nums" data-points>
+      @if (reputation().next; as next) {
+        {{ reputation().points }} / {{ next }}
+      } @else {
+        {{ 'reputation.max' | translate }}
+      }
+    </span>
     <div
-      class="absolute inset-y-0 left-0 bg-gradient-to-r from-dex-red to-dex-orange"
-      [style.width.%]="percent()"
-      data-fill
-    ></div>
-    <div
-      class="absolute inset-0 flex flex-col items-center justify-center leading-none text-white [text-shadow:0_2px_4px_#000]"
-    >
-      <span class="flex items-center gap-2.5 text-[34px] font-bold uppercase tracking-wide">
-        <span data-level>{{ 'reputation.level' | translate: { level: reputation().level } }}</span>
-      </span>
-      <span class="mt-1 text-xs tabular-nums" data-points>
-        @if (reputation().next; as next) {
-          {{ reputation().points }}/{{ next }}
-        } @else {
-          {{ 'reputation.max' | translate }}
-        }
-      </span>
-    </div>
-  </div>
-} @else {
-  <div class="flex min-w-0 items-center gap-2" data-reputation-bar>
-    <span class="whitespace-nowrap font-bold tabular-nums" data-level>{{
-      'reputation.level' | translate: { level: reputation().level }
-    }}</span>
-    <div
-      class="overflow-hidden rounded-full bg-gray-200 h-2.5 min-w-10 flex-1"
+      class="mt-1 h-3.5 overflow-hidden rounded-full border-2 border-black/40 bg-black/25"
       role="progressbar"
       [attr.aria-label]="'reputation.label' | translate"
       aria-valuemin="0"
       [attr.aria-valuenow]="percent()"
       aria-valuemax="100"
     >
-      <div class="h-full bg-dex-orange" [style.width.%]="percent()" data-fill></div>
+      <div
+        class="h-full rounded-full bg-gradient-to-b from-[#ffdb6b] to-[#efb21e]"
+        [style.width.%]="percent()"
+        data-fill
+      ></div>
     </div>
-    <span class="whitespace-nowrap text-xs tabular-nums" data-points>
-      @if (reputation().next; as next) {
-        {{ reputation().points }}/{{ next }}
-      } @else {
-        {{ 'reputation.max' | translate }}
-      }
-    </span>
   </div>
-}
+</div>

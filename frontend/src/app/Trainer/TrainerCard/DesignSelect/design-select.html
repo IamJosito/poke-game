@@ -2,7 +2,7 @@
   <button
     #trigger
     type="button"
-    class="design-select"
+    class="pg-btn pg-lt w-full !justify-between"
     aria-haspopup="listbox"
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="open() ? listId : null"
@@ -12,7 +12,12 @@
     (keydown)="onTriggerKey($event)"
   >
     <span class="truncate">{{ current().style.name[language()] }}</span>
-    <app-icon [icon]="icons.open" class="design-select-arrow" [class.rotate-180]="open()" />
+    <app-pg-icon
+      name="chevron"
+      [size]="16"
+      class="shrink-0 transition-transform"
+      [class]="open() ? '-rotate-90' : 'rotate-90'"
+    />
   </button>
 
   @if (open()) {
@@ -20,7 +25,7 @@
       #list
       role="listbox"
       tabindex="-1"
-      class="design-select-menu"
+      class="pg-menu absolute left-0 top-[calc(100%+6px)] z-30 m-0 w-[max(100%,280px)] max-w-[calc(var(--vw)-1rem)] list-none"
       [id]="listId"
       [attr.aria-label]="'trainer.cardDesign' | translate"
       [attr.aria-activedescendant]="optionId(active())"
@@ -30,20 +35,22 @@
         <!-- The list takes the keys for its options, as the listbox pattern does -->
         <li
           role="option"
-          class="design-select-option"
+          class="pg-menu-item justify-between"
           [id]="optionId(index)"
           [attr.aria-selected]="option.style.id === selected()"
-          [class.design-select-option--active]="index === active()"
+          [class.pg-menu-active]="index === active()"
           [attr.data-design]="option.style.id"
           (click)="choose(index)"
           (pointerenter)="active.set(index)"
         >
           <span class="truncate">{{ option.style.name[language()] }}</span>
           @if (option.inUse) {
-            <span class="design-select-status">{{ 'trainer.inUse' | translate }}</span>
+            <span class="pg-mut whitespace-nowrap text-[13px]" data-status>{{
+              'trainer.inUse' | translate
+            }}</span>
           } @else if (option.locked) {
-            <span class="design-select-status"
-              >🔒 ₽{{ option.price.toLocaleString(language()) }}</span
+            <span class="pg-mut whitespace-nowrap text-[13px]" data-status
+              >₽{{ option.price.toLocaleString(language()) }}</span
             >
           }
         </li>

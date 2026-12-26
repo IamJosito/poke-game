@@ -1,0 +1,186 @@
+<dialog
+  #dialog
+  class="over pg-text"
+  tabindex="-1"
+  [attr.aria-label]="'friends.tradeWith' | translate: { name: friend() }"
+  (cancel)="onEscape($event)"
+  data-testid="live-trade"
+>
+  <app-screen
+    [heading]="
+      phone
+        ? ('friends.tradeHeading' | translate)
+        : ('friends.tradeWith' | translate: { name: friend() })
+    "
+    [backAction]="true"
+    (back)="leave()"
+  >
+    <ng-container screenTitle>
+      @if (!store.connected() || !table()?.theirs?.connected) {
+        <span class="pg-tag" role="status" data-testid="reconnecting">{{
+          'friends.reconnecting' | translate
+        }}</span>
+      } @else {
+        <span class="pg-tag pg-gr">● {{ 'friends.online' | translate }}</span>
+      }
+    </ng-container>
+
+    @if (table(); as open) {
+      <div class="room">
+        <div class="flex min-w-0 flex-col gap-3 md:justify-between md:gap-3.5">
+          <div class="offers">
+            <ng-container
+              [ngTemplateOutlet]="side"
+              [ngTemplateOutletContext]="{ $implicit: open.mine, own: true }"
+            />
+            <span
+              class="pg-icb max-md:!h-[34px] max-md:!w-[34px]"
+              style="border-color: var(--gold); color: var(--gold)"
+            >
+              <app-pg-icon name="trade" [size]="20" />
+            </span>
+            <ng-container
+              [ngTemplateOutlet]="side"
+              [ngTemplateOutletContext]="{ $implicit: open.theirs, own: false }"
+            />
+          </div>
+
+          <!-- On phones it goes over the Box; on wide screens, with the words -->
+          @if (phone) {
+            <ng-container [ngTemplateOutlet]="items" />
+          }
+
+          <div class="pg-panel words">
+            @if (!phone) {
+              <ng-container [ngTemplateOutlet]="items" />
+            }
+            @if (store.error(); as error) {
+              <p class="text-[13px] font-bold md:text-[17px]" style="color: #ff9aa8" role="alert">
+                {{ error | translate }}
+              </p>
+            } @else {
+              <p class="max-md:text-[13px] max-md:text-[var(--mut)] md:text-[17px]">
+                {{ 'friends.exactCopyBoth' | translate }}
+              </p>
+            }
+            <div class="flex items-center gap-2.5 md:justify-end">
+              <button
+                type="button"
+                class="pg-btn pg-sec max-md:flex-1 max-md:!px-2"
+                style="min-height: 44px"
+                (click)="leave()"
+                data-sound="back"
+                data-testid="cancel-trade"
+              >
+                {{ 'common.cancel' | translate }}
+              </button>
+              <button
+                type="button"
+                class="pg-btn min-w-0 max-md:!px-3.5 md:w-60"
+                style="min-height: 44px"
+                [disabled]="!ready()"
+                (click)="store.confirm()"
+                data-testid="confirm-trade"
+              >
+                <app-pg-icon [name]="open.mine.confirmed ? 'clock' : 'check'" [size]="18" />
+                <span class="truncate">{{
+                  open.mine.confirmed
+                    ? ('friends.waitingFor' | translate: { name: friend() })
+                    : ('friends.confirmTrade' | translate)
+                }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <section class="pg-panel box flex min-h-0 flex-col gap-2.5">
+          <h3>{{ 'friends.yourBox' | translate }}</h3>
+          <app-copy-grid
+            class="min-h-0 flex-1"
+            [fill]="true"
+            [columns]="phone ? 4 : 3"
+            [slotHeight]="phone ? 88 : 96"
+            [spriteSize]="46"
+            [still]="open.mine.confirmed"
+            [selected]="chosen()"
+            (selectedChange)="offer($event)"
+          />
+        </section>
+      </div>
+    }
+  </app-screen>
+
+  @if (store.traded()) {
+    <app-trade-animation [scene]="scene()!" (closed)="store.finish()" />
+  }
+</dialog>
+
+<ng-template #items>
+  <div class="pg-well items flex h-[58px] shrink-0 items-center gap-3 !py-1.5" data-items-note>
+    @if (chosen()?.heldItem; as item) {
+      <app-held-item-icon [id]="item" [size]="40" />
+    } @else {
+      <app-pg-icon class="w-10 justify-center" name="bag" [size]="22" />
+    }
+    <app-bold-text
+      class="min-w-0 flex-1 text-sm leading-[1.3] md:text-[15px]"
+      [key]="itemsNote().key"
+      [params]="itemsNote().params"
+      [plain]="['pokemon', 'friend']"
+    />
+  </div>
+</ng-template>
+
+<ng-template #side let-side let-own="own">
+  <div class="pg-card pg-ghost offer" [attr.data-side]="own ? 'mine' : 'theirs'">
+    <p class="pg-over max-w-full truncate">
+      {{
+        own
+          ? ('friends.youOffer' | translate)
+          : ('friends.friendOffers' | translate: { name: friend() })
+      }}
+    </p>
+    @if (side.pokemon; as pokemon) {
+      <app-mini-sprite
+        class="sprite"
+        [pokemonId]="pokemon.pokemonId"
+        [shiny]="pokemon.shiny"
+        [size]="phone ? 92 : 192"
+      />
+      <div class="min-w-0 max-w-full">
+        <h2 class="truncate md:!text-[26px]">
+          {{ names.of(pokemon.pokemonId) }}
+          @if (pokemon.shiny) {
+            <span style="color: var(--gold)" aria-hidden="true">✦</span>
+          }
+        </h2>
+        <p class="pg-mut tabular-nums">
+          {{ 'friends.level' | translate: { level: pokemon.level } }}
+        </p>
+        <p class="pg-mut max-md:h-10">{{ abilityOf(pokemon.ability) }}</p>
+      </div>
+    } @else {
+      <p class="pg-mut flex flex-1 items-center" data-testid="no-offer">
+        {{ (own ? 'friends.chooseYours' : 'friends.isChoosing') | translate }}
+      </p>
+    }
+    <div class="tags">
+      @if (side.pokemon?.evolves && !own) {
+        <span class="pg-tag pg-gold evolves">{{ 'friends.evolvesWhenTraded' | translate }}</span>
+      }
+      @if (!side.confirmed) {
+        <span class="pg-tag">{{ 'friends.notConfirmed' | translate }}</span>
+      } @else if (own) {
+        <span class="pg-tag pg-gr">{{ 'friends.youConfirmed' | translate }}</span>
+      } @else {
+        <span class="pg-tag pg-gr max-w-full"
+          ><span class="truncate">{{
+            phone
+              ? ('friends.hasConfirmed' | translate)
+              : ('friends.friendConfirmed' | translate: { name: friend() })
+          }}</span></span
+        >
+      }
+    </div>
+  </div>
+</ng-template>

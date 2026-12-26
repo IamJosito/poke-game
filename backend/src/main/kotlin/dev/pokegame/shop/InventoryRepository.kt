@@ -4,6 +4,11 @@ import dev.pokegame.admin.BatchLine
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
 import dev.pokegame.captures.addCopies
+import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.items.clearObjects
+import dev.pokegame.items.giveObject
+import dev.pokegame.items.ownedObjectsOf
+import dev.pokegame.items.takeObject
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Applied
 import dev.pokegame.wallet.BerryConfig
@@ -188,17 +193,22 @@ private fun giveStartingBatch(userId: Long): List<BatchLine> {
         val applied = when (resource) {
             is BatchResource.Item -> changeItem(userId, resource.itemId, resource.quantity.toInt(), true).applied
             is BatchResource.Money -> changeWallet(userId, resource.currency, resource.quantity, true).applied
-            is BatchResource.Pokemon -> copies.getValue(resource).toLong()
+            is BatchResource.Pokemon -> copies.getValue(resource).count.toLong()
         }
-        BatchLine(resource, applied)
+        BatchLine(resource, applied, copies[resource]?.heldItemSkipped == true)
     }.filter { it.applied > 0 }
 }
 
 /**
  * Gives [quantity] of [itemId] up to [Limits.MAX_ITEMS], or takes it when [give] is false, never
- * below 0. Inside a transaction only.
+ * below 0. There is only one of each item to hold but the berries, and taking it also takes it from
+ * the Pokémon that holds it. Inside a transaction only.
  */
 fun changeItem(userId: Long, itemId: String, quantity: Int, give: Boolean): Applied {
+    if (HeldItemCatalog.isObject(itemId)) {
+        val changed = if (give) giveObject(userId, itemId) else takeObject(userId, itemId)
+        return Applied(if (changed) 1 else 0, if (give) 1 else 0)
+    }
     val current = itemsOf(userId)[itemId] ?: 0
     val total = if (give) addCapped(current, quantity, Limits.MAX_ITEMS) else (current - quantity).coerceAtLeast(0)
     if (total != current) {
@@ -207,11 +217,12 @@ fun changeItem(userId: Long, itemId: String, quantity: Int, give: Boolean): Appl
     return Applied(abs(total - current).toLong(), total.toLong())
 }
 
-/** Every paid card style, trainer sprite and theme, as the keys of the owned cosmetics. */
+/** Every paid card style, trainer sprite, theme and sound style, as the keys of the owned cosmetics. */
 val PAID_COSMETICS: Set<String> =
     CosmeticCatalog.CARD_STYLE_PRICES.keys.map { cosmeticKey(ItemKind.CARD_STYLE, it) }.toSet() +
         CosmeticCatalog.TRAINER_SPRITE_PRICES.keys.map { cosmeticKey(ItemKind.TRAINER_SPRITE, it) } +
-        CosmeticCatalog.THEME_PRICES.keys.map { cosmeticKey(ItemKind.THEME, it) }
+        CosmeticCatalog.THEME_PRICES.keys.map { cosmeticKey(ItemKind.THEME, it) } +
+        CosmeticCatalog.SOUND_STYLE_PRICES.keys.map { cosmeticKey(ItemKind.SOUND_STYLE, it) }
 
 /** Gives the user every paid cosmetic they do not have yet. Inside a transaction only. */
 fun unlockAllCosmetics(userId: Long) {
@@ -222,23 +233,27 @@ fun unlockAllCosmetics(userId: Long) {
 }
 
 /**
- * Takes away the cosmetics bought, the inventory and the berry working, and the paid cosmetics the
+ * Takes away the cosmetics bought, the inventory, the items to hold and the berry working, and the paid cosmetics the
  * user wears go back to the free ones. Inside a transaction only.
  */
 fun clearHoldings(userId: Long) {
     OwnedCosmetics.deleteWhere { OwnedCosmetics.userId eq userId }
     InventoryItems.deleteWhere { InventoryItems.userId eq userId }
+    clearObjects(userId)
     ActiveBerries.deleteWhere { ActiveBerries.userId eq userId }
-    val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme).where { Users.id eq userId }.single()
+    val worn = Users.select(Users.trainerSprite, Users.cardStyle, Users.theme, Users.soundStyle)
+        .where { Users.id eq userId }.single()
     val wearsPaid = worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES ||
         worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES ||
-        worn[Users.theme] in CosmeticCatalog.THEME_PRICES
+        worn[Users.theme] in CosmeticCatalog.THEME_PRICES ||
+        worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES
     // An UPDATE without columns fails, so nothing is written when only free ones are worn
     if (!wearsPaid) return
     Users.update({ Users.id eq userId }) {
         if (worn[Users.trainerSprite] in CosmeticCatalog.TRAINER_SPRITE_PRICES) it[trainerSprite] = null
         if (worn[Users.cardStyle] in CosmeticCatalog.CARD_STYLE_PRICES) it[cardStyle] = null
         if (worn[Users.theme] in CosmeticCatalog.THEME_PRICES) it[theme] = null
+        if (worn[Users.soundStyle] in CosmeticCatalog.SOUND_STYLE_PRICES) it[soundStyle] = null
     }
 }
 
@@ -335,16 +350,20 @@ class InventoryRepository(private val database: Database, private val clock: Clo
         prices: (ItemKind, String) -> Long? = Shop::price,
         expectedTotal: Long? = null,
     ): AccountCheckout = query {
+        // The user first, as whatever else gives items to hold: two purchases never both see one missing
+        Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
         val balance = lockWallet(userId)
         val items = itemsOf(userId)
         val cosmetics = cosmeticsOf(userId)
-        val holdings = Holdings(balance.pokedollars, items, cosmetics)
+        val objects = ownedObjectsOf(userId)
+        val holdings = Holdings(balance.pokedollars, items, cosmetics, objects)
         when (val result = Shop.checkout(holdings, cart, prices, expectedTotal)) {
             is CheckoutResult.Bought -> {
                 val after = addToWallet(userId, Money(-result.charged))
                 result.holdings.items.filter { (id, quantity) -> items[id] != quantity }
                     .forEach { (id, quantity) -> setItem(userId, id, quantity) }
                 addHoldings(userId, emptyMap(), result.holdings.cosmetics - cosmetics, false)
+                (result.holdings.objects - objects).forEach { check(giveObject(userId, it)) { "$it was already owned" } }
                 AccountCheckout(result, after, inventoryOf(userId))
             }
             else -> AccountCheckout(result, balance, inventoryOf(userId))

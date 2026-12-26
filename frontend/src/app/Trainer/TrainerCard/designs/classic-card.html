@@ -1,115 +1,147 @@
-<article class="trainer-card classic" data-layout="classic">
-  <app-poke-ball class="decoration" />
-
-  <header class="head">
-    <h2 class="title">
-      <app-poke-ball class="h-7 w-7" />
+<article
+  class="pg-card flex h-full flex-col overflow-hidden !p-0 font-barlow"
+  data-layout="classic"
+>
+  <header class="head flex items-center justify-between gap-2.5 px-[18px] py-3 text-white">
+    <h2 class="m-0 min-w-0 truncate text-[20px] font-bold leading-[1.15]">
       {{ 'trainer.cardTitle' | translate }}
-      <app-poke-ball class="hidden h-7 w-7 min-[940px]:block" />
     </h2>
-    <p
-      class="stars"
+    <span
+      class="flex shrink-0 gap-[3px]"
       role="img"
       [attr.aria-label]="'trainer.stars' | translate: { earned: starsEarned, total: starCount }"
     >
       @for (earned of stars; track $index) {
-        <span aria-hidden="true">{{ earned ? '★' : '☆' }}</span>
+        <app-pg-icon name="star" [size]="19" [class.opacity-60]="!earned" />
       }
-    </p>
+    </span>
   </header>
 
-  <div class="body">
-    <dl class="rows">
-      <div class="card-row">
-        <dt>{{ 'trainer.idNumber' | translate }}</dt>
-        <dd>{{ data().trainerId }}</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'trainer.name' | translate }}</dt>
-        <dd class="truncate">{{ data().name }}</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'trainer.money' | translate }}</dt>
-        <dd>{{ money() }}</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'common.pokedex' | translate }}</dt>
-        <dd>{{ data().caught }} Pokémon</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'trainer.playTime' | translate }}</dt>
-        <dd>—</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'trainer.adventureStarted' | translate }}</dt>
-        <dd>{{ data().startedAt ?? '—' }}</dd>
-      </div>
-      <div class="card-row">
-        <dt>{{ 'trainer.hallOfFame' | translate }}</dt>
-        <dd>—</dd>
-      </div>
-    </dl>
-
-    <figure class="character">
-      <button
-        type="button"
-        class="card-who"
-        data-testid="change-character"
-        aria-haspopup="dialog"
-        [attr.aria-label]="'trainer.changeCharacter' | translate"
-        [title]="'trainer.changeCharacter' | translate"
-        (click)="changeCharacter.emit()"
-      >
+  <div class="flex flex-1 flex-col gap-[18px] px-[18px] pt-4 md:flex-row">
+    <div
+      class="scene relative flex h-[190px] shrink-0 items-end justify-center pb-5 md:h-auto md:w-[290px]"
+    >
+      @if (readOnly()) {
+        <span class="card-who card-who--still">
+          <ng-container *ngTemplateOutlet="who" />
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="card-who"
+          data-testid="change-character"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'trainer.changeCharacter' | translate"
+          [title]="'trainer.changeCharacter' | translate"
+          (click)="changeCharacter.emit()"
+        >
+          <ng-container *ngTemplateOutlet="who" />
+          <span class="card-who-pen" aria-hidden="true">✎</span>
+        </button>
+      }
+      <ng-template #who>
         <img
           [ngSrc]="data().sprite.url"
           [alt]="data().sprite.name"
           width="80"
           height="80"
           priority
-          class="who"
+          class="h-[150px] w-[150px] md:h-[210px] md:w-[210px]"
         />
-        <span class="card-who-pen" aria-hidden="true">✎</span>
-      </button>
+      </ng-template>
       @if (data().sprite.artist; as artist) {
-        <figcaption class="card-credit text-center">
-          {{ 'credits.spriteBy' | translate: { artist } }}
-        </figcaption>
+        <small class="card-credit absolute inset-x-2 bottom-1 text-center text-white">{{
+          'credits.spriteBy' | translate: { artist }
+        }}</small>
       }
-    </figure>
+    </div>
+    <div class="min-w-0 flex-1">
+      <p class="pg-mut m-0">{{ 'trainer.trainerLabel' | translate }}</p>
+      <p class="m-0 mb-1.5 truncate text-[28px] font-extrabold leading-[1.1]">{{ data().name }}</p>
+      <div>
+        <div class="pg-kv">
+          <span>{{ 'trainer.idNumber' | translate }}</span>
+          <b>{{ data().trainerId }}</b>
+        </div>
+        @if (money(); as amount) {
+          <div class="pg-kv">
+            <span>{{ 'trainer.money' | translate }}</span>
+            <b>{{ amount }}</b>
+          </div>
+        }
+        <div class="pg-kv">
+          <span>{{ 'common.pokedex' | translate }}</span>
+          <b>{{ data().caught }} / {{ data().total }}</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'trainer.playTime' | translate }}</span>
+          <b>—</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'trainer.adventureStarted' | translate }}</span>
+          <b>{{ data().startedAt ?? '—' }}</b>
+        </div>
+        <div class="pg-kv">
+          <span>{{ 'trainer.hallShort' | translate }}</span>
+          <b>—</b>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <section>
-    <h3 class="card-heading">{{ 'trainer.medals' | translate }}</h3>
-    <ul class="medals">
-      @for (slot of medals; track slot) {
-        <li [attr.aria-label]="'trainer.lockedMedal' | translate: { number: slot }">?</li>
-      }
-    </ul>
-  </section>
-
-  @if (reputation(); as rep) {
-    <section data-reputation>
-      <h3 class="card-heading">{{ 'reputation.label' | translate }}</h3>
-      <app-reputation-bar [reputation]="rep" />
+  <div class="grid gap-[18px] p-[18px] md:grid-cols-[290px_minmax(0,1fr)_260px]">
+    @if (reputation(); as rep) {
+      <section class="pg-well flex flex-col justify-center gap-2" data-reputation>
+        <h3 class="m-0">{{ 'reputation.label' | translate }}</h3>
+        <app-reputation-bar [reputation]="rep" />
+      </section>
+    }
+    <section class="flex min-w-0 flex-col gap-2" [class.md:col-span-2]="!reputation()">
+      <h3 class="m-0">{{ (readOnly() ? 'trainer.team' : 'trainer.myTeam') | translate }}</h3>
+      <ul
+        class="m-0 grid flex-1 list-none grid-cols-6 gap-2 p-0 md:auto-rows-fr md:grid-cols-3"
+        data-testid="team"
+      >
+        @for (pokemon of data().team; track pokemon.id) {
+          <li class="pg-slot h-14">
+            <img
+              [ngSrc]="pokemon.spriteUrl"
+              [alt]="pokemon.name"
+              width="96"
+              height="96"
+              loading="eager"
+              class="pg-pixel h-[52px] w-[52px] object-contain"
+            />
+          </li>
+        } @empty {
+          <li class="pg-mut col-span-full self-center text-center" data-testid="team-empty">
+            @if (readOnly()) {
+              {{ 'friends.noPokemon' | translate }}
+            } @else {
+              {{ 'trainer.noPokemon' | translate }}
+              <a routerLink="/minigames" class="pg-lnk" (click)="leave.emit()">{{
+                'pokedex.catchIt' | translate
+              }}</a>
+            }
+          </li>
+        }
+      </ul>
     </section>
-  }
-
-  <section>
-    <h3 class="card-heading">{{ 'trainer.team' | translate }}</h3>
-    <ul class="team" data-testid="team">
-      @for (pokemon of data().team; track pokemon.id) {
-        <li class="member">
-          <img [ngSrc]="pokemon.spriteUrl" alt="" width="64" height="64" loading="eager" />
-          <span class="member-name">{{ pokemon.name }}</span>
-        </li>
-      } @empty {
-        <li class="empty" data-testid="team-empty">
-          {{ 'trainer.noPokemon' | translate }}
-          <a routerLink="/minigames" class="text-link" (click)="leave.emit()">
-            {{ 'pokedex.catchIt' | translate }}
-          </a>
-        </li>
-      }
-    </ul>
-  </section>
+    <section class="flex min-w-0 flex-col gap-2">
+      <div class="flex items-center justify-between gap-2.5">
+        <h3 class="m-0">{{ 'trainer.medals' | translate }}</h3>
+        <b class="pg-mut tabular-nums">{{ medalsEarned }} / {{ medalCount }}</b>
+      </div>
+      <ul class="m-0 grid list-none grid-cols-8 gap-2 p-0 md:grid-cols-4">
+        @for (medal of medals; track medal) {
+          <li
+            class="pg-slot pg-dark aspect-square !h-auto !rounded-full !p-0 text-[var(--avab)] md:mx-auto md:w-14"
+            [attr.aria-label]="'trainer.lockedMedal' | translate: { number: medal }"
+          >
+            <app-pg-icon name="lock" [size]="17" />
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
 </article>

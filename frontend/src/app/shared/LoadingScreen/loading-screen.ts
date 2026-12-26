@@ -1,4 +1,3 @@
-import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -10,8 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
-import { menuIconUrl } from '../../transformer/pokemon.transformer';
-import { ScreenComponent } from '../Screen/screen.component';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 
 export const PHRASE_INTERVAL_MS = 2500;
@@ -26,21 +23,17 @@ export const LOADING_PHRASES: TranslationKey[] = [
   'loading.bikeVoucher',
 ];
 
-/** Bulbasaur, Charmander, Squirtle and Pikachu walk while the app loads */
-const WALKER_IDS = [1, 4, 7, 25];
-
 @Component({
   selector: 'app-loading-screen',
   templateUrl: './loading-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, NgOptimizedImage, ScreenComponent],
+  imports: [TranslatePipe],
   host: { class: 'block' },
 })
 export class LoadingScreenComponent {
   /** From 0 to 100 */
   readonly progress = input(0);
 
-  protected readonly walkers = WALKER_IDS.map(menuIconUrl);
   private readonly phraseIndex = signal(0);
   protected readonly phrase = computed(() => LOADING_PHRASES[this.phraseIndex()]);
 

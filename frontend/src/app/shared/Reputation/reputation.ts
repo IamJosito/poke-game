@@ -4,12 +4,11 @@ import {
   computed,
   DestroyRef,
   effect,
-  ElementRef,
   inject,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Reputation } from '../../models/reputation.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
@@ -17,7 +16,6 @@ import { ReputationStore } from '../../store/reputation.store';
 import { CALM_MOTION, NO_MOTION } from '../reduced-motion';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
 import { formatAmount } from './format-amount';
-import { ReputationDialogComponent } from './ReputationDialog/reputation-dialog';
 
 /** How long each animation of the bar lasts, as in its styles */
 export const GAIN_MS = 2800;
@@ -55,14 +53,14 @@ function percentOf({ points, next }: Reputation): number {
  * The reputation of the trainer in the title bar, next to the wallet: their level, how far the
  * next one is and how many rewards wait to be claimed. Winning reputation lights the bar up, and
  * each new level is celebrated on its own. Only an account has one, so a visitor sees nothing.
- * Pressing it opens the rewards.
+ * Pressing it leads to the page of the rewards.
  */
 @Component({
   selector: 'app-reputation',
   templateUrl: './reputation.html',
   styleUrls: ['./reputation.scss', './reputation-toast.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ReputationDialogComponent],
+  imports: [TranslatePipe, RouterLink],
 })
 export class ReputationComponent {
   private readonly store = inject(ReputationStore);
@@ -76,8 +74,6 @@ export class ReputationComponent {
     this.session.token() ? this.store.reputation() : null,
   );
   protected readonly pending = this.store.pending;
-  protected readonly open = signal(false);
-  private readonly opener = viewChild<ElementRef<HTMLButtonElement>>('opener');
 
   /** The animation on screen */
   protected readonly step = signal<Step | null>(null);
@@ -119,12 +115,6 @@ export class ReputationComponent {
       untracked(() => this.follow(current));
     });
     inject(DestroyRef).onDestroy(() => this.stop());
-  }
-
-  /** Back to the button, so the keyboard does not lose its place */
-  protected close(): void {
-    this.open.set(false);
-    this.opener()?.nativeElement.focus();
   }
 
   /** Works out what has to be animated from what changed */

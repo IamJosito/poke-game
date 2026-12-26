@@ -1,14 +1,12 @@
+import { accessNavigation } from '../../testing/access';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
-import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
 import { AuthStore } from '../../store/auth.store';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { copyOf } from '../../testing/captures';
-import { pokemonListResponse } from '../../testing/pokemon';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
 import { ScreenComponent } from './screen.component';
@@ -17,7 +15,14 @@ describe('ScreenComponent', () => {
   afterEach(() => localStorage.clear());
 
   async function setup(
-    options: { loggedIn?: boolean; back?: string; navigation?: boolean; caught?: boolean } = {},
+    options: {
+      loggedIn?: boolean;
+      back?: string;
+      navigation?: boolean;
+      caught?: boolean;
+      immersive?: boolean;
+      url?: string;
+    } = {},
   ) {
     if (options.loggedIn ?? true) {
       storeSession();
@@ -33,10 +38,17 @@ describe('ScreenComponent', () => {
     }
     TestBed.configureTestingModule({
       imports: [ScreenComponent],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
-    // The trainer card is a deferred block
+    // The menu, the title bar and the sheet are deferred blocks
     await TestBed.compileComponents();
+    if (options.url) {
+      await TestBed.inject(Router).navigateByUrl(options.url);
+    }
     const fixture = TestBed.createComponent(ScreenComponent);
     fixture.componentRef.setInput('heading', 'Page');
     if (options.back) {
@@ -44,6 +56,9 @@ describe('ScreenComponent', () => {
     }
     if (options.navigation === false) {
       fixture.componentRef.setInput('navigation', false);
+    }
+    if (options.immersive) {
+      fixture.componentRef.setInput('immersive', true);
     }
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -57,19 +72,19 @@ describe('ScreenComponent', () => {
     return { fixture, element, has, http };
   }
 
-  it('gives a logged in trainer the menu with the Box and the links of the bottom bar', async () => {
+  it('gives a logged in trainer the menu, the title bar and the bar of tabs', async () => {
     const { element, has } = await setup();
 
     expect(has('app-sidebar')).toBe(true);
-    expect(has('header [data-testid="open-nav"]')).toBe(true);
-    expect(has('app-sidebar [data-testid="open-box"]')).toBe(true);
-    expect(has('footer app-footer-info')).toBe(true);
-    // The sound button left the bottom bar to float over the page
-    expect(has('footer app-sound-toggle')).toBe(false);
-    expect(element.querySelector('main + app-sound-toggle')?.className).toContain('md:block');
+    expect(has('header.pg-head app-wallet')).toBe(true);
+    expect(has('header.pg-head app-sound-toggle')).toBe(true);
+    expect(element.querySelectorAll('nav.pg-tabbar .pg-tb')).toHaveLength(5);
+    // What the old frame had is gone
+    expect(has('footer')).toBe(false);
+    expect(has('app-footer-info')).toBe(false);
+    expect(has('app-upcoming-menu')).toBe(false);
+    expect(has('app-fullscreen-button')).toBe(false);
     expect(has('app-nav-drawer')).toBe(false);
-    // The trainer is not in the bottom bar any more
-    expect(has('footer img')).toBe(false);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -77,23 +92,20 @@ describe('ScreenComponent', () => {
     const { element, has } = await setup({ loggedIn: false });
 
     expect(has('app-sidebar')).toBe(true);
-    expect(has('[data-testid="open-nav"]')).toBe(true);
-    expect(has('[data-testid="open-box"]')).toBe(true);
-    expect(has('footer app-footer-info')).toBe(true);
     expect(has('[data-testid="log-out"]')).toBe(false);
 
+    const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="log-in"]')!.click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    expect(navigate).toHaveBeenLastCalledWith('/login');
   });
 
   it('reminds guests with something to lose that their progress is only in this browser', async () => {
     const { fixture, element, has } = await setup({ loggedIn: false, caught: true });
 
     expect(has('[data-testid="guest-notice"]')).toBe(true);
-    element
-      .querySelector<HTMLButtonElement>('[data-testid="guest-notice"] .screen-action')!
-      .click();
-    expect(TestBed.inject(AuthStore).dialog()).toBe('login');
+    const navigate = accessNavigation();
+    element.querySelector<HTMLButtonElement>('[data-testid="guest-notice"] .pg-btn')!.click();
+    expect(navigate).toHaveBeenLastCalledWith('/login');
 
     element.querySelector<HTMLButtonElement>('[data-testid="dismiss-notice"]')!.click();
     await fixture.whenStable();
@@ -108,100 +120,77 @@ describe('ScreenComponent', () => {
     const { has } = await setup({ navigation: false });
 
     expect(has('app-sidebar')).toBe(false);
-    expect(has('[data-testid="open-box"]')).toBe(false);
-    expect(has('app-footer-info')).toBe(false);
-    expect(has('app-sound-toggle')).toBe(true);
+    expect(has('nav.pg-tabbar')).toBe(false);
+    expect(has('app-wallet')).toBe(false);
+    expect(has('app-language-selector')).toBe(true);
   });
 
-  it('puts the back button in the title bar, not in the bottom bar', async () => {
-    const { element, has } = await setup({ back: '/' });
-    const back = element.querySelector('header a[aria-label="Back"]');
+  it('puts the round back button next to the title', async () => {
+    const { element } = await setup({ back: '/' });
+    const back = element.querySelector('.pg-ph a[aria-label="Back"]');
 
     expect(back?.getAttribute('href')).toBe('/');
-    expect(has('footer a[href="/"]')).toBe(false);
+    expect(element.querySelector('.pg-ph h1')?.textContent).toBe('Page');
   });
 
-  it('has no back button without a route to go back to', async () => {
-    const { has } = await setup();
-
-    expect(has('header a[aria-label="Back"]')).toBe(false);
-  });
-
-  it('opens the menu as a drawer on phones and closes it again', async () => {
-    const { fixture, element, has } = await setup();
-    const toggle = element.querySelector<HTMLButtonElement>('[data-testid="open-nav"]')!;
-
-    toggle.click();
+  it('can go back without a route, and then it has no shortcuts either', async () => {
+    const { fixture, element, has } = await setup({ url: '/shop' });
+    const back = vi.fn();
+    fixture.componentInstance.back.subscribe(back);
+    fixture.componentRef.setInput('backAction', true);
     await fixture.whenStable();
-    expect(has('app-nav-drawer')).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    element.querySelector<HTMLButtonElement>('.pg-ph button[aria-label="Back"]')!.click();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(has('.pg-sub')).toBe(false);
+  });
 
-    element.querySelector<HTMLButtonElement>('button[aria-label="Close the menu"]')!.click();
-    // It slides out before it is removed
-    TestBed.tick();
-    expect(element.querySelector('app-nav-drawer dialog')?.classList).toContain(
-      'nav-drawer-leaving',
+  it('has no back button without a route to go back to, but keeps the title for screen readers', async () => {
+    const { element, has } = await setup();
+
+    expect(has('a[aria-label="Back"]')).toBe(false);
+    expect(element.querySelector('h1.sr-only')?.textContent).toBe('Page');
+  });
+
+  it('marks the tab and the page of the address on screen as the current ones', async () => {
+    const { element } = await setup({ url: '/shop' });
+    const current = (selector: string) =>
+      [...element.querySelectorAll(selector)].map((link) => link.textContent?.trim());
+
+    expect(current('.pg-tabbar [aria-current]')).toEqual(['Resources']);
+    expect(current('app-sidebar [aria-current]')).toEqual(['Shop']);
+    // Under the title bar of a phone, the pages of the group
+    expect(current('.pg-sub a')).toEqual(['Shop', 'Workshop', 'Bag']);
+    expect(current('.pg-sub [aria-current]')).toEqual(['Shop']);
+  });
+
+  it('leads the tabs to the story mode, the Box and the shop', async () => {
+    const { element } = await setup();
+    const hrefs = [...element.querySelectorAll('.pg-tabbar a.pg-tb')].map((tab) =>
+      tab.getAttribute('href'),
     );
-    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    expect(hrefs).toEqual(['/', '/minigames', '/box', '/shop']);
   });
 
-  it('opens the trainer card from the menu', async () => {
-    const { element, has } = await setup();
+  it('leaves out the bar of tabs and the shortcuts when the game takes the whole screen', async () => {
+    const { has } = await setup({ immersive: true, url: '/battle' });
 
-    element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="open-card"]')!.click();
-
-    await vi.waitFor(() => expect(has('app-trainer-card')).toBe(true));
+    expect(has('nav.pg-tabbar')).toBe(false);
+    expect(has('.pg-sub')).toBe(false);
+    expect(has('app-sidebar')).toBe(true);
   });
 
-  it('opens the trainer card from the drawer, which closes', async () => {
-    const { element, has } = await setup();
+  it('opens the sheet «More» from its tab and closes it again', async () => {
+    const { fixture, element, has } = await setup();
 
-    element.querySelector<HTMLButtonElement>('[data-testid="open-nav"]')!.click();
-    TestBed.tick();
-    element.querySelector<HTMLButtonElement>('app-nav-drawer [data-testid="open-card"]')!.click();
+    element.querySelector<HTMLButtonElement>('[data-testid="tab-more"]')!.click();
+    await vi.waitFor(() => expect(has('app-more-sheet dialog')).toBe(true));
+    expect(has('[data-testid="more-card"]')).toBe(true);
+    expect(has('[data-testid="more-settings"]')).toBe(true);
+    expect(has('[data-testid="more-admin"]')).toBe(false);
 
-    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
-    await vi.waitFor(() => expect(has('app-trainer-card')).toBe(true));
-  });
-
-  async function flushBox(
-    http: HttpTestingController,
-    fixture: { whenStable(): Promise<unknown> },
-  ) {
-    // The page is not stable until the Box has what it asked for
-    await vi.waitFor(() => {
-      TestBed.tick();
-      http.expectOne(COPIES_URL).flush({ copies: [], boxSize: 30, boxes: 40 });
-    });
-    http.expectOne(CAPTURES_URL).flush({ captures: [] });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse());
+    element.querySelector<HTMLButtonElement>('app-more-sheet header button')!.click();
     await fixture.whenStable();
-  }
-
-  it('opens the Box from the menu and closes it again', async () => {
-    const { fixture, element, has, http } = await setup();
-
-    element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="open-box"]')!.click();
-    await flushBox(http, fixture);
-    expect(has('app-box dialog')).toBe(true);
-
-    element
-      .querySelector('app-box [data-close-x]')!
-      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await fixture.whenStable();
-    expect(has('app-box')).toBe(false);
-  });
-
-  it('opens the Box from the drawer, which closes', async () => {
-    const { fixture, element, has, http } = await setup();
-
-    element.querySelector<HTMLButtonElement>('[data-testid="open-nav"]')!.click();
-    TestBed.tick();
-    element.querySelector<HTMLButtonElement>('app-nav-drawer [data-testid="open-box"]')!.click();
-
-    await vi.waitFor(() => expect(has('app-nav-drawer')).toBe(false));
-    await flushBox(http, fixture);
-    expect(has('app-box dialog')).toBe(true);
+    expect(has('app-more-sheet')).toBe(false);
   });
 });

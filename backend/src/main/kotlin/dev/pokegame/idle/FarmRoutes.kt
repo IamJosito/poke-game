@@ -72,6 +72,7 @@ fun Route.farmRoutes(farms: FarmRepository, sessions: SessionRepository) {
                 HireResult.NotOwned -> "That copy does not exist"
                 HireResult.AlreadyWorking -> "That copy already works on the farm"
                 HireResult.InTeam -> "A Pokémon of the team cannot work on the farm"
+                HireResult.Reserved -> "That Pokémon waits for the answer of a friend"
                 HireResult.TooMany -> "The farm has room for ${Farm.MAX_WORKERS} workers"
             }
             call.respond(HttpStatusCode.Conflict, ErrorResponse(error))

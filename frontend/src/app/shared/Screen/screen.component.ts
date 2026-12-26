@@ -1,101 +1,123 @@
-import { faBars } from '@fortawesome/free-solid-svg-icons/faBars';
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons/faArrowLeft';
-import { IconComponent } from '../Icon/icon';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthStore } from '../../store/auth.store';
-import { BoxComponent } from '../../Box/box.component';
-import { FullscreenButtonComponent } from '../FullscreenButton/fullscreen-button';
+import { FriendsButtonComponent } from '../Friends/friends-button';
 import { LanguageSelectorComponent } from '../LanguageSelector/language-selector';
-import { PageLeaveService } from '../can-leave.guard';
-import { PokeBallComponent } from '../PokeBall/poke-ball';
-import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
-import { FooterInfoComponent } from '../FooterInfo/footer-info';
-import { NavDrawerComponent } from '../NavDrawer/nav-drawer';
-import { SidebarComponent } from '../Sidebar/sidebar';
-import { UpcomingMenuComponent } from '../UpcomingMenu/upcoming-menu';
-import { StarterPackComponent } from '../StarterPack/starter-pack';
-import { WalletComponent } from '../Wallet/wallet';
+import {
+  ADMIN_ITEM,
+  ADVENTURE_ITEMS,
+  isInside,
+  NavItem,
+  POKEMON_ITEMS,
+  RESOURCES_ITEMS,
+  SETTINGS_ITEM,
+  TabId,
+  tabOf,
+} from '../Navigation/nav-items';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { ReputationComponent } from '../Reputation/reputation';
-import { TrainerCardComponent } from '../../Trainer/TrainerCard/trainer-card';
+import { SidebarComponent } from '../Sidebar/sidebar';
+import { SoundToggleComponent } from '../SoundToggle/sound-toggle';
+import { StarterPackComponent } from '../StarterPack/starter-pack';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
+import { WalletComponent } from '../Wallet/wallet';
+import { MoreSheetComponent } from '../MoreSheet/more-sheet';
+
+/** The five tabs of the bottom bar of a phone; «More» opens a sheet instead of a page */
+const TABS = [
+  { id: 'home', label: 'nav.home', icon: 'home', path: '/' },
+  { id: 'adventure', label: 'nav.groupAdventure', icon: 'story', path: '/minigames' },
+  { id: 'pokemon', label: 'nav.groupPokemon', icon: 'box', path: '/box' },
+  { id: 'resources', label: 'nav.groupResources', icon: 'bag', path: '/shop' },
+] as const;
 
 /**
- * Frame shared by every page: title bar, menu, body and bottom bar. Project extra content with
- * the `screenStatus` (next to the wallet), `screenEnd` (right end of the title bar) and
- * `screenActions` (bottom bar) attributes.
+ * Frame shared by every page: the menu at the left of wide screens, the title bar with the
+ * reputation and the money, the title of the page with its way back, and, on phones, the bar of
+ * five tabs with the shortcuts to the sections of the group. Project extra content with
+ * `screenHeadingNote` (a short detail after the title), the `screenStatus` and `screenEnd` attributes (title bar) and `screenActions` (wide screens, under
+ * the page).
  */
 @Component({
   selector: 'app-screen',
   templateUrl: './screen.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
     TranslatePipe,
     RouterLink,
-    UpcomingMenuComponent,
-    PokeBallComponent,
+    PgIconComponent,
     LanguageSelectorComponent,
     SidebarComponent,
-    NavDrawerComponent,
-    FooterInfoComponent,
-    TrainerCardComponent,
-    BoxComponent,
-    FullscreenButtonComponent,
     SoundToggleComponent,
     WalletComponent,
     ReputationComponent,
     StarterPackComponent,
+    MoreSheetComponent,
+    FriendsButtonComponent,
   ],
-  host: { class: 'flex h-dvh flex-col bg-dex-sky' },
+  host: { class: 'pg-screen flex h-[var(--svh)] bg-[var(--bg)] text-[var(--txt)]' },
 })
 export class ScreenComponent {
-  protected readonly icons = { menu: faBars, back: faArrowLeft };
   protected readonly authStore = inject(AuthStore);
-  private readonly pageLeave = inject(PageLeaveService);
+  private readonly router = inject(Router);
 
   readonly heading = input.required<string>();
-  /** Route of the "Back" button of the title bar, which is hidden without it */
+  /** Route of the round «Back» button next to the title, which is hidden without it */
   readonly backLink = input<string | null>(null);
+  /** The «Back» button goes nowhere: it says `back`. For what is over a page without being one */
+  readonly backAction = input(false);
+  readonly back = output<void>();
   /** Off where the user cannot go anywhere yet, like the loading screen */
   readonly navigation = input(true);
-  /** The Box or the trainer card, over the page, has been closed */
-  readonly overlayClosed = output<void>();
+  /** On a phone, the game takes the whole screen: no bar of tabs and no shortcuts */
+  readonly immersive = input(false);
+  /** Off where the page already invites a visitor to log in */
+  readonly guestNotice = input(true);
 
-  protected readonly drawerOpen = signal(false);
-  protected readonly cardOpen = signal(false);
-  protected readonly boxOpen = signal(false);
+  protected readonly tabs = TABS;
+  protected readonly moreOpen = signal(false);
 
-  protected closeDrawer(): void {
-    this.drawerOpen.set(false);
-  }
+  /** The address on screen, which also tells the tab and the shortcuts */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly tab = computed<TabId | null>(() => tabOf(this.url()));
 
-  protected openCardFromDrawer(): void {
-    this.drawerOpen.set(false);
-    this.openCard();
-  }
+  /** The pages of the group of the tab on screen, for the shortcuts under the title bar */
+  protected readonly shortcuts = computed((): readonly NavItem[] => {
+    switch (this.tab()) {
+      case 'adventure':
+        return ADVENTURE_ITEMS;
+      case 'pokemon':
+        return POKEMON_ITEMS;
+      case 'resources':
+        return RESOURCES_ITEMS;
+      case 'more':
+        return ['/reputation', '/friends'].some((path) => isInside(this.url(), path))
+          ? []
+          : this.authStore.isAdmin() || this.authStore.isTester()
+            ? [SETTINGS_ITEM, ADMIN_ITEM]
+            : [SETTINGS_ITEM];
+      default:
+        return [];
+    }
+  });
 
-  protected openBoxFromDrawer(): void {
-    this.drawerOpen.set(false);
-    this.openBox();
-  }
-
-  protected openCard(): void {
-    this.pageLeave.leave(() => this.cardOpen.set(true));
-  }
-
-  protected closeCard(): void {
-    this.cardOpen.set(false);
-    this.overlayClosed.emit();
-  }
-
-  protected closeBox(): void {
-    this.boxOpen.set(false);
-    this.overlayClosed.emit();
-  }
-
-  /** For the pages that lead to the Box */
-  openBox(): void {
-    this.pageLeave.leave(() => this.boxOpen.set(true));
+  protected isCurrent(path: string): boolean {
+    return isInside(this.url(), path);
   }
 }

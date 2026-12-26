@@ -21,6 +21,8 @@ class TrainerRequest(
     val cardStyle: String? = null,
     val language: String? = null,
     val theme: String? = null,
+    val soundStyle: String? = null,
+    val showLastSeen: Boolean? = null,
 )
 
 // The catalogs live in the frontend, so only the shape of the identifiers is checked here
@@ -30,7 +32,10 @@ private val stylePattern = Regex("[a-z0-9-]{1,32}")
 /** The languages the app is translated to. */
 val LANGUAGES = setOf("en", "es")
 
-/** How the logged in user's trainer looks, and the language and theme they use the app in. */
+/**
+ * How the logged in user's trainer looks, the language, theme and sounds they use the app in, and
+ * whether their friends see when they were last connected.
+ */
 fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inventories: InventoryRepository) {
     patch("/api/trainer") {
         val userId = call.requireUserId(sessions) ?: return@patch
@@ -44,7 +49,10 @@ fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inve
         val owned = inventories.cosmetics(userId)
         val unpaid = (request.trainerSprite?.let { !Shop.canWear(ItemKind.TRAINER_SPRITE, it, owned) } ?: false) ||
             (request.cardStyle?.let { !Shop.canWear(ItemKind.CARD_STYLE, it, owned) } ?: false) ||
-            (request.theme?.let { !canWearTheme(it, owned) } ?: false)
+            (request.theme?.let { !canWear(ItemKind.THEME, CosmeticCatalog.THEMES, it, owned) } ?: false) ||
+            (request.soundStyle?.let {
+                !canWear(ItemKind.SOUND_STYLE, CosmeticCatalog.SOUND_STYLES, it, owned)
+            } ?: false)
         if (unpaid) {
             call.respond(HttpStatusCode.Forbidden, ErrorResponse("Buy it in the shop first"))
             return@patch
@@ -56,27 +64,37 @@ fun Route.trainerRoutes(users: UserRepository, sessions: SessionRepository, inve
             request.cardStyle,
             request.language,
             request.theme,
+            request.soundStyle,
+            request.showLastSeen,
         )
         call.respond(checkNotNull(user) { "A session outlived its user" }.toResponse())
     }
 }
 
 private fun validate(request: TrainerRequest): String? = when {
-    request.trainerSprite == null && request.cardStyle == null && request.language == null && request.theme == null ->
-        "trainerSprite, cardStyle, language or theme is required"
+    listOfNotNull(
+        request.trainerSprite,
+        request.cardStyle,
+        request.language,
+        request.theme,
+        request.soundStyle,
+        request.showLastSeen,
+    ).isEmpty() -> "trainerSprite, cardStyle, language, theme, soundStyle or showLastSeen is required"
     request.trainerSprite?.let { spritePattern.matches(it) } == false -> "trainerSprite is not valid"
     request.cardStyle?.let { stylePattern.matches(it) } == false -> "cardStyle is not valid"
     request.language?.let { it in LANGUAGES } == false -> "language must be one of ${LANGUAGES.joinToString()}"
     request.theme?.let { it in CosmeticCatalog.THEMES } == false ->
         "theme must be one of ${CosmeticCatalog.THEMES.keys.joinToString()}"
+    request.soundStyle?.let { it in CosmeticCatalog.SOUND_STYLES } == false ->
+        "soundStyle must be one of ${CosmeticCatalog.SOUND_STYLES.keys.joinToString()}"
     else -> null
 }
 
 /**
- * Only the six themes exist, unlike the sprites and styles the frontend may add: a theme with no
- * price is the free Kanto one, never one [Shop.canWear] would take as free for being unknown.
+ * Only the themes and sound styles of [catalog] exist, unlike the sprites and styles the frontend may
+ * add: one with no price is the free one, never one [Shop.canWear] would take as free for being unknown.
  */
-private fun canWearTheme(id: String, owned: Set<String>): Boolean {
-    val price = CosmeticCatalog.THEMES[id] ?: return false
-    return price == 0L || Shop.canWear(ItemKind.THEME, id, owned)
+private fun canWear(kind: ItemKind, catalog: Map<String, Long>, id: String, owned: Set<String>): Boolean {
+    val price = catalog[id] ?: return false
+    return price == 0L || Shop.canWear(kind, id, owned)
 }

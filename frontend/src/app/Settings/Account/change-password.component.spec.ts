@@ -41,7 +41,6 @@ describe('ChangePasswordComponent', () => {
       http: TestBed.inject(HttpTestingController),
       alert: () => element.querySelector('[role="alert"]')?.textContent?.trim(),
       status: () => element.querySelector('[role="status"]')?.textContent?.trim(),
-      errors: () => [...element.querySelectorAll('small')].map((e) => e.textContent?.trim()),
     };
   }
 
@@ -52,17 +51,18 @@ describe('ChangePasswordComponent', () => {
   };
 
   it('asks for the current password and a new one that meets the rules', async () => {
-    const { element, fill, submit, errors, http } = await setup();
+    const { element, fill, submit, alert, http } = await setup();
     expect(snapshotHtml(element)).toMatchSnapshot();
 
     await submit();
-    expect(errors()).toEqual([
-      'Enter your password',
-      'The password does not meet every requirement',
-    ]);
+    // One error at a time, in the place kept for it
+    expect(alert()).toBe('Enter your password');
+    fill({ 'current-password': 'Pikachu-1234' });
+    await submit();
+    expect(alert()).toBe('The password does not meet every requirement');
     fill({ ...valid, 'confirm-password': 'Bulbasaur-0000' });
     await submit();
-    expect(errors()).toEqual(['The passwords do not match']);
+    expect(alert()).toBe('The passwords do not match');
     http.expectNone(`${PASSWORD_URL}/change`);
   });
 

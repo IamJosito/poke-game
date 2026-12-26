@@ -1,7 +1,7 @@
 <div class="flex items-center justify-between gap-2">
   <button
     type="button"
-    class="chip min-h-9 min-w-9"
+    class="pg-stp"
     [attr.aria-label]="'dateRange.previous' | translate"
     (click)="move(-1)"
     data-previous
@@ -11,7 +11,7 @@
   <span class="font-bold capitalize" aria-live="polite" data-month>{{ title() }}</span>
   <button
     type="button"
-    class="chip min-h-9 min-w-9"
+    class="pg-stp"
     [attr.aria-label]="'dateRange.next' | translate"
     (click)="move(1)"
     data-next
@@ -26,21 +26,19 @@
   [attr.aria-label]="'dateRange.label' | translate"
 >
   @for (weekday of weekdays(); track $index) {
-    <span class="text-[13px] font-bold text-[var(--card-accent)]" aria-hidden="true">{{
-      weekday
-    }}</span>
+    <span class="text-[13px] font-bold text-[var(--ink2)]" aria-hidden="true">{{ weekday }}</span>
   }
   @for (cell of days(); track cell.index) {
     @if (cell.day) {
       <button
         type="button"
-        class="h-9 rounded-lg font-bold tabular-nums focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+        class="h-9 rounded-lg border-2 p-0 font-bold tabular-nums"
         [class]="
           cell.end
-            ? 'bg-dex-orange text-dex-orange-ink'
+            ? 'border-[var(--red)] bg-[var(--red)] text-white'
             : cell.inside
-              ? 'bg-white/30'
-              : 'bg-white/10 hover:bg-white/20'
+              ? 'border-[var(--ctrl)] bg-[var(--soft)] text-[var(--ink)]'
+              : 'border-[var(--cline)] bg-white text-[var(--ink)]'
         "
         [attr.aria-label]="cell.label"
         [attr.aria-pressed]="cell.end"

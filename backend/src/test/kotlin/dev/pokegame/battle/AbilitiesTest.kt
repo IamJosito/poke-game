@@ -47,10 +47,12 @@ class AbilitiesTest {
         val catalog = Pokedex.species.flatMap { species -> species.abilities.map { it.id } }.toSet()
 
         assertEquals(emptySet(), catalog - ABILITIES.keys)
-        // Weather and terrain ones no species of the catalog has yet
+        // Those of weather, terrain and weight no species of the catalog has yet
         val unused = setOf(
             "drizzle", "sand-stream", "snow-warning", "primordial-sea", "desolate-land", "delta-stream",
-            "electric-surge", "grassy-surge", "misty-surge", "psychic-surge",
+            "electric-surge", "grassy-surge", "misty-surge", "psychic-surge", "light-metal",
+            // For Gear Up, and what Simple Beam gives
+            "plus", "minus", "simple",
         )
         assertEquals(emptySet(), ABILITIES.keys - catalog - unused)
         assertTrue(catalog.containsAll(WITHOUT_EFFECT))
@@ -222,7 +224,7 @@ class AbilitiesTest {
 
         val cursed = duel(plain(SQUIRTLE, "tackle", "water-gun"), with("cursed-body", RATTATA, "splash")).turn(Lucky())
         assertEquals("tackle", cursed.state.player.current.disabled?.move)
-        assertFalse(cursed.state.player.usableMoves.any { it.id == "tackle" })
+        assertFalse(cursed.state.usableMoves(SideId.PLAYER).any { it.id == "tackle" })
         assertFailsWith<IllegalArgumentException> { cursed.state.turn() }
         var state = cursed.state
         repeat(4) {

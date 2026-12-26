@@ -1,3 +1,4 @@
+import { heldItem, heldItemIconUrl, isHeldBerry } from '../../catalog/held-items';
 import { BALLS, ballSpriteUrl } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { AdminResource } from '../../models/admin.model';
 import { ITEM_MAX } from '../../models/inventory.model';
@@ -8,7 +9,12 @@ import { CardLayout, ThemeId } from '../../models/trainer.model';
 import { TrainingPriceId } from '../../models/training.model';
 import { POKEDOLLARS_MAX, SHINY_TOKENS_MAX } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
-import { findCardStyle, findTheme } from '../../Trainer/catalog/catalog';
+import {
+  findCardStyle,
+  findSoundStyle,
+  findTheme,
+  soundStyleTape,
+} from '../../Trainer/catalog/catalog';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
 import { trainerSpriteName, trainerSpriteUrl } from '../../transformer/trainer.transformer';
 import { workshopItemImage, workshopItemName } from '../../Workshop/workshop-items';
@@ -40,15 +46,28 @@ export function resourceKey(resource: ResourceRef): string {
 }
 
 /** Two copies with other data are other lines, so what is chosen of them is part of the key */
-function detailsKey({ experience, gender, nickname, nature, ability, moves, points }: ResourceRef) {
+function detailsKey(resource: ResourceRef) {
+  const { experience, gender, nickname, nature, ability, moves, points, heldItem } = resource;
   const chosen = [experience, gender, nickname, nature, ability, moves, points];
+  if (heldItem) {
+    chosen.push(heldItem);
+  }
   return chosen.some((detail) => detail !== undefined && detail !== null)
     ? `:${JSON.stringify(chosen)}`
     : '';
 }
 
+/** An item to hold that is not a berry: there is only one of each */
+export function isObject(itemId: string): boolean {
+  return !isHeldBerry(itemId) && heldItem(itemId) !== null;
+}
+
 /** The most of a resource a batch line takes, which is also the most an account has of items */
-export function resourceMax({ currency }: ResourceRef): number {
+export function resourceMax({ currency, itemId, heldItem }: ResourceRef): number {
+  // Only one copy can bring the only one there is of an item
+  if ((itemId && isObject(itemId)) || (heldItem && isObject(heldItem))) {
+    return 1;
+  }
   if (currency === 'pokedollars') {
     return POKEDOLLARS_MAX;
   }
@@ -117,20 +136,22 @@ export function resourceView(
     const ball = BALLS.find(({ name }) => name === itemId);
     const berry = BERRIES.some(({ id }) => id === itemId);
     const item = workshopItemName(itemId, language);
+    // The catalog of the items to hold is only asked for when nothing else is called so
+    const held = ball || berry || item ? null : heldItem(itemId);
     return {
       key,
       name: ball
         ? ball.label[language.language()]
         : berry
           ? language.translate(berryNameKey(itemId))
-          : (item ?? itemId),
+          : (item ?? held?.name[language.language()] ?? itemId),
       sprite: ball
         ? ballSpriteUrl(ball)
         : berry
           ? berrySpriteUrl(itemId)
           : item
             ? workshopItemImage(itemId)
-            : null,
+            : held && heldItemIconUrl(held),
       symbol: null,
       shiny: false,
     };
@@ -147,9 +168,16 @@ export function resourceView(
   if (pokemonId) {
     const pokemon = pokemons.find(({ id }) => id === pokemonId);
     const name = pokemon?.displayName ?? `#${String(pokemonId).padStart(3, '0')}`;
+    const levelled = level ? language.translate('adminResources.atLevel', { name, level }) : name;
+    const item = resource.heldItem;
     return {
       key,
-      name: level ? language.translate('adminResources.atLevel', { name, level }) : name,
+      name: item
+        ? language.translate('adminResources.holding', {
+            name: levelled,
+            item: heldItem(item)?.name[language.language()] ?? item,
+          })
+        : levelled,
       sprite: shiny ? shinySpriteUrl(pokemonId) : spriteUrl(pokemonId),
       symbol: null,
       shiny: !!shiny,
@@ -185,6 +213,10 @@ export function priceItemView(
     case 'card-style': {
       const style = findCardStyle(id);
       return { ...view, name: style.name[language.language()], layout: style.layout };
+    }
+    case 'soundStyle': {
+      const style = findSoundStyle(id);
+      return { ...view, name: style.name[language.language()], sprite: soundStyleTape(style.id) };
     }
     case 'theme': {
       const theme = findTheme(id);

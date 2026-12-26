@@ -1,0 +1,36 @@
+<app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
+  <div screenTitle class="flex gap-2.5 max-md:hidden">
+    <ng-container *ngTemplateOutlet="actions" />
+  </div>
+
+  <div class="flex h-full flex-col gap-3 overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
+    <!-- One measure for every design, so nothing moves when it changes: it holds the team, the
+         medals and the reputation, which are nowhere else on the screen -->
+    <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
+      <app-card-face [layout]="layout()" [data]="data()" (changeCharacter)="openPicker()" />
+    </div>
+    <div class="flex flex-wrap gap-2.5 md:hidden">
+      <ng-container *ngTemplateOutlet="actions" />
+    </div>
+    @if (trainerStore.saveError(); as error) {
+      <p class="m-0 text-center font-bold" role="alert">{{ error | translate }}</p>
+    }
+  </div>
+
+  <ng-template #actions>
+    @if (data().reputation) {
+      <a class="pg-btn pg-sec" routerLink="/reputation" data-see-rewards>
+        <app-pg-icon name="gift" [size]="18" />
+        {{ 'trainer.seeRewards' | translate }}
+      </a>
+    }
+    <a class="pg-btn" routerLink="/card/designs" data-testid="change-design">
+      <app-pg-icon name="card" [size]="18" />
+      {{ 'trainer.changeDesign' | translate }}
+    </a>
+  </ng-template>
+
+  @if (pickingCharacter()) {
+    <app-character-picker (closed)="closePicker()" />
+  }
+</app-screen>

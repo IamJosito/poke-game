@@ -1,38 +1,32 @@
-// The notice under the header after a level up, apart to keep each stylesheet within its budget
+// The notice over the page after a level up, apart to keep each stylesheet within its budget
 .rp-toast {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 2px);
-  right: 8px;
-  left: 8px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 6px solid #000;
-  border-radius: 20px;
-  background: #242440;
-  box-shadow: 0 12px 24px rgb(0 0 0 / 40%);
-  color: #fff;
-  padding: 8px 14px;
+  position: fixed;
+  z-index: 60;
+  top: 54px;
+  right: 12px;
+  left: 12px;
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 10px 24px rgb(0 0 0 / 40%);
   animation: toast 2.4s ease-out both;
 
   .rp-badge {
-    width: 40px;
-    height: 40px;
-    font-size: 16px;
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
   }
 
-  b {
-    color: #f2b942;
-    font-size: 18px;
-    text-transform: uppercase;
+  p {
+    color: var(--ink2);
   }
 }
 
 @media (min-width: 768px) {
   .rp-toast {
-    right: 150px;
+    top: 72px;
+    right: 24px;
     left: auto;
+    width: 380px;
   }
 }
 

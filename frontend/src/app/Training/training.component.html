@@ -1,337 +1,157 @@
 <app-screen [heading]="'training.heading' | translate" backLink="/">
-  <div class="mx-auto flex min-h-full max-w-6xl flex-col gap-2 p-2">
+  <div class="flex min-h-full flex-col gap-3.5 p-3 md:px-6 md:pb-5 md:pt-3">
     @if (!authStore.isLoggedIn()) {
-      <section
-        class="game-panel flex flex-col items-center gap-3 rounded-2xl p-4 text-center text-gray-900"
-        data-guest
-      >
-        <p class="font-bold">{{ 'training.guest' | translate }}</p>
-        <button type="button" class="game-button" (click)="authStore.openLogin()">
+      <section class="pg-panel flex flex-col items-center gap-3 p-6 text-center" data-guest>
+        <p class="m-0 font-bold">{{ 'training.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
           {{ 'common.logIn' | translate }}
         </button>
       </section>
     } @else {
+      <!-- Always six places for the team, the empty ones too: the panel never changes its size -->
       <section
-        class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
+        class="pg-panel flex flex-col max-md:h-[146px] max-md:!px-2.5 max-md:!pb-3 max-md:!pt-2"
         [attr.aria-label]="'training.choose' | translate"
       >
-        <h2 class="detail-heading mb-0">{{ 'training.choose' | translate }}</h2>
-        <ul class="grid grid-cols-3 gap-1.5 md:grid-cols-7">
-          @for (member of team(); track member.copy.id) {
-            <li>
-              <button
-                type="button"
-                class="training-member"
-                [attr.aria-pressed]="current()?.copy?.id === member.copy.id"
-                (click)="choose(member.copy)"
-                [attr.data-member]="member.copy.id"
-              >
-                <img
-                  [ngSrc]="member.sprite"
-                  alt=""
-                  width="64"
-                  height="64"
-                  class="h-12 w-12 object-contain md:h-10 md:w-10 [image-rendering:pixelated]"
-                />
-                <span class="max-w-full truncate text-xs font-bold">{{ member.name }}</span>
-                <span class="text-[11px]">{{
-                  'training.level' | translate: { level: member.copy.level }
-                }}</span>
-              </button>
+        <div class="mb-1.5 flex h-11 items-center justify-between md:hidden">
+          <h3 class="m-0">
+            {{ 'training.team' | translate }}
+            <span class="pg-mut tabular-nums">{{ team().length }} / {{ teamSize }}</span>
+          </h3>
+          <button
+            type="button"
+            class="pg-btn pg-s pg-sec !min-h-11"
+            (click)="openBox()"
+            data-from-box-mobile
+          >
+            <app-pg-icon name="box" [size]="18" />
+            {{ 'training.pickFromBox' | translate }}
+          </button>
+        </div>
+        <ul class="m-0 grid list-none grid-cols-6 gap-1.5 p-0 md:grid-cols-7 md:gap-2.5">
+          @for (member of slots(); track $index) {
+            <li class="flex">
+              @if (member) {
+                <button
+                  type="button"
+                  class="pg-slot w-full !px-px !py-1 max-md:h-[76px] md:h-[72px] md:!grid md:grid-cols-[46px_minmax(0,1fr)] md:items-center md:justify-items-center md:gap-[7px] md:!px-2"
+                  [class.pg-sel]="current()?.copy?.id === member.copy.id"
+                  [attr.aria-label]="
+                    member.name +
+                    ', ' +
+                    ('training.level' | translate: { level: member.copy.level })
+                  "
+                  [attr.aria-pressed]="current()?.copy?.id === member.copy.id"
+                  (click)="choose(member.copy)"
+                  [attr.data-member]="member.copy.id"
+                >
+                  <img
+                    [ngSrc]="member.sprite"
+                    alt=""
+                    width="64"
+                    height="64"
+                    class="pg-pixel h-[46px] w-[46px] object-contain md:-mx-2.5 md:h-[66px] md:w-[66px] md:max-w-none"
+                  />
+                  <span class="min-w-0 text-left leading-[1.2] md:w-full">
+                    <span class="block truncate max-md:hidden">{{ member.name }}</span>
+                    <small class="tabular-nums">{{
+                      'training.level' | translate: { level: member.copy.level }
+                    }}</small>
+                  </span>
+                </button>
+              } @else {
+                <span
+                  class="pg-slot pg-vac w-full max-md:h-[76px] md:h-[72px]"
+                  role="img"
+                  [attr.aria-label]="'training.teamEmpty' | translate"
+                  data-empty-slot
+                ></span>
+              }
             </li>
           }
-          @if (extra(); as picked) {
-            <li>
-              <button
-                type="button"
-                class="training-member"
-                aria-pressed="true"
-                [attr.data-member]="picked.copy.id"
-              >
-                <img
-                  [ngSrc]="picked.sprite"
-                  alt=""
-                  width="64"
-                  height="64"
-                  class="h-12 w-12 object-contain md:h-10 md:w-10 [image-rendering:pixelated]"
-                />
-                <span class="max-w-full truncate text-xs font-bold">{{ picked.name }}</span>
-                <span class="text-[11px]">{{
-                  'training.level' | translate: { level: picked.copy.level }
-                }}</span>
-              </button>
-            </li>
-          }
-          <li class="col-span-3 md:col-span-1">
+          <li class="flex max-md:hidden">
             <button
               type="button"
-              class="training-member training-member--box"
+              class="pg-slot pg-dark h-[72px] w-full !gap-1"
               (click)="openBox()"
               data-from-box
             >
-              <span class="text-xs font-bold">{{ 'training.pickFromBox' | translate }}</span>
+              <app-pg-icon name="box" [size]="20" />
+              {{ 'training.pickFromBox' | translate }}
             </button>
           </li>
         </ul>
       </section>
 
       @if (current(); as chosen) {
-        <div class="grid gap-2 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900" data-stats>
-            <div class="flex items-center gap-2">
-              <img
-                [ngSrc]="chosen.sprite"
-                [alt]="chosen.name"
-                width="96"
-                height="96"
-                class="h-16 w-16 shrink-0 object-contain [image-rendering:pixelated]"
-              />
-              <div class="min-w-0 flex-1">
-                <h2 class="detail-heading mb-0 truncate">{{ chosen.name }}</h2>
-                <p class="text-sm">
-                  {{ 'training.level' | translate: { level: chosen.copy.level } }}
-                </p>
-              </div>
-              <p
-                class="rounded-full bg-dex-ink px-3 py-1 text-sm font-bold text-white"
-                data-points-left
-              >
-                {{ 'training.left' | translate: { left: left(), total: totalMax } }}
+        <app-pokemon-editor
+          [catalog]="catalog()"
+          [speciesId]="chosen.copy.pokemonId"
+          [learnLevel]="chosen.copy.level"
+          [stats]="chosen.copy.stats"
+          [original]="initial()!"
+          [draft]="draft()!"
+          (draftChange)="change($event)"
+        >
+          <div editorHeader class="flex h-14 items-center gap-3">
+            <img
+              [ngSrc]="chosen.sprite"
+              [alt]="chosen.name"
+              width="96"
+              height="96"
+              class="pg-pixel h-14 w-14 shrink-0 object-contain"
+            />
+            <div class="min-w-0 flex-1">
+              <h2 class="m-0 truncate">{{ chosen.name }}</h2>
+              <p class="pg-mut m-0 tabular-nums">
+                {{ 'training.level' | translate: { level: chosen.copy.level } }}
               </p>
             </div>
-
-            <ul class="grid gap-1.5 lg:grid-cols-2">
-              @for (stat of stats(); track stat.key) {
-                <li
-                  class="training-stat"
-                  [class.training-stat--changed]="stat.changed"
-                  [attr.data-stat]="stat.key"
-                >
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="flex items-center gap-1 text-sm font-bold">
-                      {{ stat.label | translate }}
-                      @if (stat.effect === 'up') {
-                        <b class="text-dex-red" [attr.aria-label]="'pokemonData.raised' | translate"
-                          >▲</b
-                        >
-                      } @else if (stat.effect === 'down') {
-                        <b
-                          class="text-dex-ink"
-                          [attr.aria-label]="'pokemonData.lowered' | translate"
-                          >▼</b
-                        >
-                      }
-                      @if (stat.changed) {
-                        <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
-                      }
-                    </span>
-                    <span class="text-xs tabular-nums">{{
-                      'training.statNow' | translate: { value: stat.value }
-                    }}</span>
-                  </div>
-                  <div
-                    class="flex gap-px"
-                    role="img"
-                    [attr.aria-label]="
-                      'training.pointsOf' | translate: { points: stat.points, max: pointsMax }
-                    "
-                  >
-                    @for (segment of stat.segments; track $index) {
-                      <i class="segment h-3 min-w-0 flex-1" [attr.data-segment]="segment"></i>
-                    }
-                  </div>
-                  <div class="flex items-center gap-1">
-                    <button
-                      type="button"
-                      class="chip min-h-11 px-3 lg:min-h-9 lg:px-2"
-                      [disabled]="!stat.canRemove"
-                      (click)="setStat(stat.index, 0)"
-                      [attr.data-min]="stat.key"
-                    >
-                      {{ 'training.min' | translate }}
-                    </button>
-                    <button
-                      type="button"
-                      class="chip min-h-11 min-w-11 lg:min-h-9 lg:min-w-9 lg:px-2"
-                      [disabled]="!stat.canRemove"
-                      [attr.aria-label]="
-                        'training.remove' | translate: { stat: (stat.label | translate) }
-                      "
-                      (click)="add(stat.index, -1)"
-                      [attr.data-minus]="stat.key"
-                    >
-                      −
-                    </button>
-                    <span
-                      class="min-w-14 flex-1 text-center lg:min-w-12 font-bold tabular-nums"
-                      data-points
-                    >
-                      {{ stat.points }} / {{ pointsMax }}
-                    </span>
-                    <button
-                      type="button"
-                      class="chip min-h-11 min-w-11 lg:min-h-9 lg:min-w-9 lg:px-2"
-                      [disabled]="!stat.canAdd"
-                      [attr.aria-label]="
-                        'training.add' | translate: { stat: (stat.label | translate) }
-                      "
-                      (click)="add(stat.index, 1)"
-                      [attr.data-plus]="stat.key"
-                    >
-                      +
-                    </button>
-                    <button
-                      type="button"
-                      class="chip min-h-11 px-3 lg:min-h-9 lg:px-2"
-                      [disabled]="!stat.canAdd"
-                      (click)="setStat(stat.index, pointsMax)"
-                      [attr.data-max]="stat.key"
-                    >
-                      {{ 'training.max' | translate }}
-                    </button>
-                  </div>
-                </li>
-              }
-            </ul>
-          </section>
-
-          <div class="flex flex-col gap-2">
-            <section
-              class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
-              data-moves
-            >
-              <h2 class="detail-heading mb-0">{{ 'training.moves' | translate }}</h2>
-              <ul class="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                @for (move of moves(); track move.slot) {
-                  <li>
-                    <button
-                      type="button"
-                      class="training-move"
-                      [class.training-move--empty]="!move.id"
-                      (click)="moveSlot.set(move.slot)"
-                      [attr.data-slot]="move.slot"
-                    >
-                      <span class="flex w-full items-center justify-between gap-2">
-                        <b class="min-w-0 truncate">{{
-                          move.name ?? ('training.noMove' | translate)
-                        }}</b>
-                        @if (move.isNew) {
-                          <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
-                        }
-                      </span>
-                      @if (move.type; as type) {
-                        <span class="flex w-full items-center justify-between gap-2">
-                          <app-type-label [type]="type" />
-                          <span class="text-xs tabular-nums">{{
-                            'pokemonData.pp' | translate: { pp: move.pp ?? 0 }
-                          }}</span>
-                        </span>
-                      }
-                    </button>
-                  </li>
-                }
-              </ul>
-            </section>
-
-            <div class="grid gap-2 sm:grid-cols-2">
-              @if (nature(); as info) {
-                <section
-                  class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
-                  data-nature
-                >
-                  <h2 class="detail-heading mb-0">{{ 'training.nature' | translate }}</h2>
-                  <button
-                    type="button"
-                    class="training-move"
-                    (click)="choosingNature.set(true)"
-                    data-nature-button
-                  >
-                    <span class="flex w-full items-center justify-between gap-2">
-                      <b>{{ info.name }}</b>
-                      @if (info.isNew) {
-                        <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
-                      }
-                    </span>
-                    <span class="text-xs">
-                      @if (info.raised && info.lowered) {
-                        <b class="text-dex-red">▲ {{ info.raised | translate }}</b>
-                        <b class="ml-2 text-dex-ink">▼ {{ info.lowered | translate }}</b>
-                      } @else {
-                        {{ 'training.neutral' | translate }}
-                      }
-                    </span>
-                  </button>
-                </section>
-              }
-
-              <section
-                class="game-panel flex flex-col gap-2 rounded-2xl p-2 text-gray-900"
-                data-ability
-              >
-                <h2 class="detail-heading mb-0 flex items-center gap-2">
-                  {{ 'training.ability' | translate }}
-                  @if (abilityIsNew()) {
-                    <span class="new-badge" data-new>{{ 'training.new' | translate }}</span>
-                  }
-                </h2>
-                <app-select-menu
-                  [options]="abilityOptions()"
-                  [label]="'training.ability' | translate"
-                  [value]="draft()?.ability ?? null"
-                  (selected)="pickAbility($event)"
-                  data-ability-select
-                />
-                <!-- A fixed height, so a long description never moves the rest -->
-                <div
-                  class="flex h-24 flex-col gap-2 overflow-y-auto text-xs leading-4"
-                  tabindex="0"
-                  data-ability-description
-                >
-                  <p>{{ abilityTexts().description }}</p>
-                  <p class="whitespace-pre-line" data-ability-effect>{{ abilityTexts().effect }}</p>
-                </div>
-              </section>
-            </div>
+            <span class="pg-tag pg-dk" data-points-left>
+              {{ 'training.left' | translate: { left: left(), total: totalMax } }}
+            </span>
           </div>
-        </div>
+        </app-pokemon-editor>
 
         <!-- What is about to be paid, at the foot of the screen while the rest scrolls -->
         <section
-          class="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border-4 border-dex-frame bg-dex-ink px-3 py-2 text-white shadow-2xl"
+          class="pg-panel sticky bottom-0 z-10 flex h-[136px] shrink-0 flex-col items-stretch justify-between gap-2 overflow-hidden max-md:-mx-3 max-md:-mb-3 max-md:!rounded-b-none max-md:!rounded-t-2xl md:h-[72px] md:flex-row md:items-center"
+          style="box-shadow: 0 -8px 20px rgba(8, 13, 32, 0.35)"
           data-total
         >
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <p class="flex items-center gap-2 text-sm font-bold uppercase">
-              {{ 'training.total' | translate }}
-              <span
-                class="rounded-full bg-dex-frame px-4 py-0.5 text-2xl tabular-nums text-dex-ink"
-                data-total-value
-                >{{ cost().total | number }} ₽</span
+          <div class="flex min-w-0 flex-col gap-0.5 md:flex-row md:items-center md:gap-[18px]">
+            <div class="flex items-center justify-between gap-5 md:justify-start">
+              <span class="flex items-center gap-2">
+                <span class="pg-mut">{{ 'training.total' | translate }}</span>
+                <b class="text-[22px] tabular-nums" style="color: var(--gold)" data-total-value
+                  >₽{{ cost().total | amount }}</b
+                >
+              </span>
+              <span class="pg-mut md:border-l-2 md:border-[var(--line)] md:pl-5"
+                >{{ 'training.balance' | translate }}
+                <b class="tabular-nums" style="color: #fff"
+                  >₽{{ walletPokedollars() | amount }}</b
+                ></span
               >
+            </div>
+            <!-- Its place is always kept, so neither a shortage nor an error moves anything -->
+            <p
+              class="m-0 h-4 truncate text-xs font-bold md:h-5 md:w-[280px] md:text-sm"
+              role="alert"
+            >
+              @if (missing() > 0) {
+                <span style="color: #ff8a9a" data-missing>{{
+                  'training.missing' | translate: { amount: (missing() | amount) }
+                }}</span>
+              } @else if (error(); as key) {
+                <span style="color: #ff8a9a" data-error>{{ key | translate }}</span>
+              }
             </p>
-            <p class="text-sm">
-              {{ 'training.balance' | translate }}:
-              <b class="tabular-nums">{{ walletPokedollars() | number }} ₽</b>
-            </p>
-            @if (missing() > 0) {
-              <p
-                class="notice-error rounded-full bg-white px-3 font-bold"
-                role="alert"
-                data-missing
-              >
-                {{ 'training.missing' | translate: { amount: (missing() | number) ?? '' } }}
-              </p>
-            }
-            @if (error(); as key) {
-              <p class="notice-error rounded-full bg-white px-3 font-bold" role="alert" data-error>
-                {{ key | translate }}
-              </p>
-            }
           </div>
-          <div class="ml-auto flex gap-2">
+          <div class="flex gap-2">
             <button
               type="button"
-              class="chip min-h-11 px-4"
+              class="pg-btn pg-sec !min-h-11 max-md:flex-1"
               [disabled]="!dirty() || saving()"
               (click)="reset()"
               data-reset
@@ -340,17 +160,21 @@
             </button>
             <button
               type="button"
-              class="game-button px-8 text-lg"
+              class="pg-btn !min-h-11 max-md:flex-1"
               [disabled]="!canTrain()"
               (click)="train()"
               data-train
             >
+              <app-pg-icon name="check" [size]="18" />
               {{ 'training.train' | translate }}
             </button>
           </div>
         </section>
       } @else {
-        <p class="game-panel rounded-2xl p-4 text-center text-gray-900" data-none>
+        <p
+          class="pg-card pg-ghost m-0 flex min-h-[430px] flex-1 items-center justify-center text-center text-lg"
+          data-none
+        >
           {{ 'training.none' | translate }}
         </p>
       }
@@ -359,27 +183,6 @@
 
   @if (choosingFromBox()) {
     <app-box-picker (picked)="choose($event)" (closed)="choosingFromBox.set(false)" />
-  }
-  @if (catalog(); as data) {
-    @if (moveSlot() !== null) {
-      <app-move-modal
-        [catalog]="data"
-        [moves]="learnable()"
-        [selected]="slotMove()"
-        [taken]="takenMoves()"
-        [allowEmpty]="emptyAllowed()"
-        (picked)="pickMove($event)"
-        (closed)="moveSlot.set(null)"
-      />
-    }
-    @if (choosingNature()) {
-      <app-nature-modal
-        [catalog]="data"
-        [selected]="draft()?.nature ?? null"
-        (picked)="pickNature($event)"
-        (closed)="choosingNature.set(false)"
-      />
-    }
   }
   @if (discarding()) {
     <app-confirm-dialog

@@ -1,11 +1,19 @@
 package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.friends.offeredCopiesOf
+import dev.pokegame.friends.reservedCopiesOf
 import dev.pokegame.idle.workingCopiesOf
+import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.items.giveObject
+import dev.pokegame.items.ownedObjectsOf
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.prices.PriceList
 import dev.pokegame.prices.TrainingPrices
+import dev.pokegame.shop.changeItem
+import dev.pokegame.shop.itemsOf
+import dev.pokegame.shop.setItem
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.SealedCopy
@@ -21,6 +29,7 @@ import org.jetbrains.exposed.v1.core.count
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
+import org.jetbrains.exposed.v1.core.max
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.Database
@@ -36,7 +45,7 @@ import java.util.UUID
 
 /**
  * First generation legendary and mythical Pokémon: a user can only have one of each, apart from the
- * ones of a reputation reward.
+ * ones of a reputation reward or sent by a friend.
  */
 val UNIQUE_POKEMON = setOf(144, 145, 146, 150, 151)
 
@@ -89,6 +98,12 @@ private object PokemonCopies : Table("pokemon_copies") {
     /** Given by a reputation reward: these may repeat a unique Pokémon */
     val fromReward = bool("from_reward").default(false)
 
+    /** Sent by a friend: these may repeat a unique Pokémon too */
+    val fromFriend = bool("from_friend").default(false)
+
+    /** What it holds. An equipped berry is not in the inventory; the other items are always in `held_items` */
+    val heldItem = varchar("held_item", 32).nullable()
+
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -97,7 +112,8 @@ data class CaptureCount(val pokemonId: Int, val quantity: Int)
 
 /**
  * One copy of a Pokémon and where it is: in a Box, where [boxNumber] starts at 1 and [boxSlot] at 0,
- * or in the team at [teamSlot], from 0 on, and then it takes no slot of the Boxes.
+ * or in the team at [teamSlot], from 0 on, and then it takes no slot of the Boxes. It is [reserved]
+ * while a friend has not answered the trade or gift it is in, or while it fights one.
  */
 data class PokemonCopy(
     val id: Long,
@@ -109,6 +125,7 @@ data class PokemonCopy(
     val isProtected: Boolean = false,
     val shiny: Boolean = false,
     val working: Boolean = false,
+    val reserved: Boolean = false,
     val level: Int,
     val experience: Int = 0,
     val nickname: String? = null,
@@ -120,7 +137,11 @@ data class PokemonCopy(
     val originalTrainer: String? = null,
     val fromAdmin: Boolean = false,
     val currentTrainer: String? = null,
-)
+    val heldItem: String? = null,
+) {
+    /** Whether it can be sent to a friend */
+    val sendable get() = teamSlot == null && !isProtected && !working && !reserved
+}
 
 /** What the training zone sets on a copy: the six stat points in the order of [StatBlock], up to four moves. */
 data class Training(val points: StatBlock, val moves: List<String>, val nature: String, val ability: String)
@@ -128,6 +149,7 @@ data class Training(val points: StatBlock, val moves: List<String>, val nature: 
 sealed interface TrainResult {
     data class Trained(val copy: PokemonCopy, val balance: Money, val charged: Long) : TrainResult
     data object NotFound : TrainResult
+    data object Reserved : TrainResult
     data object InvalidMove : TrainResult
     data object InvalidAbility : TrainResult
     data class NotEnoughMoney(val missing: Long) : TrainResult
@@ -139,6 +161,19 @@ sealed interface TrainResult {
  */
 data class SaveResult(val quantity: Int, val copyId: Long? = null, val full: Boolean = false) {
     val added get() = copyId != null
+}
+
+/** What happened when a copy was given an item to hold, or its item taken off. */
+sealed interface HoldResult {
+    data class Changed(val copy: PokemonCopy) : HoldResult
+    data object NotFound : HoldResult
+
+    /** The copy, or the one the item would be taken from, waits for a friend or fights one */
+    data object Reserved : HoldResult
+    data object NotOwned : HoldResult
+
+    /** Another copy of the team holds the same */
+    data object Repeated : HoldResult
 }
 
 /** A copy of a visitor to import, with its place in their team when it had one. */
@@ -154,7 +189,10 @@ data class ImportedCopy(
 data class BoxPosition(val box: Int, val slot: Int)
 
 /** What happened when the team was changed. */
-enum class TeamResult { CHANGED, NOT_FOUND, WORKING, NO_ROOM }
+enum class TeamResult { CHANGED, NOT_FOUND, WORKING, RESERVED, ITEM_REPEATED, NO_ROOM }
+
+/** What happened when a copy was protected, or its protection taken off. */
+enum class ProtectResult { DONE, NOT_FOUND, RESERVED }
 
 /** What happened when the copies were sorted. */
 enum class SortResult { SORTED, NO_SUCH_BOX }
@@ -171,10 +209,31 @@ sealed interface ReleaseCopyResult {
     data object NotFound : ReleaseCopyResult
     data object Protected : ReleaseCopyResult
     data object Working : ReleaseCopyResult
+    data object Reserved : ReleaseCopyResult
 }
 
 /** What happened when several copies were released: either all of them or none. */
-enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING }
+enum class ReleaseManyResult { RELEASED, NOT_FOUND, PROTECTED, WORKING, RESERVED }
+
+/** How many species the user has. Runs inside the caller's transaction. */
+fun speciesCountOf(userId: Long): Int = PokemonCopies
+    .select(PokemonCopies.pokemonId)
+    .where { PokemonCopies.userId eq userId }
+    .withDistinct()
+    .count()
+    .toInt()
+
+/** The [limit] species the user caught most recently, the latest first. Runs inside the caller's transaction. */
+fun latestSpeciesOf(userId: Long, limit: Int): List<Int> {
+    val latest = PokemonCopies.capturedAt.max()
+    return PokemonCopies
+        .select(PokemonCopies.pokemonId, latest)
+        .where { PokemonCopies.userId eq userId }
+        .groupBy(PokemonCopies.pokemonId)
+        .orderBy(latest to SortOrder.DESC, PokemonCopies.pokemonId to SortOrder.DESC)
+        .limit(limit)
+        .map { it[PokemonCopies.pokemonId] }
+}
 
 /** Every user has their own copies, each one in a slot of their Boxes or in their team. */
 class CaptureRepository(private val database: Database) {
@@ -256,7 +315,7 @@ class CaptureRepository(private val database: Database) {
         leftOut
     }
 
-    /** Releases that copy only, unless it is protected or working on the farm. */
+    /** Releases that copy only, unless it is protected, working on the farm or reserved. */
     suspend fun releaseCopy(userId: Long, copyId: Long): ReleaseCopyResult = query {
         lock(userId)
         val copy = PokemonCopies
@@ -270,14 +329,18 @@ class CaptureRepository(private val database: Database) {
         if (copyId in workingCopiesOf(userId)) {
             return@query ReleaseCopyResult.Working
         }
+        if (copyId in reservedCopiesOf(userId)) {
+            return@query ReleaseCopyResult.Reserved
+        }
 
         val pokemonId = copy[PokemonCopies.pokemonId]
+        returnHeldItems(listOf(copyId))
         PokemonCopies.deleteWhere { (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }
         compactTeam(userId)
         ReleaseCopyResult.Released(CaptureCount(pokemonId, quantityOf(userId, pokemonId)))
     }
 
-    /** Releases all those copies, or none when one of them is not the user's, is protected or works. */
+    /** Releases all those copies, or none when one of them is not the user's, is protected, works or is reserved. */
     suspend fun releaseCopies(userId: Long, copyIds: Set<Long>): ReleaseManyResult = query {
         lock(userId)
         val found = PokemonCopies
@@ -288,7 +351,9 @@ class CaptureRepository(private val database: Database) {
             found.size != copyIds.size -> ReleaseManyResult.NOT_FOUND
             found.any { it } -> ReleaseManyResult.PROTECTED
             workingCopiesOf(userId).any { it in copyIds } -> ReleaseManyResult.WORKING
+            reservedCopiesOf(userId).any { it in copyIds } -> ReleaseManyResult.RESERVED
             else -> {
+                returnHeldItems(copyIds)
                 PokemonCopies.deleteWhere { (PokemonCopies.userId eq userId) and (PokemonCopies.id inList copyIds) }
                 compactTeam(userId)
                 ReleaseManyResult.RELEASED
@@ -296,11 +361,16 @@ class CaptureRepository(private val database: Database) {
         }
     }
 
-    /** Protects that copy from being released, or takes the protection off. False when the user has no such copy. */
-    suspend fun protectCopy(userId: Long, copyId: Long, protect: Boolean): Boolean = query {
-        PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+    /** Protects that copy from being released, or takes the protection off, unless it is reserved. */
+    suspend fun protectCopy(userId: Long, copyId: Long, protect: Boolean): ProtectResult = query {
+        lock(userId)
+        if (copyId in reservedCopiesOf(userId)) {
+            return@query ProtectResult.RESERVED
+        }
+        val changed = PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
             it[isProtected] = protect
-        } > 0
+        }
+        if (changed > 0) ProtectResult.DONE else ProtectResult.NOT_FOUND
     }
 
     /**
@@ -311,8 +381,11 @@ class CaptureRepository(private val database: Database) {
     suspend fun trainCopy(userId: Long, copyId: Long, training: Training, prices: PriceList): TrainResult = query {
         lock(userId)
         val copy = copiesOf(userId, listOf(copyId)).singleOrNull() ?: return@query TrainResult.NotFound
+        if (copy.reserved) {
+            return@query TrainResult.Reserved
+        }
         val species = Pokedex.species(copy.pokemonId)
-        val learnable = Pokedex.learnableMovesUpTo(copy.pokemonId, copy.level)
+        val learnable = Pokedex.learnableMoves(copy.pokemonId, copy.level)
         if (training.moves.any { it !in learnable && it !in copy.moves }) {
             return@query TrainResult.InvalidMove
         }
@@ -362,6 +435,49 @@ class CaptureRepository(private val database: Database) {
     }
 
     /**
+     * Gives that copy [itemId] to hold, or takes off what it holds with null. What it held goes back
+     * to the inventory. An item that another copy holds comes from it, a berry only when there is none
+     * left in the inventory. Nothing changes when it is refused.
+     */
+    suspend fun holdItem(userId: Long, copyId: Long, itemId: String?): HoldResult = query {
+        lock(userId)
+        val copies = copiesOf(userId)
+        val copy = copies.find { it.id == copyId } ?: return@query HoldResult.NotFound
+        if (copy.reserved) {
+            return@query HoldResult.Reserved
+        }
+        if (copy.heldItem == itemId) {
+            return@query HoldResult.Changed(copy)
+        }
+
+        if (itemId != null) {
+            val holders = copies.filter { it.heldItem == itemId }
+            val inBag = if (HeldItemCatalog.isBerry(itemId)) {
+                (itemsOf(userId)[itemId] ?: 0) > 0
+            } else {
+                holders.isEmpty() && itemId in ownedObjectsOf(userId)
+            }
+            // From the team first, so that taking it from there does not count as repeating it
+            val from = if (inBag) null else holders.filter { !it.reserved }.minByOrNull { it.teamSlot ?: TEAM_SIZE }
+            if (!inBag && from == null) {
+                return@query if (holders.isEmpty()) HoldResult.NotOwned else HoldResult.Reserved
+            }
+            if (copy.teamSlot != null && holders.any { it.teamSlot != null && it.id != from?.id }) {
+                return@query HoldResult.Repeated
+            }
+            if (from != null) {
+                returnHeldItems(listOf(from.id))
+            }
+            if (HeldItemCatalog.isBerry(itemId)) {
+                setItem(userId, itemId, itemsOf(userId).getValue(itemId) - 1)
+            }
+        }
+        returnHeldItems(listOf(copyId))
+        PokemonCopies.update({ PokemonCopies.id eq copyId }) { it[heldItem] = itemId }
+        HoldResult.Changed(copiesOf(userId, listOf(copyId)).single())
+    }
+
+    /**
      * Makes [copyIds] the whole team, in that order. The copies leaving it go to [to], the first one
      * to that slot if it ends up free and the rest to the first free slots of its Box. Without [to]
      * they take the slots the ones joining leave, and then the first free ones. Nothing changes when
@@ -374,6 +490,13 @@ class CaptureRepository(private val database: Database) {
         val joining = team.filter { it.teamSlot == null }
         if (joining.any { it.working }) {
             return@query TeamResult.WORKING
+        }
+        if (joining.any { it.reserved }) {
+            return@query TeamResult.RESERVED
+        }
+        val held = team.mapNotNull { it.heldItem }
+        if (held.toSet().size != held.size) {
+            return@query TeamResult.ITEM_REPEATED
         }
 
         val leaving = byId.values.filter { it.teamSlot != null && it.id !in copyIds }
@@ -575,6 +698,82 @@ private fun compactTeam(userId: Long) {
     }
 }
 
+/**
+ * Takes off what those copies hold and gives it back to the inventory of their owner, over the limit
+ * too, so nothing is lost. Inside a transaction that holds the owners only.
+ */
+private fun returnHeldItems(copyIds: Collection<Long>) {
+    val held = PokemonCopies
+        .select(PokemonCopies.userId, PokemonCopies.heldItem)
+        .where { (PokemonCopies.id inList copyIds) and PokemonCopies.heldItem.isNotNull() }
+        .map { it[PokemonCopies.userId] to checkNotNull(it[PokemonCopies.heldItem]) }
+    if (held.isEmpty()) return
+    // The other items never left the ones the user has
+    held.filter { (_, itemId) -> HeldItemCatalog.isBerry(itemId) }
+        .groupingBy { it }
+        .eachCount()
+        .forEach { (owned, quantity) ->
+            val (userId, berry) = owned
+            setItem(userId, berry, (itemsOf(userId)[berry] ?: 0) + quantity)
+        }
+    PokemonCopies.update({ PokemonCopies.id inList copyIds }) { it[heldItem] = null }
+}
+
+/**
+ * That copy has eaten its [berry] in a battle: it no longer holds it. If it was given to another one
+ * or taken off meanwhile, it comes from the inventory, and with none there nothing is lost, which is
+ * answered with false. Inside a transaction that holds the user only.
+ */
+internal fun spendBerry(userId: Long, copyId: Long, berry: String): Boolean {
+    val taken = PokemonCopies.update({
+        (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq berry)
+    }) { it[heldItem] = null }
+    if (taken > 0) return true
+    val left = itemsOf(userId)[berry] ?: 0
+    if (left == 0) return false
+    setItem(userId, berry, left - 1)
+    return true
+}
+
+/**
+ * That copy has had back in the same battle the [berry] [spendBerry] took. It goes to the inventory if
+ * the copy cannot hold it now, as in [holdAnother]. Inside a transaction that holds the user only.
+ */
+internal fun restoreBerry(userId: Long, copyId: Long, berry: String) {
+    changeItem(userId, berry, 1, true)
+    holdAnother(userId, copyId, berry)
+}
+
+/**
+ * Gives that copy, which ate its [berry] in a battle, another one of the inventory. It is left as it
+ * is when the user no longer has it, it holds something else, it is reserved or another one of its
+ * team already holds that berry. Answers whether it holds one in the end. Inside a transaction that
+ * holds the user only.
+ */
+internal fun holdAnother(userId: Long, copyId: Long, berry: String): Boolean {
+    val copy = copiesOf(userId, listOf(copyId)).singleOrNull() ?: return false
+    if (copy.heldItem != null || copy.reserved) return copy.heldItem == berry
+    val left = itemsOf(userId)[berry] ?: 0
+    if (left == 0 || (copy.teamSlot != null && teamCopies(userId).any { it.heldItem == berry })) return false
+    setItem(userId, berry, left - 1)
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) { it[heldItem] = berry }
+    return true
+}
+
+/** Leaves the copies of the user that hold [itemId] without it, and gives nothing back. Inside a transaction only. */
+internal fun takeOff(userId: Long, itemId: String) {
+    PokemonCopies.update({ (PokemonCopies.userId eq userId) and (PokemonCopies.heldItem eq itemId) }) {
+        it[heldItem] = null
+    }
+}
+
+/** Which copies of the user hold each item, by its id. Inside a transaction only. */
+internal fun holdersOf(userId: Long): Map<String, List<Long>> = PokemonCopies
+    .select(PokemonCopies.id, PokemonCopies.heldItem)
+    .where { (PokemonCopies.userId eq userId) and PokemonCopies.heldItem.isNotNull() }
+    .orderBy(PokemonCopies.id to SortOrder.ASC)
+    .groupBy({ checkNotNull(it[PokemonCopies.heldItem]) }, { it[PokemonCopies.id] })
+
 /** The unique species the user has. Inside a transaction only. */
 fun uniqueOwnedBy(userId: Long): Set<Int> = PokemonCopies
     .select(PokemonCopies.pokemonId)
@@ -660,17 +859,21 @@ data class NewCopies(
     val details: PokemonDetails = PokemonDetails(),
 )
 
+/** How many copies went in, and whether they came without their item because the user already had it. */
+data class AddedCopies(val count: Int, val heldItemSkipped: Boolean = false)
+
 /**
  * Gives many copies in the free slots, first to last, and answers how many of each entry went in:
  * only those that fit, and a unique Pokémon once, and not at all when the user already has it.
- * Inside a transaction only.
+ * Each copy brings the item it holds: a berry of its own, or an item that becomes the user's, unless
+ * they already have it. Inside a transaction only.
  */
-fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
+fun addCopies(userId: Long, copies: List<NewCopies>): List<AddedCopies> {
     lock(userId)
     val free = freePositions(userId)
     val uniqueOwned = uniqueOwnedBy(userId).toMutableSet()
 
-    val slots = mutableListOf<Pair<NewCopies, Int>>()
+    val slots = mutableListOf<Triple<NewCopies, Int, String?>>()
     val added = copies.map { entry ->
         val wanted = when {
             entry.pokemonId !in UNIQUE_POKEMON -> entry.quantity
@@ -678,37 +881,41 @@ fun addCopies(userId: Long, copies: List<NewCopies>): List<Int> {
             else -> 0
         }
         val count = minOf(wanted, free.size)
-        repeat(count) { slots += entry to free.removeFirst() }
+        val item = entry.details.heldItem
+        val skipped = item != null && count > 0 && HeldItemCatalog.isObject(item) && !giveObject(userId, item)
+        repeat(count) { slots += Triple(entry, free.removeFirst(), item.takeUnless { skipped }) }
         if (count > 0 && entry.pokemonId in UNIQUE_POKEMON) {
             uniqueOwned += entry.pokemonId
         }
-        count
+        AddedCopies(count, skipped)
     }
-    PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position) ->
+    PokemonCopies.batchInsert(slots, shouldReturnGeneratedValues = false) { (entry, position, item) ->
         fill(userId, newPokemon(entry.pokemonId, entry.shiny, entry.level, details = entry.details), position)
         this[PokemonCopies.fromAdmin] = true
+        this[PokemonCopies.heldItem] = item
     }
     return added
 }
 
 /**
  * Takes up to [quantity] copies of a species, only the shiny ones or only the others, the newest
- * first, from the Boxes or the team. Protected copies and those working on the farm stay. Answers how many went. Inside a
- * transaction only.
+ * first, from the Boxes or the team. Protected copies, those working on the farm and the reserved
+ * ones stay. Answers how many went. Inside a transaction only.
  */
 fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): Int {
     lock(userId)
-    val working = workingCopiesOf(userId)
+    val busy = workingCopiesOf(userId) + reservedCopiesOf(userId)
     val ids = PokemonCopies
         .select(PokemonCopies.id)
         .where {
             owned(userId, pokemonId) and (PokemonCopies.isProtected eq false) and (PokemonCopies.shiny eq shiny)
         }
         .map { it[PokemonCopies.id] }
-        .filter { it !in working }
+        .filter { it !in busy }
         .sortedDescending()
         .take(quantity)
     if (ids.isNotEmpty()) {
+        returnHeldItems(ids)
         PokemonCopies.deleteWhere { PokemonCopies.id inList ids }
         compactTeam(userId)
     }
@@ -718,6 +925,7 @@ fun removeCopies(userId: Long, pokemonId: Int, shiny: Boolean, quantity: Int): I
 /** The copies of the user, or only the ones of [ids], the team first and then the Boxes. Inside a transaction only. */
 private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonCopy> {
     val working = workingCopiesOf(userId)
+    val reserved = reservedCopiesOf(userId)
     val trainer = Users.select(Users.username).where { Users.id eq userId }.singleOrNull()?.get(Users.username)
     return PokemonCopies
         .selectAll()
@@ -741,6 +949,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 isProtected = it[PokemonCopies.isProtected],
                 shiny = it[PokemonCopies.shiny],
                 working = it[PokemonCopies.id] in working,
+                reserved = it[PokemonCopies.id] in reserved,
                 level = it[PokemonCopies.level],
                 experience = it[PokemonCopies.experience],
                 nickname = it[PokemonCopies.nickname],
@@ -759,6 +968,7 @@ private fun copiesOf(userId: Long, ids: Collection<Long>? = null): List<PokemonC
                 originalTrainer = it[PokemonCopies.originalTrainer],
                 fromAdmin = it[PokemonCopies.fromAdmin],
                 currentTrainer = trainer,
+                heldItem = it[PokemonCopies.heldItem],
             )
         }
 }
@@ -771,19 +981,120 @@ fun teamCopies(userId: Long): List<PokemonCopy> = copiesOf(userId).filter { it.t
 
 /**
  * Keeps what a battle gave that copy: its level, the experience inside it and its species, which
- * changes on evolving, when [ability] may come with it. Nothing happens when the user no longer has
- * it. Inside a transaction only.
+ * changes on evolving from [from], when [ability] may come with it. Nothing happens when the user no
+ * longer has it as it was: it waits for the answer of a friend, or evolved meanwhile. It never goes
+ * back: a battle against a friend may have left it further while this one waited. Inside a
+ * transaction only.
  */
-fun saveBattleProgress(userId: Long, copyId: Long, pokemonId: Int, level: Int, experience: Int, ability: String?) {
-    PokemonCopies.update({ (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId) }) {
+fun saveBattleProgress(
+    userId: Long,
+    copyId: Long,
+    from: Int,
+    pokemonId: Int,
+    level: Int,
+    experience: Int,
+    ability: String?,
+) {
+    if (copyId in offeredCopiesOf(userId)) return
+    val asItWas = (PokemonCopies.id eq copyId) and owned(userId, from)
+    val now = PokemonCopies
+        .select(PokemonCopies.level, PokemonCopies.experience)
+        .where { asItWas }
+        .singleOrNull() ?: return
+    val (oldLevel, oldExperience) = now[PokemonCopies.level] to now[PokemonCopies.experience]
+    val further = level > oldLevel || (level == oldLevel && experience > oldExperience)
+    PokemonCopies.update({ asItWas }) {
         it[PokemonCopies.pokemonId] = pokemonId
-        it[PokemonCopies.level] = level
-        it[PokemonCopies.experience] = experience
+        if (further) {
+            it[PokemonCopies.level] = level
+            it[PokemonCopies.experience] = experience
+        }
         if (ability != null) it[PokemonCopies.ability] = ability
     }
 }
 
-/** Releases every copy of the user, protected ones too. Inside a transaction only. */
+/** What a copy got in a battle. [evolvedFrom] is what it was before, if it evolved. */
+data class CopyGrowth(
+    val copyId: Long,
+    val pokemonId: Int,
+    val evolvedFrom: Int?,
+    val gained: Int,
+    val fromLevel: Int,
+    val level: Int,
+    val experience: Int,
+)
+
+/**
+ * Adds to that copy the experience it [gained] in a battle, over the one it has now, and turns it
+ * from [from] into [to] with [ability] if they are not the same. Null when the user no longer has
+ * it. Inside a transaction that holds the user only.
+ */
+fun addBattleExperience(userId: Long, copyId: Long, gained: Int, from: Int, to: Int, ability: String): CopyGrowth? {
+    val own = (PokemonCopies.id eq copyId) and (PokemonCopies.userId eq userId)
+    val now = PokemonCopies
+        .select(PokemonCopies.pokemonId, PokemonCopies.level, PokemonCopies.experience)
+        .where { own }
+        .singleOrNull() ?: return null
+    val species = now[PokemonCopies.pokemonId]
+    val fromLevel = now[PokemonCopies.level]
+    val (level, experience) = Pokedex.levelAfter(species, fromLevel, now[PokemonCopies.experience], gained)
+    val evolves = from != to && species == from
+    PokemonCopies.update({ own }) {
+        it[PokemonCopies.level] = level
+        it[PokemonCopies.experience] = experience
+        if (evolves) {
+            it[pokemonId] = to
+            it[PokemonCopies.ability] = ability
+        }
+    }
+    return CopyGrowth(copyId, if (evolves) to else species, from.takeIf { evolves }, gained, fromLevel, level, experience)
+}
+
+/**
+ * Gives a copy to [userId] in their first free slot, as it is but without the item it holds, which
+ * stays with its owner. False when their Boxes are full. Inside a transaction that holds both users
+ * only.
+ */
+fun giveCopy(copyId: Long, userId: Long): Boolean {
+    val position = freePositions(userId).firstOrNull() ?: return false
+    returnHeldItems(listOf(copyId))
+    handOver(copyId, userId, position / BOX_SIZE + 1, position % BOX_SIZE)
+    return true
+}
+
+/**
+ * Swaps the owners of two copies that are in the Boxes, as they are but without the items they hold,
+ * which stay with their owners: each one takes the slot of the other. Inside a transaction that holds both users only.
+ */
+fun swapCopies(userId: Long, copy: PokemonCopy, otherId: Long, other: PokemonCopy) {
+    returnHeldItems(listOf(copy.id, other.id))
+    // The slots are unique, so one of them steps aside while the other takes its place
+    PokemonCopies.update({ PokemonCopies.id eq copy.id }) { it[boxNumber] = SWAP_BOX }
+    handOver(other.id, userId, checkNotNull(copy.boxNumber), checkNotNull(copy.boxSlot))
+    handOver(copy.id, otherId, checkNotNull(other.boxNumber), checkNotNull(other.boxSlot))
+}
+
+private fun handOver(copyId: Long, userId: Long, box: Int, slot: Int) {
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+        it[PokemonCopies.userId] = userId
+        it[boxNumber] = box
+        it[boxSlot] = slot
+        it[fromFriend] = true
+    }
+}
+
+/** Turns a copy into another species, with the ability it has there. Inside a transaction only. */
+fun evolveCopy(copyId: Long, pokemonId: Int, ability: String) {
+    PokemonCopies.update({ PokemonCopies.id eq copyId }) {
+        it[PokemonCopies.pokemonId] = pokemonId
+        it[PokemonCopies.ability] = ability
+    }
+}
+
+/**
+ * Releases every copy of the user, protected ones too, and what they hold is gone: the reset that
+ * calls it empties the inventory as well. Inside a transaction only.
+ */
 fun releaseAllCopies(userId: Long) {
     PokemonCopies.deleteWhere { PokemonCopies.userId eq userId }
 }

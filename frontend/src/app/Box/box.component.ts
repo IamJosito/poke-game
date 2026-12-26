@@ -1,9 +1,5 @@
-import { faRightLeft } from '@fortawesome/free-solid-svg-icons/faRightLeft';
-import { faArrowDownWideShort } from '@fortawesome/free-solid-svg-icons/faArrowDownWideShort';
-import { IconComponent } from '../shared/Icon/icon';
-import { DecimalPipe, DOCUMENT, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, DOCUMENT, NgOptimizedImage } from '@angular/common';
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -11,26 +7,31 @@ import {
   effect,
   ElementRef,
   inject,
-  output,
   signal,
   viewChild,
 } from '@angular/core';
-import { NO_MOTION } from '../shared/reduced-motion';
-import { PokemonCopy, TEAM_SIZE } from '../models/capture.model';
+import { isLocked, PokemonCopy, TEAM_SIZE } from '../models/capture.model';
 import { Pokemon } from '../models/pokemon.model';
 import { ReleaseCaptchaComponent } from '../Pokedex/ReleaseCaptcha/release-captcha';
+import { LeavingItemsComponent } from '../shared/HeldItems/leaving-items';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../shared/WorkBadge/work-badge';
 import { SoundService } from '../sound/sound.service';
-import { TrashBinComponent } from './TrashBin/trash-bin';
-import { PokemonDataComponent } from './PokemonData/pokemon-data';
+import { Router, RouterLink } from '@angular/router';
+import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { TypeLabelComponent } from '../shared/TypeLabel/type-label';
+import { BoxPosition } from './box-position';
 import { TranslationKey } from '../i18n/translations';
 import { setTeam, TeamDrop } from '../services/guest-team';
 import { TeamService } from '../services/team.service';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
+import { menuPlace } from './menu-place';
 import { menuIconUrl, shinySpriteUrl, spriteUrl } from '../transformer/pokemon.transformer';
+import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
+import { pagePoint, pageRect } from '../shared/page-zoom';
 
 /** A slot of the box on screen: empty when the copy is null */
 type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
@@ -55,8 +56,8 @@ type Drag = {
 /** A place of the team on screen: empty when the copy is null */
 type TeamPlace = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null };
 
-/** Columns of a box: 30 slots make 5 rows of 6 */
-const COLUMNS = 6;
+/** The menu of a copy, and where it is drawn next to it */
+type OpenMenu = { copy: PokemonCopy; team: boolean; place: { left: number; top: number } };
 
 /** How far the pointer has to travel before a press becomes a drag, so a click still opens the menu */
 const DRAG_THRESHOLD_PX = 6;
@@ -64,62 +65,51 @@ const DRAG_THRESHOLD_PX = 6;
 /** Holding a dragged Pokémon over an arrow changes the box after this long, and again after the same time */
 export const ARROW_HOVER_MS = 700;
 
-/** Classes of the menu next to a slot, which opens towards the inside of the box so it is never cut off */
-const MENU_PLACEMENT = {
-  left: 'left-1',
-  right: 'right-1',
-  below: 'top-full',
-  above: 'bottom-full',
-} as const;
-
 /**
- * The Pokémon of the trainer, copy by copy, in boxes of 30 slots. It is a modal that any screen
- * can open, so it removes itself by asking its parent to stop rendering it.
+ * The Pokémon of the trainer, copy by copy, in boxes of 30 slots, with the team and the one that
+ * is looked at.
  */
 @Component({
   selector: 'app-box',
   templateUrl: './box.component.html',
-  styleUrls: ['./box.component.scss', './PokemonData/data-row.scss'],
+  styleUrl: './box.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
+    AmountPipe,
     TranslatePipe,
     DecimalPipe,
     NgOptimizedImage,
-    NgTemplateOutlet,
-    PokemonDataComponent,
+    RouterLink,
+    PgIconComponent,
+    TypeLabelComponent,
     ReleaseCaptchaComponent,
     ConfirmDialogComponent,
-    TrashBinComponent,
+    LeavingItemsComponent,
     WorkBadgeComponent,
   ],
+  host: {
+    class: 'block h-full',
+    '(document:keydown)': 'onKeydown($event)',
+    '(document:click)': 'onClickAnywhere($event)',
+  },
 })
 export class BoxComponent {
-  protected readonly icons = { sortBox: faRightLeft, sortAll: faArrowDownWideShort };
+  protected readonly isLocked = isLocked;
   protected readonly pokemonStore = inject(PokemonStore);
   protected readonly captureStore = inject(CaptureStore);
   private readonly sound = inject(SoundService);
   private readonly teamService = inject(TeamService);
-  private readonly noMotion = inject(NO_MOTION);
+  private readonly router = inject(Router);
+  private readonly position = inject(BoxPosition);
   private readonly document = inject(DOCUMENT);
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly firstOption = viewChild<ElementRef<HTMLButtonElement>>('firstOption');
 
-  readonly closed = output<void>();
-
-  protected readonly columns = COLUMNS;
   protected readonly menuIconUrl = menuIconUrl;
   protected readonly shinySpriteUrl = shinySpriteUrl;
   protected readonly spriteUrl = spriteUrl;
 
   /** The box on screen, starting at 1 */
-  private readonly requestedBox = signal(1);
-
-  /** The system setting is only known in the browser, so the server renders with motion */
-  protected readonly still = signal(false);
-
-  /** Copy whose data is open over the box, followed by its id so a new nickname shows */
-  private readonly detailedId = signal<number | null>(null);
+  private readonly requestedBox = signal(this.position.box);
 
   /** Copy waiting for the captcha to be solved before it is released */
   protected readonly releaseCandidate = signal<PokemonCopy | null>(null);
@@ -142,7 +132,7 @@ export class BoxComponent {
   /** Copies dropped in the bin, waiting for the warning to be accepted */
   protected readonly trashCandidates = signal<PokemonCopy[] | null>(null);
   protected readonly trashReleasable = computed(() =>
-    (this.trashCandidates() ?? []).filter((copy) => !copy.protected && !copy.working),
+    (this.trashCandidates() ?? []).filter((copy) => !isLocked(copy) && !copy.working),
   );
   protected readonly trashKept = computed(
     () => (this.trashCandidates()?.length ?? 0) - this.trashReleasable().length,
@@ -161,18 +151,29 @@ export class BoxComponent {
   protected readonly trashOpen = computed(() => {
     const drag = this.drag();
     if (drag?.active) {
-      return this.overTrash() && drag.copies.some((copy) => !copy.protected);
+      return this.overTrash() && drag.copies.some((copy) => !isLocked(copy));
     }
     return this.overTrash() && this.selectedCopies().length > 0;
   });
   protected readonly trashRefusing = computed(() => {
     const drag = this.drag();
-    return !!drag?.active && this.overTrash() && drag.copies.every((copy) => copy.protected);
+    return !!drag?.active && this.overTrash() && drag.copies.every(isLocked);
   });
 
   /** Menu with the options of a copy, open next to its slot or its place in the team */
-  protected readonly menu = signal<{ copy: PokemonCopy; index: number; team: boolean } | null>(
-    null,
+  protected readonly menu = signal<OpenMenu | null>(null);
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  /** The menu follows the copy, so it shows its new protection at once */
+  protected readonly menuOf = computed(() => {
+    const open = this.menu();
+    const copy = open && this.captureStore.copies().find(({ id }) => id === open.copy.id);
+    const pokemon = copy ? this.pokemonById().get(copy.pokemonId) : undefined;
+    return open && copy && pokemon ? { copy, pokemon, team: open.team, place: open.place } : null;
+  });
+
+  private readonly catalog = signal<PokedexCatalog | null>(null);
+  protected readonly types = computed(
+    () => this.catalog()?.species[this.preview()?.pokemon.id ?? 0] ?? [],
   );
 
   /** Copy under the pointer or with the focus, and the one that was chosen last: the left panel shows them */
@@ -245,12 +246,6 @@ export class BoxComponent {
     };
   });
 
-  protected readonly detailed = computed(() => {
-    const copy = this.captureStore.copies().find(({ id }) => id === this.detailedId());
-    const pokemon = copy ? this.pokemonById().get(copy.pokemonId) : undefined;
-    return copy && pokemon ? { copy, pokemon } : null;
-  });
-
   protected readonly candidatePokemon = computed(() => {
     const copy = this.releaseCandidate();
     return copy ? (this.pokemonById().get(copy.pokemonId) ?? null) : null;
@@ -263,11 +258,7 @@ export class BoxComponent {
 
   constructor() {
     this.captureStore.loadCopies();
-    afterNextRender(() => {
-      this.still.set(this.noMotion());
-      // A modal dialog traps the focus. `showModal` is missing in the test DOM
-      this.dialog().nativeElement.showModal?.();
-    });
+    void loadCatalog().then((loaded) => this.catalog.set(loaded));
     // The options of a copy get the focus as they open, so the keyboard can reach them
     effect(() => this.firstOption()?.nativeElement.focus());
     inject(DestroyRef).onDestroy(() => this.stopDragging());
@@ -281,6 +272,7 @@ export class BoxComponent {
     if (target !== this.box()) {
       this.sound.play('cursor');
       this.requestedBox.set(target);
+      this.position.box = target;
     }
   }
 
@@ -327,7 +319,7 @@ export class BoxComponent {
 
   /** Asks before releasing what was dropped in the bin; protected copies never go in */
   private dropInTrash(copies: PokemonCopy[]): void {
-    if (copies.every((copy) => copy.protected)) {
+    if (copies.every(isLocked)) {
       this.sound.play('wrong');
       this.trashRefused.set(true);
       return;
@@ -349,21 +341,6 @@ export class BoxComponent {
     this.captureStore.releaseCopies(copies);
     this.selecting.set(false);
     this.selectedIds.set(new Set());
-  }
-
-  /** Beside the team on wide screens, under it on phones, where the team is a row */
-  protected menuPlacement(index: number, team = false): string {
-    if (team) {
-      return index >= TEAM_SIZE / 2
-        ? 'team-menu-end right-0 top-full'
-        : 'team-menu-start left-0 top-full';
-    }
-    const column = index % COLUMNS;
-    const row = Math.floor(index / COLUMNS);
-    return [
-      column >= COLUMNS / 2 ? MENU_PLACEMENT.right : MENU_PLACEMENT.left,
-      row >= 3 ? MENU_PLACEMENT.above : MENU_PLACEMENT.below,
-    ].join(' ');
   }
 
   protected hover(copy: PokemonCopy | null): void {
@@ -391,7 +368,7 @@ export class BoxComponent {
       this.selectedIds.set(ids);
       return;
     }
-    this.toggleMenu(copy, slot.index, false);
+    this.toggleMenu(copy, false, event.currentTarget as HTMLElement);
   }
 
   /** A click or the keyboard on a member of the team opens its options, as in the slots */
@@ -404,16 +381,18 @@ export class BoxComponent {
     this.selectedId.set(copy.id);
     this.trashRefused.set(false);
     if (!this.selecting()) {
-      this.toggleMenu(copy, place.index, true);
+      this.toggleMenu(copy, true, event.currentTarget as HTMLElement);
     }
   }
 
-  private toggleMenu(copy: PokemonCopy, index: number, team: boolean): void {
+  private toggleMenu(copy: PokemonCopy, team: boolean, slot: HTMLElement): void {
     if (this.menu()?.copy.id === copy.id) {
       this.menu.set(null);
     } else {
       this.sound.play('open');
-      this.menu.set({ copy, index, team });
+      const host = this.grid()!.nativeElement;
+      const place = menuPlace(pageRect(slot), pageRect(host), pageRect(host.parentElement!));
+      this.menu.set({ copy, team, place });
     }
   }
 
@@ -421,8 +400,8 @@ export class BoxComponent {
   protected joinTeam(copy: PokemonCopy): void {
     this.menu.set(null);
     const ids = this.teamIds();
-    if (copy.working) {
-      this.refuse('errors.teamWorking');
+    if (copy.working || copy.reserved) {
+      this.refuse(copy.working ? 'errors.teamWorking' : 'errors.reserved');
     } else if (ids.length < TEAM_SIZE) {
       this.changeTeam([...ids, copy.id]);
     }
@@ -451,6 +430,14 @@ export class BoxComponent {
     if (ids.join() === this.teamIds().join()) {
       return;
     }
+    const held = this.captureStore
+      .copies()
+      .filter(({ id, heldItem }) => heldItem && ids.includes(id))
+      .map(({ heldItem }) => heldItem);
+    if (new Set(held).size < held.length) {
+      this.refuse('errors.teamItemRepeated');
+      return;
+    }
     const changed = setTeam(this.captureStore.copies(), ids, to);
     if (!changed) {
       this.refuse('errors.teamBoxesFull');
@@ -475,6 +462,10 @@ export class BoxComponent {
       this.refuse(drag.copy.working ? 'errors.teamWorking' : 'errors.teamOne');
       return;
     }
+    if (drag.copy.reserved) {
+      this.refuse('errors.reserved');
+      return;
+    }
     if (drag.fromTeam) {
       ids.splice(ids.indexOf(drag.copy.id), 1);
       ids.splice(Math.min(index, ids.length), 0, drag.copy.id);
@@ -489,8 +480,8 @@ export class BoxComponent {
   /** A member dropped on a slot of the box goes there, and the copy in that slot takes its place */
   private dropFromTeam(copy: PokemonCopy, slot: number): void {
     const occupant = this.slots()[slot]?.copy;
-    if (occupant?.working) {
-      this.refuse('errors.teamWorking');
+    if (occupant?.working || occupant?.reserved) {
+      this.refuse(occupant.working ? 'errors.teamWorking' : 'errors.reserved');
       return;
     }
     const ids = this.teamIds();
@@ -503,20 +494,15 @@ export class BoxComponent {
     this.changeTeam(ids, { box: this.box(), slot });
   }
 
-  protected openDetail(copy: PokemonCopy): void {
+  /** The data of a copy has a screen of its own */
+  protected openData(copy: PokemonCopy): void {
     this.sound.play('open');
     this.menu.set(null);
-    this.detailedId.set(copy.id);
-  }
-
-  protected closeDetail(): void {
-    this.sound.play('close');
-    this.detailedId.set(null);
+    void this.router.navigate(['/box', copy.id]);
   }
 
   protected askToRelease(copy: PokemonCopy): void {
     this.menu.set(null);
-    this.detailedId.set(null);
     this.releaseCandidate.set(copy);
   }
 
@@ -552,36 +538,23 @@ export class BoxComponent {
     this.captureStore.sortCopies(null);
   }
 
-  protected close(): void {
-    this.closed.emit();
-  }
-
-  /** Escape closes the menu first, then leaves the selection, and closes the box after that */
-  protected onCancel(event: Event): void {
-    event.preventDefault();
-    if (this.menu()) {
-      this.menu.set(null);
-    } else if (this.selecting()) {
-      this.stopSelecting();
-    } else {
-      this.close();
-    }
-  }
-
-  /** The dialog covers the whole window, so a click on it is a click outside the box */
-  protected onDialogClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (target === this.dialog().nativeElement) {
-      this.close();
-    } else if (!target.closest('[data-menu], [data-slot-button]')) {
+  protected onClickAnywhere(event: MouseEvent): void {
+    if (!(event.target as HTMLElement).closest('[data-menu], [data-slot-button]')) {
       this.menu.set(null);
     }
   }
 
-  /** Left and right, or A and D, change the box */
+  /** Left and right, or A and D, change the box; Escape closes the menu or leaves the selection */
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.menu()) {
+        this.menu.set(null);
+      } else if (this.selecting()) {
+        this.stopSelecting();
+      }
+      return;
+    }
     if (
-      this.detailed() ||
       this.releaseCandidate() ||
       this.confirmingSortAll() ||
       this.trashCandidates() ||
@@ -613,16 +586,17 @@ export class BoxComponent {
     if (!copy || !pokemon || event.button > 0 || copy.working || this.isReleasing(copy)) {
       return;
     }
+    const { x, y } = pagePoint(event);
     const group = !fromTeam && this.isSelected(copy) ? this.selectedCopies() : [copy];
     this.drag.set({
       copy,
       fromTeam,
       copies: group,
       pokemon,
-      startX: event.clientX,
-      startY: event.clientY,
-      x: event.clientX,
-      y: event.clientY,
+      startX: x,
+      startY: y,
+      x,
+      y,
       active: false,
     });
     this.document.addEventListener('pointermove', this.onPointerMove);
@@ -635,8 +609,8 @@ export class BoxComponent {
     if (!drag) {
       return;
     }
-    const far =
-      Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= DRAG_THRESHOLD_PX;
+    const { x, y } = pagePoint(event);
+    const far = Math.hypot(x - drag.startX, y - drag.startY) >= DRAG_THRESHOLD_PX;
     if (!drag.active && !far) {
       return;
     }
@@ -644,7 +618,7 @@ export class BoxComponent {
       this.menu.set(null);
       this.trashRefused.set(false);
     }
-    this.drag.set({ ...drag, x: event.clientX, y: event.clientY, active: true });
+    this.drag.set({ ...drag, x, y, active: true });
 
     const { slot, arrow, trash, team } = this.targetAt(event.clientX, event.clientY);
     this.dropIndex.set(slot);

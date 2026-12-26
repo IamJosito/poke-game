@@ -1,4 +1,3 @@
-import { IconComponent } from '../../../shared/Icon/icon';
 import { NgOptimizedImage } from '@angular/common';
 import {
   afterNextRender,
@@ -16,32 +15,32 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../services/language.service';
-import { SIDEBAR_ICONS } from '../../../shared/Sidebar/sidebar';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { ballSpriteUrl, DEFAULT_BALL, throwAnimation } from '../balls/ball-catalog';
 import { BallDefinition } from '../balls/ball.model';
 import { BallEffect, ballEffects, EffectExample } from './ball-effects';
 import { EffectGuideComponent } from './EffectGuide/effect-guide';
-import { EffectIconComponent } from './EffectIcon/effect-icon';
 import { EffectTooltipComponent, TooltipAnchor } from './EffectTooltip/effect-tooltip';
 import { SeenEffectsService } from './seen-effects.service';
 import { EmptyStateComponent } from '../../../shared/EmptyState/empty-state';
+import { anchorOf } from '../../../shared/Tooltip/tooltip-position';
 
 /**
  * Modal where the trainer picks the Poké Ball to throw, with how many are left of each, and where
- * the effects of the throws are explained. Every ball catches the same.
+ * the effects of the throws are explained. Every ball catches the same but the
+ * Master Ball, which always does.
  */
 @Component({
   selector: 'app-ball-dialog',
   templateUrl: './ball-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
+    PgIconComponent,
     EmptyStateComponent,
     TranslatePipe,
     NgOptimizedImage,
     EffectGuideComponent,
-    EffectIconComponent,
     EffectTooltipComponent,
     RouterLink,
   ],
@@ -50,7 +49,6 @@ export class BallDialogComponent {
   protected readonly language = inject(LanguageService).language;
   protected readonly spriteUrl = ballSpriteUrl;
   protected readonly basicBall = DEFAULT_BALL;
-  protected readonly shopIcon = SIDEBAR_ICONS.shop;
 
   readonly balls = input.required<readonly BallDefinition[]>();
   readonly selected = input.required<BallDefinition>();
@@ -73,6 +71,11 @@ export class BallDialogComponent {
       };
     });
   });
+
+  /** The ball in the hand, whose effects are listed under the others */
+  protected readonly current = computed(
+    () => this.options().find(({ ball }) => ball.id === this.selected().id) ?? null,
+  );
 
   protected readonly view = signal<'balls' | 'info'>('balls');
   /** The effect the info was opened for, if it was from a pill */
@@ -100,8 +103,7 @@ export class BallDialogComponent {
   }
 
   protected explain({ target }: Event, effect: BallEffect, ball: BallDefinition): void {
-    const { left, top, width, bottom } = (target as Element).getBoundingClientRect();
-    this.tip.set({ effect, ball, anchor: { left, top, width, bottom } });
+    this.tip.set({ effect, ball, anchor: anchorOf(target as Element) });
   }
 
   protected isExplained(effect: BallEffect, ball: BallDefinition): boolean {

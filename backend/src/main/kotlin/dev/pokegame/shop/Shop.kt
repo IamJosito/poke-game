@@ -1,5 +1,6 @@
 package dev.pokegame.shop
 
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.wallet.Berry
 import dev.pokegame.wallet.BerryConfig
 import dev.pokegame.wallet.Limits
@@ -10,28 +11,43 @@ import java.time.Instant
 
 /** What can be put in the cart. */
 @Serializable
-enum class ItemKind {
-    @SerialName("ball") BALL,
-    @SerialName("berry") BERRY,
-    @SerialName("card-style") CARD_STYLE,
-    @SerialName("trainer-sprite") TRAINER_SPRITE,
-    @SerialName("theme") THEME,
-    @SerialName("effect") EFFECT,
+enum class ItemKind(
+    /** How the API writes it, also in the keys of the cosmetics */
+    val id: String,
+) {
+    @SerialName("ball") BALL("ball"),
+    @SerialName("berry") BERRY("berry"),
+    @SerialName("card-style") CARD_STYLE("card-style"),
+    @SerialName("trainer-sprite") TRAINER_SPRITE("trainer-sprite"),
+    @SerialName("theme") THEME("theme"),
+    @SerialName("soundStyle") SOUND_STYLE("soundStyle"),
+    @SerialName("effect") EFFECT("effect"),
+
+    /** An item to hold in battle that is not a berry */
+    @SerialName("held-item") HELD_ITEM("held-item"),
     ;
 
-    /** Balls and berries are bought by the unit and kept in the inventory; cosmetics once */
+    /** Balls and berries are bought by the unit and kept in the inventory; the rest once */
     val stacks get() = this == BALL || this == BERRY
 }
 
-/** A line of the cart: [quantity] units of one item. Cosmetics are bought one at a time. */
+/** A line of the cart: [quantity] units of one item. What does not stack is bought once. */
 @Serializable
 data class CartLine(val kind: ItemKind, val id: String, val quantity: Int)
 
 /** How a cosmetic is told apart from the others, in the inventory and in the database. */
-fun cosmeticKey(kind: ItemKind, id: String) = "${kind.name.lowercase().replace('_', '-')}:$id"
+fun cosmeticKey(kind: ItemKind, id: String) = "${kind.id}:$id"
 
-/** Everything a trainer has: their pokédollars, their items by id and the cosmetics they bought. */
-data class Holdings(val pokedollars: Long, val items: Map<String, Int>, val cosmetics: Set<String>)
+/**
+ * Everything a trainer has: their pokédollars, their items by id, the cosmetics they bought and the
+ * [objects], the items to hold that are not berries, also the ones a Pokémon holds.
+ */
+data class Holdings(
+    val pokedollars: Long,
+    val items: Map<String, Int>,
+    val cosmetics: Set<String>,
+    val objects: Set<String> = emptySet(),
+)
 
 /** What a purchase did. Nothing changes unless it is [Bought]. */
 sealed interface CheckoutResult {
@@ -50,7 +66,15 @@ sealed interface CheckoutResult {
 /** A Workshop recipe item ends like its ball, such as `recipe-great-ball`, but is not one. */
 fun isBall(itemId: String) = itemId.endsWith("-ball") && !itemId.startsWith("recipe-")
 
+/** Whether it is one of the berries used while catching, not only to hold in battle */
 fun isBerry(itemId: String) = BerryConfig.berry(itemId) != null
+
+/** Whether only an account can have it: throw effects, and what only does something held in battle */
+fun needsAccount(kind: ItemKind, id: String) = when (kind) {
+    ItemKind.EFFECT, ItemKind.HELD_ITEM -> true
+    ItemKind.BERRY -> !isBerry(id) && HeldItemCatalog.isBerry(id)
+    else -> false
+}
 
 /** A berry working until [endsAt]. */
 data class ActiveBerry(val id: String, val endsAt: Instant) {
@@ -103,11 +127,13 @@ object Shop {
     /** The price of one unit, or null when it is not sold */
     fun price(kind: ItemKind, id: String): Long? = when (kind) {
         ItemKind.BALL -> ShopConfig.BALL_PRICES[id]
-        ItemKind.BERRY -> BerryConfig.berry(id)?.price
+        ItemKind.BERRY -> BerryConfig.berry(id)?.price ?: HeldItemCatalog.item(id)?.price?.takeIf { HeldItemCatalog.isBerry(id) }
         ItemKind.CARD_STYLE -> CosmeticCatalog.CARD_STYLE_PRICES[id]
         ItemKind.TRAINER_SPRITE -> CosmeticCatalog.TRAINER_SPRITE_PRICES[id]
         ItemKind.THEME -> CosmeticCatalog.THEME_PRICES[id]
+        ItemKind.SOUND_STYLE -> CosmeticCatalog.SOUND_STYLE_PRICES[id]
         ItemKind.EFFECT -> BallEffects.price(id)
+        ItemKind.HELD_ITEM -> HeldItemCatalog.item(id)?.price?.takeIf { HeldItemCatalog.isObject(id) }
     }
 
     /** Whether the cosmetic can be worn: free ones by anybody, the rest once bought */
@@ -126,8 +152,10 @@ object Shop {
         expectedTotal: Long? = null,
     ): CheckoutResult {
         validate(cart, prices)?.let { return CheckoutResult.Invalid(it) }
-        val cosmetics = cart.filter { !it.kind.stacks }.map { cosmeticKey(it.kind, it.id) }
-        if (cosmetics.any { it in holdings.cosmetics }) {
+        val (objectLines, cosmeticLines) = cart.filter { !it.kind.stacks }.partition { it.kind == ItemKind.HELD_ITEM }
+        val objects = objectLines.map { it.id }
+        val cosmetics = cosmeticLines.map { cosmeticKey(it.kind, it.id) }
+        if (cosmetics.any { it in holdings.cosmetics } || objects.any { it in holdings.objects }) {
             return CheckoutResult.AlreadyOwned
         }
 
@@ -155,7 +183,7 @@ object Shop {
             items[ShopConfig.GIFT_BALL] = giftsAfter
         }
         return CheckoutResult.Bought(
-            Holdings(holdings.pokedollars - total, items, holdings.cosmetics + cosmetics),
+            Holdings(holdings.pokedollars - total, items, holdings.cosmetics + cosmetics, holdings.objects + objects),
             total,
             gifts,
         )
@@ -175,6 +203,7 @@ object Shop {
                 price == null || (price <= 0 && line.kind != ItemKind.EFFECT) -> return "${line.id} is not sold"
                 line.kind.stacks && line.quantity !in 1..ShopConfig.MAX_QUANTITY ->
                     return "quantity must be between 1 and ${ShopConfig.MAX_QUANTITY}"
+                line.kind == ItemKind.HELD_ITEM && line.quantity != 1 -> return "an item to hold is bought once"
                 !line.kind.stacks && line.quantity != 1 -> return "a cosmetic is bought once"
             }
         }

@@ -25,9 +25,9 @@ describe('EmptyStateComponent', () => {
   it('shows an icon, a title, a sentence and the main action, in that order, on a card', async () => {
     const { state } = await setup();
 
-    expect(state.classList).toContain('trainer-card');
+    expect(state.classList).toContain('pg-slot');
     expect(
-      [...state.querySelectorAll('span, p, a')].map((node) => node.textContent!.trim()),
+      [...state.querySelectorAll('span, h3, p, a')].map((node) => node.textContent!.trim()),
     ).toEqual(['★', 'Empty Box', 'Catch your first Pokémon.', 'Catch one']);
     expect(snapshotHtml(state)).toMatchSnapshot();
   });

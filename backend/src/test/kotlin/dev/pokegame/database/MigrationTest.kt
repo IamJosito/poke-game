@@ -62,6 +62,10 @@ class MigrationTest {
                 batch_sets.limit_every integer null
                 batch_sets.limit_from date null
                 batch_sets.limit_to date null
+                battle_rares.user_id bigint not null
+                battle_rares.wins integer not null
+                battle_rares.chosen integer not null
+                battle_rares.options text null
                 battles.id bigint not null
                 battles.user_id bigint not null
                 battles.mode character varying not null
@@ -80,6 +84,7 @@ class MigrationTest {
                 encounters.ranked boolean not null
                 encounters.created_at timestamp with time zone not null
                 encounters.used_at timestamp with time zone null
+                encounters.held_item character varying null
                 farm_trees.user_id bigint not null
                 farm_trees.slot integer not null
                 farm_trees.ready_at timestamp with time zone not null
@@ -89,10 +94,56 @@ class MigrationTest {
                 first_capture_bonuses.user_id bigint not null
                 first_capture_bonuses.pokemon_id integer not null
                 first_capture_bonuses.paid_at timestamp with time zone not null
+                friend_battle_copies.room character varying not null
+                friend_battle_copies.copy_id bigint not null
+                friend_battle_copies.user_id bigint not null
+                friend_battle_copies.held_until timestamp with time zone not null
+                friend_battles.id bigint not null
+                friend_battles.room character varying not null
+                friend_battles.mode character varying not null
+                friend_battles.winner_id bigint not null
+                friend_battles.loser_id bigint not null
+                friend_battles.forfeit boolean not null
+                friend_battles.ended_at timestamp with time zone not null
+                friend_groups.id bigint not null
+                friend_groups.user_id bigint not null
+                friend_groups.name character varying not null
+                friend_offers.id bigint not null
+                friend_offers.sender_id bigint not null
+                friend_offers.receiver_id bigint not null
+                friend_offers.copy_id bigint not null
+                friend_offers.wanted_pokemon_id integer null
+                friend_offers.created_at timestamp with time zone not null
+                friend_requests.id bigint not null
+                friend_requests.sender_id bigint not null
+                friend_requests.receiver_id bigint not null
+                friend_requests.created_at timestamp with time zone not null
+                friend_team_pokemon.team_id bigint not null
+                friend_team_pokemon.position integer not null
+                friend_team_pokemon.pokemon_id integer not null
+                friend_team_pokemon.shiny boolean not null
+                friend_team_pokemon.nature character varying not null
+                friend_team_pokemon.ability character varying not null
+                friend_team_pokemon.hp_points integer not null
+                friend_team_pokemon.attack_points integer not null
+                friend_team_pokemon.defense_points integer not null
+                friend_team_pokemon.special_attack_points integer not null
+                friend_team_pokemon.special_defense_points integer not null
+                friend_team_pokemon.speed_points integer not null
+                friend_team_pokemon.moves character varying not null
+                friend_team_pokemon.held_item character varying null
+                friend_teams.id bigint not null
+                friend_teams.user_id bigint not null
+                friendships.user_id bigint not null
+                friendships.friend_id bigint not null
+                friendships.created_at timestamp with time zone not null
+                friendships.group_id bigint null
                 guest_wallet_claims.wallet_id uuid not null
                 guest_wallet_claims.user_id bigint not null
                 guest_wallet_claims.claimed_at timestamp with time zone not null
                 guest_wallet_claims.starter_copies boolean not null
+                held_items.user_id bigint not null
+                held_items.item_id character varying not null
                 imported_copies.uid character varying not null
                 inventory_items.user_id bigint not null
                 inventory_items.item_id character varying not null
@@ -148,11 +199,18 @@ class MigrationTest {
                 pokemon_copies.from_admin boolean not null
                 pokemon_copies.team_slot integer null
                 pokemon_copies.from_reward boolean not null
+                pokemon_copies.from_friend boolean not null
+                pokemon_copies.held_item character varying null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
                 reputation.story_streak integer not null
                 reputation.battle_streak integer not null
+                reputation_rare_choices.user_id bigint not null
+                reputation_rare_choices.level integer not null
+                reputation_rare_choices.options text not null
+                reputation_rare_choices.chosen_item character varying null
+                reputation_rare_choices.settled_at timestamp with time zone null
                 reputation_reward_claims.user_id bigint not null
                 reputation_reward_claims.level integer not null
                 reputation_reward_claims.claimed_at timestamp with time zone not null
@@ -193,6 +251,9 @@ class MigrationTest {
                 users.theme character varying null
                 users.role character varying not null
                 users.always_shiny boolean not null
+                users.sound_style character varying null
+                users.last_seen_at timestamp with time zone null
+                users.show_last_seen boolean not null
                 wallets.user_id bigint not null
                 wallets.pokedollars bigint not null
                 wallets.shiny_tokens integer not null

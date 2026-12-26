@@ -102,7 +102,7 @@ class AdminRoutesTest {
             users list -> 200 {"users":[{"id":1,"username":"ash","role":"ADMIN"}],"total":1}
             other device -> 200 {"expiresAt":null}
             other device users list -> 428 {"error":"confirm your password first"}
-            still logged in -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"ADMIN","alwaysShiny":false}
+            still logged in -> 200 {"id":1,"username":"ash","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"ADMIN","alwaysShiny":false,"showLastSeen":true}
             14 minutes later -> 200 {"users":[{"id":1,"username":"ash","role":"ADMIN"}],"total":1}
             15 minutes later -> 200 {"expiresAt":null}
             15 minutes later users list -> 428 {"error":"confirm your password first"}
@@ -200,7 +200,7 @@ class AdminRoutesTest {
 
         assertEquals("""
             to TESTER -> 204
-            seen by brock -> 200 {"id":2,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"role":"TESTER","alwaysShiny":false}
+            seen by brock -> 200 {"id":2,"username":"brock","createdAt":"<date>","trainerSprite":null,"cardStyle":null,"language":null,"theme":null,"soundStyle":null,"role":"TESTER","alwaysShiny":false,"showLastSeen":true}
             back to USER -> 204
             listed -> 200 {"users":[{"id":2,"username":"brock","role":"USER"}],"total":1}
             to ADMIN -> 400 {"error":"role must be USER or TESTER"}

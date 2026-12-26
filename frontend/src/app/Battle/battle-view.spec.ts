@@ -1,5 +1,14 @@
-import { memberOf } from '../testing/battle';
-import { battleSprite, expPercent, genderSign, hpColor, moveColors, statRows } from './battle-view';
+import { loadCatalog } from '../catalog/pokedex-catalog';
+import { battleOf, memberOf } from '../testing/battle';
+import {
+  battleSprite,
+  expPercent,
+  genderSign,
+  hpClass,
+  likelyAbilities,
+  likelyMoves,
+  statRows,
+} from './battle-view';
 import { statsOf } from '../testing/battle';
 
 describe('battle view', () => {
@@ -13,8 +22,35 @@ describe('battle view', () => {
     ]).toMatchSnapshot();
   });
 
+  it('knows the moves of the player and guesses those of the rival', async () => {
+    const battle = battleOf({
+      player: { active: 0, members: [memberOf()] },
+      rival: { active: 0, members: [memberOf({ pokemonId: 37, level: 12, moves: [] })] },
+    });
+
+    const moves = likelyMoves(battle, await loadCatalog());
+
+    expect(moves.slice(0, 4)).toEqual(['scratch', 'growl', 'ember', 'smokescreen']);
+    expect(moves.slice(4)).toContain('ember');
+    expect(moves).not.toContain('flamethrower');
+  });
+
+  it('guesses the abilities of both sides by their species', async () => {
+    const battle = battleOf({
+      player: { active: 0, members: [memberOf()] },
+      rival: { active: 0, members: [memberOf({ pokemonId: 37 }), memberOf({ pokemonId: 9999 })] },
+    });
+
+    expect(likelyAbilities(battle, await loadCatalog())).toEqual([
+      'blaze',
+      'solar-power',
+      'flash-fire',
+      'drought',
+    ]);
+  });
+
   it('colours the HP bar and fills the experience one', () => {
-    expect([1, 0.5, 0.2].map(hpColor)).toEqual(['#3cc46a', '#efb51c', '#e8483a']);
+    expect([1, 0.5, 0.2].map(hpClass)).toEqual(['pg-gr', '', 'pg-rd']);
     expect([expPercent(85, 15), expPercent(0, 0)]).toEqual([85, 0]);
   });
 
@@ -24,10 +60,6 @@ describe('battle view', () => {
       genderSign(memberOf({ gender: 'female' })),
       genderSign(memberOf({ gender: null })),
     ]).toEqual(['♂', '♀', '']);
-    expect([
-      moveColors('fire'),
-      moveColors('water'),
-      statRows(statsOf(20), statsOf(22)),
-    ]).toMatchSnapshot();
+    expect([statRows(statsOf(20), statsOf(22))]).toMatchSnapshot();
   });
 });

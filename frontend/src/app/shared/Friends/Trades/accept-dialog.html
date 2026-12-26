@@ -1,0 +1,104 @@
+@let wanted = names.of(offer().wantedPokemonId);
+<app-friend-dialog
+  [heading]="'friends.acceptTitle' | translate"
+  [width]="560"
+  (closed)="closed.emit()"
+  data-testid="accept-dialog"
+>
+  <div class="min-h-0">
+    <div class="pg-well flex shrink-0 items-center justify-evenly">
+      <div class="text-center text-[13px] font-bold">
+        <app-mini-sprite
+          class="mx-auto"
+          [pokemonId]="offer().wantedPokemonId"
+          [shiny]="!!chosen()?.shiny"
+          [size]="64"
+        />
+        {{ wanted }}
+        <span class="pg-mut block text-xs">{{ 'friends.sending' | translate }}</span>
+      </div>
+      <span class="pg-icb" style="border-color: var(--gold2); color: #7b5208">
+        <app-pg-icon name="trade" [size]="20" />
+      </span>
+      <div class="text-center text-[13px] font-bold">
+        <app-mini-sprite
+          class="mx-auto"
+          [pokemonId]="offer().pokemon.pokemonId"
+          [shiny]="offer().pokemon.shiny"
+          [size]="64"
+        />
+        {{ names.of(offer().pokemon.pokemonId) }}
+        <span class="pg-mut block text-xs">{{
+          'friends.receiveFrom' | translate: { name: offer().from.username }
+        }}</span>
+      </div>
+    </div>
+    <h3>{{ 'friends.chooseCopy' | translate: { pokemon: wanted } }}</h3>
+    <!-- Four in sight, and the rest scrolling inside -->
+    <div class="flex max-h-[294px] shrink-0 flex-col gap-2.5 overflow-auto p-[3px]">
+      @for (copy of copies(); track copy.id) {
+        @let blocked = isLocked(copy) || !!copy.working;
+        <button
+          type="button"
+          class="pg-li shrink-0 disabled:cursor-not-allowed"
+          [class.pg-sel]="chosen()?.id === copy.id"
+          [attr.aria-pressed]="chosen()?.id === copy.id"
+          [disabled]="blocked"
+          [style.background]="blocked ? 'var(--card2)' : null"
+          style="height: 64px"
+          (click)="chosen.set(copy)"
+          [attr.data-copy]="copy.id"
+        >
+          <app-mini-sprite
+            [pokemonId]="copy.pokemonId"
+            [shiny]="!!copy.shiny"
+            [size]="44"
+            [style.opacity]="blocked ? 0.5 : null"
+          />
+          <span class="min-w-0 flex-1">
+            <b class="block tabular-nums"
+              >{{ wanted }} · {{ 'friends.level' | translate: { level: copy.level } }}</b
+            >
+            <span class="pg-mut block truncate text-[13px]">{{ abilityOf(copy) }}</span>
+          </span>
+          @if (blocked) {
+            <span class="pg-tag pg-dk">
+              <app-pg-icon [name]="isLocked(copy) ? 'lock' : 'workshop'" [size]="13" />
+              {{ (isLocked(copy) ? 'friends.locked' : 'friends.working') | translate }}
+            </span>
+          } @else {
+            <span
+              class="h-[22px] w-[22px] shrink-0 rounded-full border-2"
+              [style.border-color]="chosen()?.id === copy.id ? 'var(--gold2)' : 'var(--ctrl)'"
+              [style.background]="
+                chosen()?.id === copy.id ? 'radial-gradient(var(--gold2) 0 5px, #fff 6px)' : '#fff'
+              "
+            ></span>
+          }
+        </button>
+      }
+    </div>
+    <app-leaving-items [copies]="chosen() ? [chosen()!] : []" [travels]="true" />
+    @if (error(); as message) {
+      <p
+        class="pg-tag pg-rd self-start"
+        style="white-space: normal; border-radius: 8px"
+        role="alert"
+      >
+        {{ message | translate }}
+      </p>
+    } @else {
+      <p class="pg-mut">{{ 'friends.exactCopy' | translate: { name: offer().from.username } }}</p>
+    }
+  </div>
+  <button
+    dialogFooter
+    type="button"
+    class="pg-btn max-md:min-h-12 max-md:flex-1 max-md:!px-2.5"
+    [disabled]="!chosen() || sending()"
+    (click)="accept()"
+    data-testid="confirm-trade"
+  >
+    {{ 'friends.trade' | translate }}
+  </button>
+</app-friend-dialog>

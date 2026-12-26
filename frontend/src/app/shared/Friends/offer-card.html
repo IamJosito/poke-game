@@ -1,0 +1,95 @@
+@let trade = kind() === 'trades';
+@let name = names.of(pokemon().pokemonId);
+<div class="pg-card flex flex-col gap-2" style="padding: 10px 12px">
+  <div class="flex items-center gap-2.5">
+    <app-friend-avatar [friend]="friend()" [size]="38" ring="var(--cardt)" />
+    <div class="min-w-0 flex-1">
+      <p class="pg-over" style="font-size: 12px; color: var(--blue2)">
+        {{ (trade ? 'friends.tradeRequest' : 'friends.gift') | translate }}
+      </p>
+      <p class="break-words">
+        @if (sent()) {
+          {{ 'friends.waitingBefore' | translate }} <b>{{ friend().username }}</b>{{
+            'friends.waitingAfter' | translate
+          }}
+        } @else {
+          <b>{{ friend().username }}</b>
+          {{ (trade ? 'friends.offersTrade' : 'friends.givesPokemon') | translate }}
+        }
+      </p>
+    </div>
+  </div>
+  @if (wanted(); as species) {
+    <div class="pg-well flex items-center justify-around" style="padding: 6px">
+      <div class="text-center text-[13px] font-bold">
+        <app-mini-sprite
+          class="mx-auto"
+          [pokemonId]="pokemon().pokemonId"
+          [shiny]="pokemon().shiny"
+          [size]="42"
+        />
+        {{ name }}
+        <span class="pg-mut block text-xs">{{
+          (sent() ? 'friends.sending' : 'friends.offers') | translate
+        }}</span>
+      </div>
+      <app-pg-icon name="trade" [size]="22" />
+      <div class="text-center text-[13px] font-bold">
+        <app-mini-sprite class="mx-auto" [pokemonId]="species" [size]="42" />
+        {{ names.of(species) }}
+        <span class="pg-mut block text-xs">{{
+          (sent() ? 'friends.asking' : 'friends.asksFor') | translate
+        }}</span>
+      </div>
+    </div>
+  } @else {
+    <div class="pg-well flex items-center gap-2.5" style="padding: 6px 12px">
+      <app-mini-sprite [pokemonId]="pokemon().pokemonId" [shiny]="pokemon().shiny" [size]="42" />
+      <b>{{ name }}</b>
+      <span class="pg-mut whitespace-nowrap tabular-nums">{{
+        'friends.level' | translate: { level: pokemon().level }
+      }}</span>
+    </div>
+  }
+  @if (noneToGive() || noRoom() || error()) {
+    <p
+      class="pg-tag pg-rd self-start"
+      style="white-space: normal; border-radius: 8px"
+      role="alert"
+      data-offer-error
+    >
+      {{
+        noneToGive()
+          ? ('friends.noneForTrade' | translate: { pokemon: names.of(wanted()!) })
+          : noRoom()
+            ? ('friends.boxesFull' | translate)
+            : (error()! | translate)
+      }}
+    </p>
+  }
+  <div class="flex items-center justify-end gap-2.5">
+    <button
+      type="button"
+      class="pg-btn pg-s pg-lt max-md:!min-h-11"
+      [disabled]="busy()"
+      (click)="declined.emit()"
+      data-decline
+    >
+      {{
+        (sent() ? (trade ? 'friends.cancelTrade' : 'friends.cancelGift') : 'friends.reject')
+          | translate
+      }}
+    </button>
+    @if (!sent()) {
+      <button
+        type="button"
+        class="pg-btn pg-s max-md:!min-h-11"
+        [disabled]="busy() || noneToGive() || noRoom()"
+        (click)="accepted.emit()"
+        data-accept
+      >
+        {{ (trade ? 'friends.acceptAndChoose' : 'friends.keep') | translate }}
+      </button>
+    }
+  </div>
+</div>

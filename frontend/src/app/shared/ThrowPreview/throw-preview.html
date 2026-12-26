@@ -1,9 +1,6 @@
-<div
-  #scene
-  class="relative h-52 w-full overflow-hidden rounded-xl border-4 border-dex-ink bg-gradient-to-b from-sky-300 via-sky-100 to-lime-300 md:h-[26rem]"
-  data-preview
->
-  <div #mover class="absolute left-1/2 top-12 -ml-12 h-24 w-24">
+<!-- In a tall scene the Pokémon stands on the grass, where the ball that catches it falls -->
+<div #scene class="pg-dia relative h-full w-full overflow-hidden bg-cover bg-center" data-preview>
+  <div #mover class="absolute left-1/2 top-[max(12px,calc(100%-260px))] -ml-10 h-20 w-20">
     <img
       #victim
       [src]="target"
@@ -14,7 +11,7 @@
     />
   </div>
   <div #overlay class="pointer-events-none absolute inset-0 opacity-0"></div>
-  <div #thrown class="absolute bottom-4 left-1/2 -ml-6 h-12 w-12">
+  <div #thrown class="absolute bottom-2 left-1/2 -ml-5 h-10 w-10">
     <img
       [src]="sprite()"
       alt=""
@@ -24,7 +21,12 @@
     />
   </div>
   <canvas #canvas class="pointer-events-none absolute inset-0 h-full w-full"></canvas>
+  @if (calm) {
+    <p
+      class="absolute inset-x-0 bottom-0 m-0 bg-black/60 px-2 py-0.5 text-xs text-white"
+      data-still
+    >
+      {{ 'effects.reducedMotion' | translate }}
+    </p>
+  }
 </div>
-@if (calm) {
-  <p class="mt-1 text-xs text-gray-600" data-still>{{ 'effects.reducedMotion' | translate }}</p>
-}

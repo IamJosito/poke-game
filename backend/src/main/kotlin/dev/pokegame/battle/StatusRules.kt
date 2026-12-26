@@ -16,30 +16,46 @@ private val IMMUNE = mapOf(
     Status.FREEZE to setOf("ice"),
 )
 
+internal fun Combatant.immuneByType(status: Status): Boolean = types.any { it in IMMUNE[status].orEmpty() }
+
 /** Whether [status] would take on the active Pokémon of [side], its ability aside */
 private fun BattleTurn.accepts(side: SideId, status: Status): Boolean {
     val target = active(side)
     return when {
         target.fainted || conditions.prevents(status, target) -> false
         status == Status.CONFUSION -> target.confusion == 0
-        target.status != null || target.types.any { it in IMMUNE[status].orEmpty() } -> false
+        target.status != null || target.immuneByType(status) -> false
         else -> status != Status.SLEEP || !uproaring()
     }
 }
 
 /** Whether the ability of [side] is what keeps [status], coming from [from], off it */
-internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId): Boolean {
+internal fun BattleTurn.abilityBlocks(side: SideId, status: Status, from: SideId): Boolean =
+    accepts(side, status) && abilityKeepsOff(side, status, from)
+
+/** [abilityBlocks], whatever else there is */
+internal fun BattleTurn.abilityKeepsOff(side: SideId, status: Status, from: SideId): Boolean {
     val target = active(side)
     val ability = if (from == side) target.ability else target.abilityAgainst(active(from))
-    val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.weather?.sunny == true
-    return accepts(side, status) && (guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty())
+    val guarded = ability == "leaf-guard" && status != Status.CONFUSION && conditions.over(target)?.sunny == true
+    return guarded || status in ABILITIES[ability]?.blocksStatus.orEmpty()
 }
 
 internal fun BattleTurn.canTake(side: SideId, status: Status, from: SideId): Boolean =
-    accepts(side, status) && !abilityBlocks(side, status, from)
+    accepts(side, status) && !shelters(Barrier.SAFEGUARD, side, from) && !abilityBlocks(side, status, from)
+
+/** Whether Safeguard is what keeps [status], coming from [from], off [side] */
+internal fun BattleTurn.safeguarded(side: SideId, status: Status, from: SideId): Boolean =
+    accepts(side, status) && shelters(Barrier.SAFEGUARD, side, from)
 
 /** Gives [status] to the active Pokémon of [side]; false when it cannot take it */
-internal fun BattleTurn.inflict(side: SideId, status: Status, from: SideId = side.other): Boolean {
+internal fun BattleTurn.inflict(
+    side: SideId,
+    status: Status,
+    from: SideId = side.other,
+    hazard: Hazard? = null,
+    yawned: Boolean = false,
+): Boolean {
     if (!canTake(side, status, from)) {
         return false
     }
@@ -51,7 +67,7 @@ internal fun BattleTurn.inflict(side: SideId, status: Status, from: SideId = sid
         val turns = if (status == Status.SLEEP) 2 + random.nextInt(3) else 0
         update(side) { it.copy(status = status, statusTurns = turns) }
     }
-    emit(StatusApplied(side, status))
+    emit(StatusApplied(side, status, hazard, yawned))
     if (from != side && status in SYNCHRONIZED && active(side).ability == "synchronize" &&
         canTake(from, status, side)
     ) {
@@ -63,8 +79,15 @@ internal fun BattleTurn.inflict(side: SideId, status: Status, from: SideId = sid
 
 internal fun BattleTurn.cure(side: SideId) {
     val status = active(side).status ?: return
-    update(side) { it.copy(status = null, statusTurns = 0) }
+    update(side) { it.copy(status = null, statusTurns = 0, volatiles = it.volatiles - Volatile.HAVING_NIGHTMARES) }
     emit(StatusCured(side, status))
+}
+
+/** It gets over its confusion */
+internal fun BattleTurn.clearHead(side: SideId) {
+    if (active(side).confusion == 0) return
+    update(side) { it.copy(confusion = 0) }
+    emit(StatusCured(side, Status.CONFUSION))
 }
 
 /** Shows why the Pokémon of [side] cannot move */
@@ -75,7 +98,9 @@ private fun BattleTurn.stopped(side: SideId, status: Status, key: MessageKey): B
 }
 
 /** Nobody falls asleep during an uproar */
-private fun BattleTurn.uproaring(): Boolean = SideId.entries.any { active(it).lock?.kind == LockKind.UPROAR }
+private fun BattleTurn.uproaring(): Boolean = state.uproaring()
+
+internal fun BattleState.uproaring(): Boolean = SideId.entries.any { team(it).current.lock?.kind == LockKind.UPROAR }
 
 /** What may happen before the active Pokémon of [side] uses [move]; false when it cannot */
 internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
@@ -85,8 +110,8 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
             update(side) { it.copy(statusTurns = it.statusTurns - slept) }
             if (active(side).statusTurns <= 0) {
                 cure(side)
-            } else if (move == "snore") {
-                // Snore only works asleep
+            } else if (move == "snore" || move == SLEEP_TALK) {
+                // They only work asleep
                 emit(StatusActive(side, Status.SLEEP))
                 message(MessageKey.ASLEEP, side)
             } else {
@@ -94,7 +119,9 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
             }
         }
         Status.FREEZE -> {
-            if (!chance(BattleConfig.THAW_CHANCE)) return stopped(side, Status.FREEZE, MessageKey.FROZEN)
+            // Its own heat thaws it
+            val melts = MoveFlags.has(move, "defrost") && !forbidden(moveOf(move), active(side))
+            if (!melts && !chance(BattleConfig.THAW_CHANCE)) return stopped(side, Status.FREEZE, MessageKey.FROZEN)
             cure(side)
         }
         else -> {}
@@ -102,6 +129,9 @@ internal fun BattleTurn.canAct(side: SideId, move: String): Boolean {
     if (side in flinched) {
         message(MessageKey.FLINCHED, side)
         if (active(side).ability == "steadfast") trigger(side, Stat.SPEED, 1)
+        return false
+    }
+    if (stopped(side, move)) {
         return false
     }
     if (active(side).confusion > 0 && !shakesOffConfusion(side)) {
@@ -133,7 +163,16 @@ private fun BattleTurn.shakesOffConfusion(side: SideId): Boolean {
     }
     message(MessageKey.HURT_ITSELF, side)
     val self = active(side)
-    val amount = damage(self, self, BattleConfig.CONFUSION_POWER, type = null, physical = true, plain = true)
+    val room = Conditions(wonderRoom = conditions.wonderRoom)
+    val amount = damage(
+        self,
+        self,
+        BattleConfig.CONFUSION_POWER,
+        type = null,
+        physical = true,
+        conditions = room,
+        plain = true,
+    )
     hurt(side, amount, DamageSource.CONFUSION)
     return false
 }

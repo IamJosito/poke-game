@@ -1,32 +1,125 @@
 @let view = result();
-<div class="dp-card" data-bt="card" role="status">
-  <h3>{{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}</h3>
-  <div class="dp-line big">
-    <span>{{ 'battle.experience' | translate }}</span>
-    <b>+{{ view.experience }} EXP</b>
-  </div>
+<div
+  class="flex min-w-0 items-center gap-2.5"
+  [class.w-[240px]]="!phone()"
+  [class.shrink-0]="!phone()"
+>
   @if (view.outcome === 'WON') {
-    <div class="dp-line" data-reputation>
-      <span>{{ 'battle.reputation' | translate }}</span>
-      <b>+{{ view.reputation }}</b>
+    <img
+      src="/assets/ui/sprites/trofeo.png"
+      alt=""
+      width="48"
+      height="48"
+      class="pg-pixel shrink-0"
+      [class]="tight() ? 'h-10 w-10' : 'h-12 w-12'"
+    />
+  } @else {
+    <app-pg-icon name="close" [size]="40" />
+  }
+  <div class="min-w-0">
+    <h2
+      class="m-0 font-extrabold leading-tight"
+      [class]="phone() && !tight() ? 'text-[24px]' : tight() ? 'text-[22px]' : 'text-[23px]'"
+    >
+      {{ (view.outcome === 'WON' ? 'battle.won' : 'battle.lost') | translate }}
+    </h2>
+    <p class="pg-mut m-0 text-[13px]">{{ text() }}</p>
+  </div>
+</div>
+<div
+  class="grid min-h-0 gap-2"
+  [class.flex-1]="!phone()"
+  [class.min-w-[210px]]="!phone() && view.berries"
+  [style.grid-template-columns]="
+    phone()
+      ? 'repeat(2, minmax(0, 1fr))'
+      : view.berries
+        ? 'repeat(' + (cells().length > 2 ? 2 : 1) + ', minmax(0, 1fr))'
+        : 'repeat(' + cells().length + ', minmax(0, 1fr))'
+  "
+>
+  @for (cell of cells(); track cell.key) {
+    <div
+      class="pg-well"
+      [class]="phone() ? 'pg-well flex items-center justify-between' : 'pg-well text-center'"
+      [style.padding]="
+        phone() ? (view.berries ? '3px 9px' : '7px 10px') : view.berries ? '3px 6px' : '10px 6px'
+      "
+      [attr.data-reputation]="cell.key === 'reputation' ? '' : null"
+      [attr.data-money]="cell.key === 'money' ? '' : null"
+      [attr.data-rare]="cell.key === 'rare' ? '' : null"
+      [attr.data-run]="cell.key === 'run' ? '' : null"
+    >
+      <span class="pg-mut text-[13px]" [class.block]="!phone()">{{ cell.label | translate }}</span>
+      <b
+        class="whitespace-nowrap tabular-nums"
+        [class.block]="!phone()"
+        [class.text-[20px]]="!phone() && cell.key !== 'rare'"
+        [class.text-[17px]]="phone() || cell.key === 'rare'"
+        [attr.data-bt]="cell.key === 'streak' || cell.key === 'rare' ? 'racha' : null"
+        >{{ cell.value }}</b
+      >
     </div>
-    @if (view.trainer) {
-      <div class="dp-line" data-money>
-        <span>{{ 'battle.money' | translate }}</span>
-        <b>+₽{{ view.money }}</b>
-      </div>
+  }
+</div>
+@if (view.berries; as berries) {
+  <ul class="pg-well pg-eaten" data-berries>
+    @for (berry of berries; track $index) {
+      <li>
+        <app-held-item-icon [id]="berry.item" [size]="phone() ? 24 : 30" />
+        <app-bold-text [key]="berry.key" [params]="berry.params" [plain]="['name', 'count']" />
+      </li>
     }
+  </ul>
+}
+<!-- Always there, so the block keeps its size: they wait dimmed until the card has been played -->
+<div
+  class="grid gap-2.5"
+  [class.w-[220px]]="!phone()"
+  [class.shrink-0]="!phone()"
+  [style.grid-template-columns]="phone() ? 'repeat(' + buttons() + ', minmax(0, 1fr))' : '1fr'"
+>
+  @if (phone() && ending() !== 'arcade' && story()) {
+    <a
+      class="pg-btn pg-lt"
+      [style.min-height.px]="height()"
+      routerLink="/minigames"
+      [class.pg-zz]="!ready()"
+      data-story
+      >{{ 'common.back' | translate }}</a
+    >
   }
-  @if (view.runWins !== undefined) {
-    <div class="dp-line" data-run>
-      <span>{{ 'battle.run' | translate }}</span>
-      <b class="racha">×{{ view.runWins }}</b>
-    </div>
+  @if (ending() === 'arcade') {
+    <button
+      type="button"
+      class="pg-btn"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready()"
+      data-leave
+      (click)="leave.emit()"
+    >
+      {{ 'battle.backToArcade' | translate }}
+    </button>
+  } @else {
+    <button
+      type="button"
+      class="pg-btn"
+      [style.min-height.px]="height()"
+      style="padding: 0 10px"
+      [class.pg-zz]="!ready()"
+      [disabled]="!ready()"
+      data-again
+      (click)="again.emit()"
+    >
+      <app-pg-icon name="fight" [size]="24" />
+      {{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}
+    </button>
   }
-  @if (view.trainer) {
-    <div class="dp-line">
-      <span>{{ 'battle.streak' | translate }}</span>
-      <b class="racha" data-bt="racha">×{{ view.streak }}</b>
-    </div>
+  @if (!phone() && ending() !== 'arcade' && story()) {
+    <a class="pg-btn pg-lt" routerLink="/minigames" [class.pg-zz]="!ready()" data-story>{{
+      'battle.backToStory' | translate
+    }}</a>
   }
 </div>

@@ -57,7 +57,7 @@ class BallEffectsRoutesTest {
         assertEquals("""
             buy level 3 without enough money -> 402 {"error":"The cart costs 30000 pokédollars, more than there is"}
             buy level 2 -> 200 {"charged":15000,"gifts":[],"wallet":{"pokedollars":5000,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["effect:ultra-ball"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
-            buy it again -> 409 {"error":"A cosmetic in the cart is already yours"}
+            buy it again -> 409 {"error":"Something in the cart is already yours"}
             get a free one -> 200 {"charged":0,"gifts":[],"wallet":{"pokedollars":5000,"shinyTokens":0},"inventory":{"pokeballs":[],"berries":[],"cosmetics":["effect:great-ball","effect:ultra-ball"],"starterPack":0,"starterBatch":[],"activeBerry":null}}
             the default one is not sold -> 400 {"error":"poke-ball is not sold"}
             an effect that does not exist -> 400 {"error":"no-such-ball is not sold"}

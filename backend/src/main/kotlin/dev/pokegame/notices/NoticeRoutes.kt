@@ -8,6 +8,10 @@ import dev.pokegame.sessions.sessionToken
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.http.HttpRequestLifecycle
+import io.ktor.server.request.header
 import io.ktor.server.request.receive
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -36,14 +40,24 @@ const val MAX_READ_IDS = 1000
 /** How often an open stream says it is still there, so proxies do not close it. */
 val NOTICE_PING: Duration = 25.seconds
 
+/** The header with the name a tab gives itself, so its activity goes away with its stream. */
+const val TAB_HEADER = "X-Tab"
+
+/** A UUID, or something as long; a longer one is cut. */
+private const val MAX_TAB_NAME = 64
+
+internal fun ApplicationCall.tabName(): String = request.header(TAB_HEADER)?.take(MAX_TAB_NAME) ?: NO_TAB
+
 internal const val PING_LINE = ": ping\n\n"
 internal const val NOTICE_EVENT = "event: notice\ndata: {}\n\n"
 internal const val PRICES_EVENT = "event: prices\ndata: {}\n\n"
+internal const val FRIENDS_EVENT = "event: friends\ndata: {}\n\n"
+internal const val LIVE_EVENT = "event: live\ndata: {}\n\n"
 
 /**
  * The notices of the user logged in: what admins gave them and resets. The stream only says
  * "there is something new"; the browser then asks for the list. It also says when the prices
- * change, which the browser asks for too.
+ * change and when something about the friends or their live trades does, which the browser asks for too.
  */
 fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, hub: NoticeHub) {
     route("/api/notices") {
@@ -63,31 +77,38 @@ fun Route.noticeRoutes(notices: NoticeRepository, sessions: SessionRepository, h
             call.respond(HttpStatusCode.NoContent)
         }
 
-        // Checks the session once; while open it waits on the hub only, without the database
-        get("/stream") {
-            val token = call.sessionToken()
-            val session = token?.let { sessions.findExpiry(it) }
-            if (token == null || session == null) {
-                call.response.header(HttpHeaders.WWWAuthenticate, "Bearer")
-                call.respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
-                return@get
-            }
-            // The database sets the expiry with its own clock, which is the real time too
-            val lifetime = java.time.Duration.between(Instant.now(), session.expiresAt).toKotlinDuration()
-            val sessionKey = SessionToken.hash(token)
-            call.response.header(HttpHeaders.CacheControl, "no-cache")
-            call.response.header("X-Accel-Buffering", "no")
-            // The writer runs after respondTextWriter returns, so the stream registers in it. It is
-            // registered before the first ping: a notice given after that ping is never missed.
-            call.respondTextWriter(ContentType.Text.EventStream) {
-                val connection = hub.register(session.userId, sessionKey)
-                try {
-                    streamNotices(connection, lifetime) {
-                        write(it)
-                        flush()
+        route("/stream") {
+            // A closed browser ends its stream right away, not when the next ping fails: who is
+            // online depends on it
+            install(HttpRequestLifecycle) { cancelCallOnClose = true }
+
+            // Checks the session once; while open it waits on the hub only, without the database
+            get {
+                val token = call.sessionToken()
+                val session = token?.let { sessions.findExpiry(it) }
+                if (token == null || session == null) {
+                    call.response.header(HttpHeaders.WWWAuthenticate, "Bearer")
+                    call.respond(HttpStatusCode.Unauthorized, ErrorResponse("login required"))
+                    return@get
+                }
+                // The database sets the expiry with its own clock, which is the real time too
+                val lifetime = java.time.Duration.between(Instant.now(), session.expiresAt).toKotlinDuration()
+                val sessionKey = SessionToken.hash(token)
+                val tab = call.tabName()
+                call.response.header(HttpHeaders.CacheControl, "no-cache")
+                call.response.header("X-Accel-Buffering", "no")
+                // The writer runs after respondTextWriter returns, so the stream registers in it. It is
+                // registered before the first ping: a notice given after that ping is never missed.
+                call.respondTextWriter(ContentType.Text.EventStream) {
+                    val connection = hub.register(session.userId, sessionKey, tab)
+                    try {
+                        streamNotices(connection, lifetime) {
+                            write(it)
+                            flush()
+                        }
+                    } finally {
+                        hub.unregister(connection)
                     }
-                } finally {
-                    hub.unregister(connection)
                 }
             }
         }
@@ -115,6 +136,8 @@ internal suspend fun streamNotices(
                 else -> {
                     if (connection.takeNotice()) write(NOTICE_EVENT)
                     if (connection.takePrices()) write(PRICES_EVENT)
+                    if (connection.takeFriends()) write(FRIENDS_EVENT)
+                    if (connection.takeLive()) write(LIVE_EVENT)
                 }
             }
         }

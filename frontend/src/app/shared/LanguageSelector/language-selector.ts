@@ -1,3 +1,4 @@
+import { UpperCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Language, LANGUAGES } from '../../i18n/translations';
 import { LanguageService } from '../../services/language.service';
@@ -9,7 +10,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-language-selector',
   templateUrl: './language-selector.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, UpperCasePipe],
   host: { class: 'block shrink-0' },
 })
 export class LanguageSelectorComponent {

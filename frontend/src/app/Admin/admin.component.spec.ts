@@ -47,6 +47,11 @@ describe('AdminComponent', () => {
 
     expect(element.querySelector('h1')?.textContent).toContain('Admin panel');
     expect(element.querySelector('app-confirm-password')).not.toBeNull();
+    expect(
+      [...element.querySelectorAll('[data-admin-sections] a')].map((link) =>
+        link.getAttribute('href'),
+      ),
+    ).toHaveLength(6);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 

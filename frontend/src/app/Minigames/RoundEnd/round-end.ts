@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -15,23 +14,35 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { gsap } from 'gsap';
+import { PokemonType } from '../../models/pokemon-detail.model';
+import { BoldTextComponent } from '../../shared/BoldText/bold-text';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
+import { HeldItemIconComponent } from '../../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../../shared/HeldItems/held-item-names';
+import { PHONE_SCREEN } from '../../shared/phone-screen';
 import { CALM_MOTION, NO_MOTION } from '../../shared/reduced-motion';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { PageClock } from '../../shared/Standby/page-clock';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { TypeLabelComponent } from '../../shared/TypeLabel/type-label';
 import { MONEY_BONUS_PERCENT } from '../../shared/Wallet/berries';
 import { MoneyEffectsService } from '../../shared/Wallet/money-effects.service';
 import { REWARDS } from '../../shared/Wallet/rewards';
 import { SoundService } from '../../sound/sound.service';
 import { ArcadeStore } from '../../store/arcade.store';
 import { CaptureStore } from '../../store/capture.store';
-import { Rarity, RARITY_COLORS, rarityKey } from '../rarity';
+import { Rarity, rarityKey } from '../rarity';
 import { WildEncounter } from '../wild-encounter';
 import { VictoryAnimator, VictoryRun } from './victory-animator';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 /** How long the bar to the next Pokémon takes */
 export const NEXT_MS = 1300;
 export const CALM_NEXT_MS = 600;
+/** With an item to read about */
+export const ITEM_NEXT_MS = 3000;
 export const FLED_NEXT_MS = 1800;
 /** When the one that got away leaves, and when the arcade tells its game is over */
 export const ARCADE_LEAVE_MS = 1000;
@@ -51,8 +62,16 @@ const EXIT_MS = 250;
   styleUrls: ['./round-end.scss', '../minigame-fx.scss'],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe],
-  host: { class: 'absolute inset-0 z-30 block cursor-pointer', '(click)': 'skip()' },
+  imports: [
+    TranslatePipe,
+    AmountPipe,
+    BoldTextComponent,
+    HeldItemIconComponent,
+    RouterLink,
+    PgIconComponent,
+    TypeLabelComponent,
+  ],
+  host: { class: 'pg-ovl cursor-pointer', '(click)': 'skip()' },
 })
 export class RoundEndComponent {
   /** The whole minigame */
@@ -63,9 +82,13 @@ export class RoundEndComponent {
   readonly name = input.required<string>();
   readonly rarity = input.required<Rarity>();
   readonly shiny = input(false);
+  /** Types of the Pokémon, shown on the card */
+  readonly types = input<readonly PokemonType[]>([]);
 
   protected readonly encounter = inject(WildEncounter);
   protected readonly arcade = inject(ArcadeStore);
+  protected readonly names = inject(HeldItemNames);
+  protected readonly phone = inject(PHONE_SCREEN)();
   private readonly captureStore = inject(CaptureStore);
   private readonly animator = inject(VictoryAnimator);
   private readonly feedback = inject(FeedbackService);
@@ -73,21 +96,23 @@ export class RoundEndComponent {
   private readonly sound = inject(SoundService);
   private readonly calmMotion = inject(CALM_MOTION);
   private readonly noMotion = inject(NO_MOTION);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly overlay = viewChild.required<ElementRef<HTMLElement>>('overlay');
-  private readonly stampRow = viewChild<ElementRef<HTMLElement>>('stampRow');
   private readonly stamp = viewChild<ElementRef<HTMLElement>>('stamp');
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
   private readonly record = viewChild<ElementRef<HTMLElement>>('record');
+  private readonly item = viewChild<ElementRef<HTMLElement>>('item');
   private readonly streak = viewChild<ElementRef<HTMLElement>>('streak');
 
   protected readonly won = this.encounter.closing() === 'won';
   protected readonly arcadeMode = this.encounter.mode === 'arcade';
   protected readonly cap = REWARDS.arcadeMax;
   protected readonly berryPercent = MONEY_BONUS_PERCENT;
-  protected readonly color = computed(() => RARITY_COLORS[this.rarity()]);
   protected readonly rarityKey = computed(() => rarityKey(this.rarity()));
+  /** The item the Pokémon held, once it can be told: neither before the Pokémon shows up */
+  protected readonly heldItem = computed(() =>
+    this.won && this.encounter.shown() ? (this.encounter.result()?.heldItem ?? null) : null,
+  );
   /** What the capture itself paid, without what comes on top */
   protected readonly base = computed(() => {
     const earned = this.encounter.result()?.earned;
@@ -102,11 +127,13 @@ export class RoundEndComponent {
   /** The celebration, or the leaving of the one that got away, is over */
   protected readonly played = signal(false);
   private readonly cardShown = signal(false);
+  private itemTold = false;
   private recordTold = false;
   /** Milliseconds of the bar to the next Pokémon, once it runs */
   protected readonly waiting = signal<number | null>(null);
   private run: VictoryRun | null = null;
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  private readonly clock = inject(PageClock);
+  private timers: (() => void)[] = [];
   private destroyed = false;
   /** The next Pokémon was asked for, so it comes in once this one is gone */
   private leaving = false;
@@ -129,21 +156,19 @@ export class RoundEndComponent {
         untracked(() => this.wait());
       }
     });
-    // The scene can be taller than the window, so the card is brought into view
-    afterRenderEffect(() => {
-      const card = this.card()?.nativeElement;
-      // It grows when the answer arrives
-      this.encounter.result();
-      if (card && (this.cardShown() || !this.won)) {
-        const behavior = this.calmMotion() ? 'auto' : 'smooth';
-        card.scrollIntoView?.({ block: 'nearest', behavior });
-      }
-    });
     // The streak of the arcade beats once, as it just grew
     afterRenderEffect(() => {
       const streak = this.streak()?.nativeElement;
       if (streak && this.cardShown()) {
         untracked(() => this.feedback.pop(streak, 1.45));
+      }
+    });
+    // The item it held calls for attention, next to the Pokémon
+    afterRenderEffect(() => {
+      const item = this.item()?.nativeElement;
+      if (item && this.cardShown() && !this.itemTold) {
+        this.itemTold = true;
+        untracked(() => this.feedback.pop(item));
       }
     });
     // A new record, whenever both the card and the answer are there
@@ -177,16 +202,11 @@ export class RoundEndComponent {
 
   private celebrate(): void {
     const mon = this.mon();
-    const stampRow = this.stampRow()?.nativeElement;
     const stamp = this.stamp()?.nativeElement;
     const card = this.card()?.nativeElement;
-    if (!mon || !stampRow || !stamp || !card) {
+    if (!mon || !stamp || !card) {
       return;
     }
-    // Under the Pokémon, wherever this minigame draws it
-    const top =
-      mon.getBoundingClientRect().bottom - this.element.nativeElement.getBoundingClientRect().top;
-    stampRow.style.top = `${Math.max(0, top - 8)}px`;
     this.run = this.animator.play(
       {
         scene: this.scene(),
@@ -254,7 +274,8 @@ export class RoundEndComponent {
       return;
     }
     const calm = this.calmMotion();
-    const ms = this.won ? (calm ? CALM_NEXT_MS : NEXT_MS) : FLED_NEXT_MS;
+    const won = this.heldItem() ? ITEM_NEXT_MS : calm ? CALM_NEXT_MS : NEXT_MS;
+    const ms = this.won ? won : FLED_NEXT_MS;
     this.waiting.set(ms);
     this.later(ms, () => this.next());
   }
@@ -294,11 +315,11 @@ export class RoundEndComponent {
   }
 
   private later(milliseconds: number, run: () => void): void {
-    this.timers.push(setTimeout(run, milliseconds));
+    this.timers.push(this.clock.after(milliseconds, run));
   }
 
   private clearTimers(): void {
-    this.timers.forEach(clearTimeout);
+    this.timers.forEach((cancel) => cancel());
     this.timers = [];
   }
 }

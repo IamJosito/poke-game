@@ -1,117 +1,117 @@
 @switch (menu()) {
-  @case ('main') {
-    <div class="cb-main">
-      <button
-        type="button"
-        class="cb-big fight"
-        data-fight
-        [disabled]="disabled()"
-        (click)="fight.emit()"
-      >
-        <span>{{ 'battle.fight' | translate }}</span>
-        <span class="ic"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2" /></svg
-        ></span>
-      </button>
-      <button
-        type="button"
-        class="cb-big mon"
-        data-party
-        [disabled]="disabled() || trapped()"
-        (click)="party.emit()"
-      >
-        <span>{{ 'battle.pokemon' | translate }}</span>
-        <span class="ic"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M3 12h6M15 12h6" />
-            <circle cx="12" cy="12" r="3" /></svg
-        ></span>
-      </button>
-      @if (canFlee()) {
-        <button
-          type="button"
-          class="cb-back"
-          data-flee
-          [disabled]="disabled()"
-          (click)="flee.emit()"
-        >
-          {{ 'battle.flee' | translate }}
-        </button>
-      }
-    </div>
-  }
   @case ('moves') {
-    <div class="cb-moves" [class.grid2]="phone()">
-      @for (move of tiles(); track move.id) {
-        <button
-          type="button"
-          class="cb-move"
-          [class.noted]="move.note"
-          data-silent
-          [style.background]="move.bg"
-          [attr.data-move]="move.id"
-          [attr.aria-label]="
-            (move.labelKey
-              | translate
-                : {
-                    name: move.name,
-                    type: (move.typeKey | translate),
-                    pp: move.pp,
-                    max: move.maxPp ?? 0,
-                  }) + (move.note ? '. ' + (move.note | translate: { name: name() }) : '')
-          "
-          [disabled]="move.off"
-          (click)="picked.emit(move.id)"
-        >
-          <span class="ti" [style.background]="move.icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              @if (move.type === 'fire') {
-                <path
-                  d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 2 1.3 3 2.5 3-.5-3 0-5.5 0-8z"
-                />
-              } @else {
-                <circle cx="12" cy="12" r="7" />
-                <circle cx="12" cy="12" r="2.5" />
-              }
-            </svg>
-          </span>
-          <span class="mn"
-            >{{ move.name }}
-            @if (move.note && !phone()) {
-              <span class="note">{{ move.note | translate: { name: name() } }}</span>
-            }
-          </span>
-          <span class="pp">
-            @if (move.note && phone()) {
-              <span class="note">{{ move.note | translate: { name: name() } }}</span>
+    @for (move of tiles(); track move.id) {
+      <button
+        type="button"
+        class="pg-mv"
+        [class.pg-zz]="disabled()"
+        [class.col-span-2]="tiles().length === 1"
+        [class.row-span-2]="tiles().length === 1"
+        data-silent
+        [style.--t]="move.color"
+        [class.pg-on]="viewed() === move.id"
+        [style.opacity]="move.off && !disabled() ? 0.6 : null"
+        [attr.data-move]="move.id"
+        [attr.aria-label]="
+          (move.labelKey
+            | translate
+              : {
+                  name: move.name,
+                  type: (move.typeKey | translate),
+                  pp: move.pp,
+                  max: move.maxPp ?? 0,
+                }) +
+          (move.note ? '. ' + (move.note | translate: { name: name() }) : '') +
+          (move.blockKey ? '. ' + (move.blockKey | translate) : '')
+        "
+        [attr.aria-describedby]="phone() && viewed() === move.id ? 'bt-move-card' : null"
+        [disabled]="disabled()"
+        [attr.aria-disabled]="move.off && !disabled() ? 'true' : null"
+        (click)="pick(move.id, move.off)"
+        (pointermove)="point($event, move.id)"
+        (pointerleave)="unview()"
+        (pointerdown)="press($event, move.id)"
+        (pointerup)="release($event)"
+        (pointercancel)="unview()"
+        (contextmenu)="$event.preventDefault()"
+        (focus)="focused($event, move.id)"
+        (blur)="unview()"
+      >
+        <span class="truncate text-[18px]">{{ move.name }}</span>
+        <span class="flex items-center justify-between gap-2">
+          <span class="pg-type" [style.background]="move.color">{{
+            move.typeKey | translate
+          }}</span>
+          <span class="text-[13px] tabular-nums">
+            @if (move.note && tiles().length === 1) {
+              {{ move.note | translate: { name: name() } }}
+            } @else if (move.blockKey) {
+              <span class="flex items-center gap-1" data-block>
+                <app-pg-icon name="lock" [size]="14" />{{ move.blockKey | translate }}
+              </span>
             } @else {
-              {{ phone() ? 'PP ' : '' }}{{ move.count }}
+              PP {{ move.count }}
             }
           </span>
-        </button>
-      }
-      @if (!phone()) {
-        <div class="cb-end">
-          <button type="button" class="cb-back" data-back (click)="back.emit()">
-            {{ 'common.back' | translate }}
-          </button>
-        </div>
-      }
-    </div>
+        </span>
+      </button>
+    }
+    @if (phone() && viewed(); as move) {
+      <app-move-card
+        id="bt-move-card"
+        role="tooltip"
+        [move]="move"
+        [moves]="moves()"
+        [catalog]="catalog()"
+        [language]="language()"
+        [phone]="true"
+      />
+    }
   }
-  @case ('over') {
-    <div class="cb-main">
-      @if (ending() === 'arcade') {
-        <button type="button" class="cb-big fight" data-leave (click)="leave.emit()">
-          <span>{{ 'battle.backToArcade' | translate }}</span>
-        </button>
-      } @else {
-        <button type="button" class="cb-big fight" data-again (click)="again.emit()">
-          <span>{{ (ending() === 'next' ? 'battle.next' : 'battle.again') | translate }}</span>
-        </button>
-      }
-    </div>
+  @default {
+    <!-- Always there, also while the turn is played: dimmed and not clickable -->
+    <button
+      type="button"
+      class="pg-btn"
+      [class.pg-w2]="!canFlee()"
+      [class.pg-zz]="locked()"
+      data-fight
+      [disabled]="locked()"
+      (click)="fight.emit()"
+    >
+      <app-pg-icon name="fight" [size]="24" />{{ 'battle.fight' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn pg-sec"
+      [class.pg-zz]="locked() || trapped()"
+      data-party
+      [disabled]="locked() || trapped()"
+      (click)="party.emit()"
+    >
+      <app-pg-icon name="box" [size]="24" />{{ 'battle.pokemon' | translate }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn pg-sec"
+      [class.pg-zz]="locked()"
+      data-stats
+      [disabled]="locked()"
+      (click)="stats.emit()"
+    >
+      <app-pg-icon name="stats" [size]="24" />{{ 'battle.stats' | translate }}
+    </button>
+    @if (canFlee()) {
+      <button
+        type="button"
+        class="pg-btn pg-lt"
+        [class.pg-zz]="locked()"
+        data-flee
+        [disabled]="locked()"
+        (click)="flee.emit()"
+      >
+        {{ 'battle.flee' | translate }}
+      </button>
+    }
   }
 }

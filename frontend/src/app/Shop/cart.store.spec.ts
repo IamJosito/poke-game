@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { loadHeldItems } from '../catalog/held-items';
 import { CartStore } from './cart.store';
-import { BALLS_ON_SALE, giftsFor, priceOf } from './shop-catalog';
+import { BALLS_ON_SALE, giftsFor, isAccountOnly, priceOf } from './shop-catalog';
 
 describe('CartStore', () => {
   const setup = () => TestBed.inject(CartStore);
@@ -70,6 +71,29 @@ describe('CartStore', () => {
     expect(cart.quantity('berry', 'pecha-berry')).toBe(999);
     expect(cart.total()).toBe(12 * 600 + 2000 + 999 * 1000);
     expect(cart.gifts()).toBe(0);
-    expect(priceOf('berry', 'oran-berry')).toBeNull();
+    expect(priceOf('berry', 'unknown-berry')).toBeNull();
+  });
+
+  it('takes one of each item to hold, which does not count for the gift ball', async () => {
+    await loadHeldItems();
+    const cart = setup();
+
+    cart.add('held-item', 'charcoal', 12);
+    cart.set('berry', 'sitrus-berry', 3);
+
+    expect(cart.quantity('held-item', 'charcoal')).toBe(1);
+    expect(cart.total()).toBe(4000 + 3 * 1500);
+    expect(cart.gifts()).toBe(0);
+    // The rare ones are not sold, and the berries are not items
+    expect(priceOf('held-item', 'leftovers')).toBeNull();
+    expect(priceOf('held-item', 'sitrus-berry')).toBeNull();
+    expect(priceOf('berry', 'charcoal')).toBeNull();
+  });
+
+  it('knows what only an account can have', () => {
+    expect(isAccountOnly('held-item', 'charcoal')).toBe(true);
+    expect(isAccountOnly('berry', 'sitrus-berry')).toBe(true);
+    expect(isAccountOnly('berry', 'cheri-berry')).toBe(false);
+    expect(isAccountOnly('ball', 'poke-ball')).toBe(false);
   });
 });

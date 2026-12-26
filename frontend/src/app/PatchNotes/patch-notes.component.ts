@@ -7,6 +7,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { APP_VERSION } from '../version';
 import { PatchNotesService } from './patch-notes.service';
@@ -17,7 +18,7 @@ import { RELEASES } from './releases';
   selector: 'app-patch-notes',
   templateUrl: './patch-notes.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class PatchNotesComponent {
   protected readonly announced = inject(PatchNotesService).announced;

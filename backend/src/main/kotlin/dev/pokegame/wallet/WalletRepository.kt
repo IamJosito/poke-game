@@ -3,6 +3,8 @@ package dev.pokegame.wallet
 import dev.pokegame.workshop.effectBonusOf
 import dev.pokegame.admin.BatchResource
 import dev.pokegame.admin.startingBatch
+import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.items.giveObject
 import dev.pokegame.shop.activeBerryOf
 import dev.pokegame.shop.addHoldings
 import dev.pokegame.users.Users
@@ -212,6 +214,12 @@ class WalletRepository(private val database: Database, private val clock: Clock 
         val twiceMoney = twice.filterIsInstance<BatchResource.Money>().associate { it.currency to it.quantity }
         val items = wallet.items.mapValues { (id, quantity) -> (quantity - (twiceItems[id] ?: 0)).coerceAtLeast(0) }
         addHoldings(userId, items, wallet.cosmetics, wallet.starterGiven, wallet.activeBerry, clock.instant())
+        if (wallet.starterGiven && !given) {
+            // What the wallet could not keep of the starting batch
+            startingBatch().filterIsInstance<BatchResource.Item>()
+                .filter { HeldItemCatalog.isObject(it.itemId) }
+                .forEach { giveObject(userId, it.itemId) }
+        }
         val pokedollars = (
             wallet.money.pokedollars - (twiceMoney[Currency.POKEDOLLARS] ?: 0) -
                 repeated * RewardConfig.FIRST_CAPTURE_BONUS

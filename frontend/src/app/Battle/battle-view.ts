@@ -1,8 +1,8 @@
-import { BattleMember, BattleStat, StatusId } from '../models/battle.model';
+import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { TranslationKey } from '../i18n/translations';
+import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
-import { PokemonType } from '../models/pokemon-detail.model';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
-import { typeColor } from '../shared/TypeLabel/type-style';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
 const ANIMATED_URL = `${SPRITES_URL}/pokemon/versions/generation-v/black-white/animated`;
@@ -18,9 +18,27 @@ export function battleSprite(id: number, { back = false, shiny = false } = {}): 
     : `${SPRITES_URL}/pokemon/${folder}${id}.png`;
 }
 
-/** Green, yellow from half and red from a fifth of the HP */
-export function hpColor(ratio: number): string {
-  return ratio > 0.5 ? '#3cc46a' : ratio > 0.2 ? '#efb51c' : '#e8483a';
+/**
+ * The moves that may be seen in a battle: those of the player and, as the ones of the rival are not
+ * told, all that its Pokémon can know at their level
+ */
+export function likelyMoves({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
+  return [
+    ...player.members.flatMap(({ moves }) => moves.map(({ id }) => id)),
+    ...rival.members.flatMap(({ pokemonId, level }) => movesUpTo(catalog, pokemonId, level)),
+  ];
+}
+
+/** The abilities that may be seen in a battle, which are not told: all those of its species */
+export function likelyAbilities({ player, rival }: Battle, catalog: PokedexCatalog): string[] {
+  return [...player.members, ...rival.members].flatMap(
+    ({ pokemonId }) => catalog.speciesAbilities[pokemonId] ?? [],
+  );
+}
+
+/** Green, yellow from half and red from a fifth of the HP: the class of the bar */
+export function hpClass(ratio: number): string {
+  return ratio > 0.5 ? 'pg-gr' : ratio > 0.2 ? '' : 'pg-rd';
 }
 
 /** The fill of the experience bar, from 0 to 100 */
@@ -33,6 +51,27 @@ export function genderSign(member: BattleMember): string {
   return member.gender === 'male' ? '♂' : member.gender === 'female' ? '♀' : '';
 }
 
+/** What is asked while who takes the place of the one leaving is chosen */
+export function leavingText(team: BattleTeam): TranslationKey {
+  if (team.passing) {
+    return 'battle.passing';
+  }
+  if (team.leavingWith === 'teleport') {
+    return 'battle.teleported';
+  }
+  // Without a move of its own, it is an item or one given back that makes it leave
+  return team.leavingWith ? 'battle.leaving' : 'battle.ejected';
+}
+
+/** The same, under the team */
+export function leavingNote(team: BattleTeam): TranslationKey {
+  return team.passing
+    ? 'battle.passNote'
+    : team.leavingWith === 'teleport'
+      ? 'battle.teleportNote'
+      : 'battle.ejectNote';
+}
+
 /** The colours of the tag of each status in the HP box, and the animation that shows it */
 export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: BattleStatus }> = {
   BURN: { bg: '#c8501a', fg: '#ffffff', anim: 'brn' },
@@ -43,22 +82,6 @@ export const STATUS_STYLES: Record<StatusId, { bg: string; fg: string; anim: Bat
   FREEZE: { bg: '#7fd3f0', fg: '#0b2a42', anim: 'frz' },
   CONFUSION: { bg: 'transparent', fg: 'inherit', anim: 'confused' },
 };
-
-/** The types of the designs keep their colours; the rest are made from the colour of the type */
-const MOVE_COLORS: Partial<Record<PokemonType, { bg: string; icon: string }>> = {
-  normal: { bg: '#ebe6cf', icon: '#8f8d6c' },
-  fire: { bg: '#fbd3ad', icon: '#d2601a' },
-  psychic: { bg: '#f9cfe0', icon: '#d6457c' },
-};
-
-export function moveColors(type: PokemonType): { bg: string; icon: string } {
-  return (
-    MOVE_COLORS[type] ?? {
-      bg: `color-mix(in srgb, ${typeColor(type)} 35%, #fff)`,
-      icon: typeColor(type),
-    }
-  );
-}
 
 export const STAT_KEYS = [
   'hp',
@@ -85,7 +108,19 @@ export function statRows(before: StatValues, after: StatValues): StatRow[] {
   return STAT_KEYS.map((key) => ({ key, before: before[key], after: after[key] }));
 }
 
-export type StatsView = { kind: 'level' | 'evolution'; title: string; rows: StatRow[] };
+export type StatsView = {
+  kind: 'level' | 'evolution';
+  title: string;
+  subtitle: string;
+  rows: StatRow[];
+};
+
+/** A berry eaten in the battle, or an item won in it, with what is told of it */
+export type BerryView = {
+  item: string;
+  key: TranslationKey;
+  params: { item: string; name: string; count: number | string };
+};
 
 export type ResultView = {
   outcome: 'WON' | 'LOST';
@@ -96,6 +131,10 @@ export type ResultView = {
   streak: number;
   /** Wins in a row of the Arcade series; only there */
   runWins?: number;
+  /** The wins counted for the next rare item to choose; only in the story at very hard */
+  rare?: { wins: number; of: number };
+  /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
+  berries?: BerryView[];
 };
 
 export type EvolutionView = {

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
+import { loadHeldItems } from '../../catalog/held-items';
 import { loadCatalog } from '../../catalog/pokedex-catalog';
 import { AdminUser } from '../../models/admin.model';
 import { PokemonDetail } from '../../models/pokemon-detail.model';
@@ -56,6 +57,7 @@ describe('GivePokemonComponent', () => {
     });
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const catalog = await loadCatalog();
+    await loadHeldItems();
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(GivePokemonComponent);
     const element = fixture.nativeElement as HTMLElement;
@@ -155,18 +157,18 @@ describe('GivePokemonComponent', () => {
     );
   });
 
-  it('moves only the bar of the stat that is given points, and takes them all off', async () => {
+  it('gives all the points to a stat, only to that one, and takes them all off', async () => {
     const { element, click, pick } = await setup();
     await pick('[data-species]', '#001 Bulbasaur');
-    const filled = (stat: string) =>
-      element.querySelectorAll(`[data-stat="${stat}"] [data-segment="added"]`).length;
+    const points = (stat: string) =>
+      element.querySelector(`[data-stat="${stat}"] [data-points]`)!.textContent!.trim();
 
     await click('[data-max="speed"]');
-    expect(filled('speed')).toBe(32);
-    expect(filled('hp')).toBe(0);
+    expect(points('speed')).toBe('32 / 32');
+    expect(points('hp')).toBe('0 / 32');
 
     await click('[data-min="speed"]');
-    expect(filled('speed')).toBe(0);
+    expect(points('speed')).toBe('0 / 32');
   });
 
   it('tells why the API refused it', async () => {
@@ -186,10 +188,14 @@ describe('GivePokemonComponent', () => {
     await click('[data-add-to-batch]');
     await type('[data-nickname]', 'Big', 'input');
     await click('[data-add-to-batch]');
+    expect(find('[data-open-batch]').textContent).toContain('(2)');
+    expect(element.querySelector('[data-line]')).toBeNull();
+
+    await click('[data-open-batch]');
     expect(element.querySelectorAll('[data-line]')).toHaveLength(2);
     expect(snapshotHtml(element)).toMatchSnapshot();
 
-    await click('[data-send-batch]');
+    await click('[data-confirm]');
     const batch = http.expectOne(`${USERS_URL}/3/batch`);
     expect(batch.request.body).toEqual({
       operation: 'give',
@@ -204,5 +210,89 @@ describe('GivePokemonComponent', () => {
     await vi.waitFor(() => expect(toasts.toasts().at(-1)?.message).toBe('Batch sent to brock'));
     expect(find('[data-give]')).not.toBeNull();
     expect(element.querySelector('[data-line]')).toBeNull();
+    expect(find<HTMLButtonElement>('[data-open-batch]').disabled).toBe(true);
+  });
+
+  it('gives it holding an item, only one and not one the account has', async () => {
+    const { http, find, click, pick, type, settle, toasts } = await setup();
+    const owned = async (objects: string[]) => {
+      http.expectOne(`${USERS_URL}/3/items`).flush({ objects });
+      await settle();
+    };
+    await pick('[data-species]', '#001 Bulbasaur');
+    const quantity = 'app-quantity-stepper input';
+    await type(quantity, '3');
+
+    await click('[data-pick-item]');
+    await owned(['leftovers']);
+    expect(find<HTMLButtonElement>('[data-tile="item:leftovers"]').disabled).toBe(true);
+    await click('[data-filter="berries"]');
+    await click('[data-tile="item:sitrus-berry"]');
+    await click('[data-resource-picker] [data-add]');
+    expect(find('[data-item-name]').textContent).toBe('Sitrus Berry');
+    expect(find<HTMLInputElement>(quantity).value).toBe('3');
+
+    await click('[data-pick-item]');
+    await owned(['leftovers']);
+    await click('[data-tile="item:life-orb"]');
+    await click('[data-resource-picker] [data-add]');
+    expect(find<HTMLInputElement>(quantity).value).toBe('1');
+    await click('[data-give]');
+    const given = http.expectOne(`${USERS_URL}/3/pokemon`);
+    expect(given.request.body).toEqual({
+      pokemonId: 1,
+      shiny: false,
+      level: 5,
+      quantity: 1,
+      heldItem: 'life-orb',
+    });
+    given.flush(null, { status: 201, statusText: 'Created' });
+    await settle();
+    await owned(['leftovers', 'life-orb']);
+    // It is theirs now, so it cannot be given again
+    expect(find('[data-item-owned]')).not.toBeNull();
+    expect(find<HTMLButtonElement>('[data-give]').disabled).toBe(true);
+
+    await click('[data-add-to-batch]');
+    await click('[data-open-batch]');
+    expect(find('[data-line]').textContent).toContain('Bulbasaur holding Life Orb');
+    await click('[data-confirm]');
+    const batch = http.expectOne(`${USERS_URL}/3/batch`);
+    const [line] = batch.request.body.resources;
+    expect(line.heldItem).toBe('life-orb');
+    batch.flush({ resources: [{ ...line, applied: 1, heldItemSkipped: true }] });
+    await vi.waitFor(() =>
+      expect(toasts.toasts().at(-1)?.message).toBe(
+        'Batch sent to brock. Without their item, which the account already had: ' +
+          'Bulbasaur (lv. 5) holding Life Orb',
+      ),
+    );
+
+    await click('[data-remove-item]');
+    expect(find('[data-item-owned]')).toBeNull();
+    expect(find<HTMLInputElement>(quantity).value).toBe('3');
+  });
+
+  it('closes the batch when it is saved, deleted or left without Pokémon', async () => {
+    const { element, click, pick } = await setup();
+    const isOpen = () => !!element.querySelector('app-confirm-dialog');
+    await pick('[data-species]', '#003 Venusaur');
+
+    await click('[data-add-to-batch]');
+    await click('[data-open-batch]');
+    await click('[data-take-out]');
+    expect(isOpen()).toBe(false);
+
+    await click('[data-add-to-batch]');
+    expect(isOpen()).toBe(false);
+    await click('[data-open-batch]');
+    await click('[data-clear]');
+    expect(isOpen()).toBe(false);
+
+    await click('[data-add-to-batch]');
+    await click('[data-open-batch]');
+    await click('[data-save-set]');
+    expect(isOpen()).toBe(false);
+    expect(element.querySelector('app-set-modal')).not.toBeNull();
   });
 });

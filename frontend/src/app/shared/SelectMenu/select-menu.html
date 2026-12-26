@@ -2,7 +2,7 @@
   <button
     #trigger
     type="button"
-    class="design-select"
+    class="pg-inp flex items-center justify-between gap-2 text-left"
     aria-haspopup="listbox"
     [attr.aria-expanded]="open()"
     [attr.aria-controls]="open() ? listId : null"
@@ -12,7 +12,7 @@
     (keydown)="onTriggerKey($event)"
   >
     <span class="truncate">{{ current()?.label }}</span>
-    <app-icon [icon]="icons.open" class="design-select-arrow" [class.rotate-180]="open()" />
+    <app-icon [icon]="icons.open" class="h-4 w-4 shrink-0" [class.rotate-180]="open()" />
   </button>
 
   @if (open()) {
@@ -21,7 +21,7 @@
       role="listbox"
       tabindex="-1"
       popover="manual"
-      class="design-select-menu !fixed !z-50 m-0 max-w-none overflow-y-auto"
+      class="pg-menu !fixed !z-50 m-0 max-w-none overflow-y-auto"
       [style.left.px]="place()!.left"
       [style.width.px]="place()!.width"
       [style.top]="place()!.top === null ? 'auto' : place()!.top + 'px'"
@@ -37,15 +37,24 @@
         <!-- The list takes the keys for its options, as the listbox pattern does -->
         <li
           role="option"
-          class="design-select-option"
+          class="pg-menu-item"
           [id]="optionId(index)"
           [attr.aria-selected]="option.id === value()"
-          [class.design-select-option--active]="index === active()"
+          [class.pg-menu-active]="index === active()"
           [attr.data-option]="option.id"
           (click)="choose(index)"
           (pointerenter)="active.set(index)"
         >
-          <span class="min-w-0">{{ option.label }}</span>
+          <span class="min-w-0" [class.py-1]="option.hint">
+            {{ option.label }}
+            @if (option.hint) {
+              <small
+                class="block text-[13px] font-medium leading-tight text-[var(--ink2)]"
+                data-hint
+                >{{ option.hint }}</small
+              >
+            }
+          </span>
         </li>
       }
     </ul>

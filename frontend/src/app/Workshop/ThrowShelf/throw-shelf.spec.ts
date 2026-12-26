@@ -91,17 +91,15 @@ describe('ThrowShelfComponent', () => {
     TestBed.tick();
     await settle();
 
-    expect(find('[data-throw-effect]')!.textContent).toContain('Master Ball effect');
-    expect(find('[data-row="great-ball"] [data-bonus]')!.textContent).toContain('+75 %');
+    expect(find('[data-throw-detail]')!.textContent).toContain('Corkscrew');
     expect(animator.fly.mock.calls.at(-1)![1]).toMatchObject({ flight: 'corkscrew' });
   });
 
-  it('shows the bonus of the effect in use, and says when it could not be saved', async () => {
+  it('says when the throw could not be saved', async () => {
     const { find, click, http, toasts } = await setup({
       owned: ['poke-ball', 'ultra-ball', 'master-ball'],
       throws: [{ ballType: 'ultra-ball', effectId: 'ultra-ball' }],
     });
-    expect(find('[data-row="ultra-ball"] [data-bonus]')!.textContent).toContain('+50 %');
 
     await click('[data-row="ultra-ball"] [data-select-trigger]');
     await click('[data-row="ultra-ball"] [data-option="master-ball"]');
@@ -109,7 +107,6 @@ describe('ThrowShelfComponent', () => {
     await settle();
 
     expect(toasts()).toEqual(['The throw could not be changed. Try again.']);
-    expect(find('[data-row="ultra-ball"] [data-bonus]')!.textContent).toContain('+50 %');
   });
 
   it('throws again on request, with the ball of the row tried', async () => {

@@ -4,6 +4,13 @@ import dev.pokegame.captures.addRewardCopies
 import dev.pokegame.captures.freePositions
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.items.ChosenRare
+import dev.pokegame.items.giveChosenRare
+import dev.pokegame.items.isOption
+import dev.pokegame.items.optionsOf
+import dev.pokegame.items.rareOptions
+import dev.pokegame.items.toColumn
+import dev.pokegame.prices.PriceList
 import dev.pokegame.shop.changeItem
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Currency
@@ -13,11 +20,14 @@ import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.update
+import org.jetbrains.exposed.v1.jdbc.upsert
 import java.time.Clock
 import kotlin.random.Random
 
@@ -28,34 +38,67 @@ private object RewardClaims : Table("reputation_reward_claims") {
     override val primaryKey = PrimaryKey(userId, level)
 }
 
-/** Where a user stands with the rewards: their reputation, what they claimed and the room in their Boxes. */
-data class RewardProgress(val level: Int, val claimed: Set<Int>, val freeSlots: Int) {
-    /** How many reached rewards wait to be claimed */
-    val pending: Int get() = level - claimed.count { it <= level }
+private object RareChoices : Table("reputation_rare_choices") {
+    val userId = long("user_id")
+    val level = integer("level")
+    val optionIds = text("options")
+    val chosenItem = varchar("chosen_item", 32).nullable()
+    val settledAt = registerColumn("settled_at", InstantColumnType()).nullable()
+    override val primaryKey = PrimaryKey(userId, level)
+}
+
+/** The rare item to choose at a level already reached. No [options] left means that it pays money instead. */
+data class RareChoice(val settled: Boolean, val options: List<String>)
+
+/**
+ * Where a user stands with the rewards: their reputation, what they claimed, the room in their Boxes
+ * and the rare item of each level they reached that has one.
+ */
+data class RewardProgress(
+    val level: Int,
+    val claimed: Set<Int>,
+    val freeSlots: Int,
+    val choices: Map<Int, RareChoice>,
+) {
+    /** How many reached levels have something left to claim */
+    val pending: Int get() = (1..level).count { it !in claimed || choices[it]?.settled == false }
 }
 
 /** What happened when a reward was claimed. Nothing changes unless it is [Claimed]. */
 sealed interface ClaimRewardResult {
-    data class Claimed(val pending: Int, val balance: Money) : ClaimRewardResult
+    data class Claimed(val progress: RewardProgress, val balance: Money) : ClaimRewardResult
     data object NotReached : ClaimRewardResult
     data object AlreadyClaimed : ClaimRewardResult
     data object BoxesFull : ClaimRewardResult
 }
 
-/** The rewards each user claimed. [clock] says when, and [random] how the Pokémon given turn out. */
+/** What happened when a rare item was chosen. Nothing is given unless it is [Chosen]. */
+sealed interface ChooseRareResult {
+    data class Chosen(val rare: ChosenRare, val progress: RewardProgress, val balance: Money) : ChooseRareResult
+    data object NotAnOption : ChooseRareResult
+    data object NotReached : ChooseRareResult
+    data object AlreadyChosen : ChooseRareResult
+}
+
+/**
+ * The rewards each user claimed. [clock] says when, and [random] how the Pokémon given turn out and
+ * which rare items there are to choose from.
+ */
 class ReputationRewardRepository(
     private val database: Database,
     private val clock: Clock = Clock.systemUTC(),
     private val random: Random = Random.Default,
 ) {
     suspend fun progress(userId: Long): RewardProgress = query {
-        RewardProgress(reputationOf(userId).level, claimedBy(userId), freePositions(userId).size)
+        // Held so that the options are not picked twice, nor an item won meanwhile
+        lockUser(userId)
+        progressOf(userId)
     }
 
     /** Gives the whole [reward] of its level, once, however many requests ask for it. */
     suspend fun claim(userId: Long, reward: RewardLevel): ClaimRewardResult = query {
         // Held until the commit, so a second request waits and then finds the claim
-        Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
+        lockUser(userId)
         val level = reputationOf(userId).level
         val claimed = claimedBy(userId)
         if (reward.level > level) return@query ClaimRewardResult.NotReached
@@ -76,7 +119,61 @@ class ReputationRewardRepository(
         if (total.pokemon.isNotEmpty()) {
             addRewardCopies(userId, total.pokemon.map { newPokemon(it.id, it.shiny, it.level, random) })
         }
-        ClaimRewardResult.Claimed(RewardProgress(level, claimed + reward.level, 0).pending, lockWallet(userId))
+        ClaimRewardResult.Claimed(progressOf(userId), lockWallet(userId))
+    }
+
+    /**
+     * Gives the rare item [itemId] of [level], one of the options kept for it, once however many
+     * requests ask for it. With every rare item already owned there are no options, so [itemId] is
+     * null and it pays money.
+     */
+    suspend fun choose(userId: Long, level: Int, itemId: String?, prices: PriceList): ChooseRareResult = query {
+        lockUser(userId)
+        if (level > reputationOf(userId).level) return@query ChooseRareResult.NotReached
+        val choice = choiceOf(userId, level)
+        if (choice.settled) return@query ChooseRareResult.AlreadyChosen
+        if (!isOption(itemId, choice.options)) return@query ChooseRareResult.NotAnOption
+
+        RareChoices.update({ (RareChoices.userId eq userId) and (RareChoices.level eq level) }) {
+            it[chosenItem] = itemId
+            it[settledAt] = clock.instant()
+        }
+        val rare = giveChosenRare(userId, itemId, prices)
+        ChooseRareResult.Chosen(rare, progressOf(userId), lockWallet(userId))
+    }
+
+    private fun lockUser(userId: Long) {
+        Users.select(Users.id).where { Users.id eq userId }.forUpdate().single()
+    }
+
+    /** Inside the lock of the user only, as it may pick options. */
+    private fun progressOf(userId: Long): RewardProgress {
+        val level = reputationOf(userId).level
+        val choices = ReputationConfig.RARE_CHOICE_LEVELS.filter { it <= level }.associateWith { choiceOf(userId, it) }
+        return RewardProgress(level, claimedBy(userId), freePositions(userId).size, choices)
+    }
+
+    /**
+     * The rare item to choose at that level. The options are kept from the first time they are asked
+     * for; the ones the user won since give their place to others.
+     */
+    private fun choiceOf(userId: Long, level: Int): RareChoice {
+        val row = RareChoices
+            .select(RareChoices.optionIds, RareChoices.settledAt)
+            .where { (RareChoices.userId eq userId) and (RareChoices.level eq level) }
+            .singleOrNull()
+        if (row?.get(RareChoices.settledAt) != null) return RareChoice(settled = true, emptyList())
+
+        val kept = row?.get(RareChoices.optionIds)?.let(::optionsOf)
+        val options = rareOptions(userId, kept, random)
+        if (options != kept) {
+            RareChoices.upsert {
+                it[RareChoices.userId] = userId
+                it[RareChoices.level] = level
+                it[RareChoices.optionIds] = options.toColumn()
+            }
+        }
+        return RareChoice(settled = false, options)
     }
 
     private fun claimedBy(userId: Long): Set<Int> = RewardClaims

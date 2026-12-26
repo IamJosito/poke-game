@@ -19,9 +19,6 @@ const FLICK_WINDOW_MS = 100;
 const MAX_LIFT = 70;
 const MAX_SINK = 20;
 
-/** Distance from the middle of the Pokémon within which the ball touches it */
-export const HIT_RADIUS = 62;
-
 /** Keeps the dragged ball low, so it has to be thrown instead of carried to the Pokémon */
 export function clampDrag({ x, y }: Point, halfWidth: number): Point {
   return {

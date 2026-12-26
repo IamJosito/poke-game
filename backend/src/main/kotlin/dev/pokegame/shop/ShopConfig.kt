@@ -32,9 +32,9 @@ object ShopConfig {
     /** ...this ball comes as a gift, which is not sold */
     const val GIFT_BALL = "premier-ball"
 
-    /** The most units of one ball a purchase takes, and the most lines a cart has */
+    /** The most units of one ball a purchase takes, and the most lines a cart has: room for one of each item to hold */
     const val MAX_QUANTITY = 999
-    const val MAX_CART_LINES = 50
+    const val MAX_CART_LINES = 300
 
     /** What a throw effect costs by level (0 is free, "got" at no price), in pokédollars */
     val EFFECT_PRICES: Map<Int, Long> = linkedMapOf(0 to 0L, 1 to 6_000L, 2 to 15_000L, 3 to 30_000L)

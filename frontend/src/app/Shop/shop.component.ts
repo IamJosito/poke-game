@@ -1,11 +1,6 @@
-import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
-import { faIdCard } from '@fortawesome/free-solid-svg-icons/faIdCard';
-import { faPalette } from '@fortawesome/free-solid-svg-icons/faPalette';
-import { faUser } from '@fortawesome/free-solid-svg-icons/faUser';
-import { faWandMagicSparkles } from '@fortawesome/free-solid-svg-icons/faWandMagicSparkles';
-import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { IconComponent } from '../shared/Icon/icon';
-import { DecimalPipe, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { DesignSwatchComponent } from '../Trainer/DesignSwatch/design-swatch';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,31 +11,47 @@ import {
   inject,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { HeldItem, isHeldBerry, loadHeldItems } from '../catalog/held-items';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ITEM_MAX, ItemKind, stacks } from '../models/inventory.model';
-import { CardLayout, ThemeId } from '../models/trainer.model';
+import { CardLayout, SoundStyleId, ThemeId } from '../models/trainer.model';
 import { LanguageService } from '../services/language.service';
 import { berryEffectText, berryNameKey } from '../shared/Wallet/ActiveBerry/active-berry';
 import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
-import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
-import { DRAWER_SLIDE_MS } from '../shared/NavDrawer/nav-drawer';
 import { PurchaseEffectDirective } from '../shared/Wallet/purchase-effect.directive';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { CALM_MOTION } from '../shared/reduced-motion';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { AuthStore } from '../store/auth.store';
+import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PriceStore } from '../store/price.store';
 import { TrainerStore } from '../store/trainer.store';
 import { WalletStore } from '../store/wallet.store';
 import { ThemeService } from '../theme/theme.service';
-import { findCardStyle, findTheme, THEMES } from '../Trainer/catalog/catalog';
-import { CardThumbnailComponent } from '../Trainer/TrainerCard/designs/card-thumbnail';
+import {
+  findCardStyle,
+  findSoundStyle,
+  findTheme,
+  SOUND_STYLES,
+  soundStyleTape,
+  THEMES,
+} from '../Trainer/catalog/catalog';
+import { SoundService } from '../sound/sound.service';
+import { MusicShelfComponent, SoundPack } from './MusicShelf/music-shelf';
 import { TrainerCardComponent } from '../Trainer/TrainerCard/trainer-card';
 import { TrainerCardDataService } from '../Trainer/TrainerCard/trainer-card-data';
 import { trainerSpriteName, trainerSpriteUrl } from '../transformer/trainer.transformer';
 import { CartStore } from './cart.store';
+import { ItemShelfComponent } from './ItemShelf/item-shelf';
+import { itemSummary } from './ItemShelf/item-summary';
 import { PickaxeShelfComponent } from './PickaxeShelf/pickaxe-shelf';
 import { EffectShelfComponent } from './EffectShelf/effect-shelf';
 import { effectOf } from './effect-catalog';
@@ -50,33 +61,32 @@ import {
   BALLS_FOR_A_GIFT,
   BALLS_ON_SALE,
   GIFT_BALL,
+  isAccountOnly,
   MAX_QUANTITY,
   SPRITES_ON_SALE,
   STYLES_ON_SALE,
 } from './shop-catalog';
-import { EmptyStateComponent } from '../shared/EmptyState/empty-state';
+import { AmountPipe } from '../shared/AmountPipe/amount.pipe';
 
 export type ShopSection =
-  'pokeballs' | 'berries' | 'pickaxes' | 'card' | 'themes' | 'characters' | 'effects';
+  | 'pokeballs'
+  | 'berries'
+  | 'objects'
+  | 'pickaxes'
+  | 'card'
+  | 'themes'
+  | 'characters'
+  | 'effects'
+  | 'music';
 
-/** Chips of sections that fit a phone, beside the one that turns the page */
-const SECTIONS_PER_PAGE = 4;
+/** The sections in the pages phones show them in */
+const SECTION_PAGES: readonly (readonly ShopSection[])[] = [
+  ['pokeballs', 'berries', 'objects'],
+  ['pickaxes', 'card', 'themes'],
+  ['characters', 'effects', 'music'],
+];
 
-/** Line drawings of the chips that change section, on a 24 px grid */
-/** Drawn as lines: Font Awesome has no Poké Ball, berry or pickaxe */
-const LINE_ICONS: Partial<Record<ShopSection, string>> = {
-  pokeballs: SECTION_LINE_PATHS.balls,
-  berries: SECTION_LINE_PATHS.berries,
-  pickaxes: 'M4 10c3-5 9-7 16-4-1 1-1 2-1 3-4-3-9-3-15 1zM13 8l-8 12',
-};
-const SECTION_ICONS: Partial<Record<ShopSection, IconDefinition>> = {
-  card: faIdCard,
-  themes: faPalette,
-  characters: faUser,
-  effects: faWandMagicSparkles,
-};
-
-/** What the button of a design or a theme does: in the cart or not, worn or not */
+/** What the button of a design, a theme or a sound pack does: in the cart or not, worn or not */
 export type CosmeticState = 'add' | 'inCart' | 'use' | 'inUse';
 
 /** Something on a shelf of the shop or in the cart, ready to show */
@@ -92,8 +102,8 @@ type Entry = {
   layout: CardLayout | null;
 };
 
-/** The trainer card open over the shop: to try designs on, or the one worn */
-type OpenCard = { shopMode: boolean; design: string | null };
+/** Things of a section shown together, under a heading when it has several groups */
+type Group = { heading: 'shop.captureBerries' | 'shop.battleBerries' | null; entries: Entry[] };
 
 /** What a purchase came to, said until the cart changes */
 type Status =
@@ -102,14 +112,18 @@ type Status =
       kind: 'notEnoughMoney' | 'alreadyOwned' | 'itemLimit' | 'priceChanged' | 'invalid' | 'failed';
     };
 
+/** Time between a paid line leaving the cart and the next one, and until the first coins arrive */
+export const PAID_STEP_MS = 90;
+export const PAID_MS = 1300;
+
 /** With fewer free units than this, the card of a ball or a berry says how many still fit */
 export const FEW_LEFT = 100;
 
 const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 
 /**
- * The shop: Poké Balls, berries, card designs, themes and characters, with a cart that is paid all
- * at once. What is owned is kept in the bag; the designs and themes bought can also be worn from
+ * The shop: Poké Balls, berries, items to hold, card designs, themes, characters and music, with a cart that is
+ * paid all at once. What is owned is kept in the bag; the designs and themes bought can also be worn from
  * their shelf. The server checks every price and the money; a design, a theme or a
  * character is bought only once, and stays on the shelf marked as yours. Designs are tried on
  * the trainer card, and themes on the whole app, without saving them.
@@ -117,75 +131,63 @@ const BALL_NAMES = new Map(BALLS.map((ball) => [ball.name, ball]));
 @Component({
   selector: 'app-shop',
   templateUrl: './shop.component.html',
+  styleUrl: './shop.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
-    EmptyStateComponent,
+    PgIconComponent,
+    DesignSwatchComponent,
     TranslatePipe,
     ScreenComponent,
     NgOptimizedImage,
-    DecimalPipe,
+    AmountPipe,
     NgTemplateOutlet,
     QuantityStepperComponent,
     PurchaseEffectDirective,
-    CardThumbnailComponent,
     TrainerCardComponent,
     PickaxeShelfComponent,
     EffectShelfComponent,
+    MusicShelfComponent,
+    ItemShelfComponent,
+    HeldItemIconComponent,
   ],
 })
 export class ShopComponent {
-  protected readonly icons = { cart: faCartShopping };
   protected readonly cart = inject(CartStore);
   protected readonly inventory = inject(InventoryStore);
   private readonly wallet = inject(WalletStore);
   private readonly prices = inject(PriceStore);
   private readonly effects = inject(EffectStore);
+  private readonly heldItems = inject(HeldItemStore);
+  private readonly names = inject(HeldItemNames);
+  protected readonly auth = inject(AuthStore);
   protected readonly trainer = inject(TrainerStore);
   private readonly theme = inject(ThemeService);
+  private readonly sound = inject(SoundService);
+  private readonly calmMotion = inject(CALM_MOTION);
   protected readonly cardData = inject(TrainerCardDataService).data;
   private readonly languageService = inject(LanguageService);
   private readonly language = this.languageService.language;
   protected readonly stacks = stacks;
   protected readonly berryMinutes = BERRY_DURATION_MS / 60_000;
-  protected readonly lineIcons = LINE_ICONS;
-
-  protected readonly sectionIcons = SECTION_ICONS;
-  protected readonly sections: readonly ShopSection[] = [
-    'pokeballs',
-    'berries',
-    'pickaxes',
-    'card',
-    'themes',
-    'characters',
-    'effects',
-  ];
-  protected readonly section = signal<ShopSection>('pokeballs');
-  /** On phones the chips are shown by pages; it follows the chosen section */
-  protected readonly sectionPage = linkedSignal(() =>
-    Math.floor(this.sections.indexOf(this.section()) / SECTIONS_PER_PAGE),
+  protected readonly phone = inject(PHONE_SCREEN)();
+  /** The page of sections on phones */
+  protected readonly sectionPage = signal(0);
+  protected readonly sections = computed(() =>
+    this.phone ? SECTION_PAGES[this.sectionPage()] : SECTION_PAGES.flat(),
   );
-  protected readonly sectionsPerPage = SECTIONS_PER_PAGE;
+  protected readonly section = signal<ShopSection>('pokeballs');
   /** Hides the designs, themes and characters already had; off at first */
   protected readonly onlyNotOwned = signal(false);
   protected readonly buying = signal(false);
   protected readonly status = signal<Status | null>(null);
-  /** The cart drawer of the screens without the cart beside the shelves */
+  /** The cart of the screens without it beside the shelves */
   protected readonly cartOpen = signal(false);
-  protected readonly cartLeaving = signal(false);
   private readonly cartDialog = viewChild<ElementRef<HTMLDialogElement>>('cartDialog');
-  private cartTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly ballsForAGift = BALLS_FOR_A_GIFT;
   /** The trainer card over the shop, if it is open */
-  protected readonly card = signal<OpenCard | null>(null);
+  protected readonly card = signal<string | null>(null);
   /** The theme being tried on the whole app, never saved */
   protected readonly trying = signal<ThemeId | null>(null);
-
-  /** The design worn, when it is not the classic one everybody has */
-  protected readonly wornDesign = computed(() => {
-    const style = findCardStyle(this.trainer.cardStyleId());
-    return style.price > 0 ? { id: style.id, name: style.name[this.language()] } : null;
-  });
 
   protected readonly tryingName = computed(() => {
     const id = this.trying();
@@ -198,11 +200,39 @@ export class ShopComponent {
     return this.onlyNotOwned() ? entries.filter((entry) => !this.isOwned(entry)) : entries;
   });
 
+  /** The berries that only work in battle go apart; the other sections are one group */
+  protected readonly groups = computed((): Group[] => {
+    if (this.section() !== 'berries') {
+      return [{ heading: null, entries: this.shelf() }];
+    }
+    const battle = this.battleBerries().map(({ id }) => this.entry('berry', id));
+    return [
+      { heading: 'shop.captureBerries', entries: this.shelf() },
+      ...(battle.length ? [{ heading: 'shop.battleBerries' as const, entries: battle }] : []),
+    ];
+  });
+  private readonly battleBerries = signal<readonly HeldItem[]>([]);
+
+  protected readonly soundPacks = computed((): SoundPack[] =>
+    SOUND_STYLES.map(({ id, name, description }) => ({
+      id,
+      name: name[this.language()],
+      description: description[this.language()],
+      price: this.prices.priceOf('soundStyle', id) ?? 0,
+      state: this.state('soundStyle', id),
+    })),
+  );
+
   protected readonly lines = computed(() =>
     this.cart
       .lines()
       .map((line) => ({ ...this.entry(line.kind, line.id), quantity: line.quantity })),
   );
+
+  /** The lines just paid, which stay in sight while the coins fly to them */
+  protected readonly paid = signal<ReturnType<typeof this.lines>>([]);
+  protected readonly paidStep = PAID_STEP_MS;
+  private paidTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** The name of the gift ball when those of the cart would not fit */
   protected readonly giftNoRoom = computed(() => {
@@ -219,12 +249,33 @@ export class ShopComponent {
   constructor() {
     // A link can open a section, as the trainer card does with `?section=card`
     const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
-    const section = this.sections.find((candidate) => candidate === wanted);
-    if (section) {
-      this.section.set(section);
+    const page = SECTION_PAGES.findIndex((sections) => sections.some((id) => id === wanted));
+    if (page >= 0) {
+      this.sectionPage.set(page);
+      this.section.set(wanted as ShopSection);
     }
     this.inventory.show();
     void this.prices.load();
+    void loadHeldItems().then((items) =>
+      this.battleBerries.set(
+        items.filter(({ id, price }) => isHeldBerry(id) && !berryOf(id) && price !== null),
+      ),
+    );
+    // What the trainer has of them is only asked for where it matters
+    effect(() => {
+      if (['berries', 'objects'].includes(this.section())) {
+        untracked(() => this.heldItems.show());
+      }
+    });
+    // What only an account can have leaves the cart with the session, and an item once it is owned
+    effect(() => {
+      const visitor = !this.auth.isLoggedIn();
+      for (const { kind, id } of this.cart.lines()) {
+        if (isAccountOnly(kind, id) && (visitor || this.ownsItem(kind, id))) {
+          untracked(() => this.cart.remove(kind, id));
+        }
+      }
+    });
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     effect(() => {
       const dialog = this.cartDialog()?.nativeElement;
@@ -233,13 +284,37 @@ export class ShopComponent {
       }
     });
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.cartTimer);
       // A theme tried here is not taken away from the shop
       this.theme.stopTrying();
+      if (this.paidTimer) {
+        clearTimeout(this.paidTimer);
+      }
     });
   }
 
+  /** Phones show the sections in pages, and changing the page opens its first one */
+  protected turnSections(): void {
+    const page = (this.sectionPage() + 1) % SECTION_PAGES.length;
+    this.sectionPage.set(page);
+    this.section.set(SECTION_PAGES[page][0]);
+  }
+
+  protected readonly lastPage = computed(() => this.sectionPage() === SECTION_PAGES.length - 1);
+
+  /** An item to hold the trainer has, also when a Pokémon holds it */
+  private ownsItem(kind: ItemKind, id: string): boolean {
+    return kind === 'held-item' && this.heldItems.owned().has(id);
+  }
+
+  /** A visitor sees what only an account can have, but cannot buy it */
+  protected isLocked({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
+    return !this.auth.isLoggedIn() && isAccountOnly(kind, id);
+  }
+
   protected isOwned({ kind, id }: Pick<Entry, 'kind' | 'id'>): boolean {
+    if (kind === 'held-item') {
+      return this.ownsItem(kind, id);
+    }
     return (
       !stacks(kind) && (this.prices.priceOf(kind, id) === null || this.inventory.owns(kind, id))
     );
@@ -250,9 +325,18 @@ export class ShopComponent {
     if (!this.isOwned({ kind, id })) {
       return this.cart.quantity(kind, id) ? 'inCart' : 'add';
     }
-    const worn =
-      kind === 'theme' ? this.trainer.themeId() : findCardStyle(this.trainer.cardStyleId()).id;
-    return worn === id ? 'inUse' : 'use';
+    return this.wornOf(kind) === id ? 'inUse' : 'use';
+  }
+
+  private wornOf(kind: ItemKind): string {
+    switch (kind) {
+      case 'theme':
+        return this.trainer.themeId();
+      case 'soundStyle':
+        return this.trainer.soundStyleId();
+      default:
+        return findCardStyle(this.trainer.cardStyleId()).id;
+    }
   }
 
   /** The button of a design or a theme: into the cart, out of it, or worn */
@@ -268,6 +352,12 @@ export class ShopComponent {
         this.wear(kind, id);
         break;
     }
+  }
+
+  /** What the button of a design or a theme says */
+  protected stateKey(state: CosmeticState) {
+    const keys = { add: 'shop.add', inCart: 'shop.inCart', use: 'shop.use', inUse: 'shop.inUse' };
+    return keys[state] as `shop.${'add' | 'inCart' | 'use' | 'inUse'}`;
   }
 
   /** What a screen reader hears for the button of a design or a theme */
@@ -287,6 +377,10 @@ export class ShopComponent {
     if (kind === 'theme') {
       this.stopTrying();
       void this.trainer.change({ theme: id as ThemeId });
+    } else if (kind === 'soundStyle') {
+      // What was being listened to gives way to the pack now worn
+      this.sound.stopListening();
+      void this.trainer.change({ soundStyle: id as SoundStyleId });
     } else if (kind === 'card-style') {
       void this.trainer.change({ cardStyle: id });
     }
@@ -294,11 +388,7 @@ export class ShopComponent {
 
   /** The design on the trainer card, in the mode of the shop */
   protected tryDesign(id: string): void {
-    this.card.set({ shopMode: true, design: id });
-  }
-
-  protected openMyCard(): void {
-    this.card.set({ shopMode: false, design: null });
+    this.card.set(id);
   }
 
   /** The theme on the whole app, until another one is tried or it is stopped */
@@ -317,7 +407,12 @@ export class ShopComponent {
     if (kind === 'ball') {
       return this.inventory.balls().get(id) ?? 0;
     }
-    return kind === 'berry' ? (this.inventory.berries().get(id) ?? 0) : 0;
+    if (kind !== 'berry') {
+      return 0;
+    }
+    return isAccountOnly(kind, id)
+      ? (this.heldItems.owned().get(id)?.quantity ?? 0)
+      : (this.inventory.berries().get(id) ?? 0);
   }
 
   /** Units of a ball or a berry that still fit under the most an account can have */
@@ -375,28 +470,45 @@ export class ShopComponent {
       const gifts = outcome.gifts.reduce((total, { quantity }) => total + quantity, 0);
       const cosmetics = this.cart
         .lines()
-        .some(({ kind }) => kind === 'card-style' || kind === 'theme');
+        .some(({ kind }) => kind === 'card-style' || kind === 'theme' || kind === 'soundStyle');
       if (this.cart.lines().some(({ kind }) => kind === 'effect')) {
         void this.effects.load();
       }
+      // The bag shows them at once
+      if (this.cart.lines().some(({ kind }) => kind === 'held-item' || kind === 'berry')) {
+        void this.heldItems.load();
+      }
+      this.sendOff();
       this.cart.clear();
       this.status.set({ kind: 'bought', charged: outcome.charged, gifts, cosmetics });
       effect.play(outcome.charged);
     } else {
       if (outcome.status === 'itemLimit') {
+        await this.heldItems.load();
         this.fit();
+      } else if (outcome.status === 'alreadyOwned') {
+        // What was got meanwhile leaves the cart
+        void this.heldItems.load();
       }
       this.status.set({ kind: outcome.status });
     }
   }
 
-  protected nextSectionPage(): void {
-    const pages = Math.ceil(this.sections.length / SECTIONS_PER_PAGE);
-    this.sectionPage.update((page) => (page + 1) % pages);
-  }
-
   protected sectionKey(section: ShopSection) {
     return `shop.${section}` as const;
+  }
+
+  /** Keeps the lines just paid on screen until the last one has left; with calm motion they go at once */
+  private sendOff(): void {
+    if (this.calmMotion()) {
+      return;
+    }
+    const lines = this.lines();
+    this.paid.set(lines);
+    if (this.paidTimer) {
+      clearTimeout(this.paidTimer);
+    }
+    this.paidTimer = setTimeout(() => this.paid.set([]), PAID_MS + lines.length * PAID_STEP_MS);
   }
 
   protected statusKey(kind: Exclude<Status['kind'], 'bought'>) {
@@ -436,13 +548,35 @@ export class ShopComponent {
     }
     if (kind === 'berry') {
       const berry = berryOf(id);
+      if (!berry) {
+        return {
+          kind,
+          id,
+          name: this.names.item(id),
+          price,
+          image: berrySpriteUrl(id),
+          detail: itemSummary(id, this.language()),
+          layout: null,
+        };
+      }
       return {
         kind,
         id,
         name: this.languageService.translate(berryNameKey(id)),
         price,
         image: berrySpriteUrl(id),
-        detail: berry ? berryEffectText(berry, this.languageService) : null,
+        detail: berryEffectText(berry, this.languageService),
+        layout: null,
+      };
+    }
+    if (kind === 'held-item') {
+      return {
+        kind,
+        id,
+        name: this.names.item(id),
+        price,
+        image: null,
+        detail: null,
         layout: null,
       };
     }
@@ -472,6 +606,17 @@ export class ShopComponent {
         layout: null,
       };
     }
+    if (kind === 'soundStyle') {
+      return {
+        kind,
+        id,
+        name: findSoundStyle(id).name[this.language()],
+        price,
+        image: soundStyleTape(id),
+        detail: null,
+        layout: null,
+      };
+    }
     if (kind === 'theme') {
       return {
         kind,
@@ -495,31 +640,21 @@ export class ShopComponent {
   }
 
   protected openCart(): void {
-    clearTimeout(this.cartTimer);
-    this.cartLeaving.set(false);
     this.cartOpen.set(true);
   }
 
-  /** Slides out to the right and then leaves the page */
   protected closeCart(): void {
-    if (!this.cartOpen() || this.cartLeaving()) {
-      return;
-    }
-    this.cartLeaving.set(true);
-    this.cartTimer = setTimeout(() => {
-      this.cartOpen.set(false);
-      this.cartLeaving.set(false);
-    }, DRAWER_SLIDE_MS);
+    this.cartOpen.set(false);
   }
 
-  /** The drawer is the dialog itself, so a click on the dialog is a click on the backdrop */
+  /** The dialog is the whole backdrop, so a click on the dialog is a click on the backdrop */
   protected onCartClick(event: MouseEvent): void {
     if (event.target === this.cartDialog()?.nativeElement) {
       this.closeCart();
     }
   }
 
-  /** Escape slides it out like the close button */
+  /** Escape closes it like the close button */
   protected onCartCancel(event: Event): void {
     event.preventDefault();
     this.closeCart();

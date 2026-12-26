@@ -1,13 +1,10 @@
 @if (bar(); as bar) {
-  <span class="relative inline-flex">
-    <button
-      #opener
-      type="button"
-      class="rp hover:brightness-125 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
+  <span class="relative flex min-w-0 flex-1 md:w-[330px] md:flex-none">
+    <a
+      routerLink="/reputation"
+      class="rp"
       [class.rp-gain]="step()?.kind === 'gain'"
       [class.rp-up]="step()?.kind === 'up'"
-      aria-haspopup="dialog"
-      [attr.aria-expanded]="open()"
       [attr.aria-label]="
         (bar.maxed
           ? ('reputation.barLabelMax' | translate)
@@ -20,7 +17,6 @@
               : ('reputation.pendingMany' | translate: { count: pending() }))
           : '')
       "
-      (click)="open.set(true)"
       data-testid="reputation"
     >
       <!-- Drawn again for each animation, so it starts over -->
@@ -28,33 +24,47 @@
         @if (step()?.kind === 'up' && decor()) {
           <span class="rp-rays" aria-hidden="true"></span>
         }
-        <span class="rp-badge" data-level>{{ bar.level }}</span>
-        <span
-          class="rp-track"
-          aria-hidden="true"
-          [style.--from]="bar.from + '%'"
-          [style.--to]="bar.to + '%'"
-        >
-          <i [style.width.%]="bar.to" data-fill></i>
-        </span>
-        <span class="rp-txt" data-points>
-          @if (bar.maxed) {
-            {{ 'reputation.barMax' | translate }}
-          } @else {
-            {{ bar.points }} / {{ bar.next }}
+        <span class="pg-lvl rp-badge">
+          <span data-level>{{ bar.level }}</span>
+          @if (pending()) {
+            <span class="pg-dot" aria-hidden="true" data-pending>{{ pending() }}</span>
           }
         </span>
-        @if (pending()) {
-          <span class="rp-dot" aria-hidden="true" data-pending>{{ pending() }}</span>
-        }
+        <span class="min-w-0 flex-1">
+          <span
+            class="relative mb-[2px] flex items-center justify-between gap-2 text-xs font-bold md:mb-[3px] md:text-[13px]"
+          >
+            <span class="max-md:hidden">{{ 'reputation.label' | translate }}</span>
+            <!-- What was won takes the place of the points for a moment, so it covers nothing -->
+            @if (step(); as running) {
+              @if (running.kind === 'gain') {
+                <span class="rp-plus" aria-hidden="true" data-gain>{{
+                  'reputation.gain' | translate: { amount: running.gained }
+                }}</span>
+              }
+            }
+            <span class="rp-points pg-num md:text-[var(--mut)] md:font-medium" data-points>
+              @if (bar.maxed) {
+                {{ 'reputation.barMax' | translate }}
+              } @else {
+                {{ 'reputation.points' | translate: { points: bar.points, next: bar.next } }}
+              }
+            </span>
+          </span>
+          <span
+            class="pg-bar rp-track"
+            aria-hidden="true"
+            [style.--from]="bar.from + '%'"
+            [style.--to]="bar.to + '%'"
+          >
+            <i [style.width.%]="bar.to" data-fill><span class="rp-light motion-decor"></span></i>
+          </span>
+        </span>
       }
-    </button>
+    </a>
     @if (step(); as running) {
       @if (running.kind === 'gain') {
         @for (run of [running.id]; track run) {
-          <span class="rp-plus" aria-hidden="true" data-gain>{{
-            'reputation.gain' | translate: { amount: running.gained }
-          }}</span>
           @if (decor()) {
             @for (spark of sparks; track $index) {
               <span
@@ -86,21 +96,15 @@
     }
   </span>
   <!-- Under the title bar; always there, so screen readers hear what appears in it -->
-  <div role="status">
+  <div role="status" class="contents">
     @if (toast(); as level) {
-      <div class="rp-toast" data-toast>
-        <span class="rp-badge" aria-hidden="true">{{ level }}</span>
-        <span class="flex flex-col gap-0.5">
+      <div class="pg-toast rp-toast" data-toast>
+        <span class="pg-lvl rp-badge" aria-hidden="true">{{ level }}</span>
+        <div class="min-w-0 flex-1">
           <b>{{ 'reputation.levelUp' | translate: { level } }}</b>
-          <span class="text-[13px]">{{ 'reputation.levelUpReward' | translate }}</span>
-        </span>
+          <p>{{ 'reputation.levelUpReward' | translate }}</p>
+        </div>
       </div>
     }
   </div>
-  @if (open()) {
-    <!-- Loaded when first opened: the title bar is deferred too and must stay light to show -->
-    @defer (on immediate) {
-      <app-reputation-dialog [reputation]="reputation()!" (closed)="close()" />
-    }
-  }
 }

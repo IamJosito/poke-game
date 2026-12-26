@@ -1,152 +1,207 @@
 <app-screen [heading]="'settings.heading' | translate" backLink="/">
-  <div class="mx-auto flex max-w-3xl flex-col gap-4 p-3">
-    <div
-      class="grid grid-cols-3 gap-1.5 md:flex md:justify-center md:gap-2"
-      role="group"
-      [attr.aria-label]="'settings.sections' | translate"
-    >
-      @for (option of sections; track option) {
+  <div
+    class="flex h-full min-h-0 flex-col gap-3 px-3 pt-3 font-barlow text-[15px] font-medium leading-[1.3] md:gap-[14px] md:px-6 md:pt-[14px]"
+  >
+    <div class="pg-chips shrink-0" role="group" [attr.aria-label]="'settings.sections' | translate">
+      @for (option of sections(); track option) {
         <button
           type="button"
-          class="chip section-chip"
+          class="pg-chip"
+          [class.sticky]="section() === option"
+          [class.inset-x-0]="section() === option"
+          [class.z-10]="section() === option"
           [attr.aria-pressed]="section() === option"
-          (click)="section.set(option)"
+          (click)="chosen.set(option)"
           [attr.data-section]="option"
         >
-          <app-icon [icon]="sectionIcons[option]" class="section-chip-icon" />
-          <span class="max-w-full break-words">{{ sectionNames[option] | translate }}</span>
+          <app-pg-icon [name]="sectionIcons[option]" [size]="17" />
+          {{ sectionNames[option] | translate }}
         </button>
       }
     </div>
 
-    @switch (section()) {
-      @case ('visual') {
-        <app-card [heading]="'settings.visual' | translate" headingId="visual-heading">
-          <div class="flex flex-col gap-2">
-            <span id="motion-label" class="font-bold text-[var(--card-accent)]">{{
-              'settings.animations' | translate
-            }}</span>
-            <app-segmented-control
-              labelledBy="motion-label"
-              [options]="levels()"
-              [selected]="motion.level()"
-              (chosen)="chooseLevel($event)"
-              data-motion-level
-            />
-            <p class="text-sm text-white/80">
-              {{ 'settings.motionHint' | translate: { level: levelName() } }}
-            </p>
-          </div>
-        </app-card>
+    <div class="min-h-0 flex-1 overflow-y-auto p-[3px] pb-4">
+      <div class="flex flex-col gap-[14px]">
+        @switch (section()) {
+          @case ('visual') {
+            <section class="pg-card flex flex-col gap-2.5" aria-labelledby="motion-heading">
+              <h2 id="motion-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+                {{ 'settings.animations' | translate }}
+              </h2>
+              <app-segmented-control
+                labelledBy="motion-heading"
+                [options]="levels()"
+                [selected]="motion.level()"
+                (chosen)="chooseLevel($event)"
+                data-motion-level
+              />
+              <p class="pg-mut m-0">
+                {{ 'settings.motionHint' | translate: { level: levelName() } }}
+              </p>
+            </section>
 
-        <app-theme-settings />
-      }
-      @case ('sound') {
-        <app-card
-          [heading]="'sound.heading' | translate"
-          headingId="sound-heading"
-          data-sound-settings
-        >
-          @let settings = sound.settings();
-          <label class="card-row cursor-pointer font-bold">
-            {{ 'sound.effects' | translate }}
-            <input
-              type="checkbox"
-              role="switch"
-              class="switch"
-              [checked]="settings.effects"
-              (change)="toggle('effects', $event)"
-              data-effects
-            />
-          </label>
-          <label class="card-row cursor-pointer font-bold">
-            {{ 'sound.music' | translate }}
-            <input
-              type="checkbox"
-              role="switch"
-              class="switch"
-              [checked]="settings.music"
-              (change)="toggle('music', $event)"
-              data-music
-            />
-          </label>
-          <label class="card-row flex-wrap font-bold">
-            {{ 'sound.volume' | translate }}
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="5"
-              class="min-w-40 flex-1 accent-[var(--card-accent)]"
-              [value]="settings.volume * 100"
-              (change)="setVolume($event)"
-              data-volume
-            />
-          </label>
-          <p class="text-sm text-white/80">{{ 'sound.unlock' | translate }}</p>
-        </app-card>
-      }
-      @case ('credits') {
-        <app-card [heading]="'credits.heading' | translate" headingId="credits-heading">
-          <p>
-            {{ 'credits.trainerSprites' | translate }}
-            <a [href]="source.url" target="_blank" rel="noopener" class="text-link"
-              >Pokémon Showdown</a
-            >.
-          </p>
-          <blockquote
-            lang="en"
-            class="border-l-4 border-[var(--card-accent)] pl-3 text-sm text-white/80"
-          >
-            {{ source.notice }}
-          </blockquote>
-          <p>
-            {{ 'credits.pokemonImages' | translate }}
-            <a
-              href="https://github.com/PokeAPI/sprites"
-              target="_blank"
-              rel="noopener"
-              class="text-link"
-              >PokeAPI</a
-            >.
-          </p>
-          <p>
-            {{ 'credits.icons' | translate }}
-            <a
-              href="https://fontawesome.com/license/free"
-              target="_blank"
-              rel="noopener"
-              class="text-link"
-              >Font Awesome</a
-            >
-            (CC BY 4.0).
-          </p>
-          <p class="text-sm text-white/80">{{ 'credits.trademarks' | translate }}</p>
+            <app-theme-settings />
 
-          <section class="flex flex-col gap-3" aria-labelledby="credits-artists-heading">
-            <h3 id="credits-artists-heading" class="card-row font-bold">
-              {{ 'credits.artists' | translate }}
-            </h3>
-            <ul class="flex flex-col gap-1">
-              @for (credit of credits; track credit.artist) {
-                <li>
-                  <details>
-                    <summary class="cursor-pointer">
-                      <strong class="text-[var(--card-accent)]">{{ credit.artist }}</strong>
-                      · {{ 'credits.spriteCount' | translate: { count: credit.count } }}
-                    </summary>
-                    <p class="pl-4 text-sm text-white/70">{{ credit.names }}</p>
-                  </details>
-                </li>
-              }
-            </ul>
-          </section>
-        </app-card>
-      }
-    }
+            <!-- Wide screens have the language in the title bar -->
+            <section class="pg-card flex flex-col gap-2.5 md:hidden" data-language>
+              <h2 id="language-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+                {{ 'language.label' | translate }}
+              </h2>
+              <app-segmented-control
+                labelledBy="language-heading"
+                [options]="languages"
+                [selected]="language.language()"
+                (chosen)="chooseLanguage($event)"
+              />
+            </section>
+          }
+          @case ('sound') {
+            <div class="grid items-start gap-[14px] md:grid-cols-2">
+              <section
+                class="pg-card flex flex-col gap-2.5"
+                aria-labelledby="sound-heading"
+                data-sound-settings
+              >
+                @let settings = sound.settings();
+                <h2 id="sound-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+                  {{ 'sound.heading' | translate }}
+                </h2>
+                @for (toggle of switches; track toggle.id) {
+                  <div class="flex items-center justify-between gap-2.5 py-1">
+                    <div class="min-w-0">
+                      <b>{{ toggle.name | translate }}</b>
+                      <p class="pg-mut m-0 text-[13px]">{{ toggle.hint | translate }}</p>
+                    </div>
+                    <button
+                      type="button"
+                      class="pg-sw"
+                      role="switch"
+                      [attr.aria-checked]="settings[toggle.id]"
+                      [attr.aria-label]="toggle.name | translate"
+                      (click)="flip(toggle.id)"
+                      [attr.data-switch]="toggle.id"
+                    >
+                      <i></i>
+                    </button>
+                  </div>
+                }
+                <label class="pg-fld">
+                  {{ 'sound.volume' | translate }}
+                  <span class="flex items-center gap-3">
+                    <app-pg-icon name="soundOn" [size]="20" />
+                    <input
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="5"
+                      class="h-11 min-w-0 flex-1 accent-[#cf2a41]"
+                      [value]="settings.volume * 100"
+                      (input)="volume.set(+$any($event.target).value)"
+                      (change)="setVolume($event)"
+                      data-volume
+                    />
+                    <b class="w-11 whitespace-nowrap tabular-nums">{{ volume() }} %</b>
+                  </span>
+                </label>
+                <p class="pg-mut m-0">{{ 'sound.unlock' | translate }}</p>
+              </section>
 
-    @if (session.token()) {
-      <app-account-settings />
-    }
+              <app-sound-style-settings />
+            </div>
+          }
+          @case ('account') {
+            <app-account-settings />
+          }
+          @case ('credits') {
+            <section class="pg-card flex flex-col gap-2.5" aria-labelledby="credits-heading">
+              <h2 id="credits-heading" class="m-0 text-[20px] font-bold leading-[1.15]">
+                {{ 'credits.heading' | translate }}
+              </h2>
+              <p class="m-0">
+                {{ 'credits.trainerSprites' | translate }}
+                <a [href]="source.url" target="_blank" rel="noopener" class="pg-lnk"
+                  >Pokémon Showdown</a
+                >.
+              </p>
+              <blockquote lang="en" class="pg-well pg-mut m-0">{{ source.notice }}</blockquote>
+              <p class="m-0">
+                {{ 'credits.pokemonImages' | translate }}
+                <a
+                  href="https://github.com/PokeAPI/sprites"
+                  target="_blank"
+                  rel="noopener"
+                  class="pg-lnk"
+                  >PokeAPI</a
+                >. {{ 'credits.icons' | translate }}
+                <a
+                  href="https://fontawesome.com/license/free"
+                  target="_blank"
+                  rel="noopener"
+                  class="pg-lnk"
+                  >Font Awesome</a
+                >
+                (CC BY 4.0).
+              </p>
+              <p class="pg-mut m-0">{{ 'credits.trademarks' | translate }}</p>
+              <h3 class="m-0 text-[17px] font-bold leading-[1.15]">
+                {{ 'credits.artists' | translate }}
+              </h3>
+              <ul class="m-0 grid list-none items-start gap-2 p-0 md:grid-cols-2">
+                @for (credit of credits; track credit.artist) {
+                  <li>
+                    <details class="group">
+                      <summary class="pg-li !min-h-11 cursor-pointer list-none">
+                        <b class="min-w-0 flex-1 break-words">{{ credit.artist }}</b>
+                        <span>{{
+                          'credits.spriteCount' | translate: { count: credit.count }
+                        }}</span>
+                        <app-pg-icon
+                          class="transition-transform group-open:rotate-90"
+                          name="chevron"
+                          [size]="16"
+                        />
+                      </summary>
+                      <p class="pg-mut m-0 px-2.5 pt-1.5 text-[13px]">{{ credit.names }}</p>
+                    </details>
+                  </li>
+                }
+              </ul>
+            </section>
+
+            <!-- The code, the author, the version and what changed in it -->
+            <div class="pg-card flex flex-wrap items-center gap-2.5" data-project>
+              <button
+                type="button"
+                class="pg-btn pg-s pg-lt !min-h-11"
+                (click)="patchNotes.show()"
+                data-testid="patch-notes-button"
+                data-silent
+              >
+                {{ 'patch.heading' | translate }}
+              </button>
+              <a
+                [href]="projectUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pg-btn pg-s pg-lt !min-h-11"
+                data-testid="project-link"
+                >{{ 'settings.codeOnGithub' | translate }}</a
+              >
+              <a
+                [href]="instagramUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pg-btn pg-s pg-lt !min-h-11"
+                data-testid="instagram-link"
+                >Instagram</a
+              >
+              <span class="pg-mut whitespace-nowrap tabular-nums" data-version>
+                {{ 'footer.version' | translate: { version } }}
+              </span>
+            </div>
+          }
+        }
+      </div>
+    </div>
   </div>
 </app-screen>

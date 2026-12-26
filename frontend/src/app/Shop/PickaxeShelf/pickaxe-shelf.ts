@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslationKey } from '../../i18n/translations';
 import { PickaxeId } from '../../models/mine.model';
@@ -12,6 +11,7 @@ import { AuthStore } from '../../store/auth.store';
 import { MineStore } from '../../store/mine.store';
 import { WalletStore } from '../../store/wallet.store';
 import { WorkshopStore } from '../../store/workshop.store';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
 
 const FAILURES = {
   notEnoughMoney: 'shop.pickaxeNoMoney',
@@ -29,7 +29,7 @@ const FAILURES = {
   selector: 'app-pickaxe-shelf',
   templateUrl: './pickaxe-shelf.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, PickaxeIconComponent, ConfirmDialogComponent],
+  imports: [TranslatePipe, AmountPipe, PickaxeIconComponent, ConfirmDialogComponent],
   host: { class: 'flex flex-col gap-3' },
 })
 export class PickaxeShelfComponent {

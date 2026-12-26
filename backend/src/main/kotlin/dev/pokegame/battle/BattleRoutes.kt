@@ -2,7 +2,11 @@ package dev.pokegame.battle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.ItemGain
+import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.prices.PriceRepository
+import dev.pokegame.reputation.ChooseRareRequest
 import dev.pokegame.reputation.ReputationResponse
 import dev.pokegame.reputation.toResponse
 import dev.pokegame.sessions.SessionRepository
@@ -29,9 +33,25 @@ data class StartBattleRequest(val mode: String)
 @Serializable
 data class TurnRequest(val version: Int, val action: Action)
 
-/** A move of a member of the player; [disabled] when it cannot be chosen */
+/** Why a move is blocked, the turns it will last and, under Encore, the only one that can be used */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class MoveResponse(val id: String, val pp: Int, val maxPp: Int, val disabled: Boolean)
+data class BlockResponse(
+    val reason: BlockReason,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val move: String? = null,
+)
+
+/** A move of a member of the player; [disabled] when it cannot be chosen */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class MoveResponse(
+    val id: String,
+    val pp: Int,
+    val maxPp: Int,
+    val disabled: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val block: BlockResponse? = null,
+)
 
 /** What a transformed Pokémon looks like */
 @Serializable
@@ -58,10 +78,69 @@ data class CombatantResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val transformedInto: TransformedResponse? = null,
     /** Only those that are not 0 */
     val stages: Map<Stat, Int>,
+    /** The item it holds; that of the rival is only told once it has been seen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val heldItem: String? = null,
+    /** The last one it has spent in this battle, which is always seen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val spentItem: String? = null,
+    /** Those it has now, which a move may have changed */
+    val types: List<String>,
+    /** What the moves have left on it, if anything */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val lasting: List<LastingResponse> = emptyList(),
+    /** Behind a Substitute */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val substitute: Boolean = false,
+    /** Out of sight with this move, until it strikes */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hiding: String? = null,
+    /** Taken up in the air by the Sky Drop of the other one */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val aloft: Boolean = false,
+    /** The ability it has now, when it is not its own */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ability: String? = null,
+    /** The stats a move has swapped or shared */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val altered: List<AlteredResponse> = emptyList(),
 )
 
+/** What a stat was and is now, apart from its stages; of the rival only which one it is */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class SideResponse(val active: Int, val members: List<CombatantResponse>)
+data class AlteredResponse(
+    val stat: Stat,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val from: Int? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val to: Int? = null,
+)
+
+/** The stats a move has altered, without the numbers unless they are its [own] */
+private fun Combatant.alteredStats(own: Boolean): List<AlteredResponse> {
+    val before = naturalStats ?: return emptyList()
+    return listOf(
+        Triple(Stat.ATTACK, before.attack, stats.attack),
+        Triple(Stat.DEFENSE, before.defense, stats.defense),
+        Triple(Stat.SPECIAL_ATTACK, before.specialAttack, stats.specialAttack),
+        Triple(Stat.SPECIAL_DEFENSE, before.specialDefense, stats.specialDefense),
+        Triple(Stat.SPEED, before.speed, stats.speed),
+    ).filter { (_, from, to) -> from != to }
+        .map { (stat, from, to) -> if (own) AlteredResponse(stat, from, to) else AlteredResponse(stat) }
+}
+
+/** [turns] are the ends of turn it will still last, when they are known */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class LastingResponse(val id: Lasting, @EncodeDefault(EncodeDefault.Mode.NEVER) val turns: Int? = null)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class SideResponse(
+    val active: Int,
+    val members: List<CombatantResponse>,
+    /** What waits on this side for those that come out, with its layers */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hazards: Map<Hazard, Int> = emptyMap(),
+    /** What guards this side, with the turns left */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val barriers: Map<Barrier, Int> = emptyMap(),
+    /** Whoever comes out next gets what Baton Pass leaves */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val passing: Boolean = false,
+    /** What it is choosing is which of the fainted ones a Revival Blessing is for */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reviving: Boolean = false,
+    /** The move that makes the one that is out leave, while who takes its place is chosen */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val leavingWith: String? = null,
+)
 
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -80,11 +159,71 @@ data class BattleResponse(
     val rival: SideResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
+    /** What is over the whole field, with the turns left */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rooms: Map<Room, Int> = emptyMap(),
     /** What the entry abilities did, only when the battle has just started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
 )
 
-/** What a turn did; [wallet] and [reputation] only come with the one that ends the battle */
+/**
+ * A berry the member of the team at [index] has eaten in a battle that is over: how many are [left]
+ * in the bag, and whether it [holds] another one
+ */
+@Serializable
+data class EatenBerryResponse(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+
+/**
+ * An item the member of the team at [index] took from a wild Pokémon in a battle that is over; [money]
+ * is what was paid for it as the user already had one
+ */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class WonItemResponse(
+    val index: Int,
+    val itemId: String,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null,
+)
+
+/** How many wins of those needed for the next rare item to choose there are */
+@Serializable
+data class RareProgressResponse(val wins: Int, val of: Int)
+
+/** The rare item a win gave at random; [money] is what was paid for it as the user already had it */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class WonRareResponse(val itemId: String, @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null)
+
+/** The rare item to choose; with no [options] left it has the [money] it pays instead */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class PendingRareResponse(
+    val options: List<String>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val money: Long? = null,
+)
+
+/** The rare items of the story battles at very hard: [won] only comes with the turn that wins one */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class RareResponse(
+    val progress: RareProgressResponse,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val won: WonRareResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val choice: PendingRareResponse? = null,
+)
+
+/** The item given, or null when there was none to give, the [money] paid instead and what is left */
+@Serializable
+data class ChosenBattleRareResponse(
+    val itemId: String?,
+    val money: Long?,
+    val rare: RareResponse,
+    val wallet: WalletResponse,
+)
+
+/** What giving up a battle leaves */
+@Serializable
+data class AbandonResponse(val berries: List<EatenBerryResponse>)
+
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items] and [rare] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -92,10 +231,13 @@ data class TurnResponse(
     val battle: BattleResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val wallet: WalletResponse? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reputation: ReputationResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val berries: List<EatenBerryResponse>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val items: List<WonItemResponse>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rare: RareResponse? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
-fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
+fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, prices: PriceRepository) {
     route("/api/battles") {
         post {
             val userId = call.requireUserId(sessions) ?: return@post
@@ -106,7 +248,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
                 "You need a team to battle",
                 "NO_TEAM",
             )
-            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events))
+            call.respond(HttpStatusCode.Created, battle.toResponse().copy(events = battle.events.withSeenTurns()))
         }
 
         get("/current") {
@@ -117,11 +259,37 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
             call.respond(battle.toResponse())
         }
 
+        get("/rare") {
+            val userId = call.requireUserId(sessions) ?: return@get
+            call.respond(battles.rare(userId).toResponse())
+        }
+
+        // 400 for an item that is not one of the options, which may have changed since they were asked for
+        post("/rare/choice") {
+            val userId = call.requireUserId(sessions) ?: return@post
+            val itemId = call.receive<ChooseRareRequest>().itemId
+            val (result, balance) = battles.chooseRare(userId, itemId, prices.current())
+            when (result) {
+                is ChooseBattleRareResult.Chosen -> call.respond(
+                    ChosenBattleRareResponse(
+                        result.rare.itemId,
+                        result.rare.money,
+                        result.standing.toResponse(),
+                        balance.toResponse(),
+                    ),
+                )
+                ChooseBattleRareResult.NotAnOption ->
+                    call.respond(HttpStatusCode.BadRequest, ErrorResponse("not one of the options"))
+                ChooseBattleRareResult.NonePending ->
+                    call.respond(HttpStatusCode.Conflict, ErrorResponse("no rare item to choose"))
+            }
+        }
+
         delete("/{id}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val id = call.parameters["id"]?.toLongOrNull() ?: return@delete call.respondNotFound()
-            if (!battles.abandon(userId, id)) return@delete call.respondNotFound()
-            call.respond(HttpStatusCode.NoContent)
+            val berries = battles.abandon(userId, id) ?: return@delete call.respondNotFound()
+            call.respond(AbandonResponse(berries.map { it.toResponse() }))
         }
 
         post("/{id}/turn") {
@@ -129,7 +297,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository) {
             val id = call.parameters["id"]?.toLongOrNull() ?: return@post call.respondNotFound()
             val request = runCatching { call.receive<TurnRequest>() }.getOrNull()
                 ?: return@post call.respondInvalidAction()
-            when (val result = battles.play(userId, id, request.version, request.action)) {
+            when (val result = battles.play(userId, id, request.version, request.action, prices.current())) {
                 is PlayResult.Played -> call.respond(result.toResponse())
                 PlayResult.NotFound -> call.respondNotFound()
                 PlayResult.Ended ->
@@ -152,7 +320,23 @@ private suspend fun ApplicationCall.respondInvalidAction() =
     respondCoded(HttpStatusCode.BadRequest, "That action is not allowed", "INVALID_ACTION")
 
 private fun PlayResult.Played.toResponse() =
-    TurnResponse(events, battle.toResponse(), balance?.toResponse(), reputation?.toResponse())
+    TurnResponse(
+        events.withSeenTurns(),
+        battle.toResponse(),
+        balance?.toResponse(),
+        reputation?.toResponse(),
+        berries?.map { it.toResponse() },
+        items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
+        rare?.let { it.standing.toResponse(it.won) },
+    )
+
+private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
+    RareProgressResponse(wins, WINS_PER_RARE),
+    won?.let { WonRareResponse(it.itemId, it.money) },
+    options?.let { PendingRareResponse(it, REPEATED_RARE_PAY.takeIf { _ -> it.isEmpty() }) },
+)
+
+private fun EatenBerry.toResponse() = EatenBerryResponse(index, berry, left, holds)
 
 private fun Battle.toResponse(): BattleResponse = BattleResponse(
     id,
@@ -167,11 +351,12 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     runWins,
     state.player.toResponse(state, SideId.PLAYER),
     state.rival.toResponse(state, SideId.RIVAL),
-    state.weather,
-    state.terrain,
+    state.weather?.seen(),
+    state.terrain?.seen(),
+    state.rooms,
 )
 
-private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
+internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
     active,
     members.mapIndexed { index, it ->
         val showMoves = side == SideId.PLAYER
@@ -189,13 +374,36 @@ private fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
             it.status,
             it.confusion > 0,
             if (showMoves) {
-                it.moves.map { move -> MoveResponse(move.id, move.pp, move.maxPp, !canUse(index, move)) }
+                it.moves.map { move ->
+                    val block = if (index == active) state.blockOf(side, move.id) else null
+                    MoveResponse(
+                        move.id,
+                        move.pp,
+                        move.maxPp,
+                        !state.canUse(side, index, move),
+                        block?.let { why -> BlockResponse(why.reason, why.turns, why.move) },
+                    )
+                }
             } else {
                 emptyList()
             },
             if (index == active) state.trapped(side) else it.trapped,
             it.transformed?.let { into -> TransformedResponse(into.pokemonId, into.shiny) },
             it.stages.filterValues { stage -> stage != 0 },
+            it.heldItem.takeIf { _ -> side == SideId.PLAYER || it.itemSeen },
+            it.spentItem,
+            it.types.filter { type -> type != NO_TYPE },
+            it.lasting.map { (id, turns) -> LastingResponse(id, turns) },
+            it.substitute > 0,
+            if (it.aloft) null else hidingMove(it),
+            it.aloft,
+            it.abilityOverride,
+            it.alteredStats(own = side == SideId.PLAYER),
         )
     },
+    state.side(side).hazards,
+    state.side(side).barriersSeen(),
+    side in state.passing,
+    side in state.reviving,
+    state.leavingWith(side),
 )

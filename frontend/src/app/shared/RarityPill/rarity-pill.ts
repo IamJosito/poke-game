@@ -7,7 +7,7 @@ import { TranslatePipe } from '../TranslatePipe/translate.pipe';
   selector: 'app-rarity-pill',
   template: `
     <span
-      class="inline-block whitespace-nowrap rounded-full px-2.5 text-center text-xs font-bold leading-5 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]"
+      class="pg-tag text-white"
       [style.background-color]="color()"
       [attr.data-rarity]="rarity()"
       >{{ key() | translate }}</span

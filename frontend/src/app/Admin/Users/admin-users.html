@@ -1,81 +1,102 @@
-<app-card [heading]="'adminUsers.heading' | translate" headingId="admin-users-heading">
-  <label for="admin-users-search" class="auth-label">{{ 'adminUsers.search' | translate }}</label>
+<label class="pg-fld shrink-0 md:max-w-[420px]">
+  {{ 'adminUsers.search' | translate }}
   <input
     id="admin-users-search"
     type="search"
     autocomplete="off"
-    class="p-inputtext min-h-11 w-full px-3 py-2"
+    class="pg-inp"
     [placeholder]="'adminUsers.searchPlaceholder' | translate"
     (input)="search($event)"
   />
+</label>
 
-  <div class="flex flex-col gap-2" role="table" aria-labelledby="admin-users-heading">
-    <div
-      class="admin-users-grid hidden px-3 text-[13px] font-bold uppercase text-[var(--card-accent)]"
-      role="row"
-    >
-      <span role="columnheader">{{ 'auth.username' | translate }}</span>
-      <span role="columnheader">{{ 'adminUsers.role' | translate }}</span>
-      <span aria-hidden="true"></span>
-      <span role="columnheader" class="text-center">{{ 'adminUsers.tester' | translate }}</span>
-      <span role="columnheader"
-        ><span class="sr-only">{{ 'adminUsers.actions' | translate }}</span></span
-      >
-    </div>
-    @for (user of users(); track user.id) {
-      <div class="admin-users-grid card-row font-bold" role="row" [attr.data-user]="user.username">
-        <span role="cell" class="[overflow-wrap:anywhere]">
-          {{
-            isOwn(user) ? ('adminUsers.you' | translate: { name: user.username }) : user.username
-          }}
-        </span>
-        <span role="cell"
-          ><span class="role-pill" [attr.data-role]="user.role">{{ user.role }}</span></span
-        >
-        <!-- On narrow screens, it breaks the line -->
-        <span class="basis-full lg:basis-auto" aria-hidden="true"></span>
-        <span role="cell" class="flex lg:justify-center">
-          <label class="flex min-h-11 items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              class="h-[22px] w-[22px] accent-blue-800"
-              [attr.aria-label]="'adminUsers.testerOf' | translate: { name: user.username }"
-              [checked]="user.role === 'TESTER'"
-              [disabled]="user.role === 'ADMIN' || changing().has(user.id)"
-              (change)="changeTester(user, $event)"
-            />
-            <span class="lg:hidden">{{ 'adminUsers.tester' | translate }}</span>
-          </label>
-        </span>
-        <span role="cell" class="ml-auto lg:ml-0">
-          <!-- Another admin cannot be managed -->
-          @if (user.role !== 'ADMIN' || isOwn(user)) {
-            <a
-              class="card-button min-h-11 w-auto whitespace-nowrap lg:w-full lg:px-3"
-              routerLink="/admin/resources"
-              [queryParams]="{ user: user.id }"
-              data-manage-user
-              >{{ 'adminUsers.manage' | translate }}</a
-            >
-          }
-        </span>
-      </div>
-    } @empty {
-      @if (!loading() && !failed()) {
-        <p class="px-3 text-white/80" data-no-users>{{ 'adminUsers.none' | translate }}</p>
-      }
-    }
+<!-- A table on wide screens, a card per account on phones. The list scrolls inside its box -->
+<div
+  class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto md:gap-0 md:rounded-[var(--r3)] md:border-2 md:border-[var(--line)] md:bg-[var(--panel)] md:px-2 md:py-1.5"
+  role="table"
+  [attr.aria-label]="'adminUsers.heading' | translate"
+>
+  <div
+    class="hidden shrink-0 grid-cols-[minmax(0,1fr)_7rem_5rem_12rem] gap-2.5 px-2.5 py-1.5 text-[13px] font-bold text-[var(--mut)] md:grid"
+    role="row"
+  >
+    <span role="columnheader">{{ 'auth.username' | translate }}</span>
+    <span role="columnheader">{{ 'adminUsers.role' | translate }}</span>
+    <span role="columnheader">{{ 'adminUsers.tester' | translate }}</span>
+    <span role="columnheader" class="text-right">{{ 'adminUsers.actions' | translate }}</span>
   </div>
+  @for (user of users(); track user.id) {
+    @let name =
+      isOwn(user) ? ('adminUsers.you' | translate: { name: user.username }) : user.username;
+    <div
+      class="pg-li !h-[120px] shrink-0 flex-wrap content-center md:!grid md:!h-[60px] md:grid-cols-[minmax(0,1fr)_7rem_5rem_12rem] md:!rounded-none md:!border-0 md:!border-t-2 md:!border-[var(--line)] md:!bg-transparent md:!py-0"
+      role="row"
+      [attr.data-user]="user.username"
+    >
+      <span role="cell" class="flex min-w-0 flex-1 items-center gap-2.5 font-bold">
+        <span
+          class="pg-ava !items-center text-[17px] font-extrabold uppercase text-white"
+          style="width: 38px; height: 38px"
+          aria-hidden="true"
+          >{{ user.username.charAt(0) }}</span
+        >
+        <span class="min-w-0 truncate">{{ name }}</span>
+      </span>
+      <span role="cell">
+        <span
+          class="pg-tag"
+          [class.pg-gold]="user.role === 'ADMIN'"
+          [class.pg-vi]="user.role === 'TESTER'"
+          [class.pg-dk]="user.role === 'USER'"
+          [attr.data-role]="user.role"
+          >{{ user.role }}</span
+        >
+      </span>
+      <!-- On phones, it breaks the line -->
+      <span class="basis-full md:hidden" aria-hidden="true"></span>
+      <span role="cell" class="flex min-w-0 flex-1 md:flex-none">
+        <button
+          type="button"
+          class="pg-sw text-white disabled:opacity-40"
+          role="switch"
+          [attr.aria-checked]="user.role === 'TESTER'"
+          [attr.aria-label]="'adminUsers.testerOf' | translate: { name: user.username }"
+          [disabled]="user.role === 'ADMIN' || changing().has(user.id)"
+          (click)="changeTester(user)"
+          data-tester
+        >
+          <i></i>
+          <span class="md:hidden">{{ 'adminUsers.tester' | translate }}</span>
+        </button>
+      </span>
+      <span role="cell" class="flex justify-end">
+        <!-- Another admin cannot be managed -->
+        @if (user.role !== 'ADMIN' || isOwn(user)) {
+          <a
+            class="pg-btn pg-s pg-sec max-md:!min-h-11"
+            routerLink="/admin/resources"
+            [queryParams]="{ user: user.id }"
+            data-manage-user
+            >{{ 'adminUsers.manage' | translate }}</a
+          >
+        }
+      </span>
+    </div>
+  } @empty {
+    @if (!loading() && !failed()) {
+      <p class="pg-mut px-3 py-2" data-no-users>{{ 'adminUsers.none' | translate }}</p>
+    }
+  }
 
   @if (failed()) {
-    <p class="notice-error font-bold" role="alert" data-users-error>
+    <p class="px-3 py-2 font-bold" role="alert" data-users-error>
       {{ 'adminUsers.loadFailed' | translate }}
     </p>
   }
   @if (hasMore() || failed()) {
     <button
       type="button"
-      class="card-button card-button--ghost self-center"
+      class="pg-btn pg-s pg-sec my-1.5 shrink-0 self-center"
       [disabled]="loading()"
       (click)="failed() ? retry() : loadMore()"
       data-load-more
@@ -83,5 +104,5 @@
       {{ (failed() ? 'common.retry' : 'adminUsers.more') | translate }}
     </button>
   }
-  <p class="text-[13px] text-white/80">{{ 'adminUsers.note' | translate }}</p>
-</app-card>
+</div>
+<p class="pg-mut shrink-0">{{ 'adminUsers.note' | translate }}</p>

@@ -1,0 +1,65 @@
+/**
+ * The sounds of the own animations of the battle: files of every sound pack, `fx/<name>.mp3`, like
+ * the other effects. They are only downloaded for the moves of a battle
+ */
+export const MOVE_SOUNDS = [
+  // A launch for each type
+  'typeFire',
+  'typeWater',
+  'typeElectric',
+  'typeGrass',
+  'typeIce',
+  'typeFighting',
+  'typePoison',
+  'typeGround',
+  'typeRock',
+  'typeFlying',
+  'typePsychic',
+  'typeGhost',
+  'typeDark',
+  'typeDragon',
+  'typeSteel',
+  'typeBug',
+  'typeFairy',
+  'typeNormal',
+  // Blows
+  'blow',
+  'heavyBlow',
+  'cut',
+  'bite',
+  'punch',
+  'sting',
+  'impact',
+  'explosion',
+  'quake',
+  'volley',
+  // The rest of what happens in a battle
+  'statRise',
+  'statRiseHigh',
+  'statFall',
+  'statFallLow',
+  'healing',
+  'statusHealed',
+  'barrier',
+  'holdBack',
+  'shatter',
+  'charge',
+  'doze',
+  'daze',
+  'love',
+  'curse',
+  'damage',
+  'criticalHit',
+  'superEffective',
+  'notVeryEffective',
+  'noEffect',
+  'moveFailed',
+  'locked',
+  'jump',
+  // The items the Pokémon hold
+  'itemUse',
+  'berryBite',
+  'itemBreak',
+] as const;
+
+export type MoveSound = (typeof MOVE_SOUNDS)[number];

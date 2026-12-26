@@ -1,6 +1,10 @@
 package dev.pokegame.captures
 
 import dev.pokegame.database.InstantColumnType
+import dev.pokegame.items.ItemGain
+import dev.pokegame.items.WildHeldItems
+import dev.pokegame.items.gainItem
+import dev.pokegame.prices.PriceList
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.capturePoints
@@ -42,6 +46,7 @@ private object Encounters : Table("encounters") {
     val guestId = javaUUID("guest_id").nullable()
     val pokemon = text("pokemon")
     val ranked = bool("ranked")
+    val heldItem = varchar("held_item", 32).nullable()
     val createdAt = registerColumn("created_at", InstantColumnType())
     val usedAt = registerColumn("used_at", InstantColumnType()).nullable()
 
@@ -72,7 +77,7 @@ sealed interface CatchResult<out T> {
 
 /**
  * What catching gave an account: [copy] is null when it was not kept, and [quantity] is how many of
- * its species there are.
+ * its species there are. [balance] is after [heldItem], the item it held, which [earned] leaves out.
  */
 data class AccountCatch(
     val copy: PokemonCopy?,
@@ -81,6 +86,7 @@ data class AccountCatch(
     val balance: Money,
     val reputationGained: Int,
     val reputation: ReputationState,
+    val heldItem: ItemGain?,
 )
 
 /** The wild Pokémon the server generated, each caught at most once. */
@@ -95,7 +101,8 @@ class EncounterRepository(
         val forced = catchesAlwaysShiny(userId)
         val berry = activeBerryOf(userId, clock.instant())?.berry
         val wild = generateWild(wildLimits(reputationOf(userId).level), berry, uniqueOwnedBy(userId), forced, random)
-        add(userId, null, wild, ranked = !forced)
+        // It is not told until the Pokémon is caught
+        add(userId, null, wild, ranked = !forced, WildHeldItems.roll(wild.pokemonId, random))
     }
 
     /** A new wild Pokémon for a visitor, whose [berry] and [excluded] species their wallet says. */
@@ -105,22 +112,29 @@ class EncounterRepository(
 
     /**
      * Keeps the Pokémon of that encounter, if there is room, and pays for it either way. A unique one
-     * the user already has is neither kept nor paid.
+     * the user already has is neither kept nor paid. The item it held goes to the bag with the pay, or
+     * is paid at the [prices] of now when the user already has it.
      */
-    suspend fun catch(userId: Long, encounterId: UUID, ball: String? = null): CatchResult<AccountCatch> = query {
-        use(encounterId, { it[Encounters.userId] == userId }) { pokemon, ranked ->
-            val saved = addCopy(userId, pokemon, countsForRanking = ranked)
-            val (earned, balance) = if (saved.added || saved.full) {
-                payStoryCapture(userId, pokemon.pokemonId, pokemon.shiny, clock.instant(), ball)
+    suspend fun catch(
+        userId: Long,
+        encounterId: UUID,
+        prices: PriceList,
+        ball: String? = null,
+    ): CatchResult<AccountCatch> = query {
+        use(encounterId, { it[Encounters.userId] == userId }) { pokemon, row ->
+            val saved = addCopy(userId, pokemon, countsForRanking = row[Encounters.ranked])
+            val paid = saved.added || saved.full
+            val earned = if (paid) {
+                payStoryCapture(userId, pokemon.pokemonId, pokemon.shiny, clock.instant(), ball).first
             } else {
-                Earnings.NONE to walletOf(userId)
+                Earnings.NONE
             }
+            val heldItem = row[Encounters.heldItem]?.takeIf { paid }?.let { gainItem(userId, it, prices) }
             val copy = saved.copyId?.let { copiesWithIds(userId, listOf(it)).single() }
             // A capture that paid raises the story streak, and its points count with the streak after it
-            val paid = saved.added || saved.full
             val gained = if (paid) capturePoints(rarityOf(pokemon.pokemonId), raiseStoryStreak(userId)) else 0
             val reputation = if (paid) awardReputation(userId, gained) else reputationOf(userId)
-            AccountCatch(copy, saved.quantity, earned, balance, gained, reputation)
+            AccountCatch(copy, saved.quantity, earned, walletOf(userId), gained, reputation, heldItem)
         }
     }
 
@@ -129,7 +143,13 @@ class EncounterRepository(
         use(encounterId, { it[Encounters.guestId] == walletId }) { pokemon, _ -> pokemon }
     }
 
-    private fun add(userId: Long?, guestId: UUID?, pokemon: NewPokemon, ranked: Boolean): Encounter {
+    private fun add(
+        userId: Long?,
+        guestId: UUID?,
+        pokemon: NewPokemon,
+        ranked: Boolean,
+        heldItem: String? = null,
+    ): Encounter {
         // Two requests of the same owner at once take turns, until the transaction ends
         val owner = (userId ?: guestId).hashCode()
         TransactionManager.current().exec("SELECT pg_advisory_xact_lock($ENCOUNTER_LOCK, $owner)") {}
@@ -147,6 +167,7 @@ class EncounterRepository(
             it[Encounters.guestId] = guestId
             it[Encounters.pokemon] = Json.encodeToString(pokemon)
             it[Encounters.ranked] = ranked
+            it[Encounters.heldItem] = heldItem
             it[createdAt] = now
         }
         return Encounter(id, pokemon)
@@ -156,7 +177,7 @@ class EncounterRepository(
     private fun <T> use(
         encounterId: UUID,
         owns: (ResultRow) -> Boolean,
-        block: (NewPokemon, Boolean) -> T,
+        block: (NewPokemon, ResultRow) -> T,
     ): CatchResult<T> {
         val row = Encounters
             .select(
@@ -164,6 +185,7 @@ class EncounterRepository(
                 Encounters.guestId,
                 Encounters.pokemon,
                 Encounters.ranked,
+                Encounters.heldItem,
                 Encounters.createdAt,
                 Encounters.usedAt,
             )
@@ -177,7 +199,7 @@ class EncounterRepository(
             !now.isBefore(row[Encounters.createdAt].plus(ENCOUNTER_DURATION)) -> CatchResult.Expired
             else -> {
                 Encounters.update({ Encounters.id eq encounterId }) { it[usedAt] = now }
-                CatchResult.Caught(block(Json.decodeFromString(row[Encounters.pokemon]), row[Encounters.ranked]))
+                CatchResult.Caught(block(Json.decodeFromString(row[Encounters.pokemon]), row))
             }
         }
     }

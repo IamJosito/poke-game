@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { loadHeldItems } from '../../catalog/held-items';
 import { provideRouter } from '@angular/router';
 import { AdminHistoryEntry } from '../../models/admin.model';
 import { ADMIN_URL } from '../../services/admin.service';
@@ -71,6 +72,8 @@ describe('AdminHistoryComponent', () => {
   });
 
   async function setup() {
+    // The names of the items to hold
+    await loadHeldItems();
     storeSession(OAK_ADMIN_SESSION);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -88,7 +91,7 @@ describe('AdminHistoryComponent', () => {
     };
     const page = () => http.expectOne((request) => request.url === HISTORY_URL);
     const lines = () =>
-      [...element.querySelectorAll('[data-entry] span')].map((line) => line.textContent?.trim());
+      [...element.querySelectorAll('[data-entry] b')].map((line) => line.textContent?.trim());
     return { fixture, element, http, settle, page, lines };
   }
 
@@ -104,9 +107,7 @@ describe('AdminHistoryComponent', () => {
       base.createdAt,
     );
     // The time depends on the time zone of the machine
-    expect(
-      snapshotHtml(element).replace(/(<time[^>]*>)[^<]*(<\/time>)/g, '$1…$2'),
-    ).toMatchSnapshot();
+    expect(snapshotHtml(element).replace(/(<time[^>]*>).*?(<\/time>)/g, '$1…$2')).toMatchSnapshot();
 
     element.querySelector<HTMLButtonElement>('[data-load-more]')!.click();
     const next = page();

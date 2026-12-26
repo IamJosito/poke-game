@@ -82,6 +82,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "setupFiles": ["src/app/testing/frames.setup.ts"],
             "coverageReporters": ["text-summary"],
             "coverageThresholds": {
               "statements": 80,

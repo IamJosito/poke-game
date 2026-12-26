@@ -1,45 +1,71 @@
-import { inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { gsap } from 'gsap';
+import { heldItem, loadHeldItems } from '../catalog/held-items';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey, TranslationParams } from '../i18n/translations';
 import {
   Battle,
   BattleEvent,
   BattleMember,
+  BarrierId,
+  Barriers,
   BattleStat,
+  DamageSource,
+  EatenBerry,
   FieldState,
+  Hazards,
+  Lasting,
+  LastingId,
+  MessageKey,
+  RoomId,
   SideId,
+  StatusId,
   TerrainId,
   TurnResponse,
   WeatherId,
+  WonItem,
 } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
   BattleStatus,
+  BlowId,
+  EffectId,
+  StatusMoment,
 } from '../shared/BattleAnimations/battle-animations.service';
-import { Stage } from '../shared/BattleAnimations/scene';
-import { typeColor } from '../shared/TypeLabel/type-style';
+import type { ItemPart } from '../shared/BattleAnimations/item-animations';
+import { Stage } from '../shared/BattleAnimations/stage';
+import { PageClock } from '../shared/Standby/page-clock';
 import { CONFETTI } from '../shared/Feedback/effects-tokens';
 import { FeedbackService, FloatTone, screenOrigin } from '../shared/Feedback/feedback.service';
 import { CALM_MOTION } from '../shared/reduced-motion';
 import { MoneyEffectsService } from '../shared/Wallet/money-effects.service';
+import type { MoveSound } from '../sound/move-sounds';
+import { Music } from '../sound/music';
 import { SoundEffect } from '../sound/sound-effects';
 import { SoundService } from '../sound/sound.service';
 import { BattleStore } from '../store/battle.store';
 import { AbilityBanner } from './ability-banner';
+import { shownBy } from './ability-shows';
+import { ItemState } from './hp-box';
+import { ItemBanner } from './item-banner';
+import { FATES, GAINED, showOf, sticksTo } from './item-shows';
 import {
   battleSprite,
+  BerryView,
   EvolutionView,
   expPercent,
+  leavingText,
   ResultView,
   STAT_NAMES,
   statRows,
   StatsView,
   STATUS_STYLES,
 } from './battle-view';
+import { MoveTurns } from './move-turns';
+import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
 
@@ -48,8 +74,9 @@ const STOP = Symbol('stop');
 const TYPE_MS = 24;
 const READ_MS = 520;
 export const COINS = 7;
+const SIDES: SideId[] = ['PLAYER', 'RIVAL'];
 const STRUGGLE = 'struggle';
-/** How long the banner of an ability stays, at x1 */
+/** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
 /** How long a weather or a terrain takes to fade away, at x1 */
 const FADE_MS = 3000;
@@ -65,10 +92,134 @@ const UNCATALOGED = [
   'grassy-surge',
   'misty-surge',
   'psychic-surge',
+  'simple',
 ];
 
-/** A weather or terrain on screen, which is `ending` while it fades away */
-export type FieldView<T extends string> = FieldState<T> & { ending?: boolean };
+/** A weather, a terrain or a room on screen: `starting` when it is seen coming, and `ending` as it goes away */
+export type FieldView<T extends string> = FieldState<T> & {
+  starting?: boolean;
+  ending?: boolean;
+};
+
+/** What the messages about the moves of a turn show on their Pokémon */
+const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
+  FLINCHED: 'turn:flinch',
+  INFATUATED: 'start:love',
+  IMMOBILIZED_BY_LOVE: 'turn:love',
+  ENDURED: 'blow:endured',
+  SHIELDED: 'barrier:protect',
+  QUICK_GUARD_HELD: 'barrier:protect',
+  WIDE_GUARD_HELD: 'barrier:protect',
+  CRAFTY_SHIELD_HELD: 'barrier:protect',
+  MAT_BLOCK_HELD: 'barrier:protect',
+  FELL_FOR_FEINT: 'barrier:ends',
+  GUARD_BROKEN: 'barrier:ends',
+  CANNOT_LEAVE: 'lasting:held',
+  NEITHER_LEAVES: 'lasting:held',
+  BOND_TAKES: 'lasting:destiny-bond',
+  DISABLED_STOPS: 'lasting:blocked',
+  TAUNT_STOPS: 'lasting:blocked',
+  SEAL_STOPS: 'lasting:blocked',
+  NO_PP_LEFT: 'lasting:blocked',
+  SILENCE_STOPS: 'lasting:blocked',
+  HEAL_BLOCK_STOPS: 'lasting:blocked',
+  MAGNET_RISE_ENDED: 'lasting:grounded',
+  LIFT_ENDED: 'lasting:grounded',
+};
+
+/** What a move leaves on its target as it is told, with the turns it lasts if they are counted */
+const LEAVES: Partial<Record<MessageKey, Lasting>> = {
+  SALTED: { id: 'SALT_CURE' },
+  SYRUPED: { id: 'SYRUP_BOMB', turns: 3 },
+  SILENCED: { id: 'THROAT_CHOP', turns: 2 },
+  HEAL_BLOCKED: { id: 'HEAL_BLOCK', turns: 2 },
+  INFATUATED: { id: 'ATTRACT' },
+  TORMENTED: { id: 'TORMENT' },
+  NIGHTMARE_STARTED: { id: 'NIGHTMARE' },
+  OCTOLOCKED: { id: 'OCTOLOCK' },
+  CANNOT_LEAVE: { id: 'HELD' },
+  NO_RETREAT: { id: 'NO_RETREAT' },
+  IDENTIFIED: { id: 'FORESIGHT' },
+  EYED: { id: 'MIRACLE_EYE' },
+  TARRED: { id: 'TAR_SHOT' },
+  LIFTED: { id: 'TELEKINESIS', turns: 3 },
+  LOCKED_ON: { id: 'LOCK_ON' },
+  GRUDGE_READY: { id: 'GRUDGE' },
+  ELECTRIFIED: { id: 'ELECTRIFY' },
+  POWDERED: { id: 'POWDER' },
+  WEIGHT_LOST: { id: 'AUTOTOMIZE' },
+};
+
+/** What goes away as it is told */
+const ENDS: Partial<Record<MessageKey, LastingId>> = {
+  HEAL_BLOCK_ENDED: 'HEAL_BLOCK',
+  LIFT_ENDED: 'TELEKINESIS',
+  POWDER_EXPLODED: 'POWDER',
+};
+
+/** What only lasts while the one in front is there */
+const TIED: LastingId[] = ['ATTRACT', 'HELD', 'OCTOLOCK', 'LOCK_ON', 'SYRUP_BOMB'];
+
+/** How a barrier stops something; Tailwind stops nothing */
+const HOLDS: Partial<Record<BarrierId, EffectId>> = {
+  reflect: 'barrier:reflect',
+  'light-screen': 'barrier:light-screen',
+  safeguard: 'barrier:safeguard',
+  mist: 'barrier:mist',
+  'aurora-veil': 'barrier:aurora-veil',
+};
+
+/** The statuses that go away in their own way */
+const CURES: Partial<Record<StatusId, EffectId>> = { SLEEP: 'cure:sleep', FREEZE: 'cure:freeze' };
+
+/** The HP lost to something other than a move, a status or what traps it */
+const HURTS: Partial<Record<DamageSource, EffectId>> = {
+  RECOIL: 'hp:recoil',
+  CRASH: 'hp:recoil',
+  SANDSTORM: 'hp:sandstorm',
+  HAIL: 'hp:hail',
+  SPIKES: 'hazard:spikes',
+  STEALTH_ROCK: 'hazard:stealth-rock',
+  LEECH_SEED: 'lasting:leech-seed',
+  CURSE: 'lasting:curse',
+};
+
+/** What gives HP back by itself at the end of a turn, and what is said of it */
+const RECOVERIES = {
+  GRASSY_TERRAIN: { effect: 'hp:grassy', said: 'battle.grassyHealed' },
+  AQUA_RING: { effect: 'lasting:aqua-ring', said: 'battle.aquaRingHealed' },
+  INGRAIN: { effect: 'lasting:ingrain', said: 'battle.ingrainHealed' },
+} as const satisfies Record<string, { effect: EffectId; said: TranslationKey }>;
+
+/** Already seen with what causes it, so only the HP goes */
+const SHOWN_BEFORE: DamageSource[] = [
+  'SELF_DESTRUCT',
+  'SACRIFICE',
+  'DESTINY_BOND',
+  'PERISH_SONG',
+  'PAIN_SPLIT',
+];
+
+/** What is said of the HP lost to each thing; the rest is told by other events */
+const HURT_TEXTS = {
+  RECOIL: 'battle.recoil',
+  CRASH: 'battle.crashed',
+  TRAP: 'battle.trapHurts',
+  ABILITY: 'battle.abilityHurts',
+  SANDSTORM: 'battle.sandstormHurts',
+  HAIL: 'battle.hailHurts',
+  SPIKES: 'battle.spikesHurt',
+  STEALTH_ROCK: 'battle.stealthRockHurts',
+  LEECH_SEED: 'battle.leechSeedHurts',
+  CURSE: 'battle.curseHurts',
+  SALT_CURE: 'battle.saltHurts',
+  ITEM: 'battle.itemHurts',
+  SPIKY_SHIELD: 'battle.thornsHurt',
+  NIGHTMARE: 'battle.nightmareHurts',
+} as const satisfies Partial<Record<DamageSource, TranslationKey>>;
+
+/** What is said of an item along with the stat it raises */
+const RAISES: TranslationKey[] = ['battleItems.raises', 'battleItems.raisesHigh'];
 
 type EventOf<T extends BattleEvent['type']> = Extract<BattleEvent, { type: T }>;
 
@@ -87,12 +238,17 @@ export class BattleDirector {
   private readonly confetti = inject(CONFETTI);
   private readonly calm = inject(CALM_MOTION);
   private readonly store = inject(BattleStore);
+  private readonly clock = inject(PageClock);
 
   readonly shown = signal<Battle | null>(null);
   readonly message = signal('');
   readonly menu = signal<BattleMenu>('none');
   readonly party = signal(false);
   readonly busy = signal(true);
+  /** Whose changes of stats are being looked at */
+  readonly panel = signal<SideId | null>(null);
+  /** The player may look at things: it is their turn, and nobody has to come out */
+  readonly free = computed(() => !this.busy() && ['main', 'moves'].includes(this.menu()));
   readonly exp = signal(0);
   readonly stats = signal<StatsView | null>(null);
   readonly result = signal<ResultView | null>(null);
@@ -102,20 +258,44 @@ export class BattleDirector {
   readonly catalog = signal<PokedexCatalog | null>(null);
   /** The abilities being announced, one per side at most */
   readonly banners = signal<AbilityBanner[]>([]);
+  /** The item being announced, and whose it is while it goes off */
+  readonly itemBanner = signal<ItemBanner | null>(null);
+  readonly actingItem = signal<{ side: SideId; state: ItemState } | null>(null);
   readonly weather = signal<FieldView<WeatherId> | null>(null);
   readonly terrain = signal<FieldView<TerrainId> | null>(null);
+  readonly rooms = signal<FieldView<RoomId>[]>([]);
+  /** The move whose card is being shown */
+  readonly viewed = signal<string | null>(null);
   names = new Map<number, string>();
 
   private root!: HTMLElement;
   private render: () => void = () => undefined;
   private readonly abort = new AbortController();
-  private typing: ReturnType<typeof setInterval> | undefined;
+  private typing: () => void = () => undefined;
   private typed: () => void = () => undefined;
   private floats = 0;
   private gained = 0;
   private releaseMusic: (() => void) | null = null;
   private bannerId = 0;
-  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  /** The move that holds the Pokémon of each side, as Wrap does; unknown after a reload */
+  private readonly traps: Partial<Record<SideId, string>> = {};
+  /** The last move each side has used */
+  private readonly used: Partial<Record<SideId, string>> = {};
+  /** Whether how the next blow is has already been seen with its move */
+  private struck = false;
+  /** Whether how the last blow was has been seen, and heard, with an own effect */
+  private ownBlow = false;
+  /** What has already been seen with the animation of the ability that causes it */
+  private readonly seen = new WeakSet<BattleEvent>();
+  private readonly timers = new Set<() => void>();
+  /** The Substitutes on the scene */
+  private readonly dolls: Partial<Record<SideId, { stop: () => void }>> = {};
+  /** The moves that take several turns */
+  private readonly turns = new MoveTurns(
+    this.animations,
+    (side) => this.stage(side),
+    this.abort.signal,
+  );
 
   attach(root: HTMLElement, render: () => void): void {
     this.root = root;
@@ -124,8 +304,10 @@ export class BattleDirector {
 
   destroy(): void {
     this.abort.abort();
-    clearInterval(this.typing);
-    this.timers.forEach((timer) => clearTimeout(timer));
+    this.turns.clear();
+    SIDES.forEach((side) => this.takeDoll(side));
+    this.typing();
+    this.timers.forEach((cancel) => cancel());
     this.stopMusic();
     if (this.root) {
       gsap.killTweensOf(this.root.querySelectorAll('*'));
@@ -141,7 +323,7 @@ export class BattleDirector {
     const { moves } = this.active('PLAYER');
     const cornered =
       moves.every(({ disabled }) => disabled) &&
-      moves.some(({ id, pp }) => id === 'teleport' && pp > 0);
+      moves.some(({ id, pp, block }) => id === 'teleport' && pp > 0 && !block);
     return this.text(cornered ? 'battle.cornered' : 'battle.ask', {
       name: this.sideName('PLAYER'),
     });
@@ -164,6 +346,13 @@ export class BattleDirector {
     }
   }
 
+  /** It costs no turn */
+  openStats(side: SideId): void {
+    if (this.free()) {
+      this.panel.set(side);
+    }
+  }
+
   closeParty(): void {
     this.party.set(false);
     this.tellAtOnce(this.askForAction());
@@ -171,25 +360,31 @@ export class BattleDirector {
 
   /** The two Pokémon come out, each with its ball, box and HP */
   async intro(battle: Battle): Promise<void> {
+    this.turns.clear();
+    SIDES.forEach((side) => this.takeDoll(side));
     this.gained = 0;
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
+    this.panel.set(null);
     this.result.set(null);
     this.stats.set(null);
     this.evolution.set(null);
     this.heal.set(null);
     this.banners.set([]);
+    this.itemBanner.set(null);
+    this.actingItem.set(null);
     this.weather.set(null);
     this.terrain.set(null);
+    this.rooms.set([]);
     this.message.set('');
-    const wild = !battle.trainer;
+    const wild = !battle.trainer && !battle.friend;
     const player = battle.player.members[battle.player.active];
     // What the entry abilities changed is shown as their events are told
     this.shown.set(beforeEntry(battle));
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
-    this.releaseMusic = this.sound.holdMusic(wild ? 'wild' : 'trainer');
+    this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
       this.catalog.set(await loadCatalog());
       this.check();
@@ -225,8 +420,8 @@ export class BattleDirector {
         await this.say('battle.wild', { name: rival });
       } else {
         const trainer = this.trainerName();
-        await this.say('battle.challenge', { trainer });
-        await this.sendOut('RIVAL', this.say('battle.sentOut', { trainer, name: rival }));
+        await this.say(this.versus('challenge'), { trainer });
+        await this.sendOut('RIVAL', this.say(this.versus('sentOut'), { trainer, name: rival }));
       }
       await this.sendOut('PLAYER', this.say('battle.go', { name: this.name(player) }));
       const asked = await this.tellAll({ events: battle.events ?? [], battle });
@@ -238,6 +433,7 @@ export class BattleDirector {
 
   /** A battle gone on with after a reload: as it was, with no entrance */
   async resume(battle: Battle, gained: number): Promise<void> {
+    this.turns.clear();
     this.gained = gained;
     this.busy.set(true);
     const player = battle.player.members[battle.player.active];
@@ -245,11 +441,17 @@ export class BattleDirector {
     this.syncField(battle);
     this.exp.set(expPercent(player.experience, player.experienceToNext));
     this.stopMusic();
-    this.releaseMusic = this.sound.holdMusic(battle.trainer ? 'trainer' : 'wild');
+    this.releaseMusic = this.sound.holdMusic(musicOf(battle));
     await this.guard(async () => {
       this.catalog.set(await loadCatalog());
       this.check();
       this.render();
+      if (battle.phase === 'ENDED') {
+        this.stopMusic();
+        await this.finish({ events: [], battle }, null, []);
+        return;
+      }
+      await this.hold(Promise.all(SIDES.map((side) => this.asItWas(side))));
       await this.ready();
     });
   }
@@ -259,6 +461,7 @@ export class BattleDirector {
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
+    this.panel.set(null);
     await this.guard(async () => {
       const { events, battle } = answer;
       // The evolutions are told after the result, as in the games
@@ -266,13 +469,21 @@ export class BattleDirector {
       const rewards = events.find((event) => event.type === 'rewards') ?? null;
       const asked = await this.tellAll(answer);
       if (battle.phase === 'ENDED') {
+        this.turns.clear();
         this.stopMusic();
+        if (battle.forfeit) {
+          await (battle.forfeit === 'RIVAL'
+            ? this.say('friendBattle.forfeited', { name: this.trainerName() })
+            : this.say('friendBattle.youForfeited'));
+        }
         await this.finish(answer, rewards, evolutions);
         return;
       }
+      await this.hold(this.turns.calmDown());
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
       this.syncField(battle);
+      SIDES.filter((side) => !this.active(side).substitute).forEach((side) => this.takeDoll(side));
       await this.ready(asked);
     });
   }
@@ -305,10 +516,16 @@ export class BattleDirector {
 
   /** The menu comes back and the battle waits for the player, or for who comes out */
   async ready(asked?: string): Promise<void> {
+    if (this.shown()!.choosing === false) {
+      this.waitForFriend();
+      return;
+    }
     if (this.shown()!.phase === 'REPLACING') {
       this.askReplacement();
       return;
     }
+    // Whoever can choose is not in the middle of a move
+    this.turns.leave('PLAYER');
     this.menu.set('main');
     // The options can be used as soon as they are there, while the question is still being written
     this.busy.set(false);
@@ -316,22 +533,49 @@ export class BattleDirector {
     await Promise.all([this.popMenu(), this.type(asked ?? this.askForAction())]);
   }
 
-  /** After a fainted one, or after Teleport, which leaves its moves behind the team */
+  /** The friend has something to choose, and the player does not or has done it already */
+  waitForFriend(): void {
+    this.busy.set(true);
+    this.menu.set('none');
+    this.party.set(false);
+    this.panel.set(null);
+    this.tellAtOnce(this.text('friends.waitingFor', { name: this.trainerName() }));
+  }
+
+  /**
+   * After a fainted one, or after a move or an item that makes it leave, or a Revival Blessing, which
+   * leave its moves behind the team
+   */
   private askReplacement(): void {
-    const teleported = this.active('PLAYER').hp > 0;
-    this.menu.set(teleported ? 'moves' : 'none');
+    const active = this.active('PLAYER');
+    const leaving = active.hp > 0;
+    const team = this.shown()!.player;
+    this.menu.set(leaving ? 'moves' : 'none');
     this.party.set(true);
     this.message.set(
-      teleported
-        ? this.text('battle.teleported', { name: this.sideName('PLAYER') })
+      leaving
+        ? this.text(team.reviving ? 'battle.reviving' : leavingText(team), {
+            name: this.sideName('PLAYER'),
+            move: team.leavingWith ? this.moveName(team.leavingWith) : '',
+          })
         : this.text('battle.choose'),
     );
     this.busy.set(false);
   }
 
+  /** Who is fought, as it is said in the messages */
+  trainerLabel(): string {
+    return this.trainerName();
+  }
+
   private trainerName(): string {
-    const trainer = this.shown()?.trainer;
-    return trainer ? this.text(`battleTrainers.${trainer}`) : '';
+    const battle = this.shown();
+    return battle?.trainer ? this.text(`battleTrainers.${battle.trainer}`) : (battle?.friend ?? '');
+  }
+
+  /** What is said of who is fought, as a friend is called by their name */
+  private versus<T extends 'challenge' | 'sentOut' | 'withdraws' | 'beaten'>(key: T) {
+    return this.shown()?.friend ? (`friendBattle.${key}` as const) : (`battle.${key}` as const);
   }
 
   private moveName(id: string): string {
@@ -349,19 +593,32 @@ export class BattleDirector {
     rest: BattleEvent[],
     answer: TurnResponse,
   ): Promise<number> {
+    this.turns.follow(event);
     switch (event.type) {
       case 'move':
         return this.useMove(event, rest);
       case 'ability':
         return this.useAbility(event, rest);
+      case 'item':
+        return this.useItem(event, rest);
+      case 'itemMoved':
+        await this.moveItem(event);
+        return 0;
       case 'weather':
         await this.field(this.weather, event);
         return 0;
       case 'terrain':
         await this.field(this.terrain, event);
         return 0;
+      case 'barrier':
+        return this.barrier(event, rest);
+      case 'hazard':
+        return this.hazard(event, rest);
+      case 'room':
+        await this.room(event);
+        return 0;
       case 'boost':
-        await this.glow(event.side, event.moveType);
+        this.boost(event);
         return 0;
       case 'damage':
         await this.damage(event, rest);
@@ -375,7 +632,9 @@ export class BattleDirector {
         return 0;
       case 'effectiveness':
         if (event.multiplier > 1) {
-          this.play('rayo');
+          if (!this.ownBlow) {
+            this.play('rayo');
+          }
           await this.say('battle.superEffective');
         } else {
           await this.say('battle.notVeryEffective');
@@ -391,13 +650,22 @@ export class BattleDirector {
           event.side,
           event.status === 'CONFUSION' ? { confused: false } : { status: null },
         );
-        this.play('statup');
+        this.drop(event.side, ['NIGHTMARE']);
+        if (
+          !this.seen.has(event) &&
+          !(await this.playEffect(CURES[event.status] ?? 'cure:status', event.side))
+        ) {
+          this.play('statup');
+        }
         await this.say(`battleStatusOff.${event.status}`, { name: this.sideName(event.side) });
         return 0;
       case 'message':
         return this.tellMessage(event, rest);
       case 'statChange':
         await this.statChange(event);
+        return 0;
+      case 'stages':
+        this.patch(event.side, { stages: event.stages });
         return 0;
       case 'fainted':
         await this.fainted(event, rest, answer.battle);
@@ -407,6 +675,12 @@ export class BattleDirector {
         return 0;
       case 'switch':
         await this.switch(event);
+        return 0;
+      case 'substitute':
+        await this.substitute(event);
+        return 0;
+      case 'revived':
+        await this.revived(event);
         return 0;
       case 'experience':
         await this.experience(event, rest, answer.battle);
@@ -419,45 +693,67 @@ export class BattleDirector {
     }
   }
 
-  private async useMove(event: EventOf<'move'>, rest: BattleEvent[]): Promise<number> {
-    const { side, move } = event;
+  private async useMove(event: EventOf<'move'>, after: BattleEvent[]): Promise<number> {
+    const { side, move, called } = event;
     const user = this.active(side);
+    this.used[side] = move;
+    this.struck = false;
+    void this.turns.settled(side);
     this.patch(side, {
       moves: user.moves.map((slot) =>
-        slot.id === move ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
+        slot.id === move && !called ? { ...slot, pp: Math.max(0, slot.pp - 1) } : slot,
       ),
     });
     await this.say('battle.used', { name: this.name(user), move: this.moveName(move) });
+    // What its own item does to the move is seen before the move itself, and so is what it throws
+    let told = 0;
+    for (let own = after[0]; ownItem(own, side); own = after[told]) {
+      if (own.type === 'itemMoved') {
+        await this.moveItem(own);
+        told++;
+      } else {
+        told += 1 + (await this.useItem(own, after.slice(told + 1)));
+      }
+    }
+    const rest = after.slice(told);
+    if (rest[0]?.type === 'message' && rest[0].key === 'POWDER_EXPLODED') {
+      // It blows up before it gets to use it
+      return told;
+    }
     if (rest[0]?.type !== 'miss') {
-      await this.playMove(side, move);
-      return 0;
+      const sunny = ['sun', 'extremeSun'].includes(this.weather()?.id ?? '');
+      const blow = this.blowOn(this.other(side), rest);
+      this.struck = await this.hold(this.turns.play(side, move, rest[0], sunny, blow));
+      return told;
     }
     if (this.catalog()?.moves[move]?.cls === 'status') {
       await this.playMove(side, move);
-    } else {
+    } else if (!(await this.turns.missed(side))) {
       await this.wait(200);
     }
     const target = this.other(side);
-    await this.go(
-      gsap
-        .timeline()
-        .to(this.image(target), {
-          x: target === 'RIVAL' ? 34 : -34,
-          duration: 0.12,
-          yoyo: true,
-          repeat: 1,
-          ease: 'power2.out',
-        })
-        .call(() => this.play('attackMiss'), [], 0),
-    );
+    if (!(await this.playEffect('blow:miss', side))) {
+      await this.go(
+        gsap
+          .timeline()
+          .to(this.image(target), {
+            x: target === 'RIVAL' ? 34 : -34,
+            duration: 0.12,
+            yoyo: true,
+            repeat: 1,
+            ease: 'power2.out',
+          })
+          .call(() => this.play('attackMiss'), [], 0),
+      );
+    }
     this.float(this.wrap(target), this.text('battle.floatMissed'), 'normal', 30);
     await this.say('battle.missed', { name: this.name(user) });
-    return 1;
+    return told + 1;
   }
 
   /**
-   * The banner of the ability. What it does to the other side is told along with it, in one
-   * sentence; the rest is told by its own events
+   * The banner of the ability, with its animation. What it does to the other side is told along with
+   * it, in one sentence; the rest is told by its own events
    */
   private async useAbility(
     { side, ability }: EventOf<'ability'>,
@@ -465,12 +761,17 @@ export class BattleDirector {
   ): Promise<number> {
     const name = this.sideName(side);
     const abilityName = this.abilityName(ability);
+    await this.itemBannerGone();
     this.announce(side, name, abilityName);
-    await this.wait(350);
     const next = rest[0];
+    if (!(await this.showAbility(side, ability, rest))) {
+      await this.wait(350);
+    }
     const foe = this.other(side);
     if (next?.type === 'weather' && next.phase === 'start') {
-      this.startField(this.weather, next);
+      if (!this.seen.has(next)) {
+        this.startField(this.weather, next);
+      }
       await this.say(`battleFieldByAbility.${next.id}`, { ability: abilityName, name });
       return 1;
     }
@@ -485,9 +786,7 @@ export class BattleDirector {
       return 1;
     }
     if (next?.type === 'statusApplied' && next.side === foe) {
-      if (next.status === 'PARALYSIS') {
-        await this.hold(this.animations.zap(this.el('scene'), this.wrap(foe)));
-      } else {
+      if (!this.seen.has(next)) {
         await this.playStatus(foe, STATUS_STYLES[next.status].anim);
       }
       this.showStatus(next);
@@ -499,7 +798,7 @@ export class BattleDirector {
       return 1;
     }
     if (next?.type === 'boost' && next.side === side) {
-      await this.glow(side, next.moveType);
+      this.boost(next);
       await this.say('battle.abilityBoost', {
         ability: abilityName,
         name,
@@ -510,11 +809,199 @@ export class BattleDirector {
     return 0;
   }
 
+  /**
+   * The banner of the item, with what it does and what is said of it at once; then it bursts, if it
+   * does so, and is seen no more if it is spent. The HP it gives, the stat it raises and who it
+   * sticks to are told along with it
+   */
+  private async useItem(
+    { side, item, spent }: EventOf<'item'>,
+    [next]: BattleEvent[],
+  ): Promise<number> {
+    await this.hold(loadHeldItems().catch(() => []));
+    await this.abilityBannersGone();
+    await this.itemBannerGone();
+    const show = showOf(item, side, spent, next);
+    const name = this.itemName(item);
+    const holder = this.sideName(side);
+    const move = this.used[side];
+    // That of the rival is seen from now on
+    this.patch(side, { heldItem: item });
+    const sticks = sticksTo(side, next);
+    if (sticks) {
+      this.patch(this.other(side), { heldItem: undefined });
+    }
+    this.actingItem.set({ side, state: show.part === 'break' ? 'gone' : 'on' });
+    this.announceItem({ id: ++this.bannerId, item, name, holder });
+    this.render();
+    const type = move ? this.catalog()?.moves[move]?.type : undefined;
+    const play = (part: ItemPart, sound: MoveSound) =>
+      this.hold(
+        this.animations.playItem(
+          part,
+          sound,
+          this.stage(side),
+          this.abort.signal,
+          type,
+          show.effect,
+        ),
+      );
+    const seen = async () => {
+      if (!show.part || !(await play(show.part, show.sound))) {
+        this.animations.soundItem(show.sound);
+        if (show.effect) {
+          this.animations.soundItem(show.effect);
+        }
+      }
+    };
+    if (next && show.shows) {
+      this.seen.add(next);
+    }
+    const stat = next?.type === 'statChange' ? this.statName(next.stat) : '';
+    const said = {
+      item: name,
+      name: holder,
+      rival: this.sideName(this.other(side)),
+      move: move ? this.moveName(move) : '',
+      stat,
+    };
+    await Promise.all([
+      seen(),
+      this.say(show.said, said),
+      show.said === 'battleItems.heals' && this.refill(next as EventOf<'heal'>),
+      RAISES.includes(show.said) && this.showStat(next as EventOf<'statChange'>),
+    ]);
+    if (spent && show.bursts) {
+      this.actingItem.set({ side, state: 'gone' });
+      if (!(await play('break', 'itemBreak'))) {
+        this.animations.soundItem('itemBreak');
+      }
+    }
+    this.actingItem.set(null);
+    if (spent) {
+      this.patch(side, { heldItem: undefined, spentItem: item });
+    }
+    return sticks || show.said === 'battleItems.heals' || RAISES.includes(show.said) ? 1 : 0;
+  }
+
+  /**
+   * The banner of an item that is taken, changes hands, comes back or is seen, with what is said of
+   * it. The boxes tell who holds it from then on
+   */
+  private async moveItem({ side, item, fate, emptied }: EventOf<'itemMoved'>): Promise<void> {
+    await this.hold(loadHeldItems().catch(() => []));
+    await this.abilityBannersGone();
+    await this.itemBannerGone();
+    const { part, sound, said } = FATES[fate];
+    const gained = GAINED.includes(fate);
+    const name = this.itemName(item);
+    if (emptied && emptied !== side) {
+      this.patch(emptied, { heldItem: undefined });
+    }
+    if (fate !== 'EATEN') {
+      // The one it had used up is the one that comes back
+      this.patch(side, { heldItem: item, ...(gained && { spentItem: undefined }) });
+      this.actingItem.set({ side, state: emptied === side ? 'gone' : 'on' });
+    }
+    this.announceItem({ id: ++this.bannerId, item, name, holder: this.sideName(side) });
+    this.render();
+    const seen = async () => {
+      if (
+        !part ||
+        !(await this.hold(
+          this.animations.playItem(part, sound, this.stage(side), this.abort.signal),
+        ))
+      ) {
+        this.animations.soundItem(sound);
+      }
+    };
+    await Promise.all([
+      seen(),
+      this.say(said, {
+        item: name,
+        name: this.sideName(side),
+        rival: this.sideName(this.other(side)),
+      }),
+    ]);
+    this.actingItem.set(null);
+    if (emptied === side) {
+      const spent = fate === 'THROWN' || fate === 'OFFERED';
+      this.patch(side, { heldItem: undefined, ...(spent && { spentItem: item }) });
+    }
+  }
+
+  private itemName(item: string): string {
+    return heldItem(item)?.name[this.language.language()] ?? item.replaceAll('-', ' ');
+  }
+
+  /** The bar fills up along with the animation of the item that does it */
+  private async refill({ side, amount, hp }: EventOf<'heal'>): Promise<void> {
+    this.heal.set({ side, amount });
+    this.render();
+    await this.drain(side, hp);
+    await this.wait(700);
+    this.heal.set(null);
+  }
+
+  private announceItem(banner: ItemBanner): void {
+    this.itemBanner.set(banner);
+    this.later(BANNER_MS, () => {
+      if (this.itemBanner() === banner) {
+        this.itemBanner.set(null);
+      }
+    });
+  }
+
+  /** An item and an ability are never announced at once: each one waits for the other to go away */
+  private async abilityBannersGone(): Promise<void> {
+    if (this.calm()) {
+      this.banners.set([]);
+    }
+    while (this.banners().length) {
+      await this.wait(50);
+    }
+  }
+
+  private async itemBannerGone(): Promise<void> {
+    if (this.calm()) {
+      this.itemBanner.set(null);
+    }
+    while (this.itemBanner()) {
+      await this.wait(50);
+    }
+  }
+
+  /** The animation of an ability. Tells whether it is seen, and with it some of what comes next */
+  private async showAbility(side: SideId, ability: string, rest: BattleEvent[]): Promise<boolean> {
+    const next = rest[0];
+    // It recovers HP in it, so it is not for the sun that hurts it
+    if (ability === 'dry-skin' && next?.type === 'damage') {
+      return false;
+    }
+    const shown = shownBy(ability, rest);
+    // The weather comes with the animation, and stays when it is over
+    const over = () => {
+      if (next?.type === 'weather' && shown.includes(next)) {
+        this.weather.set({ id: next.id, turns: next.turns });
+        this.render();
+      }
+    };
+    const { signal } = this.abort;
+    const played = await this.hold(
+      this.animations.playAbility(ability, this.stage(side), signal, { over }),
+    );
+    if (played) {
+      shown.forEach((event) => this.seen.add(event));
+      over();
+    }
+    return played;
+  }
+
   private announce(side: SideId, name: string, ability: string): void {
     const id = ++this.bannerId;
     this.banners.update((banners) => [
       ...banners.filter((banner) => banner.side !== side),
-      { id, side, name, ability },
+      { id, side, name, ability, icon: battleSprite(this.active(side).pokemonId) },
     ]);
     this.later(BANNER_MS, () =>
       this.banners.update((banners) => banners.filter((banner) => banner.id !== id)),
@@ -523,11 +1010,11 @@ export class BattleDirector {
 
   /** Something that goes on by itself, at the speed of the battle */
   private later(ms: number, done: () => void): void {
-    const timer = setTimeout(() => {
-      this.timers.delete(timer);
+    const cancel = this.clock.after(ms / this.store.speed(), () => {
+      this.timers.delete(cancel);
       done();
-    }, ms / this.store.speed());
-    this.timers.add(timer);
+    });
+    this.timers.add(cancel);
   }
 
   /** A weather or a terrain starts, loses a turn or fades away */
@@ -550,8 +1037,7 @@ export class BattleDirector {
     shown: WritableSignal<FieldView<T> | null>,
     { id, turns }: FieldState<T>,
   ): void {
-    shown.set({ id, turns });
-    this.play('whoosh');
+    shown.set({ id, turns, starting: true });
   }
 
   private endField<T extends string>(shown: WritableSignal<FieldView<T> | null>): void {
@@ -569,8 +1055,32 @@ export class BattleDirector {
     });
   }
 
+  /** A room opens or fades away. Nothing is said of a Fairy Lock that is over, as in the games */
+  private async room({ id, phase }: EventOf<'room'>): Promise<void> {
+    if (phase === 'start') {
+      this.rooms.update((rooms) => [
+        ...rooms.filter((room) => room.id !== id),
+        { id, starting: true },
+      ]);
+      await this.say(`battleRoomStart.${id}`);
+      return;
+    }
+    const ending: FieldView<RoomId> = { id, ending: true };
+    this.rooms.update((rooms) => rooms.map((room) => (room.id === id ? ending : room)));
+    this.later(this.calm() ? 120 : FADE_MS, () =>
+      this.rooms.update((rooms) => rooms.filter((room) => room !== ending)),
+    );
+    if (id !== 'fairy-lock') {
+      await this.say(`battleRoomEnd.${id}`);
+    }
+  }
+
   /** What the events did not tell is taken from the server, without cutting a fade short */
-  private syncField({ weather, terrain }: Battle): void {
+  private syncField({ weather, terrain, rooms = {} }: Battle): void {
+    this.rooms.update((shown) => [
+      ...(Object.entries(rooms) as [RoomId, number][]).map(([id, turns]) => ({ id, turns })),
+      ...shown.filter(({ id, ending }) => ending && !(id in rooms)),
+    ]);
     if (weather || !this.weather()?.ending) {
       this.weather.set(weather ?? null);
     }
@@ -579,9 +1089,90 @@ export class BattleDirector {
     }
   }
 
-  private glow(side: SideId, type: PokemonType): Promise<void> {
-    const color = type === 'fire' ? undefined : typeColor(type);
-    return this.hold(this.animations.glow(this.el('scene'), this.wrap(side), color));
+  /** A barrier goes up, stops something or goes away; the turns it has left come with the turn */
+  private async barrier(event: EventOf<'barrier'>, rest: BattleEvent[]): Promise<number> {
+    const { side, id, phase } = event;
+    if (phase === 'broken') {
+      await this.playEffect('barrier:broken', this.other(side));
+      // The others fall with it
+      const last = rest.findIndex((next) => next.type !== 'barrier' || next.phase !== 'broken');
+      const fallen = [event, ...(last < 0 ? rest : rest.slice(0, last))] as EventOf<'barrier'>[];
+      this.setSide(side, { barriers: without(this.sideOf(side).barriers, fallen) });
+      await this.say(`battleBarrierBroken.${side}`);
+      return fallen.length - 1;
+    }
+    const effect = phase === 'hold' ? HOLDS[id] : phase === 'end' ? 'barrier:ends' : undefined;
+    if (effect) {
+      await this.playEffect(effect, side);
+    }
+    const { barriers } = this.sideOf(side);
+    if (phase === 'start') {
+      this.setSide(side, { barriers: { ...barriers, [id]: 0 } });
+    } else if (phase === 'end') {
+      this.setSide(side, { barriers: without(barriers, [event]) });
+    }
+    const name = this.sideName(side);
+    if (phase === 'hold') {
+      await this.say(`battleBarrierHold.${id}` as TranslationKey, { name });
+    } else {
+      await this.say(
+        phase === 'start' ? `battleBarrierStart.${side}-${id}` : `battleBarrierEnd.${side}-${id}`,
+      );
+    }
+    return 0;
+  }
+
+  /** A hazard gets a layer more, or is taken away along with the others */
+  private async hazard(event: EventOf<'hazard'>, rest: BattleEvent[]): Promise<number> {
+    const { side, phase, id, layers } = event;
+    const name = this.sideName(side);
+    if (phase === 'start') {
+      this.setSide(side, { hazards: { ...this.sideOf(side).hazards, [id]: layers } });
+      await this.say(`battleHazardStart.${side}-${id}`);
+      return 0;
+    }
+    if (phase === 'stepped') {
+      await this.playEffect('hazard:sticky-web', side);
+      await this.say('battleHazards.stepped', { name });
+      return 0;
+    }
+    const others = rest.findIndex(
+      (next) =>
+        next.type !== 'hazard' || next.phase !== phase || (phase === 'blown' && next.side !== side),
+    );
+    const swept = phase === 'absorbed' ? [] : rest.slice(0, others < 0 ? rest.length : others);
+    await this.playEffect(phase === 'absorbed' ? 'hazard:absorbed' : 'hazard:swept', side);
+    const gone = [event, ...swept] as EventOf<'hazard'>[];
+    this.setSide(side, { hazards: without(this.sideOf(side).hazards, gone) });
+    await this.say(phase === 'blown' ? `battleHazardsBlown.${side}` : `battleHazards.${phase}`, {
+      name,
+    });
+    return swept.length;
+  }
+
+  private sideOf(side: SideId): { hazards?: Hazards; barriers?: Barriers } {
+    const battle = this.shown()!;
+    return side === 'PLAYER' ? battle.player : battle.rival;
+  }
+
+  private setSide(side: SideId, now: { hazards?: Hazards; barriers?: Barriers }): void {
+    const battle = this.shown()!;
+    const team = side === 'PLAYER' ? 'player' : 'rival';
+    this.shown.set({ ...battle, [team]: { ...battle[team], ...now } });
+  }
+
+  /** What is on each side goes to the other one */
+  private changeCourts(): void {
+    const [own, rival] = SIDES.map((side) => this.sideOf(side));
+    this.setSide('PLAYER', { hazards: rival.hazards, barriers: rival.barriers });
+    this.setSide('RIVAL', { hazards: own.hazards, barriers: own.barriers });
+  }
+
+  /** Its move gets stronger, which is seen with the ability that does it */
+  private boost(event: EventOf<'boost'>): void {
+    if (!this.seen.has(event)) {
+      this.play('statup');
+    }
   }
 
   private abilityName(id: string): string {
@@ -592,61 +1183,110 @@ export class BattleDirector {
     return name.toLocaleUpperCase();
   }
 
-  private async damage(event: EventOf<'damage'>, rest: BattleEvent[]): Promise<void> {
+  /** How the blow whose damage was just told is, by what is told after it */
+  private blowOf(rest: BattleEvent[]): { id: BlowId; critical: boolean; effective: boolean } {
+    const next = rest.findIndex(({ type }) => type === 'move');
+    const told = rest
+      .slice(0, next < 0 ? rest.length : next)
+      .find((event) => event.type === 'effectiveness');
+    const multiplier = told?.type === 'effectiveness' ? told.multiplier : 1;
+    const critical = rest[0]?.type === 'critical';
+    const id = critical
+      ? 'blow:critical'
+      : multiplier > 1
+        ? 'blow:super-effective'
+        : multiplier < 1
+          ? 'blow:not-very-effective'
+          : 'blow:normal';
+    return { id, critical, effective: multiplier > 1 };
+  }
+
+  /** How the first blow of a move on a side will be, if it hits it */
+  private blowOn(side: SideId, rest: BattleEvent[]): BlowId | undefined {
+    const at = rest.findIndex(
+      (event) =>
+        event.type === 'move' ||
+        (event.type === 'damage' && event.source === 'MOVE' && event.side === side),
+    );
+    return rest[at]?.type === 'damage' ? this.blowOf(rest.slice(at + 1)).id : undefined;
+  }
+
+  /** `seen` when what hurts it has just been shown */
+  private async damage(event: EventOf<'damage'>, rest: BattleEvent[], seen = false): Promise<void> {
     const { side, amount, hp, source } = event;
-    if (source === 'SELF_DESTRUCT') {
-      // The explosion has been seen with the move: only the HP goes
+    if (SHOWN_BEFORE.includes(source)) {
       await this.drain(side, hp);
       return;
     }
-    const critical = source === 'MOVE' && rest[0]?.type === 'critical';
-    const next = rest.findIndex(({ type }) => type === 'move');
-    const effective =
-      source === 'MOVE' &&
-      rest
-        .slice(0, next < 0 ? rest.length : next)
-        .some((other) => other.type === 'effectiveness' && other.multiplier > 1);
-    await this.hold(
-      this.animations.hit(this.el('scene'), this.image(side), critical || effective ? 2 : 1),
-    );
+    if (source === 'TRAP') {
+      await this.playTrap(side, 'n');
+    }
+    const part = source === 'SALT_CURE' ? 'salt-cure:n' : 'nightmare:n';
+    const left = ['SALT_CURE', 'NIGHTMARE'].includes(source) && (await this.playLeft(part, side));
+    const blow = source === 'MOVE' ? this.blowOf(rest) : null;
+    const { critical, effective } = blow ?? { critical: false, effective: false };
+    let own = seen || left || this.seen.has(event);
+    if (blow) {
+      own = this.struck || (await this.playEffect(blow.id, this.other(side)));
+      this.struck = false;
+      this.ownBlow = own;
+    } else if (!own && HURTS[source]) {
+      own = await this.playEffect(HURTS[source], side);
+    }
+    if (!own) {
+      await this.hold(
+        this.animations.hit(this.el('scene'), this.image(side), critical || effective ? 2 : 1),
+      );
+    }
     this.float(this.wrap(side), `−${amount}`, effective ? 'gold' : 'normal', 40);
-    if (critical) {
+    if (critical && !own) {
       this.feedback.shake(this.el('scene'), 6, 5);
       this.feedback.flash(this.el('overlay'), '#ffffff', 0.7, 0.3);
     }
     await this.drain(side, hp);
-    const said = (
-      {
-        RECOIL: 'battle.recoil',
-        CRASH: 'battle.crashed',
-        TRAP: 'battle.trapHurts',
-        ABILITY: 'battle.abilityHurts',
-        SANDSTORM: 'battle.sandstormHurts',
-      } as const
-    )[source as 'RECOIL' | 'CRASH' | 'TRAP' | 'ABILITY' | 'SANDSTORM'];
-    if (said) {
-      await this.say(said, { name: this.sideName(side) });
+    if (source in HURT_TEXTS) {
+      await this.say(HURT_TEXTS[source as keyof typeof HURT_TEXTS], {
+        name: this.sideName(side),
+        rival: this.sideName(this.other(side)),
+      });
     }
   }
 
   /** The bar fills up to the new HP, with what was given back over its box */
-  private async healed({ side, amount, hp, source }: EventOf<'heal'>): Promise<void> {
+  private async healed(event: EventOf<'heal'>): Promise<void> {
+    const { side, amount, hp, source } = event;
     this.heal.set({ side, amount });
     this.render();
+    if (source === 'LEECH_SEED') {
+      // Seen and told with what it takes from the other one
+      await this.drain(side, hp);
+      this.heal.set(null);
+      return;
+    }
+    // Along with the bar, which has no effect of its own
+    const { effect, said } = source
+      ? RECOVERIES[source]
+      : ({ effect: 'hp:heal', said: 'battle.healed' } as const);
+    const seen =
+      this.seen.has(event) ||
+      this.animations.playEffect(effect, this.stage(side), this.abort.signal);
     await this.go(
       gsap
         .timeline()
         .from(this.el('heal'), { y: 8, opacity: 0, duration: this.calm() ? 0.01 : 0.25 }),
     );
     await this.drain(side, hp);
-    const said = source === 'GRASSY_TERRAIN' ? 'battle.grassyHealed' : 'battle.healed';
+    await this.hold(Promise.resolve(seen));
     await this.say(said, { name: this.sideName(side) });
     this.heal.set(null);
   }
 
   private async statusApplied(event: EventOf<'statusApplied'>): Promise<void> {
-    const { side, status } = event;
-    await this.playStatus(side, STATUS_STYLES[status].anim);
+    const { side, status, hazard, yawned } = event;
+    const own = hazard ? 'hazard:toxic-spikes' : yawned ? 'lasting:yawn' : null;
+    if (!own || !(await this.playEffect(own, side))) {
+      await this.playStatus(side, STATUS_STYLES[status].anim);
+    }
     this.showStatus(event);
     await this.say(`battleStatusOn.${status}`, { name: this.sideName(side) });
   }
@@ -666,7 +1306,7 @@ export class BattleDirector {
     rest: BattleEvent[],
   ): Promise<number> {
     const name = this.sideName(side);
-    await this.playStatus(side, STATUS_STYLES[status].anim);
+    const own = await this.playStatus(side, STATUS_STYLES[status].anim, 'turn');
     if (status === 'CONFUSION') {
       await this.say('battle.isConfused', { name });
       return 0;
@@ -675,40 +1315,160 @@ export class BattleDirector {
     if (next?.type !== 'damage' || (next.source !== 'BURN' && next.source !== 'POISON')) {
       return 0;
     }
-    await this.go(
-      gsap.timeline().to(this.image(side), { opacity: 0, duration: 0.07, yoyo: true, repeat: 3 }),
-    );
+    if (!own) {
+      await this.go(
+        gsap.timeline().to(this.image(side), { opacity: 0, duration: 0.07, yoyo: true, repeat: 3 }),
+      );
+    }
     this.float(this.wrap(side), `−${next.amount}`, 'normal', 40);
     await this.drain(side, next.hp);
     await this.say(next.source === 'BURN' ? 'battle.burnHurts' : 'battle.poisonHurts', { name });
     return 1;
   }
 
-  private async tellMessage(
-    { side, key, move, ability }: EventOf<'message'>,
-    rest: BattleEvent[],
-  ): Promise<number> {
+  private async tellMessage(event: EventOf<'message'>, rest: BattleEvent[]): Promise<number> {
+    const { side, key, move, ability, amount, pokemonType } = event;
+    if (key === 'PERISH_COUNT') {
+      return this.perishCount(event, rest);
+    }
     const name = this.sideName(side);
     const next = rest[0];
     let told = 0;
     if (key === 'HURT_ITSELF') {
-      await this.playStatus(side, 'selfhit');
+      const own = await this.playStatus(side, 'selfhit', 'turn');
       if (next?.type === 'damage' && next.source === 'CONFUSION') {
-        await this.damage(next, []);
+        await this.damage(next, [], own);
         told = 1;
       }
     }
-    if (key === 'STATS_CLEARED') {
+    if (key === 'NO_EFFECT') {
+      await this.playEffect('blow:no-effect', this.other(side));
+    }
+    // Smack Down already shows it coming down, and Gravity does not
+    const falls = key === 'GROUNDED' && this.used[this.other(side)] !== 'smack-down';
+    const effect = falls ? 'lasting:grounded' : MESSAGE_EFFECTS[key];
+    if (effect && !this.seen.has(event)) {
+      await this.playEffect(effect, side);
+    }
+    if (key === 'TRAPPED') {
+      this.traps[side] = this.used[this.other(side)];
+    }
+    if (key === 'TRAP_ENDED' || key === 'FREED_BY_SPIN') {
+      await this.playTrap(side, 'free');
+      delete this.traps[side];
+    }
+    if (key === 'STATS_CLEARED' || key === 'ALL_STATS_CLEARED') {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
     }
-    await this.say(`battleMessages.${key}`, {
+    if (key === 'COURTS_CHANGED') {
+      this.changeCourts();
+    }
+    const left = LEAVES[key];
+    if (left) {
+      this.leaves(side, amount ? { ...left, turns: amount } : left);
+    }
+    if (key === 'ATTACK_AND_DEFENSE_SWAPPED') {
+      // Used again, they are back in their place
+      if (this.active(side).lasting?.some(({ id }) => id === 'POWER_TRICK')) {
+        this.drop(side, ['POWER_TRICK']);
+      } else {
+        this.leaves(side, { id: 'POWER_TRICK' });
+      }
+    }
+    if (ENDS[key]) {
+      this.drop(side, [ENDS[key]]);
+    }
+    if (key === 'GRUDGED') {
+      this.patch(side, {
+        moves: this.active(side).moves.map((slot) =>
+          slot.id === move ? { ...slot, pp: 0 } : slot,
+        ),
+      });
+    }
+    if (key === 'WISH_FULFILLED' && (await this.playLeft('wish:hit', this.other(side)))) {
+      if (next?.type === 'heal') {
+        this.seen.add(next);
+      }
+    }
+    if (key === 'SYRUP_SLOWS') {
+      await this.playLeft('syrup-bomb:n', side);
+    }
+    if (key === 'OCTOLOCK_SQUEEZES') {
+      await this.playLeft('octolock:n', side);
+    }
+    const types = this.typesAfter(event);
+    if (types) {
+      this.patch(side, { types });
+    }
+    if (key === 'PP_RESTORED') {
+      this.patch(side, {
+        moves: this.active(side).moves.map((slot) =>
+          slot.id === move ? { ...slot, pp: slot.pp + (amount ?? 0) } : slot,
+        ),
+      });
+    }
+    const turn = this.turns.tell(side, key);
+    const said = this.say(`battleMessages.${key}`, {
       name,
       rival: this.sideName(this.other(side)),
       move: move ? this.moveName(move) : '',
       ability: ability ? this.abilityName(ability) : '',
+      amount: amount ?? 0,
+      type: pokemonType ? this.text(`types.${pokemonType}`) : '',
     });
+    await Promise.all([said, turn]);
     return told;
+  }
+
+  /** The chip of what a move has just left on someone */
+  private leaves(side: SideId, left: Lasting): void {
+    const { lasting = [] } = this.active(side);
+    if (!lasting.some(({ id }) => id === left.id)) {
+      this.patch(side, { lasting: [...lasting, left] });
+    }
+  }
+
+  private drop(side: SideId, gone: LastingId[]): void {
+    const { lasting } = this.active(side);
+    if (lasting?.some(({ id }) => gone.includes(id))) {
+      this.patch(side, { lasting: lasting.filter(({ id }) => !gone.includes(id)) });
+    }
+  }
+
+  /** The types a move has just given to someone, if it has */
+  private typesAfter({ side, key, pokemonType }: EventOf<'message'>): PokemonType[] | null {
+    switch (key) {
+      case 'SOAKED':
+        return ['water'];
+      case 'TYPE_CHANGED':
+        return pokemonType ? [pokemonType] : null;
+      case 'TYPE_ADDED':
+        return pokemonType ? [...this.active(side).types, pokemonType] : null;
+      case 'BURNT_OUT':
+        return this.active(side).types.filter((type) => type !== 'fire');
+      case 'ELECTRICITY_SPENT':
+        return this.active(side).types.filter((type) => type !== 'electric');
+      case 'TYPE_COPIED':
+        return this.active(this.other(side)).types;
+      default:
+        return null;
+    }
+  }
+
+  /** What is left of a Perish Song, seen once when it is the same for both */
+  private async perishCount(event: EventOf<'message'>, [next]: BattleEvent[]): Promise<number> {
+    const { side, amount = 0 } = event;
+    const both =
+      next?.type === 'message' && next.key === 'PERISH_COUNT' && next.amount === amount
+        ? [side, next.side]
+        : [side];
+    const part = `perish-song:${both.length > 1 ? '' : 'alone-'}${amount}`;
+    await this.hold(this.animations.playOwn(part, this.stage(side), this.abort.signal));
+    for (const one of both) {
+      await this.say('battleMessages.PERISH_COUNT', { name: this.sideName(one), amount });
+    }
+    return both.length - 1;
   }
 
   private async statChange(event: EventOf<'statChange'>): Promise<void> {
@@ -725,12 +1485,89 @@ export class BattleDirector {
     return this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
   }
 
-  /** The arrows and the label over the Pokémon, and then the chip in its box */
-  private async showStat({ side, stat, change, stage }: EventOf<'statChange'>): Promise<void> {
-    if (change !== 0) {
-      const down = change < 0;
-      const label = `${this.statName(stat).toLocaleUpperCase()} ${down ? '↓' : '↑'}`;
-      await this.hold(this.animations.statArrows(this.el('scene'), this.wrap(side), label, down));
+  /** The doll that takes the hits for a Pokémon comes out, takes one or breaks */
+  private async substitute({ side, phase }: EventOf<'substitute'>): Promise<void> {
+    if (phase === 'start') {
+      this.patch(side, { substitute: true });
+      await this.hold(this.putDoll(side));
+      await this.say('battle.substituteUp', { name: this.sideName(side) });
+      return;
+    }
+    const broken = phase === 'broken';
+    this.patch(side, { substitute: !broken });
+    // It takes the place of the one that stands there, and that one comes back after a hit
+    const standing = broken ? null : this.animations.stand('substitute:stands', this.stage(side));
+    const back = await this.hold(Promise.resolve(standing));
+    const effect = broken ? 'substitute:broken' : 'substitute:hit';
+    const seen = await this.hold(
+      this.animations.playEffect(effect, this.stage(side), this.abort.signal, {
+        shown: () => this.takeDoll(side),
+        over: () => {
+          if (back) {
+            this.dolls[side] = back();
+          }
+        },
+      }),
+    );
+    if (broken) {
+      this.takeDoll(side);
+    } else if (!this.dolls[side] && back) {
+      this.dolls[side] = back();
+    }
+    if (!seen) {
+      this.play('hit');
+    }
+    const key = broken ? 'battle.substituteBroken' : 'battle.substituteHit';
+    await this.say(key, { name: this.sideName(side) });
+  }
+
+  private async putDoll(side: SideId): Promise<void> {
+    const start = await this.animations.stand('substitute:stands', this.stage(side));
+    if (start && !this.abort.signal.aborted) {
+      this.takeDoll(side);
+      this.dolls[side] = start();
+    }
+  }
+
+  private takeDoll(side: SideId): void {
+    this.dolls[side]?.stop();
+    delete this.dolls[side];
+  }
+
+  /** After a reload, the doll in front of a Pokémon and whoever is out of sight */
+  private async asItWas(side: SideId): Promise<void> {
+    const { substitute, hiding } = this.active(side);
+    if (substitute) {
+      await this.putDoll(side);
+    }
+    if (hiding) {
+      await this.turns.resume(side, hiding);
+    }
+  }
+
+  /** A fainted one of the team has HP again, and stays where it was */
+  private async revived({ side, index, hp }: EventOf<'revived'>): Promise<void> {
+    this.shown.set(this.withMember(this.shown()!, side, index, { hp, status: null }));
+    const battle = this.shown()!;
+    const member = (side === 'PLAYER' ? battle.player : battle.rival).members[index];
+    this.play('statup');
+    await this.say('battle.revived', { name: this.name(member) });
+  }
+
+  /** The arrows over the Pokémon, and then the chip in its box */
+  private async showStat(event: EventOf<'statChange'>): Promise<void> {
+    const { side, stat, change, stage } = event;
+    const effect: EffectId = !change
+      ? 'stat:limit'
+      : change > 0
+        ? change > 1
+          ? 'stat:up-high'
+          : 'stat:up'
+        : change < -1
+          ? 'stat:down-low'
+          : 'stat:down';
+    if (!this.seen.has(event) && !(await this.playEffect(effect, side)) && change !== 0) {
+      this.play(change < 0 ? 'statdown' : 'statup');
     }
     const stages = { ...this.active(side).stages };
     if (stage) {
@@ -744,7 +1581,8 @@ export class BattleDirector {
   /** Takes the look of the one in front; the box stays as it was */
   private async transform({ side, pokemonId, shiny }: EventOf<'transform'>): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { transformedInto: { pokemonId, shiny } });
+    const { types } = this.active(this.other(side));
+    this.patch(side, { transformedInto: { pokemonId, shiny }, types });
     this.render();
     await this.go(
       gsap
@@ -768,7 +1606,9 @@ export class BattleDirector {
     battle: Battle,
   ): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { hp: 0, stages: {} });
+    this.takeDoll(side);
+    this.patch(side, { hp: 0, stages: {}, lasting: [], substitute: false });
+    this.drop(this.other(side), TIED);
     gsap.set(this.wrap(side), { overflow: 'hidden' });
     this.play('faint');
     await this.go(
@@ -789,27 +1629,37 @@ export class BattleDirector {
       side === 'RIVAL' &&
       battle.outcome === 'WON' &&
       !rest.some((next) => next.type === 'fainted' && next.side === 'RIVAL');
-    if (lastOfThem && battle.trainer) {
+    if (lastOfThem && (battle.trainer || battle.friend)) {
       this.play('jRaro');
-      await this.say('battle.beaten', { trainer: this.trainerName() });
+      await this.say(this.versus('beaten'), { trainer: this.trainerName() });
     }
   }
 
-  private async switch({ side, to }: EventOf<'switch'>): Promise<void> {
+  private async switch({
+    side,
+    to,
+    stages = {},
+    confused = false,
+    substitute = false,
+  }: EventOf<'switch'>): Promise<void> {
     const old = this.active(side);
     const trainer = this.trainerName();
+    this.takeDoll(side);
     if (old.hp > 0) {
       await (side === 'PLAYER'
         ? this.say('battle.comeBack', { name: this.name(old) })
-        : this.say('battle.withdraws', { trainer, name: this.name(old) }));
+        : this.say(this.versus('withdraws'), { trainer, name: this.name(old) }));
       await this.recall(side);
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined, stages: {} });
+    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [], substitute: false });
+    this.drop(this.other(side), TIED);
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
+    // Baton Pass leaves some on the next one, and Shed Tail its Substitute
+    this.patch(side, { stages, confused, substitute });
     const member = this.active(side);
     if (side === 'PLAYER') {
       this.exp.set(expPercent(member.experience, member.experienceToNext));
@@ -822,8 +1672,11 @@ export class BattleDirector {
       side,
       side === 'PLAYER'
         ? this.say('battle.go', { name })
-        : this.say('battle.sentOut', { trainer, name }),
+        : this.say(this.versus('sentOut'), { trainer, name }),
     );
+    if (substitute) {
+      await this.hold(this.putDoll(side));
+    }
   }
 
   /** The ball flies, opens, the Pokémon appears and its box slides in */
@@ -925,7 +1778,8 @@ export class BattleDirector {
     await this.say('battle.levelUp', { name: this.name(member), level });
     await this.showStats({
       kind: 'level',
-      title: this.text('battle.level', { level }),
+      title: this.text('battle.floatLevel', { level }),
+      subtitle: `${this.name(member)}: ${this.text('battle.statsUpShort')}`,
       rows: statRows(before, after),
     });
     const bar = { v: 0 };
@@ -952,17 +1806,33 @@ export class BattleDirector {
         this.play('defeat');
         await this.showResult(answer, null);
       }
-      this.store.settle(answer);
+      this.settle(answer);
     }
+    const result = this.result();
     for (const evolution of evolutions) {
       this.result.set(null);
       await this.evolve(evolution);
     }
+    if (evolutions.length) {
+      // The new stats are read before the battle shows how it ended
+      await this.wait(1800);
+      this.stats.set(null);
+      this.evolution.set(null);
+    }
+    // What the battle gave stays where the buttons are
+    this.result.set(result);
     this.shown.set(battle);
     this.menu.set('over');
     this.busy.set(false);
     if (!evolutions.length) {
       this.message.set(this.text(`battleOver.${outcome}`));
+    }
+  }
+
+  /** One against a friend may come without what it gave, when it was taken already */
+  private settle(answer: TurnResponse): void {
+    if (!answer.battle.friend || answer.wallet) {
+      this.store.settle(answer);
     }
   }
 
@@ -972,6 +1842,17 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
+    if (answer.berries?.length || answer.items?.length) {
+      // Their names are in it
+      await this.hold(loadHeldItems().catch(() => []));
+    }
+    const lines = [
+      ...(answer.berries ?? []).map((eaten) => ({
+        item: eaten.berry,
+        ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
+      })),
+      ...(answer.items ?? []).map((won) => this.wonItem(won, battle.player.members[won.index])),
+    ];
     const trainer = !!battle.trainer;
     const view: ResultView = {
       outcome: won ? 'WON' : 'LOST',
@@ -982,6 +1863,11 @@ export class BattleDirector {
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
       ...(battle.mode === 'arcade' ? { runWins: battle.runWins } : {}),
+      // As the streak, it starts as it was
+      ...(answer.rare
+        ? { rare: { ...answer.rare.progress, wins: answer.rare.progress.wins - 1 } }
+        : {}),
+      ...(lines.length ? { berries: lines } : {}),
     };
     this.result.set(view);
     this.render();
@@ -999,7 +1885,11 @@ export class BattleDirector {
     if (won) {
       await this.pay(answer, card, view.money);
       if (trainer) {
-        this.result.set({ ...view, streak: battle.streak });
+        this.result.set({
+          ...view,
+          streak: battle.streak,
+          ...(answer.rare ? { rare: answer.rare.progress } : {}),
+        });
         this.render();
         this.feedback.pop(this.el('racha'), 1.5);
         this.play('record');
@@ -1008,21 +1898,56 @@ export class BattleDirector {
     await this.wait(1200);
   }
 
+  /** What is told, once it is over, of a berry eaten in the battle by [member] */
+  eatenBerry(
+    { berry, left, holds }: EatenBerry,
+    member: BattleMember,
+  ): Pick<BerryView, 'key' | 'params'> {
+    const key = holds
+      ? left > 1
+        ? 'many'
+        : left
+          ? 'one'
+          : 'last'
+      : left > 1
+        ? 'manyLeft'
+        : left
+          ? 'oneLeft'
+          : 'none';
+    return {
+      key: `battleBerries.${key}`,
+      params: {
+        item: this.itemName(berry),
+        name: member.nickname || this.species(member.pokemonId),
+        count: left,
+      },
+    };
+  }
+
+  /** What is told, once it is over, of an item `member` has taken from a wild one */
+  private wonItem({ itemId, money }: WonItem, member: BattleMember): BerryView {
+    return {
+      item: itemId,
+      key: money === undefined ? 'battleWon.kept' : 'battleWon.paid',
+      params: {
+        item: this.itemName(itemId),
+        name: member.nickname || this.species(member.pokemonId),
+        count: (money ?? 0).toLocaleString(this.language.language()),
+      },
+    };
+  }
+
   /** The coins fly to the wallet of the title bar, which counts them as they land */
   private async pay(answer: TurnResponse, from: HTMLElement, money: number): Promise<void> {
     const wallet = this.money.target();
     if (!money || !wallet) {
-      this.store.settle(answer);
+      this.settle(answer);
       return;
     }
     const hold = this.money.hold();
-    this.store.settle(answer);
-    const centre = (element: Element) => {
-      const { left, top, width, height } = element.getBoundingClientRect();
-      return { x: left + width / 2, y: top + height / 2 };
-    };
-    const start = centre(from);
-    const end = centre(wallet);
+    this.settle(answer);
+    const start = pageCenter(from);
+    const end = pageCenter(wallet);
     const timeline = gsap.timeline();
     this.document.querySelectorAll('[data-bt="coin"]').forEach((coin, index) => {
       const middle = {
@@ -1159,7 +2084,8 @@ export class BattleDirector {
     await this.say('battle.evolved', { name: view.fromName, evolution: view.toName });
     await this.showStats({
       kind: 'evolution',
-      title: view.toName,
+      title: this.text('battle.nowIs', { name: view.fromName, evolution: view.toName }),
+      subtitle: this.text('battle.statsNew'),
       rows: statRows(event.before, event.after),
     });
     gsap.to(rays, { opacity: 0, duration: 0.6 });
@@ -1169,7 +2095,7 @@ export class BattleDirector {
     this.stats.set(stats);
     this.render();
     const timeline = gsap.timeline().from(this.el('statcard'), {
-      scale: 0.7,
+      y: 16,
       opacity: 0,
       duration: this.calm() ? 0.01 : 0.25,
       ease: 'back.out(2)',
@@ -1321,12 +2247,38 @@ export class BattleDirector {
     }
   }
 
-  private playMove(side: SideId, move: string): Promise<void> {
+  private playMove(side: SideId, move: string): Promise<boolean> {
     return this.hold(this.animations.playMove(move, this.stage(side), this.abort.signal));
   }
 
-  private playStatus(side: SideId, status: BattleStatus): Promise<void> {
-    return this.hold(this.animations.playStatus(status, this.stage(side), this.abort.signal));
+  /** The own effect of something that happens to a side, or its blow on the other one */
+  private playEffect(id: EffectId, side: SideId): Promise<boolean> {
+    return this.hold(this.animations.playEffect(id, this.stage(side), this.abort.signal));
+  }
+
+  /** What holds a Pokémon hurts it each turn (`n`) or lets it go, if that has an animation */
+  private async playTrap(side: SideId, part: 'n' | 'free'): Promise<void> {
+    const trap = this.traps[side];
+    if (trap) {
+      const stage = this.stage(this.other(side));
+      await this.animations.playOwn(`${trap}:${part}`, stage, this.abort.signal);
+      this.check();
+    }
+  }
+
+  /** What a move left on a Pokémon does to it at the end of a turn */
+  private playLeft(part: string, side: SideId): Promise<boolean> {
+    const stage = this.stage(this.other(side));
+    return this.hold(this.animations.playOwn(part, stage, this.abort.signal));
+  }
+
+  private playStatus(
+    side: SideId,
+    status: BattleStatus,
+    moment: StatusMoment = 'start',
+  ): Promise<boolean> {
+    const { signal } = this.abort;
+    return this.hold(this.animations.playStatus(status, this.stage(side), signal, moment));
   }
 
   private stage(attacker: SideId): Stage {
@@ -1401,7 +2353,7 @@ export class BattleDirector {
 
   /** Stops what was being written, whose sequence goes on */
   private stopTyping(): void {
-    clearInterval(this.typing);
+    this.typing();
     this.typed();
   }
 
@@ -1421,13 +2373,13 @@ export class BattleDirector {
     this.message.set('');
     await new Promise<void>((resolve) => {
       this.typed = resolve;
-      this.typing = setInterval(() => {
+      this.typing = this.clock.every(TYPE_MS / this.store.speed(), () => {
         this.message.set(text.slice(0, ++length));
         if (length >= text.length) {
-          clearInterval(this.typing);
+          this.typing();
           resolve();
         }
-      }, TYPE_MS / this.store.speed());
+      });
     });
     this.check();
     await this.wait(READ_MS);
@@ -1435,7 +2387,7 @@ export class BattleDirector {
 
   private async wait(ms: number): Promise<void> {
     const pause = (this.calm() ? Math.min(ms, 120) : ms) / this.store.speed();
-    await new Promise((resolve) => setTimeout(resolve, pause));
+    await new Promise<void>((resolve) => this.clock.after(pause, resolve));
     this.check();
   }
 
@@ -1445,9 +2397,10 @@ export class BattleDirector {
     );
   }
 
-  private async hold(work: Promise<void>): Promise<void> {
-    await work;
+  private async hold<T>(work: Promise<T>): Promise<T> {
+    const answer = await work;
     this.check();
+    return answer;
   }
 
   private check(): void {
@@ -1551,18 +2504,46 @@ export class BattleDirector {
   }
 }
 
+/** Something the item of `side` does as it uses a move, or the item itself used as one */
+function ownItem(
+  event: BattleEvent | undefined,
+  side: SideId,
+): event is EventOf<'item'> | EventOf<'itemMoved'> {
+  return (
+    (event?.type === 'item' && event.side === side) ||
+    (event?.type === 'itemMoved' && event.emptied === side && event.side === side)
+  );
+}
+
+function musicOf({ friend, trainer }: Battle): Music {
+  return friend ? 'friend' : trainer ? 'trainer' : 'wild';
+}
+
 /** The battle without what the entry abilities show on screen */
 function beforeEntry(battle: Battle): Battle {
-  const clean = (team: Battle['player']) => ({
+  const clean = (team: Battle['player'], hidden: boolean) => ({
     ...team,
     members: team.members.map((member) => ({
       ...member,
+      // That of the rival is not known until it is told, as Frisk does
+      ...(hidden && { heldItem: undefined }),
       stages: {},
+      lasting: [],
       transformedInto: undefined,
+      // What has been spent on the way in is still held until it is told
+      ...(battle.events?.length && member.spentItem
+        ? { heldItem: member.spentItem, spentItem: undefined }
+        : {}),
     })),
   });
-  return { ...battle, player: clean(battle.player), rival: clean(battle.rival) };
+  return { ...battle, player: clean(battle.player, false), rival: clean(battle.rival, true) };
 }
+
+/** What is left on a side once these are gone */
+const without = <T extends object>(all: T | undefined, gone: { id: string }[]): T =>
+  Object.fromEntries(
+    Object.entries(all ?? {}).filter(([id]) => gone.every((it) => it.id !== id)),
+  ) as T;
 
 function ignoreStop(error: unknown): void {
   if (error !== STOP) {

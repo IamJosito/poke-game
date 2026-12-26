@@ -119,6 +119,14 @@ describe('CaptureAnimator', () => {
     at(stage.mover, 130, 100);
 
     expect(animator.offset(stage.ball, stage.mover)).toEqual({ x: 30, y: -200 });
+
+    // The styles that move the ball count in the pixels of a zoomed page
+    Object.defineProperty(document.documentElement, 'currentCSSZoom', {
+      value: 2,
+      configurable: true,
+    });
+    expect(animator.offset(stage.ball, stage.mover)).toEqual({ x: 15, y: -100 });
+    Reflect.deleteProperty(document.documentElement, 'currentCSSZoom');
   });
 
   it('follows the finger, and springs back', async () => {

@@ -23,9 +23,13 @@ fun experienceFor(
 private fun Combatant.restated(): Combatant {
     val own = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
     val left = if (fainted) 0 else hp + own.hp - stats.hp
-    // While transformed it keeps the copied stats, and only its HP grows
-    val copied = transformed ?: return copy(stats = own, hp = left)
-    return copy(stats = stats.copy(hp = own.hp), hp = left, transformed = copied.copy(stats = own))
+    // While transformed it keeps the copied stats, and only its HP grows; so it does with those a move has altered
+    val fighting = stats.copy(hp = own.hp)
+    return when {
+        transformed != null -> copy(stats = fighting, hp = left, transformed = transformed.copy(stats = own))
+        naturalStats != null -> copy(stats = fighting, hp = left, naturalStats = own)
+        else -> copy(stats = own, hp = left)
+    }
 }
 
 /** The ability of [ability] in [from] once it is a [to]: the same one, or else the one in its slot */
@@ -39,39 +43,43 @@ internal fun evolvedAbility(ability: String, from: Int, to: Int): String {
     return (slots.getOrNull(index) ?: slots.firstOrNull() ?: after.first()).id
 }
 
-/** Gives the Pokémon fighting the experience of the rival that has just fainted */
-internal fun BattleTurn.awardExperience() {
-    val index = state.player.active
-    val member = state.player.current
+/** Gives the Pokémon fighting for [side] the experience of the one in front, which has just fainted */
+internal fun BattleTurn.awardExperience(side: SideId) {
+    val index = state.team(side).active
+    val member = active(side)
     val pokemon = member.pokemon
     if (member.fainted || pokemon.level >= MAX_LEVEL) {
         return
     }
-    val beaten = active(SideId.RIVAL).pokemon
+    val beaten = active(side.other).pokemon
     val amount = experienceFor(
         Pokedex.species(beaten.pokemonId).baseExperience,
         beaten.level,
         pokemon.level,
-        state.rules.experience,
+        state.rules.experience.with(member),
     )
-    val totals = Pokedex.experienceTotals(pokemon.pokemonId)
-    val total = totals[pokemon.level - 1] + pokemon.experience + amount
-    var level = pokemon.level
-    while (level < MAX_LEVEL && total >= totals[level]) level++
-    val experience = if (level >= MAX_LEVEL) 0 else total - totals[level - 1]
+    val (level, experience) = Pokedex.levelAfter(pokemon.pokemonId, pokemon.level, pokemon.experience, amount)
     val grown = member.copy(pokemon = pokemon.copy(level = level, experience = experience)).restated()
-    update(SideId.PLAYER) { grown }
-    emit(BattleEvent.Experience(index, amount, level, experience))
+    update(side) { grown }
+    emit(BattleEvent.Experience(index, amount, level, experience, side))
     if (level > pokemon.level) {
-        state = state.copy(levelledUp = state.levelledUp + index)
-        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats))
+        val levelledUp = state.levelledUp(side) + index
+        state = if (side == SideId.PLAYER) {
+            state.copy(levelledUp = levelledUp)
+        } else {
+            state.copy(rivalLevelledUp = levelledUp)
+        }
+        emit(BattleEvent.LevelUp(index, level, member.ownStats, grown.ownStats, side))
     }
 }
 
-/** Those that went up a level and have reached the one of their evolution, one step per battle */
-internal fun BattleTurn.evolve() {
-    for (index in state.levelledUp.sorted()) {
-        val member = state.player.members[index]
+/** Those of [side] that went up a level and have reached the one of their evolution, one step per battle */
+internal fun BattleTurn.evolve(side: SideId) {
+    for (index in state.levelledUp(side).sorted()) {
+        val team = state.team(side)
+        val member = team.members[index]
+        // Without the stone it will do it the next time it goes up a level
+        if (member.heldItem == EVERSTONE) continue
         val from = member.pokemon.pokemonId
         val to = Pokedex.species.firstOrNull {
             val evolution = it.evolution
@@ -80,15 +88,15 @@ internal fun BattleTurn.evolve() {
         } ?: continue
         val ability = evolvedAbility(member.pokemon.ability, from, to.id)
         val evolved = member.copy(pokemon = member.pokemon.copy(pokemonId = to.id, ability = ability)).restated()
-        val members = state.player.members.mapIndexed { i, other -> if (i == index) evolved else other }
-        setTeam(SideId.PLAYER, state.player.copy(members = members))
-        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats))
+        val members = team.members.mapIndexed { i, other -> if (i == index) evolved else other }
+        setTeam(side, team.copy(members = members))
+        emit(BattleEvent.Evolved(index, from, to.id, member.ownStats, evolved.ownStats, side))
     }
 }
 
 /**
  * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
- * of the rival. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
+ * of the rival. An Amulet Coin doubles the money, with that of the Pay Days, and so does a Happy Hour. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
  */
 fun rewards(state: BattleState): BattleEvent.Rewards {
     val levels = state.rival.members.sumOf { it.pokemon.level }
@@ -98,5 +106,6 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val money = state.rules.trainer?.let {
         ceil((2 * it.money * count + levels) * state.rules.difficulty.money, 200 * count)
     }
-    return BattleEvent.Rewards(reputation, (money ?: 0) + state.coins)
+    val times = (if (state.prizeDoubled) 2 else 1) * (if (state.happyHour) 2 else 1)
+    return BattleEvent.Rewards(reputation, ((money ?: 0) + state.coins) * times)
 }

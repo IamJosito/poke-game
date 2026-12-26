@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
@@ -35,6 +36,7 @@ describe('ReflexCatchComponent', () => {
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         WildEncounter,
@@ -113,7 +115,10 @@ describe('ReflexCatchComponent', () => {
     /** The capture is saved a few promises after the answer of the API */
     const says = (expected: string) => vi.waitFor(() => expect(message()).toBe(expected));
     const attempts = () => find('[data-attempts]')!.textContent!.trim();
-    const marks = () => element.querySelectorAll('[data-mark].bg-dex-ink').length;
+    const marks = () =>
+      [...element.querySelectorAll<HTMLElement>('[data-mark]')].filter(
+        (mark) => mark.style.background !== 'transparent',
+      ).length;
     const play = vi.spyOn(TestBed.inject(SoundService), 'play');
     const sounds = () => play.mock.calls.flat().filter((effect) => effect !== 'select');
 
@@ -165,7 +170,8 @@ describe('ReflexCatchComponent', () => {
     const game = await setup();
     await game.meet();
 
-    game.click('[data-another]');
+    game.encounter.search();
+    TestBed.tick();
     await flushEncounter(game.http, { pokemonId: 2 });
     game.http.expectOne(`${POKEMON_URL}/2`).flush('boom', { status: 500, statusText: 'Error' });
     game.http.match(`${SPECIES_URL}/2`);

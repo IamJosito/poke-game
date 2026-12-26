@@ -1,82 +1,149 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { TranslationKey } from '../i18n/translations';
-import { ScreenComponent } from '../shared/Screen/screen.component';
-import { AuthStore } from '../store/auth.store';
-import { MotionStore } from '../store/motion.store';
 import {
-  MENU_ARCADE_IMAGE,
-  MENU_ARCADE_STILL_IMAGE,
-  MENU_IDLE_IMAGE,
-  MENU_IDLE_STILL_IMAGE,
-  MENU_STORY_IMAGE,
-  MENU_STORY_STILL_IMAGE,
-  MENU_TRAINING_IMAGE,
-  MENU_TRAINING_STILL_IMAGE,
-} from './menu-artwork';
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { ScreenComponent } from '../shared/Screen/screen.component';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { AuthStore } from '../store/auth.store';
+import { CaptureStore } from '../store/capture.store';
+import { PokemonStore } from '../store/pokemon.store';
+import { ReputationStore } from '../store/reputation.store';
+import { TrainerStore } from '../store/trainer.store';
+import { spriteUrl } from '../transformer/pokemon.transformer';
+import { trainerSpriteUrl } from '../transformer/trainer.transformer';
+import type { TranslationKey } from '../i18n/translations';
+
+/** The Pokémon of the first generation, which the Pokédex counts */
+const POKEDEX_SIZE = 151;
 
 type Section = {
   link: string;
+  /** The pixel drawing, in `public/assets/ui/sprites` */
+  icon: string;
   titleKey: TranslationKey;
-  descriptionKey: TranslationKey;
-  imageUrl: string;
-  /** Frame shown instead of the animated image when the player asks for reduced motion */
-  stillUrl: string;
-  /** How the drawing fills its square: some come with a wide empty margin */
-  artClass: string;
+  textKey: TranslationKey;
+  actionKey: TranslationKey;
 };
+
+const SECTIONS: Section[] = [
+  {
+    link: '/arcade',
+    icon: 'arcade',
+    titleKey: 'home.arcadeTitle',
+    textKey: 'home.arcadeText',
+    actionKey: 'home.play',
+  },
+  {
+    link: '/idle',
+    icon: 'recoleccion',
+    titleKey: 'nav.gathering',
+    textKey: 'home.idleText',
+    actionKey: 'home.gather',
+  },
+  {
+    link: '/training',
+    icon: 'entrenamiento',
+    titleKey: 'home.trainingTitle',
+    textKey: 'home.trainingText',
+    actionKey: 'training.train',
+  },
+];
+
+/** Part of the way from which the next level is said to be close */
+const CLOSE_PERCENT = 75;
 
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, ScreenComponent],
+  imports: [TranslatePipe, RouterLink, ScreenComponent, PgIconComponent],
 })
 export class HomeComponent {
   protected readonly authStore = inject(AuthStore);
-  protected readonly motion = inject(MotionStore);
-  protected readonly sections: Section[] = [
-    {
-      link: '/minigames',
-      titleKey: 'home.storyTitle',
-      descriptionKey: 'home.storyDescription',
-      imageUrl: MENU_STORY_IMAGE,
-      stillUrl: MENU_STORY_STILL_IMAGE,
-      artClass: 'scale-125 object-cover',
-    },
-    {
-      link: '/arcade',
-      titleKey: 'home.arcadeTitle',
-      descriptionKey: 'home.arcadeDescription',
-      imageUrl: MENU_ARCADE_IMAGE,
-      stillUrl: MENU_ARCADE_STILL_IMAGE,
-      artClass: 'scale-125 object-cover',
-    },
-    {
-      link: '/idle',
-      titleKey: 'home.idleTitle',
-      descriptionKey: 'home.idleDescription',
-      imageUrl: MENU_IDLE_IMAGE,
-      stillUrl: MENU_IDLE_STILL_IMAGE,
-      artClass: 'object-contain',
-    },
-    {
-      link: '/training',
-      titleKey: 'home.trainingTitle',
-      descriptionKey: 'home.trainingDescription',
-      imageUrl: MENU_TRAINING_IMAGE,
-      stillUrl: MENU_TRAINING_STILL_IMAGE,
-      artClass: 'scale-125 object-cover',
-    },
-  ];
+  protected readonly sections = SECTIONS;
+  protected readonly pokedexSize = POKEDEX_SIZE;
+
+  private readonly captures = inject(CaptureStore);
+  private readonly pokemonStore = inject(PokemonStore);
+  private readonly reputationStore = inject(ReputationStore);
+  private readonly trainer = inject(TrainerStore);
+
   /**
-   * The page is prerendered without a user, so the menu waits for the browser, where the
+   * The page is prerendered without a user, so the content waits for the browser, where the
    * session is known. Otherwise the first render would not match the prerendered HTML.
    */
   protected readonly ready = signal(false);
 
+  protected readonly trainerSprite = computed(() => trainerSpriteUrl(this.trainer.spriteId()));
+
+  protected readonly caught = computed(() => this.captures.capturedCounts().size);
+  protected readonly caughtPercent = computed(() =>
+    Math.round((this.caught() / POKEDEX_SIZE) * 100),
+  );
+
+  /** Without the answer of the server yet, the first level with nothing in it */
+  protected readonly reputation = computed(
+    () => this.reputationStore.reputation() ?? { level: 1, points: 0, next: 100 },
+  );
+  protected readonly reputationPercent = computed(() => {
+    const { points, next } = this.reputation();
+    return next ? Math.min(100, Math.max(0, Math.round((points / next) * 100))) : 100;
+  });
+  /** Cheers only when the next level is really near */
+  protected readonly levelHint = computed(() =>
+    !this.reputation().next
+      ? 'reputation.barMax'
+      : this.reputationPercent() >= CLOSE_PERCENT
+        ? 'home.nextLevelClose'
+        : 'home.nextLevelFar',
+  );
+  protected readonly pending = this.reputationStore.pending;
+
+  /** The species registered last in the Pokédex: the one whose first copy is the newest */
+  protected readonly latest = computed(() => {
+    const firstCaught = new Map<number, string>();
+    for (const { pokemonId, capturedAt } of this.captures.copies()) {
+      const before = firstCaught.get(pokemonId);
+      if (before === undefined || capturedAt < before) {
+        firstCaught.set(pokemonId, capturedAt);
+      }
+    }
+    let latest: { id: number; at: string } | null = null;
+    for (const [id, at] of firstCaught) {
+      if (!latest || at > latest.at) {
+        latest = { id, at };
+      }
+    }
+    return latest ? this.species(latest.id) : null;
+  });
+
+  /** The first of the team */
+  protected readonly partner = computed(() => {
+    const lead = this.captures
+      .copies()
+      .filter(({ teamSlot }) => teamSlot !== null)
+      .sort((a, b) => a.teamSlot! - b.teamSlot!)[0];
+    return lead ? this.species(lead.pokemonId) : null;
+  });
+
   constructor() {
-    afterNextRender(() => this.ready.set(true));
+    afterNextRender(() => {
+      this.ready.set(true);
+      if (this.authStore.isLoggedIn()) {
+        this.reputationStore.show();
+        this.captures.loadCopies();
+      }
+    });
+  }
+
+  private species(id: number): { id: number; name: string; sprite: string } {
+    const name = this.pokemonStore.pokemons().find((pokemon) => pokemon.id === id)?.displayName;
+    return { id, name: name ?? `#${id}`, sprite: spriteUrl(id) };
   }
 }

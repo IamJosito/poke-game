@@ -1,17 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { loadHeldItems } from '../../catalog/held-items';
 import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { ResourcePickerComponent } from './resource-picker';
 
 describe('ResourcePickerComponent', () => {
-  async function setup() {
+  async function setup(inputs: Record<string, unknown> = {}) {
+    await loadHeldItems();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(ResourcePickerComponent);
+    Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     TestBed.tick();
     TestBed.inject(HttpTestingController)
       .expectOne(FIRST_GENERATION_URL)
@@ -63,6 +66,57 @@ describe('ResourcePickerComponent', () => {
       { itemId: 'great-ball', quantity: 10 },
       { currency: 'pokedollars', quantity: 10 },
       { pokemonId: 1, shiny: true, level: 5, quantity: 10 },
+    ]);
+  });
+
+  it('chooses only one item or berry for a Pokémon to hold', async () => {
+    const { element, find, click, added } = await setup({
+      holding: true,
+      owned: new Set(['leftovers']),
+      batch: [{ pokemonId: 1, level: 5, quantity: 1, heldItem: 'life-orb' }],
+    });
+    expect(
+      [...element.querySelectorAll('[data-filter]')].map((chip) => chip.textContent!.trim()),
+    ).toEqual(['Berries', 'Items']);
+    expect(find<HTMLButtonElement>('[data-tile="item:leftovers"]').disabled).toBe(true);
+    expect(find<HTMLButtonElement>('[data-tile="item:life-orb"]').disabled).toBe(true);
+
+    await click('[data-tile="item:charcoal"]');
+    await click('[data-filter="berries"]');
+    await click('[data-tile="item:sitrus-berry"]');
+    expect(find('[data-count]').textContent).toContain('Selected: 1');
+    await click('[data-add]');
+
+    expect(added).toHaveBeenCalledWith([expect.objectContaining({ itemId: 'sitrus-berry' })]);
+  });
+
+  it('gives one of each item to hold, but not what the account or the batch has', async () => {
+    const { element, find, click, tiles, added } = await setup({
+      owned: new Set(['leftovers']),
+      batch: [{ itemId: 'wide-lens', quantity: 1 }],
+    });
+    expect(find('[data-objects-note]').textContent!.trim()).toBe('');
+    await click('[data-filter="objects"]');
+
+    expect(tiles()).toHaveLength(185);
+    expect(find('[data-objects-note]').textContent).toContain('Only one of each item');
+    const tile = (id: string) => find<HTMLButtonElement>(`[data-tile="item:${id}"]`);
+    expect([tile('leftovers').disabled, tile('wide-lens').disabled]).toEqual([true, true]);
+    expect(tile('leftovers').textContent).toContain('Already owned');
+    expect(tile('wide-lens').textContent).toContain('In the batch');
+    // The rare ones first, with their star
+    expect(element.querySelector('[data-tile] [data-rare]')).toBe(
+      element.querySelector('[data-tile]')!.querySelector('[data-rare]'),
+    );
+
+    await click('[data-tile="item:life-orb"]');
+    await click('[data-filter="berries"]');
+    // Those that only work in battle are given like the others
+    await click('[data-tile="item:sitrus-berry"]');
+    await click('[data-add]');
+    expect(added).toHaveBeenCalledWith([
+      { itemId: 'sitrus-berry', quantity: 10 },
+      { itemId: 'life-orb', quantity: 1 },
     ]);
   });
 

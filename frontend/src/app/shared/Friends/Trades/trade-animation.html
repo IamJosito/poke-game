@@ -1,0 +1,83 @@
+<dialog
+  #dialog
+  class="stage pg-text"
+  [attr.aria-label]="'friends.tradeWith' | translate: { name: scene().friend }"
+  (cancel)="close($event)"
+  data-testid="trade-animation"
+>
+  <app-game-frame
+    [heading]="
+      phone
+        ? ('friends.tradeHeading' | translate)
+        : ('friends.tradeWith' | translate: { name: scene().friend })
+    "
+    [phone]="phone"
+    [backButton]="true"
+    [backAction]="true"
+    scene="pg-noc"
+    (back)="close()"
+  >
+    <ng-container frameScene>
+      <div class="glow"></div>
+      <span class="pg-tag pg-dk title"
+        >{{ 'friends.you' | translate }} <app-pg-icon name="trade" [size]="18" />
+        {{ scene().friend }}</span
+      >
+      @if (started()) {
+        <div class="film" [class.evolves]="scene().evolvedTo !== null" aria-hidden="true">
+          <span class="center end"><span class="rays motion-decor"></span></span>
+          <span class="center"
+            ><img class="mine" [src]="sprite(scene().sent, scene().sent.pokemonId)" alt=""
+          /></span>
+          <span class="center"><app-poke-ball class="ball first motion-decor" /></span>
+          <span class="center"><app-poke-ball class="ball second motion-decor" /></span>
+          <span class="center"
+            ><img
+              class="theirs"
+              [src]="sprite(scene().received, scene().received.pokemonId)"
+              alt=""
+          /></span>
+          @if (scene().evolvedTo; as evolved) {
+            <span class="center"
+              ><img class="evolved" [src]="sprite(scene().received, evolved)" alt=""
+            /></span>
+            <span class="flash"></span>
+            <span class="pg-tag pg-gold end stamp">{{ 'battle.hasEvolved' | translate }}</span>
+          }
+          <b class="end name">{{ names.of(last()) }}</b>
+        </div>
+      }
+    </ng-container>
+    <div class="pg-say words" role="status" data-testid="trade-message">
+      <p>
+        @switch (message()) {
+          @case ('sending') {
+            {{
+              'friends.sendingTo'
+                | translate: { pokemon: names.of(scene().sent.pokemonId), name: scene().friend }
+            }}
+          }
+          @case ('received') {
+            {{
+              'friends.receivedFrom'
+                | translate: { pokemon: names.of(scene().received.pokemonId), name: scene().friend }
+            }}
+            @if (scene().evolvedTo) {
+              {{ 'friends.whatHappens' | translate }}
+            }
+          }
+          @case ('evolved') {
+            {{
+              'friends.hasEvolved'
+                | translate
+                  : {
+                      pokemon: names.of(scene().received.pokemonId),
+                      evolution: names.of(last()),
+                    }
+            }}
+          }
+        }
+      </p>
+    </div>
+  </app-game-frame>
+</dialog>

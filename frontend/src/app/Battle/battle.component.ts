@@ -12,42 +12,44 @@ import {
   viewChild,
   ViewEncapsulation,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BattleAction, BattleMember, BattleMode } from '../models/battle.model';
+import { loadHeldItems } from '../catalog/held-items';
+import { loadCatalog } from '../catalog/pokedex-catalog';
+import {
+  BattleAction,
+  BattleMember,
+  BattleMode,
+  EatenBerry,
+  WonRare,
+} from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
 import { LanguageService } from '../services/language.service';
 import { BattleAnimationsService } from '../shared/BattleAnimations/battle-animations.service';
 import { CanLeave, PageLeaveService } from '../shared/can-leave.guard';
 import { playAt } from '../shared/game-speed';
+import { GameFrameComponent } from '../shared/GameFrame/game-frame';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
+import { PageClock } from '../shared/Standby/page-clock';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { AuthStore } from '../store/auth.store';
 import { BattleStore } from '../store/battle.store';
-import { AbilityBannerComponent } from './ability-banner';
 import { BattleDirector, COINS } from './battle-director';
-import { BattleFieldComponent } from './battle-field';
 import { BattleMenuComponent } from './battle-menu';
-import { BALL_URL, battleSprite } from './battle-view';
-import { EvolutionLayerComponent } from './evolution-layer';
-import { HpBoxComponent } from './hp-box';
+import { BattlePanelComponent } from './battle-panel';
+import { BattleRaresComponent } from './battle-rares';
+import { BattleSayComponent } from './battle-say';
+import { BattleSceneComponent } from './battle-scene';
+import { likelyAbilities, likelyMoves } from './battle-view';
 import { LeaveDialogComponent } from './leave-dialog';
 import { ResultCardComponent } from './result-card';
 import { SpeedSelectorComponent } from './speed-selector';
 import { StatsCardComponent } from './stats-card';
 import { TeamDialogComponent } from './team-dialog';
-
-/**
- * Size of the arena of the design, which shrinks to fit smaller screens. On desktop it also grows
- * a little when there is room
- */
-const SIZES = {
-  desktop: { width: 652, height: 624, maxScale: 1.25 },
-  phone: { width: 374, height: 584, maxScale: 1 },
-};
 
 /**
  * Kept while a battle is being played. Leaving the screen removes it, so finding it means the page
@@ -57,19 +59,13 @@ export const ONGOING_KEY = 'pokegame.battle';
 
 type Ongoing = { mode: BattleMode; gained: number };
 
-/** Transform only changes what is seen */
-function spriteOf(member: BattleMember, back = false): string {
-  const { pokemonId, shiny } = member.transformedInto ?? member;
-  return battleSprite(pokemonId, { back, shiny });
-}
-
 /** The battle screen, reached by URL: `/battle?mode=story|arcade` */
 @Component({
   selector: 'app-battle',
   templateUrl: './battle.component.html',
   styleUrls: [
     './battle.component.scss',
-    './battle-effects.scss',
+    './battle-parts.scss',
     '../Minigames/RoundEnd/round-end.scss',
     '../Minigames/minigame-fx.scss',
   ],
@@ -78,15 +74,19 @@ function spriteOf(member: BattleMember, back = false): string {
   providers: [BattleDirector],
   imports: [
     ScreenComponent,
+    GameFrameComponent,
+    PgIconComponent,
+    NgTemplateOutlet,
+    RouterLink,
     TranslatePipe,
-    HpBoxComponent,
-    AbilityBannerComponent,
-    BattleFieldComponent,
+    BattleSceneComponent,
     BattleMenuComponent,
+    BattlePanelComponent,
+    BattleRaresComponent,
+    BattleSayComponent,
     TeamDialogComponent,
     StatsCardComponent,
     ResultCardComponent,
-    EvolutionLayerComponent,
     LeaveDialogComponent,
     SpeedSelectorComponent,
   ],
@@ -97,27 +97,30 @@ export class BattleComponent implements CanLeave {
   protected readonly director = inject(BattleDirector);
   protected readonly language = inject(LanguageService);
   private readonly service = inject(BattleService);
+  private readonly animations = inject(BattleAnimationsService);
   private readonly toasts = inject(ToastService);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly clock = inject(PageClock);
 
   private readonly mode: BattleMode =
     inject(ActivatedRoute).snapshot.queryParamMap.get('mode') === 'arcade' ? 'arcade' : 'story';
   protected readonly phone = inject(PHONE_SCREEN)();
-  protected readonly size = this.phone ? SIZES.phone : SIZES.desktop;
-  protected readonly ball = BALL_URL;
+  /** Where the way out goes: the minigames of the mode it was played from */
+  protected readonly exitLink = this.mode === 'arcade' ? '/arcade' : '/minigames';
   protected readonly coins = Array.from({ length: COINS }, (_, index) => index);
   protected readonly anchors = [0, 1, 2];
-  protected readonly scale = signal(1);
   /** True while the warning asks whether to give the battle up */
   protected readonly leaving = signal(false);
+  /** The rare items the battle has left, once its result has been told */
+  protected readonly raresShown = signal(false);
+  protected readonly wonRare = signal<WonRare | undefined>(undefined);
   private leaveAnswer: { promise: Promise<boolean>; resolve: (left: boolean) => void } | null =
     null;
   private abandoned = false;
   /** The experience won so far, which a reload must not lose */
   private gained = 0;
-  private readonly fit = viewChild<ElementRef<HTMLElement>>('fit');
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   protected readonly view = computed(() => {
@@ -134,14 +137,29 @@ export class BattleComponent implements CanLeave {
       ending,
       player,
       rival,
-      playerImage: spriteOf(player, true),
-      rivalImage: spriteOf(rival),
     };
   });
 
+  /** Under the title of a wide screen: who is fought and how long the series is */
+  protected readonly subtitle = computed(() => {
+    const battle = this.director.shown();
+    if (!battle) {
+      return null;
+    }
+    if (battle.mode === 'arcade') {
+      return `${this.language.translate('battle.run')} ×${battle.runWins}`;
+    }
+    if (!battle.trainer) {
+      return null;
+    }
+    const trainer = this.director
+      .trainerLabel()
+      .toLocaleLowerCase(this.language.language())
+      .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase(this.language.language()));
+    return `${this.language.translate('battle.versus', { trainer })} · ${this.language.translate('battle.streak')} ×${battle.streak}`;
+  });
+
   constructor() {
-    // The animations are heavy, so they are asked for before the first move
-    void inject(BattleAnimationsService).load();
     let started = false;
     effect(() => {
       if (this.authStore.isLoggedIn() && !started) {
@@ -150,25 +168,15 @@ export class BattleComponent implements CanLeave {
       }
     });
 
-    effect(() => playAt(this.store.speed()));
-    const unregister = inject(PageLeaveService).register(this);
-
-    let observer: ResizeObserver | null = null;
+    // While the page waits, the speed is that of what is over it
     effect(() => {
-      const element = this.fit()?.nativeElement;
-      observer?.disconnect();
-      if (element && typeof ResizeObserver !== 'undefined') {
-        observer = new ResizeObserver(([{ contentRect }]) => {
-          const { width, height, maxScale } = this.size;
-          const fits = Math.min(contentRect.width / width, contentRect.height / height);
-          this.scale.set(Math.min(maxScale, fits) || 1);
-        });
-        observer.observe(element);
+      if (!this.clock.paused()) {
+        playAt(this.store.speed());
       }
     });
+    const unregister = inject(PageLeaveService).register(this);
 
     inject(DestroyRef).onDestroy(() => {
-      observer?.disconnect();
       this.director.destroy();
       unregister();
       playAt(1);
@@ -198,9 +206,23 @@ export class BattleComponent implements CanLeave {
       }
       return;
     }
+    void loadCatalog()
+      .then((catalog) =>
+        this.animations.prepare(
+          likelyMoves(battle, catalog),
+          likelyAbilities(battle, catalog),
+          battle.player.members.some(({ heldItem }) => heldItem),
+        ),
+      )
+      // Without it they are fetched as they are used
+      .catch(() => undefined);
     this.director.names = names;
     this.director.attach(this.root().nativeElement, () => this.changes.detectChanges());
     this.remember();
+    // It may have come back to a page that waits under something else, as after a reload
+    if (this.clock.paused()) {
+      await new Promise<void>((resolve) => this.clock.after(0, resolve));
+    }
     if (ongoing) {
       await this.director.resume(battle, this.gained);
     } else {
@@ -234,22 +256,30 @@ export class BattleComponent implements CanLeave {
   }
 
   protected async abandon(): Promise<void> {
-    if (!(await this.store.abandon())) {
+    // Kept, as the battle is gone with the answer
+    const { shown } = this.director;
+    const members = shown()?.player.members ?? [];
+    const berries = await this.store.abandon();
+    if (!berries) {
       this.toasts.error(this.language.translate('battleErrors.failed'));
       this.answerLeave(false);
       return;
     }
     this.abandoned = true;
+    void this.tellBerries(berries, members);
     this.forget();
     // Nothing goes on behind what was opened
     this.director.destroy();
     this.answerLeave(true);
   }
 
-  /** The Box or the card was opened by giving the battle up: there is nothing to come back to */
-  protected backHome(): void {
-    if (this.abandoned) {
-      void this.router.navigateByUrl('/');
+  /** Where no result is shown, as after giving up or fleeing */
+  private async tellBerries(berries: EatenBerry[], members: BattleMember[]): Promise<void> {
+    // Their names are in it
+    await loadHeldItems().catch(() => []);
+    for (const eaten of berries) {
+      const { key, params } = this.director.eatenBerry(eaten, members[eaten.index]);
+      this.toasts.success(this.language.translate(key, params));
     }
   }
 
@@ -272,6 +302,11 @@ export class BattleComponent implements CanLeave {
 
   private forget(): void {
     this.document.defaultView?.sessionStorage?.removeItem(ONGOING_KEY);
+  }
+
+  /** «Abandon» and the way back: a battle that is not over asks before it goes */
+  protected exit(): void {
+    void this.router.navigateByUrl(this.exitLink);
   }
 
   /** A lost or fled Arcade series is over: back to the minigames, where its ranking is */
@@ -303,6 +338,13 @@ export class BattleComponent implements CanLeave {
         this.remember();
       }
       await this.director.playTurn(answer);
+      if (answer.rare && (answer.rare.won || answer.rare.choice)) {
+        this.wonRare.set(answer.rare.won);
+        this.raresShown.set(true);
+      }
+      if (answer.battle.outcome === 'FLED') {
+        void this.tellBerries(answer.berries ?? [], answer.battle.player.members);
+      }
     } else if (this.store.error() === 'gone') {
       // Nothing to come back to: what is asked next is a new battle
       this.forget();

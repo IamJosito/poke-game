@@ -3,20 +3,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  input,
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 
 /** Asks before going anywhere else in the middle of a battle */
 @Component({
   selector: 'app-leave-dialog',
   templateUrl: './leave-dialog.html',
-  styleUrl: './leave-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class LeaveDialogComponent {
+  /** What is lost by leaving */
+  readonly text = input<string | null>(null);
   readonly left = output<void>();
   readonly stayed = output<void>();
 

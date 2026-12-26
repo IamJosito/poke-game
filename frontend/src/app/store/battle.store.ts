@@ -11,10 +11,20 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
+import { isHeldBerry } from '../catalog/held-items';
+import {
+  Battle,
+  BattleAction,
+  BattleMode,
+  BattleRare,
+  EatenBerry,
+  TurnResponse,
+} from '../models/battle.model';
 import { BattleService } from '../services/battle.service';
+import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { HeldItemStore } from './held-item.store';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
@@ -25,6 +35,11 @@ export const BATTLE_SPEED_KEY = 'pokegame.battleSpeed';
 export const BATTLE_SPEEDS = [1, 1.5, 2] as const;
 export type BattleSpeed = (typeof BATTLE_SPEEDS)[number];
 
+export type ChooseRareOutcome =
+  | { status: 'chosen'; itemId: string | null; money: number | null }
+  /** What there is to choose from has changed, and is here already */
+  | { status: 'changed' | 'failed' };
+
 type BattleState = {
   /** The battle as the server last said it, which the screen reaches by playing the events */
   battle: Battle | null;
@@ -32,9 +47,20 @@ type BattleState = {
   pending: boolean;
   /** How fast the battles are played, saved in this browser */
   speed: BattleSpeed;
+  /** The rare items of the story at very hard, as last told; null until they are */
+  rare: BattleRare | null;
+  /** The pending one is being chosen */
+  choosing: boolean;
 };
 
-const initialState: BattleState = { battle: null, error: null, pending: false, speed: 1 };
+const initialState: BattleState = {
+  battle: null,
+  error: null,
+  pending: false,
+  speed: 1,
+  rare: null,
+  choosing: false,
+};
 
 function errorOf(failure: unknown): BattleError {
   if (!(failure instanceof HttpErrorResponse)) {
@@ -55,7 +81,9 @@ export const BattleStore = signalStore(
     _wallet: inject(WalletStore),
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
+    _heldItems: inject(HeldItemStore),
     _auth: inject(AuthStore),
+    _session: inject(SessionStorageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
   })),
   withComputed(({ battle, _captures, _auth }) => ({
@@ -81,7 +109,53 @@ export const BattleStore = signalStore(
       }
     }
 
+    async function loadRare(): Promise<void> {
+      const session = store._session.token();
+      if (!store._auth.isLoggedIn()) {
+        patchState(store, { rare: null });
+        return;
+      }
+      try {
+        const rare = await firstValueFrom(store._service.rare());
+        if (store._session.token() === session) {
+          patchState(store, { rare });
+        }
+      } catch {
+        // It is offered again the next time
+      }
+    }
+
+    /** The bag and what each Pokémon holds are not as they were */
+    function berriesChanged(): void {
+      store._captures.reloadCopies();
+      void store._heldItems.refresh();
+    }
+
     return {
+      /** Whether there is a rare item pending to choose */
+      loadRare,
+      /** Chooses the pending rare item, or takes its money with null when none is left */
+      async chooseRare(itemId: string | null): Promise<ChooseRareOutcome> {
+        const session = store._session.token();
+        patchState(store, { choosing: true });
+        try {
+          const chosen = await firstValueFrom(store._service.chooseRare(itemId));
+          if (store._session.token() === session) {
+            patchState(store, { rare: chosen.rare });
+            store._wallet.receive({ wallet: chosen.wallet });
+            void store._heldItems.refresh();
+          }
+          return { status: 'chosen', itemId: chosen.itemId, money: chosen.money };
+        } catch (failure) {
+          if (failure instanceof HttpErrorResponse && [400, 409].includes(failure.status)) {
+            await loadRare();
+            return { status: 'changed' };
+          }
+          return { status: 'failed' };
+        } finally {
+          patchState(store, { choosing: false });
+        }
+      },
       /** A new battle, which throws away the one before */
       async start(mode: BattleMode): Promise<Battle | null> {
         patchState(store, { battle: null });
@@ -96,19 +170,26 @@ export const BattleStore = signalStore(
         patchState(store, { battle });
         return battle;
       },
-      /** Gives up the battle, which gives nothing; false when the server could not be told */
-      async abandon(): Promise<boolean> {
+      /**
+       * Gives up the battle, which gives nothing: how the berries eaten in it were left, or null when
+       * the server could not be told
+       */
+      async abandon(): Promise<EatenBerry[] | null> {
         const battle = store.battle();
         if (!battle) {
-          return true;
+          return [];
         }
+        let berries: EatenBerry[];
         try {
-          await firstValueFrom(store._service.abandon(battle.id));
+          berries = await firstValueFrom(store._service.abandon(battle.id));
         } catch {
-          return false;
+          return null;
         }
         patchState(store, { battle: null, error: null });
-        return true;
+        if (berries.length) {
+          berriesChanged();
+        }
+        return berries;
       },
       setSpeed(speed: BattleSpeed): void {
         patchState(store, { speed });
@@ -133,7 +214,23 @@ export const BattleStore = signalStore(
           firstValueFrom(store._service.turn(battle.id, battle.version, action)),
         );
         if (answer) {
-          patchState(store, { battle: answer.battle });
+          patchState(store, {
+            battle: answer.battle,
+            ...(answer.rare ? { rare: answer.rare } : {}),
+          });
+          if (answer.rare?.won && answer.rare.won.money === undefined) {
+            void store._heldItems.refresh();
+          }
+          const eaten = answer.events.some(
+            (event) =>
+              // Spent, or had back
+              ((event.type === 'item' && event.side === 'PLAYER' && event.spent) ||
+                event.type === 'itemMoved') &&
+              isHeldBerry(event.item),
+          );
+          if (eaten || answer.berries?.length || answer.items?.length) {
+            berriesChanged();
+          }
         }
         return answer;
       },

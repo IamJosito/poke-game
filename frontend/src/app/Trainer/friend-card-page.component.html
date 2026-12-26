@@ -1,0 +1,32 @@
+<app-screen [heading]="'trainer.cardTitle' | translate" backLink="/">
+  <div class="flex h-full flex-col gap-3 overflow-y-auto p-3 md:px-6 md:pb-5 md:pt-3.5">
+    @if (data(); as shown) {
+      <div class="card-frame card-face shrink-0" data-card [attr.data-layout-worn]="layout()">
+        <app-card-face [layout]="layout()" [data]="shown" [readOnly]="true" />
+      </div>
+    } @else if (missing()) {
+      <app-empty-state
+        [heading]="'friends.cardMissingTitle' | translate"
+        [message]="'friends.cardMissingText' | translate"
+        data-testid="card-missing"
+      >
+        <app-pg-icon emptyIcon name="card" [size]="40" />
+      </app-empty-state>
+    } @else if (card.error()) {
+      <app-empty-state
+        [heading]="'friends.cardFailed' | translate"
+        [message]="'errors.unknown' | translate"
+        data-testid="card-failed"
+      >
+        <app-pg-icon emptyIcon name="warning" [size]="40" />
+        <button emptyAction type="button" class="pg-btn" (click)="card.reload()">
+          {{ 'common.retry' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      <p class="pg-panel mx-auto w-fit text-xl font-bold" role="status">
+        {{ 'friends.cardLoading' | translate }}
+      </p>
+    }
+  </div>
+</app-screen>

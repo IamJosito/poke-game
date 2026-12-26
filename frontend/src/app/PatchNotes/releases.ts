@@ -3,16 +3,48 @@ import { TranslationKey } from '../i18n/translations';
 export type Release = {
   version: string;
   dateKey: TranslationKey;
-  summaryKey: TranslationKey;
   sections: { titleKey: TranslationKey; itemKeys: TranslationKey[] }[];
 };
 
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0',
+    dateKey: 'release160.date',
+    sections: [
+      {
+        titleKey: 'release160.battleTitle',
+        itemKeys: [
+          'release160.battleMoves',
+          'release160.battleAnimations',
+          'release160.battleTactics',
+        ],
+      },
+      {
+        titleKey: 'release160.itemsTitle',
+        itemKeys: ['release160.itemsEquip', 'release160.itemsGet', 'release160.itemsRivals'],
+      },
+      {
+        titleKey: 'release160.friendsTitle',
+        itemKeys: [
+          'release160.friendsPanel',
+          'release160.friendsTrades',
+          'release160.friendsBattles',
+        ],
+      },
+      {
+        titleKey: 'release160.lookTitle',
+        itemKeys: ['release160.lookStyle', 'release160.lookSound'],
+      },
+      {
+        titleKey: 'release160.generalTitle',
+        itemKeys: ['release160.generalMasterBall', 'release160.generalAdmin'],
+      },
+    ],
+  },
+  {
     version: '1.5.0',
     dateKey: 'release150.date',
-    summaryKey: 'release150.summary',
     sections: [
       {
         titleKey: 'release150.battleTitle',
@@ -47,7 +79,6 @@ export const RELEASES: Release[] = [
   {
     version: '1.4.0',
     dateKey: 'release140.date',
-    summaryKey: 'release140.summary',
     sections: [
       {
         titleKey: 'release140.gatherTitle',
@@ -74,7 +105,6 @@ export const RELEASES: Release[] = [
   {
     version: '1.3.0',
     dateKey: 'release130.date',
-    summaryKey: 'release130.summary',
     sections: [
       {
         titleKey: 'release130.signupTitle',
@@ -109,7 +139,6 @@ export const RELEASES: Release[] = [
   {
     version: '1.2.0',
     dateKey: 'release120.date',
-    summaryKey: 'release120.summary',
     sections: [
       {
         titleKey: 'release120.moneyTitle',
@@ -137,7 +166,6 @@ export const RELEASES: Release[] = [
   {
     version: '1.1.0',
     dateKey: 'release110.date',
-    summaryKey: 'release110.summary',
     sections: [
       {
         titleKey: 'release110.boxTitle',
@@ -166,7 +194,6 @@ export const RELEASES: Release[] = [
   {
     version: '1.0.0',
     dateKey: 'release100.date',
-    summaryKey: 'release100.summary',
     sections: [
       {
         titleKey: 'release100.storyTitle',

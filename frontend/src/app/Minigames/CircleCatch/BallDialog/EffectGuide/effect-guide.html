@@ -2,47 +2,50 @@
   @let current = shown();
   <!-- Stays in sight while the list scrolls -->
   <div
-    class="game-panel sticky top-0 z-10 flex flex-col gap-2 rounded-xl p-2 text-center sm:w-1/2"
+    class="pg-panel sticky top-0 z-10 flex flex-col gap-2 !p-2 text-center sm:w-1/2"
     [class]="current.effect.tint"
     data-example
   >
     @for (play of plays(); track play.id) {
       <app-effect-demo [kind]="current.effect.kind" [animation]="current.animation" />
     }
-    <p class="flex items-center justify-center gap-2 text-sm font-bold text-[var(--effect)]">
-      <app-effect-icon [symbol]="current.effect.symbol" />
+    <p class="flex items-center justify-center gap-2 text-sm font-bold">
+      <app-effect-icon
+        [symbol]="current.effect.symbol"
+        class="text-[color-mix(in_srgb,var(--effect)_45%,white)]"
+      />
       <!-- The trail is the only effect of its kind, and both are called the same -->
       @if (current.effect.kind !== 'trail') {
         {{ keys().name | translate }}:
       }
       {{ current.effect.nameKey | translate }}
     </p>
-    <p class="text-xs text-gray-700" data-description>
+    <p class="pg-mut text-sm" data-description>
       {{ current.effect.descriptionKey | translate }}
     </p>
-    <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
+    <div class="flex flex-wrap items-center justify-center gap-2 text-sm">
       <span data-example-ball>{{
         'effects.exampleWith' | translate: { name: exampleBall.label[language()] }
       }}</span>
-      <button type="button" class="screen-action" (click)="replay()" data-replay>
+      <button type="button" class="pg-btn pg-s pg-sec" (click)="replay()" data-replay>
         {{ 'effects.replay' | translate }}
       </button>
     </div>
   </div>
 
   <div class="flex flex-col gap-3 sm:w-1/2">
-    <p class="game-panel rounded-xl px-3 py-1 text-center text-xs">
+    <p class="pg-well text-center text-sm">
       {{ 'effects.cosmetic' | translate }}
     </p>
-    <p class="game-panel rounded-xl px-3 py-1 text-center text-xs" data-collected>
+    <p class="pg-well text-center text-sm" data-collected>
       {{ 'effects.collected' | translate }}
     </p>
     @for (group of groups(); track group.kind) {
-      <section class="game-panel rounded-xl p-2" [class]="group.tint">
+      <section class="pg-panel !p-2" [class]="group.tint">
         <h3 class="rounded-xl bg-[var(--effect)] px-3 py-1 text-sm font-bold text-white">
           {{ group.name | translate }}
         </h3>
-        <p class="px-1 py-1 text-xs text-gray-600">{{ group.when | translate }}</p>
+        <p class="pg-mut px-1 py-1 text-sm">{{ group.when | translate }}</p>
         <ul class="flex flex-col gap-1">
           @for (example of group.examples; track example.effect.style) {
             <li>
@@ -52,11 +55,12 @@
                 [attr.aria-pressed]="isShown(example)"
                 (click)="show(example)"
               >
-                <app-effect-icon [symbol]="example.effect.symbol" class="mt-0.5" />
+                <app-effect-icon
+                  [symbol]="example.effect.symbol"
+                  class="mt-0.5 text-[color-mix(in_srgb,var(--effect)_45%,white)]"
+                />
                 <span class="effect-entry-text">
-                  <strong class="block text-[var(--effect)]">{{
-                    example.effect.nameKey | translate
-                  }}</strong>
+                  <strong class="block">{{ example.effect.nameKey | translate }}</strong>
                   {{ example.effect.descriptionKey | translate }}
                 </span>
               </button>

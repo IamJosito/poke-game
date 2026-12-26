@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { PokemonCopy } from '../../../models/capture.model';
 import { Pokemon } from '../../../models/pokemon.model';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { RarityPillComponent } from '../../../shared/RarityPill/rarity-pill';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 import { WorkBadgeComponent } from '../../../shared/WorkBadge/work-badge';
@@ -29,7 +30,14 @@ type Slot = { index: number; copy: PokemonCopy | null; pokemon: Pokemon | null }
   selector: 'app-add-workers',
   templateUrl: './add-workers.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, DecimalPipe, NgOptimizedImage, RarityPillComponent, WorkBadgeComponent],
+  imports: [
+    PgIconComponent,
+    TranslatePipe,
+    DecimalPipe,
+    NgOptimizedImage,
+    RarityPillComponent,
+    WorkBadgeComponent,
+  ],
 })
 export class AddWorkersComponent {
   /** How many more Pokémon the farm takes */
@@ -77,7 +85,7 @@ export class AddWorkersComponent {
   protected readonly selected = computed(() =>
     this.captureStore
       .copies()
-      .filter((copy) => this.chosen().has(copy.id) && !this.isWorking(copy))
+      .filter((copy) => this.chosen().has(copy.id) && !this.isBusy(copy))
       .map((copy) => copy.id),
   );
 
@@ -104,6 +112,11 @@ export class AddWorkersComponent {
     return !!copy.working || this.working().includes(copy.id);
   }
 
+  /** Working already, or reserved for a friend */
+  protected isBusy(copy: PokemonCopy): boolean {
+    return this.isWorking(copy) || !!copy.reserved;
+  }
+
   protected isSelected(copy: PokemonCopy): boolean {
     return this.selected().includes(copy.id);
   }
@@ -121,7 +134,7 @@ export class AddWorkersComponent {
     const ids = new Set(this.selected());
     if (ids.delete(copy.id)) {
       this.sound.play('cursor');
-    } else if (!this.isWorking(copy) && ids.size < this.free()) {
+    } else if (!this.isBusy(copy) && ids.size < this.free()) {
       this.sound.play('select');
       ids.add(copy.id);
     } else {

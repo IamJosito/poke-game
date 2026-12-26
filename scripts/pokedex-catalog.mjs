@@ -1,8 +1,10 @@
 // Writes the names the Data modal of the Box shows, in Spanish and English, from the Pokédex of the
-// backend: the types of each species, the natures with the stat they raise and lower, the abilities
-// and the moves with their type, class, power, accuracy, PP and description, plus what each species
-// learns by level and the abilities it can have. Run it with `node scripts/pokedex-catalog.mjs` after
-// `scripts/pokedex-data.mjs`.
+// backend: the types and base stats of each species, the natures with the stat they raise and lower,
+// the abilities and the moves with their type, class, power, accuracy, PP and description, plus what
+// each species learns, by level and in any other way, and the abilities it can have. The moves nobody
+// can have yet are left out. Run it with `node scripts/pokedex-catalog.mjs` after
+// `scripts/pokedex-data.mjs`, and whenever `disabled-moves.json` changes; then format the result with
+// `npx prettier --write src/app/catalog/pokedex-catalog.json` in `frontend/`.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -19,6 +21,12 @@ const DISABLED = fileURLToPath(
     import.meta.url,
   ),
 );
+const LEARNABLE = fileURLToPath(
+  new URL(
+    "../backend/src/main/resources/pokedex/learnable-moves.json",
+    import.meta.url,
+  ),
+);
 const OUTPUT = fileURLToPath(
   new URL("../frontend/src/app/catalog/pokedex-catalog.json", import.meta.url),
 );
@@ -26,10 +34,30 @@ const OUTPUT = fileURLToPath(
 const pokedex = JSON.parse(await readFile(INPUT, "utf8"));
 
 const disabled = new Set(JSON.parse(await readFile(DISABLED, "utf8")));
+const enabled = (id) => !disabled.has(id);
+const learnable = JSON.parse(await readFile(LEARNABLE, "utf8"));
+// A Pokémon may have been given one of these before it was disabled, so its name is still needed
+const byLevel = new Set(
+  pokedex.species.flatMap(({ moves }) => moves.map(({ id }) => id)),
+);
 
 const catalog = {
   species: Object.fromEntries(
     pokedex.species.map(({ id, types }) => [id, types]),
+  ),
+  // HP, attack, defense, special attack, special defense and speed
+  baseStats: Object.fromEntries(
+    pokedex.species.map(({ id, baseStats }) => [
+      id,
+      [
+        baseStats.hp,
+        baseStats.attack,
+        baseStats.defense,
+        baseStats.specialAttack,
+        baseStats.specialDefense,
+        baseStats.speed,
+      ],
+    ]),
   ),
   natures: Object.fromEntries(
     pokedex.natures.map(({ id, name, increased, decreased }) => [
@@ -44,7 +72,7 @@ const catalog = {
     ]),
   ),
   moves: Object.fromEntries(
-    pokedex.moves.map(
+    pokedex.moves.filter(({ id }) => enabled(id) || byLevel.has(id)).map(
       ({ id, name, type, damageClass, power, accuracy, pp, description }) => [
         id,
         {
@@ -67,13 +95,28 @@ const catalog = {
       [...abilities].sort((a, b) => a.hidden - b.hidden).map(({ id }) => id),
     ]),
   ),
-  // What each species learns by level: [move, level] pairs, in the order of the Pokédex
+  // What each species learns by level in its newest game: [move, level] pairs, in the order of the
+  // Pokédex. The Pokémon just generated have the last ones
   learnsets: Object.fromEntries(
     pokedex.species.map(({ id, moves }) => [
       id,
       moves
-        .filter((move) => !disabled.has(move.id))
+        .filter((move) => enabled(move.id))
         .map((move) => [move.id, move.level]),
+    ]),
+  ),
+  // What each species can be taught: the level each move asks for, and those that ask for none
+  learnable: Object.fromEntries(
+    learnable.map(({ id, level, machine, tutor, egg }) => [
+      id,
+      {
+        level: Object.fromEntries(
+          Object.entries(level).filter(([move]) => enabled(move)),
+        ),
+        machine: machine.filter(enabled),
+        tutor: tutor.filter(enabled),
+        egg: egg.filter(enabled),
+      },
     ]),
   ),
 };

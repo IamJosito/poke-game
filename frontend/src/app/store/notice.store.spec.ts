@@ -7,6 +7,7 @@ import { authInterceptor } from '../interceptors/auth.interceptor';
 import { GameActivity } from '../Minigames/game-activity';
 import { Notice } from '../models/notice.model';
 import { AUTH_URL } from '../services/auth.service';
+import { FRIEND_ACTIVITY_URL, FRIENDS_URL } from '../services/friend.service';
 import {
   NOTICE_FETCH,
   NOTICES_READ_URL,
@@ -16,9 +17,12 @@ import {
 } from '../services/notice.service';
 import { PRICES_URL } from '../services/price.service';
 import { SessionStorageService } from '../services/session-storage.service';
+import { BROCK, DAWN, flushFriends } from '../testing/friends';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
+import { FriendStore } from './friend.store';
+import { HeldItemStore } from './held-item.store';
 import { InventoryStore } from './inventory.store';
 import { nextView, NoticeStore } from './notice.store';
 import { PriceStore } from './price.store';
@@ -38,6 +42,16 @@ const MONEY: Notice = {
 };
 const RESET: Notice = { id: 3, createdAt: at, kind: 'RESET' };
 const PIKACHU: Notice = { id: 4, createdAt: at, kind: 'GIFT', pokemonId: 25, shiny: true };
+
+const TRADED: Notice = {
+  id: 5,
+  createdAt: at,
+  kind: 'TRADE_ACCEPTED',
+  friendId: 2,
+  username: 'Brock',
+  pokemonId: 93,
+  evolvedTo: 94,
+};
 
 describe('nextView', () => {
   it('shows a reset first, with the gifts it took away, and else every gift together', () => {
@@ -73,6 +87,7 @@ describe('NoticeStore', () => {
     const reloads = {
       wallet: vi.spyOn(TestBed.inject(WalletStore), 'load'),
       inventory: vi.spyOn(TestBed.inject(InventoryStore), 'load'),
+      heldItems: vi.spyOn(TestBed.inject(HeldItemStore), 'load'),
       auth: vi.spyOn(TestBed.inject(AuthStore), 'refresh'),
       captures: vi.spyOn(TestBed.inject(CaptureStore), 'reload'),
     };
@@ -119,6 +134,7 @@ describe('NoticeStore', () => {
 
     expect(reloads.wallet).toHaveBeenCalledTimes(1);
     expect(reloads.inventory).toHaveBeenCalledTimes(1);
+    expect(reloads.heldItems).toHaveBeenCalledTimes(1);
     expect(reloads.auth).toHaveBeenCalledTimes(1);
     expect(reloads.captures).toHaveBeenCalledTimes(1);
   });
@@ -141,6 +157,46 @@ describe('NoticeStore', () => {
     expect(TestBed.inject(PriceStore).priceOf('ball', 'poke-ball')).toBe(3);
   });
 
+  it('asks for the friends on each connection and when something about them changes', async () => {
+    const { streams, http } = setup();
+    http.expectNone(FRIENDS_URL);
+
+    streams[0].events.opened();
+    await flushFriends(http, [BROCK]);
+    streams[0].events.friends();
+    await flushFriends(http, [BROCK, DAWN]);
+
+    expect(TestBed.inject(FriendStore).friends()).toEqual([BROCK, DAWN]);
+  });
+
+  it('tells what the player is doing on each connection and when it changes', async () => {
+    const { http, streams } = setup();
+    const activity = TestBed.inject(GameActivity);
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
+
+    streams[0].events.opened();
+    const first = http.expectOne(FRIEND_ACTIVITY_URL);
+    expect(first.request.method).toBe('PUT');
+    expect(first.request.body).toEqual({ activity: null });
+    first.flush(null);
+    await settle();
+
+    activity.arcade.set('memory');
+    TestBed.tick();
+    http.expectOne(FRIEND_ACTIVITY_URL).flush(null);
+    await settle();
+    // The next round of the same minigame
+    activity.arcade.set('memory');
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
+
+    TestBed.inject(SessionStorageService).clear();
+    activity.arcade.set(null);
+    TestBed.tick();
+    http.expectNone(FRIEND_ACTIVITY_URL);
+  });
+
   it('shows a reset before anything else, and the gifts sent after it once closed', async () => {
     const { store, answer, http } = setup();
     await answer([BALLS, RESET, PIKACHU]);
@@ -152,6 +208,33 @@ describe('NoticeStore', () => {
     await closed;
     TestBed.tick();
     expect(store.showing()).toEqual({ kind: 'GIFT', notices: [PIKACHU] });
+  });
+
+  it('tells the answers of friends apart, once each, and brings the Box up to date', async () => {
+    const { store, streams, http, answer, activity, reloads } = setup();
+    activity.set(true);
+    await answer([TRADED]);
+    expect(store.answers()).toEqual([]);
+    expect(reloads.captures).toHaveBeenCalledTimes(1);
+    activity.set(false);
+    expect(store.answers()).toEqual([TRADED]);
+    expect(store.showing()).toBeNull();
+
+    void store.closeAnswer(TRADED.id);
+    const read = http.expectOne(NOTICES_READ_URL);
+    expect(read.request.body).toEqual({ ids: [TRADED.id] });
+    read.flush('boom', { status: 500, statusText: 'Error' });
+    streams[0].events.notice();
+    await answer([TRADED]);
+    expect(store.answers()).toEqual([]);
+    expect(reloads.captures).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing of the answers that a reset took away', async () => {
+    const { store, answer } = setup();
+    await answer([TRADED, RESET]);
+    expect(store.answers()).toEqual([]);
+    expect(store.showing()!.kind).toBe('RESET');
   });
 
   it('waits for the round of a minigame to end', async () => {

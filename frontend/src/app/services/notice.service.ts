@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { NoticeList } from '../models/notice.model';
+import { TAB_HEADER, tabName } from './tab-name';
 
 export const NOTICES_URL = '/api/notices';
 export const NOTICES_READ_URL = `${NOTICES_URL}/read`;
@@ -25,6 +26,10 @@ export type NoticeStreamEvents = {
   notice(): void;
   /** A purchase price changed */
   prices(): void;
+  /** The friends, who of them is online or the requests changed */
+  friends(): void;
+  /** An invitation to a trade in person, or its room, changed */
+  live(): void;
   /** The API rejected the session: the stream stops for good */
   rejected(): void;
 };
@@ -153,7 +158,11 @@ export class NoticeService {
     const current = () => this.connection === connection;
     try {
       const response = await this.fetch(NOTICE_STREAM_URL, {
-        headers: { Authorization: `Bearer ${this.token}`, Accept: 'text/event-stream' },
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          Accept: 'text/event-stream',
+          [TAB_HEADER]: tabName(),
+        },
         cache: 'no-store',
         signal: connection.signal,
       });
@@ -199,6 +208,10 @@ export class NoticeService {
           events.notice();
         } else if (event === 'prices') {
           events.prices();
+        } else if (event === 'friends') {
+          events.friends();
+        } else if (event === 'live') {
+          events.live();
         }
       }
     }

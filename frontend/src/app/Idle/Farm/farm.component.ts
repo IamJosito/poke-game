@@ -1,5 +1,3 @@
-import { faClock } from '@fortawesome/free-solid-svg-icons/faClock';
-import { IconComponent } from '../../shared/Icon/icon';
 import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -15,12 +13,12 @@ import {
 import { TranslationKey } from '../../i18n/translations';
 import { CollectedItem } from '../../models/farm.model';
 import { LanguageService } from '../../services/language.service';
-import { RarityPillComponent } from '../../shared/RarityPill/rarity-pill';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
+import { rarityKey } from '../../Minigames/rarity';
 import { CALM_MOTION } from '../../shared/reduced-motion';
 import { ScreenComponent } from '../../shared/Screen/screen.component';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
-import { WorkBadgeComponent } from '../../shared/WorkBadge/work-badge';
 import { SoundService } from '../../sound/sound.service';
 import { AuthStore } from '../../store/auth.store';
 import { FarmStore } from '../../store/farm.store';
@@ -31,6 +29,7 @@ import { BonguriSpriteComponent } from './BonguriTree/bonguri-sprite';
 import { BonguriTreeComponent } from './BonguriTree/bonguri-tree';
 import { CollectedDialogComponent } from './CollectedDialog/collected-dialog';
 import { BASE_MINUTES, countdown, MINUTES_SAVED, roundMinutes } from './farm-rules';
+import { pageRect } from '../../shared/page-zoom';
 
 /** An apricorn on its way from its tree to the bag, in pixels of the window */
 type Flight = {
@@ -64,12 +63,10 @@ export const WHISTLE_MS = 150;
   styleUrl: './farm.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
     TranslatePipe,
+    PgIconComponent,
     NgOptimizedImage,
     ScreenComponent,
-    RarityPillComponent,
-    WorkBadgeComponent,
     BonguriTreeComponent,
     BonguriSpriteComponent,
     AddWorkersComponent,
@@ -78,7 +75,6 @@ export const WHISTLE_MS = 150;
   host: { '(document:visibilitychange)': 'onVisibilityChange()' },
 })
 export class FarmComponent {
-  protected readonly icons = { time: faClock };
   protected readonly farm = inject(FarmStore);
   protected readonly authStore = inject(AuthStore);
   private readonly pokemonStore = inject(PokemonStore);
@@ -134,6 +130,8 @@ export class FarmComponent {
       void this.farm.load();
     }
   }
+
+  protected readonly rarityKey = rarityKey;
 
   protected colorKey(itemId: string): TranslationKey {
     return `farmColors.${itemId}` as TranslationKey;
@@ -230,10 +228,10 @@ export class FarmComponent {
 
   private flightOf(itemId: string, delay: number): Flight {
     const slot = this.farm.trees().find((tree) => tree.itemId === itemId)?.slot ?? 0;
-    const tree = this.host.nativeElement
-      .querySelector(`[data-tree="${slot}"] app-bonguri-tree`)
-      ?.getBoundingClientRect();
-    const bag = this.bag()?.nativeElement.getBoundingClientRect();
+    const picture = this.host.nativeElement.querySelector(`[data-tree="${slot}"] app-bonguri-tree`);
+    const tree = picture && pageRect(picture);
+    const bagIcon = this.bag()?.nativeElement;
+    const bag = bagIcon && pageRect(bagIcon);
     // Where the picture of the tree has its apricorn
     const size = (tree?.width ?? 0) * 0.31;
     const x = (tree?.left ?? 0) + (tree?.width ?? 0) * 0.35;

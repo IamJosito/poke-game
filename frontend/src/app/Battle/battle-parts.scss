@@ -1,0 +1,264 @@
+// The boxes of HP, the moves and the evolution, which only the battle has
+.pg-hp {
+  position: absolute;
+  width: 290px;
+  background: linear-gradient(180deg, var(--cardt), var(--cardb));
+  color: var(--ink);
+  border: 2px solid #fff;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px var(--avad),
+    0 6px 12px rgba(10, 16, 36, 0.35);
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 700;
+  z-index: 3;
+}
+.pg-hp .pg-bar {
+  height: 12px;
+  background: var(--trackl);
+  border-color: var(--ctrl);
+}
+// The whole box opens the changes of its stats
+.pg-hpb {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.pg-hpb:disabled {
+  cursor: default;
+}
+.pg-hpt {
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.pg-gm .pg-hpt {
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+}
+// What it holds hangs from a corner of its box
+.pg-obj {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, var(--cardb));
+  border: 2px solid #fff;
+  box-shadow:
+    0 0 0 2px var(--avad),
+    0 4px 8px rgba(10, 16, 36, 0.4);
+}
+.mebox .pg-obj {
+  left: -24px;
+  top: -15px;
+}
+.foebox .pg-obj {
+  right: -24px;
+  bottom: -12px;
+}
+.pg-gm .pg-obj {
+  width: 36px;
+  height: 36px;
+}
+.pg-gm .mebox .pg-obj {
+  left: auto;
+  right: -4px;
+  // Over the level, which is in that corner
+  top: -29px;
+}
+.pg-gm .foebox .pg-obj {
+  right: auto;
+  left: -4px;
+  bottom: -27px;
+}
+.pg-obj.pg-on {
+  box-shadow:
+    0 0 0 3px var(--gold),
+    0 0 16px 4px rgba(246, 197, 50, 0.8);
+}
+.pg-obj.pg-gone app-held-item-icon {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+// The row of states is always there, empty or not
+.pg-hp .pg-chp {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+}
+.pg-stg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 5px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #cfe0ff;
+  color: #17407f;
+  white-space: nowrap;
+  line-height: 18px;
+}
+.pg-stg.pg-up {
+  background: #c9f3d8;
+  color: #0c5a2d;
+}
+
+.pg-mv {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  text-align: left;
+  border-radius: var(--r2);
+  border: 2px solid #fff;
+  border-left: 10px solid var(--t, #777);
+  box-shadow: 0 0 0 2px var(--edge);
+  background: linear-gradient(180deg, var(--cardt), var(--cardb));
+  color: var(--ink) !important;
+  padding: 8px 12px;
+  font-weight: 700;
+  min-height: 0;
+  height: 100%;
+  font-family: inherit;
+  cursor: pointer;
+}
+.pg-mv:disabled {
+  cursor: default;
+}
+.pg-act > .pg-mv {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.pg-act > .pg-mv:not([aria-disabled]):not(:disabled):hover,
+.pg-act > .pg-mv.pg-on {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.pg-mv[aria-disabled] {
+  cursor: not-allowed;
+}
+
+.pg-rays {
+  position: absolute;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 233, 150, 0.55) 0 12deg, transparent 12deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%);
+  mask: radial-gradient(circle, #000 20%, transparent 68%);
+  animation: pgGira 24s linear infinite;
+}
+@keyframes pgGira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-rays {
+    animation: none;
+  }
+}
+
+// The evolution: the scene goes to the night, with the rays and the species in the middle
+.pg-evo {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: url(/assets/ui/noche.png) center / cover;
+  image-rendering: pixelated;
+}
+.pg-evo-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(60, 90, 200, 0.35),
+    rgba(8, 12, 34, 0.86) 70%
+  );
+}
+.pg-evo-mons {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  height: 360px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pg-evo-mons img {
+  position: absolute;
+  height: 62%;
+  max-width: 62%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 14px #bfe0ff);
+}
+.pg-evo-stamp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  margin: 0 auto;
+  width: fit-content;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 5px 20px;
+}
+.pg-gm .pg-evo-mons {
+  width: 230px;
+  height: 230px;
+}
+
+.pg-gm .pg-out.pg-tight {
+  gap: 6px;
+  padding: 10px 12px;
+}
+// The berries eaten in the battle, in its result: with many of them it scrolls
+.pg-eaten {
+  display: flex;
+  flex: 0 1 308px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+  max-height: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.pg-eaten li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+// Centred while they fit, and from the first one when they do not
+.pg-eaten li:first-child {
+  margin-top: auto;
+}
+.pg-eaten li:last-child {
+  margin-bottom: auto;
+}
+.pg-gm .pg-eaten {
+  flex: 0 0 62px;
+  gap: 2px;
+  padding: 4px 10px;
+}

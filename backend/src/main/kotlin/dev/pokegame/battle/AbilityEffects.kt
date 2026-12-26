@@ -32,11 +32,15 @@ internal fun BattleTurn.enterAll() {
 internal fun BattleTurn.sentOut(side: SideId) {
     val other = side.other
     if (!active(other).fainted && active(other).ability == "neutralizing-gas" &&
-        active(side).baseAbility != "neutralizing-gas"
+        active(side).baseAbility != "neutralizing-gas" && !shieldsAbility(side)
     ) {
         update(side) { it.copy(suppressed = true) }
     }
+    grantWish(side)
+    grantMoon(side)
+    stepOnHazards(side)
     runEntry(side)
+    enterRoom(side)
     if (active(other).entryPending) runEntry(other)
     announceTrap(side)
     announceTrap(other)
@@ -84,7 +88,7 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     announce(side)
     message(MessageKey.NEUTRALIZING_GAS, side)
     val other = side.other
-    if (active(other).baseAbility != "neutralizing-gas") {
+    if (active(other).baseAbility != "neutralizing-gas" && !shieldsAbility(other)) {
         update(other) { it.copy(suppressed = true, entryPending = false) }
         settleWeather()
     }
@@ -96,7 +100,7 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     if (holder.fainted) return
     val max = holder.stats.hp
     fun recover(amount: Int) {
-        if (active(side).hp == max) return
+        if (active(side).hp == max || active(side).healBlock > 0) return
         announce(side)
         heal(side, maxOf(amount, 1))
     }
@@ -106,7 +110,7 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     }
     when (holder.ability) {
         "rain-dish" -> if (weather.rainy) recover(max / RAIN_DISH_HEAL)
-        "ice-body" -> if (weather == Weather.SNOW) recover(max / RAIN_DISH_HEAL)
+        "ice-body" -> if (weather.frosty) recover(max / RAIN_DISH_HEAL)
         "dry-skin" -> if (weather.rainy) {
             recover(max / DRY_SKIN_PART)
         } else if (weather.sunny) {
@@ -123,17 +127,41 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
 /**
  * Moves the stats of [side] on behalf of [from]. The drops made by the other side may be blocked,
  * which is not told for the [secondary] effects of a move.
+ * What a Mirror Herb has [mirrored] is not copied again.
  */
-internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from: SideId, secondary: Boolean = false) {
+internal fun BattleTurn.boost(
+    side: SideId,
+    changes: List<Pair<Stat, Int>>,
+    from: SideId,
+    secondary: Boolean = false,
+    mirrored: Boolean = false,
+    /** It comes from what was laid on its side, so what [from] has goes through nothing */
+    laid: Boolean = false,
+) {
     if (active(side).fainted) return
     val foe = from != side
     var blocked = false
+    var misted = false
     var lowered = false
-    for ((stat, delta) in changes) {
+    var rose = false
+    var kept = false
+    val raised = mutableMapOf<Stat, Int>()
+    for ((stat, change) in changes) {
         val target = active(side)
-        val ability = if (foe) target.abilityAgainst(active(from)) else target.ability
+        val against = if (laid) target.ability else target.abilityAgainst(active(from))
+        val delta = if (against == SIMPLE) change * 2 else change
+        val misty = if (laid) Barrier.MIST in state.side(side).barriers else shelters(Barrier.MIST, side, from)
+        if (delta < 0 && misty) {
+            misted = true
+            continue
+        }
+        val ability = if (foe) against else target.ability
         if (foe && delta < 0 && stat in ABILITIES[ability]?.blocksDrops.orEmpty()) {
             blocked = true
+            continue
+        }
+        if (foe && delta < 0 && target.carries(CLEAR_AMULET)) {
+            kept = true
             continue
         }
         val before = target.stage(stat)
@@ -141,11 +169,18 @@ internal fun BattleTurn.boost(side: SideId, changes: List<Pair<Stat, Int>>, from
         update(side) { it.copy(stages = it.stages + (stat to after)) }
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
         if (after < before) lowered = true
+        if (after > before) rose = true
+        if (after > before && !mirrored) raised[stat] = after - before
     }
+    if (lowered) update(side) { it.copy(volatiles = it.volatiles + Volatile.LOWERED) }
+    if (rose) update(side) { it.copy(volatiles = it.volatiles + Volatile.RAISED) }
+    noteStages(side, raised, lowered)
+    if (misted && !secondary) holds(Barrier.MIST, side)
     if (blocked && !secondary) {
         announce(side)
         message(MessageKey.STAT_NOT_LOWERED, side)
     }
+    if (kept && !secondary) activateItem(side, spent = false)
     if (foe && lowered) {
         when (active(side).ability) {
             "defiant" -> trigger(side, Stat.ATTACK, 2)
@@ -170,8 +205,8 @@ internal fun BattleTurn.afflict(holder: SideId, target: SideId, status: Status) 
 
 internal fun BattleTurn.spores(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    val immune = "grass" in attacker.types || attacker.ability == "overcoat"
-    if (!MoveFlags.makesContact(hit.move) || immune) return
+    val immune = "grass" in attacker.types || attacker.ability == "overcoat" || attacker.goggled
+    if (!touches(attacker, hit.move) || immune) return
     val roll = random.nextInt(100)
     val status = when {
         roll < 11 -> Status.SLEEP
@@ -182,16 +217,15 @@ internal fun BattleTurn.spores(side: SideId, hit: Hit) {
     afflict(side, hit.attacker, status)
 }
 
-private fun opposite(one: Combatant, other: Combatant): Boolean =
+internal fun opposite(one: Combatant, other: Combatant): Boolean =
     setOf(one.pokemon.gender, other.pokemon.gender) == setOf("male", "female")
 
 internal fun BattleTurn.charm(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    if (!MoveFlags.makesContact(hit.move) || attacker.fainted || attacker.infatuated) return
+    if (!touches(attacker, hit.move) || attacker.fainted || attacker.infatuated) return
     if (attacker.ability == "oblivious" || !opposite(active(side), attacker) || !chance(CHARM_CHANCE)) return
     announce(side)
-    update(hit.attacker) { it.copy(infatuated = true) }
-    message(MessageKey.INFATUATED, hit.attacker)
+    fallInLove(hit.attacker)
 }
 
 /** Cursed Body disables the move that hit it */
@@ -214,7 +248,7 @@ internal fun BattleTurn.wearOffDisable(side: SideId) {
 
 internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
     val attacker = active(hit.attacker)
-    if (!active(side).fainted || attacker.fainted || !MoveFlags.makesContact(hit.move)) return
+    if (!active(side).fainted || attacker.fainted || !touches(attacker, hit.move)) return
     if (attacker.ability == "damp" || attacker.ability == "magic-guard") return
     announce(side)
     hurt(hit.attacker, maxOf(attacker.stats.hp / 4, 1), DamageSource.ABILITY)
@@ -222,21 +256,28 @@ internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
 
 internal fun BattleTurn.intimidate(side: SideId) {
     val other = side.other
+    val attack = active(other).stage(Stat.ATTACK)
     announce(side)
+    if (active(other).substitute > 0) {
+        message(MessageKey.NO_EFFECT, other)
+        return
+    }
     if (active(other).rules?.blocksIntimidate == true) {
         announce(other)
         message(MessageKey.STAT_NOT_LOWERED, other)
+        rouse(other, attack)
         return
     }
     boost(other, listOf(Stat.ATTACK to -1), side)
     if (active(other).ability == "rattled") trigger(other, Stat.SPEED, 1)
+    rouse(other, attack)
 }
 
 internal fun BattleTurn.download(side: SideId) {
     val foe = active(side.other)
     fun staged(value: Int, stat: Stat) = value * (2 + maxOf(foe.stage(stat), 0)) / (2 + maxOf(-foe.stage(stat), 0))
-    val weakerSpecial = staged(foe.stats.defense, Stat.DEFENSE) >=
-        staged(foe.stats.specialDefense, Stat.SPECIAL_DEFENSE)
+    val (defense, specialDefense) = foe.defenses(conditions)
+    val weakerSpecial = staged(defense, Stat.DEFENSE) >= staged(specialDefense, Stat.SPECIAL_DEFENSE)
     trigger(side, if (weakerSpecial) Stat.SPECIAL_ATTACK else Stat.ATTACK, 1)
 }
 
@@ -244,7 +285,7 @@ private val UNTRACEABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABIL
 
 internal fun BattleTurn.trace(side: SideId) {
     val ability = active(side.other).ability
-    if (ability in UNTRACEABLE || ability !in ABILITIES) return
+    if (ability in UNTRACEABLE || ability !in ABILITIES || shieldsAbility(side)) return
     announce(side)
     update(side) { it.copy(abilityOverride = ability) }
     emit(BattleEvent.Message(MessageKey.TRACED, side, ability = ability))
@@ -253,7 +294,7 @@ internal fun BattleTurn.trace(side: SideId) {
 }
 
 /** A copied ability also gets rid of what it does not allow */
-private fun BattleTurn.cureImmune(side: SideId) {
+internal fun BattleTurn.cureImmune(side: SideId) {
     val blocked = active(side).rules?.blocksStatus.orEmpty()
     if (active(side).status in blocked) {
         announce(side)
@@ -289,7 +330,7 @@ internal fun BattleTurn.anticipate(side: SideId) {
 }
 
 internal fun BattleTurn.impersonate(side: SideId) {
-    if (active(side).transformed != null || active(side.other).transformed != null) return
+    if (active(side).transformed != null || active(side.other).run { transformed != null || substitute > 0 }) return
     announce(side)
     transform(side)
 }
@@ -340,10 +381,11 @@ internal fun BattleTurn.dampSide(side: SideId): SideId? {
 /** What the ability of the target, and the Poison Touch of the attacker, do about a hit */
 internal fun BattleTurn.afterHit(side: SideId, hit: Hit) {
     active(side).rules?.damaged?.invoke(this, side, hit)
+    meetReady(side, hit)
     val target = active(side)
     val attacker = active(hit.attacker)
-    if (attacker.ability == "poison-touch" && !target.fainted && MoveFlags.makesContact(hit.move) &&
-        target.abilityAgainst(attacker) != "shield-dust" && chance(POISON_TOUCH_CHANCE)
+    if (attacker.ability == "poison-touch" && !target.fainted && makesContact(attacker, hit.move) &&
+        !target.shrugsOff(attacker) && chance(POISON_TOUCH_CHANCE)
     ) {
         afflict(hit.attacker, side, Status.POISON)
     }

@@ -18,7 +18,7 @@ describe('PatchNotesComponent', () => {
   it('lists what each version brought', async () => {
     const { element } = await setup();
 
-    expect(element.querySelectorAll('article article')).toHaveLength(RELEASES.length);
+    expect(element.querySelectorAll('article')).toHaveLength(RELEASES.length);
     expect(element.querySelector('h2')?.textContent).toContain('Patch notes');
     expect(element.querySelector('[data-testid="announcement"]')).toBeNull();
     expect(snapshotHtml(element)).toMatchSnapshot();
@@ -38,17 +38,18 @@ describe('PatchNotesComponent', () => {
     const { element, closed, dialog } = await setup();
 
     element.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click();
-    expect(closed).toHaveBeenCalledTimes(1);
+    element.querySelector<HTMLButtonElement>('[data-close-notes]')!.click();
+    expect(closed).toHaveBeenCalledTimes(2);
 
     dialog.click();
-    expect(closed).toHaveBeenCalledTimes(2);
+    expect(closed).toHaveBeenCalledTimes(3);
 
     const escape = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(escape);
-    expect(closed).toHaveBeenCalledTimes(3);
+    expect(closed).toHaveBeenCalledTimes(4);
     expect(escape.defaultPrevented).toBe(true);
 
     element.querySelector('article')!.click();
-    expect(closed).toHaveBeenCalledTimes(3);
+    expect(closed).toHaveBeenCalledTimes(4);
   });
 });

@@ -13,102 +13,67 @@
         <app-design-select [options]="options()" [selected]="shown().id" (picked)="pick($event)" />
       </div>
 
-      @if (previewPrice(); as price) {
-        <a
-          class="card-buy controls-buy"
-          routerLink="/shop"
-          [queryParams]="{ section: 'card' }"
-          data-testid="buy-design"
-          [attr.aria-label]="'trainer.buyDesign' | translate: { price }"
-          (click)="close()"
-        >
-          <app-icon [icon]="icons.cart" />
-          <span class="buy-long" aria-hidden="true">{{
-            'trainer.buyDesign' | translate: { price }
-          }}</span>
-          <span class="buy-short" aria-hidden="true">{{ price }}</span>
-        </a>
-      }
-
       @if (shopAction(); as action) {
         @let price = shownPrice();
         <button
           type="button"
-          class="card-buy controls-buy"
-          [class.card-buy--done]="action === 'inCart'"
+          class="pg-btn controls-buy"
+          [class.pg-ok]="action === 'inCart'"
           [attr.aria-pressed]="action === 'inCart' ? true : null"
           [attr.data-shop-action]="action"
-          [attr.aria-label]="
-            action === 'add'
-              ? ('trainer.addDesign' | translate: { price })
-              : action === 'inCart'
-                ? ('trainer.designInCart' | translate)
-                : ('trainer.useDesign' | translate)
-          "
           (click)="shopPress()"
         >
           @if (action === 'use') {
-            <span aria-hidden="true">{{ 'trainer.useDesign' | translate }}</span>
+            {{ 'trainer.useDesign' | translate }}
+          } @else if (action === 'add') {
+            <app-pg-icon name="shop" [size]="18" />
+            {{ 'trainer.addDesign' | translate: { price } }}
           } @else {
-            <app-icon [icon]="icons.cart" />
-            @if (action === 'add') {
-              <span class="buy-long" aria-hidden="true">{{
-                'trainer.addDesign' | translate: { price }
-              }}</span>
-              <span class="buy-short" aria-hidden="true">{{ price }}</span>
-            } @else {
-              <span class="buy-long" aria-hidden="true">{{
-                'trainer.designInCart' | translate
-              }}</span>
-              <span class="buy-short" aria-hidden="true">✓</span>
-            }
+            <app-pg-icon name="check" [size]="18" />
+            {{ 'shop.inCart' | translate }}
           }
         </button>
       }
 
       <button
         type="button"
-        class="close-button controls-close"
+        class="pg-icb controls-close"
         data-testid="close-card"
         [attr.aria-label]="'common.close' | translate"
         (click)="close()"
       >
-        ✕
+        <app-pg-icon name="close" [size]="20" />
       </button>
     </div>
 
     @if (trainerStore.saveError(); as error) {
-      <p class="notice-error error text-center font-bold" role="alert">
+      <p class="pg-panel m-0 text-center font-bold" role="alert">
         {{ error | translate }}
       </p>
     }
 
-    <div class="frame" [attr.data-style]="shown().id" [attr.data-preview]="preview() ? '' : null">
+    <div class="frame card-face" [attr.data-style]="shown().id" data-preview>
       @switch (shown().layout) {
         @case ('journal') {
-          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-journal-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @case ('passport') {
-          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-passport-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @case ('pixel') {
-          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-pixel-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @case ('league-pass') {
-          <app-league-pass-card
-            [data]="data()"
-            (changeCharacter)="openPicker()"
-            (leave)="close()"
-          />
+          <app-league-pass-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @case ('hologram') {
-          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-hologram-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @case ('collector') {
-          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-collector-card [data]="data()" (changeCharacter)="openPicker()" />
         }
         @default {
-          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" (leave)="close()" />
+          <app-classic-card [data]="data()" (changeCharacter)="openPicker()" />
         }
       }
     </div>

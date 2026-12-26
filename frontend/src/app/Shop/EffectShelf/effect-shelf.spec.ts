@@ -85,20 +85,8 @@ describe('EffectShelfComponent', () => {
     expect(cart.quantity('effect', 'great-ball')).toBe(1);
   });
 
-  it('filters by level, and tries an effect on the preview', async () => {
-    const { element, find, click, animator } = await setup();
-
-    await click('[data-filter="3"]');
-    const shown = [...element.querySelectorAll('[data-item]')].map((item) =>
-      item.getAttribute('data-item'),
-    );
-    expect(shown).toEqual([
-      'master-ball',
-      'love-ball',
-      'beast-ball',
-      'lastrange-ball',
-      'laorigin-ball',
-    ]);
+  it('tries an effect on the preview', async () => {
+    const { find, click, animator } = await setup();
 
     const before = animator.fly.mock.calls.length;
     await click('[data-item="master-ball"] [data-try]');

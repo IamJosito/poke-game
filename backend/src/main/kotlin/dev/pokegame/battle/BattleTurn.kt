@@ -24,8 +24,50 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     val hit = mutableSetOf<SideId>()
     val dragged = mutableSetOf<SideId>()
 
+    /** The last hit of a move each side has taken in this turn */
+    val struck = mutableMapOf<SideId, Struck>()
+
+    /** Sides that have already done what they were going to do in this turn */
+    val done = mutableSetOf<SideId>()
+
+    /** What each side does to get through this turn, and how many in a row it had done it before */
+    val guards = mutableMapOf<SideId, Guard>()
+    val guardStreaks = mutableMapOf<SideId, Int>()
+
+    /** Sides whose move was stopped by a guard, which is not failing, and those told to have endured */
+    val stoppedByGuard = mutableSetOf<SideId>()
+    val braced = mutableSetOf<SideId>()
+
+    /** Sides that give back what is used on them, and those waiting to steal a move */
+    val coated = mutableSetOf<SideId>()
+    val snatching = mutableSetOf<SideId>()
+
+    /** Who goes back as soon as what it is doing is over */
+    var departing: Departure? = null
+
+    /** The side told to repeat a move with Instruct as soon as the other one is done, and the move */
+    var instructed: Pair<SideId, String>? = null
+
+    /** Sides that have sent somebody out in this turn, and those that had a Destiny Bond as they moved */
+    val arrived = mutableSetOf<SideId>()
+    val bonds = mutableSetOf<SideId>()
+
     /** Sides whose active Pokémon was knocked out by a hit */
     val knockedOut = mutableSetOf<SideId>()
+
+    /** Who has an Eject Button gone off, and who has been shown a Red Card, until the move is over */
+    var ejected: SideId? = null
+    var expelled: SideId? = null
+
+    /** Sides with an Eject Pack whose stats have fallen, and what those with a Mirror Herb are to copy */
+    val shaken = mutableSetOf<SideId>()
+    val copying = mutableMapOf<SideId, Map<Stat, Int>>()
+
+    /** Who is using a Fling, until what it holds leaves its hands */
+    var flinging: SideId? = null
+
+    /** Who is using a Pursuit on somebody that is leaving */
+    var chasing: SideId? = null
 
     /** The move that made the user of a side faint */
     val causes = mutableMapOf<SideId, String>()
@@ -48,13 +90,15 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     fun message(key: MessageKey, side: SideId) = emit(BattleEvent.Message(key, side))
 
-    /** The faster side first, at random when they are as fast */
+    /** The faster side first, or the slower one in a Trick Room, and at random when they are as fast */
     fun bySpeed(): List<SideId> {
-        val player = active(SideId.PLAYER).speed(conditions)
-        val rival = active(SideId.RIVAL).speed(conditions)
-        val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
+        val player = speedOf(SideId.PLAYER)
+        val rival = speedOf(SideId.RIVAL)
+        val playerFirst = if (player == rival) random.nextInt(2) == 0 else (player > rival) != state.reversed
         return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
+
+    private fun speedOf(side: SideId): Int = state.speedOf(side)
 
     /** True [percent] times out of 100 */
     fun chance(percent: Int): Boolean = random.nextInt(100) < percent
@@ -65,7 +109,13 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         val taken = amount.coerceIn(0, active(side).hp)
         if (taken > 0) {
             val byMove = source == DamageSource.MOVE
-            update(side) { it.copy(hp = it.hp - taken, timesHit = if (byMove) it.timesHit + 1 else it.timesHit) }
+            update(side) {
+                it.copy(
+                    hp = it.hp - taken,
+                    timesHit = if (byMove) it.timesHit + 1 else it.timesHit,
+                    bide = if (byMove && it.lock?.kind == LockKind.BIDE) it.bide + taken else it.bide,
+                )
+            }
             damaged += side
             if (byMove) hit += side
             if (byMove && active(side).fainted) knockedOut += side
@@ -74,14 +124,17 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return taken
     }
 
-    /** Lets go a trapped or infatuated Pokémon, without telling */
-    fun free(side: SideId) = update(side) { it.copy(trapTurns = 0, infatuated = false) }
+    /** Lets go a trapped or infatuated Pokémon, without telling unless it falls from the air */
+    fun free(side: SideId) {
+        letFall(side)
+        update(side) { it.copy(trapTurns = 0, infatuated = false, held = false) }
+    }
 
     /** False when there was nothing to heal */
     fun heal(side: SideId, amount: Int, source: HealSource? = null): Boolean {
         val target = active(side)
         val healed = minOf(amount, target.stats.hp - target.hp)
-        if (target.fainted || healed <= 0) {
+        if (target.fainted || healed <= 0 || target.healBlock > 0) {
             return false
         }
         update(side) { it.copy(hp = it.hp + healed) }
@@ -89,7 +142,25 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         return true
     }
 
-    fun switchTo(side: SideId, index: Int) {
+    fun switchTo(side: SideId, index: Int, told: MessageKey? = null) {
+        swap(side, index)
+        told?.let { message(it, side) }
+        sentOut(side)
+    }
+
+    /** Both sides at once, so their entry abilities wait for the two to be out and go by speed */
+    fun switchBoth(choices: Map<SideId, Int>) {
+        bySpeed().forEach { swap(it, choices.getValue(it)) }
+        bySpeed().forEach {
+            grantWish(it)
+            grantMoon(it)
+            stepOnHazards(it)
+        }
+        enterAll()
+        if (state.reversed) bySpeed().forEach(::enterRoom)
+    }
+
+    private fun swap(side: SideId, index: Int) {
         leaving(side)
         val team = state.team(side)
         setTeam(side, team.with(team.current.recalled()).copy(active = index))
@@ -98,11 +169,31 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
         moved -= side
         damaged -= side
         hit -= side
+        struck -= side
         causes -= side
         knockedOut -= side
+        bonds -= side
+        shaken -= side
+        copying -= side
+        coated -= side
+        snatching -= side
+        arrived += side
+        if (guards[side]?.personal == true) guards -= side
         // Who trapped the other one has left
         free(side.other)
-        emit(BattleEvent.Switched(side, team.active, index))
-        sentOut(side)
+        update(side.other) { it.copy(lockTurns = 0, syrup = 0, volatiles = it.volatiles - Volatile.OCTOLOCKED) }
+        weighDown(side)
+        enchant(side)
+        if (side in state.passing) {
+            state = state.copy(passing = state.passing - side)
+            update(side) { it.receiving(team.current) }
+        }
+        if (side in state.shedding) {
+            state = state.copy(shedding = state.shedding - side)
+            update(side) { it.copy(substitute = team.current.substitute) }
+        }
+        if (side == SideId.PLAYER) countCoin()
+        val stages = active(side).stages.filterValues { it != 0 }.ifEmpty { null }
+        emit(BattleEvent.Switched(side, team.active, index, stages, active(side).confusion > 0, active(side).substitute > 0))
     }
 }

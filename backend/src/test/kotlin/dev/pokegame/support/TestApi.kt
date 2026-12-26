@@ -6,6 +6,7 @@ import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
+import dev.pokegame.friends.LiveTimes
 import dev.pokegame.idle.Farm
 import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
@@ -22,6 +23,7 @@ import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
+import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -32,13 +34,15 @@ private var currentMailbox = TestMailbox()
 
 /**
  * The API on a migrated, throwaway database, telling the time with [clock]. Its emails stay in
- * [mailbox] instead of being sent.
+ * [mailbox] instead of being sent, and [random] decides what is left to luck.
  */
 fun withApi(
     clock: Clock = Clock.systemUTC(),
     mailbox: TestMailbox = TestMailbox(),
     harvest: () -> Int = { Farm.HARVEST.random() },
     icons: IconDownloader = IconDownloader { throw IconUnavailableException("no sprites in tests") },
+    liveTimes: LiveTimes = LiveTimes(),
+    random: Random = Random.Default,
     block: suspend ApplicationTestBuilder.(DataSource) -> Unit,
 ) {
     currentMailbox = mailbox
@@ -46,7 +50,18 @@ fun withApi(
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
             testApplication {
                 application {
-                    configureApi(dataSource, testEmailHasher, testGuestWallets, mailbox, testCodes, clock, harvest, icons)
+                    configureApi(
+                        dataSource,
+                        testEmailHasher,
+                        testGuestWallets,
+                        mailbox,
+                        testCodes,
+                        clock,
+                        harvest,
+                        icons,
+                        random,
+                        liveTimes = liveTimes,
+                    )
                 }
                 block(dataSource)
             }
@@ -101,10 +116,16 @@ fun importBody(pokemonIds: List<Int>): String = pokemonIds.joinToString(",", """
     """{"seal":"${testGuestWallets.seal(copy)}"}"""
 }
 
-/** Meets a wild Pokémon and catches it: the status and body of the capture */
-suspend fun ApplicationTestBuilder.catchWild(token: String): String {
+/**
+ * Meets a wild Pokémon and catches it: the status and body of the capture. What it may hold is
+ * chance and ends up in the bag or as money, so it is taken from it first.
+ */
+suspend fun ApplicationTestBuilder.catchWild(token: String, dataSource: DataSource): String {
     val met = postJson("/api/encounters", "{}", token).bodyAsText()
     val id = checkNotNull(Regex(""""encounterId":"([^"]+)"""").find(met)) { met }.groupValues[1]
+    dataSource.connection.use { connection ->
+        connection.createStatement().use { it.executeUpdate("UPDATE encounters SET held_item = NULL WHERE used_at IS NULL") }
+    }
     return client.put("/api/captures/encounter/$id") { bearerAuth(token) }.describe()
 }
 

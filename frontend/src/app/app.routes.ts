@@ -1,7 +1,19 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { guestOnlyGuard } from './Auth/guest-only.guard';
 import { adminGuard } from './Admin/admin.guard';
 import { canLeaveGuard } from './shared/can-leave.guard';
-import { withTheme } from './theme/with-theme';
+import { reputationGuard } from './shared/Reputation/reputation.guard';
+
+/** One of the screens to log in, sign up or recover the password */
+function authPage(form: 'login' | 'register' | 'forgot'): Route {
+  return {
+    title: form === 'register' ? 'common.signUp' : 'common.logIn',
+    canActivate: [guestOnlyGuard],
+    data: { form },
+    loadComponent: () =>
+      import('./Auth/AuthPage/auth-page.component').then((m) => m.AuthPageComponent),
+  };
+}
 
 export const routes: Routes = [
   {
@@ -9,26 +21,83 @@ export const routes: Routes = [
     title: 'titles.home',
     loadComponent: () => import('./Home/home.component').then((m) => m.HomeComponent),
   },
-  // Logging in is a dialog over any page now; the old addresses lead to the main menu
-  { path: 'login', redirectTo: '' },
-  { path: 'register', redirectTo: '' },
+  // Logging in is optional and has screens of its own, with no menu; a trainer who is in goes back
+  { path: 'login', ...authPage('login') },
+  { path: 'login/forgot', ...authPage('forgot') },
+  { path: 'register', ...authPage('register') },
   {
     path: 'pokedex',
     title: 'titles.pokedex',
+    loadComponent: () => import('./Pokedex/pokedex.component').then((m) => m.PokedexComponent),
+  },
+  {
+    path: 'pokedex/:id',
+    title: 'titles.pokedex',
     loadComponent: () =>
-      withTheme(import('./Pokedex/pokedex.component')).then((m) => m.PokedexComponent),
+      import('./Pokedex/PokemonDetail/pokemon-detail').then((m) => m.PokemonDetailComponent),
+  },
+  {
+    path: 'box',
+    title: 'titles.box',
+    loadComponent: () => import('./Box/box-page.component').then((m) => m.BoxPageComponent),
+  },
+  {
+    path: 'box/:copyId',
+    title: 'titles.box',
+    loadComponent: () =>
+      import('./Box/PokemonData/pokemon-data-page').then((m) => m.PokemonDataPageComponent),
+  },
+  {
+    path: 'card',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/trainer-card-page.component').then((m) => m.TrainerCardPageComponent),
+  },
+  {
+    path: 'card/designs',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/card-designs-page.component').then((m) => m.CardDesignsPageComponent),
+  },
+  {
+    path: 'friends/:id/card',
+    title: 'titles.card',
+    loadComponent: () =>
+      import('./Trainer/friend-card-page.component').then((m) => m.FriendCardPageComponent),
+  },
+  {
+    path: 'friends/teams',
+    title: 'titles.friendTeams',
+    loadComponent: () =>
+      import('./FriendTeams/friend-teams-page.component').then((m) => m.FriendTeamsPageComponent),
+  },
+  // `new` for one that is not saved yet
+  {
+    path: 'friends/teams/:teamId',
+    title: 'titles.friendTeams',
+    canDeactivate: [canLeaveGuard],
+    loadComponent: () =>
+      import('./FriendTeams/team-editor-page.component').then((m) => m.TeamEditorPageComponent),
+  },
+  {
+    path: 'reputation',
+    title: 'titles.reputation',
+    canMatch: [reputationGuard],
+    loadComponent: () =>
+      import('./shared/Reputation/reputation-page.component').then(
+        (m) => m.ReputationPageComponent,
+      ),
   },
   {
     path: 'minigames',
     title: 'titles.minigames',
     loadComponent: () =>
-      withTheme(import('./Minigames/minigames.component')).then((m) => m.MinigamesComponent),
+      import('./Minigames/minigames.component').then((m) => m.MinigamesComponent),
   },
   {
     path: 'arcade',
     title: 'titles.arcade',
-    loadComponent: () =>
-      withTheme(import('./Arcade/arcade.component')).then((m) => m.ArcadeComponent),
+    loadComponent: () => import('./Arcade/arcade.component').then((m) => m.ArcadeComponent),
   },
   {
     path: 'idle',

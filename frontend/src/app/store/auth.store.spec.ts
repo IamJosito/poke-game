@@ -80,15 +80,15 @@ describe('AuthStore', () => {
     expect(await login).toBe(true);
     expect(state()).toMatchSnapshot('logged in');
     expect(session.token()).toBe('ash-token');
-    expect(store.dialog()).toBeNull();
-    expect(router.navigateByUrl).not.toHaveBeenCalled();
+    expect(router.navigateByUrl).toHaveBeenNthCalledWith(1, '/login');
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith('/');
   });
 
-  it('opens, switches and closes the dialog, forgetting the last error', async () => {
-    const { store, http } = setup();
+  it('opens, switches and leaves the access screens, forgetting the last error', async () => {
+    const { store, http, router } = setup();
 
     store.openLogin();
-    expect(store.dialog()).toBe('login');
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith('/login');
     const login = store.login({ username: 'ash', password: 'wrong' });
     http
       .expectOne(`${AUTH_URL}/login`)
@@ -97,11 +97,14 @@ describe('AuthStore', () => {
     expect(store.error()).not.toBeNull();
 
     store.openRegister();
-    expect(store.dialog()).toBe('register');
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith('/register');
     expect(store.error()).toBeNull();
 
+    store.openForgot();
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith('/login/forgot');
+
     store.closeDialog();
-    expect(store.dialog()).toBeNull();
+    expect(router.navigateByUrl).toHaveBeenLastCalledWith('/');
   });
 
   it('asks for a code and creates the account with it', async () => {
@@ -134,7 +137,6 @@ describe('AuthStore', () => {
     expect(await verify).toBe(true);
     expect(state().isLoggedIn).toBe(true);
     expect(store.verification()).toBeNull();
-    expect(store.dialog()).toBeNull();
   });
 
   it('keeps the code step when the code is wrong, and goes back to the form on demand', async () => {

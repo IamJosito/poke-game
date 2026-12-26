@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { Battle, BattleAction, BattleMode, TurnResponse } from '../models/battle.model';
+import {
+  Battle,
+  BattleAction,
+  BattleMode,
+  BattleRare,
+  ChosenRare,
+  EatenBerry,
+  TurnResponse,
+} from '../models/battle.model';
 import { NamedApiResourceList } from '../models/pokeapi.model';
 import { toPokemonList } from '../transformer/pokemon.transformer';
 
@@ -27,8 +35,24 @@ export class BattleService {
     return this.http.get<Battle>(`${BATTLES_URL}/current`, { params: { mode } });
   }
 
-  abandon(id: Battle['id']): Observable<void> {
-    return this.http.delete<void>(`${BATTLES_URL}/${id}`);
+  /** Gives it up, and tells how the berries eaten in it were left */
+  abandon(id: Battle['id']): Observable<EatenBerry[]> {
+    return this.http
+      .delete<{ berries: EatenBerry[] }>(`${BATTLES_URL}/${id}`)
+      .pipe(map(({ berries }) => berries));
+  }
+
+  /** The rare item pending to choose, if any, and how far the next one is */
+  rare(): Observable<BattleRare> {
+    return this.http.get<BattleRare>(`${BATTLES_URL}/rare`);
+  }
+
+  /**
+   * Chooses the pending rare item, or its money with `null` when there is none left to choose.
+   * 400: not one of the options any more; 409: none is pending
+   */
+  chooseRare(itemId: string | null): Observable<ChosenRare> {
+    return this.http.post<ChosenRare>(`${BATTLES_URL}/rare/choice`, { itemId });
   }
 
   /** The display name of each species by its number */

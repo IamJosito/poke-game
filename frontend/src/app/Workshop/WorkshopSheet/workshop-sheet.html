@@ -3,25 +3,28 @@
 <dialog
   #dialog
   aria-labelledby="workshop-sheet-title"
-  class="trainer-card bottom-sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border-x-8 border-t-8 border-black p-0 text-white shadow-2xl backdrop:bg-black/40"
-  [class]="tall() ? 'max-h-[72dvh]' : 'h-[55dvh]'"
+  class="pg-dlg fixed inset-0 z-50 max-h-[calc(var(--svh)-1rem)] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  [class]="tall() ? 'h-[650px]' : 'h-[600px]'"
   (click)="onClick($event)"
   (cancel)="close($event)"
 >
-  <div class="flex shrink-0 items-start gap-3 p-3 pb-2">
-    <h2 id="workshop-sheet-title" class="card-title min-w-0 flex-1">{{ heading() }}</h2>
+  <header>
+    <h2 id="workshop-sheet-title" class="m-0 min-w-0 flex-1 truncate text-[20px] font-bold">
+      {{ heading() }}
+    </h2>
     <button
       type="button"
-      class="close-button"
+      class="pg-icb"
       [attr.aria-label]="'common.close' | translate"
       (click)="close()"
       data-close-x
       data-silent
     >
-      ✕
+      <app-pg-icon name="close" [size]="20" />
     </button>
-  </div>
-  <div class="min-h-0 overflow-y-auto px-3 pb-3">
+  </header>
+  <div class="min-h-0 flex-1">
     <ng-content />
   </div>
+  <footer class="empty:hidden"><ng-content select="[sheetFooter]" /></footer>
 </dialog>

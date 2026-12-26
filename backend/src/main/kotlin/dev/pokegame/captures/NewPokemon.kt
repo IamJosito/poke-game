@@ -1,5 +1,6 @@
 package dev.pokegame.captures
 
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.MAX_LEVEL
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
@@ -19,12 +20,14 @@ data class NewPokemon(
     val experience: Int = 0,
     val nickname: String? = null,
     val points: StatBlock = StatBlock(),
+    /** Only told in a battle, where it is the one it came with */
+    val heldItem: String? = null,
 )
 
 /**
  * What an admin may choose of a Pokémon to give; whatever is null is left as the game would
  * generate it. [moves] has 4 entries, each a move or null, and [points] 6 numbers in the order of
- * [StatBlock].
+ * [StatBlock]. [heldItem], unlike the rest, may not come: see [addCopies].
  */
 @Serializable
 data class PokemonDetails(
@@ -35,6 +38,7 @@ data class PokemonDetails(
     val ability: String? = null,
     val moves: List<String?>? = null,
     val points: List<Int>? = null,
+    val heldItem: String? = null,
 ) {
     val isEmpty get() = this == PokemonDetails()
 }
@@ -45,9 +49,10 @@ fun givenLevel(pokemonId: Int, level: Int) = level.coerceIn(Pokedex.minLevel(pok
 /**
  * The error code when [details] is not something the species admits at [level], or null. Codes:
  * INVALID_EXPERIENCE, INVALID_GENDER, INVALID_NICKNAME, INVALID_NATURE, INVALID_ABILITY,
- * INVALID_MOVE, INVALID_POINTS.
+ * INVALID_MOVE, INVALID_POINTS, INVALID_HELD_ITEM. There is only one of each item to hold that is not a
+ * berry, so with one of them [quantity] is 1.
  */
-fun PokemonDetails.errorCode(pokemonId: Int, level: Int): String? {
+fun PokemonDetails.errorCode(pokemonId: Int, level: Int, quantity: Long): String? {
     val species = Pokedex.species(pokemonId)
     val actual = givenLevel(pokemonId, level)
     val chosenMoves = moves?.filterNotNull()
@@ -60,11 +65,14 @@ fun PokemonDetails.errorCode(pokemonId: Int, level: Int): String? {
         ability != null && species.abilities.none { it.id == ability } -> "INVALID_ABILITY"
         moves != null && (
             moves.size != 4 || chosenMoves!!.isEmpty() || chosenMoves.toSet().size != chosenMoves.size ||
-                chosenMoves.any { it !in Pokedex.learnableMovesUpTo(pokemonId, actual) }
+                chosenMoves.any { it !in Pokedex.learnableMoves(pokemonId, actual) }
             ) -> "INVALID_MOVE"
         points != null && (
             points.size != 6 || points.any { it !in 0..MAX_POINTS_PER_STAT } || points.sum() > MAX_STAT_POINTS
             ) -> "INVALID_POINTS"
+        heldItem != null && (
+            HeldItemCatalog.item(heldItem) == null || (HeldItemCatalog.isObject(heldItem) && quantity != 1L)
+            ) -> "INVALID_HELD_ITEM"
         else -> null
     }
 }
@@ -89,11 +97,7 @@ fun newPokemon(
 ): NewPokemon {
     val species = Pokedex.species(pokemonId)
     val actual = givenLevel(pokemonId, level)
-    val gender = when {
-        species.genderRate < 0 -> null
-        random.nextInt(8) < species.genderRate -> "female"
-        else -> "male"
-    }
+    val gender = randomGender(pokemonId, random)
     return NewPokemon(
         pokemonId,
         shiny,
@@ -106,4 +110,14 @@ fun newPokemon(
         details.nickname?.trim()?.ifEmpty { null },
         details.points?.let { StatBlock(it[0], it[1], it[2], it[3], it[4], it[5]) } ?: StatBlock(),
     )
+}
+
+/** As likely as in its species; null when it has none */
+fun randomGender(pokemonId: Int, random: Random = Random.Default): String? {
+    val rate = Pokedex.species(pokemonId).genderRate
+    return when {
+        rate < 0 -> null
+        random.nextInt(8) < rate -> "female"
+        else -> "male"
+    }
 }

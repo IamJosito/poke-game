@@ -4,43 +4,64 @@
   role="alertdialog"
   aria-labelledby="confirm-dialog-title"
   aria-describedby="confirm-dialog-message"
-  class="trainer-card card-surface fixed inset-0 z-50 m-auto h-fit max-h-[calc(100dvh-1rem)] w-[min(24rem,calc(100vw-1rem))] overflow-y-auto backdrop:bg-black/60"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[calc(var(--svh)-1rem)] w-[min(31.25rem,calc(var(--vw)-1rem))] overflow-hidden max-md:!w-full"
+  [class.md:!w-[440px]]="compact()"
   (cancel)="cancel($event)"
 >
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-3">
-      <h2 id="confirm-dialog-title" class="card-title min-w-0 flex-1">
-        <span aria-hidden="true">{{ warning() ? '⚠ ' : '' }}</span>{{ heading() }}
-      </h2>
-      <button
-        type="button"
-        class="close-button"
-        [attr.aria-label]="'common.close' | translate"
-        (click)="cancelled.emit()"
-        data-close-x
+  <header>
+    <h2 id="confirm-dialog-title" class="min-w-0 flex-1">
+      <span aria-hidden="true">{{ warning() ? '⚠ ' : '' }}</span>{{ heading() }}
+    </h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [class]="compact() ? 'max-md:!h-11 max-md:!w-11' : null"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="cancelled.emit()"
+      data-close-x
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
       >
-        ✕
-      </button>
-    </div>
-    <p id="confirm-dialog-message" class="text-white/90">{{ message() }}</p>
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </header>
+  <div>
+    <p id="confirm-dialog-message" style="font-size: 16px">{{ message() }}</p>
     <!-- What else has to be chosen before going on -->
     <ng-content />
-    <div
-      class="flex flex-wrap gap-2"
-      [class.justify-end]="!centered()"
-      [class.justify-center]="centered()"
-    >
-      <button type="button" class="card-button card-button--ghost" (click)="cancelled.emit()">
-        {{ cancelLabel() ?? ('common.cancel' | translate) }}
-      </button>
-      <button
-        type="button"
-        [class]="danger() ? 'danger-button' : 'card-button'"
-        (click)="confirmed.emit()"
-        data-confirm
-      >
-        {{ confirmLabel() }}
-      </button>
-    </div>
   </div>
+  <footer
+    [class.!justify-center]="centered()"
+    [class]="
+      compact()
+        ? 'max-md:[&>button]:min-h-12 max-md:[&>button]:flex-1 max-md:[&>button]:px-2.5'
+        : null
+    "
+  >
+    <button type="button" class="pg-btn pg-lt" (click)="cancelled.emit()">
+      {{ cancelLabel() ?? ('common.cancel' | translate) }}
+    </button>
+    <button
+      type="button"
+      class="pg-btn"
+      [class.pg-dan]="danger()"
+      (click)="confirmed.emit()"
+      data-confirm
+    >
+      @if (icon(); as name) {
+        <app-pg-icon [name]="name" [size]="18" />
+      }
+      {{ confirmLabel() }}
+    </button>
+  </footer>
 </dialog>

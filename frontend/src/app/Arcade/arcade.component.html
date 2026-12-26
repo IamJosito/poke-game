@@ -1,166 +1,18 @@
-<app-screen [heading]="'arcade.heading' | translate" backLink="/">
-  @if (encounter.game(); as game) {
-    <div
-      class="mx-auto flex h-full max-w-3xl flex-col gap-4 p-2 sm:p-4 md:h-auto md:min-h-full md:justify-center"
-    >
-      <!-- The pills and the game share one screen, so they add no scroll on a phone -->
-      <div
-        class="flex min-h-full shrink-0 flex-col gap-2 md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
-      >
-        <div class="flex flex-wrap justify-center gap-2" data-pills>
-          <span class="arcade-pill bg-dex-orange" data-pill="streak">
-            {{ 'arcade.pillStreak' | translate: { count: arcadeStore.gameCaptures() } }}
-          </span>
-          <span class="arcade-pill bg-dex-ink" data-pill="next">
-            @if (arcadeStore.nextReward(); as amount) {
-              {{ 'arcade.pillNext' | translate: { amount } }}
-            } @else {
-              {{ 'arcade.pillCapped' | translate }}
-            }
-          </span>
-          @if (authStore.isLoggedIn() && arcadeStore.personalBest() !== null) {
-            <span class="arcade-pill bg-dex-ink" data-pill="record">
-              {{ 'arcade.pillRecord' | translate: { best: arcadeStore.personalBest()! } }}
-            </span>
-          }
-        </div>
-        <!-- Needs the whole width to fit a wide scene, as the reflex game does in the story -->
-        @switch (game) {
-          @case ('circle') {
-            <app-circle-catch
-              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0"
-            />
-          }
-          @case ('memory') {
-            <app-memory-lights
-              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(14rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
-            />
-          }
-          @case ('reflex') {
-            <app-reflex-catch
-              class="shrink-0 grow md:grow-0 md:h-[clamp(38.25rem,calc(100vh_-_13.75rem),44rem)] md:min-h-0 [@media(orientation:landscape)_and_(max-height:600px)]:!grow-0 [@media(orientation:landscape)_and_(max-height:600px)]:!h-[max(13.5rem,calc(100dvh_-_10rem))] [@media(orientation:landscape)_and_(max-height:600px)]:!min-h-0"
-            />
-          }
-        }
-      </div>
-      <div class="flex justify-center pb-2">
-        <button type="button" class="screen-action text-sm" (click)="encounter.stop()" data-change>
-          {{ 'arcade.change' | translate }}
-        </button>
-      </div>
-    </div>
-  } @else {
-    <!-- On wide screens the ranking stays in sight while the minigames scroll -->
-    <div class="mx-auto flex min-h-full max-w-6xl gap-3 p-2 sm:p-3 lg:h-full lg:min-h-[30rem]">
-      <section
-        class="flex min-w-0 flex-1 flex-col items-center gap-3 text-center lg:overflow-y-auto"
-        aria-labelledby="arcade-title"
-      >
-        <h2
-          id="arcade-title"
-          class="game-title rounded-full bg-dex-ink px-4 text-base font-bold text-white sm:px-6 sm:py-1 sm:text-xl"
-        >
-          {{ 'arcade.pick' | translate }}
-        </h2>
-        <p class="game-panel rounded-xl px-4 py-2 text-sm text-gray-700 sm:text-base" data-practice>
-          {{ 'arcade.intro' | translate }}
-        </p>
-
-        @if (pokemonStore.loading()) {
-          <p class="game-panel rounded-xl px-4 py-2" role="status">
-            {{ 'common.loadingPokemon' | translate }}
-          </p>
-        } @else if (pokemonStore.error(); as error) {
-          <div class="game-panel flex flex-col items-center gap-3 rounded-xl p-4">
-            <p class="notice-error" role="alert">{{ error | translate }}</p>
-            <button
-              type="button"
-              class="game-button game-button--sm"
-              data-retry
-              (click)="pokemonStore.reload()"
-            >
-              {{ 'common.retry' | translate }}
-            </button>
-          </div>
-        } @else {
-          @if (encounter.failedId(); as failedId) {
-            <div class="game-panel flex flex-col items-center gap-2 rounded-xl p-3">
-              <p class="notice-error" role="alert">{{ 'errors.loadDetail' | translate }}</p>
-              <button
-                type="button"
-                class="screen-action text-sm"
-                (click)="encounter.lookFor(failedId)"
-                data-retry
-              >
-                {{ 'common.retry' | translate }}
-              </button>
-            </div>
-          }
-          @if (encounter.searching()) {
-            <p class="game-panel rounded-xl px-4 py-2" role="status">
-              {{ 'detail.loading' | translate }}
-            </p>
-          }
-          <ul class="grid w-full grid-cols-2 gap-2 p-1 md:grid-cols-3 md:gap-3">
-            @for (game of games; track game.id) {
-              <li class="flex">
-                <button
-                  type="button"
-                  class="flex w-full flex-col gap-2 rounded-3xl border-4 border-dex-frame bg-dex-stripes p-1.5 text-center shadow-lg transition hover:-translate-y-1 hover:border-dex-orange focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-dex-orange disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 md:p-2"
-                  [disabled]="encounter.searching() || (game.id === 'battle' && !canBattle())"
-                  (click)="choose(game.id)"
-                  [attr.data-game]="game.id"
-                >
-                  <span
-                    class="block h-24 w-full overflow-hidden rounded-xl border-4 border-dex-ink bg-white md:h-32 xl:h-40"
-                  >
-                    <app-game-art [game]="game.id" />
-                  </span>
-                  <span
-                    class="game-title my-auto self-stretch rounded-full bg-dex-red px-2 py-1 text-sm font-bold leading-tight text-white md:text-base"
-                    data-game-title
-                  >
-                    {{ game.nameKey | translate }}
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
-          @if (!canBattle()) {
-            <p class="game-panel rounded-xl px-4 py-2 text-sm" data-battle-hint>
-              {{
-                (battleStore.loggedIn() ? 'battle.entryNeedsTeam' : 'battle.entryNeedsLogin')
-                  | translate
-              }}
-            </p>
-          }
-        }
-
-        <!-- Floats over the minigames where there is no room for the ranking beside them -->
-        <div class="sticky bottom-3 mt-auto self-end lg:hidden">
-          <button
-            type="button"
-            class="game-button game-button--sm min-h-12"
-            aria-haspopup="dialog"
-            (click)="rankingOpen.set(true)"
-            data-open-ranking
-          >
-            <app-icon [icon]="icons.ranking" class="h-5 w-5" />
-            {{ 'arcade.rankingOpen' | translate }}
-          </button>
-        </div>
-      </section>
-
-      <aside
-        class="game-panel hidden w-[340px] shrink-0 flex-col rounded-xl p-3 text-gray-900 lg:flex [&:has([data-ranking-login])]:self-start"
-        aria-labelledby="ranking-title"
-        data-ranking
-      >
-        <app-arcade-ranking headingId="ranking-title" />
-      </aside>
-    </div>
+<ng-template #game>
+  @switch (encounter.game()) {
+    @case ('circle') {
+      <app-circle-catch />
+    }
+    @case ('memory') {
+      <app-memory-lights />
+    }
+    @case ('reflex') {
+      <app-reflex-catch />
+    }
   }
+</ng-template>
 
+<ng-template #extras>
   <!-- Waits for the Pokémon that got away to leave -->
   @if (
     encounter.acting() && encounter.closing() === 'fled' ? null : arcadeStore.summary();
@@ -178,8 +30,139 @@
       />
     }
   }
-  <!-- After the summary, so it opens over it -->
-  @if (rankingOpen()) {
-    <app-ranking-sheet (closed)="rankingOpen.set(false)" />
-  }
-</app-screen>
+</ng-template>
+
+@if (phone && encounter.game()) {
+  <!-- The game takes the whole screen on a phone: no title bar and no tabs -->
+  <div class="pg-screen block h-[var(--svh)] overflow-hidden bg-[var(--bg)] text-[var(--txt)]">
+    <ng-container [ngTemplateOutlet]="game" />
+    <ng-container [ngTemplateOutlet]="extras" />
+  </div>
+} @else {
+  <app-screen [heading]="'arcade.heading' | translate" [backLink]="encounter.game() ? null : '/'">
+    @if (encounter.game()) {
+      <ng-container [ngTemplateOutlet]="game" />
+    } @else {
+      <div class="flex flex-col gap-3 p-3 md:gap-4 md:px-6 md:pb-5 md:pt-3" data-testid="arcade">
+        <p class="pg-mut m-0" data-practice>{{ 'arcade.intro' | translate }}</p>
+
+        @if (pokemonStore.loading()) {
+          <p class="m-0" role="status">{{ 'common.loadingPokemon' | translate }}</p>
+        } @else if (pokemonStore.error(); as error) {
+          <div class="flex flex-wrap items-center gap-3">
+            <p class="m-0" role="alert">{{ error | translate }}</p>
+            <button type="button" class="pg-btn pg-s" data-retry (click)="pokemonStore.reload()">
+              {{ 'common.retry' | translate }}
+            </button>
+          </div>
+        }
+        @if (encounter.failedId(); as failedId) {
+          <div class="flex flex-wrap items-center gap-3">
+            <p class="m-0" role="alert">{{ 'errors.loadDetail' | translate }}</p>
+            <button
+              type="button"
+              class="pg-btn pg-s"
+              (click)="encounter.lookFor(failedId)"
+              data-retry
+            >
+              {{ 'common.retry' | translate }}
+            </button>
+          </div>
+        }
+        <!-- On the card of the minigame, so nothing on the page moves -->
+        <p class="sr-only" role="status">
+          @if (encounter.searching()) {
+            {{ 'detail.loading' | translate }}
+          }
+        </p>
+
+        <div class="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_380px]">
+          <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 md:gap-4">
+            @for (game of games; track game.id) {
+              <li class="flex">
+                <button
+                  type="button"
+                  class="pg-card flex h-[178px] w-full flex-col overflow-hidden !p-0 text-left md:h-[282px]"
+                  [class.pg-zz]="
+                    pokemonStore.loading() ||
+                    !!pokemonStore.error() ||
+                    encounter.searching() ||
+                    (game.id === 'battle' && !canBattle())
+                  "
+                  [disabled]="
+                    pokemonStore.loading() ||
+                    !!pokemonStore.error() ||
+                    encounter.searching() ||
+                    (game.id === 'battle' && !canBattle())
+                  "
+                  (click)="choose(game.id)"
+                  [attr.data-game]="game.id"
+                >
+                  <span
+                    class="relative flex h-[92px] items-center justify-center overflow-hidden md:h-auto md:flex-1"
+                  >
+                    <app-game-art [game]="game.id" />
+                    @if (encounter.searching() && opening() === game.id) {
+                      <span
+                        class="absolute inset-0 flex items-center justify-center bg-black/40"
+                        aria-hidden="true"
+                        data-opening
+                      >
+                        <span
+                          class="h-11 w-11 animate-spin rounded-full border-4 border-white border-t-transparent"
+                        ></span>
+                      </span>
+                    }
+                    @if (record(game.id); as best) {
+                      <span class="pg-tag absolute right-2.5 top-2.5 max-md:hidden">{{
+                        'arcade.pillRecord' | translate: { best }
+                      }}</span>
+                    }
+                  </span>
+                  <span
+                    class="flex min-h-0 flex-col px-2.5 py-2 md:h-[72px] md:flex-row md:items-center md:gap-3 md:p-3.5"
+                  >
+                    <b
+                      class="flex h-9 min-w-0 items-center text-base leading-[1.1] md:h-auto md:flex-1 md:text-xl"
+                      data-game-title
+                      >{{ game.nameKey | translate }}</b
+                    >
+                    <span class="flex items-center justify-between text-sm">
+                      @if (record(game.id); as best) {
+                        <span class="pg-mut md:hidden">{{
+                          'arcade.pillRecord' | translate: { best }
+                        }}</span>
+                      } @else {
+                        <span></span>
+                      }
+                      <span class="pg-tag pg-rd md:hidden">{{ 'home.play' | translate }}</span>
+                      <span class="pg-btn max-md:hidden">{{ 'home.play' | translate }}</span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+
+          <aside
+            class="pg-panel flex h-[560px] min-h-0 flex-col gap-3 md:h-[580px]"
+            aria-labelledby="ranking-title"
+            data-ranking
+          >
+            <app-arcade-ranking headingId="ranking-title" />
+          </aside>
+        </div>
+
+        @if (!canBattle()) {
+          <p class="pg-mut m-0 min-h-[1.5em] text-sm" data-battle-hint>
+            {{
+              (battleStore.loggedIn() ? 'battle.entryNeedsTeam' : 'battle.entryNeedsLogin')
+                | translate
+            }}
+          </p>
+        }
+      </div>
+    }
+    <ng-container [ngTemplateOutlet]="extras" />
+  </app-screen>
+}

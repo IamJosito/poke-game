@@ -1,0 +1,200 @@
+/* The drawer of the design, as a modal dialog. It keeps still while the page under it does too */
+.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 350px;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 12px 0;
+  border: 0;
+  border-left: 2px solid var(--line);
+  overflow: hidden;
+  color: var(--txt);
+  animation: enter 0.18s ease-out;
+}
+
+.panel::backdrop {
+  background: color-mix(in srgb, var(--scr) 72%, transparent);
+}
+
+/* While it asks whether to remove a friend, only the question is on screen */
+.panel.away {
+  visibility: hidden;
+}
+
+.panel.away::backdrop {
+  background: none;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 3px 3px max(34px, env(safe-area-inset-bottom));
+}
+
+.list.grouped {
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.segments button {
+  min-height: 40px;
+}
+
+/* What is being done with the field, or the menu that is open */
+.on,
+.on:hover {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.group {
+  flex-shrink: 0;
+  border-radius: var(--r2);
+}
+
+/* Where the friend being dragged would go */
+.group.over {
+  background: var(--inner);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.caret {
+  color: var(--mut);
+  transition: transform 0.15s;
+}
+
+.caret.open {
+  transform: rotate(90deg);
+}
+
+.friend,
+button.friend:hover {
+  height: 60px;
+  background: none;
+  border-color: transparent;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.friend.offline {
+  opacity: 0.72;
+}
+
+.friend.lifted {
+  opacity: 0.35;
+}
+
+.ghost {
+  position: absolute;
+  z-index: 45;
+  width: 262px;
+  height: 60px;
+  border-color: var(--gold);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.menu {
+  position: absolute;
+  z-index: 40;
+  left: 24px;
+  right: 16px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+}
+
+.picks {
+  height: 220px;
+}
+
+.moves {
+  max-height: 264px;
+}
+
+.box {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ctrl);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.box.checked {
+  border-color: var(--green2);
+  background: var(--green2);
+  color: #fff;
+}
+
+.option {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Under the title bar (60 px) and next to the menu of the app (208 px), which stay lit. The backdrop
+   still takes the whole window, so a click anywhere out of the panel closes it */
+@media (min-width: 768px) {
+  .panel {
+    top: 60px;
+    width: 360px;
+    padding: 16px 16px 0;
+  }
+
+  .panel::backdrop {
+    --shade: color-mix(in srgb, var(--scr) 45%, transparent);
+
+    background: linear-gradient(var(--shade), var(--shade)) 208px 60px no-repeat;
+  }
+
+  .list {
+    padding-bottom: 16px;
+  }
+
+  .segments button {
+    min-height: 30px;
+  }
+
+  .option {
+    min-height: 40px;
+  }
+
+  .picks {
+    height: 200px;
+  }
+
+  .moves {
+    max-height: 240px;
+  }
+}
+
+@keyframes enter {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.empty {
+  min-height: 300px;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.empty p {
+  font-weight: 500;
+  font-size: 15px;
+}

@@ -42,13 +42,12 @@ describe('ConfirmDialogComponent', () => {
   it('puts the buttons in the middle when asked to', () => {
     const { fixture, element, button } = setup();
     const row = () => button('Sort all').parentElement!;
-    expect(row().classList.contains('justify-end')).toBe(true);
+    expect(row().classList.contains('!justify-center')).toBe(false);
 
     fixture.componentRef.setInput('centered', true);
     TestBed.tick();
 
-    expect(row().classList.contains('justify-center')).toBe(true);
-    expect(row().classList.contains('justify-end')).toBe(false);
+    expect(row().classList.contains('!justify-center')).toBe(true);
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
@@ -65,7 +64,7 @@ describe('ConfirmDialogComponent', () => {
 
     const extra = (fixture.nativeElement as HTMLElement).querySelector('[data-extra]')!;
 
-    expect(extra.nextElementSibling?.querySelectorAll('button')).toHaveLength(2);
+    expect(extra.parentElement?.nextElementSibling?.querySelectorAll('button')).toHaveLength(2);
   });
 
   it('cancels with Escape', () => {

@@ -16,6 +16,34 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battle',
     renderMode: RenderMode.Client,
   },
+  // Its guard asks for a session, which only the browser has
+  {
+    path: 'reputation',
+    renderMode: RenderMode.Client,
+  },
+  // The friends are the ones of the account, which only the browser knows
+  {
+    path: 'friends/:id/card',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'friends/teams',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'friends/teams/:teamId',
+    renderMode: RenderMode.Client,
+  },
+  // Which Pokémon has a screen depends on what the trainer caught
+  {
+    path: 'pokedex/:id',
+    renderMode: RenderMode.Client,
+  },
+  // The copies are the ones of the trainer, which only the browser knows
+  {
+    path: 'box/:copyId',
+    renderMode: RenderMode.Client,
+  },
   {
     path: '**',
     renderMode: RenderMode.Prerender,

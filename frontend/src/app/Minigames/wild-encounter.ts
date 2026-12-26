@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { from, Subject, Subscription } from 'rxjs';
 import { TranslationKey } from '../i18n/translations';
-import { Encounter } from '../models/capture.model';
+import { CaughtItem, Encounter } from '../models/capture.model';
 import { PokemonDetail } from '../models/pokemon-detail.model';
 import { PokemonDetailService } from '../services/pokemon-detail.service';
 import { ImagePreloaderService } from '../services/image-preloader.service';
@@ -19,6 +19,7 @@ import { MoneyEffectsService, WalletHold } from '../shared/Wallet/money-effects.
 import { SoundService } from '../sound/sound.service';
 import { ArcadeStore } from '../store/arcade.store';
 import { CaptureStore } from '../store/capture.store';
+import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { ReputationStore } from '../store/reputation.store';
@@ -51,6 +52,8 @@ export type RoundResult = {
   record: boolean;
   /** Which copy of its species it is; `null` when it was not kept */
   copy: number | null;
+  /** The item it held, which is in the Bag or paid */
+  heldItem?: CaughtItem | null;
 };
 
 /**
@@ -63,6 +66,7 @@ export class WildEncounter {
   private readonly captureStore = inject(CaptureStore);
   private readonly arcade = inject(ArcadeStore);
   private readonly inventory = inject(InventoryStore);
+  private readonly heldItems = inject(HeldItemStore);
   private readonly reputation = inject(ReputationStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
@@ -181,7 +185,11 @@ export class WildEncounter {
     // Nothing pops up over a round being played
     const activity = inject(GameActivity);
     effect(() => activity.set(this.game() !== null && (!this.ended() || this.running())));
-    this.destroyRef.onDestroy(() => activity.set(false));
+    effect(() => activity.arcade.set(this.mode === 'arcade' ? this.game() : null));
+    this.destroyRef.onDestroy(() => {
+      activity.set(false);
+      activity.arcade.set(null);
+    });
   }
 
   /** Arcade only: goes back to choosing a minigame, which ends the game being played */
@@ -264,6 +272,11 @@ export class WildEncounter {
       return;
     }
     if (outcome === 'kept' || outcome === 'notKept') {
+      const heldItem = this.captureStore.lastHeldItem();
+      if (heldItem && heldItem.money === null) {
+        // It is in the Bag, or in the berries of the inventory
+        void this.heldItems.refresh();
+      }
       const copy = this.captureStore.capturedCounts().get(pokemonId) ?? null;
       this.unkept.set(outcome === 'notKept');
       this.won.set(true);
@@ -271,6 +284,7 @@ export class WildEncounter {
         earned: this.captureStore.lastEarned() ?? undefined,
         record: false,
         copy: outcome === 'kept' ? copy : null,
+        heldItem,
       });
       this.prepare();
     } else {

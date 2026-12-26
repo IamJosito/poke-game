@@ -15,7 +15,7 @@ export type ActiveBerry = { id: string; endsAt: string; secondsLeft: number };
 export type Inventory = {
   pokeballs: Item[];
   berries: Item[];
-  /** Card styles, characters and themes bought, as `card-style:pixel` or `theme:league` */
+  /** Card styles, characters, themes and sound packs bought, as `card-style:pixel` or `theme:league` */
   cosmetics: string[];
   /** Poké Balls given just now as the starter pack, so it can be told once */
   starterPack: number;
@@ -32,12 +32,21 @@ export const EMPTY_INVENTORY: Inventory = {
   starterPack: 0,
 };
 
-export type ItemKind = 'ball' | 'berry' | 'card-style' | 'trainer-sprite' | 'theme' | 'effect';
+export type ItemKind =
+  | 'ball'
+  | 'berry'
+  | 'card-style'
+  | 'trainer-sprite'
+  | 'theme'
+  | 'soundStyle'
+  | 'effect'
+  /** An item to hold that is not a berry */
+  | 'held-item';
 
-/** What is bought only once and then kept */
-export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry'>;
+/** What is bought only once and then kept with the inventory; the items to hold are apart */
+export type CosmeticKind = Exclude<ItemKind, 'ball' | 'berry' | 'held-item'>;
 
-/** Balls and berries are bought by the unit; a card style, a character or a theme only once */
+/** Balls and berries are bought by the unit; everything else only once */
 export function stacks(kind: ItemKind): kind is 'ball' | 'berry' {
   return kind === 'ball' || kind === 'berry';
 }

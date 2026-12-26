@@ -5,12 +5,15 @@ import { TranslationKey } from '../../i18n/translations';
 import { ItemPrice, PriceKind, PriceType } from '../../models/price.model';
 import { LanguageService } from '../../services/language.service';
 import { PriceService } from '../../services/price.service';
-import { CardComponent } from '../../shared/Card/card.component';
 import { FilterChipsComponent, FilterOption } from '../../shared/FilterChips/filter-chips';
+import { AmountPipe } from '../../shared/AmountPipe/amount.pipe';
+import { HeldItemIconComponent } from '../../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../../shared/HeldItems/held-item-names';
 import { PickaxeIconComponent } from '../../shared/PickaxeIcon/pickaxe-icon';
 import { priceItemView } from '../../shared/resources/resource-view';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
+import { berryOf } from '../../shared/Wallet/berries';
 import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store';
 import { CardThumbnailComponent } from '../../Trainer/TrainerCard/designs/card-thumbnail';
 import { TrainerCardDataService } from '../../Trainer/TrainerCard/trainer-card-data';
@@ -24,6 +27,7 @@ const MIN_PRICE: Record<PriceType, number> = { buy: 1, sell: 0 };
 const KINDS: readonly PriceKind[] = [
   'ball',
   'berry',
+  'held-item',
   'material',
   'recipe',
   'card-style',
@@ -31,7 +35,16 @@ const KINDS: readonly PriceKind[] = [
   'theme',
   'pickaxe',
   'training',
+  'soundStyle',
 ];
+
+/** What a repeated rare item pays, as it has no price */
+export const RARE_DUPLICATE = 10_000;
+
+/** What an item to hold the trainer already has pays when it comes again; the server pays it */
+export function duplicatePay(price: number | null): number {
+  return price === null ? RARE_DUPLICATE : Math.floor(price / 2);
+}
 
 const ERROR_KEYS: Record<string, TranslationKey> = {
   INVALID_PRICE: 'adminPrices.invalid',
@@ -55,15 +68,16 @@ const keyOf = ({ kind, id }: Pick<ItemPrice, 'kind' | 'id'>) => `${kind}:${id}`;
   selector: 'app-admin-prices',
   templateUrl: './admin-prices.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Fills the screen, so the prices scroll inside the card under the search and its filters
-  host: { class: 'flex min-h-0 flex-1 flex-col' },
+  // Fills the screen, so the prices scroll under the search and its filters
+  host: { class: 'flex h-full min-h-0 flex-col gap-[14px]' },
   imports: [
-    CardComponent,
     TranslatePipe,
     NgOptimizedImage,
     FilterChipsComponent,
     CardThumbnailComponent,
     PickaxeIconComponent,
+    HeldItemIconComponent,
+    AmountPipe,
   ],
 })
 export class AdminPricesComponent {
@@ -71,6 +85,7 @@ export class AdminPricesComponent {
   private readonly service = inject(PriceService);
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
+  protected readonly names = inject(HeldItemNames);
   protected readonly cardData = inject(TrainerCardDataService).data;
 
   protected readonly types: readonly PriceType[] = ['buy', 'sell'];
@@ -99,6 +114,9 @@ export class AdminPricesComponent {
       ...item,
       key: keyOf(item),
       view: priceItemView(item.kind, item.id, this.languageService),
+      // The new berries only work in battle, and are drawn as the items to hold
+      held: item.kind === 'held-item' || (item.kind === 'berry' && !berryOf(item.id)),
+      duplicate: item.kind === 'held-item' ? duplicatePay(item.buy) : null,
     })),
   );
 

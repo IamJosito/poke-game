@@ -1,21 +1,36 @@
-import { IconComponent } from '../shared/Icon/icon';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { ballSpriteUrl, BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
 import { ThemeId } from '../models/trainer.model';
 import { AuthStore } from '../store/auth.store';
+import {
+  filterOf,
+  heldItem,
+  HeldItem,
+  HeldItemFilter,
+  heldItemIconUrl,
+  isHeldBerry,
+  loadHeldItems,
+  raresFirst,
+} from '../catalog/held-items';
+import { PokemonCopy } from '../models/capture.model';
 import { TranslationKey } from '../i18n/translations';
 import { PickaxeId } from '../models/mine.model';
 import { ItemDescriptionService, ItemTexts } from '../services/item-description.service';
 import { LanguageService } from '../services/language.service';
-import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ConfirmDialogComponent } from '../shared/ConfirmDialog/confirm-dialog';
-import { ItemRowComponent } from '../shared/ItemRow/item-row';
-import { SECTION_LINE_PATHS } from '../shared/section-line-paths';
 import { QuantityStepperComponent } from '../shared/QuantityStepper/quantity-stepper';
+import { MiniSpriteComponent } from '../shared/Friends/Trades/mini-sprite';
+import { HeldItemFiltersComponent } from '../shared/HeldItems/held-item-filters';
+import { HeldItemIconComponent } from '../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../shared/HeldItems/held-item-names';
+import { HeldItemSlotComponent } from '../shared/HeldItems/held-item-slot';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { PgIconComponent } from '../shared/PgIcon/pg-icon';
+import { PokeBallComponent } from '../shared/PokeBall/poke-ball';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ToastService } from '../shared/Toast/toast.service';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
@@ -24,7 +39,8 @@ import {
   berryEffectText,
   berryNameKey,
 } from '../shared/Wallet/ActiveBerry/active-berry';
-import { BERRIES, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
+import { BERRIES, BERRY_DURATION_MS, berryOf, berrySpriteUrl } from '../shared/Wallet/berries';
+import { HeldItemStore } from '../store/held-item.store';
 import { InventoryStore } from '../store/inventory.store';
 import { MineStore } from '../store/mine.store';
 import { TrainerStore } from '../store/trainer.store';
@@ -40,11 +56,11 @@ import {
   recipeItemId,
   workshopItemName,
 } from '../Workshop/workshop-items';
-import { WorkshopSheetComponent } from '../Workshop/WorkshopSheet/workshop-sheet';
-import { BAG_ICONS } from './bag-icons';
+import { BagTeamComponent } from './BagTeam/bag-team';
+import { EquipDialogComponent } from './EquipDialog/equip-dialog';
 import { ItemPictureComponent, PictureKind } from './ItemPicture/item-picture';
 
-export type BagSection = 'materials' | 'balls' | 'berries' | 'keys';
+export type BagSection = 'materials' | 'balls' | 'berries' | 'objects' | 'keys';
 
 /** One row of the bag, ready to show */
 export type BagItem = {
@@ -52,7 +68,7 @@ export type BagItem = {
   id: string;
   name: string;
   image: string | null;
-  /** `null` for card designs and themes, which are had only once */
+  /** `null` for card designs, themes and items to hold, which are had only once */
   quantity: number | null;
   inUse: boolean;
 };
@@ -64,8 +80,15 @@ const EMPTY_KEYS = {
   materials: 'bag.emptyMaterials',
   balls: 'bag.emptyBalls',
   berries: 'bag.emptyBerries',
+  objects: 'bag.emptyObjects',
   keys: 'bag.emptyKeys',
 } as const;
+
+/** The sections in sight at once on phones, where the rest are behind a button */
+const SECTION_PAGES: readonly (readonly BagSection[])[] = [
+  ['materials', 'balls', 'berries'],
+  ['objects', 'keys'],
+];
 
 const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
 
@@ -73,23 +96,30 @@ const keyOf = ({ kind, id }: Pick<BagItem, 'kind' | 'id'>) => `${kind}:${id}`;
  * The bag: everything the trainer owns, by sections. The chosen item is described beside the
  * list, in a card from the bottom on phones, and from there berries are used, card designs and themes worn, and
  * balls, berries, materials and recipes thrown away. Recipes are used here or in the Workshop.
+ * Items and berries are given from here to the Pokémon that hold them, only with an account:
+ * visitors see every item there is.
  */
 @Component({
   selector: 'app-bag',
   templateUrl: './bag.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
     NgTemplateOutlet,
+    PgIconComponent,
+    PokeBallComponent,
     RouterLink,
     TranslatePipe,
     ScreenComponent,
-    ItemRowComponent,
     ItemPictureComponent,
     ActiveBerryComponent,
+    BagTeamComponent,
     ConfirmDialogComponent,
+    EquipDialogComponent,
+    HeldItemFiltersComponent,
+    HeldItemIconComponent,
+    HeldItemSlotComponent,
+    MiniSpriteComponent,
     QuantityStepperComponent,
-    WorkshopSheetComponent,
   ],
 })
 export class BagComponent {
@@ -97,20 +127,27 @@ export class BagComponent {
   private readonly trainer = inject(TrainerStore);
   private readonly workshop = inject(WorkshopStore);
   private readonly mine = inject(MineStore);
-  private readonly authStore = inject(AuthStore);
+  protected readonly authStore = inject(AuthStore);
+  protected readonly heldItems = inject(HeldItemStore);
+  protected readonly names = inject(HeldItemNames);
+  protected readonly phone = inject(PHONE_SCREEN)();
   private readonly toasts = inject(ToastService);
   private readonly languageService = inject(LanguageService);
   private readonly descriptions = inject(ItemDescriptionService);
   private readonly language = this.languageService.language;
 
-  protected readonly icons = BAG_ICONS;
-  protected readonly linePaths = SECTION_LINE_PATHS;
-  protected readonly sections: readonly BagSection[] = ['materials', 'balls', 'berries', 'keys'];
   protected readonly section = signal<BagSection>('materials');
+  /** The page of sections on phones */
+  protected readonly sectionPage = signal(0);
+  protected readonly sections = computed(() =>
+    this.phone ? SECTION_PAGES[this.sectionPage()] : SECTION_PAGES.flat(),
+  );
+  protected readonly filter = signal<HeldItemFilter>('all');
+  /** Every item to hold there is, for visitors */
+  protected readonly catalog = signal<readonly HeldItem[]>([]);
+  /** The item or the berry whose new holder is being chosen */
+  protected readonly equipping = signal<string | null>(null);
   private readonly selectedKey = signal<string | null>(null);
-  private readonly phoneScreen = inject(PHONE_SCREEN);
-  /** Whether the chosen item is described in a card from the bottom */
-  protected readonly onPhone = signal(false);
   /** While the server answers to a use */
   protected readonly using = signal(false);
   /** The item being thrown away and how many units of it were chosen */
@@ -122,6 +159,8 @@ export class BagComponent {
         return this.group(null, this.ballItems());
       case 'berries':
         return this.group(null, this.berryItems());
+      case 'objects':
+        return this.group(null, this.filtered(this.objectItems()));
       case 'keys':
         return [
           ...this.group('bag.pickaxes', this.pickaxeItems()),
@@ -133,16 +172,44 @@ export class BagComponent {
     }
   });
 
-  /** What is counted is shown as cards; card designs and themes, as rows */
-  protected readonly asCards = computed(() => this.section() !== 'keys');
-
   /** Balls, berries and materials are only known once the server answers; visitors have none */
   protected readonly loading = computed(() => {
     if (this.section() === 'materials') {
       return this.authStore.isLoggedIn() && !this.workshop.loaded() && !this.workshop.failed();
     }
+    if (this.section() === 'objects') {
+      return this.waitsForHeldItems();
+    }
     return !this.inventory.loaded() && ['balls', 'berries'].includes(this.section());
   });
+  private readonly waitsForHeldItems = computed(
+    () =>
+      this.authStore.isLoggedIn() &&
+      !this.heldItems.failed() &&
+      (!this.heldItems.loaded() || !this.catalog().length),
+  );
+  /** The items could not be asked for, and there are none from before */
+  protected readonly objectsFailed = computed(
+    () => this.section() === 'objects' && this.heldItems.failed() && !this.heldItems.loaded(),
+  );
+  /** Visitors have no items to hold, but they see them all */
+  protected readonly showcase = computed(() =>
+    this.section() === 'objects' && !this.authStore.isLoggedIn()
+      ? raresFirst(this.catalog()).filter((item) => !isHeldBerry(item.id) && this.fits(item))
+      : null,
+  );
+  /** There is something to filter */
+  protected readonly objectsShown = computed(
+    () => !this.loading() && this.objectItems().length > 0,
+  );
+  /** There are items, but none under the filter */
+  protected readonly filteredOut = computed(
+    () => this.section() === 'objects' && !this.groups().length && this.objectsShown(),
+  );
+  /** The team goes beside what its Pokémon can hold */
+  protected readonly showsTeam = computed(
+    () => this.authStore.isLoggedIn() && ['berries', 'objects'].includes(this.section()),
+  );
 
   protected readonly emptyKey = computed(() => EMPTY_KEYS[this.section()]);
 
@@ -158,7 +225,7 @@ export class BagComponent {
   /** The chosen item when its description comes from PokeAPI */
   private readonly apiItem = computed(() => {
     const item = this.selected();
-    const fromApi = item && (item.kind === 'ball' || item.kind === 'berry' || isApricorn(item.id));
+    const fromApi = item && (item.kind === 'ball' || isApricorn(item.id));
     return fromApi ? item.id : null;
   });
 
@@ -210,12 +277,6 @@ export class BagComponent {
     switch (item?.kind) {
       case 'ball':
         return [this.languageService.translate('bag.ballNote')];
-      case 'berry': {
-        const effect = berryEffectText(berryOf(item.id)!, this.languageService);
-        return this.inventory.activeBerry()
-          ? [effect, this.languageService.translate('berry.replaces')]
-          : [effect];
-      }
       case 'pickaxe':
         return [this.languageService.translate('bag.pickaxeNote')];
       case 'card-style':
@@ -230,6 +291,29 @@ export class BagComponent {
     }
   });
 
+  /** What the chosen berry does when catching; `null` for those that only work in battle */
+  protected readonly captureText = computed(() => {
+    const item = this.selected();
+    const berry = item?.kind === 'berry' ? berryOf(item.id) : null;
+    if (!berry) {
+      return null;
+    }
+    const texts = [
+      berryEffectText(berry, this.languageService),
+      this.languageService.translate('bag.captureTime', { minutes: BERRY_DURATION_MS / 60_000 }),
+    ];
+    if (this.inventory.activeBerry()) {
+      texts.push(this.languageService.translate('berry.replaces'));
+    }
+    return texts.join(' ');
+  });
+
+  /** Who holds the chosen item or berry, those of the team first */
+  protected readonly holder = computed((): PokemonCopy | null => {
+    const item = this.selected();
+    return item ? this.holderOf(item) : null;
+  });
+
   /** The dialog of throwing away, gone if the item is */
   protected readonly dropping = computed(() => {
     const drop = this.drop();
@@ -242,8 +326,17 @@ export class BagComponent {
   });
 
   constructor() {
+    // A rare item just won leads to where it is
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('section');
+    const page = SECTION_PAGES.findIndex((sections) => sections.some((name) => name === asked));
+    if (page >= 0) {
+      this.sectionPage.set(page);
+      this.section.set(asked as BagSection);
+    }
     this.inventory.show();
     this.workshop.show();
+    this.heldItems.show();
+    void loadHeldItems().then((catalog) => this.catalog.set(catalog));
   }
 
   /** A recipe already unlocked cannot be used again */
@@ -265,14 +358,43 @@ export class BagComponent {
     }
   }
 
-  protected select(item: BagItem): void {
-    this.onPhone.set(this.phoneScreen());
-    this.selectedKey.set(keyOf(item));
-    this.drop.set(null);
+  /** Phones show the sections in two pages, and changing the page opens its first one */
+  protected turnSections(): void {
+    const page = this.sectionPage() ? 0 : 1;
+    this.sectionPage.set(page);
+    this.open(SECTION_PAGES[page][0]);
   }
 
-  protected deselect(): void {
-    this.selectedKey.set(null);
+  /** The best placed Pokémon that holds it, that of the team first */
+  protected holderOf({ id, kind }: BagItem): PokemonCopy | null {
+    const holders = ['berry', 'object'].includes(kind) ? this.heldItems.holders().get(id) : null;
+    return holders?.find(({ teamSlot }) => teamSlot !== null) ?? holders?.[0] ?? null;
+  }
+
+  protected equipped(copy: PokemonCopy, itemId: string): void {
+    this.equipping.set(null);
+    this.toasts.success(
+      this.languageService.translate('heldItems.given', {
+        name: this.names.pokemon(copy),
+        item: this.names.item(itemId),
+      }),
+    );
+  }
+
+  /** The item goes back to the bag */
+  protected async takeOff(copy: PokemonCopy, itemId: string): Promise<void> {
+    const error = await this.heldItems.hold(copy, null);
+    if (error) {
+      this.toasts.error(this.languageService.translate(error));
+    } else {
+      this.toasts.success(
+        this.languageService.translate('heldItems.taken', { item: this.names.item(itemId) }),
+      );
+    }
+  }
+
+  protected select(item: BagItem): void {
+    this.selectedKey.set(keyOf(item));
     this.drop.set(null);
   }
 
@@ -320,6 +442,8 @@ export class BagComponent {
     const outcome = await this.inventory.discard(item.id, units);
     if (item.kind === 'material' || item.kind === 'recipe') {
       await this.workshop.load();
+    } else if (item.kind === 'berry') {
+      await this.heldItems.load();
     }
     if (outcome === 'discarded') {
       this.toasts.success(
@@ -412,16 +536,56 @@ export class BagComponent {
     }));
   }
 
+  /** Those that work when catching, in the order of the shop, and then those only for battle */
   private berryItems(): BagItem[] {
-    const owned = this.inventory.berries();
-    return BERRIES.filter(({ id }) => (owned.get(id) ?? 0) > 0).map(({ id }) => ({
+    const units = this.inventory.berries();
+    const held = this.heldItems.holders();
+    const catching: BagItem[] = BERRIES.filter(
+      ({ id }) => (units.get(id) ?? 0) > 0 || held.has(id),
+    ).map(({ id }) => ({
       kind: 'berry',
       id,
       name: this.languageService.translate(berryNameKey(id)),
       image: berrySpriteUrl(id),
-      quantity: owned.get(id)!,
+      quantity: units.get(id) ?? 0,
       inUse: false,
     }));
+    const battle: BagItem[] = [...this.heldItems.owned().values()]
+      .filter(({ id }) => isHeldBerry(id) && !berryOf(id))
+      .map(({ id, quantity }) => ({ ...this.heldItemOf('berry', id), quantity }));
+    return [...catching, ...battle];
+  }
+
+  /** The ones a Pokémon holds first */
+  private objectItems(): BagItem[] {
+    const items = [...this.heldItems.owned().values()]
+      .filter(({ id }) => !isHeldBerry(id))
+      .map(({ id }) => this.heldItemOf('object', id));
+    const held = this.heldItems.holders();
+    return [...items.filter(({ id }) => held.has(id)), ...items.filter(({ id }) => !held.has(id))];
+  }
+
+  private heldItemOf(kind: PictureKind, id: string): BagItem {
+    const item = heldItem(id);
+    return {
+      kind,
+      id,
+      name: this.names.item(id),
+      image: item && heldItemIconUrl(item),
+      quantity: null,
+      inUse: false,
+    };
+  }
+
+  private filtered(items: BagItem[]): BagItem[] {
+    return items.filter(({ id }) => {
+      const item = heldItem(id);
+      return item && this.fits(item);
+    });
+  }
+
+  private fits(item: HeldItem): boolean {
+    return this.filter() === 'all' || filterOf(item) === this.filter();
   }
 
   private pickaxeItems(): BagItem[] {

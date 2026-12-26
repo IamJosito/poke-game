@@ -1,10 +1,18 @@
 import { NgOptimizedImage } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
-import { loadCatalog, movesUpTo, PokedexCatalog } from '../../catalog/pokedex-catalog';
+import { learnableMoves, loadCatalog, PokedexCatalog } from '../../catalog/pokedex-catalog';
 import { TranslationKey } from '../../i18n/translations';
 import {
   AdminResource,
@@ -22,9 +30,13 @@ import {
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { PokemonDetailService } from '../../services/pokemon-detail.service';
+import { isHeldBerry } from '../../catalog/held-items';
 import { BatchLinesComponent } from '../../shared/BatchLines/batch-lines';
-import { CardComponent } from '../../shared/Card/card.component';
+import { ConfirmDialogComponent } from '../../shared/ConfirmDialog/confirm-dialog';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import { DEFAULT_SET_ICON } from '../../shared/IconPicker/icon-source';
+import { HeldItemIconComponent } from '../../shared/HeldItems/held-item-icon';
+import { HeldItemNames } from '../../shared/HeldItems/held-item-names';
 import { MoveModalComponent } from '../../shared/MoveModal/move-modal';
 import { NatureModalComponent } from '../../shared/NatureModal/nature-modal';
 import { QuantityStepperComponent } from '../../shared/QuantityStepper/quantity-stepper';
@@ -34,6 +46,7 @@ import {
   LEVEL_MIN,
   PICKED_LEVEL,
 } from '../../shared/resources/resource-view';
+import { ResourcePickerComponent } from '../../shared/ResourcePicker/resource-picker';
 import { SearchSelectComponent, SelectOption } from '../../shared/SearchSelect/search-select';
 import { PokeBallComponent } from '../../shared/PokeBall/poke-ball';
 import { SegmentedControlComponent } from '../../shared/SegmentedControl/segmented-control';
@@ -47,7 +60,7 @@ import { AdminStore, ConfirmationCancelledError } from '../../store/admin.store'
 import { AuthStore } from '../../store/auth.store';
 import { PokemonStore } from '../../store/pokemon.store';
 import { shinySpriteUrl, spriteUrl } from '../../transformer/pokemon.transformer';
-import { injectReloadOwnAccount, setErrorKey, shortList } from '../admin-account';
+import { batchMessage, injectReloadOwnAccount, setErrorKey } from '../admin-account';
 import { statsAt } from './give-pokemon-stats';
 
 /** Accounts asked for in each request of the selector */
@@ -76,6 +89,8 @@ const GIVE_ERRORS: Record<string, TranslationKey> = {
   INVALID_ABILITY: 'adminGive.errorAbility',
   INVALID_MOVE: 'adminGive.errorMove',
   INVALID_POINTS: 'adminGive.errorPoints',
+  INVALID_HELD_ITEM: 'adminGive.errorItem',
+  HELD_ITEM_OWNED: 'adminGive.heldItemOwned',
   BOXES_FULL: 'adminGive.boxesFull',
   ALREADY_OWNED: 'adminGive.alreadyOwned',
   TARGET_IS_ADMIN: 'adminUsers.targetIsAdmin',
@@ -91,15 +106,11 @@ type GenderChoice = 'random' | 'male' | 'female';
 @Component({
   selector: 'app-give-pokemon',
   templateUrl: './give-pokemon.html',
-  styleUrls: [
-    '../../Box/PokemonData/data-row.scss',
-    '../../Box/PokemonData/pokemon-data.scss',
-    '../../shared/stat-points.scss',
-  ],
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'block min-[1180px]:h-full' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CardComponent,
+    ConfirmDialogComponent,
+    PgIconComponent,
     NgOptimizedImage,
     PokeBallComponent,
     SelectMenuComponent,
@@ -112,6 +123,8 @@ type GenderChoice = 'random' | 'male' | 'female';
     NatureModalComponent,
     BatchLinesComponent,
     SetModalComponent,
+    HeldItemIconComponent,
+    ResourcePickerComponent,
   ],
 })
 export class GivePokemonComponent {
@@ -123,11 +136,11 @@ export class GivePokemonComponent {
   private readonly pokemonStore = inject(PokemonStore);
   private readonly details = inject(PokemonDetailService);
   private readonly sound = inject(SoundService);
+  protected readonly names = inject(HeldItemNames);
   private readonly reloadOwn = injectReloadOwnAccount();
 
   protected readonly levelMin = LEVEL_MIN;
   protected readonly levelMax = LEVEL_MAX;
-  protected readonly maxCopies = MAX_COPIES;
   protected readonly nicknameMax = NICKNAME_MAX;
   protected readonly pointsMax = STAT_POINTS_MAX;
   protected readonly totalMax = TOTAL_POINTS_MAX;
@@ -177,7 +190,19 @@ export class GivePokemonComponent {
   /** The four places, or `null` for the moves the species has at its level */
   protected readonly moves = signal<(string | null)[] | null>(null);
   protected readonly points = signal<number[]>(TRAINING_STATS.map(() => 0));
-  protected readonly quantity = signal(1);
+  /** What it holds; `null` for nothing */
+  protected readonly heldItem = signal<string | null>(null);
+  private readonly wanted = signal(1);
+  /** There is only one of each item to hold that is not a berry, so it comes with one copy */
+  protected readonly maxCopies = computed(() => {
+    const item = this.heldItem();
+    return item && !isHeldBerry(item) ? 1 : MAX_COPIES;
+  });
+  protected readonly quantity = computed(() => Math.min(this.wanted(), this.maxCopies()));
+  /** The items to hold the account has, which cannot be given again */
+  protected readonly ownedObjects = signal<ReadonlySet<string>>(new Set());
+  protected readonly itemOwned = computed(() => this.ownedObjects().has(this.heldItem() ?? ''));
+  protected readonly choosingItem = signal(false);
 
   protected readonly choosingNature = signal(false);
   protected readonly moveSlot = signal<number | null>(null);
@@ -228,12 +253,13 @@ export class GivePokemonComponent {
       : (data.speciesAbilities[id] ?? []).map((ability) => ({
           id: ability,
           name: data.abilities[ability]?.[lang] ?? ability,
+          hint: data.abilities[ability]?.desc[lang],
         }));
   });
 
   protected readonly abilityOptions = computed((): SelectOption[] => [
     { id: '', label: this.language.translate('adminGive.random') },
-    ...this.abilities().map(({ id, name }) => ({ id, label: name })),
+    ...this.abilities().map(({ id, name, hint }) => ({ id, label: name, hint })),
   ]);
 
   protected readonly sprite = computed(() => {
@@ -250,11 +276,11 @@ export class GivePokemonComponent {
     return id ? (this.catalog()?.natures[id]?.[this.language.language()] ?? id) : null;
   });
 
-  /** The moves the species learns by level up to the level chosen */
+  /** The moves the species can be taught at the level chosen */
   protected readonly learnable = computed(() => {
     const data = this.catalog();
     const id = this.pokemonId();
-    return data && id !== null ? movesUpTo(data, id, this.level()) : [];
+    return data && id !== null ? learnableMoves(data, id, this.level()) : [];
   });
   protected readonly moveViews = computed(() =>
     this.slots.map((slot) => {
@@ -298,9 +324,6 @@ export class GivePokemonComponent {
       label: STAT_LABELS[key],
       value: stats[key],
       points: this.points()[index],
-      segments: Array.from({ length: STAT_POINTS_MAX }, (_, point) =>
-        point < this.points()[index] ? 'added' : 'empty',
-      ),
       effect:
         nature && nature.up !== nature.down
           ? key === nature.up
@@ -314,26 +337,36 @@ export class GivePokemonComponent {
     }));
   });
 
-  protected readonly statTotal = computed(() =>
-    this.statViews().reduce((sum, stat) => sum + stat.value, 0),
-  );
-
   /** The experience a copy at level 100 cannot have */
   protected readonly experienceOff = computed(() => this.level() >= LEVEL_MAX);
 
   // The batch
   protected readonly batch = signal<readonly AdminResource[]>([]);
+  /** The batch opens on its own, so the page stays the same size with any number of Pokémon */
+  protected readonly reviewing = signal(false);
   protected readonly savingSet = signal<BatchSetDraft | null>(null);
   protected readonly setError = signal<TranslationKey | null>(null);
   protected readonly sending = signal(false);
 
-  protected readonly canGive = computed(() => this.pokemonId() !== null && !!this.target());
+  protected readonly canGive = computed(
+    () => this.pokemonId() !== null && !!this.target() && !this.itemOwned(),
+  );
 
   constructor() {
     const wanted = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('user'));
     if (Number.isInteger(wanted) && wanted > 0) {
       this.targetId.set(wanted);
     }
+    // Each account has its own items
+    effect(() => {
+      const id = this.target()?.id;
+      untracked(() => {
+        this.ownedObjects.set(new Set());
+        if (id !== undefined && this.heldItem()) {
+          void this.loadOwned();
+        }
+      });
+    });
     void loadCatalog().then((loaded) => this.catalog.set(loaded));
     void this.loadAccounts();
   }
@@ -399,6 +432,32 @@ export class GivePokemonComponent {
     this.moves.set(moves.some((move) => move !== null) ? moves : null);
   }
 
+  protected openItems(): void {
+    this.choosingItem.set(true);
+    void this.loadOwned();
+  }
+
+  protected pickItem([picked]: readonly AdminResource[]): void {
+    this.heldItem.set(picked?.itemId ?? null);
+    this.choosingItem.set(false);
+  }
+
+  /** Only to say it before: the API never gives an item twice */
+  private async loadOwned(): Promise<void> {
+    const target = this.target();
+    if (!target) {
+      return;
+    }
+    try {
+      const { objects } = await this.adminStore.run(() => this.service.ownedObjects(target.id));
+      if (this.target()?.id === target.id) {
+        this.ownedObjects.set(new Set(objects));
+      }
+    } catch {
+      // Asked again the next time it opens
+    }
+  }
+
   protected addPoint(stat: number, by: number): void {
     this.setPoints(stat, this.points()[stat] + by);
   }
@@ -410,7 +469,7 @@ export class GivePokemonComponent {
   }
 
   protected setQuantity(quantity: number): void {
-    this.quantity.set(quantity);
+    this.wanted.set(quantity);
   }
 
   /** What is chosen, as a line of a batch or the body of the request */
@@ -435,6 +494,7 @@ export class GivePokemonComponent {
       ...(this.ability() ? { ability: this.ability() } : {}),
       ...(this.moves() ? { moves: this.moves() } : {}),
       ...(points.some((value) => value > 0) ? { points } : {}),
+      ...(this.heldItem() ? { heldItem: this.heldItem() } : {}),
     };
   }
 
@@ -462,6 +522,9 @@ export class GivePokemonComponent {
       await this.adminStore.run(() => this.service.givePokemon(target.id, request));
       if (target.id === this.own()?.id) {
         this.reloadOwn();
+      }
+      if (this.heldItem()) {
+        void this.loadOwned();
       }
       this.sound.play('purchase');
       this.toasts.success(
@@ -499,13 +562,13 @@ export class GivePokemonComponent {
         this.toasts.error(this.language.translate('adminResources.batchNothing', { name }));
         return;
       }
-      const short = shortList(result, this.language, this.pokemonStore.pokemons());
       const message = this.language.translate('adminResources.batchGiven', { name });
       this.toasts.success(
-        short
-          ? `${message}. ${this.language.translate('adminResources.batchShort', { list: short })}`
-          : message,
+        batchMessage(message, result, this.language, this.pokemonStore.pokemons()),
       );
+      if (this.heldItem()) {
+        void this.loadOwned();
+      }
       this.sound.play('purchase');
       this.batch.set([]);
     } catch (error) {
@@ -558,7 +621,7 @@ export class GivePokemonComponent {
     if (!moves) {
       return;
     }
-    const known = new Set(this.learnable());
+    const known = new Set(this.learnable().map(({ id }) => id));
     const kept = moves.map((move) => (move !== null && known.has(move) ? move : null));
     this.moves.set(kept.some((move) => move !== null) ? kept : null);
   }

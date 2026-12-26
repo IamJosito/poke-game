@@ -1,52 +1,44 @@
-<app-card [heading]="'adminSets.title' | translate" headingId="tester-sets-heading">
-  @if (failed()) {
-    <p class="notice-error text-sm font-bold" role="alert" data-load-error>
-      {{ 'adminSets.loadFailed' | translate }}
-      <button type="button" class="text-link" (click)="load()">
-        {{ 'common.retry' | translate }}
-      </button>
-    </p>
-  }
-  @if (sets(); as list) {
-    <ul class="grid grid-cols-2 gap-2 md:grid-cols-4" aria-labelledby="tester-sets-heading">
-      @for (set of list; track set.id) {
-        <li class="min-w-0">
+@if (failed()) {
+  <p class="mb-2 font-bold" role="alert" data-load-error>
+    {{ 'adminSets.loadFailed' | translate }}
+    <button type="button" class="pg-lnk" (click)="load()">{{ 'common.retry' | translate }}</button>
+  </p>
+}
+@if (sets()) {
+  <ul
+    class="grid list-none grid-cols-2 gap-[14px] p-[3px] md:grid-cols-4"
+    [attr.aria-label]="'adminSets.title' | translate"
+  >
+    @for (card of cards(); track card.set.id) {
+      <li class="min-w-0">
+        <article
+          class="pg-card pg-ghost flex h-[250px] flex-col items-center justify-between gap-2 text-center"
+          [attr.data-set]="card.set.id"
+        >
+          <app-uses-ring
+            [icon]="card.set.iconUrl"
+            [left]="card.set.usesLeft"
+            [total]="card.set.limit.uses"
+          />
+          <h3 class="line-clamp-2 w-full [overflow-wrap:anywhere]">{{ card.set.name }}</h3>
+          <p class="pg-mut h-[34px] text-[13px]" data-uses>{{ card.status }}</p>
           <button
             type="button"
-            class="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl bg-white/10 p-2 hover:bg-white/20 focus-visible:outline focus-visible:outline-4 focus-visible:outline-dex-orange"
-            aria-haspopup="dialog"
-            (click)="show(set)"
-            [attr.data-set]="set.id"
+            class="pg-btn pg-s pg-lt pg-full !min-h-11"
+            [disabled]="busy() || !card.set.usesLeft"
+            (click)="apply(card.set)"
+            data-use
           >
-            <app-uses-ring
-              [icon]="set.iconUrl"
-              [left]="set.usesLeft"
-              [total]="set.limit.uses"
-              [limited]="set.limit.reset === 'DATES'"
-            />
-            <span class="line-clamp-2 h-12 w-full font-bold [overflow-wrap:anywhere]">{{
-              set.name
-            }}</span>
+            {{ 'testerSets.apply' | translate }}
           </button>
-        </li>
-      } @empty {
-        <li class="col-span-full p-4 text-center text-[13px] text-white/80" data-no-sets>
-          {{ 'testerSets.none' | translate }}
-        </li>
-      }
-    </ul>
-  } @else if (!failed()) {
-    <p class="p-4 text-center font-bold" role="status">{{ 'adminSets.loading' | translate }}</p>
-  }
-</app-card>
-
-@if (open(); as set) {
-  <app-tester-set-dialog
-    [set]="set"
-    [offset]="offset()"
-    [busy]="busy()"
-    [result]="result()"
-    (applied)="apply(set)"
-    (closed)="close()"
-  />
+        </article>
+      </li>
+    } @empty {
+      <li class="pg-mut col-span-full p-4 text-center" data-no-sets>
+        {{ 'testerSets.none' | translate }}
+      </li>
+    }
+  </ul>
+} @else if (!failed()) {
+  <p class="p-4 text-center font-bold" role="status">{{ 'adminSets.loading' | translate }}</p>
 }

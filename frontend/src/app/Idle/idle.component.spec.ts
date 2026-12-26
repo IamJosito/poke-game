@@ -32,7 +32,9 @@ describe('IdleComponent', () => {
   it('offers the farm and the mine, with the hunt to come', async () => {
     const { main, http } = await setup(false);
 
+    // The back button of the title comes first
     expect([...main.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/',
       '/idle/farm',
       '/idle/mine',
     ]);
@@ -43,6 +45,6 @@ describe('IdleComponent', () => {
   it('tells a user how many trees are ready', async () => {
     const { main } = await setup(true);
 
-    expect(main.querySelector('[data-ready]')?.textContent?.trim()).toBe('2 of 7 ready.');
+    expect(main.querySelector('[data-ready]')?.textContent?.trim()).toBe('2 of 7 ready');
   });
 });

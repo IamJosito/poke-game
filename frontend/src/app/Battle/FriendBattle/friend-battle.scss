@@ -1,0 +1,83 @@
+/* A page over the page: it takes the whole screen, with its own menu and title bar */
+.fb-over {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--txt);
+  outline: none;
+}
+
+.fb-over::backdrop {
+  background: none;
+}
+
+/* The sparks of the page would fall under it */
+.fb-sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The hazards of the player go over the tag */
+.bt-root .hb-inds.own {
+  bottom: 172px;
+}
+
+/* Over the box of the Pokémon of the player */
+.fb-tag {
+  position: absolute;
+  z-index: 4;
+  right: 28px;
+  bottom: 140px;
+  max-width: 300px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.fb-timer {
+  position: absolute;
+  z-index: 6;
+  top: 62px;
+  right: 14px;
+  width: 156px;
+  padding: 6px 10px;
+  border: 2px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--panel);
+}
+
+.bt-root .pg-gm {
+  // What the Pokémon holds goes on that corner of its box
+  .fb-tag {
+    right: 46px;
+    bottom: 122px;
+    max-width: 200px;
+  }
+
+  .fb-timer {
+    top: 92px;
+    right: auto;
+    // Beside what the rival holds, on that corner of its box
+    left: 42px;
+    width: 132px;
+  }
+
+  // The weather and the hazards of the rival, under the clock
+  .hb-inds:not(.own) {
+    top: 156px;
+  }
+
+  .hb-inds.own {
+    bottom: 154px;
+  }
+}

@@ -12,7 +12,14 @@ import {
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
-import { CaptureResult, CopyList, Encounter, PokemonCopy } from '../models/capture.model';
+import {
+  CaptureResult,
+  CaughtItem,
+  CopyList,
+  Encounter,
+  isLocked,
+  PokemonCopy,
+} from '../models/capture.model';
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
@@ -61,6 +68,8 @@ type CaptureState = {
   fullBoxes: FullBoxes | null;
   /** What the server paid for the last capture it answered */
   lastEarned: Earnings | null;
+  /** The item the last Pokémon caught held */
+  lastHeldItem: CaughtItem | null;
 };
 
 const initialState: CaptureState = {
@@ -74,6 +83,7 @@ const initialState: CaptureState = {
   moveError: null,
   fullBoxes: null,
   lastEarned: null,
+  lastHeldItem: null,
 };
 
 /** The API answers 409 when what was going to be released is protected or working */
@@ -82,6 +92,12 @@ function releaseError(error: unknown): TranslationKey {
     ? 'errors.releaseBlocked'
     : 'errors.release';
 }
+
+/** What the API says of a change of the copies that cannot be done */
+const CONFLICT_CODES: Record<string, TranslationKey> = {
+  ITEM_REPEATED: 'errors.teamItemRepeated',
+  COPY_RESERVED: 'errors.reserved',
+};
 
 /** Asks again for the copies, but only when a screen has asked for them before */
 function refreshCopies(store: {
@@ -198,7 +214,10 @@ export const CaptureStore = signalStore(
           answer = await firstValueFrom(send());
         } catch (failure) {
           const blocked = failure instanceof HttpErrorResponse && failure.status === 409;
-          patchState(store, { moveError: blocked ? conflict : error });
+          const code = blocked ? (failure.error as { code?: string } | null)?.code : null;
+          patchState(store, {
+            moveError: CONFLICT_CODES[code ?? ''] ?? (blocked ? conflict : error),
+          });
         }
         patchState(store, ({ pendingMoves }) => ({ pendingMoves: pendingMoves - 1 }));
         if (store._session.token() === token && store.pendingMoves() === 0) {
@@ -266,7 +285,7 @@ export const CaptureStore = signalStore(
         if (answer.saved) {
           refreshCopies(store);
         }
-        patchState(store, { lastEarned: answer.earned });
+        patchState(store, { lastEarned: answer.earned, lastHeldItem: answer.heldItem ?? null });
         store._wallet.receive(answer);
         store._reputation.receive(answer.reputation);
       }
@@ -317,6 +336,7 @@ export const CaptureStore = signalStore(
           savingIds: [...savingIds, pokemonId],
           saveError: null,
           lastEarned: null,
+          lastHeldItem: null,
         }));
 
         try {
@@ -351,9 +371,9 @@ export const CaptureStore = signalStore(
       /** Releases that copy only, which stays until the API has released it. A protected one stays */
       async releaseCopy(copy: PokemonCopy): Promise<void> {
         const token = store._session.token();
-        if (copy.protected || copy.working) {
+        if (isLocked(copy) || copy.working) {
           patchState(store, {
-            releaseError: copy.protected ? 'errors.releaseProtected' : 'errors.releaseBlocked',
+            releaseError: isLocked(copy) ? 'errors.releaseProtected' : 'errors.releaseBlocked',
           });
           return;
         }
@@ -396,7 +416,7 @@ export const CaptureStore = signalStore(
         const ids = copies
           .filter(
             (copy) =>
-              !copy.protected && !copy.working && !store.releasingCopyIds().includes(copy.id),
+              !isLocked(copy) && !copy.working && !store.releasingCopyIds().includes(copy.id),
           )
           .map((copy) => copy.id);
         if (!ids.length) {
@@ -581,11 +601,27 @@ export const CaptureStore = signalStore(
           copies: list.copies.map((copy) => (copy.id === trained.id ? trained : copy)),
         });
       },
+      /** Which item each copy holds, by the id of the copy; the ones that are not there hold none */
+      receiveHeldItems(holders: ReadonlyMap<number, string>): void {
+        if (!store._session.token() || !store._copiesResource.hasValue()) {
+          return;
+        }
+        const list = store._copiesResource.value();
+        const itemOf = ({ id }: PokemonCopy) => holders.get(id) ?? null;
+        if (list.copies.some((copy) => (copy.heldItem ?? null) !== itemOf(copy))) {
+          store._copiesResource.set({
+            ...list,
+            copies: list.copies.map((copy) => ({ ...copy, heldItem: itemOf(copy) })),
+          });
+        }
+      },
       /** Shows why a change of the copies was not even sent */
       refuseChange(error: TranslationKey): void {
         patchState(store, { moveError: error });
       },
+      /** Everything again: the counts too, over those known by the last captures and releases */
       reload(): void {
+        patchState(store, { confirmedCounts: {} });
         store._resource.reload();
         refreshCopies(store);
       },

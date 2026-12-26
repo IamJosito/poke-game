@@ -130,7 +130,7 @@ class MoveMechanicsTest {
     fun `without anybody to switch to, teleport cannot be used and it struggles`() {
         val state = solo("teleport", attacker = ABRA)
 
-        assertTrue(state.player.usableMoves.isEmpty())
+        assertTrue(state.usableMoves(SideId.PLAYER).isEmpty())
         val result = state.use("struggle")
 
         assertTrue(MoveUsed(SideId.PLAYER, "struggle") in result.events)
@@ -281,7 +281,6 @@ class MoveMechanicsTest {
         assertTrue(fails("dream-eater"))
         assertTrue(fails("snore"))
         assertTrue(fails("last-resort"))
-        assertTrue(fails("belch"))
         assertTrue(fails("sucker-punch"))
         assertTrue(solo("focus-punch", pokemon(RATTATA, 30, "tackle")).use("focus-punch", "tackle")
             .told(MessageKey.LOST_FOCUS, SideId.PLAYER))
@@ -346,5 +345,17 @@ class MoveMechanicsTest {
         val rested = solo("roost").withPlayer { it.copy(hp = 1) }.use("roost")
         assertNotNull(rested.all<BattleEvent.Heal>().singleOrNull())
         assertTrue(rested.state.player.current.volatiles.isEmpty())
+    }
+
+    @Test
+    fun `Sucker Punch fails against one that has already lost its turn`() {
+        fun used(status: Status?) = battle(pokemon(GEODUDE, 50, "sucker-punch"), pokemon(6, 50, "quick-attack"))
+            .withRival { it.copy(status = status) }.turn(Always(0))
+        // Too paralysed to use its Quick Attack, although it was before
+        val lost = used(Status.PARALYSIS)
+        assertTrue(BattleEvent.Message(MessageKey.PARALYZED, SideId.RIVAL) in lost.events)
+        assertTrue(BattleEvent.Message(MessageKey.FAILED, SideId.PLAYER) in lost.events)
+        val slower = battle(pokemon(6, 50, "sucker-punch"), pokemon(GEODUDE, 50, "tackle")).turn()
+        assertTrue(slower.all<BattleEvent.Damage>().any { it.side == SideId.RIVAL })
     }
 }

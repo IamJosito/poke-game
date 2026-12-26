@@ -89,10 +89,30 @@ describe('MineComponent', () => {
 
     expect(text('[data-energy]')).toBe('75 / 100');
     expect(text('[data-refill]')).toBe('Next energy (+25) in 06:12');
-    expect(text('[data-odd="copper"]')).toBe('Copper 44 %');
-    expect(text('[data-odd="gold"]')).toBe('? ??? 1 %');
+    expect(text('[data-odd="copper"]')).toBe('Copper44 %');
+    // The six pickaxes use their own pictures, and the ones not bought show a lock
+    expect(find('[data-pickaxe="wood"] img')!.getAttribute('src')).toBe(
+      '/assets/ui/sprites/pico-madera.png',
+    );
+    expect(find('[data-pickaxe="iron"] [data-lock]')).not.toBeNull();
+    expect(text('[data-odd="gold"]')).toBe('???1 %');
     expect(find<HTMLButtonElement>('[data-pickaxe="iron"]')!.disabled).toBe(true);
     expect(snapshotHtml(main())).toMatchSnapshot();
+  });
+
+  it('leaves out what the pickaxe never finds until it is known', async () => {
+    const { find } = await setup({
+      mine: {
+        odds: [
+          { itemId: 'copper', percent: 100, discovered: true },
+          { itemId: 'gold', percent: 0, discovered: true },
+          { itemId: 'diamond', percent: 0, discovered: false },
+        ],
+      },
+    });
+
+    expect(find('[data-odd="gold"]')).not.toBeNull();
+    expect(find('[data-odd="diamond"]')).toBeNull();
   });
 
   it('cannot start without 5 of energy', async () => {

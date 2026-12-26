@@ -2,17 +2,25 @@ package dev.pokegame.battle
 
 import dev.pokegame.arcade.saveBattleRun
 import dev.pokegame.captures.NewPokemon
+import dev.pokegame.captures.PokemonCopy
+import dev.pokegame.captures.holdAnother
+import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
+import dev.pokegame.captures.spendBerry
 import dev.pokegame.captures.teamCopies
+import dev.pokegame.items.gainItem
+import dev.pokegame.prices.PriceList
 import dev.pokegame.reputation.ReputationState
 import dev.pokegame.reputation.awardReputation
 import dev.pokegame.reputation.battleStreakOf
 import dev.pokegame.reputation.raiseBattleStreak
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.reputation.resetBattleStreak
+import dev.pokegame.shop.itemsOf
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
+import dev.pokegame.wallet.lockWallet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -67,14 +75,24 @@ data class Battle(
     val events: List<BattleEvent> = emptyList(),
 )
 
+/** The member of the team at [index] ate a [berry]: [left] in the bag, and whether it now [holds] another one */
+data class EatenBerry(val index: Int, val berry: String, val left: Int, val holds: Boolean)
+
+/** What the member of the team at [index] took from a wild Pokémon: [money] is what it paid, if it was a repeated one */
+data class WonItem(val index: Int, val itemId: String, val money: Long?)
+
 /** What happened when a turn was asked for */
 sealed interface PlayResult {
-    /** [balance] and [reputation] are only there once the battle is over */
+    /** [balance], [reputation], [berries], [items] and [rare] are only there once the battle is over */
     data class Played(
         val battle: Battle,
         val events: List<BattleEvent>,
         val balance: Money? = null,
         val reputation: ReputationState? = null,
+        val berries: List<EatenBerry>? = null,
+        val items: List<WonItem>? = null,
+        /** Only when it was won and [givesRares] */
+        val rare: RareWin? = null,
     ) : PlayResult
 
     data object NotFound : PlayResult
@@ -82,6 +100,13 @@ sealed interface PlayResult {
     data object Stale : PlayResult
     data object Invalid : PlayResult
 }
+
+/** A copy as it goes into a battle, with the item it holds */
+internal fun PokemonCopy.toBattle() =
+    NewPokemon(pokemonId, shiny, level, nature, ability, gender, moves, experience, nickname, statPoints, heldItem)
+
+/** The team of the user, ready for a battle; empty when they have none. Inside a transaction only. */
+fun battleTeam(userId: Long): List<NewPokemon> = teamCopies(userId).map { it.toBattle() }
 
 /** Forgets the battle of the user, without saving anything of it. Inside a transaction only. */
 fun dropBattle(userId: Long) {
@@ -92,25 +117,24 @@ fun dropBattle(userId: Long) {
 class BattleRepository(private val database: Database, private val random: Random = Random.Default) {
     /**
      * Starts a battle with the team of the user, in the place of the one they had; leaving a story
-     * one halfway loses the streak. Null when they have no team.
+     * one halfway loses the streak, and the berries eaten in either are replaced first. Null when
+     * they have no team.
      */
     suspend fun start(userId: Long, mode: BattleMode): Battle? = query {
         lock(userId)
-        val copies = teamCopies(userId)
-        if (copies.isEmpty()) {
+        if (teamCopies(userId).isEmpty()) {
             return@query null
         }
         val before = Battles.selectAll().where { Battles.userId eq userId }.singleOrNull()
+        if (before != null && before.state().phase != Phase.ENDED) {
+            replaceBerries(userId, before.copyIds(), before.state())
+        }
+        val copies = teamCopies(userId)
         if (before != null && before[Battles.mode] == BattleMode.STORY.id && before.state().phase != Phase.ENDED) {
             resetBattleStreak(userId)
         }
 
-        val team = copies.map {
-            NewPokemon(
-                it.pokemonId, it.shiny, it.level, it.nature, it.ability, it.gender, it.moves,
-                it.experience, it.nickname, it.statPoints,
-            )
-        }
+        val team = copies.map { it.toBattle() }
         // A series goes on only from an arcade battle that was won; any other way out ends it
         var runWins = 0
         if (before != null && before[Battles.mode] == BattleMode.ARCADE.id) {
@@ -145,32 +169,42 @@ class BattleRepository(private val database: Database, private val random: Rando
 
     /**
      * Gives up that battle, which saves nothing of it: a story one ends the streak and an arcade
-     * one the series, which is then ranked. One that is over is left as it is. False when the user
-     * has no such battle.
+     * one the series, which is then ranked. The berries eaten in it are gone, and replaced as in any
+     * other ending. One that is over is left as it is. Null when the user has no such battle.
      */
-    suspend fun abandon(userId: Long, battleId: Long): Boolean = query {
+    suspend fun abandon(userId: Long, battleId: Long): List<EatenBerry>? = query {
         lock(userId)
         val row = Battles.selectAll()
             .where { (Battles.id eq battleId) and (Battles.userId eq userId) }
             .forUpdate()
-            .singleOrNull() ?: return@query false
-        if (row.state().phase != Phase.ENDED) {
+            .singleOrNull() ?: return@query null
+        if (row.state().phase == Phase.ENDED) {
+            emptyList()
+        } else {
             if (row[Battles.mode] == BattleMode.STORY.id) {
                 resetBattleStreak(userId)
             } else {
                 saveBattleRun(userId, row[Battles.runWins])
             }
             dropBattle(userId)
+            replaceBerries(userId, row.copyIds(), row.state())
         }
-        true
     }
 
     /**
-     * Plays [action] on that battle, which must be at [version]. When it ends, the experience,
-     * levels and evolutions of the team, the money, the reputation and the streak are saved in the
-     * same transaction.
+     * Plays [action] on that battle, which must be at [version]. The berries eaten in it are gone
+     * at once, and back as soon as they are had back. When it ends, the experience, levels and
+     * evolutions of the team, the money, the reputation, the rare items and the streak are saved in the same
+     * transaction, with what was taken from a wild Pokémon, paid at the [prices] of now when the
+     * user already has it.
      */
-    suspend fun play(userId: Long, battleId: Long, version: Int, action: Action): PlayResult = query {
+    suspend fun play(
+        userId: Long,
+        battleId: Long,
+        version: Int,
+        action: Action,
+        prices: PriceList,
+    ): PlayResult = query {
         lock(userId)
         val row = Battles.selectAll()
             .where { (Battles.id eq battleId) and (Battles.userId eq userId) }
@@ -183,7 +217,8 @@ class BattleRepository(private val database: Database, private val random: Rando
         if (row[Battles.version] != version) {
             return@query PlayResult.Stale
         }
-        val result = turn(state, action) ?: return@query PlayResult.Invalid
+        val result = turn(state, action)?.let { it.copy(state = settleBerries(userId, row.copyIds(), it.state)) }
+            ?: return@query PlayResult.Invalid
 
         val mode = checkNotNull(BattleMode.of(row[Battles.mode]))
         var runWins = row[Battles.runWins]
@@ -198,8 +233,18 @@ class BattleRepository(private val database: Database, private val random: Rando
         }
         var balance: Money? = null
         var reputation: ReputationState? = null
+        var berries: List<EatenBerry>? = null
+        var items: List<WonItem>? = null
+        var rare: RareWin? = null
         if (result.state.phase == Phase.ENDED) {
-            saveTeam(userId, row[Battles.copyIds].split(',').map(String::toLong), result)
+            saveTeam(userId, row.copyIds(), result)
+            berries = replaceBerries(userId, row.copyIds(), result.state)
+            items = result.state.spoils().map { (index, item) ->
+                WonItem(index, item, gainItem(userId, item, prices).money)
+            }
+            if (result.state.outcome == Outcome.WON && result.state.rules.givesRares) {
+                rare = winRare(userId, prices, random)
+            }
             val rewards = result.events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
@@ -212,7 +257,22 @@ class BattleRepository(private val database: Database, private val random: Rando
             }
         }
         val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, result.events, balance, reputation)
+        PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare)
+    }
+
+    /** The rare item to choose, if there is one pending, and how far the next one is */
+    suspend fun rare(userId: Long): RareStanding = query {
+        lock(userId)
+        rareStanding(userId, random)
+    }
+
+    /**
+     * Gives the pending rare item [itemId], one of its options, once however many requests ask for it.
+     * With every rare item already owned there are no options, so [itemId] is null and it pays money.
+     */
+    suspend fun chooseRare(userId: Long, itemId: String?, prices: PriceList): Pair<ChooseBattleRareResult, Money> = query {
+        lock(userId)
+        chooseRare(userId, itemId, prices, random) to lockWallet(userId)
     }
 
     /** The turn, or the replacement of a fainted Pokémon; null when the action is not allowed */
@@ -228,18 +288,47 @@ class BattleRepository(private val database: Database, private val random: Rando
 
     /** Evolving only happens on the last turn, so only then may the ability have changed */
     private fun saveTeam(userId: Long, copyIds: List<Long>, last: TurnResult) {
-        val evolved = last.events.filterIsInstance<BattleEvent.Evolved>().map { it.index }.toSet()
+        val evolved = last.events.filterIsInstance<BattleEvent.Evolved>()
+            .filter { it.side == SideId.PLAYER }
+            .associateBy { it.index }
         copyIds.zip(last.state.player.members).forEachIndexed { index, (copyId, member) ->
             val pokemon = member.pokemon
+            val from = evolved[index]?.from ?: pokemon.pokemonId
             val ability = pokemon.ability.takeIf { index in evolved }
-            saveBattleProgress(userId, copyId, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
+            saveBattleProgress(userId, copyId, from, pokemon.pokemonId, pokemon.level, pokemon.experience, ability)
         }
     }
+
+    /**
+     * Takes from the user the berries [state] tells are eaten, and gives back those that were and no
+     * longer are. Only what was really taken comes back, so [state] is returned with it noted down
+     */
+    private fun settleBerries(userId: Long, copyIds: List<Long>, state: BattleState): BattleState {
+        val eaten = state.berriesEaten()
+        val back = state.paidBerries - eaten.keys
+        for (index in back) {
+            state.player.members[index].pokemon.heldItem?.let { restoreBerry(userId, copyIds[index], it) }
+        }
+        val paid = eaten.filter { (index, berry) ->
+            index !in state.paidBerries && spendBerry(userId, copyIds[index], berry)
+        }
+        return state.copy(paidBerries = state.paidBerries - back + paid.keys)
+    }
+
+    /** Gives another one to those of a battle that has just ended that ate theirs, and tells how each was left */
+    private fun replaceBerries(userId: Long, copyIds: List<Long>, last: BattleState): List<EatenBerry> =
+        last.berriesEaten().map { (index, berry) ->
+            val holds = holdAnother(userId, copyIds[index], berry)
+            EatenBerry(index, berry, itemsOf(userId)[berry] ?: 0, holds)
+        }
+
+    private fun ResultRow.copyIds(): List<Long> = this[Battles.copyIds].split(',').map(String::toLong)
 
     private fun streakOf(userId: Long, mode: BattleMode) =
         if (mode == BattleMode.STORY) battleStreakOf(userId) else 0
 
-    private fun ResultRow.state(): BattleState = Json.decodeFromString(this[Battles.state])
+    private fun ResultRow.state(): BattleState =
+        Json.decodeFromString<BattleState>(this[Battles.state]).withBerries()
 
     /** One battle change at a time for each user */
     private fun lock(userId: Long) {

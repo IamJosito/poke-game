@@ -10,6 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import {
+  heldItem,
+  HeldItem,
+  isHeldBerry,
+  loadHeldItems,
+  raresFirst,
+} from '../../catalog/held-items';
 import { TranslationKey } from '../../i18n/translations';
 import { BALLS } from '../../Minigames/CircleCatch/balls/ball-catalog';
 import { AdminResource } from '../../models/admin.model';
@@ -18,18 +25,26 @@ import { SoundService } from '../../sound/sound.service';
 import { PokemonStore } from '../../store/pokemon.store';
 import { MATERIALS, RECIPES, recipeItemId } from '../../Workshop/workshop-items';
 import { FilterChipsComponent, FilterOption } from '../FilterChips/filter-chips';
-import { PICKED_LEVEL, ResourceRef, resourceView, ResourceView } from '../resources/resource-view';
+import {
+  PICKED_LEVEL,
+  resourceMax,
+  ResourceRef,
+  resourceView,
+  ResourceView,
+} from '../resources/resource-view';
+import { PgIconComponent } from '../PgIcon/pg-icon';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
-import { BERRIES } from '../Wallet/berries';
+import { BERRIES, berryOf } from '../Wallet/berries';
 
 /** How many of each chosen resource the batch starts with */
 export const PICKED_QUANTITY = 10;
 
-type Category = 'balls' | 'berries' | 'materials' | 'recipes' | 'coins' | 'pokemon';
+type Category = 'balls' | 'berries' | 'objects' | 'materials' | 'recipes' | 'coins' | 'pokemon';
 
 const CATEGORY_KEYS: Record<Category, TranslationKey> = {
   balls: 'adminResources.balls',
   berries: 'adminResources.berries',
+  objects: 'adminResources.objects',
   materials: 'adminResources.materials',
   recipes: 'adminResources.recipes',
   coins: 'resourcePicker.coins',
@@ -37,18 +52,26 @@ const CATEGORY_KEYS: Record<Category, TranslationKey> = {
 };
 
 /** A card of the grid */
-type Tile = ResourceView & { category: Category; resource: ResourceRef; label: string };
+type Tile = ResourceView & {
+  category: Category;
+  resource: ResourceRef;
+  label: string;
+  /** Why it cannot be chosen: only for the items there is one of */
+  taken: TranslationKey | null;
+  rare: boolean;
+};
 
 /**
- * Modal to choose several resources at once: balls, berries, Workshop materials and recipes,
+ * Modal to choose several resources at once: balls, berries, items to hold, Workshop materials and recipes,
  * currencies and Pokémon, searched by name or filtered by kind. It keeps the same height whatever
- * it shows. The Pokémon chosen are all shiny or none.
+ * it shows. The Pokémon chosen are all shiny or none. With `holding` it chooses instead the one item
+ * or berry a Pokémon will hold.
  */
 @Component({
   selector: 'app-resource-picker',
   templateUrl: './resource-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FilterChipsComponent],
+  imports: [TranslatePipe, FilterChipsComponent, PgIconComponent],
 })
 export class ResourcePickerComponent {
   private readonly languageService = inject(LanguageService);
@@ -59,10 +82,19 @@ export class ResourcePickerComponent {
   readonly addKey = input<TranslationKey>('resourcePicker.add');
   /** Whether Pokémon can be chosen; the admin gives them with all their data in another section */
   readonly pokemon = input(true);
+  /** Only one item or berry, for a Pokémon to hold */
+  readonly holding = input(false);
+  /** Items to hold the account has already, which cannot be given again */
+  readonly owned = input<ReadonlySet<string>>(new Set());
+  /** What the batch has already */
+  readonly batch = input<readonly AdminResource[]>([]);
   readonly added = output<AdminResource[]>();
   readonly closed = output<void>();
 
-  protected readonly category = signal<Category>('balls');
+  private readonly picked = signal<Category | null>(null);
+  protected readonly category = computed(
+    () => this.picked() ?? (this.holding() ? 'objects' : 'balls'),
+  );
   protected readonly query = signal('');
   protected readonly shiny = signal(false);
   /** Ids of the cards chosen, kept while other filters show */
@@ -70,8 +102,13 @@ export class ResourcePickerComponent {
 
   protected readonly categories = computed((): FilterOption[] =>
     Object.entries(CATEGORY_KEYS)
-      .filter(([id]) => this.pokemon() || id !== 'pokemon')
+      .filter(([id]) => this.offers(id as Category))
       .map(([id, key]) => ({ id, label: this.languageService.translate(key) })),
+  );
+
+  private readonly heldItems = signal<readonly HeldItem[]>([]);
+  private readonly batched = computed(
+    () => new Set(this.batch().flatMap(({ itemId, heldItem }) => [itemId, heldItem])),
   );
 
   private readonly tiles = computed((): Tile[] => {
@@ -85,13 +122,19 @@ export class ResourcePickerComponent {
           ...view,
           category,
           resource,
+          taken: category === 'objects' ? this.taken(resource.itemId!) : null,
+          rare: category === 'objects' && heldItem(resource.itemId!)?.rarity === 'rare',
           label: resource.pokemonId ? `#${number} ${view.name}` : view.name,
         };
       });
+    const held = raresFirst(this.heldItems()).map(({ id }) => id);
+    const objects = held.filter((id) => !isHeldBerry(id));
+    const battleBerries = held.filter((id) => isHeldBerry(id) && !berryOf(id));
     const items = (ids: readonly string[]) => ids.map((itemId) => ({ itemId }));
-    return [
+    const tiles = [
       ...of('balls', items(BALLS.map(({ name }) => name))),
-      ...of('berries', items(BERRIES.map(({ id }) => id))),
+      ...of('berries', items([...BERRIES.map(({ id }) => id), ...battleBerries])),
+      ...of('objects', items(objects)),
       ...of('materials', items(MATERIALS)),
       ...of('recipes', items(RECIPES.map(({ ball }) => recipeItemId(ball)))),
       ...of('coins', [{ currency: 'pokedollars' }, { currency: 'shinyTokens' }]),
@@ -102,6 +145,7 @@ export class ResourcePickerComponent {
           )
         : []),
     ];
+    return tiles.filter(({ category }) => this.offers(category));
   });
 
   /** A search looks in every kind; without it, only the chosen filter shows */
@@ -116,6 +160,12 @@ export class ResourcePickerComponent {
       ? this.visible().some(({ category }) => category === 'pokemon')
       : this.category() === 'pokemon',
   );
+  protected readonly showsObjects = computed(() =>
+    this.visible().some(({ category }) => category === 'objects'),
+  );
+  protected readonly searchKey = computed((): TranslationKey =>
+    this.holding() ? 'resourcePicker.searchItem' : 'resourcePicker.search',
+  );
   protected readonly count = computed(() => this.chosen().size);
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -123,10 +173,24 @@ export class ResourcePickerComponent {
   constructor() {
     // A modal dialog traps the focus. `showModal` is missing in the test DOM
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
+    void loadHeldItems().then((items) => this.heldItems.set(items));
+  }
+
+  private offers(category: Category): boolean {
+    return this.holding()
+      ? category === 'objects' || category === 'berries'
+      : this.pokemon() || category !== 'pokemon';
+  }
+
+  private taken(id: string): TranslationKey | null {
+    if (this.owned().has(id)) {
+      return 'resourcePicker.owned';
+    }
+    return this.batched().has(id) ? 'resourcePicker.inBatch' : null;
   }
 
   protected chooseCategory(id: string): void {
-    this.category.set(id as Category);
+    this.picked.set(id as Category);
     this.query.set('');
   }
 
@@ -134,16 +198,12 @@ export class ResourcePickerComponent {
     this.query.set((event.target as HTMLInputElement).value);
   }
 
-  protected toggleShiny(event: Event): void {
-    this.shiny.set((event.target as HTMLInputElement).checked);
-  }
-
   protected isChosen(tile: Tile): boolean {
     return this.chosen().has(idOf(tile));
   }
 
   protected toggle(tile: Tile): void {
-    const ids = new Set(this.chosen());
+    const ids = new Set(this.holding() && !this.isChosen(tile) ? [] : this.chosen());
     if (!ids.delete(idOf(tile))) {
       ids.add(idOf(tile));
     }
@@ -156,7 +216,7 @@ export class ResourcePickerComponent {
       .map(({ resource }) => ({
         ...resource,
         ...(resource.pokemonId ? { level: PICKED_LEVEL } : {}),
-        quantity: PICKED_QUANTITY,
+        quantity: Math.min(PICKED_QUANTITY, resourceMax(resource)),
       }));
     this.sound.play('select');
     this.added.emit(resources);

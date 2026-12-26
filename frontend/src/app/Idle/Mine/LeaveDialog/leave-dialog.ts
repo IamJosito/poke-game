@@ -6,6 +6,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { PgIconComponent } from '../../../shared/PgIcon/pg-icon';
 import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
 
 /** Asks before leaving the mine with the expedition open: keeping on comes first */
@@ -13,7 +14,7 @@ import { TranslatePipe } from '../../../shared/TranslatePipe/translate.pipe';
   selector: 'app-leave-mine-dialog',
   templateUrl: './leave-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PgIconComponent],
 })
 export class LeaveMineDialogComponent {
   readonly confirmed = output<void>();

@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NO_MOTION } from '../reduced-motion';
 import { Earnings } from '../../models/wallet.model';
 import { LanguageService } from '../../services/language.service';
+import { formatAmount } from '../Reputation/format-amount';
 import { WalletStore } from '../../store/wallet.store';
 import { TooltipDirective } from '../Tooltip/tooltip';
 import { TranslatePipe } from '../TranslatePipe/translate.pipe';
@@ -119,7 +120,7 @@ export class WalletComponent {
   }
 
   protected format(value: number): string {
-    return new Intl.NumberFormat(this.language.language()).format(value);
+    return formatAmount(value, this.language.language());
   }
 
   private follow(

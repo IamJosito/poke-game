@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
+import { BATTLES_URL } from '../services/battle.service';
+import { BattleRare } from '../models/battle.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../services/pokemon-detail.service';
 import { FIRST_GENERATION_URL } from '../services/pokemon.service';
@@ -31,7 +33,7 @@ describe('MinigamesComponent', () => {
     });
   });
 
-  function setup(captured: number[] = [], team = true) {
+  function setup(captured: number[] = [], team = true, choice?: BattleRare['choice']) {
     const fixture = TestBed.createComponent(MinigamesComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
@@ -40,6 +42,7 @@ describe('MinigamesComponent', () => {
     http
       .expectOne(COPIES_URL)
       .flush({ copies: team ? [copyOf({ teamSlot: 0 })] : [], boxSize: 30, boxes: 40 });
+    http.expectOne(`${BATTLES_URL}/rare`).flush({ progress: { wins: 0, of: 10 }, choice });
     const element = fixture.nativeElement as HTMLElement;
     return { fixture, element, http };
   }
@@ -52,6 +55,28 @@ describe('MinigamesComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-battle-story]')!.click();
     expect(navigate).toHaveBeenCalledWith(['/battle'], { queryParams: { mode: 'story' } });
     expect(snapshotHtml(element.querySelector('app-battle-entry')!)).toMatchSnapshot();
+  });
+
+  it('offers the rare item pending to choose, until it is', async () => {
+    const choice = { options: [], money: 10000 };
+    const { element, fixture, http } = setup([], true, choice);
+    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    await fixture.whenStable();
+    element.querySelector<HTMLButtonElement>('[data-rare-pending]')!.click();
+    await fixture.whenStable();
+    expect(element.querySelector('[data-rare-money]')!.textContent).toContain('+₽10,000');
+
+    element.querySelector<HTMLButtonElement>('[data-choose]')!.click();
+    http.expectOne(`${BATTLES_URL}/rare/choice`).flush({
+      itemId: null,
+      money: 10000,
+      rare: { progress: { wins: 2, of: 10 } },
+      wallet: { pokedollars: 10000, shinyTokens: 0 },
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    expect(element.querySelector('[data-rare-pending]')).toBeNull();
+    expect(element.querySelector('app-battle-rares')).toBeNull();
   });
 
   it('disables the story battle without a team', async () => {
@@ -96,15 +121,14 @@ describe('MinigamesComponent', () => {
     element.querySelector<HTMLButtonElement>('[data-testid="keep-playing"]')!.click();
     TestBed.tick();
     expect(element.querySelector('app-full-boxes')).toBeNull();
-    expect(element.querySelector('app-box')).toBeNull();
 
     await catchOne();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     element.querySelector<HTMLButtonElement>('[data-testid="to-box"]')!.click();
     TestBed.tick();
-    // The Box is loaded on demand
-    await vi.waitFor(() => expect(element.querySelector('app-box')).not.toBeNull());
+    // The Box is a page of its own
+    expect(navigate).toHaveBeenCalledWith('/box');
     expect(element.querySelector('app-full-boxes')).toBeNull();
-    expect(element.querySelector('app-box')).not.toBeNull();
   });
 
   it('always brings the capture minigame, whatever the draw says', async () => {

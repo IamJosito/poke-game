@@ -2,6 +2,7 @@ package dev.pokegame.captures
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.items.HeldItemCatalog
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.prices.PriceRepository
@@ -63,6 +64,10 @@ data class TeamRequest(val copyIds: List<Long>, val to: TeamTarget? = null)
 /** A null or blank [nickname] takes it off. */
 @Serializable
 data class NicknameRequest(val nickname: String?)
+
+/** The item to hold; null takes it off. */
+@Serializable
+data class HeldItemRequest(val itemId: String?)
 
 /** The stat points in the order of [StatBlock], the four moves (null for an empty one), nature and ability. */
 @Serializable
@@ -178,8 +183,8 @@ fun Route.captureRoutes(
         }
 
         // Sets the whole team and answers with every copy like the list does; 404 when a copy is not the
-        // user's and 409 when one joining works on the farm or one leaving does not fit, and then nothing
-        // changes
+        // user's and 409 when one joining works on the farm or is reserved, two would hold the same item or one
+        // leaving does not fit, and then nothing changes
         put("/team") {
             val userId = call.requireUserId(sessions) ?: return@put
             val request = call.receive<TeamRequest>()
@@ -204,6 +209,8 @@ fun Route.captureRoutes(
                 TeamResult.CHANGED -> call.respond(captures.copyList(userId))
                 TeamResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 TeamResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_TEAM))
+                TeamResult.RESERVED -> call.respondReserved()
+                TeamResult.ITEM_REPEATED -> call.respondItemRepeated()
                 TeamResult.NO_ROOM -> call.respond(HttpStatusCode.Conflict, ErrorResponse(NO_ROOM_FOR_TEAM))
             }
         }
@@ -223,6 +230,33 @@ fun Route.captureRoutes(
                 call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
             } else {
                 call.respond(copy.toResponse())
+            }
+        }
+
+        // Gives a copy an item to hold, in place of the one it had, or takes it off, and answers with that
+        // copy; 400 when there is no such item, 404 when the copy is not the user's and 409 when they do not
+        // have the item, another one of the team holds the same or the copy is reserved. Nothing changes then.
+        put("/copies/{copyId}/held-item") {
+            val userId = call.requireUserId(sessions) ?: return@put
+            val copyId = call.requireCopyId() ?: return@put
+            val itemId = call.receive<HeldItemRequest>().itemId
+            if (itemId != null && HeldItemCatalog.item(itemId) == null) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    CodedErrorResponse("There is no such item to hold", "UNKNOWN_ITEM"),
+                )
+                return@put
+            }
+
+            when (val result = captures.holdItem(userId, copyId, itemId)) {
+                is HoldResult.Changed -> call.respond(result.copy.toResponse())
+                HoldResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+                HoldResult.Reserved -> call.respondReserved()
+                HoldResult.NotOwned -> call.respond(
+                    HttpStatusCode.Conflict,
+                    CodedErrorResponse("You do not have that item", "ITEM_NOT_OWNED"),
+                )
+                HoldResult.Repeated -> call.respondItemRepeated()
             }
         }
 
@@ -287,7 +321,7 @@ fun Route.captureRoutes(
         }
 
         // Releases several copies at once and answers with every copy left like the list does; none is
-        // released when one of them is not the user's (404), is protected or works (409)
+        // released when one of them is not the user's (404), is protected, works or is reserved (409)
         post("/copies/release") {
             val userId = call.requireUserId(sessions) ?: return@post
             val request = call.receive<ReleaseManyRequest>()
@@ -301,11 +335,12 @@ fun Route.captureRoutes(
                 ReleaseManyResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseManyResult.PROTECTED -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
                 ReleaseManyResult.WORKING -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
+                ReleaseManyResult.RESERVED -> call.respondReserved()
             }
         }
 
         // Sets the points, moves, nature and ability of a copy and charges each change; 400 when the body
-        // is not valid, 404 when the copy is not the user's and 402 without the money. Nothing changes then.
+        // is not valid, 404 when the copy is not the user's, 409 when it is reserved and 402 without the money. Nothing changes then.
         post("/copies/{copyId}/training") {
             val userId = call.requireUserId(sessions) ?: return@post
             val copyId = call.requireCopyId() ?: return@post
@@ -328,6 +363,7 @@ fun Route.captureRoutes(
                     call.respond(TrainingResponse(result.copy.toResponse(), result.balance.walletResponse()))
                 TrainResult.NotFound ->
                     call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+                TrainResult.Reserved -> call.respondReserved()
                 TrainResult.InvalidMove -> call.respond(
                     HttpStatusCode.BadRequest,
                     CodedErrorResponse("A move is not one this Pokémon learns by its level", "INVALID_MOVE"),
@@ -343,21 +379,22 @@ fun Route.captureRoutes(
             }
         }
 
-        // Protects a copy from being released, or takes the protection off, and answers with every copy
+        // Protects a copy from being released, or takes the protection off, and answers with every copy; 409
+        // when it is reserved
         put("/copies/{copyId}/protected") {
             val userId = call.requireUserId(sessions) ?: return@put
             val copyId = call.requireCopyId() ?: return@put
             val request = call.receive<ProtectRequest>()
 
-            if (captures.protectCopy(userId, copyId, request.isProtected)) {
-                call.respond(captures.copyList(userId))
-            } else {
-                call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+            when (captures.protectCopy(userId, copyId, request.isProtected)) {
+                ProtectResult.DONE -> call.respond(captures.copyList(userId))
+                ProtectResult.NOT_FOUND -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
+                ProtectResult.RESERVED -> call.respondReserved()
             }
         }
 
         // Releases that copy and answers with the ones of its species left; 404 when it is not the user's
-        // and 409 when it is protected or works on the farm
+        // and 409 when it is protected, works on the farm or is reserved
         delete("/copies/{copyId}") {
             val userId = call.requireUserId(sessions) ?: return@delete
             val copyId = call.requireCopyId() ?: return@delete
@@ -370,6 +407,7 @@ fun Route.captureRoutes(
                 ReleaseCopyResult.NotFound -> call.respond(HttpStatusCode.NotFound, ErrorResponse("That copy does not exist"))
                 ReleaseCopyResult.Protected -> call.respond(HttpStatusCode.Conflict, ErrorResponse(PROTECTED_COPY))
                 ReleaseCopyResult.Working -> call.respond(HttpStatusCode.Conflict, ErrorResponse(WORKING_RELEASE))
+                ReleaseCopyResult.Reserved -> call.respondReserved()
             }
         }
 
@@ -380,7 +418,7 @@ private suspend fun CaptureRepository.copyList(userId: Long) =
     CopyListResponse(findCopies(userId).map { it.toResponse() }, BOX_SIZE, BOXES)
 
 /** Why a training body cannot be valid whatever the copy, or null. */
-private fun trainingError(request: TrainingRequest): String? {
+internal fun trainingError(request: TrainingRequest): String? {
     val moves = request.moves.filterNotNull()
     return when {
         request.points.size != 6 || request.points.any { it !in 0..MAX_POINTS_PER_STAT } ->
@@ -406,6 +444,17 @@ private const val NO_SUCH_BOX = "That Box does not exist"
 private const val PROTECTED_COPY = "A protected copy cannot be released"
 private const val WORKING_RELEASE = "A Pokémon working on the farm cannot be released"
 private const val WORKING_MOVE = "A Pokémon working on the farm cannot be moved"
+
+/** A copy that waits for the answer of a friend, or fights one, cannot be used. */
+private suspend fun RoutingCall.respondReserved() = respond(
+    HttpStatusCode.Conflict,
+    CodedErrorResponse("That Pokémon waits for the answer of a friend or fights one", "COPY_RESERVED"),
+)
+
+private suspend fun RoutingCall.respondItemRepeated() = respond(
+    HttpStatusCode.Conflict,
+    CodedErrorResponse("Two Pokémon of the team cannot hold the same item", "ITEM_REPEATED"),
+)
 
 /** The copy id in the path, or null after answering 400. */
 private suspend fun RoutingCall.requireCopyId(): Long? {

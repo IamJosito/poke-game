@@ -188,3 +188,44 @@ exports[`trainer catalogs > give away the characters of the games and some card 
   },
 ]
 `;
+
+exports[`trainer catalogs > have three sound packs, Aventura free and worn by default, each with its cassette 1`] = `
+[
+  {
+    "description": {
+      "en": "Flute, harp and strings",
+      "es": "Flauta, arpa y cuerdas",
+    },
+    "id": "aventura",
+    "name": {
+      "en": "Adventure",
+      "es": "Aventura",
+    },
+    "price": 0,
+  },
+  {
+    "description": {
+      "en": "Electric piano and an easy beat",
+      "es": "Piano eléctrico y ritmo pausado",
+    },
+    "id": "calma",
+    "name": {
+      "en": "Calm",
+      "es": "Calma",
+    },
+    "price": 5000,
+  },
+  {
+    "description": {
+      "en": "Synths and a dance beat",
+      "es": "Sintetizadores y ritmo de baile",
+    },
+    "id": "neon",
+    "name": {
+      "en": "Neon",
+      "es": "Neón",
+    },
+    "price": 5000,
+  },
+]
+`;

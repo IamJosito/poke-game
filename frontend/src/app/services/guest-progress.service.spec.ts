@@ -47,6 +47,16 @@ describe('GuestProgressService', () => {
     expect(setup().trainer()).toEqual({});
   });
 
+  it('keeps the sound pack chosen, and forgets one the app does not have', () => {
+    setup().setTrainer({ soundStyle: 'neon' });
+    TestBed.resetTestingModule();
+    expect(setup().trainer()).toEqual({ soundStyle: 'neon' });
+
+    localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify({ trainer: { soundStyle: 'polka' } }));
+    TestBed.resetTestingModule();
+    expect(setup().trainer()).toEqual({});
+  });
+
   it('keeps the wallet signed by the server, and forgets it once it went to an account', () => {
     const service = setup();
 

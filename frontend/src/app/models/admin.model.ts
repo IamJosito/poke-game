@@ -20,6 +20,9 @@ export type AdminUsersPage = {
   total: number;
 };
 
+/** Response of `GET /api/admin/users/{id}/items`: the ids of the items to hold but the berries */
+export type AdminOwnedObjects = { objects: string[] };
+
 /** The roles the panel can give; ADMIN is only given from the database */
 export type AssignableRole = Exclude<Role, 'ADMIN'>;
 
@@ -30,7 +33,7 @@ export type AdminOperation = 'give' | 'remove';
 export type AdminCurrency = 'pokedollars' | 'shinyTokens';
 
 /**
- * One line of a batch: an item (a ball, a berry or a Workshop item), a currency or a Pokémon.
+ * One line of a batch: an item (a ball, a berry, a Workshop item or an item to hold), a currency or a Pokémon.
  * Exactly one of `itemId`, `currency` and `pokemonId` is there.
  */
 export type AdminResource = {
@@ -61,6 +64,8 @@ export type PokemonDetails = {
   moves: (string | null)[] | null;
   /** Stat points in the order hp, attack, defense, specialAttack, specialDefense, speed */
   points: number[] | null;
+  /** An item to hold, a berry too; an item the account already has does not come again */
+  heldItem: string | null;
 };
 
 /** Body of `POST /api/admin/users/{id}/pokemon`: a Pokémon, or `quantity` copies of it */
@@ -82,7 +87,11 @@ export type AdminBatch = {
  * than asked for.
  */
 export type AdminBatchResult = {
-  resources: (AdminResource & { applied: number })[];
+  resources: (AdminResource & {
+    applied: number;
+    /** The Pokémon came without its item, which the account already had */
+    heldItemSkipped?: boolean;
+  })[];
 };
 
 /** The last batch sent to an account; `targetId` is `null` once it is deleted */
@@ -129,6 +138,7 @@ export type AdminHistoryEntry = {
   pokemonId?: number | null;
   shiny?: boolean | null;
   level?: number | null;
+  heldItem?: string | null;
   enabled?: boolean | null;
   role?: Role | null;
   resources?: AdminResource[] | null;

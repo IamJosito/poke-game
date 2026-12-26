@@ -45,7 +45,9 @@ Run them in `frontend/`.
 - `dev`: development and testing.
 - `master`: published version. No direct pushes.
 
-Create a `Task-N` branch from `dev`, commit as `Task-N: Description` and open a pull request to `dev`. To publish, open a pull request from `dev` to `master` and use a merge commit (no squash or rebase).
+Create a `Task-N` branch from `dev`, commit as `Task-N: Description` and open a pull request to `dev`. `N` is the number of that pull request: the last one used on GitHub by a pull request or an issue, plus one (up to pull request 151 they were numbered apart). To publish, open a pull request from `dev` to `master` and use a merge commit (no squash or rebase).
+
+In a pull request, CI only runs the jobs of the parts it changes (`frontend/`, `backend/`); the rest show as skipped, which counts as passed. Some tests read files from the other part: if you add one that does, add the file to the `changes` job in `.github/workflows/ci.yml`. After merging to `dev` or `master`, everything runs.
 
 Pull requests from other contributors need the code owner's approval.
 
@@ -64,7 +66,7 @@ The number lives in `frontend/package.json` and is shown in the bottom bar of ev
 
 The frontend is deployed on [Vercel](https://vercel.com) (project `poke-game`, root directory `frontend/`) from `master`: merging `dev` into `master` publishes it. Other branches are not deployed. Settings live in `frontend/vercel.json`.
 
-Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment).
+Only the prerendered static site is published. Vercel forwards `/api` to the [backend on Render](#deployment), except the live connection of a trade between friends (a WebSocket): the browser opens it straight to the API, as Vercel cuts what it forwards after 120 seconds.
 
 ## Trainer cards and themes
 
@@ -80,7 +82,7 @@ Items with a price are bought once in the shop, which keeps the purchases in the
 
 ## Battle animations
 
-The battle animations (`frontend/src/app/shared/BattleAnimations/`) and their images (`frontend/public/assets/battle/fx/`) come from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown-client) and are mostly CC0 and MIT. The exceptions and their authors are in `showdown/LICENSE.md` and `fx/NOTICE.md`.
+The battle animations (`frontend/src/app/shared/BattleAnimations/`) are our own: moves, abilities, statuses, weathers and terrains are drawn on canvases in pixel art, with no images, and their sounds are in every sound pack. Their files are fetched as each battle needs them; if one does not arrive, the battle goes on with the sound of a blow and what happened.
 
 ## Battle abilities
 
@@ -98,6 +100,7 @@ Project instructions live in `CLAUDE.md`, with their own parts in `frontend/CLAU
 | ------------------------------------- | ------------------- | ---------------------------------------------------------------------------- |
 | `/tarea Task-N`, `/pista`, `/revisar` | `.claude/commands/` | Plan a task without code, ask for a hint, review before a PR                 |
 | `/orquestar`, `/rapido`, `mapa`       | `.claude/skills/`   | Split a full-stack task, make a small change cheaply, find where things live |
+| `/bloques`                            | `.claude/skills/`   | Run a whole topic in blocks, with one cloud session and one PR each          |
 | `Explore`, `verificador`              | `.claude/agents/`   | Search the repository, run the checks and report only failures               |
 | `frontend-dev`, `backend-dev`         | `.claude/agents/`   | Each works only in its own folder, used by `/orquestar`                      |
 
@@ -142,7 +145,8 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 | `POST /api/admin/confirm`                     | Only for ADMIN: `{ password }` opens the admin panel for 15 minutes in this session (400 for a wrong password, 429 after 5 failures in 15 minutes)                                                                                                                                                                                                              |
 | `GET /api/admin/users?query=&offset=&limit=`   | Confirmed ADMIN: `{ users: [{ id, username, role }], total }`, searched by name, with the own account first (401 without session, 403 if not ADMIN, 428 without a recent confirmation)                                                                                                                                                                         |
 | `PUT /api/admin/users/{id}/role`              | Confirmed ADMIN: `{ role }`, USER or TESTER (204; 409 with `code: TARGET_IS_ADMIN` for an ADMIN, 404 if the user does not exist)                                                                                                                                                                                                                               |
-| `POST /api/admin/users/{id}/batch`            | Confirmed ADMIN: `{ operation: give or remove, resources: [{ itemId or currency or pokemonId + shiny + level, quantity }] }` (`level` 2 to 100 when giving a Pokemon, none when removing) applies as much of each as fits or as there is, with one notice and one history line; answers each with `applied` |
+| `POST /api/admin/users/{id}/batch`            | Confirmed ADMIN: `{ operation: give or remove, resources: [{ itemId or currency or pokemonId + shiny + level, quantity }] }` (`level` 2 to 100 when giving a Pokemon, none when removing) applies as much of each as fits or as there is, with one notice and one history line; answers each with `applied`. An `itemId` may also be an item to hold: `quantity` 1, as there is one of each, but for its berries; taking one that is equipped takes it off its Pokemon |
+| `GET /api/admin/users/{id}/items`            | Confirmed ADMIN: `{ objects }`, the ids of the items to hold the account has but the berries, which cannot be given again (404 if the user does not exist) |
 | `GET /api/admin/batches`                      | Confirmed ADMIN: the last batch of each account, the newest first (5 accounts at most) |
 | `GET /api/admin/sets`                       | Confirmed ADMIN: the saved batches, as `{ sets: [{ id, name, icon, iconUrl, resources, limit, expired }] }` |
 | `POST /api/admin/sets`                      | Confirmed ADMIN: `{ name, icon, resources }` saves a batch (201; `PUT /api/admin/sets/{id}` changes it); `icon` is `game:<asset path>` or `sprites:<path in PokeAPI/sprites>`, copied into the database; optional `limit: { uses, reset: DAILY, HOURS, DAYS, WEEKS or DATES, every?, from?, to? }` for testers (5 per day when new, kept when changing) (400 with `code: EMPTY_NAME`, `INVALID_RESOURCE`, `INVALID_ICON` or `INVALID_LIMIT`, 502 `ICON_UNAVAILABLE`, 404 `SET_NOT_FOUND`) |
@@ -177,7 +181,7 @@ Check it at http://localhost:8080/health, or http://localhost:8080/health/db to 
 
 Login and the verified register answer `{ "token": "...", "user": { "id": 1, "username": "ash", "createdAt": "2026-12-05T10:00:00Z", "trainerSprite": null, "cardStyle": null, "language": null, "theme": null, "role": "USER", "alwaysShiny": false } }`; `/api/auth/me` answers that same user. Every other request sends the token as `Authorization: Bearer <token>`; the capture endpoints answer 401 without it. Each user only sees, adds and releases their own captures.
 
-Every reward is worked out by the server, with the amounts in `backend/src/main/kotlin/dev/pokegame/wallet/RewardConfig.kt`: the browser only says what happened. Likewise the shop: the prices, the starter pack, the rescue balls and the gift of a Premier Ball for every 10 balls bought are in `backend/src/main/kotlin/dev/pokegame/shop/ShopConfig.kt` and `CosmeticCatalog.kt`, and the server works out every total. The frontend shows the same prices from `frontend/src/app/Shop/ball-prices.json` and the trainer catalogs, and a backend test checks they agree. Every Poké Ball catches the same: only how it looks and moves changes. The first capture bonus is noted in its own table, so releasing a species and catching it again does not pay it twice. A visitor's wallet travels as a token the server signs with a key derived from `EMAIL_HASH_KEY`, so it cannot be changed in the browser, and each one is added to an account once.
+Every reward is worked out by the server, with the amounts in `backend/src/main/kotlin/dev/pokegame/wallet/RewardConfig.kt`: the browser only says what happened. Likewise the shop: the prices, the starter pack, the rescue balls and the gift of a Premier Ball for every 10 balls bought are in `backend/src/main/kotlin/dev/pokegame/shop/ShopConfig.kt` and `CosmeticCatalog.kt`, and the server works out every total. The frontend shows the same prices from `frontend/src/app/Shop/ball-prices.json` and the trainer catalogs, and a backend test checks they agree. Every Poké Ball catches the same but the Master Ball, which never fails and is not offered in the arcade, where balls are not spent: in the others only how they look and move changes. The first capture bonus is noted in its own table, so releasing a species and catching it again does not pay it twice. A visitor's wallet travels as a token the server signs with a key derived from `EMAIL_HASH_KEY`, so it cannot be changed in the browser, and each one is added to an account once.
 
 Passwords need at least 8 characters with an uppercase and a lowercase letter, and are stored as bcrypt hashes. Emails are not stored, only an HMAC of them keyed with `EMAIL_HASH_KEY`, which is enough to find an account when its owner types the address again, for example to recover a password. Codes sent by email are kept only as hashes too. Session tokens are 256 random bits; the database keeps only their SHA-256 hash, in the `sessions` table. A session lasts 30 days, and logging out deletes it. Credentials are protected in transit by HTTPS.
 
@@ -221,10 +225,13 @@ First time only:
 | `POSTGRES_PASSWORD` | The password in that string |
 | `BREVO_API_KEY`     | The Brevo API key           |
 | `EMAIL_SENDER`      | The sender of the emails    |
+| `LIVE_ORIGINS`      | The address of the website  |
 
 Render generates `EMAIL_HASH_KEY` itself. Do not change it: the stored email hashes would stop matching.
 
 The API ignores the credentials inside `DATABASE_URL` and uses the other two variables. Never commit these values.
+
+`LIVE_ORIGINS` is the list of pages that can open a live connection, comma separated: the address of the website as the browser shows it, like `https://example.com`. Until it is set, trades in person are rejected in production. An existing service does not ask for it: add it under **Environment** before publishing.
 
 After that, every push to `master` that changes `backend/` is deployed once CI passes. CI also builds the image and checks `/health/db` against a temporary database.
 

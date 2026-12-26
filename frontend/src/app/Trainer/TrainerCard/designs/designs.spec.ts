@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { snapshotHtml } from '../../../testing/html';
 import { CardDesign, TrainerCardData } from './card-design';
 import { ClassicCardComponent } from './classic-card';
@@ -68,6 +68,55 @@ function render(design: Type<CardDesign>, data: TrainerCardData) {
 }
 
 describe('trainer card designs', () => {
+  it.each(DESIGNS)('shows the %s card of a friend with nothing to press', (_, design) => {
+    const { fixture, element } = render(design, NEWCOMER);
+    expect(element.querySelector('[data-testid="change-character"] img')).not.toBeNull();
+
+    fixture.componentRef.setInput('readOnly', true);
+    fixture.detectChanges();
+
+    expect(element.querySelector('.card-who--still img')!.getAttribute('alt')).toBe('Red');
+    expect(element.querySelector('.card-who-pen')).toBeNull();
+    expect(element.querySelectorAll('button, a')).toHaveLength(0);
+  });
+
+  it.each(DESIGNS)('leaves the money out of the %s card, with its label', (_, design) => {
+    const { fixture, element } = render(design, VETERAN);
+    // The label is the only text, besides the amount, that goes away
+    const texts = () =>
+      [...element.querySelectorAll('dt, dd, .pg-kv > *')].map((part) => part.textContent!.trim());
+    const all = texts();
+    const amount = all.indexOf('₽12,450');
+    expect(amount).toBeGreaterThan(0);
+
+    fixture.componentRef.setInput('data', { ...VETERAN, money: null });
+    fixture.detectChanges();
+
+    expect(element.textContent).not.toContain('₽');
+    expect(texts()).toEqual([...all.slice(0, amount - 1), ...all.slice(amount + 1)]);
+  });
+
+  it('tells the data of the trainer in the classic card', () => {
+    const { element } = render(ClassicCardComponent, {
+      ...VETERAN,
+      reputation: { level: 4, points: 20, next: 80 },
+    });
+
+    expect(element.querySelector('h2')!.textContent!.trim()).toBe('Trainer card');
+    expect(
+      [...element.querySelectorAll('.pg-kv')].map((row) =>
+        [...row.children].map((part) => part.textContent!.trim()).join(' '),
+      ),
+    ).toEqual([
+      'ID No. 000042',
+      'Money ₽12,450',
+      'Pokédex 6 / 151',
+      'Play time —',
+      'Adventure started 12/01/2026',
+      'Hall of Fame —',
+    ]);
+  });
+
   describe.each(DESIGNS)('%s', (layout, design) => {
     it('draws the reputation of an account and leaves it out for a visitor', () => {
       const account = render(design, {
@@ -75,7 +124,7 @@ describe('trainer card designs', () => {
         reputation: { level: 4, points: 20, next: 80 },
       });
       expect(account.element.querySelector('app-reputation-bar [data-level]')!.textContent).toBe(
-        'Lv. 4',
+        '4',
       );
       expect(snapshotHtml(account.element)).toMatchSnapshot();
 
@@ -120,17 +169,6 @@ describe('trainer card designs', () => {
 
       expect(changeCharacter).toHaveBeenCalledTimes(1);
     });
-  });
-
-  it('sends a new trainer from the classic card to catch some, closing it', async () => {
-    const { element, leave } = render(ClassicCardComponent, NEWCOMER);
-    const link = element.querySelector<HTMLAnchorElement>('[data-testid="team-empty"] a')!;
-
-    expect(link.getAttribute('href')).toBe('/minigames');
-    link.click();
-
-    expect(leave).toHaveBeenCalled();
-    await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/minigames'));
   });
 
   it('writes the machine lines of the passport with the data of the trainer', () => {

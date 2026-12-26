@@ -1,5 +1,4 @@
-import { faCartShopping } from '@fortawesome/free-solid-svg-icons/faCartShopping';
-import { IconComponent } from '../../shared/Icon/icon';
+import { PgIconComponent } from '../../shared/PgIcon/pg-icon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -14,10 +13,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { formatNumber } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { CardStyle } from '../../models/trainer.model';
 import { LanguageService } from '../../services/language.service';
+import { formatAmount } from '../../shared/Reputation/format-amount';
 import { CartStore } from '../../Shop/cart.store';
 import { TranslatePipe } from '../../shared/TranslatePipe/translate.pipe';
 import { InventoryStore } from '../../store/inventory.store';
@@ -39,12 +37,8 @@ import { TrainerCardDataService } from './trainer-card-data';
 export type ShopAction = 'add' | 'inCart' | 'use';
 
 /**
- * Modal with the card of the trainer, in the design they chose. Over it, in one row, the list
- * of designs, the way to the shop when one not bought is being previewed, and the X. Pressing
- * the character opens the picker.
- *
- * The shop opens it in its own mode to try a design on: every design is only previewed, and
- * the button adds the one on the card to the cart, or wears it once it is the trainer's.
+ * Dialog the shop opens to try a design on: whatever is chosen is only previewed, and the button
+ * adds the one on the card to the cart, or wears it once it is the trainer's.
  */
 @Component({
   selector: 'app-trainer-card',
@@ -52,9 +46,8 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   styleUrl: './trainer-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconComponent,
+    PgIconComponent,
     TranslatePipe,
-    RouterLink,
     CharacterPickerComponent,
     DesignSelectComponent,
     ClassicCardComponent,
@@ -67,7 +60,6 @@ export type ShopAction = 'add' | 'inCart' | 'use';
   ],
 })
 export class TrainerCardComponent {
-  protected readonly icons = { cart: faCartShopping };
   protected readonly trainerStore = inject(TrainerStore);
   private readonly inventory = inject(InventoryStore);
   private readonly cart = inject(CartStore);
@@ -78,8 +70,6 @@ export class TrainerCardComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly language = this.languageService.language;
 
-  /** Opened by the shop to try designs on */
-  readonly shopMode = input(false);
   /** The design the shop opens it with */
   readonly design = input<string | null>(null);
   readonly closed = output<void>();
@@ -87,28 +77,18 @@ export class TrainerCardComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly pickingCharacter = signal(false);
-  /** A design on the card only to see it, not saved: one not bought yet, or any in the shop */
-  protected readonly preview = linkedSignal<string | null>(() =>
-    this.shopMode() ? findCardStyle(this.design()).id : null,
-  );
+  /** The design on the card only to see it */
+  protected readonly preview = linkedSignal<string>(() => findCardStyle(this.design()).id);
   /** A design just chosen, shown while it is saved */
   private readonly choosing = signal<string | null>(null);
 
   /** The design the trainer wears */
   private readonly worn = computed(() => findCardStyle(this.trainerStore.cardStyleId()));
-  /** The design on the card: the one previewed, the one being saved or the one worn */
-  protected readonly shown = computed(() =>
-    findCardStyle(this.preview() ?? this.choosing() ?? this.worn().id),
-  );
-  protected readonly previewPrice = computed(() =>
-    this.preview() && !this.shopMode() ? this.price(this.shown()) : null,
-  );
-  /** In the shop: what the button does with the design on the card; none for the one worn */
+  /** The design on the card */
+  protected readonly shown = computed(() => findCardStyle(this.preview()));
+  /** What the button does with the design on the card; none for the one worn */
   protected readonly shopAction = computed((): ShopAction | null => {
     const style = this.shown();
-    if (!this.shopMode()) {
-      return null;
-    }
     if (!this.owns(style)) {
       return this.cart.quantity('card-style', style.id) ? 'inCart' : 'add';
     }
@@ -136,15 +116,8 @@ export class TrainerCardComponent {
     afterNextRender(() => this.dialog().nativeElement.showModal?.());
   }
 
-  /** Wears a design the trainer has at once; one not bought is only previewed */
-  protected async pick(id: string): Promise<void> {
-    const style = findCardStyle(id);
-    if (this.shopMode() || !this.owns(style)) {
-      this.preview.set(style.id);
-      return;
-    }
-    this.preview.set(null);
-    await this.wear(style);
+  protected pick(id: string): void {
+    this.preview.set(findCardStyle(id).id);
   }
 
   /** The button of the shop: into the cart, out of it, or on the trainer */
@@ -214,7 +187,7 @@ export class TrainerCardComponent {
 
   /** Written as the shop writes its prices, so both say the same */
   private price(style: CardStyle): string {
-    return `₽${formatNumber(this.priceValue(style), 'en-US')}`;
+    return `₽${formatAmount(this.priceValue(style), this.language())}`;
   }
 
   private priceValue(style: CardStyle): number {

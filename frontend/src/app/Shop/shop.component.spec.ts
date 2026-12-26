@@ -307,7 +307,7 @@ describe('ShopComponent', () => {
       'chilan-berry',
     ]);
     expect(text('[data-berry-rule]')).toBe(
-      'Lasts 3 min in Story mode. Only one berry works at a time.',
+      'Lasts 3 min in the tall grass. Only one berry works at a time.',
     );
     expect(text('[data-item="rawst-berry"]')).toBe(
       'Rawst Berry Shiny Pokémon: 1 in 50 instead of 1 in 100. ₽2,000 Add',

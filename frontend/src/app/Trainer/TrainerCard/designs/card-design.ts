@@ -1,5 +1,6 @@
 import { computed, Directive, inject, input, output } from '@angular/core';
 import { Reputation } from '../../../models/reputation.model';
+import { MEDAL_COUNT } from '../../../services/medals';
 import { LanguageService } from '../../../services/language.service';
 import { formatAmount } from '../../../shared/Reputation/format-amount';
 
@@ -27,7 +28,6 @@ export type TrainerCardData = {
 };
 
 export const STAR_COUNT = 5;
-export const MEDAL_COUNT = 8;
 
 /**
  * What all the designs of the trainer card share: the same inputs and outputs, so the card

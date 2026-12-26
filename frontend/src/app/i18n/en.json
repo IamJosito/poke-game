@@ -13,17 +13,12 @@
   "home": {
     "version": "Version {version}",
     "heading": "Main menu",
-    "storyTitle": "Story mode",
     "arcadeTitle": "Arcade mode",
     "trainingTitle": "Training",
     "hello": "Hi, {name}!",
     "helloTrainer": "Hi, trainer!",
     "whatToday": "What adventure awaits today, trainer?",
     "whatTodayGuest": "What adventure awaits today?",
-    "continueAdventure": "Continue adventure",
-    "continue": "Continue",
-    "storyText": "Catch Pokémon, discover the world and beat the challenges of the adventure.",
-    "storyTextShort": "Catch Pokémon and beat the challenges.",
     "arcadeText": "Minigames and challenges.",
     "idleText": "Gather materials.",
     "trainingText": "Improve your Pokémon.",
@@ -39,7 +34,14 @@
     "seeAll": "See all",
     "yourPartner": "Your partner",
     "rep": "REP",
-    "pokedexProgress": "{caught} of {total}"
+    "pokedexProgress": "{caught} of {total}",
+    "leadersText": "Beat the leaders and earn the 8 badges.",
+    "seeLeaders": "See leaders",
+    "medals": "{count} of {all} badges",
+    "battlesText": "Catch wild Pokémon and battle trainers.",
+    "fight": "Battle",
+    "openZones": "{open} of {all} zones open",
+    "onlyCatch": "Without an account, only catching"
   },
   "auth": {
     "username": "Username",
@@ -143,7 +145,7 @@
     "number": "No.",
     "caught": "Caught",
     "notCaught": "Not caught",
-    "catchIt": "Catch it in the story mode",
+    "catchIt": "Catch it in Pokémon Battles",
     "copies": "×{count}",
     "unknownPokemon": "Unknown Pokémon",
     "viewDetails": "View details"
@@ -263,8 +265,6 @@
     "confirm": "Release {name}"
   },
   "minigames": {
-    "heading": "Story mode",
-    "wildTitle": "Tall grass",
     "carry": "What you carry",
     "openBag": "Open bag"
   },
@@ -574,10 +574,13 @@
     "earnedPokedollars": "+{amount} pokédollars",
     "earnedShinyTokens": "+{amount} shiny tokens",
     "howToEarn": "Press to see how money is earned",
-    "storyCapture": "Story catch: {rarity}",
     "arcadeCapture": "Each Arcade catch",
     "arcadeAmount": "₽{perCapture}, up to ₽{max}",
-    "toShop": "Go to the shop"
+    "toShop": "Go to the shop",
+    "trainers": "Battles against trainers",
+    "trainersAmount": "By zone and streak",
+    "reputation": "Reputation levels",
+    "reputationAmount": "₽ and shiny tokens"
   },
   "menu": {
     "trainerCard": "Trainer card",
@@ -960,8 +963,6 @@
     "bag": "Bag",
     "workshop": "Workshop",
     "training": "Training",
-    "story": "Story mode",
-    "storyShort": "Story",
     "arcade": "Arcade mode",
     "arcadeShort": "Arcade",
     "gathering": "Gathering",
@@ -977,7 +978,12 @@
     "sections": "Sections",
     "trainer": "Trainer",
     "trainerLevel": "Trainer · Lv. {level}",
-    "noAccount": "No account"
+    "noAccount": "No account",
+    "leaders": "Gym Leaders",
+    "leadersShort": "Leaders",
+    "battles": "Pokémon Battles",
+    "battlesShort": "Battles",
+    "soon": "Coming soon"
   },
   "footer": {
     "version": "v{version}"
@@ -1065,10 +1071,10 @@
   "berry": {
     "fewer-escapes": "Wild Pokémon run away less often.",
     "higher-rarity": "Rarer Pokémon show up more often.",
-    "more-money": "Each Story capture pays +{percent}%.",
+    "more-money": "Captures with the minigames pay +{percent}%.",
     "more-shinies": "Shiny Pokémon: 1 in {odds} instead of 1 in {usual}.",
     "more-of-a-type": "{type}-type Pokémon show up more often.",
-    "duration": "Lasts {minutes} min in Story mode. Only one berry works at a time.",
+    "duration": "Lasts {minutes} min in the tall grass. Only one berry works at a time.",
     "active": "{name} is working",
     "chip": "{name} is working: {time} left",
     "replaces": "Using another berry replaces the one working.",
@@ -1098,11 +1104,6 @@
     "colbur-berry": "Colbur Berry",
     "babiri-berry": "Babiri Berry",
     "roseli-berry": "Roseli Berry"
-  },
-  "earnings": {
-    "firstTitle": "First capture",
-    "shinyTitle": "Shiny Pokémon",
-    "shinyAmount": "+{count} shiny token"
   },
   "receipt": {
     "title": "What you earned",
@@ -1370,7 +1371,7 @@
     "moreSections": "More tabs",
     "firstSections": "First tabs",
     "capture": "When catching",
-    "captureTime": "It lasts {minutes} min in Story mode.",
+    "captureTime": "It lasts {minutes} min in the tall grass.",
     "equipped": "Held in battle",
     "equippedShort": "Held",
     "objectsFailed": "Your items could not be loaded.",
@@ -1968,7 +1969,7 @@
     "ingrainHealed": "{name} absorbed nutrients with its roots!",
     "speed": "Battle speed",
     "leaveHeading": "Leave the battle?",
-    "leaveText": "If you leave now, you won't get any rewards. In Story, leaving counts as a loss.",
+    "leaveText": "If you leave now, you won't get any rewards. Against a trainer, leaving counts as a loss.",
     "leave": "Leave",
     "keepBattling": "Keep battling",
     "heading": "Pokémon Battle",
@@ -1984,11 +1985,8 @@
     "next": "Next battle",
     "backToArcade": "Back to Arcade",
     "run": "Win series",
-    "entryTitle": "Battle",
     "entryNeedsLogin": "Log in to battle.",
     "entryNeedsTeam": "Put a Pokémon in your team to battle.",
-    "entryStory": "Earn experience, reputation and money with your team.",
-    "entryStreak": "Battle against trainers. Your streak: ×{count}.",
     "team": "Your team",
     "choose": "Choose a Pokémon.",
     "switchNote": "Switching Pokémon uses up the turn and goes before attacks.",
@@ -2066,11 +2064,10 @@
     "versus": "Against {trainer}",
     "levels": "Lv. {min} to {max}",
     "brings": "Brings {count} Pokémon",
-    "backToStory": "Back to story mode",
+    "backToStory": "Back to Pokémon Battles",
     "chooseHeading": "Choose a Pokémon",
     "forcedNote": "{name} has fainted. Choose who comes out now.",
     "nowIs": "{name} is now {evolution}",
-    "entryFight": "Battle",
     "passing": "{name} used BATON PASS. Choose a Pokémon.",
     "spikesHurt": "{name} was hurt by the spikes!",
     "stealthRockHurts": "Pointed stones dug into {name}!",
@@ -2110,7 +2107,8 @@
     "boxesFull": "Boxes full",
     "leaveWild": "If you leave now, the wild Pokémon will get away.",
     "ballLabel": "{name}, {count} left",
-    "notKept": "Not kept"
+    "notKept": "Not kept",
+    "rivalLeft": "{count} of {all} Pokémon left"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2752,7 +2750,7 @@
     "offline": "Offline",
     "inBattle": "In a battle",
     "playing": "Playing {game}",
-    "inStory": "In Story mode",
+    "inStory": "In Pokémon Battles",
     "lastSeenMinutes": "Last online {count} min ago",
     "lastSeenHours": "Last online {count} h ago",
     "lastSeenYesterday": "Last online yesterday",
@@ -2958,7 +2956,7 @@
     "title": "Held item",
     "none": "No item",
     "rare": "Rare",
-    "note": "A held item only works in the battles of Story, of Arcade and against friends.",
+    "note": "A held item only works in battles: against wild Pokémon, trainers and friends, and in the Arcade.",
     "choose": "Choose an item",
     "change": "Change",
     "changeHolder": "Change Pokémon",
@@ -3076,5 +3074,25 @@
     "NORMAL": "Normal",
     "HARD": "Hard",
     "VERY_HARD": "Very hard"
+  },
+  "battles": {
+    "intro": "Choose how you want to battle.",
+    "zones": "{open} of {all} zones",
+    "streak": "Streak ×{count}",
+    "wildText": "Weaken wild Pokémon and catch them.",
+    "wildGuest": "Without an account you catch with the minigames. What you catch will not go to your account.",
+    "chooseZone": "Choose a zone",
+    "catch": "Catch",
+    "trainersText": "Earn experience, reputation and money with your team.",
+    "needsLogin": "Log in",
+    "tournament": "Random Tournament",
+    "tournamentText": "16 participants, random teams and everyone at level 50.",
+    "tournamentLocked": "Earn the 8 badges in normal to open it.",
+    "medals": "{count} / {all} badges",
+    "locked": "Locked",
+    "open": "Open!",
+    "seeTournament": "See the tournament",
+    "guestTitle": "Battling needs an account",
+    "guestText": "Experience, badges and rewards are saved in it."
   }
 }

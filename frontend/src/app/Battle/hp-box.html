@@ -49,6 +49,18 @@
   }}</span>
 </ng-template>
 <div class="pg-chp">
+  @if (pips(); as row) {
+    <span
+      class="pg-pips"
+      role="img"
+      [attr.aria-label]="'battle.rivalLeft' | translate: { count: row.left, all: row.balls.length }"
+      data-rival-balls
+    >
+      @for (left of row.balls; track $index) {
+        <i [class.pg-ko]="!left"></i>
+      }
+    </span>
+  }
   @for (chip of shown(); track chip.id) {
     @if (chip.status) {
       <span

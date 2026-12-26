@@ -3,7 +3,6 @@
     "battle": "Battle",
     "home": "PokeGame",
     "pokedex": "Pokédex | PokeGame",
-    "minigames": "Story mode | PokeGame",
     "arcade": "Arcade mode | PokeGame",
     "settings": "Settings | PokeGame",
     "shop": "Shop | PokeGame",
@@ -24,7 +23,8 @@
     "card": "Trainer card | PokeGame",
     "reputation": "Reputation | PokeGame",
     "tallGrass": "Tall Grass | PokeGame",
-    "trainers": "Trainers | PokeGame"
+    "trainers": "Trainers | PokeGame",
+    "battles": "Pokémon Battles | PokeGame"
   },
   "loading": {
     "heading": "Loading",

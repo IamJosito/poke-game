@@ -1,6 +1,6 @@
 # Poke Game
 
-A Pokédex built with Angular where Pokémon are caught by winning minigames. Data from [PokeAPI](https://pokeapi.co).
+A Pokédex built with Angular where Pokémon are caught by battling them, or by winning minigames without an account. Data from [PokeAPI](https://pokeapi.co).
 
 ## Requirements
 
@@ -197,10 +197,10 @@ The accounts made before the codes existed were deleted by the `V21` migration, 
 
 1. Start the API with one of the options above.
 2. In `frontend/`, `npm start`. The dev server forwards `/api` to http://localhost:8080 (`frontend/proxy.conf.json`).
-3. Open http://localhost:4200, sign up (without Brevo the code is in the API log), go to the capture minigames and throw a Poké Ball: the Pokémon is revealed in the Pokédex once the API has saved it. Releasing it from the Pokédex, after solving a captcha, hides it again.
+3. Open http://localhost:4200, sign up (without Brevo the code is in the API log), go to Pokémon Battles, look for a Pokémon in the tall grass and throw it a Poké Ball: the Pokémon is revealed in the Pokédex once the API has saved it. Releasing it from the Pokédex, after solving a captcha, hides it again.
 4. Reload the page, or log out and back in, to see it was stored for your user only.
 
-The session is kept in the browser's `localStorage`, so it survives reloads. Logging in is optional, but without a session the only thing to do is catch: the story and arcade minigames, with no rewards, and what is caught stays in the Boxes and the Pokédex of that browser, in `localStorage` with the trainer look. Battles, the team, the training, the Shop, the Bag, the Workshop and the gathering mode ask to log in. Nothing caught without an account goes to it: logging in or signing up deletes it, and the screen warns before. Only the look goes to a new account.
+The session is kept in the browser's `localStorage`, so it survives reloads. Logging in is optional, but without a session the only thing to do is catch: the capture minigames of the tall grass and the ones of the arcade, with no rewards, and what is caught stays in the Boxes and the Pokédex of that browser, in `localStorage` with the trainer look. Battles, the team, the training, the Shop, the Bag, the Workshop and the gathering mode ask to log in. Nothing caught without an account goes to it: logging in or signing up deletes it, and the screen warns before. Only the look goes to a new account.
 
 This proxy only exists in the dev server. In production, Vercel forwards `/api` (`frontend/vercel.json`).
 

@@ -10,35 +10,42 @@
     PokeGame
   </a>
 
-  <a
-    [routerLink]="home.path"
-    routerLinkActive
-    ariaCurrentWhenActive="page"
-    [routerLinkActiveOptions]="{ exact: true }"
-    class="pg-ni"
-  >
+  <a [routerLink]="home.path" [attr.aria-current]="isCurrent(home) ? 'page' : null" class="pg-ni">
     <app-pg-icon [name]="home.icon" />
     <span class="min-w-0 flex-1">{{ home.label | translate }}</span>
   </a>
 
   @for (group of groups(); track group.id) {
     <h4>{{ group.label | translate }}</h4>
-    @for (item of group.items; track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive
-        ariaCurrentWhenActive="page"
-        class="pg-ni"
-        [attr.data-testid]="'nav-' + item.icon"
-      >
-        <app-pg-icon [name]="item.icon" />
-        <span class="min-w-0 flex-1">{{ item.label | translate }}</span>
-        @if (item.path === adminItem.path && authStore.isAdmin()) {
-          <span class="pg-tag pg-gold" style="padding: 0 6px; font-size: 11px; margin-right: -4px"
-            >Admin</span
+    @for (item of group.items; track item.label) {
+      @if (item.path) {
+        <a
+          [routerLink]="item.path"
+          [attr.aria-current]="isCurrent(item) ? 'page' : null"
+          class="pg-ni"
+          [attr.data-testid]="'nav-' + item.icon"
+        >
+          <app-pg-icon [name]="item.icon" />
+          <span class="min-w-0 flex-1">{{ item.label | translate }}</span>
+          @if (item.path === adminItem.path && authStore.isAdmin()) {
+            <span class="pg-tag pg-gold" style="padding: 0 6px; font-size: 11px; margin-right: -4px"
+              >Admin</span
+            >
+          }
+        </a>
+      } @else {
+        <a
+          role="link"
+          aria-disabled="true"
+          class="pg-ni pg-soon"
+          [attr.data-testid]="'nav-' + item.icon"
+        >
+          <app-pg-icon [name]="item.icon" />
+          <span class="min-w-0 flex-1"
+            >{{ item.label | translate }} <small>{{ 'nav.soon' | translate }}</small></span
           >
-        }
-      </a>
+        </a>
+      }
     }
   }
 

@@ -1,16 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { LanguageService } from '../services/language.service';
 import { PgIconComponent } from '../shared/PgIcon/pg-icon';
 import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
-import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
-import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
-import { BattleEntryComponent } from '../Battle/battle-entry';
 import { ballCount, BallInventoryService } from './CircleCatch/ball-inventory.service';
 import { ballSpriteUrl } from './CircleCatch/balls/ball-catalog';
 import { CircleCatchComponent } from './CircleCatch/circle-catch';
@@ -19,7 +16,7 @@ import { MemoryLightsComponent } from './MemoryLights/memory-lights';
 import { ReflexCatchComponent } from './ReflexCatch/reflex-catch';
 import { WildEncounter } from './wild-encounter';
 
-/** The story mode: the tall grass, where the Pokémon of the Pokédex are caught */
+/** The tall grass without an account, where Pokémon are caught with the minigames */
 @Component({
   selector: 'app-minigames',
   templateUrl: './minigames.component.html',
@@ -27,15 +24,12 @@ import { WildEncounter } from './wild-encounter';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet,
-    RouterLink,
     TranslatePipe,
     ScreenComponent,
     CircleCatchComponent,
     MemoryLightsComponent,
     ReflexCatchComponent,
-    ActiveBerryComponent,
     FullBoxesComponent,
-    BattleEntryComponent,
     PgIconComponent,
   ],
   providers: [WildEncounter],
@@ -46,7 +40,6 @@ export class MinigamesComponent {
   protected readonly encounter = inject(WildEncounter);
   protected readonly phone = inject(PHONE_SCREEN)();
   private readonly inventory = inject(BallInventoryService);
-  protected readonly authStore = inject(AuthStore);
   private readonly language = inject(LanguageService).language;
   private readonly router = inject(Router);
 

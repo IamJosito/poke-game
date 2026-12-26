@@ -1,0 +1,49 @@
+// The scenes of the zones, shared with the game frame
+@use '../shared/GameFrame/scene';
+
+.picture {
+  position: absolute;
+  inset: 0;
+  background-position: 50% 60%;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.locked {
+  filter: grayscale(1) brightness(0.6);
+}
+
+// What stands in each scene, with whole pixels of its drawing where it has room
+.art {
+  position: absolute;
+  left: 50%;
+  max-width: none;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+}
+.art-wild {
+  bottom: -24px;
+  width: 144px;
+}
+.art-trainers {
+  bottom: 7px;
+  width: 88px;
+}
+.art-tournament {
+  bottom: 10px;
+  width: 80px;
+}
+
+@media (min-width: 768px) {
+  .art-wild {
+    bottom: -23px;
+    width: 288px;
+  }
+  .art-trainers {
+    bottom: 27px;
+    width: 200px;
+  }
+  .art-tournament {
+    bottom: 44px;
+    width: 160px;
+  }
+}

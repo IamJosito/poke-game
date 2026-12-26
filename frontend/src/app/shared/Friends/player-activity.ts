@@ -35,8 +35,8 @@ export class PlayerActivity {
     if (this.battles.inside() || this.section() === 'battle') {
       return 'battle';
     }
-    // Its minigames are of the story too
-    return this.section() === 'minigames' ? 'story' : this.game.arcade();
+    // The name the server has for being around the battles without fighting yet
+    return this.section() === 'battles' ? 'story' : this.game.arcade();
   });
 
   private sending = false;

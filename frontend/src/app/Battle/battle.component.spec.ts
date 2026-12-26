@@ -753,6 +753,32 @@ describe('BattleComponent', () => {
     expect(element.querySelector<HTMLButtonElement>('[data-again]')!.disabled).toBe(false);
   });
 
+  it('turns grey the ball of each Pokémon the trainer loses, and has none in the wild', async () => {
+    const { turn, element } = await started();
+    const lost = () =>
+      [...element.querySelectorAll('.foebox [data-rival-balls] i')].map((ball) =>
+        ball.classList.contains('pg-ko'),
+      );
+    expect(lost()).toEqual([false, false]);
+    expect(element.querySelector('.mebox [data-rival-balls]')).toBeNull();
+
+    const after = battleOf({ version: 2 });
+    after.rival.members[0].hp = 0;
+    after.rival.active = 1;
+    await turn(
+      [
+        { type: 'fainted', side: 'RIVAL' },
+        { type: 'switch', side: 'RIVAL', from: 0, to: 1 },
+      ],
+      after,
+    );
+    expect(lost()).toEqual([false, true]);
+
+    TestBed.resetTestingModule();
+    const wild = await started({}, battleOf({ mode: 'arcade', trainer: null }));
+    expect(wild.element.querySelector('[data-rival-balls]')).toBeNull();
+  });
+
   it('shows what a lost battle left and offers another one', async () => {
     const { turn, element, click, http } = await started();
     const after = battleOf({ version: 2, phase: 'ENDED', outcome: 'LOST', streak: 0 });

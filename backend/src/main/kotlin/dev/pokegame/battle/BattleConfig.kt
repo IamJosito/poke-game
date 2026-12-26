@@ -167,13 +167,10 @@ object BattleConfig {
     /** Percent of recoil of the moves PokeAPI gives none */
     val EXTRA_RECOIL = mapOf("wave-crash" to 33)
 
-    /** Double power against a Pokémon that used Minimize */
+    /** Double power against a Pokémon that used Minimize, which they do not miss either */
     val STOMPING = setOf(
         "stomp", "body-slam", "dragon-rush", "heavy-slam", "flying-press", "heat-crash", "steamroller", "supercell-slam",
     )
-
-    /** Of [STOMPING], those that do not miss it either */
-    val SURE_STOMPING = setOf("flying-press", "heat-crash", "steamroller", "supercell-slam")
 
     val ALWAYS_CRITICAL = setOf("storm-throw")
 

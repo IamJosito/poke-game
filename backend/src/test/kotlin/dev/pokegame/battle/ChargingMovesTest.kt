@@ -286,11 +286,14 @@ class ChargingMovesTest : DuelTest() {
     }
 
     @Test
-    fun `with a Power Herb Sky Drop takes it up and drops it in the same turn`() {
+    fun `a Power Herb is of no use to Sky Drop, which still takes its two turns`() {
         val done = friends(plain(charizard, "sky-drop").copy(heldItem = "power-herb"), plain(SQUIRTLE, "splash")).both("sky-drop", "splash")
-        assertEquals(1, done.all<Item>().size)
-        assertEquals(listOf(foe), done.lostTo(DamageSource.MOVE).map { it.side })
-        assertFalse(done.theirs.aloft)
+        assertTrue(done.all<Item>().isEmpty())
+        assertEquals("power-herb", done.mine.heldItem)
+        assertTrue(done.theirs.aloft)
+        val dropped = done.state.both("sky-drop", "splash")
+        assertEquals(listOf(foe), dropped.lostTo(DamageSource.MOVE).map { it.side })
+        assertFalse(dropped.theirs.aloft)
     }
 
     @Test

@@ -229,6 +229,7 @@ object BattleEngine {
                 settleFaints(side)
                 settleItems()
                 departing?.let { depart(it) }
+                instructed?.let { (target, move) -> repeatMove(target, move) }
             }
             if (state.phase == Phase.CHOOSING) continue
             // Over, or somebody is choosing who comes out after a Teleport, a Baton Pass or an item
@@ -244,6 +245,22 @@ object BattleEngine {
         }
         // Somebody has used Teleport in a versus battle
         if (state.replacing.isNotEmpty()) state = state.copy(phase = Phase.REPLACING) else endTurn()
+    }
+
+    /** Whoever has been told to with Instruct uses its last move again, and then may still have its own turn */
+    private fun BattleTurn.repeatMove(side: SideId, move: String) {
+        instructed = null
+        if (state.phase != Phase.CHOOSING || active(side).fainted || side in dragged) return
+        val before = state.team(side).active
+        useMove(side, move)
+        expel()
+        settleFaints(side)
+        settleItems()
+        departing?.let { depart(it) }
+        // If it leaves, what it was going to do goes with it
+        val leaves = state.team(side).active != before || side in state.replacing || side in state.passing ||
+            state.leavingWith(side) != null
+        if (leaves) done += side
     }
 
     /**

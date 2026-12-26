@@ -1,4 +1,4 @@
-import type { TerrainId, WeatherId } from '../../../models/battle.model';
+import type { SceneryId } from '../../../sound/field-sounds';
 import type { Figure } from './figures';
 import type { Frame, Scenery } from './frame';
 import { mix, rnd, TAU } from './maths';
@@ -66,8 +66,40 @@ function drops(
   }
 }
 
-/** The weathers and the terrains, on the scene of the design. They go on for as long as asked */
-export const SCENERIES: Record<WeatherId | TerrainId, Scenery> = {
+/** The edge a room has all around the scene */
+function edges(p: Material, e: number): void {
+  for (const x of [5, 507])
+    ln(
+      [
+        [x, 5],
+        [x, 233],
+      ],
+      4,
+      p,
+      e,
+    );
+  for (const y of [5, 233])
+    ln(
+      [
+        [5, y],
+        [507, y],
+      ],
+      4,
+      p,
+      e,
+    );
+}
+
+/** Where each of the 26 figures that cover the scene of a room goes */
+const tiles = (at: (x: number, y: number, i: number) => void): void => {
+  for (let i = 0; i < 26; i++) {
+    const row = Math.floor(i / 7);
+    at((i % 7) * 86 - 20 + (row % 2) * 43, 20 + row * 62, i);
+  }
+};
+
+/** The weathers, the terrains and the rooms, on the scene of the design. They go on for as long as asked */
+export const SCENERIES: Record<SceneryId, Scenery> = {
   rain: ofScenery([[0.1, 'typeWater']], (e, t, s) => {
     sky(t, 'oscuro', 10, 8, 32, e);
     drops(t, 'agua', 70, 1.6, 44, 2.1, e);
@@ -190,6 +222,15 @@ export const SCENERIES: Record<WeatherId | TerrainId, Scenery> = {
     drops(t, 'viento', 46, 0, 40, 0.56, e, 'bola', 3);
     wash(s, 'viento', 0.16 * e);
     for (let i = 0; i < 24; i++) pf(i * 23, 238 - rnd(i) * 5, 10 * e, e, 'viento');
+  }),
+  // As the snow, with stones of ice that fall fast. It is not in the design
+  hail: ofScenery([[0.1, 'typeIce']], (e, t, s) => {
+    sky(t, 'viento', 9, 6, 30, e);
+    drops(t, 'hielo', 40, 0, 34, 1.5, e, 'cristal', 7);
+    drops(t, 'viento', 40, 1.6, 30, 1.9, e);
+    wash(s, 'hielo', 0.14 * e);
+    dim(s, 0.2 * e);
+    for (let i = 0; i < 24; i++) pf(i * 23, 238 - rnd(i) * 5, 8 * e, e, 'hielo');
   }),
   strongWinds: ofScenery(
     [
@@ -315,4 +356,108 @@ export const SCENERIES: Record<WeatherId | TerrainId, Scenery> = {
     wash(s, 'psi', 0.12 * e);
     s.wobble = Math.max(s.wobble, 0.9 * e);
   }),
+  'trick-room': ofScenery(
+    [
+      [0.1, 'typePsychic'],
+      [0.35, 'daze'],
+    ],
+    (e, t, s) => {
+      for (let i = 0; i < 9; i++) {
+        const w = ((i + t * 0.5) % 9) / 8;
+        ln(
+          [
+            [mix(256, 512 * w, 0.35), 132],
+            [900 * w - 194, 240],
+          ],
+          2.2,
+          'psi',
+          0.7 * e,
+          1,
+        );
+      }
+      for (let i = 0; i < 5; i++)
+        ln(
+          [
+            [0, 132 + i * i * 6],
+            [512, 132 + i * i * 6],
+          ],
+          2.2,
+          'psi',
+          0.7 * e,
+          1,
+        );
+      edges('rosa', e);
+      wash(s, 'psi', 0.12 * e);
+      s.wobble = Math.max(s.wobble, 0.7 * e);
+    },
+  ),
+  'wonder-room': ofScenery(
+    [
+      [0.1, 'typePsychic'],
+      [0.35, 'barrier'],
+    ],
+    (e, t, s) => {
+      tiles((x, y, i) =>
+        gl(
+          'escudo',
+          x,
+          y,
+          13 * e,
+          Math.sin(t + i) * 0.3,
+          i % 2 ? 'aural' : 'dragon',
+          0.4 + 0.3 * Math.sin(t * 2 + i),
+          1,
+        ),
+      );
+      edges('aural', e);
+      wash(s, 'aural', 0.1 * e);
+    },
+  ),
+  'magic-room': ofScenery(
+    [
+      [0.1, 'typeFairy'],
+      [0.35, 'barrier'],
+    ],
+    (e, t, s) => {
+      tiles((x, y, i) =>
+        gl('hexa', x, y, (17 + 2 * Math.sin(t * 2 + i)) * e, 0, i % 2 ? 'rosa' : 'psi', 0.45, 1),
+      );
+      edges('rosa', e);
+      wash(s, 'rosa', 0.1 * e);
+    },
+  ),
+  gravity: ofScenery(
+    [
+      [0.1, 'quake'],
+      [0.3, 'statFall'],
+    ],
+    (e, t, s) => {
+      for (let i = 0; i < 30; i++) {
+        const u = (t * 1.5 + rnd(i)) % 1,
+          x = rnd(i + 4) * 512;
+        ln(
+          [
+            [x, u * 250 - 40],
+            [x, u * 250 - 14],
+          ],
+          2.4,
+          'psi',
+          0.7 * e * Math.sin(Math.PI * u),
+          i % 2,
+        );
+      }
+      for (let i = 0; i < 4; i++)
+        ln(
+          [
+            [0, 150 + i * 26],
+            [512, 150 + i * 26],
+          ],
+          2,
+          'sombra',
+          0.6 * e,
+          1,
+        );
+      wash(s, 'sombra', 0.18 * e);
+    },
+  ),
 };

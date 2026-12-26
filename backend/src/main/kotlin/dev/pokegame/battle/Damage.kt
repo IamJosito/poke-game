@@ -10,6 +10,9 @@ private const val CRITICAL_BONUS = 1.5
 private const val WEATHER_BONUS = 1.5
 private const val TERRAIN_BONUS = 1.3
 
+/** Mud Sport and Water Sport, out of 4096 */
+private const val SPORT_POWER = 1352
+
 /** Snow Cloak and Sand Veil, out of 4096 */
 private const val VEIL_ACCURACY = 3277
 
@@ -66,7 +69,7 @@ private fun accuracyIn(move: Move, weather: Weather?): Int? {
     val storm = move.id == "thunder" || move.id == "hurricane"
     return when {
         (storm || move.id in RAINY_STORMS) && weather?.rainy == true -> null
-        move.id == "blizzard" && weather == Weather.SNOW -> null
+        move.id == "blizzard" && weather.frosty -> null
         storm && weather?.sunny == true -> SUNNY_STORM_ACCURACY
         else -> move.accuracy
     }
@@ -85,7 +88,7 @@ fun hitChance(
 ): Int? {
     val own = attacker.ability
     val other = defender.abilityAgainst(attacker)
-    if (move.id in BattleConfig.SURE_STOMPING && Volatile.MINIMIZED in defender.volatiles) return null
+    if (move.id in BattleConfig.STOMPING && Volatile.MINIMIZED in defender.volatiles) return null
     var accuracy = accuracyIn(move, conditions.over(defender)) ?: return null
     if (
         own == "no-guard" || other == "no-guard" || attacker.lockTurns > 0 ||
@@ -112,7 +115,7 @@ fun hitChance(
     if (other == "tangled-feet" && defender.confusion > 0) chance /= 2
     if (attacker.aiming) chance = chance * MICLE_ACCURACY / 4096
     val veiled = (other == "sand-veil" && conditions.weather == Weather.SANDSTORM) ||
-        (other == "snow-cloak" && conditions.weather == Weather.SNOW)
+        (other == "snow-cloak" && conditions.weather.frosty)
     if (veiled) chance = chance * VEIL_ACCURACY / 4096
     attacker.itemRules?.aims?.let { chance = chance * it(late) / 4096 }
     return chance * (defender.itemRules?.aimedAt ?: 4096) / 4096
@@ -227,7 +230,9 @@ private fun fieldBoost(
             (terrain == Terrain.PSYCHIC && type == "psychic")
         )
     val softened = terrain == Terrain.MISTY && type == "dragon" && defender.grounded
-    return weather * (if (powered) TERRAIN_BONUS else 1.0) * (if (softened) 0.5 else 1.0)
+    val sported = (conditions.muddy && type == "electric") || (conditions.soaked && type == "fire")
+    return weather * (if (powered) TERRAIN_BONUS else 1.0) * (if (softened) 0.5 else 1.0) *
+        (if (sported) SPORT_POWER / 4096.0 else 1.0)
 }
 
 /** A random factor for [damage] */

@@ -19,7 +19,10 @@ export type Challenge = {
 export type ChallengeAnswer = { id: string; friend: Friend; accepted: boolean };
 
 /** A battle as its player sees it: they are always the `player` */
-export type VersusView = Pick<Battle, 'turn' | 'phase' | 'outcome' | 'weather' | 'terrain'> & {
+export type VersusView = Pick<
+  Battle,
+  'turn' | 'phase' | 'outcome' | 'weather' | 'terrain' | 'rooms'
+> & {
   /** Whether they have something to choose now */
   choosing: boolean;
   player: BattleTeam;

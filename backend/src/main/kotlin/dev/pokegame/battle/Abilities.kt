@@ -88,11 +88,15 @@ fun BattleState.trappedByAbility(side: SideId): Boolean {
 /** Whether the active Pokémon of [side] cannot be switched, by a move or by an ability; a Shed Shell always lets it */
 fun BattleState.trapped(side: SideId): Boolean =
     team(side).current.aloft ||
-        (!team(side).current.carries(SHED_SHELL) && (team(side).current.trapped || trappedByAbility(side)))
+        (!team(side).current.carries(SHED_SHELL) &&
+            (team(side).current.trapped || trappedByAbility(side) || lockedIn(side)))
+
+/** A Fairy Lock keeps everybody there but the Ghosts */
+private fun BattleState.lockedIn(side: SideId): Boolean = Room.FAIRY_LOCK in rooms && "ghost" !in team(side).current.types
 
 /** Run Away always gets away, unless it is up in the air */
 fun BattleState.fleeBlocked(): Boolean =
-    player.current.aloft || (trappedByAbility(SideId.PLAYER) || (player.current.bound && player.current.trapped)) &&
+    player.current.aloft || (trappedByAbility(SideId.PLAYER) || (player.current.bound && player.current.trapped) || lockedIn(SideId.PLAYER)) &&
         player.current.ability != "run-away"
 
 private fun pinch(type: String) = AbilityRules(

@@ -9,9 +9,13 @@ internal const val SLEEP_TALK = "sleep-talk"
 private const val METRONOME = "metronome"
 private const val COPYCAT = "copycat"
 private const val MIMIC = "mimic"
+internal const val ASSIST = "assist"
+internal const val INSTRUCT = "instruct"
+internal const val MIRROR_MOVE = "mirror-move"
+internal const val NATURE_POWER = "nature-power"
 
 /** Moves that make their user use another one */
-internal val CALLING_MOVES = setOf(METRONOME, COPYCAT, SLEEP_TALK, ME_FIRST)
+internal val CALLING_MOVES = setOf(METRONOME, COPYCAT, SLEEP_TALK, ME_FIRST, ASSIST, MIRROR_MOVE, NATURE_POWER)
 
 /** Moves that take or swap what the Pokémon in front has, or change the type of their user */
 internal val COPY_MOVES = setOf(
@@ -50,6 +54,7 @@ private val NOT_BY_METRONOME = setOf(
     "baneful-bunker", CHILLY_RECEPTION, "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", MAT_BLOCK, "obstruct",
     REVIVAL_BLESSING, SHED_TAIL, "silk-trap", SNATCH, "spiky-shield",
     "clangorous-soul", "doodle", "fillet-away", "jungle-healing", "power-shift", "tidy-up",
+    ASSIST, CELEBRATE, INSTRUCT, MIRROR_MOVE, NATURE_POWER,
 )
 
 /** Those Copycat fails to repeat. Mirror Coat is one of them, as it has not been chosen to give back a hit */
@@ -59,15 +64,56 @@ private val NOT_BY_COPYCAT = HARD_TO_COPY + setOf(
     BattleConfig.STRUGGLE, "switcheroo", "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
     "beak-blast", ME_FIRST, "shell-trap",
     "baneful-bunker", "burning-bulwark", "circle-throw", "kings-shield", MAT_BLOCK, SNATCH, "spiky-shield",
+    ASSIST, CELEBRATE, MIRROR_MOVE, NATURE_POWER,
 )
 
 /** Those nobody uses in its sleep, with the ones that take a turn before hitting but for the newest two */
 private val NOT_BY_SLEEP_TALK = BattleConfig.CHARGING.keys - setOf("electro-shot", "meteor-beam") + BOSS_MOVES +
     setOf("belch", "chatter", COPYCAT, "focus-punch", METRONOME, MIMIC, SLEEP_TALK, BattleConfig.UPROAR) +
-    setOf("beak-blast", BIDE, ME_FIRST, "shell-trap")
+    setOf("beak-blast", BIDE, ME_FIRST, "shell-trap", ASSIST, CELEBRATE, MIRROR_MOVE, NATURE_POWER)
 
 private val NOT_BY_MIMIC =
-    CALLING_MOVES + HARD_TO_COPY + setOf("belch", MIMIC, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
+    CALLING_MOVES + HARD_TO_COPY + setOf("belch", MIMIC, CELEBRATE, BattleConfig.STRUGGLE, BattleConfig.TRANSFORM)
+
+/** Those of the rest of the team Assist never brings out */
+private val NOT_BY_ASSIST = BOSS_MOVES - "dynamax-cannon" + setOf(
+    ASSIST, "baneful-bunker", "beak-blast", "belch", "bestow", "bounce", "burning-bulwark", CELEBRATE, "chatter", "circle-throw",
+    COPYCAT, COUNTER, "covet", "destiny-bond", "detect", "dig", "dive", "dragon-tail", "endure", "feint", "fly",
+    "focus-punch", "follow-me", "helping-hand", "hold-hands", "kings-shield", MAT_BLOCK, ME_FIRST, METRONOME, MIMIC,
+    "mirror-coat", MIRROR_MOVE, NATURE_POWER, "phantom-force", "protect", "rage-powder", "roar", "shadow-force",
+    "shell-trap", "sketch", SKY_DROP, SLEEP_TALK, SNATCH, "spiky-shield", "spotlight", "switcheroo", "tera-starstorm",
+    "thief", BattleConfig.TRANSFORM, "trick", "whirlwind",
+)
+
+/** Those Mirror Move cannot give back, besides the status ones that are not for who is in front */
+private val NOT_BY_MIRROR_MOVE = BOSS_MOVES + setOf(
+    "beak-blast", "belch", BIDE, COUNTER, DOOM_DESIRE, FINAL_GAMBIT, "focus-punch", BattleConfig.FUTURE_SIGHT, "mirror-coat",
+    "order-up", "shell-trap", "spit-up", BattleConfig.STRUGGLE,
+)
+
+/** The only status moves it does give back */
+private val MIRRORED_STATUS = setOf(
+    "attract", "baby-doll-eyes", "bestow", "block", "captivate", "charm", "confide", "confuse-ray", "corrosive-gas",
+    "cotton-spore", "court-change", "dark-void", "defog", "disable", "eerie-impulse", "electrify", "embargo",
+    "encore", "entrainment", "fairy-lock", "fake-tears", "feather-dance", "flash", "flatter", "foresight",
+    "forests-curse", "gastro-acid", "glare", "grass-whistle", "growl", "guard-swap", "heal-block", "heart-swap",
+    "hypnosis", "kinesis", "leech-seed", "leer", "lock-on", "lovely-kiss", "magic-powder", "magic-room", "mean-look",
+    "memento", "metal-sound", "mind-reader", "miracle-eye", "nightmare", "noble-roar", "octolock", "odor-sleuth",
+    "pain-split", "parting-shot", "play-nice", "poison-gas", "poison-powder", "powder", "power-swap", "psycho-shift",
+    "quash", "roar", "sand-attack", "scary-face", "screech", "simple-beam", "sing", "skill-swap", "sleep-powder",
+    "smokescreen", "soak", "speed-swap", "spicy-extract", "spider-web", "spite", "spore", "strength-sap",
+    "string-shot", "stun-spore", "supersonic", "swagger", "sweet-kiss", "sweet-scent", "switcheroo", "tail-whip",
+    "tar-shot", "taunt", "tearful-look", "teeter-dance", "telekinesis", "thunder-wave", "tickle", "topsy-turvy",
+    "torment", "toxic", "toxic-thread", "trick", "trick-or-treat", "trick-room", "venom-drench", "whirlwind",
+    "will-o-wisp", "wonder-room", "worry-seed", "yawn",
+)
+
+/** Those Instruct cannot have repeated, with the ones that need a turn to get ready or to rest */
+private val NOT_BY_INSTRUCT = BOSS_MOVES + CALLING_MOVES + BattleConfig.CHARGING.keys + BattleConfig.RECHARGING +
+    BattleConfig.ROLLING + (BattleConfig.RAMPAGES - "raging-fury") + setOf(
+        "beak-blast", "belch", BIDE, CELEBRATE, "chatter", "focus-punch", "hold-hands", INSTRUCT, "kings-shield", MIMIC,
+        "obstruct", "shell-trap", "sketch", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM, BattleConfig.UPROAR,
+    )
 
 /** Abilities neither Role Play, Doodle nor Entrainment can copy */
 internal val UNCOPYABLE = setOf("trace", "imposter", "neutralizing-gas", NO_ABILITY)
@@ -87,10 +133,50 @@ internal fun BattleTurn.calledBy(side: SideId, caller: Move, before: String?): S
         METRONOME -> METRONOME_MOVES[random.nextInt(METRONOME_MOVES.size)]
         COPYCAT -> repeatable(before)
         ME_FIRST -> outrun(side)
+        ASSIST -> state.team(side).lent().run { if (isEmpty()) null else this[random.nextInt(size)] }
+        MIRROR_MOVE -> active(side.other).mirrorable
+        NATURE_POWER -> naturalMove(conditions.terrain)
         // It does not matter whether they have PP left
         else -> user.moves.map { it.id }.filter { it !in NOT_BY_SLEEP_TALK }
             .takeIf { user.status == Status.SLEEP && it.isNotEmpty() }?.let { it[random.nextInt(it.size)] }
     }
+}
+
+/** What the rest of the team knows that Assist may bring out, whether they have fainted or have PP left or not */
+private fun Team.lent(): List<String> =
+    members.filterIndexed { index, _ -> index != active }.flatMap { it.moves }.map { it.id }.filter { it !in NOT_BY_ASSIST }
+
+/** Its last move, when it can be given back with Mirror Move */
+private val Combatant.mirrorable: String?
+    get() = lastMove?.takeIf {
+        it !in NOT_BY_MIRROR_MOVE && (it in MIRRORED_STATUS || Pokedex.move(it).damageClass != "status")
+    }
+
+/** What Nature Power turns into; with no terrain, what it would be in a building */
+internal fun naturalMove(terrain: Terrain?): String = when (terrain) {
+    null -> "tri-attack"
+    Terrain.ELECTRIC -> "thunderbolt"
+    Terrain.GRASSY -> "energy-ball"
+    Terrain.MISTY -> "moonblast"
+    Terrain.PSYCHIC -> "psychic"
+}
+
+/** The last move of this one, when Instruct could have it used again */
+private val Combatant.repeatable: String?
+    get() = lastMove?.takeIf { last ->
+        last !in NOT_BY_INSTRUCT && moves.any { it.id == last && it.pp > 0 } && Volatile.HEATED !in volatiles &&
+            Volatile.TRAP_SET !in volatiles && Volatile.TRAP_SPRUNG !in volatiles && lock?.kind != LockKind.RECHARGE
+    }
+
+/** The one in front uses its last move again as soon as this one is over. False when it cannot */
+internal fun BattleTurn.instruct(side: SideId): Boolean {
+    val target = side.other
+    // It is still concentrating
+    if (target !in done && actions[target] == Action.UseMove("focus-punch")) return false
+    val move = active(target).repeatable ?: return false
+    instructed = target to move
+    emit(Message(MessageKey.INSTRUCTED, target, move = move))
+    return true
 }
 
 private fun repeatable(move: String?): String? =
@@ -127,7 +213,8 @@ internal fun BattleTurn.changeType(side: SideId, type: String): Boolean {
 /** The types, other than those of [user], that resist or ignore the last move [foe] has used */
 private fun resisting(user: Combatant, foe: Combatant): List<String> {
     val last = foe.lastUsed ?: return emptyList()
-    val type = if (last == BattleConfig.STRUGGLE) "normal" else Pokedex.move(last).type
+    // Not known in the battles saved before it was kept
+    val type = foe.lastUsedType ?: if (last == BattleConfig.STRUGGLE) "normal" else Pokedex.move(last).type
     return TYPES.filter { it !in user.types && effectiveness(type, listOf(it)) < 1 }
 }
 
@@ -216,6 +303,10 @@ internal fun pointlessToCopy(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     return when (move.id) {
         COPYCAT -> repeatable(state.lastMove) == null
+        ASSIST -> state.rival.lent().isEmpty()
+        MIRROR_MOVE -> foe.mirrorable == null
+        // Anything but what makes the foe hurt itself would only help it
+        INSTRUCT -> foe.repeatable !in BattleConfig.COSTLY || foe.hp * 2 > foe.stats.hp
         "conversion" -> self.firstType in self.types
         "conversion-2" -> resisting(self, foe).isEmpty()
         "guard-swap" -> foe.sum(DEFENSES) <= self.sum(DEFENSES)
@@ -236,9 +327,11 @@ internal fun worthwhileToCopy(state: BattleState, move: Move): Boolean {
         Pokedex.move(id).let { it.damageClass != "status" && multiplierOf(it, self, foe) > 1 }
     return when (move.id) {
         // Anything is better than what does nothing
-        METRONOME -> self.moves.map { Pokedex.move(it.id) }
+        METRONOME, ASSIST -> self.moves.map { Pokedex.move(it.id) }
             .none { it.damageClass != "status" && multiplierOf(it, self, foe) > 0 }
         COPYCAT -> attacks(state.lastMove)
+        INSTRUCT -> true
+        MIRROR_MOVE -> attacks(foe.lastMove)
         // It is used before the foe does it again
         MIMIC, ME_FIRST -> attacks(foe.lastMove)
         "conversion", "role-play" -> true

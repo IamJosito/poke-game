@@ -1152,6 +1152,99 @@ describe('BattleComponent', () => {
     expect(cards(again.element)).toEqual(shown);
   });
 
+  const cardsOf = (element: HTMLElement) =>
+    [...element.querySelectorAll('.hb-inds')].map((side) =>
+      [...side.querySelectorAll('.hb-ind')].map((card) => card.getAttribute('aria-label')),
+    );
+
+  it('keeps a card for each barrier and each room, with its turns after a reload', async () => {
+    const after = battleOf({ version: 2, rooms: { 'trick-room': 4, 'fairy-lock': 1 } });
+    after.player.barriers = { 'aurora-veil': 4 };
+    after.rival.barriers = { 'lucky-chant': 1 };
+    const { turn, element, messages } = await started();
+    await turn(
+      [
+        { type: 'room', id: 'trick-room', phase: 'start' },
+        { type: 'room', id: 'fairy-lock', phase: 'start' },
+        { type: 'barrier', side: 'PLAYER', id: 'aurora-veil', phase: 'start' },
+        { type: 'barrier', side: 'RIVAL', id: 'lucky-chant', phase: 'start' },
+      ],
+      after,
+    );
+    const shown = [
+      ['Trick Room, 4 turns', 'Fairy Lock, Last turn', 'Lucky Chant, Last turn'],
+      ['Aurora Veil, 4 turns'],
+    ];
+    expect(cardsOf(element)).toEqual(shown);
+
+    // The lock goes away without a word
+    messages.length = 0;
+    await turn(
+      [
+        { type: 'barrier', side: 'RIVAL', id: 'lucky-chant', phase: 'end' },
+        { type: 'room', id: 'trick-room', phase: 'end' },
+        { type: 'room', id: 'fairy-lock', phase: 'end' },
+      ],
+      battleOf({ version: 3 }),
+    );
+    expect(messages).toEqual([
+      'The opposing team’s Lucky Chant wore off.',
+      'The twisted dimensions returned to normal.',
+      expect.any(String),
+    ]);
+
+    TestBed.resetTestingModule();
+    sessionStorage.setItem(ONGOING_KEY, JSON.stringify({ mode: 'story', gained: 0 }));
+    const again = await setup();
+    again.http.expectOne(`${BATTLES_URL}/current?mode=story`).flush(after);
+    answerNames(again.http);
+    await play(again.fixture, again.director);
+    expect(cardsOf(again.element)).toEqual(shown);
+  });
+
+  it('tells what the last moves of the field do, and moves or clears its cards', async () => {
+    const { turn, messages, director } = await started();
+    const animations = TestBed.inject(BattleAnimationsService);
+    vi.spyOn(animations, 'playEffect').mockImplementation(async (id, stage) => {
+      messages.push(`[${id} ${stage.attackerIsRival ? 'rival' : 'player'}]`);
+      return true;
+    });
+    const sides: string[] = [];
+    const show = director.shown.set.bind(director.shown);
+    vi.spyOn(director.shown, 'set').mockImplementation((battle) => {
+      show(battle);
+      const on = [battle!.player, battle!.rival].map(({ hazards, barriers }) =>
+        Object.keys({ ...barriers, ...hazards }).join('+'),
+      );
+      if (sides.at(-1) !== on.join(' | ')) {
+        sides.push(on.join(' | '));
+      }
+    });
+
+    await turn([
+      { type: 'hazard', side: 'PLAYER', id: 'sticky-web', phase: 'start', layers: 1 },
+      { type: 'hazard', side: 'PLAYER', id: 'sticky-web', phase: 'stepped', layers: 1 },
+      { type: 'hazard', side: 'RIVAL', id: 'spikes', phase: 'start', layers: 1 },
+      { type: 'barrier', side: 'RIVAL', id: 'aurora-veil', phase: 'start' },
+      { type: 'barrier', side: 'RIVAL', id: 'reflect', phase: 'start' },
+      { type: 'barrier', side: 'RIVAL', id: 'light-screen', phase: 'start' },
+      { type: 'barrier', side: 'RIVAL', id: 'aurora-veil', phase: 'hold' },
+      { type: 'message', side: 'PLAYER', key: 'COURTS_CHANGED' },
+      { type: 'barrier', side: 'PLAYER', id: 'reflect', phase: 'broken' },
+      { type: 'barrier', side: 'PLAYER', id: 'light-screen', phase: 'broken' },
+      { type: 'barrier', side: 'PLAYER', id: 'aurora-veil', phase: 'broken' },
+      { type: 'hazard', side: 'PLAYER', id: 'spikes', phase: 'blown' },
+      { type: 'hazard', side: 'RIVAL', id: 'sticky-web', phase: 'blown' },
+      { type: 'damage', side: 'PLAYER', amount: 2, hp: 30, source: 'HAIL' },
+      { type: 'message', side: 'PLAYER', key: 'HAPPY_HOUR' },
+      { type: 'message', side: 'RIVAL', key: 'CELEBRATED' },
+      { type: 'message', side: 'RIVAL', key: 'INSTRUCTED', move: 'ember' },
+    ]);
+
+    expect(messages).toMatchSnapshot();
+    expect(sides).toMatchSnapshot();
+  });
+
   it('asks who takes the baton, and leaves it the stats', async () => {
     const { turn, director, element } = await started({ phone: true });
     const waiting = battleOf({ version: 2, phase: 'REPLACING' });

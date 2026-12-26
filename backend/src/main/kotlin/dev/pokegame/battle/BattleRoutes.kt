@@ -132,6 +132,8 @@ data class SideResponse(
     val members: List<CombatantResponse>,
     /** What waits on this side for those that come out, with its layers */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val hazards: Map<Hazard, Int> = emptyMap(),
+    /** What guards this side, with the turns left */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val barriers: Map<Barrier, Int> = emptyMap(),
     /** Whoever comes out next gets what Baton Pass leaves */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val passing: Boolean = false,
     /** What it is choosing is which of the fainted ones a Revival Blessing is for */
@@ -157,6 +159,8 @@ data class BattleResponse(
     val rival: SideResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
+    /** What is over the whole field, with the turns left */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rooms: Map<Room, Int> = emptyMap(),
     /** What the entry abilities did, only when the battle has just started */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val events: List<BattleEvent>? = null,
 )
@@ -349,6 +353,7 @@ private fun Battle.toResponse(): BattleResponse = BattleResponse(
     state.rival.toResponse(state, SideId.RIVAL),
     state.weather?.seen(),
     state.terrain?.seen(),
+    state.rooms,
 )
 
 internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
@@ -397,6 +402,7 @@ internal fun Team.toResponse(state: BattleState, side: SideId) = SideResponse(
         )
     },
     state.side(side).hazards,
+    state.side(side).barriersSeen(),
     side in state.passing,
     side in state.reviving,
     state.leavingWith(side),

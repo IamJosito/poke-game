@@ -91,7 +91,8 @@ internal fun BattleTurn.startCharging(side: SideId, id: String, called: Boolean 
     insistCharging(side, id)
     WARMING_UP[id]?.let { boost(side, listOf(it to 1), side) }
     if (readyAtOnce(id, active(side), conditions)) return false
-    if (active(side).carries("power-herb")) {
+    // It is of no use to who has to take somebody up
+    if (id != SKY_DROP && active(side).carries("power-herb")) {
         activateItem(side, spent = true)
         return false
     }
@@ -152,7 +153,7 @@ private val LONG_KNOWN = setOf("solar-beam", "sky-attack", "dig", "dive")
  */
 internal fun discounted(move: Move, amount: Int, user: Combatant, conditions: Conditions): Int = when {
     move.id !in BattleConfig.CHARGING || move.id in LONG_KNOWN || user.lock != null -> amount
-    readyAtOnce(move.id, user, conditions) || user.carries("power-herb") -> amount
+    readyAtOnce(move.id, user, conditions) || (move.id != SKY_DROP && user.carries("power-herb")) -> amount
     move.id in BattleConfig.HIDING -> amount * 2 / 3
     else -> amount / 2
 }
@@ -164,5 +165,5 @@ internal fun pointlessToReach(state: BattleState, move: Move): Boolean {
     if (move.id == SKY_DROP && (foe.weightFor(self) >= TOO_HEAVY || foe.substitute > 0)) return true
     // Before it comes back, as it then can be hit
     return gone(foe) && move.aimed && !reaches(move, foe) && self.ability != "no-guard" && foe.ability != "no-guard" &&
-        self.lockTurns == 0 && state.speedOf(SideId.RIVAL) > state.speedOf(SideId.PLAYER)
+        self.lockTurns == 0 && state.outspeeds(SideId.RIVAL)
 }

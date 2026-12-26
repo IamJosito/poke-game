@@ -38,7 +38,7 @@ private val WALLING = mapOf("baddy-bad" to Barrier.REFLECT, "glitzy-glow" to Bar
 /** Ends of turn each one lasts, counting that of the turn it is set in */
 private const val SYRUP_TURNS = 3
 private const val SILENCE_TURNS = 2
-internal const val NOISE_TURNS = 2
+private const val NOISE_TURNS = 2
 
 /** Parts of the maximum HP Salt Cure takes, the most from those of [BRINY] */
 private const val SALT_PART = 8
@@ -141,8 +141,7 @@ internal fun BattleTurn.leaveEffect(side: SideId, move: Move, additional: Boolea
         FREEZY_FROST -> clearStats()
         "ice-spinner", STEEL_ROLLER -> clearTerrain()
         PLASMA_FISTS -> {
-            state = state.copy(ionized = true)
-            message(MessageKey.ION_DELUGE, side)
+            ionize(side)
         }
         PSYCHIC_NOISE -> if (additional && standing && foe.healBlock == 0) {
             update(target) { it.copy(healBlock = NOISE_TURNS) }
@@ -224,7 +223,7 @@ internal fun leavesMore(state: BattleState, move: Move): Boolean {
         SALT_CURE -> !foe.salted && foe.ability != "magic-guard"
         SAPPY_SEED -> !foe.seeded && "grass" !in foe.types
         SPARKLY_SWIRL -> self.status != null
-        SYRUP_BOMB -> foe.syrup == 0 && state.speedOf(SideId.RIVAL) < state.speedOf(SideId.PLAYER)
+        SYRUP_BOMB -> foe.syrup == 0 && !state.reversed && state.outspeeds(SideId.PLAYER)
         THROAT_CHOP -> foe.silenced == 0 && knows("sound")
         PSYCHIC_NOISE -> foe.healBlock == 0 && knows("heal")
         in SCATTERING -> SCATTERING.getValue(move.id).let {

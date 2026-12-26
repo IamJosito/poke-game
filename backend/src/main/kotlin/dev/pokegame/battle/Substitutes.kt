@@ -96,6 +96,8 @@ internal fun pointlessBySubstitute(state: BattleState, move: Move): Boolean {
     return when (move.id) {
         SUBSTITUTE -> !self.canSubstitute
         SHED_TAIL -> state.rival.bench.isEmpty() || self.substitute > 0 || self.hp <= self.tailCost
+        // What hits the Substitute is the move they turn into
+        MIRROR_MOVE, NATURE_POWER -> false
         else -> move.damageClass == "status" && move.aimed && !targetsSelf(move, self) &&
             behindSubstitute(move, self, state.player.current)
     }

@@ -2041,7 +2041,8 @@
     "statsOf": "See the stat changes of {name}",
     "itemHurts": "{name} was hurt by {rival}’s item!",
     "saltHurts": "{name} is being hurt by Salt Cure!",
-    "nightmareHurts": "{name} is locked in a nightmare!"
+    "nightmareHurts": "{name} is locked in a nightmare!",
+    "hailHurts": "{name} is buffeted by the hail!"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2278,7 +2279,11 @@
     "LIFTED": "{name} was hurled into the air!",
     "LIFT_ENDED": "{name} was freed from the telekinesis!",
     "TORMENTED": "{name} was subjected to torment!",
-    "OCTOLOCK_SQUEEZES": "{name} is squeezed by {rival}’s Octolock!"
+    "OCTOLOCK_SQUEEZES": "{name} is squeezed by {rival}’s Octolock!",
+    "COURTS_CHANGED": "{name} swapped the battle effects affecting each side of the field!",
+    "HAPPY_HOUR": "Everyone is caught up in the happy atmosphere!",
+    "CELEBRATED": "Congratulations from {name}!",
+    "INSTRUCTED": "{name} follows the instructions and uses {move} again!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",
@@ -2382,7 +2387,8 @@
     "electric": "Electric Terrain",
     "grassy": "Grassy Terrain",
     "misty": "Misty Terrain",
-    "psychic": "Psychic Terrain"
+    "psychic": "Psychic Terrain",
+    "hail": "Hail"
   },
   "battleHazard": {
     "spikes": "Spikes",
@@ -2390,7 +2396,8 @@
     "stealth-rock": "Stealth Rock",
     "layers": "{name}, {count} layers",
     "own": "Hazards on your side",
-    "rival": "Hazards on the rival's side"
+    "rival": "Hazards on the rival's side",
+    "sticky-web": "Sticky Web"
   },
   "battleHazardStart": {
     "PLAYER-spikes": "Spikes were scattered on the ground all around your team!",
@@ -2398,11 +2405,29 @@
     "PLAYER-toxic-spikes": "Poison spikes were scattered on the ground all around your team!",
     "RIVAL-toxic-spikes": "Poison spikes were scattered on the ground all around the opposing team!",
     "PLAYER-stealth-rock": "Pointed stones float in the air around your team!",
-    "RIVAL-stealth-rock": "Pointed stones float in the air around the opposing team!"
+    "RIVAL-stealth-rock": "Pointed stones float in the air around the opposing team!",
+    "PLAYER-sticky-web": "A sticky web has been laid out on the ground around your team!",
+    "RIVAL-sticky-web": "A sticky web has been laid out on the ground around the opposing team!"
   },
   "battleHazards": {
     "absorbed": "{name} absorbed the poison spikes!",
-    "end": "{name} cleared the hazards from its side!"
+    "end": "{name} cleared the hazards from its side!",
+    "stepped": "{name} was caught in a sticky web!"
+  },
+  "battleHazardsBlown": {
+    "PLAYER": "The hazards on your side disappeared!",
+    "RIVAL": "The hazards on the opposing side disappeared!"
+  },
+  "battleBarrier": {
+    "reflect": "Reflect",
+    "light-screen": "Light Screen",
+    "safeguard": "Safeguard",
+    "mist": "Mist",
+    "tailwind": "Tailwind",
+    "aurora-veil": "Aurora Veil",
+    "lucky-chant": "Lucky Chant",
+    "own": "Barriers on your side",
+    "rival": "Barriers on the rival's side"
   },
   "battleBarrierStart": {
     "PLAYER-reflect": "Reflect made your team stronger against physical moves!",
@@ -2414,7 +2439,11 @@
     "PLAYER-mist": "Your team became shrouded in mist!",
     "RIVAL-mist": "The opposing team became shrouded in mist!",
     "PLAYER-tailwind": "The Tailwind blew from behind your team!",
-    "RIVAL-tailwind": "The Tailwind blew from behind the opposing team!"
+    "RIVAL-tailwind": "The Tailwind blew from behind the opposing team!",
+    "PLAYER-aurora-veil": "Aurora Veil made your team stronger against physical and special moves!",
+    "RIVAL-aurora-veil": "Aurora Veil made the opposing team stronger against physical and special moves!",
+    "PLAYER-lucky-chant": "Lucky Chant shielded your team from critical hits!",
+    "RIVAL-lucky-chant": "Lucky Chant shielded the opposing team from critical hits!"
   },
   "battleBarrierEnd": {
     "PLAYER-reflect": "Your team's Reflect wore off.",
@@ -2426,27 +2455,48 @@
     "PLAYER-mist": "Your team is no longer protected by mist.",
     "RIVAL-mist": "The opposing team is no longer protected by mist.",
     "PLAYER-tailwind": "Your team's Tailwind petered out.",
-    "RIVAL-tailwind": "The opposing team's Tailwind petered out."
+    "RIVAL-tailwind": "The opposing team's Tailwind petered out.",
+    "PLAYER-aurora-veil": "Your team’s Aurora Veil wore off.",
+    "RIVAL-aurora-veil": "The opposing team’s Aurora Veil wore off.",
+    "PLAYER-lucky-chant": "Your team’s Lucky Chant wore off.",
+    "RIVAL-lucky-chant": "The opposing team’s Lucky Chant wore off."
   },
   "battleBarrierHold": {
     "reflect": "Reflect softened the blow on {name}!",
     "light-screen": "Light Screen softened the attack on {name}!",
     "safeguard": "{name} is protected by Safeguard!",
-    "mist": "{name} is protected by the mist!"
+    "mist": "{name} is protected by the mist!",
+    "aurora-veil": "Aurora Veil softened the hit on {name}!"
   },
   "battleBarrierBroken": {
     "PLAYER": "Your team's barriers were shattered!",
     "RIVAL": "The opposing team's barriers were shattered!"
   },
+  "battleRoom": {
+    "gravity": "Gravity",
+    "wonder-room": "Wonder Room",
+    "magic-room": "Magic Room",
+    "trick-room": "Trick Room",
+    "mud-sport": "Mud Sport",
+    "water-sport": "Water Sport",
+    "fairy-lock": "Fairy Lock"
+  },
   "battleRoomStart": {
     "gravity": "Gravity intensified!",
     "wonder-room": "It created a bizarre area in which Defense and Sp. Def stats are swapped!",
-    "magic-room": "It created a bizarre area in which Pokémon’s held items lose their effects!"
+    "magic-room": "It created a bizarre area in which Pokémon’s held items lose their effects!",
+    "trick-room": "The dimensions were twisted! The slower Pokémon move first.",
+    "mud-sport": "Electric-type moves were weakened!",
+    "water-sport": "Fire-type moves were weakened!",
+    "fairy-lock": "No one will be able to leave during the next turn!"
   },
   "battleRoomEnd": {
     "gravity": "Gravity returned to normal!",
     "wonder-room": "Wonder Room wore off, and Defense and Sp. Def stats returned to normal!",
-    "magic-room": "Magic Room wore off, and held items’ effects returned to normal!"
+    "magic-room": "Magic Room wore off, and held items’ effects returned to normal!",
+    "trick-room": "The twisted dimensions returned to normal.",
+    "mud-sport": "The effects of Mud Sport have faded.",
+    "water-sport": "The effects of Water Sport have faded."
   },
   "battleFieldStart": {
     "rain": "It started to rain!",
@@ -2459,7 +2509,8 @@
     "electric": "An electric current runs across the battlefield!",
     "grassy": "Grass grew to cover the battlefield!",
     "misty": "Mist swirls around the battlefield!",
-    "psychic": "The battlefield got weird!"
+    "psychic": "The battlefield got weird!",
+    "hail": "It started to hail!"
   },
   "battleFieldEnd": {
     "rain": "The rain stopped.",
@@ -2472,7 +2523,8 @@
     "electric": "The electricity disappeared from the battlefield.",
     "grassy": "The grass disappeared from the battlefield.",
     "misty": "The mist disappeared from the battlefield.",
-    "psychic": "The weirdness disappeared from the battlefield!"
+    "psychic": "The weirdness disappeared from the battlefield!",
+    "hail": "The hail stopped."
   },
   "battleFieldByAbility": {
     "rain": "{name}’s {ability} made it rain!",
@@ -2481,7 +2533,8 @@
     "snow": "{name}’s {ability} made it snow!",
     "heavyRain": "{name}’s {ability} made a heavy rain fall!",
     "extremeSun": "{name}’s {ability} made the sunlight turn extremely harsh!",
-    "strongWinds": "{name}’s {ability} made mysterious strong winds blow!"
+    "strongWinds": "{name}’s {ability} made mysterious strong winds blow!",
+    "hail": "{name}’s {ability} made it start to hail!"
   },
   "battleAbilityNames": {
     "drizzle": "Drizzle",

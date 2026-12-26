@@ -80,13 +80,18 @@ internal fun BattleTurn.useMove(side: SideId, chosen: String) {
     }
 }
 
-/** What Copycat and Conversion 2 look at */
+/** What Copycat and Conversion 2 look at, which cares about the type it is used with */
 private fun BattleTurn.leaveTrace(side: SideId, move: String) {
-    update(side) { it.copy(lastUsed = move) }
+    val type = if (move == BattleConfig.STRUGGLE) {
+        "normal"
+    } else {
+        Pokedex.move(move).usedBy(active(side), active(side.other), conditions).type
+    }
+    update(side) { it.copy(lastUsed = move, lastUsedType = type) }
     state = state.copy(lastMove = move)
 }
 
-/** Metronome, Copycat, Sleep Talk and Me First make [side] use another move, which costs nothing more */
+/** Metronome, Copycat, Sleep Talk and the like make [side] use another move, which costs nothing more */
 private fun BattleTurn.callAnother(side: SideId, caller: Move, before: String?, firstTurn: Boolean) {
     val id = calledBy(side, caller, before)
     if (id == null) {
@@ -350,6 +355,8 @@ private fun BattleTurn.useStatusMove(side: SideId, targetSide: SideId, move: Mov
             if (staysRooted(targetSide)) return false
             return driveOut(side).also { if (!it) message(MessageKey.FAILED, side) }
         }
+        DEFOG -> return defog(side)
+        INSTRUCT -> return instruct(side).also { if (!it) message(MessageKey.FAILED, side) }
         PARTING_SHOT -> return partingShot(side, targetSide) { changeStats(targetSide, move, side) }
         in FOE_EFFECT_MOVES -> return useFoeEffect(side, move)
         in SELF_MOVES -> return useOnItself(side, move)
@@ -528,7 +535,8 @@ private fun BattleTurn.strike(side: SideId, move: Move, blow: Blow, boost: Doubl
     var held = false
     var left = powers.size
     val armor = active(target).abilityAgainst(active(side))
-    val armored = armor == "battle-armor" || armor == "shell-armor"
+    val armored = armor == "battle-armor" || armor == "shell-armor" ||
+        Barrier.LUCKY_CHANT in state.side(target).barriers
     while (left-- > 0 && !active(target).fainted && !active(side).fainted) {
         val power = powers[powers.size - left - 1]
         val critical = !armored && (random.nextInt(odds) == 0 || certain)

@@ -82,7 +82,7 @@ internal const val CURSE = "curse"
 
 /** Moves Encore cannot repeat, as they would use another one or it again */
 private val UNREPEATABLE = BOSS_MOVES + setOf(
-    "copycat", "encore", ME_FIRST, "metronome", "mimic", "sleep-talk", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM,
+    ASSIST, "copycat", "encore", ME_FIRST, "metronome", "mimic", MIRROR_MOVE, NATURE_POWER, "sleep-talk", BattleConfig.STRUGGLE, BattleConfig.TRANSFORM,
 )
 
 /** The move Encore makes this one use, while it still knows it */

@@ -4,22 +4,33 @@ import { Reputation } from './reputation.model';
 import { Wallet } from './wallet.model';
 
 export type WeatherId =
-  'rain' | 'sun' | 'sandstorm' | 'snow' | 'heavyRain' | 'extremeSun' | 'strongWinds';
+  'rain' | 'sun' | 'sandstorm' | 'snow' | 'hail' | 'heavyRain' | 'extremeSun' | 'strongWinds';
 export type TerrainId = 'electric' | 'grassy' | 'misty' | 'psychic';
 /** A weather or terrain in play; the extreme weathers count no turns */
 export type FieldState<T extends string> = { id: T; turns?: number };
 export type FieldPhase = 'start' | 'turn' | 'end';
 /** What guards a side, whoever is out */
-export type BarrierId = 'reflect' | 'light-screen' | 'safeguard' | 'mist' | 'tailwind';
+export type BarrierId =
+  'reflect' | 'light-screen' | 'safeguard' | 'mist' | 'tailwind' | 'aurora-veil' | 'lucky-chant';
+/** The turns left of each barrier of a side, or 0 while they are not known */
+export type Barriers = Partial<Record<BarrierId, number>>;
 /** `hold` when it has just softened a hit or kept something off */
 export type BarrierPhase = 'start' | 'hold' | 'end' | 'broken';
 /** What waits on a side for those that come out */
-export type HazardId = 'spikes' | 'toxic-spikes' | 'stealth-rock';
-export type HazardPhase = 'start' | 'absorbed' | 'end';
+export type HazardId = 'spikes' | 'toxic-spikes' | 'stealth-rock' | 'sticky-web';
+/** `blown` when a Defog takes it away, and `stepped` when somebody has just fallen in it */
+export type HazardPhase = 'start' | 'absorbed' | 'end' | 'blown' | 'stepped';
 /** The layers of each hazard of a side, in the order they were set */
 export type Hazards = Partial<Record<HazardId, number>>;
 /** What changes the rules for both sides */
-export type RoomId = 'gravity' | 'wonder-room' | 'magic-room';
+export type RoomId =
+  | 'gravity'
+  | 'wonder-room'
+  | 'magic-room'
+  | 'trick-room'
+  | 'mud-sport'
+  | 'water-sport'
+  | 'fairy-lock';
 
 export type BattleMode = 'story' | 'arcade';
 /** The one against a friend is played apart, over the live connection */
@@ -157,6 +168,7 @@ export type BattleTeam = {
   active: number;
   members: BattleMember[];
   hazards?: Hazards;
+  barriers?: Barriers;
   /** Whoever comes out next gets what Baton Pass leaves */
   passing?: boolean;
   /** It is choosing which of the fainted ones a Revival Blessing brings back */
@@ -187,6 +199,8 @@ export type Battle = {
   rival: BattleTeam;
   weather?: FieldState<WeatherId> | null;
   terrain?: FieldState<TerrainId> | null;
+  /** The turns left of what is over the whole field */
+  rooms?: Partial<Record<RoomId, number>>;
   /** Only when it is created: what the abilities did on the way in, already counted above */
   events?: BattleEvent[];
 };
@@ -376,7 +390,11 @@ export type MessageKey =
   | 'TARRED'
   | 'LIFTED'
   | 'LIFT_ENDED'
-  | 'TORMENTED';
+  | 'TORMENTED'
+  | 'COURTS_CHANGED'
+  | 'HAPPY_HOUR'
+  | 'CELEBRATED'
+  | 'INSTRUCTED';
 
 export type DamageSource =
   | 'MOVE'
@@ -389,6 +407,7 @@ export type DamageSource =
   | 'TRAP'
   | 'ABILITY'
   | 'SANDSTORM'
+  | 'HAIL'
   | 'SPIKES'
   | 'STEALTH_ROCK'
   | 'LEECH_SEED'

@@ -28,7 +28,8 @@ internal val HAUNTING_MOVES = IDENTIFYING + setOf(
 
 /** Whether the rules of [this] say by themselves when the rival uses it, instead of by its data */
 internal val Move.hasOwnRules: Boolean
-    get() = id in STAT_MOVES || id in GARDENING || id in CURING_MOVES || id in NATURE_MOVES || id in HAUNTING_MOVES
+    get() = id in STAT_MOVES || id in GARDENING || id in CURING_MOVES || id in NATURE_MOVES || id in HAUNTING_MOVES ||
+        id in NEW_FIELD_MOVES
 
 /** Ends of turn each one lasts, counting that of the turn it is used in */
 private const val HEAL_BLOCK_TURNS = 5
@@ -49,11 +50,11 @@ internal fun Combatant.seenThrough(own: String, type: String): Boolean =
     (own == "ghost" && (type == "normal" || type == "fighting") && Volatile.IDENTIFIED in volatiles) ||
         (own == "dark" && type == "psychic" && Volatile.EYED in volatiles)
 
-/** What a Mental Herb also gets rid of; the short one of a Psychic Noise is not worth it */
-internal val Combatant.troubled: Boolean get() = Volatile.TORMENTED in volatiles || healBlock > NOISE_TURNS
+/** What a Mental Herb also gets rid of */
+internal val Combatant.troubled: Boolean get() = Volatile.TORMENTED in volatiles || healBlock > 0
 
 internal fun Combatant.untroubled(): Combatant =
-    copy(volatiles = volatiles - Volatile.TORMENTED, healBlock = if (healBlock > NOISE_TURNS) 0 else healBlock)
+    copy(volatiles = volatiles - Volatile.TORMENTED, healBlock = 0)
 
 /** False when it does nothing; what stops it is told here and a plain failure is not */
 internal fun BattleTurn.useHauntingMove(side: SideId, move: Move): Boolean {
@@ -166,7 +167,7 @@ internal fun pointlessToHaunt(state: BattleState, move: Move): Boolean {
     return outOfReach(move, self, foe) || when (move.id) {
         ATTRACT -> foe.infatuated || foe.abilityAgainst(self) == "oblivious"
         // It has to get ahead of the foe
-        ELECTRIFY -> state.speedOf(SideId.RIVAL) <= state.speedOf(SideId.PLAYER)
+        ELECTRIFY -> !state.outspeeds(SideId.RIVAL)
         in IDENTIFYING, MIRACLE_EYE -> foe.seenThrough || (foe.stage(Stat.EVASION) <= 0 && !self.gainsAgainst(foe, move))
         GRUDGE -> false
         HEAL_BLOCK -> foe.healBlock > 0
@@ -194,7 +195,7 @@ internal fun worthwhileToHaunt(state: BattleState, move: Move): Boolean {
         POWDER -> last?.type == "fire"
         SPIDER_WEB -> foe.wearsOut || foe.perish > 0
         TAR_SHOT -> Volatile.TARRED !in foe.volatiles &&
-            (self.attacksOf("fire") || state.speedOf(SideId.RIVAL) < state.speedOf(SideId.PLAYER))
+            (self.attacksOf("fire") || (!state.reversed && state.outspeeds(SideId.PLAYER)))
         TELEKINESIS -> shaky
         // Only when it is about to fall
         else -> false

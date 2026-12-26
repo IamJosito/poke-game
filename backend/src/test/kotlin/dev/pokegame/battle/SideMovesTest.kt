@@ -79,6 +79,7 @@ class SideMovesTest {
         "spikes",
         "toxic-spikes",
         "stealth-rock",
+        "sticky-web",
         "growth",
     )
 
@@ -792,7 +793,7 @@ class SideMovesTest {
     }
 
     @Test
-    fun `each one sees the hazards from their side, and no barriers`() {
+    fun `each one sees the hazards and the barriers from their side`() {
         val state = teams(listOf(plain(SQUIRTLE, "growth")), listOf(plain(RATTATA, "growth")), versusRules(false))
             .withHazard(ME, Hazard.SPIKES, 2)
             .withBarrier(FOE, Barrier.REFLECT)
@@ -800,7 +801,9 @@ class SideMovesTest {
         assertFalse(state.viewFor(ME).player.passing)
         assertEquals(mapOf(Hazard.SPIKES to 2), state.viewFor(FOE).rival.hazards)
         assertTrue(state.viewFor(FOE).player.hazards.isEmpty())
-        assertFalse("reflect" in Json.encodeToString(state.viewFor(ME)))
+        assertEquals(mapOf(Barrier.REFLECT to 5), state.viewFor(ME).rival.barriers)
+        assertEquals(mapOf(Barrier.REFLECT to 5), state.viewFor(FOE).player.barriers)
+        assertTrue(state.viewFor(ME).player.barriers.isEmpty())
         assertEquals(
             BarrierChanged(FOE, Barrier.REFLECT, BarrierPhase.END),
             BarrierChanged(ME, Barrier.REFLECT, BarrierPhase.END).mirrored(),

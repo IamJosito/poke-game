@@ -3,12 +3,14 @@ import type { FieldLoop } from '../../../sound/field-sounds';
 import { fakeCanvas } from '../../../testing/fake-canvas';
 import { playAt } from '../../game-speed';
 import { frameAt, SCENERY } from './frame';
-import { FieldEffect, OwnField } from './own-field';
+import { FieldEffect, FieldSlot, OwnField } from './own-field';
 import { SCENERIES } from './scenery';
 
 const IDS = Object.keys(SCENERIES) as FieldEffect['id'][];
 const TERRAINS = ['electric', 'grassy', 'misty', 'psychic'];
-const slotOf = (id: string) => (TERRAINS.includes(id) ? 'terrain' : 'weather');
+const ROOMS = ['gravity', 'wonder-room', 'magic-room', 'trick-room'];
+const slotOf = (id: string): FieldSlot =>
+  ROOMS.includes(id) ? (id as FieldSlot) : TERRAINS.includes(id) ? 'terrain' : 'weather';
 
 describe('OwnField', () => {
   let canvas: ReturnType<typeof fakeCanvas>;
@@ -134,6 +136,26 @@ describe('OwnField', () => {
     field.close();
     expect(root.childElementCount).toBe(0);
     expect(loops.every(({ stop }) => vi.mocked(stop).mock.calls.length === 1)).toBe(true);
+  });
+
+  it('keeps several rooms at once, over the weather and the terrain', () => {
+    const { field, loops } = setup();
+    const order: string[] = [];
+    for (const id of ['trick-room', 'gravity', 'rain', 'misty'] as const) {
+      const { draw } = SCENERIES[id];
+      vi.spyOn(SCENERIES[id], 'draw').mockImplementation((...args) => {
+        order.push(id);
+        draw(...args);
+      });
+      field.set(slotOf(id), { id });
+    }
+    order.length = 0;
+    pass(0.1);
+    expect(order.slice(0, 4)).toEqual(['misty', 'rain', 'trick-room', 'gravity']);
+    field.set('trick-room', null);
+    pass(1);
+    expect(loops.map(({ stop }) => vi.mocked(stop).mock.calls.length)).toEqual([1, 0, 0, 0]);
+    field.close();
   });
 
   it('draws 30 pictures a second at any speed, away from the frames of a move', () => {

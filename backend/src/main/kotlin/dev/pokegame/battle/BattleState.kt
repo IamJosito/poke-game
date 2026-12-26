@@ -218,6 +218,8 @@ data class Combatant(
     val typeOverride: List<String>? = null,
     /** The last move it has really used since it came out, which another one may have called */
     val lastUsed: String? = null,
+    /** The type it had then, which something may have changed */
+    val lastUsedType: String? = null,
     /** What each Stockpile has really raised, to lose it once they are spent */
     val stockpileRaises: Map<Stat, Int> = emptyMap(),
     /** It recovers HP at the end of each turn: with Aqua Ring, and with Ingrain, which also keeps it there */
@@ -348,6 +350,7 @@ data class Combatant(
         abilityGone = false,
         typeOverride = null,
         lastUsed = null,
+        lastUsedType = null,
         stockpileRaises = emptyMap(),
         aquaRing = false,
         rooted = false,
@@ -456,6 +459,8 @@ data class BattleState(
     val coins: Int = 0,
     /** One of the player with an Amulet Coin has been out, so the money is worth twice as much */
     val prizeDoubled: Boolean = false,
+    /** The player has used Happy Hour, which doubles it once more */
+    val happyHour: Boolean = false,
     /** By the side they are going to hit */
     val futures: Map<SideId, FutureSight> = emptyMap(),
     /** How many turns in a row Echoed Voice has been used, and the last one it was */
@@ -492,7 +497,7 @@ data class BattleState(
     val lastMove: String? = null,
     /** The last Fusion Flare or Fusion Bolt that has worked */
     val fused: Fused? = null,
-    /** Until the turn ends, the Normal moves are Electric because of Plasma Fists */
+    /** Until the turn ends, the Normal moves are Electric because of Plasma Fists or Ion Deluge */
     val ionized: Boolean = false,
     /**
      * The members of the player whose own berry one of their team has used up, which a versus battle does

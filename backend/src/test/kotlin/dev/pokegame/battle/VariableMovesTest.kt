@@ -329,7 +329,7 @@ class VariableMovesTest : DuelTest() {
 
     @Test
     fun `those that press do not miss who has minimized itself, and hit it twice as hard`() {
-        for (move in BattleConfig.SURE_STOMPING) {
+        for (move in BattleConfig.STOMPING) {
             val state = arena(move, user = VULPIX).withPlayer { it.copy(lockTurns = 0) }
                 .withRival { it.copy(stages = mapOf(Stat.EVASION to 6)) }
             assertEquals(1, state.play(move).all<Missed>().size, move)

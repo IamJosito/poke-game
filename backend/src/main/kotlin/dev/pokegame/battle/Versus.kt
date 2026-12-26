@@ -70,6 +70,7 @@ data class VersusView(
     val rival: SideResponse,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val weather: WeatherState? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val terrain: TerrainState? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rooms: Map<Room, Int> = emptyMap(),
 )
 
 fun BattleState.viewFor(side: SideId): VersusView {
@@ -83,6 +84,7 @@ fun BattleState.viewFor(side: SideId): VersusView {
         own.rivalSeen(),
         own.weather?.seen(),
         own.terrain?.seen(),
+        own.rooms,
     )
 }
 
@@ -116,7 +118,7 @@ internal fun BattleState.mirrored(): BattleState = copy(
     replacing = replacing.map { it.other }.toSet(),
     futures = futures.mapKeys { it.key.other },
     faintTurns = faintTurns.mapKeys { it.key.other },
-    sides = sides.mapKeys { it.key.other },
+    sides = sides.entries.associate { (side, at) -> side.other to at.mirrored() },
     passing = passing.map { it.other }.toSet(),
     pending = pending.mapKeys { it.key.other },
     flinched = flinched.map { it.other }.toSet(),

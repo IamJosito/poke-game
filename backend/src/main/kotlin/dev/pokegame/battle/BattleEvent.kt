@@ -260,6 +260,12 @@ enum class MessageKey {
     LIFTED,
     LIFT_ENDED,
     TORMENTED,
+    /** Of who swaps what is on the two sides */
+    COURTS_CHANGED,
+    HAPPY_HOUR,
+    CELEBRATED,
+    /** With the move it is told to use again */
+    INSTRUCTED,
 }
 
 @Serializable
@@ -274,6 +280,7 @@ enum class DamageSource {
     TRAP,
     ABILITY,
     SANDSTORM,
+    HAIL,
     SPIKES,
     STEALTH_ROCK,
     LEECH_SEED,

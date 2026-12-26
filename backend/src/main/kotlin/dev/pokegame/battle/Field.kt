@@ -14,6 +14,7 @@ private const val FIELD_TURNS = 5
 /** The same with the item that makes it last longer */
 internal const val LONG_FIELD_TURNS = 8
 private const val SANDSTORM_DAMAGE = 16
+private const val HAIL_DAMAGE = 16
 private const val GRASSY_HEAL = 16
 
 /** The extreme ones last while somebody with [source] is out */
@@ -30,6 +31,9 @@ enum class Weather(val source: String? = null) {
 
     @SerialName("snow")
     SNOW,
+
+    @SerialName("hail")
+    HAIL,
 
     @SerialName("heavyRain")
     HEAVY_RAIN("primordial-sea"),
@@ -124,14 +128,24 @@ data class Conditions(
     val terrain: Terrain? = null,
     /** Defense and Special Defense are swapped */
     val wonderRoom: Boolean = false,
-    /** Plasma Fists has made Electric the Normal moves of this turn */
+    /** Plasma Fists or Ion Deluge have made Electric the Normal moves of this turn */
     val ionized: Boolean = false,
+    /** Mud Sport weakens the Electric moves, and Water Sport those of Fire */
+    val muddy: Boolean = false,
+    val soaked: Boolean = false,
 )
 
 /** Cloud Nine leaves the weather there, without its effects */
 fun BattleState.conditions(): Conditions {
     val calm = SideId.entries.any { side -> team(side).current.let { !it.fainted && it.ability == "cloud-nine" } }
-    return Conditions(weather?.id?.takeUnless { calm }, terrain?.id, Room.WONDER_ROOM in rooms, ionized)
+    return Conditions(
+        weather?.id?.takeUnless { calm },
+        terrain?.id,
+        Room.WONDER_ROOM in rooms,
+        ionized,
+        Room.MUD_SPORT in rooms,
+        Room.WATER_SPORT in rooms,
+    )
 }
 
 internal val BattleTurn.conditions: Conditions get() = state.conditions()
@@ -171,9 +185,15 @@ private val WEATHER_MOVES = mapOf(
     "sunny-day" to Weather.SUN,
     "sandstorm" to Weather.SANDSTORM,
     "snowscape" to Weather.SNOW,
+    "hail" to Weather.HAIL,
 )
 
-private val TERRAIN_MOVES = mapOf("electric-terrain" to Terrain.ELECTRIC, "grassy-terrain" to Terrain.GRASSY)
+private val TERRAIN_MOVES = mapOf(
+    "electric-terrain" to Terrain.ELECTRIC,
+    "grassy-terrain" to Terrain.GRASSY,
+    "misty-terrain" to Terrain.MISTY,
+    "psychic-terrain" to Terrain.PSYCHIC,
+)
 
 internal fun isFieldMove(move: Move): Boolean = move.id in WEATHER_MOVES || move.id in TERRAIN_MOVES
 
@@ -188,7 +208,7 @@ internal fun BattleTurn.canSet(weather: Weather): Boolean {
 }
 
 /** Whether what [side] brings lasts more [turns] than usual because of an item the other person has not seen */
-private fun BattleTurn.extendsUnseen(side: SideId, turns: Int): Boolean =
+internal fun BattleTurn.extendsUnseen(side: SideId, turns: Int): Boolean =
     (state.rules.versus || side == SideId.RIVAL) && turns > FIELD_TURNS && !active(side).itemSeen
 
 /** [side] brings it, with what it holds to make it last longer */
@@ -264,6 +284,9 @@ internal fun BattleTurn.weatherResidual(side: SideId) {
         target.goggled
     if (weather == Weather.SANDSTORM && !sheltered && !buried(target)) {
         hurt(side, maxOf(target.stats.hp / SANDSTORM_DAMAGE, 1), DamageSource.SANDSTORM)
+    }
+    if (weather == Weather.HAIL && !target.hailproof && !buried(target)) {
+        hurt(side, maxOf(target.stats.hp / HAIL_DAMAGE, 1), DamageSource.HAIL)
     }
     conditions.over(target)?.let { weatherAbility(side, it) }
 }

@@ -2041,7 +2041,8 @@
     "statsOf": "Ver los cambios de stats de {name}",
     "itemHurts": "¡El objeto de {rival} ha hecho daño a {name}!",
     "saltHurts": "¡Salazón hace daño a {name}!",
-    "nightmareHurts": "¡{name} es presa de una pesadilla!"
+    "nightmareHurts": "¡{name} es presa de una pesadilla!",
+    "hailHurts": "¡El granizo golpea a {name}!"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2278,7 +2279,11 @@
     "LIFTED": "¡{name} ha empezado a flotar!",
     "LIFT_ENDED": "¡{name} ha dejado de flotar!",
     "TORMENTED": "¡{name} es víctima de Tormento!",
-    "OCTOLOCK_SQUEEZES": "¡La Octopresa de {rival} aprieta a {name}!"
+    "OCTOLOCK_SQUEEZES": "¡La Octopresa de {rival} aprieta a {name}!",
+    "COURTS_CHANGED": "¡{name} ha intercambiado los efectos de los dos lados del terreno de combate!",
+    "HAPPY_HOUR": "¡Se respira alegría por todas partes!",
+    "CELEBRATED": "¡Felicidades de parte de {name}!",
+    "INSTRUCTED": "¡{name} sigue el Mandato y repite {move}!"
   },
   "battleStatusOn": {
     "BURN": "¡{name} se ha quemado!",
@@ -2382,7 +2387,8 @@
     "electric": "Campo Eléctrico",
     "grassy": "Campo de Hierba",
     "misty": "Campo de Niebla",
-    "psychic": "Campo Psíquico"
+    "psychic": "Campo Psíquico",
+    "hail": "Granizo"
   },
   "battleHazard": {
     "spikes": "Púas",
@@ -2390,7 +2396,8 @@
     "stealth-rock": "Trampa Rocas",
     "layers": "{name}, {count} capas",
     "own": "Trampas de tu lado",
-    "rival": "Trampas del lado rival"
+    "rival": "Trampas del lado rival",
+    "sticky-web": "Red Viscosa"
   },
   "battleHazardStart": {
     "PLAYER-spikes": "¡Tu equipo ha quedado rodeado de púas!",
@@ -2398,11 +2405,29 @@
     "PLAYER-toxic-spikes": "¡Tu equipo ha quedado rodeado de púas tóxicas!",
     "RIVAL-toxic-spikes": "¡El equipo rival ha quedado rodeado de púas tóxicas!",
     "PLAYER-stealth-rock": "¡Tu equipo ha quedado rodeado de piedras puntiagudas!",
-    "RIVAL-stealth-rock": "¡El equipo rival ha quedado rodeado de piedras puntiagudas!"
+    "RIVAL-stealth-rock": "¡El equipo rival ha quedado rodeado de piedras puntiagudas!",
+    "PLAYER-sticky-web": "¡Una red viscosa se extiende a los pies de tu equipo!",
+    "RIVAL-sticky-web": "¡Una red viscosa se extiende a los pies del equipo rival!"
   },
   "battleHazards": {
     "absorbed": "¡{name} ha absorbido las púas tóxicas!",
-    "end": "¡{name} ha despejado las trampas de su lado!"
+    "end": "¡{name} ha despejado las trampas de su lado!",
+    "stepped": "¡{name} ha caído en una red viscosa!"
+  },
+  "battleHazardsBlown": {
+    "PLAYER": "¡Han desaparecido las trampas de tu lado!",
+    "RIVAL": "¡Han desaparecido las trampas del lado rival!"
+  },
+  "battleBarrier": {
+    "reflect": "Reflejo",
+    "light-screen": "Pantalla de Luz",
+    "safeguard": "Velo Sagrado",
+    "mist": "Neblina",
+    "tailwind": "Viento Afín",
+    "aurora-veil": "Velo Aurora",
+    "lucky-chant": "Conjuro",
+    "own": "Barreras de tu lado",
+    "rival": "Barreras del lado rival"
   },
   "battleBarrierStart": {
     "PLAYER-reflect": "¡Reflejo ha aumentado la resistencia de tu equipo a los ataques físicos!",
@@ -2414,7 +2439,11 @@
     "PLAYER-mist": "¡Neblina ha cubierto a tu equipo!",
     "RIVAL-mist": "¡Neblina ha cubierto al equipo rival!",
     "PLAYER-tailwind": "¡Sopla un viento afín a favor de tu equipo!",
-    "RIVAL-tailwind": "¡Sopla un viento afín a favor del equipo rival!"
+    "RIVAL-tailwind": "¡Sopla un viento afín a favor del equipo rival!",
+    "PLAYER-aurora-veil": "¡Velo Aurora ha aumentado la resistencia de tu equipo a los ataques físicos y especiales!",
+    "RIVAL-aurora-veil": "¡Velo Aurora ha aumentado la resistencia del equipo rival a los ataques físicos y especiales!",
+    "PLAYER-lucky-chant": "¡Conjuro protege a tu equipo de los golpes críticos!",
+    "RIVAL-lucky-chant": "¡Conjuro protege al equipo rival de los golpes críticos!"
   },
   "battleBarrierEnd": {
     "PLAYER-reflect": "Reflejo ha dejado de hacer efecto en tu equipo.",
@@ -2426,27 +2455,48 @@
     "PLAYER-mist": "Neblina ha dejado de hacer efecto en tu equipo.",
     "RIVAL-mist": "Neblina ha dejado de hacer efecto en el equipo rival.",
     "PLAYER-tailwind": "El viento afín a tu equipo ha dejado de soplar.",
-    "RIVAL-tailwind": "El viento afín al equipo rival ha dejado de soplar."
+    "RIVAL-tailwind": "El viento afín al equipo rival ha dejado de soplar.",
+    "PLAYER-aurora-veil": "Velo Aurora ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-aurora-veil": "Velo Aurora ha dejado de hacer efecto en el equipo rival.",
+    "PLAYER-lucky-chant": "Conjuro ha dejado de hacer efecto en tu equipo.",
+    "RIVAL-lucky-chant": "Conjuro ha dejado de hacer efecto en el equipo rival."
   },
   "battleBarrierHold": {
     "reflect": "¡Reflejo ha frenado el golpe contra {name}!",
     "light-screen": "¡Pantalla de Luz ha frenado el ataque contra {name}!",
     "safeguard": "¡Velo Sagrado protege a {name}!",
-    "mist": "¡Neblina protege a {name}!"
+    "mist": "¡Neblina protege a {name}!",
+    "aurora-veil": "¡Velo Aurora ha frenado el golpe contra {name}!"
   },
   "battleBarrierBroken": {
     "PLAYER": "¡Se han roto las barreras de tu equipo!",
     "RIVAL": "¡Se han roto las barreras del equipo rival!"
   },
+  "battleRoom": {
+    "gravity": "Gravedad",
+    "wonder-room": "Zona Extraña",
+    "magic-room": "Zona Mágica",
+    "trick-room": "Espacio Raro",
+    "mud-sport": "Chapoteo Lodo",
+    "water-sport": "Hidrochorro",
+    "fairy-lock": "Cerrojo Feérico"
+  },
   "battleRoomStart": {
     "gravity": "¡La gravedad se ha intensificado!",
     "wonder-room": "¡Se ha creado un espacio extraño que intercambia la Defensa y la Defensa Especial!",
-    "magic-room": "¡Se ha creado un espacio extraño que anula los objetos!"
+    "magic-room": "¡Se ha creado un espacio extraño que anula los objetos!",
+    "trick-room": "¡Las dimensiones se han alterado! Los más lentos se mueven primero.",
+    "mud-sport": "¡Se han debilitado los ataques de tipo Eléctrico!",
+    "water-sport": "¡Se han debilitado los ataques de tipo Fuego!",
+    "fairy-lock": "¡Nadie podrá irse en el próximo turno!"
   },
   "battleRoomEnd": {
     "gravity": "La gravedad ha vuelto a la normalidad.",
     "wonder-room": "El espacio extraño ha desaparecido y las defensas han vuelto a la normalidad.",
-    "magic-room": "El espacio extraño ha desaparecido y los objetos vuelven a actuar."
+    "magic-room": "El espacio extraño ha desaparecido y los objetos vuelven a actuar.",
+    "trick-room": "Las dimensiones han vuelto a la normalidad.",
+    "mud-sport": "Chapoteo Lodo ha dejado de hacer efecto.",
+    "water-sport": "Hidrochorro ha dejado de hacer efecto."
   },
   "battleFieldStart": {
     "rain": "¡Ha empezado a llover!",
@@ -2459,7 +2509,8 @@
     "electric": "¡Se ha electrificado el terreno de combate!",
     "grassy": "¡El terreno de combate se ha cubierto de hierba!",
     "misty": "¡La niebla ha envuelto el terreno de combate!",
-    "psychic": "¡El terreno de combate se ha vuelto muy extraño!"
+    "psychic": "¡El terreno de combate se ha vuelto muy extraño!",
+    "hail": "¡Ha empezado a granizar!"
   },
   "battleFieldEnd": {
     "rain": "Ha dejado de llover.",
@@ -2472,7 +2523,8 @@
     "electric": "El campo eléctrico ha desaparecido.",
     "grassy": "La hierba ha desaparecido.",
     "misty": "La niebla se ha disipado.",
-    "psychic": "El terreno de combate ha vuelto a la normalidad."
+    "psychic": "El terreno de combate ha vuelto a la normalidad.",
+    "hail": "Ha dejado de granizar."
   },
   "battleFieldByAbility": {
     "rain": "¡{ability} de {name} ha hecho que empiece a llover!",
@@ -2481,7 +2533,8 @@
     "snow": "¡{ability} de {name} ha hecho que empiece a nevar!",
     "heavyRain": "¡{ability} de {name} ha hecho que empiece a diluviar!",
     "extremeSun": "¡{ability} de {name} ha hecho que el sol sea abrasador!",
-    "strongWinds": "¡{ability} de {name} ha hecho que soplen unas misteriosas turbulencias!"
+    "strongWinds": "¡{ability} de {name} ha hecho que soplen unas misteriosas turbulencias!",
+    "hail": "¡{ability} de {name} ha hecho que empiece a granizar!"
   },
   "battleAbilityNames": {
     "drizzle": "Llovizna",

@@ -9,6 +9,7 @@ import {
   BattleEvent,
   BattleMember,
   BarrierId,
+  Barriers,
   BattleStat,
   DamageSource,
   EatenBerry,
@@ -17,6 +18,7 @@ import {
   Lasting,
   LastingId,
   MessageKey,
+  RoomId,
   SideId,
   StatusId,
   TerrainId,
@@ -93,7 +95,7 @@ const UNCATALOGED = [
   'simple',
 ];
 
-/** A weather or terrain on screen: `starting` when it is seen coming, and `ending` as it goes away */
+/** A weather, a terrain or a room on screen: `starting` when it is seen coming, and `ending` as it goes away */
 export type FieldView<T extends string> = FieldState<T> & {
   starting?: boolean;
   ending?: boolean;
@@ -164,6 +166,7 @@ const HOLDS: Partial<Record<BarrierId, EffectId>> = {
   'light-screen': 'barrier:light-screen',
   safeguard: 'barrier:safeguard',
   mist: 'barrier:mist',
+  'aurora-veil': 'barrier:aurora-veil',
 };
 
 /** The statuses that go away in their own way */
@@ -174,6 +177,7 @@ const HURTS: Partial<Record<DamageSource, EffectId>> = {
   RECOIL: 'hp:recoil',
   CRASH: 'hp:recoil',
   SANDSTORM: 'hp:sandstorm',
+  HAIL: 'hp:hail',
   SPIKES: 'hazard:spikes',
   STEALTH_ROCK: 'hazard:stealth-rock',
   LEECH_SEED: 'lasting:leech-seed',
@@ -203,6 +207,7 @@ const HURT_TEXTS = {
   TRAP: 'battle.trapHurts',
   ABILITY: 'battle.abilityHurts',
   SANDSTORM: 'battle.sandstormHurts',
+  HAIL: 'battle.hailHurts',
   SPIKES: 'battle.spikesHurt',
   STEALTH_ROCK: 'battle.stealthRockHurts',
   LEECH_SEED: 'battle.leechSeedHurts',
@@ -258,6 +263,7 @@ export class BattleDirector {
   readonly actingItem = signal<{ side: SideId; state: ItemState } | null>(null);
   readonly weather = signal<FieldView<WeatherId> | null>(null);
   readonly terrain = signal<FieldView<TerrainId> | null>(null);
+  readonly rooms = signal<FieldView<RoomId>[]>([]);
   /** The move whose card is being shown */
   readonly viewed = signal<string | null>(null);
   names = new Map<number, string>();
@@ -370,6 +376,7 @@ export class BattleDirector {
     this.actingItem.set(null);
     this.weather.set(null);
     this.terrain.set(null);
+    this.rooms.set([]);
     this.message.set('');
     const wild = !battle.trainer && !battle.friend;
     const player = battle.player.members[battle.player.active];
@@ -608,9 +615,7 @@ export class BattleDirector {
       case 'hazard':
         return this.hazard(event, rest);
       case 'room':
-        await this.say(
-          event.phase === 'start' ? `battleRoomStart.${event.id}` : `battleRoomEnd.${event.id}`,
-        );
+        await this.room(event);
         return 0;
       case 'boost':
         this.boost(event);
@@ -1050,8 +1055,32 @@ export class BattleDirector {
     });
   }
 
+  /** A room opens or fades away. Nothing is said of a Fairy Lock that is over, as in the games */
+  private async room({ id, phase }: EventOf<'room'>): Promise<void> {
+    if (phase === 'start') {
+      this.rooms.update((rooms) => [
+        ...rooms.filter((room) => room.id !== id),
+        { id, starting: true },
+      ]);
+      await this.say(`battleRoomStart.${id}`);
+      return;
+    }
+    const ending: FieldView<RoomId> = { id, ending: true };
+    this.rooms.update((rooms) => rooms.map((room) => (room.id === id ? ending : room)));
+    this.later(this.calm() ? 120 : FADE_MS, () =>
+      this.rooms.update((rooms) => rooms.filter((room) => room !== ending)),
+    );
+    if (id !== 'fairy-lock') {
+      await this.say(`battleRoomEnd.${id}`);
+    }
+  }
+
   /** What the events did not tell is taken from the server, without cutting a fade short */
-  private syncField({ weather, terrain }: Battle): void {
+  private syncField({ weather, terrain, rooms = {} }: Battle): void {
+    this.rooms.update((shown) => [
+      ...(Object.entries(rooms) as [RoomId, number][]).map(([id, turns]) => ({ id, turns })),
+      ...shown.filter(({ id, ending }) => ending && !(id in rooms)),
+    ]);
     if (weather || !this.weather()?.ending) {
       this.weather.set(weather ?? null);
     }
@@ -1060,20 +1089,27 @@ export class BattleDirector {
     }
   }
 
-  /** A barrier goes up, stops something or goes away; it leaves nothing on screen */
-  private async barrier(
-    { side, id, phase }: EventOf<'barrier'>,
-    rest: BattleEvent[],
-  ): Promise<number> {
+  /** A barrier goes up, stops something or goes away; the turns it has left come with the turn */
+  private async barrier(event: EventOf<'barrier'>, rest: BattleEvent[]): Promise<number> {
+    const { side, id, phase } = event;
     if (phase === 'broken') {
       await this.playEffect('barrier:broken', this.other(side));
+      // The others fall with it
+      const last = rest.findIndex((next) => next.type !== 'barrier' || next.phase !== 'broken');
+      const fallen = [event, ...(last < 0 ? rest : rest.slice(0, last))] as EventOf<'barrier'>[];
+      this.setSide(side, { barriers: without(this.sideOf(side).barriers, fallen) });
       await this.say(`battleBarrierBroken.${side}`);
-      // The other one falls with it
-      return rest[0]?.type === 'barrier' && rest[0].phase === 'broken' ? 1 : 0;
+      return fallen.length - 1;
     }
     const effect = phase === 'hold' ? HOLDS[id] : phase === 'end' ? 'barrier:ends' : undefined;
     if (effect) {
       await this.playEffect(effect, side);
+    }
+    const { barriers } = this.sideOf(side);
+    if (phase === 'start') {
+      this.setSide(side, { barriers: { ...barriers, [id]: 0 } });
+    } else if (phase === 'end') {
+      this.setSide(side, { barriers: without(barriers, [event]) });
     }
     const name = this.sideName(side);
     if (phase === 'hold') {
@@ -1091,31 +1127,45 @@ export class BattleDirector {
     const { side, phase, id, layers } = event;
     const name = this.sideName(side);
     if (phase === 'start') {
-      this.setHazards(side, { ...this.hazardsOf(side), [id]: layers });
+      this.setSide(side, { hazards: { ...this.sideOf(side).hazards, [id]: layers } });
       await this.say(`battleHazardStart.${side}-${id}`);
       return 0;
     }
-    const others = rest.findIndex((next) => next.type !== 'hazard' || next.phase !== 'end');
-    const swept = phase === 'end' ? rest.slice(0, others < 0 ? rest.length : others) : [];
-    await this.playEffect(phase === 'end' ? 'hazard:swept' : 'hazard:absorbed', side);
-    const left = { ...this.hazardsOf(side) };
-    for (const gone of [event, ...swept]) {
-      delete left[(gone as EventOf<'hazard'>).id];
+    if (phase === 'stepped') {
+      await this.playEffect('hazard:sticky-web', side);
+      await this.say('battleHazards.stepped', { name });
+      return 0;
     }
-    this.setHazards(side, left);
-    await this.say(`battleHazards.${phase}`, { name });
+    const others = rest.findIndex(
+      (next) =>
+        next.type !== 'hazard' || next.phase !== phase || (phase === 'blown' && next.side !== side),
+    );
+    const swept = phase === 'absorbed' ? [] : rest.slice(0, others < 0 ? rest.length : others);
+    await this.playEffect(phase === 'absorbed' ? 'hazard:absorbed' : 'hazard:swept', side);
+    const gone = [event, ...swept] as EventOf<'hazard'>[];
+    this.setSide(side, { hazards: without(this.sideOf(side).hazards, gone) });
+    await this.say(phase === 'blown' ? `battleHazardsBlown.${side}` : `battleHazards.${phase}`, {
+      name,
+    });
     return swept.length;
   }
 
-  private hazardsOf(side: SideId): Hazards {
+  private sideOf(side: SideId): { hazards?: Hazards; barriers?: Barriers } {
     const battle = this.shown()!;
-    return (side === 'PLAYER' ? battle.player : battle.rival).hazards ?? {};
+    return side === 'PLAYER' ? battle.player : battle.rival;
   }
 
-  private setHazards(side: SideId, hazards: Hazards): void {
+  private setSide(side: SideId, now: { hazards?: Hazards; barriers?: Barriers }): void {
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
-    this.shown.set({ ...battle, [team]: { ...battle[team], hazards } });
+    this.shown.set({ ...battle, [team]: { ...battle[team], ...now } });
+  }
+
+  /** What is on each side goes to the other one */
+  private changeCourts(): void {
+    const [own, rival] = SIDES.map((side) => this.sideOf(side));
+    this.setSide('PLAYER', { hazards: rival.hazards, barriers: rival.barriers });
+    this.setSide('RIVAL', { hazards: own.hazards, barriers: own.barriers });
   }
 
   /** Its move gets stronger, which is seen with the ability that does it */
@@ -1310,6 +1360,9 @@ export class BattleDirector {
     if (key === 'STATS_CLEARED' || key === 'ALL_STATS_CLEARED') {
       this.patch('PLAYER', { stages: {} });
       this.patch('RIVAL', { stages: {} });
+    }
+    if (key === 'COURTS_CHANGED') {
+      this.changeCourts();
     }
     const left = LEAVES[key];
     if (left) {
@@ -2485,6 +2538,12 @@ function beforeEntry(battle: Battle): Battle {
   });
   return { ...battle, player: clean(battle.player, false), rival: clean(battle.rival, true) };
 }
+
+/** What is left on a side once these are gone */
+const without = <T extends object>(all: T | undefined, gone: { id: string }[]): T =>
+  Object.fromEntries(
+    Object.entries(all ?? {}).filter(([id]) => gone.every((it) => it.id !== id)),
+  ) as T;
 
 function ignoreStop(error: unknown): void {
   if (error !== STOP) {

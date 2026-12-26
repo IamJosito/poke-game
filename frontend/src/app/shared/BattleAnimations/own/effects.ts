@@ -435,6 +435,20 @@ export const EFFECTS = {
       sparks(0.3, pos('A')[0], pos('A')[1], { n: 14, R: 60, c: 'arena' });
     },
   ),
+  // As that of the sand. It is not in the design
+  'hp:hail': ofPieces(
+    1,
+    3211,
+    [
+      [0, 'typeIce'],
+      [0.3, 'damage'],
+    ],
+    () => {
+      rain('cristal', 'hielo', { w: 'A', t0: 0, t1: 0.7, n: 12, r: 8, W: 110, pop: 0 });
+      blinkA(0.3, 0.75);
+      sparks(0.3, pos('A')[0], pos('A')[1], { n: 12, R: 56, c: 'hielo' });
+    },
+  ),
   'hp:grassy': ofPieces(
     1.1,
     3329,
@@ -571,6 +585,21 @@ export const EFFECTS = {
       });
     },
   ),
+  'barrier:aurora-veil': ofPieces(1, 8800, [[0.18, 'holdBack']], (t, _s, A) => {
+    const e = env(-0.2, 0.95);
+    for (let i = 0; i < 9; i++)
+      ln(
+        Array.from({ length: 9 }, (_, k) => [
+          A.x - 84 + i * 21 + Math.sin(k * 0.7 + t * 6 + i) * 7,
+          A.foot - 144 + k * 17,
+        ]),
+        8 * e,
+        (['cura', 'aural', 'rosa'] as const)[i % 3],
+        0.6,
+        i % 2 === 1,
+      );
+    hitWall('aural');
+  }),
   'barrier:protect': ofPieces(
     1,
     8915,
@@ -741,6 +770,41 @@ export const EFFECTS = {
       }
       hit(0.32, 'roca', { w: 'A', n: 10, R: 80, star: 54, ring: 70, sp: 18, shake: 7 });
       blinkA(0.32, 0.8);
+    },
+  ),
+  'hazard:sticky-web': ofPieces(
+    1.2,
+    10170,
+    [
+      [0.05, 'typeBug'],
+      [0.45, 'statFall'],
+    ],
+    (_t, _s, A) => {
+      const u = env(0, 1.1, 0.1, 0.2);
+      const thread = (i: number, of: number, far: number): [number, number] => [
+        A.x + Math.cos((i / of) * TAU) * 90 * far,
+        A.foot + Math.sin((i / of) * TAU) * 24 * far,
+      ];
+      for (let i = 0; i < 9; i++) ln([[A.x, A.foot], thread(i, 9, 1)], 2.6 * u, 'luz', 1, 1);
+      for (const far of [0.4, 0.7, 1])
+        ln(
+          Array.from({ length: 10 }, (_, i) => thread(i, 9, far)),
+          2.4 * u,
+          'luz',
+          1,
+          1,
+        );
+      for (let i = 0; i < 5; i++)
+        ln(
+          [
+            [A.x + (i - 2) * 26, A.foot + 4],
+            [A.x + (i - 2) * 12, A.foot - 34 * env(0.2, 1)],
+          ],
+          3 * u,
+          'luz',
+        );
+      sway(0.2, 0.8, 3, 26);
+      icon('flecha', 'aural', 0.45, 1.1, { w: 'A', q: Math.PI, r: 13, dy: -82 });
     },
   ),
   'hazard:swept': ofPieces(1, 10373, [[0.05, 'typeFlying']], (t, _s, A) => {

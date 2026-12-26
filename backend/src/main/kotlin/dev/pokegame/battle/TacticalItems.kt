@@ -29,6 +29,7 @@ private val ROCKS = mapOf(
     Weather.SUN to "heat-rock",
     Weather.SANDSTORM to "smooth-rock",
     Weather.SNOW to "icy-rock",
+    Weather.HAIL to "icy-rock",
 )
 
 internal fun Combatant.canRaise(stat: Stat) = stage(stat) < BattleConfig.MAX_STAGE
@@ -84,7 +85,7 @@ internal val TACTICAL_ITEMS: Map<String, ItemRules> = buildMap {
         ),
     )
     (
-        ROCKS.values + listOf(
+        ROCKS.values.toSet() + listOf(
             LIGHT_CLAY, TERRAIN_EXTENDER, ROOM_SERVICE, ADRENALINE_ORB, THROAT_SPRAY, BLUNDER_POLICY, MIRROR_HERB,
             EJECT_PACK, SHED_SHELL, BINDING_BAND, GRIP_CLAW, DESTINY_KNOT, FLOAT_STONE,
         )
@@ -111,10 +112,7 @@ private fun BattleTurn.spendFor(side: SideId, item: String, stat: Stat, delta: I
     boost(side, listOf(stat to delta), side)
 }
 
-/**
- * Trick Room, once it can be used, has to call this for both sides as it starts, and for whoever
- * comes out while it lasts
- */
+/** Trick Room calls this for both sides as it starts, and for whoever comes out while it lasts */
 internal fun BattleTurn.serveRoom(side: SideId) = spendFor(side, ROOM_SERVICE, Stat.SPEED, -1)
 
 /** An Intimidate has reached [side], whose Attack was at [stage], even if something has kept it from falling */

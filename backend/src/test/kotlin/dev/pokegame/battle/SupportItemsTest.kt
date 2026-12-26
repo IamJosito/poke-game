@@ -218,7 +218,8 @@ class SupportItemsTest : DuelTest() {
 
     @Test
     fun `Power Herb saves the turn of getting ready, once`() {
-        for ((move, told) in BattleConfig.CHARGING) {
+        // It is of no use to Sky Drop
+        for ((move, told) in BattleConfig.CHARGING - SKY_DROP) {
             // Neither immune to any of them nor too heavy to be taken up
             val first = holder("power-herb", move, rival = plain(SQUIRTLE, "splash"))
                 .withPlayer { it.copy(lockTurns = 5) }.withRival { it.copy(hp = 999, stats = it.stats.copy(hp = 999)) }.play(move)
@@ -682,5 +683,14 @@ class SupportItemsTest : DuelTest() {
         assertEquals(Insisting("tackle", 1), reload(counted).player.current.insisting)
         val plain = holder(null, "tackle").play("tackle").state
         assertFalse("insisting" in Json.encodeToString(plain))
+    }
+
+    @Test
+    fun `Mental Herb also cures the block a Psychic Noise leaves`() {
+        val turn = duel(plain(charizard, "psychic-noise"), plain(SNORLAX, "splash").copy(heldItem = "mental-herb")).play("psychic-noise")
+        assertEquals(0, turn.theirs.healBlock)
+        assertEquals("mental-herb", turn.theirs.spentItem)
+        val without = duel(plain(charizard, "psychic-noise"), plain(SNORLAX, "splash")).play("psychic-noise")
+        assertEquals(1, without.theirs.healBlock)
     }
 }

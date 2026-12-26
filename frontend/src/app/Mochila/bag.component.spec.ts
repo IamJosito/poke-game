@@ -23,7 +23,6 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { AuthStore } from '../store/auth.store';
 import { loadHeldItems } from '../catalog/held-items';
 import { flushHeldItems, heldItemsOf, TRIO } from '../testing/held-items';
-import { flushGuestInventory } from '../testing/inventory';
 import { itemResponse } from '../testing/item';
 import { ASH_SESSION, storeSession } from '../testing/session';
 import { BagComponent } from './bag.component';
@@ -643,36 +642,34 @@ describe('BagComponent', () => {
     expect(find('[data-empty] a')!.getAttribute('href')).toBe('/shop?section=objects');
   });
 
-  it('shows visitors every item, for when they have an account', async () => {
+  it('asks visitors to log in, whatever section the link asks for', async () => {
     storeSession(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ section: 'objects' }) } },
+        },
+      ],
     });
-    await loadHeldItems();
     const fixture = TestBed.createComponent(BagComponent);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    await flushGuestInventory(http);
+    // The Pokédex is open to them
     flushHeldItems(http);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    element.querySelector<HTMLButtonElement>('[data-section="objects"]')!.click();
-    await fixture.whenStable();
 
-    const items = [...element.querySelectorAll('[data-showcase] [data-item]')];
-    expect(items).toHaveLength(185);
-    // The rare ones first, and nothing to choose
-    expect(items[0].querySelector('[data-rare]')).not.toBeNull();
-    expect(element.querySelector('[data-showcase] button')).toBeNull();
-    expect(element.querySelector('app-bag-team')).toBeNull();
-    expect(element.querySelector('[data-needs-account]')!.textContent).toContain(
-      'You need an account',
-    );
-    const auth = TestBed.inject(AuthStore);
-    const logIn = vi.spyOn(auth, 'openLogin').mockImplementation(() => undefined);
-    const signUp = vi.spyOn(auth, 'openRegister').mockImplementation(() => undefined);
-    element.querySelector<HTMLButtonElement>('[data-log-in]')!.click();
-    element.querySelector<HTMLButtonElement>('[data-sign-up]')!.click();
-    expect([logIn.mock.calls.length, signUp.mock.calls.length]).toEqual([1, 1]);
+    expect(element.querySelector('[data-section]')).toBeNull();
+    expect(element.querySelector('[data-guest]')!.textContent).toContain('Log in to use the Bag.');
+    const logIn = vi
+      .spyOn(TestBed.inject(AuthStore), 'openLogin')
+      .mockImplementation(() => undefined);
+    element.querySelector<HTMLButtonElement>('[data-guest] button')!.click();
+    expect(logIn).toHaveBeenCalled();
+    http.verify();
   });
 });

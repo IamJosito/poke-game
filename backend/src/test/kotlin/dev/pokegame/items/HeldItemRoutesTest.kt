@@ -4,7 +4,7 @@ import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
 import dev.pokegame.support.postJson
@@ -325,14 +325,14 @@ class HeldItemRoutesTest {
 
     private fun ash(block: suspend ApplicationTestBuilder.(DataSource, String) -> Unit) = withApi { db ->
         val ash = registerAndGetToken("ash")
-        postJson("/api/captures/import", importBody(listOf(25, 1, 4, 7)), ash)
+        giveCopies(ash, listOf(25, 1, 4, 7))
         block(db, ash)
     }
 
     /** Brock is user 2 and has copy 5. */
     private fun friends(block: suspend ApplicationTestBuilder.(DataSource, String, String) -> Unit) = ash { db, ash ->
         val brock = registerAndGetToken("brock")
-        postJson("/api/captures/import", importBody(listOf(25)), brock)
+        giveCopies(brock, listOf(25))
         postJson("/api/friends/requests", """{"username":"brock"}""", ash)
         postJson("/api/friends/requests", """{"username":"ash"}""", brock)
         block(db, ash, brock)

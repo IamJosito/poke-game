@@ -75,7 +75,6 @@ import dev.pokegame.shop.shopRoutes
 import dev.pokegame.keepalive.keepAlive
 import dev.pokegame.users.UserRepository
 import dev.pokegame.users.trainerRoutes
-import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.WalletRepository
 import dev.pokegame.wallet.walletRoutes
 import dev.pokegame.workshop.WorkshopRepository
@@ -107,7 +106,6 @@ fun Application.module() {
     configureApi(
         dataSource,
         emails,
-        GuestWalletSigner(key),
         emailSender,
         VerificationCodes(key),
         liveOrigins = origins,
@@ -128,7 +126,6 @@ fun Application.module() {
 fun Application.configureApi(
     dataSource: DataSource,
     emails: EmailHasher,
-    guestWallets: GuestWalletSigner,
     emailSender: EmailSender,
     codes: VerificationCodes,
     clock: Clock = Clock.systemUTC(),
@@ -162,7 +159,7 @@ fun Application.configureApi(
     tellFriendsOfPresence(noticeHub, friends, liveTrades, liveBattles)
     val sessions = SessionRepository(database, noticeHub, liveSessions)
     val users = UserRepository(database)
-    val wallets = WalletRepository(database, clock)
+    val wallets = WalletRepository(database)
     val inventories = InventoryRepository(database, clock)
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)
@@ -176,8 +173,8 @@ fun Application.configureApi(
     )
     routing {
         healthRoutes(database)
-        captureRoutes(CaptureRepository(database), sessions, wallets, guestWallets, prices)
-        encounterRoutes(EncounterRepository(database, clock, random), sessions, guestWallets, prices, clock)
+        captureRoutes(CaptureRepository(database), sessions, wallets, prices)
+        encounterRoutes(EncounterRepository(database, clock, random), sessions, prices)
         farmRoutes(FarmRepository(database, clock, harvest), sessions)
         mineRoutes(MineRepository(database, clock), sessions, prices)
         arcadeRoutes(ArcadeRepository(database), sessions)
@@ -192,9 +189,9 @@ fun Application.configureApi(
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)
-        walletRoutes(wallets, sessions, guestWallets)
+        walletRoutes(wallets, sessions)
         heldItemRoutes(heldItems, sessions)
-        shopRoutes(inventories, sessions, guestWallets, prices, clock)
+        shopRoutes(inventories, sessions, prices, clock)
         priceRoutes(prices, sessions, clock)
         workshopRoutes(WorkshopRepository(database), sessions)
         effectRoutes(SeenEffectRepository(database), sessions)

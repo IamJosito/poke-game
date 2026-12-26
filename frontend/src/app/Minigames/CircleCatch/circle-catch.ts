@@ -30,7 +30,7 @@ import { InventoryStore, RescueOutcome } from '../../store/inventory.store';
 import { EffectStore } from '../../store/effect.store';
 import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { QuickShopComponent } from './QuickShop/quick-shop';
-import { BallInventoryService } from './ball-inventory.service';
+import { ballCount, BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl, SURE_BALL, throwAnimation } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
@@ -129,6 +129,7 @@ export class CircleCatchComponent {
   private readonly animator = inject(CaptureAnimator);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly inventory = inject(BallInventoryService);
+  protected readonly ballCount = ballCount;
   private readonly inventoryStore = inject(InventoryStore);
   private readonly effects = inject(EffectStore);
   private readonly sound = inject(SoundService);
@@ -568,7 +569,7 @@ export class CircleCatchComponent {
       ? { x: aim.x + from.x, y: aim.y + from.y }
       : landingPoint(from, velocity, -(aim.y + from.y));
     this.inventory.remember(ball);
-    if (!this.free) {
+    if (!this.free && !this.inventory.unlimited()) {
       void this.inventoryStore.throwBall(ball.name);
       const rescue = this.rescue();
       if (rescue !== 'asking' && rescue?.status === 'granted') {

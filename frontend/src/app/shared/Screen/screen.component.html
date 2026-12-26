@@ -32,7 +32,7 @@
     <span class="min-w-0 flex-1 max-md:hidden"></span>
     <ng-content select="[screenStatus]" />
     <ng-content select="[screenEnd]" />
-    @if (navigation()) {
+    @if (navigation() && authStore.isLoggedIn()) {
       @defer (on immediate) {
         <app-wallet />
         <app-starter-pack />

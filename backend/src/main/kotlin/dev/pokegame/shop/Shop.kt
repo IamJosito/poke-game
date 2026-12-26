@@ -69,13 +69,6 @@ fun isBall(itemId: String) = itemId.endsWith("-ball") && !itemId.startsWith("rec
 /** Whether it is one of the berries used while catching, not only to hold in battle */
 fun isBerry(itemId: String) = BerryConfig.berry(itemId) != null
 
-/** Whether only an account can have it: throw effects, and what only does something held in battle */
-fun needsAccount(kind: ItemKind, id: String) = when (kind) {
-    ItemKind.EFFECT, ItemKind.HELD_ITEM -> true
-    ItemKind.BERRY -> !isBerry(id) && HeldItemCatalog.isBerry(id)
-    else -> false
-}
-
 /** A berry working until [endsAt]. */
 data class ActiveBerry(val id: String, val endsAt: Instant) {
     val berry: Berry get() = checkNotNull(BerryConfig.berry(id))
@@ -91,11 +84,8 @@ sealed interface UseBerryResult {
     data object NoneLeft : UseBerryResult
 }
 
-/** The rules of the berries, the same for trainers with and without an account. */
+/** The rules of the berries. */
 object Berries {
-    /** The berry of [active] while it works at [now], or null */
-    fun working(active: ActiveBerry?, now: Instant): Berry? = active?.takeIf { it.activeAt(now) }?.berry
-
     /**
      * Spends one [berryId] of [items] and makes it the active berry from [now] for
      * [BerryConfig.DURATION]. It replaces the one that was active, whatever was left of it.
@@ -110,17 +100,10 @@ object Berries {
         }
         return UseBerryResult.Used(items + (berryId to left - 1), ActiveBerry(berryId, now.plus(BerryConfig.DURATION)))
     }
-
-    /**
-     * Of two active berries, the one that keeps working, as when a visitor logs in: the one that
-     * ends later, which is the one used last.
-     */
-    fun latest(first: ActiveBerry?, second: ActiveBerry?, now: Instant): ActiveBerry? =
-        listOfNotNull(first, second).filter { it.activeAt(now) }.maxByOrNull { it.endsAt }
 }
 
 /**
- * The rules of the shop, the same for trainers with and without an account. Prices come from
+ * The rules of the shop. Prices come from
  * [ShopConfig] and [CosmeticCatalog], changed by the admins, never from the cart.
  */
 object Shop {

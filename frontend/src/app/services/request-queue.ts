@@ -1,9 +1,8 @@
 import { Injectable } from '@angular/core';
 
 /**
- * Runs requests one after the other. A visitor's wallet is a signed token that each answer
- * replaces: two requests sent with the same token would each undo what the other did. With
- * nothing waiting, a request goes out at once.
+ * Runs requests one after the other, so their answers come in the order of what was done and none
+ * undoes a later one. With nothing waiting, a request goes out at once.
  */
 @Injectable({ providedIn: 'root' })
 export class RequestQueue {

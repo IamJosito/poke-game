@@ -7,7 +7,6 @@ import { GUEST_PROGRESS_KEY, GuestProgressService } from './guest-progress.servi
 const COPY: PokemonCopy = copyOf({
   capturedAt: '2026-12-07T10:00:00.000Z',
   shiny: false,
-  seal: 'sealed-copy',
 });
 
 describe('GuestProgressService', () => {
@@ -57,26 +56,58 @@ describe('GuestProgressService', () => {
     expect(setup().trainer()).toEqual({});
   });
 
-  it('keeps the wallet signed by the server, and forgets it once it went to an account', () => {
+  it('keeps the id a visitor goes by on the server, until what they caught is gone', () => {
     const service = setup();
 
-    service.setWallet({ pokedollars: 300, shinyTokens: 1, token: 'signed' });
+    service.setCopies([COPY]);
+    service.setGuestId('guest-1');
+    service.setTrainer({ theme: 'kanto', language: 'es' });
     TestBed.resetTestingModule();
     const again = setup();
-    expect(again.wallet()).toEqual({ pokedollars: 300, shinyTokens: 1, token: 'signed' });
+    expect(again.guestId()).toBe('guest-1');
 
-    again.clearWallet();
-    expect(again.wallet()).toBeNull();
-    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toBeNull();
+    again.clearCaught();
+    expect(again.guestId()).toBeNull();
+    expect(again.copies()).toEqual([]);
+    expect(again.trainer()).toEqual({ theme: 'kanto', language: 'es' });
   });
 
-  it('ignores a wallet it cannot read', () => {
+  it('forgets the money of a visitor who had some, and what they bought with it', () => {
+    const payload = btoa(JSON.stringify({ cosmetics: ['theme:forest', 'trainer-sprite:brock'] }));
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
-      JSON.stringify({ copies: [COPY], wallet: { pokedollars: 'lots', token: 'signed' } }),
+      JSON.stringify({
+        copies: [COPY],
+        trainer: { theme: 'forest', trainerSprite: 'brock', cardStyle: 'classic', language: 'es' },
+        wallet: { pokedollars: 300, shinyTokens: 1, token: `${payload}.signature` },
+      }),
+    );
+    const service = setup();
+
+    expect(service.copies()).toEqual([COPY]);
+    expect(service.trainer()).toEqual({ cardStyle: 'classic', language: 'es' });
+    service.setCopies([COPY]);
+    expect(localStorage.getItem(GUEST_PROGRESS_KEY)).not.toContain('wallet');
+  });
+
+  it('keeps the look of a visitor whose wallet cannot be read', () => {
+    localStorage.setItem(
+      GUEST_PROGRESS_KEY,
+      JSON.stringify({ trainer: { theme: 'forest' }, wallet: { token: 'nonsense' } }),
     );
 
-    expect(setup().wallet()).toBeNull();
+    expect(setup().trainer()).toEqual({ theme: 'forest' });
+  });
+
+  it('follows what another tab does', () => {
+    const service = setup();
+    service.setCopies([COPY]);
+
+    localStorage.removeItem(GUEST_PROGRESS_KEY);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other' }));
+    expect(service.copies()).toEqual([COPY]);
+    window.dispatchEvent(new StorageEvent('storage', { key: GUEST_PROGRESS_KEY }));
+    expect(service.copies()).toEqual([]);
   });
 
   it('reads copies kept before they could be protected or be shiny as neither', () => {
@@ -99,7 +130,7 @@ describe('GuestProgressService', () => {
     ]);
   });
 
-  it('reads the team, which is out of the Boxes, and copies kept before the team was there', () => {
+  it('puts the team visitors once had in the Boxes, and reads copies kept before the team was there', () => {
     const { teamSlot: _, nickname: __, ...older } = COPY;
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
@@ -120,12 +151,12 @@ describe('GuestProgressService', () => {
         .map(({ id, box, slot, teamSlot, nickname }) => ({ id, box, slot, teamSlot, nickname })),
     ).toEqual([
       { id: 1, box: 1, slot: 0, teamSlot: null, nickname: null },
-      { id: 2, box: null, slot: null, teamSlot: 0, nickname: 'Sparky' },
+      { id: 2, box: 1, slot: 1, teamSlot: null, nickname: 'Sparky' },
     ]);
   });
 
-  it('drops copies kept before they had stats and a seal', () => {
-    const { level: _, seal: __, ...older } = COPY;
+  it('drops copies kept before they had stats', () => {
+    const { level: _, ...older } = COPY;
     localStorage.setItem(
       GUEST_PROGRESS_KEY,
       JSON.stringify({ copies: [older, { ...COPY, id: 2 }], trainer: {} }),
@@ -143,7 +174,7 @@ describe('GuestProgressService', () => {
     service.setCopies([COPY]);
     service.setTrainer({ trainerSprite: 'lyra' });
 
-    service.clearCopies();
+    service.clearCaught();
     expect(localStorage.getItem(GUEST_PROGRESS_KEY)).not.toBeNull();
     service.clearTrainer();
     expect(localStorage.getItem(GUEST_PROGRESS_KEY)).toBeNull();

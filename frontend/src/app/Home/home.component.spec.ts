@@ -39,7 +39,9 @@ describe('HomeComponent', () => {
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(element.querySelector('app-sidebar nav')).not.toBeNull();
-      expect(element.querySelector('app-wallet button')).not.toBeNull();
+      if (TestBed.inject(AuthStore).isLoggedIn()) {
+        expect(element.querySelector('app-wallet button')).not.toBeNull();
+      }
       expect(element.querySelector('app-reputation')).not.toBeNull();
     });
     const links = () => [...element.querySelectorAll('main a')].map((a) => a.getAttribute('href'));

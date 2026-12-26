@@ -88,10 +88,12 @@
             <span class="pg-mut text-sm">{{ 'roundEnd.streak' | translate }}</span>
             <b class="tabular-nums">×{{ arcade.gameCaptures() }}</b>
           </div>
-          <div class="pg-well flex items-center justify-between" data-next-reward>
-            <span class="pg-mut text-sm">{{ 'roundEnd.nextReward' | translate }}</span>
-            <b class="tabular-nums">₽{{ arcade.nextReward() | amount }}</b>
-          </div>
+          @if (paid()) {
+            <div class="pg-well flex items-center justify-between" data-next-reward>
+              <span class="pg-mut text-sm">{{ 'roundEnd.nextReward' | translate }}</span>
+              <b class="tabular-nums">₽{{ arcade.nextReward() | amount }}</b>
+            </div>
+          }
         </div>
       } @else {
         <div class="dp-wells">
@@ -121,13 +123,6 @@
                 <span class="pg-mut text-sm">{{ 'roundEnd.newEntry' | translate }}</span>
                 <b class="tabular-nums">₽{{ bonus | amount }}</b>
               </div>
-            } @else if (result.copy !== null) {
-              <div class="pg-well flex items-center justify-between" data-line="copy">
-                <span class="pg-mut text-sm">{{
-                  'roundEnd.copy' | translate: { count: result.copy }
-                }}</span>
-                <b>—</b>
-              </div>
             }
             @if (earned.shinyTokens; as tokens) {
               <div class="pg-well flex items-center justify-between" data-line="shiny">
@@ -135,6 +130,14 @@
                 <b class="tabular-nums">+{{ tokens }} ✦</b>
               </div>
             }
+          }
+          @if (!result.earned?.firstCaptureBonus && result.copy !== null) {
+            <div class="pg-well flex items-center justify-between" data-line="copy">
+              <span class="pg-mut text-sm">{{
+                'roundEnd.copy' | translate: { count: result.copy }
+              }}</span>
+              <b>—</b>
+            </div>
           }
         </div>
       }

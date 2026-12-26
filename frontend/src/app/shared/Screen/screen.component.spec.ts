@@ -5,7 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../../services/auth.service';
 import { GUEST_PROGRESS_KEY } from '../../services/guest-progress.service';
-import { AuthStore } from '../../store/auth.store';
 import { copyOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { storeSession } from '../../testing/session';
@@ -31,7 +30,7 @@ describe('ScreenComponent', () => {
       localStorage.setItem(
         GUEST_PROGRESS_KEY,
         JSON.stringify({
-          copies: [copyOf({ capturedAt: '2026-12-07T10:00:00.000Z', seal: 'sealed-copy' })],
+          copies: [copyOf({ capturedAt: '2026-12-07T10:00:00.000Z' })],
           trainer: {},
         }),
       );
@@ -93,6 +92,8 @@ describe('ScreenComponent', () => {
 
     expect(has('app-sidebar')).toBe(true);
     expect(has('[data-testid="log-out"]')).toBe(false);
+    // Without an account there is no money
+    expect(has('app-wallet')).toBe(false);
 
     const navigate = accessNavigation();
     element.querySelector<HTMLButtonElement>('app-sidebar [data-testid="log-in"]')!.click();

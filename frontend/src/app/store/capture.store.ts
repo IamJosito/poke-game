@@ -23,6 +23,7 @@ import {
 import { CaptureService, EMPTY_COPIES } from '../services/capture.service';
 import {
   addCopy,
+  boxesOf,
   inBoxOrder,
   moveCopies,
   moveCopy,
@@ -155,7 +156,11 @@ export const CaptureStore = signalStore(
       _copiesResource.hasValue() ? _copiesResource.value().boxSize : EMPTY_COPIES.boxSize,
     ),
     boxes: computed(() =>
-      _copiesResource.hasValue() ? _copiesResource.value().boxes : EMPTY_COPIES.boxes,
+      !_session.token()
+        ? boxesOf(_guest.copies())
+        : _copiesResource.hasValue()
+          ? _copiesResource.value().boxes
+          : EMPTY_COPIES.boxes,
     ),
     copiesLoading: computed(() => _copiesResource.isLoading()),
     copiesError: computed((): TranslationKey | null =>
@@ -234,23 +239,26 @@ export const CaptureStore = signalStore(
     }
 
     function fullBoxes(pokemonId: number, { earned }: CaptureResult): FullBoxes {
-      return { pokemonId, pokedollars: earned.pokedollars, shinyTokens: earned.shinyTokens };
+      return {
+        pokemonId,
+        pokedollars: earned?.pokedollars ?? 0,
+        shinyTokens: earned?.shinyTokens ?? 0,
+      };
     }
 
     function warn(key: TranslationKey): void {
       store._toasts.error(store._language.translate(key));
     }
 
-    /** A visitor keeps what they catch in this browser, with the wallet the server signs */
+    /** A visitor keeps what they catch in this browser, and is paid nothing */
     async function guestCapture(encounterId: string, pokemonId: number): Promise<CaptureOutcome> {
-      const answer = await store._queue.run(async () => {
-        const result = await firstValueFrom(
-          store._service.capture(encounterId, store._guest.wallet()?.token ?? null),
-        );
-        patchState(store, { lastEarned: result.earned });
-        store._wallet.receiveGuest({ ...result, token: result.token! });
-        return result;
-      });
+      const answer = await firstValueFrom(
+        store._service.capture(encounterId, store._guest.guestId()),
+      );
+      if (store._session.token()) {
+        // They logged in meanwhile, and nothing of a visitor goes to an account
+        return 'gone';
+      }
       // As with an account, a legendary Pokémon the visitor already has is not kept
       const id = answer.copy?.pokemonId;
       if (id && LEGENDARIES.includes(id) && store._guest.copies().some((c) => c.pokemonId === id)) {
@@ -285,7 +293,10 @@ export const CaptureStore = signalStore(
         if (answer.saved) {
           refreshCopies(store);
         }
-        patchState(store, { lastEarned: answer.earned, lastHeldItem: answer.heldItem ?? null });
+        patchState(store, {
+          lastEarned: answer.earned ?? null,
+          lastHeldItem: answer.heldItem ?? null,
+        });
         store._wallet.receive(answer);
         store._reputation.receive(answer.reputation);
       }
@@ -302,25 +313,25 @@ export const CaptureStore = signalStore(
 
     return {
       /**
-       * Asks the server for a wild Pokémon, which replaces the one before. A visitor without a
-       * wallet gets one with it.
+       * Asks the server for a wild Pokémon, which replaces the one before. A visitor gets the id
+       * they go by with their first one.
        */
       async encounter(): Promise<Encounter> {
         if (store._session.token()) {
           return firstValueFrom(store._service.encounter(null));
         }
         return store._queue.run(async () => {
-          const wallet = store._guest.wallet();
-          const made = await firstValueFrom(store._service.encounter(wallet?.token ?? null));
-          if (!wallet && made.token && !store._session.token()) {
-            store._guest.setWallet({ pokedollars: 0, shinyTokens: 0, token: made.token });
+          const guestId = store._guest.guestId();
+          const made = await firstValueFrom(store._service.encounter(guestId));
+          if (!guestId && made.guestId && !store._session.token()) {
+            store._guest.setGuestId(made.guestId);
           }
           return made;
         });
       },
       /**
        * A Pokémon only counts as captured once the API has saved it. Copies pile up, except for the
-       * legendary Pokémon, which are kept once. The server pays for it, with or without an account.
+       * legendary Pokémon, which are kept once. The server pays an account for it.
        */
       async capture(
         encounterId: string,
@@ -571,6 +582,7 @@ export const CaptureStore = signalStore(
       /**
        * A change of the copies decided elsewhere, like the team or a nickname: the Box shows
        * [changed] right away and goes back to what the API says if it fails. True once it is saved.
+       * Only an account can do it.
        */
       async changeCopies(
         changed: PokemonCopy[],
@@ -580,11 +592,7 @@ export const CaptureStore = signalStore(
       ): Promise<boolean> {
         const token = store._session.token();
         patchState(store, { moveError: null });
-        if (!token) {
-          store._guest.setCopies(changed);
-          return true;
-        }
-        if (!store._copiesResource.hasValue()) {
+        if (!token || !store._copiesResource.hasValue()) {
           return false;
         }
         store._copiesResource.set({ ...store._copiesResource.value(), copies: changed });

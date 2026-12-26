@@ -7,10 +7,11 @@ import { PHONE_SCREEN } from '../shared/phone-screen';
 import { ScreenComponent } from '../shared/Screen/screen.component';
 import { ActiveBerryComponent } from '../shared/Wallet/ActiveBerry/active-berry';
 import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
+import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { PokemonStore } from '../store/pokemon.store';
 import { BattleEntryComponent } from '../Battle/battle-entry';
-import { BallInventoryService } from './CircleCatch/ball-inventory.service';
+import { ballCount, BallInventoryService } from './CircleCatch/ball-inventory.service';
 import { ballSpriteUrl } from './CircleCatch/balls/ball-catalog';
 import { CircleCatchComponent } from './CircleCatch/circle-catch';
 import { FullBoxesComponent } from './FullBoxes/full-boxes';
@@ -45,6 +46,7 @@ export class MinigamesComponent {
   protected readonly encounter = inject(WildEncounter);
   protected readonly phone = inject(PHONE_SCREEN)();
   private readonly inventory = inject(BallInventoryService);
+  protected readonly authStore = inject(AuthStore);
   private readonly language = inject(LanguageService).language;
   private readonly router = inject(Router);
 
@@ -55,7 +57,7 @@ export class MinigamesComponent {
       id: ball.name,
       label: ball.label[this.language()],
       sprite: ballSpriteUrl(ball),
-      count: counts.get(ball.name) ?? 0,
+      count: ballCount(counts.get(ball.name) ?? 0),
     }));
   });
 

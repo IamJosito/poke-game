@@ -126,6 +126,21 @@ export const routes: Routes = [
     canDeactivate: [canLeaveGuard],
     loadComponent: () => import('./Battle/battle.component').then((m) => m.BattleComponent),
   },
+  // Not linked from anywhere yet: the battles by zones come next
+  {
+    path: 'battles/wild',
+    title: 'titles.tallGrass',
+    data: { mode: 'wild' },
+    loadComponent: () =>
+      import('./BattleZones/battle-zones.component').then((m) => m.BattleZonesComponent),
+  },
+  {
+    path: 'battles/trainers',
+    title: 'titles.trainers',
+    data: { mode: 'trainers' },
+    loadComponent: () =>
+      import('./BattleZones/battle-zones.component').then((m) => m.BattleZonesComponent),
+  },
   {
     path: 'shop',
     title: 'titles.shop',

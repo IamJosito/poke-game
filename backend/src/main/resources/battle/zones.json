@@ -1,0 +1,94 @@
+{
+  "streak": { "bonusPerWin": 5, "maxBonus": 50 },
+  "legendariesFrom": 5,
+  "zones": [
+    {
+      "id": "pradera",
+      "number": 1,
+      "minLevel": 2,
+      "maxLevel": 8,
+      "reputation": 1,
+      "types": ["normal", "grass", "flying"],
+      "trainers": ["YOUNGSTER", "BUG_CATCHER", "HIKER"],
+      "maxPokemon": 3,
+      "difficulty": "EASY"
+    },
+    {
+      "id": "bosque",
+      "number": 2,
+      "minLevel": 9,
+      "maxLevel": 17,
+      "reputation": 8,
+      "types": ["bug", "grass", "poison"],
+      "trainers": ["YOUNGSTER", "BUG_CATCHER", "HIKER"],
+      "maxPokemon": 3,
+      "difficulty": "EASY"
+    },
+    {
+      "id": "costa",
+      "number": 3,
+      "minLevel": 18,
+      "maxLevel": 26,
+      "reputation": 20,
+      "types": ["water", "flying", "electric"],
+      "trainers": ["YOUNGSTER", "BUG_CATCHER", "BLACK_BELT", "EXPERT"],
+      "maxPokemon": 4,
+      "difficulty": "NORMAL"
+    },
+    {
+      "id": "cueva",
+      "number": 4,
+      "minLevel": 27,
+      "maxLevel": 35,
+      "reputation": 33,
+      "types": ["rock", "ground", "fighting"],
+      "trainers": ["YOUNGSTER", "BUG_CATCHER", "BLACK_BELT", "EXPERT"],
+      "maxPokemon": 4,
+      "difficulty": "NORMAL"
+    },
+    {
+      "id": "ruinas",
+      "number": 5,
+      "minLevel": 36,
+      "maxLevel": 44,
+      "reputation": 45,
+      "types": ["ghost", "psychic", "dark"],
+      "trainers": ["HIKER", "BLACK_BELT", "POLICEMAN", "ROUGHNECK"],
+      "maxPokemon": 5,
+      "difficulty": "HARD"
+    },
+    {
+      "id": "nieve",
+      "number": 6,
+      "minLevel": 45,
+      "maxLevel": 54,
+      "reputation": 58,
+      "types": ["ice", "steel", "water"],
+      "trainers": ["HIKER", "BLACK_BELT", "POLICEMAN", "ROUGHNECK"],
+      "maxPokemon": 5,
+      "difficulty": "HARD"
+    },
+    {
+      "id": "volcan",
+      "number": 7,
+      "minLevel": 55,
+      "maxLevel": 64,
+      "reputation": 72,
+      "types": ["fire", "rock", "ground"],
+      "trainers": ["VETERAN", "RISING_STAR", "BURGLAR"],
+      "maxPokemon": 6,
+      "difficulty": "VERY_HARD"
+    },
+    {
+      "id": "dragon",
+      "number": 8,
+      "minLevel": 65,
+      "maxLevel": 75,
+      "reputation": 86,
+      "types": ["dragon", "flying", "dark"],
+      "trainers": ["VETERAN", "RISING_STAR", "BURGLAR"],
+      "maxPokemon": 6,
+      "difficulty": "VERY_HARD"
+    }
+  ]
+}

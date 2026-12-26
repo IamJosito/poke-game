@@ -18,7 +18,10 @@ import dev.pokegame.auth.VerificationCodes
 import dev.pokegame.auth.accountRoutes
 import dev.pokegame.auth.authRoutes
 import dev.pokegame.battle.BattleRepository
+import dev.pokegame.battle.BattleZones
+import dev.pokegame.battle.ZoneRepository
 import dev.pokegame.battle.battleRoutes
+import dev.pokegame.battle.zoneRoutes
 import dev.pokegame.captures.CaptureRepository
 import dev.pokegame.captures.captureRoutes
 import dev.pokegame.captures.EncounterRepository
@@ -164,6 +167,7 @@ fun Application.configureApi(
     val heldItems = HeldItemRepository(database)
     val admins = AdminRepository(database, clock, noticeHub)
     val prices = PriceRepository(database, clock, noticeHub)
+    val zones = BattleZones.load()
     val registration = Registration(
         PendingRegistrationRepository(database),
         codes,
@@ -186,6 +190,7 @@ fun Application.configureApi(
             prices,
         )
         battleRoutes(BattleRepository(database, random, clock), sessions, prices)
+        zoneRoutes(ZoneRepository(database, zones), zones, sessions)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

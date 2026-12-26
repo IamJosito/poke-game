@@ -1,0 +1,345 @@
+{
+  "retrievedAt": "2026-12-26",
+  "sprites": [
+    {
+      "id": "aaron",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "agatha-lgpe",
+      "category": "leader",
+      "artist": "Brumirage"
+    },
+    {
+      "id": "bertha",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "blackbelt",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "blaine",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "blue",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "brawly",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "bruno",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "bugcatcher",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "bugsy",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "burgh",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "burglar",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "byron",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "caitlin",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "candice",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "cheren-gen5bw2",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "chuck",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "clair",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "clay",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "crasherwake",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "drake-gen3",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "drayden",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "elesa-gen5bw2",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "erika",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "expert-gen6",
+      "category": "npc",
+      "artist": "kyledove"
+    },
+    {
+      "id": "expertf-gen6",
+      "category": "npc",
+      "artist": "kyledove"
+    },
+    {
+      "id": "falkner",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "fantina",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "flannery",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "flint",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "gardenia",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "glacia",
+      "category": "leader",
+      "artist": "Grapo"
+    },
+    {
+      "id": "grimsley",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "hiker",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "iris-gen5bw2",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "jasmine",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "karen",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "koga",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "lorelei-lgpe",
+      "category": "leader",
+      "artist": "Brumirage"
+    },
+    {
+      "id": "ltsurge",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "lucian",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "marlon",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "marshal",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "maylene",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "morty",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "norman",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "phoebe-gen6",
+      "category": "leader",
+      "artist": "Brumirage"
+    },
+    {
+      "id": "policeman",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "pryce",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "risingstar-gen6",
+      "category": "npc",
+      "artist": "kyledove"
+    },
+    {
+      "id": "roark",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "roughneck",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "roxanne",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "roxie",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "sabrina",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "shauntal",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "sidney",
+      "category": "leader",
+      "artist": "Gnomowladny"
+    },
+    {
+      "id": "skyla",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "steven",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "tateandliza-gen6",
+      "category": "leader",
+      "artist": "Brumirage"
+    },
+    {
+      "id": "veteran",
+      "category": "npc",
+      "artist": null
+    },
+    {
+      "id": "volkner",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "wallace",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "wattson",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "whitney",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "will",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "winona",
+      "category": "leader",
+      "artist": null
+    },
+    {
+      "id": "youngster",
+      "category": "npc",
+      "artist": null
+    }
+  ]
+}

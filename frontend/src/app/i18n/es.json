@@ -2062,7 +2062,10 @@
     "trapHurts": "¡{name} sufre daño por estar atrapado!",
     "hpLabel": "{hp} de {max} PS",
     "back": "Atrás",
-    "versus": "Contra {trainer}",
+    "continue": "Continuar",
+    "versus": "Contra el {trainer}",
+    "levels": "Nv. {min} a {max}",
+    "brings": "Lleva {count} Pokémon",
     "backToStory": "Volver al modo historia",
     "chooseHeading": "Elige un Pokémon",
     "forcedNote": "{name} se ha debilitado. Elige quién sale ahora.",
@@ -2151,6 +2154,12 @@
     "fainted": "{name}, {hp} de {max} PS, debilitado",
     "ready": "{name}, {hp} de {max} PS",
     "revive": "{name}, debilitado: revivirlo"
+  },
+  "battleDifficulty": {
+    "EASY": "Dificultad fácil",
+    "NORMAL": "Dificultad normal",
+    "HARD": "Dificultad difícil",
+    "VERY_HARD": "Dificultad muy difícil"
   },
   "battleTrainers": {
     "YOUNGSTER": "JOVEN RAMÓN",

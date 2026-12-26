@@ -5,6 +5,8 @@
       [class.hidden]="!!throws.ball()"
       [heading]="(wild ? 'battle.tallGrass' : 'battle.headingShort') | translate"
       [subtitle]="subtitle()"
+      [phoneSubtitle]="phoneSubtitle()"
+      [scene]="director.scene()"
       [phone]="phone"
       [backLink]="exitLink"
       [label]="'battle.heading' | translate"
@@ -126,26 +128,41 @@
             [viewed]="director.viewed()"
             (back)="director.back()"
           />
-          <app-battle-menu
-            [menu]="director.menu()"
-            [moves]="view.player.moves"
-            [catalog]="director.catalog()"
-            [language]="language.language()"
-            [phone]="phone"
-            [(viewed)]="director.viewed"
-            [name]="director.name(view.player)"
-            [trapped]="view.player.trapped"
-            [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
-            [disabled]="director.busy()"
-            [canFlee]="view.battle.canFlee"
-            [balls]="balls()"
-            (throwBall)="throws.picking.set(true)"
-            (fight)="director.openMoves()"
-            (party)="director.openParty()"
-            (stats)="director.openStats('PLAYER')"
-            (picked)="act({ type: 'move', move: $event })"
-            (flee)="act({ type: 'flee' })"
-          />
+          @if (director.waiting()) {
+            <div class="pg-act">
+              <button
+                type="button"
+                class="pg-btn pg-w2"
+                [class.pg-h2]="!phone"
+                data-continue
+                (click)="director.proceed()"
+              >
+                {{ director.trainer()?.action ?? 'battle.continue' | translate
+                }}<app-pg-icon name="arrow" [size]="24" />
+              </button>
+            </div>
+          } @else {
+            <app-battle-menu
+              [menu]="director.menu()"
+              [moves]="view.player.moves"
+              [catalog]="director.catalog()"
+              [language]="language.language()"
+              [phone]="phone"
+              [(viewed)]="director.viewed"
+              [name]="director.name(view.player)"
+              [trapped]="view.player.trapped"
+              [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
+              [disabled]="director.busy()"
+              [canFlee]="view.battle.canFlee"
+              [balls]="balls()"
+              (throwBall)="throws.picking.set(true)"
+              (fight)="director.openMoves()"
+              (party)="director.openParty()"
+              (stats)="director.openStats('PLAYER')"
+              (picked)="act({ type: 'move', move: $event })"
+              (flee)="act({ type: 'flee' })"
+            />
+          }
         }
       } @else {
         <div class="pg-say" role="status" data-loading-message>

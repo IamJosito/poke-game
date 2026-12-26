@@ -7,13 +7,13 @@
 />
 <span class="pg-plat plat-rival"></span>
 <span class="pg-plat plat-own"></span>
-<div class="cb-mon foe" data-bt="foe">
+<div class="cb-mon foe" [class.invisible]="director.alone()" data-bt="foe">
   <img
     [src]="rivalImage()"
     [alt]="'battle.rivalImage' | translate: { name: director.name(rival()) }"
   />
 </div>
-<div class="cb-mon me" data-bt="me">
+<div class="cb-mon me" [class.invisible]="director.alone()" data-bt="me">
   <img
     [src]="playerImage()"
     [alt]="'battle.ownImage' | translate: { name: director.name(player()) }"
@@ -21,6 +21,7 @@
 </div>
 <app-hp-box
   class="foebox"
+  [class.invisible]="director.alone()"
   data-bt="foebox"
   [member]="rival()"
   [name]="director.name(rival())"
@@ -31,6 +32,7 @@
 />
 <app-hp-box
   class="mebox"
+  [class.invisible]="director.alone()"
   data-bt="mebox"
   [own]="true"
   [member]="player()"
@@ -42,6 +44,9 @@
   [disabled]="!director.free()"
   (pressed)="director.openStats('PLAYER')"
 />
+@if (director.trainer(); as trainer) {
+  <app-trainer-intro [trainer]="trainer" [phone]="phone()" />
+}
 @for (banner of director.banners(); track banner.id) {
   <app-ability-banner [banner]="banner" />
 }

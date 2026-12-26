@@ -75,6 +75,8 @@ describe('BattleComponent', () => {
       (async () => {
         do {
           await new Promise((resolve) => setTimeout(resolve, 20));
+          // Whoever is fought waits for the player before the battle
+          director.proceed();
         } while (director.busy());
       })(),
     );

@@ -143,7 +143,7 @@ private fun Combatant.attacks(): List<Move> = moves.map { Pokedex.move(it.id) }.
 internal fun pointlessByTime(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
-    val faster = state.speedOf(SideId.RIVAL) > state.speedOf(SideId.PLAYER)
+    val faster = state.outspeeds(SideId.RIVAL)
     return when (move.id) {
         BIDE, THUNDERCLAP -> foe.attacks().isEmpty()
         in RETURNING -> faster || foe.attacks().isEmpty()

@@ -146,7 +146,7 @@ private fun Suits.tactical(holder: Holder) = with(holder) {
     if (knows("rain-dance") || ability == "drizzle") put("damp-rock", 36)
     if (knows("sunny-day") || ability == "drought") put("heat-rock", 36)
     if (knows("sandstorm") || ability == "sand-stream") put("smooth-rock", 36)
-    if (knows("snowscape") || ability == "snow-warning") put("icy-rock", 36)
+    if (knows("snowscape") || knows("hail") || ability == "snow-warning") put("icy-rock", 36)
     if (knows("electric-terrain", "grassy-terrain", "misty-terrain", "psychic-terrain")) put("terrain-extender", 36)
     if (moves.any { it.id in BattleConfig.TRAPPING }) listOf("binding-band", "grip-claw").forEach { put(it, 34) }
     if (moves.any { it.effect.drain > 0 } || knows("leech-seed", "ingrain", "aqua-ring")) put("big-root", 34)

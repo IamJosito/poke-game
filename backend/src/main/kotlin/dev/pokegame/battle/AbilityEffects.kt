@@ -40,6 +40,7 @@ internal fun BattleTurn.sentOut(side: SideId) {
     grantMoon(side)
     stepOnHazards(side)
     runEntry(side)
+    enterRoom(side)
     if (active(other).entryPending) runEntry(other)
     announceTrap(side)
     announceTrap(other)
@@ -109,7 +110,7 @@ internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     }
     when (holder.ability) {
         "rain-dish" -> if (weather.rainy) recover(max / RAIN_DISH_HEAL)
-        "ice-body" -> if (weather == Weather.SNOW) recover(max / RAIN_DISH_HEAL)
+        "ice-body" -> if (weather.frosty) recover(max / RAIN_DISH_HEAL)
         "dry-skin" -> if (weather.rainy) {
             recover(max / DRY_SKIN_PART)
         } else if (weather.sunny) {
@@ -134,6 +135,8 @@ internal fun BattleTurn.boost(
     from: SideId,
     secondary: Boolean = false,
     mirrored: Boolean = false,
+    /** It comes from what was laid on its side, so what [from] has goes through nothing */
+    laid: Boolean = false,
 ) {
     if (active(side).fainted) return
     val foe = from != side
@@ -145,12 +148,14 @@ internal fun BattleTurn.boost(
     val raised = mutableMapOf<Stat, Int>()
     for ((stat, change) in changes) {
         val target = active(side)
-        val delta = if (active(side).abilityAgainst(active(from)) == SIMPLE) change * 2 else change
-        if (delta < 0 && shelters(Barrier.MIST, side, from)) {
+        val against = if (laid) target.ability else target.abilityAgainst(active(from))
+        val delta = if (against == SIMPLE) change * 2 else change
+        val misty = if (laid) Barrier.MIST in state.side(side).barriers else shelters(Barrier.MIST, side, from)
+        if (delta < 0 && misty) {
             misted = true
             continue
         }
-        val ability = if (foe) target.abilityAgainst(active(from)) else target.ability
+        val ability = if (foe) against else target.ability
         if (foe && delta < 0 && stat in ABILITIES[ability]?.blocksDrops.orEmpty()) {
             blocked = true
             continue

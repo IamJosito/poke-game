@@ -45,6 +45,9 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
     /** Who goes back as soon as what it is doing is over */
     var departing: Departure? = null
 
+    /** The side told to repeat a move with Instruct as soon as the other one is done, and the move */
+    var instructed: Pair<SideId, String>? = null
+
     /** Sides that have sent somebody out in this turn, and those that had a Destiny Bond as they moved */
     val arrived = mutableSetOf<SideId>()
     val bonds = mutableSetOf<SideId>()
@@ -87,11 +90,11 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
 
     fun message(key: MessageKey, side: SideId) = emit(BattleEvent.Message(key, side))
 
-    /** The faster side first, at random when they are as fast */
+    /** The faster side first, or the slower one in a Trick Room, and at random when they are as fast */
     fun bySpeed(): List<SideId> {
         val player = speedOf(SideId.PLAYER)
         val rival = speedOf(SideId.RIVAL)
-        val playerFirst = if (player == rival) random.nextInt(2) == 0 else player > rival
+        val playerFirst = if (player == rival) random.nextInt(2) == 0 else (player > rival) != state.reversed
         return if (playerFirst) listOf(SideId.PLAYER, SideId.RIVAL) else listOf(SideId.RIVAL, SideId.PLAYER)
     }
 
@@ -154,6 +157,7 @@ internal class BattleTurn(var state: BattleState, val random: Random) {
             stepOnHazards(it)
         }
         enterAll()
+        if (state.reversed) bySpeed().forEach(::enterRoom)
     }
 
     private fun swap(side: SideId, index: Int) {

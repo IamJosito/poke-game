@@ -420,7 +420,9 @@ class VersusItemsTest : DuelTest() {
                     Random(seed * 1000 + steps),
                 )
                 assertEquals(result.state.mirrored(), swapped.state)
-                assertEquals(result.events.map { it.mirrored() }, swapped.events)
+                // Haze is for both sides, so it is always told of the same one
+                fun List<BattleEvent>.told() = filterNot { it is BattleEvent.Message && it.key == MessageKey.ALL_STATS_CLEARED }
+                assertEquals(result.events.map { it.mirrored() }.told(), swapped.events.told())
             }
         }
         return happened

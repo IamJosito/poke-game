@@ -6,10 +6,11 @@ import dev.pokegame.battle.BattleEvent.RoomChanged
 import dev.pokegame.pokedex.Move
 import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.pokedex.StatBlock
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-private const val ROOM_TURNS = 5
 private const val STEALTH_ROCK_PART = 8
 
 /** Part of the maximum HP, out of 24, that each layer of Spikes takes */
@@ -38,6 +39,14 @@ enum class Barrier(val turns: Int = 5, val screen: Boolean = false) {
 
     @SerialName("tailwind")
     TAILWIND(4),
+
+    /** As good as the other two, but with only one of them at once */
+    @SerialName("aurora-veil")
+    AURORA_VEIL(screen = true),
+
+    /** No hit is critical */
+    @SerialName("lucky-chant")
+    LUCKY_CHANT,
 }
 
 /** What waits on one side for those that come out, with up to [layers] */
@@ -51,11 +60,14 @@ enum class Hazard(val layers: Int) {
 
     @SerialName("stealth-rock")
     STEALTH_ROCK(1),
+
+    @SerialName("sticky-web")
+    STICKY_WEB(1),
 }
 
-/** What changes the rules for both sides */
+/** What changes the rules for both sides, for [turns] counting the one it is set in */
 @Serializable
-enum class Room {
+enum class Room(val turns: Int = 5) {
     @SerialName("gravity")
     GRAVITY,
 
@@ -65,14 +77,45 @@ enum class Room {
     /** What anybody holds does nothing */
     @SerialName("magic-room")
     MAGIC_ROOM,
+
+    /** The slower ones go first */
+    @SerialName("trick-room")
+    TRICK_ROOM,
+
+    /** The Electric moves, or those of Fire, are weaker */
+    @SerialName("mud-sport")
+    MUD_SPORT,
+
+    @SerialName("water-sport")
+    WATER_SPORT,
+
+    /** Nobody leaves in the turn after the one it is set in */
+    @SerialName("fairy-lock")
+    FAIRY_LOCK(2),
+    ;
+
+    /** Used again, it goes away instead of failing */
+    val closes: Boolean get() = this == WONDER_ROOM || this == MAGIC_ROOM || this == TRICK_ROOM
 }
 
-/** What is on one side of the field: the turns left of its barriers and the layers of its hazards */
+/**
+ * What is on one side of the field: the turns left of its barriers and the layers of its hazards.
+ * [extended] are the barriers that last longer because of an item the other person has not seen, by who
+ * raised them, as in [WeatherState]
+ */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SideState(
     val barriers: Map<Barrier, Int> = emptyMap(),
     val hazards: Map<Hazard, Int> = emptyMap(),
-)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val extended: Map<Barrier, SideId> = emptyMap(),
+) {
+    /** The turns left of each barrier as the player is told of them */
+    fun barriersSeen(): Map<Barrier, Int> = barriers.mapValues { (barrier, left) -> turnsSeen(left, extended[barrier]) }
+
+    /** The same side for the other person */
+    internal fun mirrored(): SideState = copy(extended = extended.mapValues { it.value.other })
+}
 
 @Serializable
 enum class BarrierPhase {
@@ -104,6 +147,14 @@ enum class HazardPhase {
     /** Blown away */
     @SerialName("end")
     END,
+
+    /** A Defog of anybody has blown it away */
+    @SerialName("blown")
+    BLOWN,
+
+    /** Somebody has just stepped on it, and what it does comes next */
+    @SerialName("stepped")
+    STEPPED,
 }
 
 /**
@@ -144,14 +195,24 @@ internal val BARRIER_MOVES = mapOf(
     "safeguard" to Barrier.SAFEGUARD,
     "mist" to Barrier.MIST,
     "tailwind" to Barrier.TAILWIND,
+    "aurora-veil" to Barrier.AURORA_VEIL,
+    "lucky-chant" to Barrier.LUCKY_CHANT,
 )
 internal val HAZARD_MOVES = mapOf(
     "spikes" to Hazard.SPIKES,
     "toxic-spikes" to Hazard.TOXIC_SPIKES,
     "stealth-rock" to Hazard.STEALTH_ROCK,
+    "sticky-web" to Hazard.STICKY_WEB,
 )
-internal val ROOM_MOVES = 
-    mapOf("gravity" to Room.GRAVITY, "wonder-room" to Room.WONDER_ROOM, "magic-room" to Room.MAGIC_ROOM)
+internal val ROOM_MOVES = mapOf(
+    "gravity" to Room.GRAVITY,
+    "wonder-room" to Room.WONDER_ROOM,
+    "magic-room" to Room.MAGIC_ROOM,
+    "trick-room" to Room.TRICK_ROOM,
+    "mud-sport" to Room.MUD_SPORT,
+    "water-sport" to Room.WATER_SPORT,
+    "fairy-lock" to Room.FAIRY_LOCK,
+)
 internal val GUARD_MOVES = mapOf(
     "protect" to Guard.PROTECT,
     "detect" to Guard.PROTECT,
@@ -179,7 +240,8 @@ private const val THORNS_PART = 8
 
 /** They reach a whole field or their own user, never the Pokémon in front */
 internal fun isSideMove(move: Move): Boolean = move.id == BattleConfig.HAZE || move.id == BattleConfig.BATON_PASS ||
-    move.id in BARRIER_MOVES || move.id in HAZARD_MOVES || move.id in ROOM_MOVES || move.id in GUARD_MOVES
+    move.id in BARRIER_MOVES || move.id in HAZARD_MOVES || move.id in ROOM_MOVES || move.id in GUARD_MOVES ||
+    move.id in WHOLE_FIELD_MOVES
 
 /** Moves that would hit several Pokémon, which Wide Guard stops also one on one */
 internal val Move.spread: Boolean get() = target == "all-opponents" || target == "all-other-pokemon"
@@ -192,6 +254,7 @@ internal fun BattleTurn.setSide(side: SideId, change: (SideState) -> SideState) 
 
 /** False when it does nothing */
 internal fun BattleTurn.useSideMove(side: SideId, move: Move): Boolean {
+    if (move.id in WHOLE_FIELD_MOVES) return useOnWholeField(side, move)
     BARRIER_MOVES[move.id]?.let { return raise(side, it) }
     HAZARD_MOVES[move.id]?.let { return lay(side.other, it) }
     ROOM_MOVES[move.id]?.let { return open(it) }
@@ -201,10 +264,22 @@ internal fun BattleTurn.useSideMove(side: SideId, move: Move): Boolean {
 
 internal fun BattleTurn.raise(side: SideId, barrier: Barrier): Boolean {
     if (barrier in state.side(side).barriers) return false
-    setSide(side) { it.copy(barriers = it.barriers + (barrier to barrierTurns(side, barrier))) }
+    if (barrier == Barrier.AURORA_VEIL && !conditions.weather.frosty) return false
+    val turns = barrierTurns(side, barrier)
+    val hidden = barrier.screen && extendsUnseen(side, turns)
+    setSide(side) {
+        it.copy(
+            barriers = it.barriers + (barrier to turns),
+            extended = if (hidden) it.extended + (barrier to side) else it.extended,
+        )
+    }
     emit(BarrierChanged(side, barrier, BarrierPhase.START))
     return true
 }
+
+/** Whoever takes it away, or its turns, tells it */
+internal fun BattleTurn.takeDown(side: SideId, barrier: Barrier) =
+    setSide(side) { it.copy(barriers = it.barriers - barrier, extended = it.extended - barrier) }
 
 internal fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
     val layers = (state.side(side).hazards[hazard] ?: 0) + 1
@@ -214,13 +289,13 @@ internal fun BattleTurn.lay(side: SideId, hazard: Hazard): Boolean {
     return true
 }
 
-/** Wonder Room and Magic Room used again close it, while Gravity fails */
+/** Wonder Room, Magic Room and Trick Room used again close it, while the rest fail */
 private fun BattleTurn.open(room: Room): Boolean {
     if (room in state.rooms) {
-        if (room != Room.GRAVITY) close(room)
-        return room != Room.GRAVITY
+        if (room.closes) close(room)
+        return room.closes
     }
-    state = state.copy(rooms = state.rooms + (room to ROOM_TURNS))
+    state = state.copy(rooms = state.rooms + (room to room.turns))
     emit(RoomChanged(room, FieldPhase.START))
     if (room == Room.GRAVITY) {
         val fallen = SideId.entries.filter { active(it).floating || active(it).flyingUp }
@@ -229,6 +304,7 @@ private fun BattleTurn.open(room: Room): Boolean {
         fallen.forEach { message(MessageKey.GROUNDED, it) }
     }
     if (room == Room.MAGIC_ROOM) SideId.entries.forEach(::enchant)
+    if (room == Room.TRICK_ROOM) bySpeed().forEach(::enterRoom)
     return true
 }
 
@@ -379,8 +455,8 @@ internal fun BattleTurn.driveOut(side: SideId): Boolean {
 /** The barrier of [target] that softens a hit of [attacker]; a critical one or Infiltrator go through */
 internal fun BattleState.barrierAgainst(attacker: SideId, physical: Boolean, critical: Boolean = false): Barrier? {
     if (critical || team(attacker).current.ability == "infiltrator") return null
-    val barrier = if (physical) Barrier.REFLECT else Barrier.LIGHT_SCREEN
-    return barrier.takeIf { it in side(attacker.other).barriers }
+    val screens = listOf(if (physical) Barrier.REFLECT else Barrier.LIGHT_SCREEN, Barrier.AURORA_VEIL)
+    return screens.firstOrNull { it in side(attacker.other).barriers }
 }
 
 /** Whether [barrier] keeps off [side] what comes from [from] */
@@ -391,9 +467,9 @@ internal fun BattleTurn.holds(barrier: Barrier, side: SideId) = emit(BarrierChan
 
 /** Brick Break takes down the screens before it hits */
 internal fun BattleTurn.breakScreens(side: SideId) {
-    for (barrier in listOf(Barrier.REFLECT, Barrier.LIGHT_SCREEN)) {
+    for (barrier in listOf(Barrier.REFLECT, Barrier.LIGHT_SCREEN, Barrier.AURORA_VEIL)) {
         if (barrier !in state.side(side).barriers) continue
-        setSide(side) { it.copy(barriers = it.barriers - barrier) }
+        takeDown(side, barrier)
         emit(BarrierChanged(side, barrier, BarrierPhase.BROKEN))
     }
 }
@@ -403,8 +479,8 @@ private fun BattleTurn.removeHazard(side: SideId, hazard: Hazard, phase: HazardP
     emit(HazardChanged(side, hazard, phase))
 }
 
-internal fun BattleTurn.sweepHazards(side: SideId) =
-    state.side(side).hazards.keys.forEach { removeHazard(side, it, HazardPhase.END) }
+internal fun BattleTurn.sweepHazards(side: SideId, phase: HazardPhase = HazardPhase.END) =
+    state.side(side).hazards.keys.forEach { removeHazard(side, it, phase) }
 
 /** What the active Pokémon of [side], which has just come out, finds on its side */
 internal fun BattleTurn.stepOnHazards(side: SideId) {
@@ -423,6 +499,10 @@ internal fun BattleTurn.stepOnHazards(side: SideId) {
                 hurt(side, maxOf(max * SPIKES_DAMAGE[layers] / 24, 1), DamageSource.SPIKES)
             }
             Hazard.TOXIC_SPIKES -> if (target.grounded) stepOnToxicSpikes(side, layers)
+            Hazard.STICKY_WEB -> if (target.grounded && !booted) {
+                emit(HazardChanged(side, hazard, HazardPhase.STEPPED, layers))
+                boost(side, listOf(Stat.SPEED to -1), side.other, laid = true)
+            }
         }
     }
 }
@@ -445,10 +525,12 @@ internal fun BattleTurn.countSides() {
     for (side in SideId.entries) {
         for ((barrier, turns) in state.side(side).barriers) {
             val left = turns - 1
-            setSide(side) {
-                it.copy(barriers = if (left > 0) it.barriers + (barrier to left) else it.barriers - barrier)
+            if (left > 0) {
+                setSide(side) { it.copy(barriers = it.barriers + (barrier to left)) }
+            } else {
+                takeDown(side, barrier)
+                emit(BarrierChanged(side, barrier, BarrierPhase.END))
             }
-            if (left == 0) emit(BarrierChanged(side, barrier, BarrierPhase.END))
         }
     }
     for ((room, turns) in state.rooms) {
@@ -469,6 +551,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     ) {
         return true
     }
+    if (pointlessOnField(state, move)) return true
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
     if (pointlessToAlter(state, move) || pointlessToCure(state, move) || pointlessOnNature(state, move) ||
         pointlessToHaunt(state, move)
@@ -500,6 +583,7 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
 internal fun worthwhile(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
+    worthwhileOnField(state, move)?.let { return it }
     if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
     if (move.id in SELF_MOVES) return worthwhileForItself(state, move)
     if (move.id in STAT_MOVES || move.id in GARDENING) return worthwhileToAlter(state, move)
@@ -516,7 +600,9 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
             Barrier.LIGHT_SCREEN -> !foe.hitsPhysically()
             Barrier.SAFEGUARD -> self.status == null
             Barrier.MIST -> self.stages.values.any { stage -> stage > 0 }
-            Barrier.TAILWIND -> self.speed(state.conditions()) < foe.speed(state.conditions())
+            Barrier.TAILWIND -> !state.reversed && self.speed(state.conditions()) < foe.speed(state.conditions())
+            // These say it in their own file
+            Barrier.AURORA_VEIL, Barrier.LUCKY_CHANT -> false
         }
     }
     return when (move.id) {

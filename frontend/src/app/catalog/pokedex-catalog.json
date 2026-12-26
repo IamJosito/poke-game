@@ -2051,6 +2051,19 @@
         "en": "The user releases a soothing scent that heals all status conditions affecting the user’s party."
       }
     },
+    "assist": {
+      "es": "Ayuda",
+      "en": "Assist",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Usa un movimiento de un miembro del equipo elegido al azar.",
+        "en": "The user hurriedly and randomly uses a move among those known by ally Pokémon."
+      }
+    },
     "assurance": {
       "es": "Buena Baza",
       "en": "Assurance",
@@ -2153,6 +2166,19 @@
       "desc": {
         "es": "Rayo multicolor que puede reducir el Ataque.",
         "en": "The target is hit with a rainbow-colored beam. This may also lower the target’s Attack stat."
+      }
+    },
+    "aurora-veil": {
+      "es": "Velo Aurora",
+      "en": "Aurora Veil",
+      "type": "ice",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Reduce el daño de los ataques físicos y especiales durante cinco turnos. Solo puede usarse cuando está nevando.",
+        "en": "This move reduces damage from physical and special moves for five turns. This can be used only when it is snowing."
       }
     },
     "autotomize": {
@@ -2961,6 +2987,19 @@
         "en": "The user slashes its shell blade at the target. Shell splinters left behind by this attack remain scattered under the target as spikes."
       }
     },
+    "celebrate": {
+      "es": "Celebración",
+      "en": "Celebrate",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 40,
+      "desc": {
+        "es": "El Pokémon te felicita en un día muy especial para ti.",
+        "en": "The Pokémon congratulates you on your special day!"
+      }
+    },
     "charge": {
       "es": "Carga",
       "en": "Charge",
@@ -3377,6 +3416,19 @@
         "en": "A retaliatory attack that counters any physical move, inflicting double the damage taken."
       }
     },
+    "court-change": {
+      "es": "Cambio de Cancha",
+      "en": "Court Change",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Extraño poder que intercambia los efectos en el terreno de combate de ambos bandos.",
+        "en": "With its mysterious power, the user swaps the effects on either side of the field."
+      }
+    },
     "covet": {
       "es": "Antojo",
       "en": "Covet",
@@ -3596,6 +3648,19 @@
       "desc": {
         "es": "Se enrosca para ocultar sus puntos débiles y aumentar la Defensa.",
         "en": "The user curls up and boosts its Defense stat."
+      }
+    },
+    "defog": {
+      "es": "Despejar",
+      "en": "Defog",
+      "type": "flying",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 15,
+      "desc": {
+        "es": "Potente viento que barre los efectos de movimientos como Reflejo o Pantalla de Luz usados por el objetivo. También reduce su Evasión.",
+        "en": "A strong wind blows away the target’s barriers such as Reflect or Light Screen. This also lowers the target’s evasiveness."
       }
     },
     "destiny-bond": {
@@ -4480,6 +4545,19 @@
       "desc": {
         "es": "Si el usuario está quemado, paralizado o envenenado, se duplica la potencia del movimiento.",
         "en": "The user attacks with a power that is doubled if the user is poisoned, paralyzed, or burned."
+      }
+    },
+    "fairy-lock": {
+      "es": "Cerrojo Feérico",
+      "en": "Fairy Lock",
+      "type": "fairy",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Consigue que ningún Pokémon pueda huir ni ser cambiado por otro en el siguiente turno echando un cerrojo.",
+        "en": "By locking down the battlefield, the user keeps all Pokémon from fleeing during the next turn."
       }
     },
     "fairy-wind": {
@@ -5652,6 +5730,19 @@
         "en": "The user tackles the target with a high-speed spin. The slower the user is than the target, the greater the move’s power."
       }
     },
+    "hail": {
+      "es": "Granizo",
+      "en": "Hail",
+      "type": "ice",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Tormenta de granizo que dura cinco turnos. Hiere a todos los Pokémon excepto a los de tipo Hielo.",
+        "en": "The user summons a hailstorm lasting five turns. It damages all Pokémon except Ice types."
+      }
+    },
     "hammer-arm": {
       "es": "Machada",
       "en": "Hammer Arm",
@@ -5663,6 +5754,19 @@
       "desc": {
         "es": "Propina un golpe devastador con el puño, pero reduce la Velocidad del usuario.",
         "en": "The user swings its strong, heavy fist at the target to inflict damage. This also lowers the user’s Speed stat."
+      }
+    },
+    "happy-hour": {
+      "es": "Paga Extra",
+      "en": "Happy Hour",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 30,
+      "desc": {
+        "es": "Al usar este movimiento se consigue duplicar la recompensa recibida tras el combate.",
+        "en": "Using Happy Hour doubles the amount of prize money received after battle."
       }
     },
     "hard-press": {
@@ -6393,6 +6497,32 @@
         "en": "The user lays roots that restore its own HP every turn. Because the user is now rooted, it can’t switch out."
       }
     },
+    "instruct": {
+      "es": "Mandato",
+      "en": "Instruct",
+      "type": "psychic",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 15,
+      "desc": {
+        "es": "Fuerza al objetivo a repetir inmediatamente su último movimiento.",
+        "en": "The user instructs the target to reuse the move last used by the target."
+      }
+    },
+    "ion-deluge": {
+      "es": "Cortina Plasma",
+      "en": "Ion Deluge",
+      "type": "electric",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 25,
+      "desc": {
+        "es": "El Pokémon disemina partículas con carga eléctrica que convierten los movimientos de tipo Normal en tipo Eléctrico.",
+        "en": "The user disperses electrically charged particles, which changes Normal-type moves to Electric-type moves."
+      }
+    },
     "iron-defense": {
       "es": "Defensa Férrea",
       "en": "Iron Defense",
@@ -6859,6 +6989,19 @@
       "desc": {
         "es": "Ataque rápido dirigido a los pies del objetivo que lo vuelve más lento durante un breve período de tiempo.",
         "en": "The user attacks targets with a swift move aimed at their legs. This also makes targets move more slowly for a short time."
+      }
+    },
+    "lucky-chant": {
+      "es": "Conjuro",
+      "en": "Lucky Chant",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 30,
+      "desc": {
+        "es": "Lanza al cielo un conjuro que protege a todo su equipo de golpes críticos durante cinco turnos.",
+        "en": "The user chants an incantation toward the sky, preventing opposing Pokémon from landing critical hits for five turns."
       }
     },
     "lumina-crash": {
@@ -7420,6 +7563,19 @@
         "en": "A retaliatory attack that counters any special move, inflicting double the damage taken."
       }
     },
+    "mirror-move": {
+      "es": "Espejo",
+      "en": "Mirror Move",
+      "type": "flying",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Ataca al objetivo con el último movimiento que este haya usado.",
+        "en": "The user counters the target by mimicking the target’s last move."
+      }
+    },
     "mirror-shot": {
       "es": "Disparo Espejo",
       "en": "Mirror Shot",
@@ -7470,6 +7626,19 @@
       "desc": {
         "es": "Ataca a los Pokémon adyacentes, pero se debilita de inmediato. La potencia del movimiento aumenta si el terreno está cubierto por un campo de niebla.",
         "en": "The user attacks everything around it and faints upon using this move. This move’s power is boosted on Misty Terrain."
+      }
+    },
+    "misty-terrain": {
+      "es": "Campo de Niebla",
+      "en": "Misty Terrain",
+      "type": "fairy",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Durante cinco turnos, los Pokémon que están en el suelo no sufren problemas de estado y se reduce a la mitad el daño de los movimientos de tipo Dragón.",
+        "en": "This protects Pokémon on the ground from status conditions and halves damage from Dragon-type moves for five turns."
       }
     },
     "moonblast": {
@@ -7589,6 +7758,19 @@
         "en": "The user hurls mud in the target’s face to inflict damage and lower its accuracy."
       }
     },
+    "mud-sport": {
+      "es": "Chapoteo Lodo",
+      "en": "Mud Sport",
+      "type": "ground",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 15,
+      "desc": {
+        "es": "El usuario esparce lodo a su alrededor, lo que debilita los movimientos de tipo Eléctrico durante cinco turnos.",
+        "en": "The user kicks up mud on the battlefield. This weakens Electric-type moves for five turns."
+      }
+    },
     "muddy-water": {
       "es": "Agua Lodosa",
       "en": "Muddy Water",
@@ -7665,6 +7847,19 @@
       "desc": {
         "es": "La baya que lleva presta su fuerza para atacar. El tipo de ataque y su fuerza dependen de la baya.",
         "en": "The user draws power to attack by using its held Berry. The Berry determines the move’s type and power."
+      }
+    },
+    "nature-power": {
+      "es": "Adaptación",
+      "en": "Nature Power",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Usa el poder de la naturaleza para atacar. Su efecto varía según el entorno de combate.",
+        "en": "This attack makes use of nature’s power. Its effects vary depending on the user’s environment."
       }
     },
     "natures-madness": {
@@ -8575,6 +8770,19 @@
       "desc": {
         "es": "Ataca emitiendo una onda sonora desagradable que impide al objetivo usar movimientos, habilidades y objetos equipados que recuperan PS durante dos turnos.",
         "en": "The user attacks the target with unpleasant sound waves. For two turns, the target is prevented from recovering HP through moves, Abilities, or held items."
+      }
+    },
+    "psychic-terrain": {
+      "es": "Campo Psíquico",
+      "en": "Psychic Terrain",
+      "type": "psychic",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Durante cinco turnos, se potencian los movimientos de tipo Psíquico y los Pokémon que están en el suelo quedan protegidos contra movimientos con prioridad.",
+        "en": "This protects Pokémon on the ground from priority moves and powers up Psychic-type moves for five turns."
       }
     },
     "psycho-boost": {
@@ -10592,6 +10800,19 @@
         "en": "The user attacks by bashing targets with hard wings. This may also boost the user’s Defense stat."
       }
     },
+    "sticky-web": {
+      "es": "Red Viscosa",
+      "en": "Sticky Web",
+      "type": "bug",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 20,
+      "desc": {
+        "es": "Coloca una red pegajosa alrededor del objetivo que reduce la Velocidad de los rivales que entran en combate.",
+        "en": "The user weaves a sticky net around the opposing team, which lowers their Speed stats upon switching into battle."
+      }
+    },
     "stockpile": {
       "es": "Reserva",
       "en": "Stockpile",
@@ -11658,6 +11879,19 @@
         "en": "The user takes the target trick-or-treating. This adds Ghost type to the target’s type."
       }
     },
+    "trick-room": {
+      "es": "Espacio Raro",
+      "en": "Trick Room",
+      "type": "psychic",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 5,
+      "desc": {
+        "es": "Crea un espacio misterioso en el que los Pokémon lentos se mueven primero durante cinco turnos.",
+        "en": "The user creates a bizarre area in which slower Pokémon get to move first for five turns."
+      }
+    },
     "triple-arrows": {
       "es": "Triple Flecha",
       "en": "Triple Arrows",
@@ -12020,6 +12254,19 @@
       "desc": {
         "es": "Golpea al objetivo cinco veces seguidas con estrellas arrojadizas hechas de mucosidad.",
         "en": "The user attacks with five throwing stars formed from mucus, launched one after the other."
+      }
+    },
+    "water-sport": {
+      "es": "Hidrochorro",
+      "en": "Water Sport",
+      "type": "water",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 15,
+      "desc": {
+        "es": "Empapa el terreno con agua, lo que debilita los movimientos de tipo Fuego durante cinco turnos.",
+        "en": "The user soaks the battlefield with water. This weakens Fire-type moves for five turns."
       }
     },
     "water-spout": {
@@ -15077,6 +15324,7 @@
         "mimic",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "outrage",
         "power-whip",
         "protect",
@@ -15159,6 +15407,7 @@
         "mimic",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "outrage",
         "power-whip",
         "protect",
@@ -15250,6 +15499,7 @@
         "mimic",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "outrage",
         "poison-jab",
         "power-whip",
@@ -15546,6 +15796,7 @@
         "curse",
         "cut",
         "defense-curl",
+        "defog",
         "dig",
         "double-edge",
         "double-team",
@@ -15674,6 +15925,7 @@
         "focus-punch",
         "frustration",
         "gyro-ball",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -15739,6 +15991,7 @@
         "life-dew",
         "mirror-coat",
         "mist",
+        "mud-sport",
         "refresh",
         "water-spout",
         "yawn"
@@ -15785,6 +16038,7 @@
         "focus-punch",
         "frustration",
         "gyro-ball",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -15849,6 +16103,7 @@
         "life-dew",
         "mirror-coat",
         "mist",
+        "mud-sport",
         "refresh",
         "water-spout",
         "yawn"
@@ -15908,6 +16163,7 @@
         "frustration",
         "giga-impact",
         "gyro-ball",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -15976,6 +16232,7 @@
         "life-dew",
         "mirror-coat",
         "mist",
+        "mud-sport",
         "refresh",
         "water-spout",
         "yawn"
@@ -16019,6 +16276,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "double-edge",
         "double-team",
         "draining-kiss",
@@ -16126,6 +16384,7 @@
         "confide",
         "curse",
         "cut",
+        "defog",
         "double-edge",
         "double-team",
         "drill-run",
@@ -16193,6 +16452,7 @@
         "tackle": 1,
         "sand-attack": 5,
         "gust": 9,
+        "mirror-move": 9,
         "quick-attack": 13,
         "feather-dance": 25,
         "agility": 29,
@@ -16206,6 +16466,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -16252,6 +16513,7 @@
         "gust": 1,
         "sand-attack": 1,
         "tackle": 1,
+        "mirror-move": 11,
         "quick-attack": 13,
         "feather-dance": 27,
         "agility": 32,
@@ -16265,6 +16527,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -16315,6 +16578,7 @@
         "sand-attack": 1,
         "sky-attack": 1,
         "tackle": 1,
+        "mirror-move": 11,
         "feather-dance": 27,
         "agility": 32,
         "wing-attack": 38
@@ -16326,6 +16590,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -16561,6 +16826,7 @@
         "pursuit": 8,
         "fury-attack": 11,
         "wing-attack": 18,
+        "mirror-move": 19,
         "agility": 25,
         "focus-energy": 29,
         "drill-peck": 36
@@ -16572,6 +16838,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -16629,6 +16896,7 @@
         "assurance": 8,
         "fury-attack": 11,
         "wing-attack": 18,
+        "mirror-move": 19,
         "agility": 27,
         "focus-energy": 32,
         "drill-peck": 41
@@ -16640,6 +16908,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -16999,7 +17268,16 @@
         "signal-beam",
         "volt-tackle"
       ],
-      "egg": ["bestow", "double-slap", "fake-out", "flail", "present", "tickle", "wish"]
+      "egg": [
+        "bestow",
+        "double-slap",
+        "fake-out",
+        "flail",
+        "lucky-chant",
+        "present",
+        "tickle",
+        "wish"
+      ]
     },
     "26": {
       "level": {
@@ -17110,7 +17388,7 @@
         "zap-cannon"
       ],
       "tutor": ["counter", "covet", "laser-focus", "magnet-rise", "rising-voltage", "signal-beam"],
-      "egg": ["bestow", "double-slap", "flail", "present", "tickle", "wish"]
+      "egg": ["bestow", "double-slap", "flail", "lucky-chant", "present", "tickle", "wish"]
     },
     "27": {
       "level": {
@@ -17935,6 +18213,7 @@
         "wake-up-slap": 22,
         "moonlight": 24,
         "meteor-mash": 32,
+        "lucky-chant": 37,
         "moonblast": 44,
         "healing-wish": 48
       },
@@ -18000,6 +18279,7 @@
         "metronome",
         "mimic",
         "misty-explosion",
+        "misty-terrain",
         "mud-slap",
         "mystical-fire",
         "natural-gift",
@@ -18159,6 +18439,7 @@
         "meteor-beam",
         "mimic",
         "misty-explosion",
+        "misty-terrain",
         "mud-slap",
         "mystical-fire",
         "natural-gift",
@@ -18498,6 +18779,7 @@
         "metronome",
         "mimic",
         "misty-explosion",
+        "misty-terrain",
         "mud-slap",
         "nasty-plot",
         "natural-gift",
@@ -18659,6 +18941,7 @@
         "mega-punch",
         "metronome",
         "misty-explosion",
+        "misty-terrain",
         "mud-slap",
         "nasty-plot",
         "natural-gift",
@@ -18757,6 +19040,7 @@
         "confide",
         "crunch",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -18838,6 +19122,7 @@
         "captivate",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -18899,6 +19184,7 @@
         "poison-powder": 14,
         "stun-spore": 16,
         "sleep-powder": 18,
+        "lucky-chant": 23,
         "moonblast": 28,
         "moonlight": 36,
         "petal-dance": 40
@@ -18933,6 +19219,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "protect",
         "rage",
         "reflect",
@@ -18976,6 +19263,7 @@
         "poison-powder": 14,
         "stun-spore": 16,
         "sleep-powder": 18,
+        "lucky-chant": 24,
         "moonblast": 32,
         "moonlight": 44,
         "petal-dance": 50
@@ -19012,6 +19300,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "petal-blizzard",
         "pollen-puff",
         "protect",
@@ -19099,6 +19388,7 @@
         "magical-leaf",
         "mimic",
         "natural-gift",
+        "nature-power",
         "pollen-puff",
         "protect",
         "rage",
@@ -19179,6 +19469,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "protect",
         "rage",
         "reflect",
@@ -19277,6 +19568,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "protect",
         "rage",
         "reflect",
@@ -19435,6 +19727,7 @@
         "confide",
         "confuse-ray",
         "curse",
+        "defog",
         "double-edge",
         "double-team",
         "dream-eater",
@@ -19777,7 +20070,7 @@
         "zap-cannon"
       ],
       "tutor": ["covet", "last-resort"],
-      "egg": ["flail", "hypnosis", "odor-sleuth", "punishment", "tail-whip"]
+      "egg": ["assist", "flail", "hypnosis", "odor-sleuth", "punishment", "tail-whip"]
     },
     "53": {
       "level": {
@@ -19892,12 +20185,13 @@
         "zap-cannon"
       ],
       "tutor": ["covet", "last-resort"],
-      "egg": ["flail", "odor-sleuth", "punishment", "tail-whip"]
+      "egg": ["assist", "flail", "odor-sleuth", "punishment", "tail-whip"]
     },
     "54": {
       "level": {
         "scratch": 1,
         "tail-whip": 1,
+        "water-sport": 1,
         "confusion": 6,
         "fury-swipes": 9,
         "disable": 15,
@@ -19935,6 +20229,7 @@
         "focus-punch",
         "frustration",
         "future-sight",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -20024,6 +20319,7 @@
         "scratch": 1,
         "tail-whip": 1,
         "water-gun": 1,
+        "water-sport": 1,
         "yawn": 1,
         "fury-swipes": 9,
         "disable": 15,
@@ -20064,6 +20360,7 @@
         "future-sight",
         "giga-impact",
         "grass-knot",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -20575,6 +20872,7 @@
         "bubble": 1,
         "hypnosis": 1,
         "water-gun": 1,
+        "water-sport": 1,
         "pound": 6,
         "double-slap": 16,
         "wake-up-slap": 35,
@@ -20605,6 +20903,7 @@
         "facade",
         "focus-punch",
         "frustration",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -20654,6 +20953,7 @@
         "mud-shot": 1,
         "pound": 1,
         "water-gun": 1,
+        "water-sport": 1,
         "double-slap": 16,
         "wake-up-slap": 43,
         "mud-bomb": 53,
@@ -20689,6 +20989,7 @@
         "fling",
         "focus-punch",
         "frustration",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -20796,6 +21097,7 @@
         "focus-punch",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "high-horsepower",
@@ -20858,7 +21160,7 @@
         "work-up"
       ],
       "tutor": ["dual-chop"],
-      "egg": ["ice-ball", "refresh", "splash"]
+      "egg": ["ice-ball", "refresh", "splash", "water-sport"]
     },
     "63": {
       "level": { "teleport": 1 },
@@ -20907,6 +21209,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -20942,6 +21245,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "wonder-room",
         "zap-cannon",
         "zen-headbutt"
@@ -21007,6 +21311,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psycho-cut",
         "psyshock",
         "psywave",
@@ -21043,6 +21348,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "wonder-room",
         "zap-cannon",
         "zen-headbutt"
@@ -21121,6 +21427,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psycho-cut",
         "psyshock",
         "psywave",
@@ -21158,6 +21465,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "wonder-room",
         "zap-cannon",
         "zen-headbutt"
@@ -21527,6 +21835,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "poison-jab",
         "pounce",
         "protect",
@@ -21605,6 +21914,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "poison-jab",
         "pounce",
         "protect",
@@ -21697,6 +22007,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "pounce",
         "protect",
         "rage",
@@ -21764,6 +22075,7 @@
         "frustration",
         "giga-drain",
         "gunk-shot",
+        "hail",
         "haze",
         "headbutt",
         "hex",
@@ -21866,6 +22178,7 @@
         "giga-drain",
         "giga-impact",
         "gunk-shot",
+        "hail",
         "headbutt",
         "hex",
         "hidden-power",
@@ -21928,6 +22241,7 @@
         "defense-curl": 1,
         "tackle": 1,
         "sand-attack": 3,
+        "mud-sport": 4,
         "harden": 12,
         "magnitude": 12,
         "rock-throw": 16
@@ -21970,6 +22284,7 @@
         "mud-shot",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "power-up-punch",
         "protect",
         "rage",
@@ -22012,6 +22327,7 @@
       "level": {
         "bide": 1,
         "defense-curl": 1,
+        "mud-sport": 1,
         "rock-polish": 1,
         "sand-attack": 1,
         "tackle": 1,
@@ -22061,6 +22377,7 @@
         "mud-shot",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "power-up-punch",
         "protect",
         "rage",
@@ -22104,6 +22421,7 @@
         "defense-curl": 1,
         "heavy-slam": 1,
         "mega-punch": 1,
+        "mud-sport": 1,
         "rock-polish": 1,
         "sand-attack": 1,
         "tackle": 1,
@@ -22156,6 +22474,7 @@
         "mud-shot",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "power-up-punch",
         "protect",
         "rage",
@@ -22379,6 +22698,7 @@
         "frustration",
         "future-sight",
         "grass-knot",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -22399,6 +22719,7 @@
         "psybeam",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -22432,6 +22753,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "water-gun",
         "water-pulse",
         "waterfall",
@@ -22442,7 +22764,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "block", "magic-coat", "signal-beam"],
-      "egg": ["belch", "belly-drum", "me-first", "stomp"]
+      "egg": ["belch", "belly-drum", "me-first", "mud-sport", "stomp"]
     },
     "80": {
       "level": {
@@ -22501,6 +22823,7 @@
         "future-sight",
         "giga-impact",
         "grass-knot",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -22530,6 +22853,7 @@
         "psych-up",
         "psychic",
         "psychic-noise",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -22567,6 +22891,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "water-pulse",
         "waterfall",
         "weather-ball",
@@ -22576,7 +22901,7 @@
         "zen-headbutt"
       ],
       "tutor": ["aqua-tail", "block", "magic-coat", "signal-beam"],
-      "egg": ["belch", "belly-drum", "me-first"]
+      "egg": ["belch", "belly-drum", "me-first", "mud-sport"]
     },
     "81": {
       "level": {
@@ -22738,6 +23063,7 @@
     "83": {
       "level": {
         "feint": 1,
+        "mirror-move": 1,
         "peck": 1,
         "poison-jab": 1,
         "quick-attack": 1,
@@ -22763,6 +23089,7 @@
         "confide",
         "curse",
         "cut",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -22912,12 +23239,21 @@
         "work-up"
       ],
       "tutor": ["air-cutter"],
-      "egg": ["assurance", "feint-attack", "flail", "haze", "quick-attack", "supersonic"]
+      "egg": [
+        "assurance",
+        "feint-attack",
+        "flail",
+        "haze",
+        "mirror-move",
+        "quick-attack",
+        "supersonic"
+      ]
     },
     "85": {
       "level": {
         "tri-attack": 0,
         "growl": 1,
+        "mirror-move": 1,
         "peck": 1,
         "quick-attack": 1,
         "rage": 1,
@@ -23007,6 +23343,7 @@
       "level": {
         "headbutt": 1,
         "growl": 3,
+        "water-sport": 7,
         "ice-shard": 17,
         "aqua-ring": 23,
         "aurora-beam": 27,
@@ -23036,6 +23373,7 @@
         "fling",
         "flip-turn",
         "frustration",
+        "hail",
         "haze",
         "hidden-power",
         "horn-drill",
@@ -23137,6 +23475,7 @@
         "frost-breath",
         "frustration",
         "giga-impact",
+        "hail",
         "haze",
         "hidden-power",
         "hydro-pump",
@@ -23444,6 +23783,7 @@
         "explosion",
         "facade",
         "frustration",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -23536,6 +23876,7 @@
         "frost-breath",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "hyper-beam",
@@ -23665,6 +24006,7 @@
         "torment",
         "toxic",
         "trick",
+        "trick-room",
         "uproar",
         "venoshock",
         "will-o-wisp",
@@ -23765,6 +24107,7 @@
         "toxic",
         "toxic-spikes",
         "trick",
+        "trick-room",
         "uproar",
         "venoshock",
         "will-o-wisp",
@@ -23889,6 +24232,7 @@
         "toxic",
         "toxic-spikes",
         "trick",
+        "trick-room",
         "uproar",
         "venoshock",
         "will-o-wisp",
@@ -23902,6 +24246,7 @@
       "level": {
         "bind": 1,
         "harden": 1,
+        "mud-sport": 1,
         "rock-throw": 1,
         "tackle": 1,
         "dragon-breath": 12,
@@ -23943,6 +24288,7 @@
         "mimic",
         "mud-slap",
         "natural-gift",
+        "nature-power",
         "payback",
         "protect",
         "psych-up",
@@ -24048,6 +24394,7 @@
         "psych-up",
         "psychic",
         "psychic-noise",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -24085,11 +24432,12 @@
         "trailblaze",
         "tri-attack",
         "trick",
+        "trick-room",
         "zap-cannon",
         "zen-headbutt"
       ],
       "tutor": ["magic-coat", "magic-room", "role-play", "signal-beam"],
-      "egg": ["barrier", "flatter", "guard-swap", "power-split", "psycho-cut"]
+      "egg": ["assist", "barrier", "flatter", "guard-swap", "power-split", "psycho-cut"]
     },
     "97": {
       "level": {
@@ -24165,6 +24513,7 @@
         "psych-up",
         "psychic",
         "psychic-noise",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -24203,16 +24552,18 @@
         "trailblaze",
         "tri-attack",
         "trick",
+        "trick-room",
         "zap-cannon",
         "zen-headbutt"
       ],
       "tutor": ["magic-coat", "magic-room", "role-play", "signal-beam"],
-      "egg": ["flatter", "guard-swap", "power-split", "psycho-cut"]
+      "egg": ["assist", "flatter", "guard-swap", "power-split", "psycho-cut"]
     },
     "98": {
       "level": {
         "bubble": 1,
         "leer": 1,
+        "mud-sport": 1,
         "water-gun": 1,
         "harden": 4,
         "vice-grip": 5,
@@ -24245,6 +24596,7 @@
         "fling",
         "frustration",
         "fury-cutter",
+        "hail",
         "headbutt",
         "hidden-power",
         "hone-claws",
@@ -24295,6 +24647,7 @@
         "harden": 1,
         "leer": 1,
         "metal-claw": 1,
+        "mud-sport": 1,
         "vice-grip": 1,
         "water-gun": 1,
         "wide-guard": 1,
@@ -24326,6 +24679,7 @@
         "frustration",
         "fury-cutter",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "high-horsepower",
@@ -24555,6 +24909,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "nightmare",
         "power-swap",
         "protect",
@@ -24591,11 +24946,12 @@
         "thief",
         "toxic",
         "trick",
+        "trick-room",
         "uproar",
         "zen-headbutt"
       ],
       "tutor": ["ancient-power", "block", "gravity", "synthesis", "worry-seed"],
-      "egg": ["ingrain", "moonlight", "poison-powder", "sleep-powder", "stun-spore"]
+      "egg": ["ingrain", "lucky-chant", "moonlight", "poison-powder", "sleep-powder", "stun-spore"]
     },
     "103": {
       "level": {
@@ -24658,6 +25014,7 @@
         "magical-leaf",
         "mimic",
         "natural-gift",
+        "nature-power",
         "nightmare",
         "power-swap",
         "protect",
@@ -24665,6 +25022,7 @@
         "psych-up",
         "psychic",
         "psychic-noise",
+        "psychic-terrain",
         "psycho-cut",
         "psywave",
         "rage",
@@ -24692,10 +25050,11 @@
         "thief",
         "toxic",
         "trick",
+        "trick-room",
         "zen-headbutt"
       ],
       "tutor": ["ancient-power", "block", "terrain-pulse"],
-      "egg": ["ingrain", "moonlight", "poison-powder", "sleep-powder"]
+      "egg": ["ingrain", "lucky-chant", "moonlight", "poison-powder", "sleep-powder"]
     },
     "104": {
       "level": {
@@ -25693,6 +26052,7 @@
         "giga-impact",
         "grass-knot",
         "gravity",
+        "hail",
         "headbutt",
         "hidden-power",
         "hyper-beam",
@@ -25816,6 +26176,7 @@
         "mega-drain",
         "mimic",
         "natural-gift",
+        "nature-power",
         "power-swap",
         "power-whip",
         "protect",
@@ -25905,6 +26266,7 @@
         "frustration",
         "fury-cutter",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -26002,6 +26364,7 @@
         "flip-turn",
         "focus-energy",
         "frustration",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -26083,6 +26446,7 @@
         "focus-energy",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -26127,6 +26491,7 @@
       "level": {
         "peck": 1,
         "tail-whip": 1,
+        "water-sport": 1,
         "supersonic": 5,
         "quick-attack": 10,
         "horn-attack": 15,
@@ -26153,6 +26518,7 @@
         "endure",
         "facade",
         "frustration",
+        "hail",
         "headbutt",
         "hidden-power",
         "horn-drill",
@@ -26199,7 +26565,7 @@
         "scale-shot",
         "signal-beam"
       ],
-      "egg": ["acupressure", "haze", "psybeam"]
+      "egg": ["acupressure", "haze", "mud-sport", "psybeam"]
     },
     "119": {
       "level": {
@@ -26211,6 +26577,7 @@
         "supersonic": 1,
         "tail-whip": 1,
         "water-pulse": 1,
+        "water-sport": 1,
         "horn-attack": 15,
         "fury-attack": 20,
         "aqua-ring": 25,
@@ -26236,6 +26603,7 @@
         "facade",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "horn-drill",
@@ -26280,7 +26648,7 @@
         "scale-shot",
         "signal-beam"
       ],
-      "egg": ["acupressure", "haze"]
+      "egg": ["acupressure", "haze", "mud-sport"]
     },
     "120": {
       "level": {
@@ -26313,6 +26681,7 @@
         "flash-cannon",
         "frustration",
         "gyro-ball",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -26408,6 +26777,7 @@
         "giga-impact",
         "grass-knot",
         "gyro-ball",
+        "hail",
         "headbutt",
         "hidden-power",
         "hyper-beam",
@@ -26444,6 +26814,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "water-pulse",
         "waterfall",
         "whirlpool",
@@ -26471,6 +26842,7 @@
         "encore": 1,
         "guard-swap": 1,
         "magical-leaf": 1,
+        "misty-terrain": 1,
         "pound": 1,
         "power-swap": 1,
         "quick-guard": 1,
@@ -26536,6 +26908,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psyshock",
         "psywave",
         "rage",
@@ -26573,6 +26946,7 @@
         "torment",
         "toxic",
         "trick",
+        "trick-room",
         "uproar",
         "wonder-room",
         "zap-cannon",
@@ -26620,6 +26994,7 @@
         "cross-poison",
         "curse",
         "cut",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -26696,6 +27071,7 @@
       },
       "machine": [
         "attract",
+        "aurora-veil",
         "avalanche",
         "bide",
         "blizzard",
@@ -26728,6 +27104,7 @@
         "future-sight",
         "giga-impact",
         "grass-knot",
+        "hail",
         "headbutt",
         "hidden-power",
         "hyper-beam",
@@ -26751,6 +27128,7 @@
         "protect",
         "psych-up",
         "psychic",
+        "psychic-terrain",
         "psycho-cut",
         "psyshock",
         "psywave",
@@ -26781,6 +27159,7 @@
         "torment",
         "toxic",
         "trick",
+        "trick-room",
         "uproar",
         "water-gun",
         "water-pulse",
@@ -27226,6 +27605,7 @@
         "flamethrower",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "hurricane",
@@ -27333,6 +27713,7 @@
         "frustration",
         "future-sight",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -27521,6 +27902,7 @@
         "focus-energy",
         "frustration",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -27850,6 +28232,7 @@
         "toxic",
         "tri-attack",
         "trick",
+        "trick-room",
         "wonder-room",
         "zap-cannon",
         "zen-headbutt"
@@ -27894,6 +28277,7 @@
         "facade",
         "frustration",
         "gyro-ball",
+        "hail",
         "headbutt",
         "hidden-power",
         "hydro-pump",
@@ -27983,6 +28367,7 @@
         "frustration",
         "giga-impact",
         "gyro-ball",
+        "hail",
         "headbutt",
         "hidden-power",
         "horn-drill",
@@ -28069,6 +28454,7 @@
         "facade",
         "frustration",
         "giga-drain",
+        "hail",
         "headbutt",
         "hidden-power",
         "hone-claws",
@@ -28160,6 +28546,7 @@
         "frustration",
         "giga-drain",
         "giga-impact",
+        "hail",
         "headbutt",
         "hidden-power",
         "hone-claws",
@@ -28176,6 +28563,7 @@
         "mimic",
         "mud-shot",
         "natural-gift",
+        "nature-power",
         "protect",
         "psycho-cut",
         "rage",
@@ -28244,6 +28632,7 @@
         "confide",
         "crunch",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -28477,6 +28866,7 @@
         "agility",
         "air-cutter",
         "air-slash",
+        "aurora-veil",
         "avalanche",
         "bide",
         "blizzard",
@@ -28484,6 +28874,7 @@
         "bubble-beam",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -28495,6 +28886,7 @@
         "frost-breath",
         "frustration",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -28568,6 +28960,7 @@
         "charge-beam",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -28581,6 +28974,7 @@
         "fly",
         "frustration",
         "giga-impact",
+        "hail",
         "headbutt",
         "heat-wave",
         "hidden-power",
@@ -28652,6 +29046,7 @@
         "burning-jealousy",
         "confide",
         "curse",
+        "defog",
         "detect",
         "double-edge",
         "double-team",
@@ -28747,6 +29142,7 @@
         "flamethrower",
         "frustration",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -28832,6 +29228,7 @@
         "flamethrower",
         "frustration",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "hidden-power",
@@ -28918,6 +29315,7 @@
         "confide",
         "curse",
         "cut",
+        "defog",
         "detect",
         "dive",
         "double-edge",
@@ -28943,6 +29341,7 @@
         "frustration",
         "fury-cutter",
         "giga-impact",
+        "hail",
         "haze",
         "headbutt",
         "heat-wave",
@@ -29085,6 +29484,7 @@
         "grass-knot",
         "gravity",
         "guard-swap",
+        "hail",
         "headbutt",
         "hex",
         "hidden-power",
@@ -29121,6 +29521,7 @@
         "psych-up",
         "psychic",
         "psychic-noise",
+        "psychic-terrain",
         "psycho-cut",
         "psyshock",
         "rage",
@@ -29172,6 +29573,7 @@
         "trailblaze",
         "tri-attack",
         "trick",
+        "trick-room",
         "water-gun",
         "water-pulse",
         "weather-ball",
@@ -29206,6 +29608,7 @@
         "assurance",
         "attract",
         "aura-sphere",
+        "aurora-veil",
         "avalanche",
         "baton-pass",
         "beat-up",
@@ -29247,6 +29650,7 @@
         "darkest-lariat",
         "dazzling-gleam",
         "defense-curl",
+        "defog",
         "detect",
         "dig",
         "disarming-voice",
@@ -29318,6 +29722,7 @@
         "guard-swap",
         "gunk-shot",
         "gyro-ball",
+        "hail",
         "hard-press",
         "haze",
         "headbutt",
@@ -29367,12 +29772,14 @@
         "meteor-beam",
         "metronome",
         "misty-explosion",
+        "misty-terrain",
         "mud-shot",
         "mud-slap",
         "muddy-water",
         "mystical-fire",
         "nasty-plot",
         "natural-gift",
+        "nature-power",
         "night-shade",
         "nightmare",
         "outrage",
@@ -29400,6 +29807,7 @@
         "psychic",
         "psychic-fangs",
         "psychic-noise",
+        "psychic-terrain",
         "psycho-cut",
         "psyshock",
         "psywave",
@@ -29500,6 +29908,7 @@
         "trailblaze",
         "tri-attack",
         "trick",
+        "trick-room",
         "triple-axel",
         "u-turn",
         "upper-hand",

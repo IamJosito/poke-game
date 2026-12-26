@@ -1,11 +1,16 @@
 /**
- * The weather and the terrain of a battle, which stay on the scene for as long as they last: what
+ * The weather, the terrain and the rooms of a battle, which stay on the scene for as long as they last: what
  * is behind the Pokémon on a canvas and what is in front of them on another one. These layers are
  * put before those of the animations of the moves, so each move is seen over them.
  */
 import { gsap } from 'gsap';
-import type { TerrainId, WeatherId } from '../../../models/battle.model';
-import { FIELD_SOUNDS, FieldLoop, FieldSound } from '../../../sound/field-sounds';
+import {
+  FIELD_SOUNDS,
+  FieldLoop,
+  FieldSound,
+  SceneryId,
+  SeenRoomId,
+} from '../../../sound/field-sounds';
 import type { MoveSound } from '../../../sound/move-sounds';
 import { DOT, Frame, frameAt, Marks, SCENERY } from './frame';
 import { cl, span } from './maths';
@@ -21,10 +26,14 @@ const GLOW = 0.2;
 /** How much of the light of the sun is left on the scene, as there is no darkness around it */
 const SUNLIGHT = 0.4 * 0.55;
 
-export type FieldSlot = 'weather' | 'terrain';
+/** Only one weather and one terrain, but each room apart */
+export type FieldSlot = 'weather' | 'terrain' | SeenRoomId;
+
+/** What is seen over what: the rooms over the weather, and the weather over the terrain */
+const heightOf = (slot: FieldSlot) => (slot === 'terrain' ? 0 : slot === 'weather' ? 1 : 2);
 
 export interface FieldEffect {
-  id: WeatherId | TerrainId;
+  id: SceneryId;
   /** It starts now, so it is seen coming. Without it, it was already there */
   starting?: boolean;
   ending?: boolean;
@@ -65,7 +74,7 @@ const strength = ({ t, left, settled }: Presence): number =>
   (settled ? 1 : span(t, 0, COMING)) * (left === null ? 1 : 1 - span(t, left, left + LEAVING));
 
 export class OwnField {
-  /** The terrain before the weather, which is seen over it */
+  /** From what is below to what is over it */
   private presences: Presence[] = [];
   private clock: gsap.core.Tween | null = null;
   private at = 0;
@@ -97,7 +106,7 @@ export class OwnField {
         settled: !next.starting,
         loop: this.options.loop(FIELD_SOUNDS[next.id]),
       });
-      this.presences.sort((a, b) => a.slot.localeCompare(b.slot));
+      this.presences.sort((a, b) => heightOf(a.slot) - heightOf(b.slot));
       if (!this.clock) {
         this.run();
       }

@@ -273,7 +273,7 @@ internal fun pointlessToAlter(state: BattleState, move: Move): Boolean {
         VENOM_DRENCH -> foe.status !in POISONED || unshakeable(foe)
         GUARD_SPLIT -> foe.stats.toughness <= self.stats.toughness
         POWER_SPLIT -> foe.stats.power <= self.stats.power
-        SPEED_SWAP -> foe.stats.speed <= self.stats.speed
+        SPEED_SWAP -> if (state.reversed) foe.stats.speed >= self.stats.speed else foe.stats.speed <= self.stats.speed
         PAIN_SPLIT -> foe.hp <= self.hp
         STRENGTH_SAP -> foe.stage(Stat.ATTACK) <= -BattleConfig.MAX_STAGE || foe.ability == "liquid-ooze"
         AUTOTOMIZE -> !self.canRaise(Stat.SPEED)
@@ -288,7 +288,7 @@ internal fun worthwhileToAlter(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     val healthy = self.hp * 4 > self.stats.hp * 3
     return when (move.id) {
-        AUTOTOMIZE -> state.speedOf(SideId.RIVAL) < state.speedOf(SideId.PLAYER)
+        AUTOTOMIZE -> !state.reversed && state.outspeeds(SideId.PLAYER)
         CAPTIVATE -> foe.stage(Stat.SPECIAL_ATTACK) > -2 && foe.attacks.any { it.damageClass == "special" }
         CLANGOROUS_SOUL, FILLET_AWAY -> healthy && self.stages.values.sum() <= 0
         in GARDENING -> !foe.blooming && self.stages.values.sum() <= 1
@@ -302,7 +302,7 @@ internal fun worthwhileToAlter(state: BattleState, move: Move): Boolean {
         // Not for a little
         GUARD_SPLIT -> foe.stats.toughness * 4 >= self.stats.toughness * 5
         POWER_SPLIT -> foe.stats.power * 4 >= self.stats.power * 5
-        SPEED_SWAP -> state.speedOf(SideId.RIVAL) < state.speedOf(SideId.PLAYER)
+        SPEED_SWAP -> state.outspeeds(SideId.PLAYER)
         PAIN_SPLIT -> foe.hp - self.hp >= self.stats.hp / 2
         STRENGTH_SAP -> self.hp * 4 <= self.stats.hp * 3 && self.healBlock == 0
         else -> self.stats.defense * 4 >= self.stats.attack * 5

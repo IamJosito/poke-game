@@ -7,6 +7,7 @@ import dev.pokegame.battle.BattleEvent.StatusApplied
 import dev.pokegame.battle.BattleEvent.StatusCured
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -110,5 +111,17 @@ class StatusRulesTest {
 
         val over = hurt.state.turn()
         assertTrue(StatusCured(SideId.PLAYER, Status.CONFUSION) in over.events)
+    }
+
+    @Test
+    fun `Flame Wheel and Flare Blitz thaw who uses them`() {
+        for (move in listOf("flame-wheel", "flare-blitz")) {
+            val turn = battle(pokemon(CHARMANDER, 50, move), pokemon(RATTATA, 50, "splash"))
+                .withPlayer { it.copy(status = Status.FREEZE) }.turn()
+            assertTrue(BattleEvent.StatusCured(SideId.PLAYER, Status.FREEZE) in turn.events, move)
+            assertTrue(turn.all<BattleEvent.Damage>().any { it.side == SideId.RIVAL }, move)
+        }
+        val ember = battle(pokemon(CHARMANDER, 50, "ember"), pokemon(RATTATA, 50, "splash")).withPlayer { it.copy(status = Status.FREEZE) }.turn()
+        assertEquals(Status.FREEZE, ember.state.player.current.status)
     }
 }

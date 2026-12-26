@@ -76,6 +76,10 @@ object BattleAi {
     private fun expected(move: Move, user: Combatant, foe: Combatant, state: BattleState): Int {
         val self = user.wielding(move)
         val conditions = state.conditions()
+        // It hits with another one, which is always the same one as things are
+        if (move.id == NATURE_POWER) {
+            return expected(Pokedex.move(naturalMove(conditions.terrain)).usedBy(self, foe, conditions), user, foe, state)
+        }
         if (move.damageClass == "status") return 0
         val multiplier = multiplierOf(move, self, foe, conditions.weather)
         if (multiplier == 0.0) return 0
@@ -89,7 +93,7 @@ object BattleAi {
                 val power = move.power ?: variedPower(move, self, foe, speeds.first, speeds.second) ?: 0
                 val changed = changedPower(move, armedPower(move, power, self, foe), self, foe, conditions, state.rival)
                 // The rival can only guess who will go first
-                val known = if (move.id in AHEAD && speeds.first > speeds.second) changed * 2 else changed
+                val known = if (move.id in AHEAD && speeds.first != speeds.second && (speeds.first > speeds.second) != state.reversed) changed * 2 else changed
                 val accuracy = hitChance(move, self, foe, conditions) ?: 100
                 expectedHits(move, known, state.rival, accuracy).sumOf { (hit, odds) ->
                     val dealt = damage(

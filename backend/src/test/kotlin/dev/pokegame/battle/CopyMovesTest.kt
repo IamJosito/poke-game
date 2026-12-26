@@ -61,6 +61,7 @@ class CopyMovesTest : DuelTest() {
             "baneful-bunker", "chilly-reception", "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", "mat-block",
             "obstruct", "revival-blessing", "shed-tail", "silk-trap", "snatch", "spiky-shield",
             "clangorous-soul", "doodle", "fillet-away", "jungle-healing", "power-shift", "tidy-up",
+            "assist", "celebrate", "instruct", "mirror-move", "nature-power",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)
@@ -433,5 +434,20 @@ class CopyMovesTest : DuelTest() {
             assertEquals(Phase.ENDED, story.phase, "seed $seed")
             mine.zip(story.player.members).forEach { (before, after) -> assertKept(before, after) }
         }
+    }
+
+    @Test
+    fun `Conversion 2 looks at the type the last move was used with`() {
+        fun converted(change: (BattleState) -> BattleState): String =
+            change(duel(plain(GEODUDE, "conversion-2"), plain(charizard, "tackle"))).play("conversion-2", "tackle", Always(0)).mine.types.single()
+        // The first one in the chart that resists Normal, and then Electric
+        val usual = converted { it }
+        assertTrue(effectiveness("normal", listOf(usual)) < 1)
+        val charged = converted { it.copy(ionized = true) }
+        assertTrue(effectiveness("electric", listOf(charged)) < 1)
+        assertTrue(effectiveness("normal", listOf(charged)) >= 1)
+        // A battle saved before it was kept has the usual one
+        val old = duel(plain(charizard, "conversion-2"), plain(SNORLAX, "splash")).withRival { it.copy(lastUsed = "tackle") }
+        assertTrue(effectiveness("normal", old.play("conversion-2", random = Always(0)).mine.types) < 1)
     }
 }

@@ -171,6 +171,10 @@
     "es": "Protege al usuario de ataques e inflige daño a quien se los lance si entra en contacto con él.",
     "en": "In addition to protecting the user from attacks, this move also damages any attacker that makes direct contact."
   },
+  "sticky-web": {
+    "es": "Coloca una red pegajosa alrededor del objetivo que reduce la Velocidad de los rivales que entran en combate.",
+    "en": "The user weaves a sticky net around the opposing team, which lowers their Speed stats upon switching into battle."
+  },
   "stone-axe": {
     "es": "Ataca con un hacha de piedra y, al hacerlo, se desprenden fragmentos que rodean al objetivo.",
     "en": "The user swings its stone axes at the target. Stone splinters left behind by this attack float around the target."

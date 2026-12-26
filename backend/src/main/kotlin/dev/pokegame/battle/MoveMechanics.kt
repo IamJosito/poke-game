@@ -42,7 +42,8 @@ internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): 
     }
     val other = side.other
     val action = actions[other] as? Action.UseMove ?: return true
-    if (other in moved || active(other).lock?.kind == LockKind.RECHARGE) return true
+    // One that has lost its turn, whatever the reason, is not about to attack either
+    if (other in moved || other in done || other in dragged || active(other).lock?.kind == LockKind.RECHARGE) return true
     return action.move != BattleConfig.STRUGGLE &&
         Pokedex.move(action.move).damageClass == "status"
 }

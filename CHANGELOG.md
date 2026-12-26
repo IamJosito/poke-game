@@ -2,6 +2,17 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.6.0 - 2026-12-26
+
+- Over 800 battle moves with their official rules, and official learnsets for every species: barriers, hazards, protection, Substitute, two-turn moves, switching and copying
+- Our own pixel art animations and sounds for moves, abilities, statuses, weathers and terrains, instead of those of Pokémon Showdown
+- Held items: more than 200 items and berries that work in battle, sold in the shop, held by wild Pokémon and rivals, chosen with the reputation and won at very hard
+- Friends: requests, groups, online status and last connection, trades live or by request, and gifts
+- Live battles between friends, Normal or Even with saved teams, with rewards and a history
+- A new style on every screen, from phones to big monitors, with four more themes
+- Recorded music and sounds in three styles
+- Admin panel: give items, set their prices and give a Pokémon holding one
+
 ## 1.5.0 - 2026-12-20
 
 - Pokémon battles with your team against trainers (Story) and wild Pokémon (Arcade), with animated moves, sound, experience, level ups, evolution, abilities, weather, terrain and three speeds

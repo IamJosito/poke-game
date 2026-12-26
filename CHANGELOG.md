@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org). What is planned next is in [docs/roadmap.md](docs/roadmap.md).
 
+## 1.6.1 - 2026-12-26
+
+- Typing A or D in the friends search no longer changes the box behind it
+
 ## 1.6.0 - 2026-12-26
 
 - Over 800 battle moves with their official rules, and official learnsets for every species: barriers, hazards, protection, Substitute, two-turn moves, switching and copying

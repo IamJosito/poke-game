@@ -9,6 +9,11 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.6.1',
+    dateKey: 'release161.date',
+    sections: [{ titleKey: 'release161.fixesTitle', itemKeys: ['release161.fixesBoxKeys'] }],
+  },
+  {
     version: '1.6.0',
     dateKey: 'release160.date',
     sections: [

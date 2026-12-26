@@ -54,10 +54,33 @@ export type BlockReason =
   | 'RECENT'
   /** Its throat is hurt, or it cannot recover HP */
   | 'SILENCED'
-  | 'HEALING';
+  | 'HEALING'
+  /** It is the one it has just used */
+  | 'TORMENTED';
 
 /** What a move has left on a Pokémon; `turns` are those left, when they are known */
-export type LastingId = 'SALT_CURE' | 'SYRUP_BOMB' | 'THROAT_CHOP' | 'HEAL_BLOCK' | 'GLAIVE_RUSH';
+export type LastingId =
+  | 'SALT_CURE'
+  | 'SYRUP_BOMB'
+  | 'THROAT_CHOP'
+  | 'HEAL_BLOCK'
+  | 'GLAIVE_RUSH'
+  | 'ATTRACT'
+  | 'TORMENT'
+  | 'NIGHTMARE'
+  | 'OCTOLOCK'
+  | 'HELD'
+  | 'NO_RETREAT'
+  | 'FORESIGHT'
+  | 'MIRACLE_EYE'
+  | 'TAR_SHOT'
+  | 'TELEKINESIS'
+  | 'LOCK_ON'
+  | 'GRUDGE'
+  | 'ELECTRIFY'
+  | 'POWDER'
+  | 'POWER_TRICK'
+  | 'AUTOTOMIZE';
 export type Lasting = { id: LastingId; turns?: number };
 
 /**
@@ -122,6 +145,10 @@ export type BattleMember = {
   hiding?: string | null;
   /** Taken up in the air by the Sky Drop of the other one */
   aloft?: boolean;
+  /** The ability it has now, when it is not its own */
+  ability?: string;
+  /** The stats a move has swapped or shared, without the numbers in the rival */
+  altered?: { stat: BattleStat; from?: number; to?: number }[];
   /** Empty in the rival. The copied ones while transformed */
   moves: BattleMoveSlot[];
 };
@@ -321,7 +348,35 @@ export type MessageKey =
   | 'SNATCHED'
   | 'JOKE'
   | 'WISH_FULFILLED'
-  | 'MOON_GRANTED';
+  | 'MOON_GRANTED'
+  | 'WEIGHT_LOST'
+  | 'STATS_SWAPPED'
+  | 'GUARD_SPLIT'
+  | 'POWER_SPLIT'
+  | 'SPEED_SWAPPED'
+  | 'PAIN_SPLIT'
+  | 'ATTACK_AND_DEFENSE_SWAPPED'
+  | 'NO_RETREAT'
+  | 'TIDIED_UP'
+  | 'STATS_INVERTED'
+  | 'HEAL_BELL'
+  | 'TYPE_ADDED'
+  | 'ABILITY_CHANGED'
+  | 'ABILITIES_SWAPPED'
+  | 'ELECTRIFIED'
+  | 'IDENTIFIED'
+  | 'EYED'
+  | 'GRUDGE_READY'
+  | 'GRUDGED'
+  | 'NIGHTMARE_STARTED'
+  | 'OCTOLOCKED'
+  | 'OCTOLOCK_SQUEEZES'
+  | 'POWDERED'
+  | 'POWDER_EXPLODED'
+  | 'TARRED'
+  | 'LIFTED'
+  | 'LIFT_ENDED'
+  | 'TORMENTED';
 
 export type DamageSource =
   | 'MOVE'
@@ -345,7 +400,10 @@ export type DamageSource =
   | 'ITEM'
   /** What it holds itself, which tells of it before */
   | 'OWN_ITEM'
-  | 'SPIKY_SHIELD';
+  | 'SPIKY_SHIELD'
+  | 'NIGHTMARE'
+  | 'PAIN_SPLIT'
+  | 'POWDER';
 
 /** What happened in a turn, in the order the screen has to play it */
 export type BattleEvent =

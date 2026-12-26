@@ -5,6 +5,7 @@ import dev.pokegame.battle.BattleEvent.HazardChanged
 import dev.pokegame.battle.BattleEvent.RoomChanged
 import dev.pokegame.pokedex.Move
 import dev.pokegame.pokedex.Pokedex
+import dev.pokegame.pokedex.StatBlock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -244,7 +245,7 @@ private fun BattleTurn.close(room: Room) {
 
 /** Gravity also reaches those that come out later */
 internal fun BattleTurn.weighDown(side: SideId) {
-    if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY, levitating = 0) }
+    if (Room.GRAVITY in state.rooms) update(side) { it.copy(volatiles = it.volatiles + Volatile.HEAVY, levitating = 0, lifted = 0) }
 }
 
 /** So does Magic Room */
@@ -334,13 +335,16 @@ private fun BattleTurn.passBaton(side: SideId): Boolean {
     return true
 }
 
+/** Of what is marked on who uses Baton Pass, what the next one gets */
+private val HANDED_OVER = setOf(Volatile.CHARGED, Volatile.TARRED, Volatile.TRICKED, Volatile.OCTOLOCKED)
+
 /** What Baton Pass leaves of [passer] on this one */
 internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     stages = passer.stages,
     confusion = passer.confusion,
     trapTurns = passer.trapTurns,
     tightlyTrapped = passer.tightlyTrapped,
-    volatiles = volatiles + passer.volatiles.filter { it == Volatile.CHARGED },
+    volatiles = volatiles + passer.volatiles.filter { it in HANDED_OVER },
     tauntTurns = passer.tauntTurns,
     seeded = passer.seeded,
     cursed = passer.cursed,
@@ -355,7 +359,8 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     silenced = passer.silenced,
     healBlock = passer.healBlock,
     substitute = passer.substitute,
-)
+    lifted = passer.lifted,
+).let { if (Volatile.TRICKED in it.volatiles) it.altered(StatBlock::tricked) else it }
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
 internal fun BattleTurn.driveOut(side: SideId): Boolean {
@@ -465,6 +470,11 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
         return true
     }
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
+    if (pointlessToAlter(state, move) || pointlessToCure(state, move) || pointlessOnNature(state, move) ||
+        pointlessToHaunt(state, move)
+    ) {
+        return true
+    }
     if (pointlessForItself(state, move) || pointlessToCopy(state, move) || pointlessWithItems(state, move)) return true
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
     HAZARD_MOVES[move.id]?.let {
@@ -492,6 +502,10 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
     if (move.id in SELF_MOVES) return worthwhileForItself(state, move)
+    if (move.id in STAT_MOVES || move.id in GARDENING) return worthwhileToAlter(state, move)
+    if (move.id in CURING_MOVES) return worthwhileToCure(state, move)
+    if (move.id in NATURE_MOVES) return worthwhileOnNature(state, move)
+    if (move.id in HAUNTING_MOVES) return worthwhileToHaunt(state, move)
     if (move.id == PARTING_SHOT || move.id == CHILLY_RECEPTION) return worthwhileToLeave(state, move)
     if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
     if (move.id in ITEM_MOVES || move.id == MAGIC_ROOM || move.id == TEATIME) return worthwhileWithItems(state, move)

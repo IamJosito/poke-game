@@ -146,12 +146,12 @@ object BattleAi {
                         (
                             it.effect.ailment != null && !isSideMove(it) && it.id !in FOE_EFFECT_MOVES &&
                                 it.id !in ITEM_MOVES &&
-                                it.id !in SELF_MOVES && foe.status == null && foe.confusion == 0
+                                it.id !in SELF_MOVES && !it.hasOwnRules && foe.status == null && foe.confusion == 0
                             ) ||
-                        (it.effect.statChanges.isNotEmpty() && it.id != PARTING_SHOT && self.stages.isEmpty() && foe.stages.isEmpty())
+                        (it.effect.statChanges.isNotEmpty() && it.id != PARTING_SHOT && !it.hasOwnRules && self.stages.isEmpty() && foe.stages.isEmpty())
                     )
         }
-        val farewells = moves.filter { it.id == "destiny-bond" || (it.id in PARTING_MOVES && it.id != FINAL_GAMBIT) }
+        val farewells = moves.filter { it.id == "destiny-bond" || it.id == GRUDGE || (it.id in PARTING_MOVES && it.id != FINAL_GAMBIT) }
         if (farewells.isNotEmpty() && self.hp * 4 <= self.stats.hp && random.nextInt(2) == 0) {
             return farewells.random(random)
         }

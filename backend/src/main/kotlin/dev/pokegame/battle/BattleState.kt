@@ -83,6 +83,33 @@ enum class Volatile {
 
     /** It has got ahead of another one with Me First, so what it uses is stronger */
     HASTENED,
+
+    /** Neither its Ghost type, or its Dark one, nor its evasion protect it any more */
+    IDENTIFIED,
+    EYED,
+
+    /** Covered in tar, fire hits it twice as hard */
+    TARRED,
+
+    /** Its Attack and its Defense are swapped */
+    TRICKED,
+
+    /** What it uses in this turn is Electric, or explodes if it is of Fire */
+    ELECTRIFIED,
+    POWDERED,
+
+    /** It cannot leave after its own No Retreat, or while who has it in an Octolock is there */
+    CORNERED,
+    OCTOLOCKED,
+
+    /** It may not choose the same move twice in a row */
+    TORMENTED,
+
+    /** It loses HP while it sleeps */
+    HAVING_NIGHTMARES,
+
+    /** Whoever knocks it out with a move loses the PP of it, until it acts again */
+    GRUDGING,
     ;
 
     /** Only there while a move is being used */
@@ -237,6 +264,14 @@ data class Combatant(
     val aloft: Boolean = false,
     /** Times a Revival Blessing has brought it back in this battle */
     val revivals: Int = 0,
+    /** Its stats before a move swapped or shared some of them */
+    val naturalStats: StatBlock? = null,
+    /** A type it has besides the others */
+    val addedType: String? = null,
+    /** The weight it has got rid of, in hectograms */
+    val shed: Int = 0,
+    /** Ends of turn left in the air because of a Telekinesis */
+    val lifted: Int = 0,
 ) {
     /** The one it has now, also when it cannot work */
     val baseAbility: String get() = abilityOverride ?: transformed?.ability ?: pokemon.ability
@@ -247,21 +282,33 @@ data class Combatant(
     val types: List<String>
         get() {
             val types = typeOverride ?: Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).types
-            return if (Volatile.ROOSTING in volatiles) {
+            val now = if (Volatile.ROOSTING in volatiles) {
                 types.filter { it != "flying" }.ifEmpty { listOf("normal") }
             } else {
                 types
             }
+            return if (addedType == null) now else now + addedType
         }
     val fainted: Boolean get() = hp <= 0
 
     /** Ghosts may always leave */
-    val trapped: Boolean get() = (trapTurns > 0 || held || rooted) && "ghost" !in types
+    val trapped: Boolean get() = (trapTurns > 0 || bound) && "ghost" !in types
 
-    /** The stats it has by itself, also while transformed */
-    val ownStats: StatBlock get() = transformed?.stats ?: stats
+    /** Kept there by something other than a move such as Wrap */
+    val bound: Boolean
+        get() = held || rooted || Volatile.CORNERED in volatiles || Volatile.OCTOLOCKED in volatiles
+
+    /** The stats it has by itself, also while transformed or sharing them */
+    val ownStats: StatBlock get() = transformed?.stats ?: naturalStats ?: stats
 
     fun stage(stat: Stat): Int = stages[stat] ?: 0
+
+    /** With these stats until it leaves */
+    fun altered(change: (StatBlock) -> StatBlock): Combatant =
+        copy(stats = change(stats), naturalStats = naturalStats ?: stats)
+
+    /** With [types] instead of any other */
+    fun retyped(types: List<String>): Combatant = copy(typeOverride = types, addedType = null)
 
     /** Without anything that only lasts while it is out */
     fun recalled(): Combatant = copy(
@@ -320,6 +367,10 @@ data class Combatant(
         healBlock = 0,
         substitute = 0,
         aloft = false,
+        naturalStats = null,
+        addedType = null,
+        shed = 0,
+        lifted = 0,
     )
 }
 

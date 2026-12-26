@@ -303,12 +303,16 @@ object BattleEngine {
         // Black Sludge may have knocked out the last one
         if (ended) return
         bySpeed().forEach(::recoverByItself)
-        if (!eachSide(::drainSeed) || !eachSide(::endOfTurn) || !eachSide(::curseDamage)) return
+        if (!eachSide(::drainSeed) || !eachSide(::endOfTurn)) return
+        // Who goes first is only looked at when somebody has them, as it may be drawn
+        if (SideId.entries.any { active(it).dreaming } && !eachSide(::dreamBadly)) return
+        if (!eachSide(::curseDamage)) return
         for (side in bySpeed()) {
             if (ended) return
             trapDamage(side)
             settleFaints(side)
             if (ended) return
+            squeeze(side)
             saltDamage(side)
             settleFaints(side)
             if (ended) return
@@ -322,7 +326,7 @@ object BattleEngine {
             wearOffOwnMoves(side)
             wearOffLasting(side)
             standDown(side)
-            update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING) }
+            update(side) { it.copy(volatiles = it.volatiles - Volatile.ROOSTING - Volatile.ELECTRIFIED - Volatile.POWDERED) }
         }
         if (ended) return
         countSides()
@@ -402,10 +406,11 @@ object BattleEngine {
             if (!active(side).fainted || !fallen.add(side)) continue
             // Told while its user can still be seen
             if (side == actor.other && takeAlong(side)) bonder = side
+            if (side == actor.other) holdGrudge(side)
             emit(BattleEvent.Fainted(side, causes[side]))
             state = state.copy(faintTurns = state.faintTurns + (side to state.turn))
             free(side.other)
-            update(side.other) { it.copy(syrup = 0) }
+            update(side.other) { it.copy(syrup = 0, volatiles = it.volatiles - Volatile.OCTOLOCKED) }
             leaving(side)
             if (side == actor.other && side in knockedOut && active(actor).ability == "moxie") {
                 trigger(actor, Stat.ATTACK, 1)

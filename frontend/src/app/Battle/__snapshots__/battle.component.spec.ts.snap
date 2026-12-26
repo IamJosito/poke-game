@@ -659,6 +659,80 @@ exports[`BattleComponent > tells what the rare items do, and only bursts the Foc
 ]
 `;
 
+exports[`BattleComponent > tells what the status moves do, with its chip, its types and its PP while it is there 1`] = `
+[
+  "#4 became nimble!",
+  "#4 switched stat changes with #19!",
+  "#4 shared its guard with #19!",
+  "#4 shared its power with #19!",
+  "#4 switched Speed with #19!",
+  "#4 and #19 shared their pain!",
+  "[hp:heal rival]",
+  "#19 regained health!",
+  "#4 switched its Attack and Defense!",
+  "#4 switched its Attack and Defense!",
+  "#4 can no longer escape because it used No Retreat!",
+  "#4 finished tidying up!",
+  "All stat changes on #4 were inverted!",
+  "A bell chimed and cured #4’s team!",
+  "#4 swapped Abilities with #19!",
+  "The Ghost type was added to #4!",
+  "#4’s Ability is now SIMPLE!",
+  "#4’s moves have been electrified!",
+  "#4 was identified!",
+  "#4 was identified by Miracle Eye!",
+  "#4 wants #19 to bear a grudge!",
+  "#4 can no longer escape because of #19’s Octolock!",
+  "[octolock:n rival]",
+  "#4 is squeezed by #19’s Octolock!",
+  "#4 is covered in powder!",
+  "When the flame touched the powder on #4, it exploded!",
+  "#4 was prevented from healing!",
+  "#4 became weaker to fire!",
+  "#4 was hurled into the air!",
+  "[lasting:grounded player]",
+  "#4 was freed from the telekinesis!",
+  "#4 was subjected to torment!",
+  "[start:love player]",
+  "#4 fell in love!",
+  "#4 took aim at #19!",
+  "#4’s GROWL lost all of its PP due to the grudge!",
+  "[start:sleep player]",
+  "#4 fell asleep!",
+  "#4 began having a nightmare!",
+  "[nightmare:n rival]",
+  "#4 is locked in a nightmare!",
+  "[cure:sleep player]",
+  "#4 woke up!",
+  "YOUNGSTER JOEY withdrew #19.",
+  "YOUNGSTER JOEY sent out #19.",
+  "What should #4 do?",
+]
+`;
+
+exports[`BattleComponent > tells what the status moves do, with its chip, its types and its PP while it is there 2`] = `
+[
+  "AUTOTOMIZE",
+  "AUTOTOMIZE,POWER_TRICK",
+  "AUTOTOMIZE,NO_RETREAT",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,POWDER",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT,TELEKINESIS3",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT,TORMENT",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT,TORMENT,ATTRACT",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT,TORMENT,ATTRACT,LOCK_ON",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,OCTOLOCK,HEAL_BLOCK5,TAR_SHOT,TORMENT,ATTRACT,LOCK_ON,NIGHTMARE",
+  "AUTOTOMIZE,NO_RETREAT,ELECTRIFY,FORESIGHT,MIRACLE_EYE,GRUDGE,HEAL_BLOCK5,TAR_SHOT,TORMENT",
+  "",
+]
+`;
+
 exports[`BattleComponent > turns into the rival with Transform, with its back sprite and moves 1`] = `
 [
   "#4 used TRANSFORM!",

@@ -1906,7 +1906,10 @@
     "FREEZE": "Frozen",
     "CONFUSION": "Confused",
     "turns": "{count} turns",
-    "lastTurn": "1 turn"
+    "lastTurn": "1 turn",
+    "ability": "Ability now:",
+    "altered": "changed",
+    "unchanged": "With its usual Ability and stats."
   },
   "battle": {
     "itemOf": "{name}’s item",
@@ -2037,7 +2040,8 @@
     "stats": "Stats",
     "statsOf": "See the stat changes of {name}",
     "itemHurts": "{name} was hurt by {rival}’s item!",
-    "saltHurts": "{name} is being hurt by Salt Cure!"
+    "saltHurts": "{name} is being hurt by Salt Cure!",
+    "nightmareHurts": "{name} is locked in a nightmare!"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2049,7 +2053,8 @@
     "BERRY": "{move} needs a Berry.",
     "RECENT": "{move} can’t be used twice in a row.",
     "SILENCED": "{name} can’t use sound moves for {count} turns.",
-    "HEALING": "{name} can’t use moves that recover HP for {count} turns."
+    "HEALING": "{name} can’t use moves that recover HP for {count} turns.",
+    "TORMENTED": "{name} can’t use {move} twice in a row because of the torment."
   },
   "battleBlockLast": {
     "DISABLED": "{move} is disabled for 1 turn.",
@@ -2061,7 +2066,8 @@
     "BERRY": "{move} needs a Berry.",
     "RECENT": "{move} can’t be used twice in a row.",
     "SILENCED": "{name} can’t use sound moves for 1 turn.",
-    "HEALING": "{name} can’t use moves that recover HP for 1 turn."
+    "HEALING": "{name} can’t use moves that recover HP for 1 turn.",
+    "TORMENTED": "{name} can’t use {move} twice in a row because of the torment."
   },
   "battleErrors": {
     "gone": "This battle is already over.",
@@ -2244,7 +2250,35 @@
     "SNATCHED": "{name} snatched {rival}’s {move}!",
     "JOKE": "{name} is preparing to tell a chillingly bad joke!",
     "WISH_FULFILLED": "The Wish came true for {name}!",
-    "MOON_GRANTED": "{name} became cloaked in mystical moonlight!"
+    "MOON_GRANTED": "{name} became cloaked in mystical moonlight!",
+    "WEIGHT_LOST": "{name} became nimble!",
+    "STATS_SWAPPED": "{name} switched stat changes with {rival}!",
+    "GUARD_SPLIT": "{name} shared its guard with {rival}!",
+    "POWER_SPLIT": "{name} shared its power with {rival}!",
+    "SPEED_SWAPPED": "{name} switched Speed with {rival}!",
+    "PAIN_SPLIT": "{name} and {rival} shared their pain!",
+    "ATTACK_AND_DEFENSE_SWAPPED": "{name} switched its Attack and Defense!",
+    "NO_RETREAT": "{name} can no longer escape because it used No Retreat!",
+    "TIDIED_UP": "{name} finished tidying up!",
+    "STATS_INVERTED": "All stat changes on {name} were inverted!",
+    "HEAL_BELL": "A bell chimed and cured {name}’s team!",
+    "TYPE_ADDED": "The {type} type was added to {name}!",
+    "ABILITY_CHANGED": "{name}’s Ability is now {ability}!",
+    "ABILITIES_SWAPPED": "{name} swapped Abilities with {rival}!",
+    "ELECTRIFIED": "{name}’s moves have been electrified!",
+    "IDENTIFIED": "{name} was identified!",
+    "EYED": "{name} was identified by Miracle Eye!",
+    "GRUDGE_READY": "{name} wants {rival} to bear a grudge!",
+    "GRUDGED": "{name}’s {move} lost all of its PP due to the grudge!",
+    "NIGHTMARE_STARTED": "{name} began having a nightmare!",
+    "OCTOLOCKED": "{name} can no longer escape because of {rival}’s Octolock!",
+    "POWDERED": "{name} is covered in powder!",
+    "POWDER_EXPLODED": "When the flame touched the powder on {name}, it exploded!",
+    "TARRED": "{name} became weaker to fire!",
+    "LIFTED": "{name} was hurled into the air!",
+    "LIFT_ENDED": "{name} was freed from the telekinesis!",
+    "TORMENTED": "{name} was subjected to torment!",
+    "OCTOLOCK_SQUEEZES": "{name} is squeezed by {rival}’s Octolock!"
   },
   "battleStatusOn": {
     "BURN": "{name} was burned!",
@@ -2278,14 +2312,46 @@
     "SYRUP_BOMB": "SYR",
     "THROAT_CHOP": "THR",
     "HEAL_BLOCK": "HEAL",
-    "GLAIVE_RUSH": "OPEN"
+    "GLAIVE_RUSH": "OPEN",
+    "ATTRACT": "LOVE",
+    "TORMENT": "TORM",
+    "NIGHTMARE": "NGHT",
+    "OCTOLOCK": "OCTO",
+    "HELD": "HELD",
+    "NO_RETREAT": "STAY",
+    "FORESIGHT": "SEEN",
+    "MIRACLE_EYE": "EYE",
+    "TAR_SHOT": "TAR",
+    "TELEKINESIS": "LIFT",
+    "LOCK_ON": "LOCK",
+    "GRUDGE": "GRDG",
+    "ELECTRIFY": "ELEC",
+    "POWDER": "PWDR",
+    "POWER_TRICK": "A⇄D",
+    "AUTOTOMIZE": "LGHT"
   },
   "battleLasting": {
     "SALT_CURE": "Salt Cure: it loses HP each turn",
     "SYRUP_BOMB": "Syrupy: it loses Speed each turn",
     "THROAT_CHOP": "Throat Chop: no sound moves",
     "HEAL_BLOCK": "Heal Block: it can’t recover HP",
-    "GLAIVE_RUSH": "Exposed: it takes double damage"
+    "GLAIVE_RUSH": "Exposed: it takes double damage",
+    "ATTRACT": "In love: it sometimes doesn’t attack",
+    "TORMENT": "Torment: it can’t repeat a move",
+    "NIGHTMARE": "Nightmare: it loses HP while asleep",
+    "OCTOLOCK": "Octolock: it can’t leave and its defenses fall",
+    "HELD": "Trapped: it can’t leave",
+    "NO_RETREAT": "No Retreat: it can’t leave",
+    "FORESIGHT": "Identified: Normal and Fighting moves hit it",
+    "MIRACLE_EYE": "Miracle Eye: Psychic moves hit it",
+    "TAR_SHOT": "Tarred: weak to fire",
+    "TELEKINESIS": "Telekinesis: it floats and is easy to hit",
+    "LOCK_ON": "Locked on: its next move won’t miss",
+    "GRUDGE": "Grudge: who knocks it out loses the PP",
+    "ELECTRIFY": "Electrified: its move will be Electric",
+    "POWDER": "Powder: fire explodes on it",
+    "POWER_TRICK": "Attack and Defense switched",
+    "AUTOTOMIZE": "Lighter: it weighs less"
   },
   "battleStatusLabel": {
     "BURN": "Status: Burned",
@@ -2427,7 +2493,8 @@
     "electric-surge": "Electric Surge",
     "grassy-surge": "Grassy Surge",
     "misty-surge": "Misty Surge",
-    "psychic-surge": "Psychic Surge"
+    "psychic-surge": "Psychic Surge",
+    "simple": "Simple"
   },
   "battleStatThe": {
     "attack": "Attack",

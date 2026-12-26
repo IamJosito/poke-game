@@ -51,6 +51,9 @@ enum class BlockReason {
 
     /** It cannot recover HP, nor use the moves that do it */
     HEALING,
+
+    /** Tormented, it cannot use the same one twice in a row */
+    TORMENTED,
     ;
 
     /** What is told when it stops a move that had already been chosen; none for those that only count as it chooses */
@@ -100,6 +103,7 @@ private fun stopOf(user: Combatant, foe: Combatant, move: String): Block? = when
     foe.sealing && !foe.fainted && foe.moves.any { it.id == move } -> Block(BlockReason.SEALED)
     gagOf(user, move) != null -> gagOf(user, move)
     move in NOT_TWICE && user.lastMove == move -> Block(BlockReason.RECENT)
+    Volatile.TORMENTED in user.volatiles && user.lastMove == move -> Block(BlockReason.TORMENTED)
     // These two only count as it chooses, so what comes from another move or from an Encore goes on
     user.tiedTo.let { it != null && it != move } -> Block(BlockReason.CHOICE, move = user.tiedTo)
     user.vestStops(move, Pokedex.move(move).damageClass) -> Block(BlockReason.VEST)
@@ -162,7 +166,7 @@ internal fun BattleTurn.seed(target: SideId): Boolean? {
     return true
 }
 
-private fun BattleTurn.noEffect(target: SideId): Boolean? {
+internal fun BattleTurn.noEffect(target: SideId): Boolean? {
     message(MessageKey.NO_EFFECT, target)
     return null
 }
@@ -268,12 +272,12 @@ internal fun BattleTurn.loseAbility(side: SideId, told: Message, change: (Combat
 
 private fun BattleTurn.soak(target: SideId): Boolean {
     if (active(target).types == listOf("water")) return false
-    update(target) { it.copy(typeOverride = listOf("water")) }
+    update(target) { it.retyped(listOf("water")) }
     message(MessageKey.SOAKED, target)
     return true
 }
 
-private fun BattleTurn.hold(target: SideId): Boolean? {
+internal fun BattleTurn.hold(target: SideId): Boolean? {
     if ("ghost" in active(target).types) return noEffect(target)
     if (active(target).held) return false
     update(target) { it.copy(held = true) }

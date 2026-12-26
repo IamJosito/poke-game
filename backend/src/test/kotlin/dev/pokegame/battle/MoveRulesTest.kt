@@ -171,6 +171,7 @@ class MoveRulesTest {
             BIDE, PRESENT,
         ) + RETURNING + BattleConfig.SET_DAMAGE.keys
         val own = BattleConfig.DRIVING_OUT + FOE_EFFECT_MOVES + SELF_MOVES + COPY_MOVES + CALLING_MOVES + ITEM_MOVES +
+            STAT_MOVES + CURING_MOVES + NATURE_MOVES + HAUNTING_MOVES +
             setOf(TEATIME, "splash", BattleConfig.TRANSFORM, BattleConfig.TELEPORT)
         val without = playable.map(Pokedex::move).filterNot { it.id in own || isFieldMove(it) || isSideMove(it) }.filter {
             if (it.damageClass == "status") {

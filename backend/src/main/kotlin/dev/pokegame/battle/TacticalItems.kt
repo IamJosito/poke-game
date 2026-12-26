@@ -148,7 +148,7 @@ internal fun Combatant.lightened(weight: Int): Int = if (carries(FLOAT_STONE)) m
 
 /**
  * [side] falls in love with the one in front and, if it holds a Destiny Knot, so does the other.
- * What makes somebody fall in love, as Attract once it can be used, checks before whether it can.
+ * What makes somebody fall in love, as Attract, checks before whether it can.
  */
 internal fun BattleTurn.fallInLove(side: SideId) {
     val other = side.other

@@ -63,8 +63,10 @@ internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weathe
     val single = windswept(move.type, types, typeMultiplier(move.type, user, types), weather)
     // It counts as two types at once
     val multiplier = if (move.id == FLYING_PRESS) single * effectiveness("flying", types) else single
+    // The tar burns, even if its holder resists fire
+    val burning = if (move.type == "fire" && Volatile.TARRED in target.volatiles) multiplier * 2 else multiplier
     // It is super effective against Water, which resists the rest of Ice
-    return if (move.id == "freeze-dry" && "water" in types) multiplier * 4 else multiplier
+    return if (move.id == "freeze-dry" && "water" in types) burning * 4 else burning
 }
 
 /**
@@ -211,14 +213,17 @@ internal fun BattleTurn.transform(side: SideId): Boolean {
         target.pokemon.shiny,
         target.baseAbility,
         user.moves,
-        user.stats,
+        user.ownStats,
     )
     update(side) {
         it.copy(
             transformed = into,
             stats = target.stats.copy(hp = it.stats.hp),
             stages = target.stages,
+            naturalStats = null,
             typeOverride = target.typeOverride,
+            addedType = target.addedType,
+            shed = target.shed,
             focused = target.focused,
             laserTurns = target.laserTurns,
             moves = target.moves.map { move ->
@@ -314,7 +319,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int, dire
         FINAL_GAMBIT -> faintFrom(side, move)
         "smack-down", THOUSAND_ARROWS -> if (!active(target).fainted && active(target).fallsTo(move)) {
             bringDown(target)
-            update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0) }
+            update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0, lifted = 0) }
             message(MessageKey.GROUNDED, target)
         }
         in THROWING_OUT -> dragOut(target)
@@ -334,7 +339,7 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int, dire
 
 /** Whether [move] brings it down to the ground, which Thousand Arrows also does to those that levitate */
 private fun Combatant.fallsTo(move: Move): Boolean = flyingUp || (!carries(IRON_BALL) &&
-    ("flying" in types || levitating > 0 || (move.id == THOUSAND_ARROWS && ability == "levitate" && !pulledDown)))
+    ("flying" in types || levitating > 0 || lifted > 0 || (move.id == THOUSAND_ARROWS && ability == "levitate" && !pulledDown)))
 
 private fun BattleTurn.trap(side: SideId) {
     if (active(side).fainted || active(side).trapTurns > 0) return
@@ -415,7 +420,7 @@ internal fun BattleTurn.futureSight(side: SideId) {
         return
     }
     // It is no longer the move of anybody, so Destiny Bond takes nobody along
-    if (amount >= target.hp) update(side) { it.copy(bonded = false) }
+    if (amount >= target.hp) update(side) { it.copy(bonded = false, volatiles = it.volatiles - Volatile.GRUDGING) }
     val dealt = hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)
     if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
     val blow = Blow(seer, physical = false, multiplier, type = move.type, foreseen = true)

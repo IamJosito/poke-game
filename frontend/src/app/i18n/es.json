@@ -790,6 +790,11 @@
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
+  "release161": {
+    "date": "26 de diciembre de 2026",
+    "fixesTitle": "Correcciones",
+    "fixesBoxKeys": "En la Caja, escribir la A o la D al buscar amigos ya no cambia de caja."
+  },
   "release160": {
     "date": "26 de diciembre de 2026",
     "battleTitle": "Combates",

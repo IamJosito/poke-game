@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
@@ -33,7 +33,7 @@ describe('BoxPickerComponent', () => {
       boxSize: 30,
       boxes: 3,
     });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, picked, closed };
   }

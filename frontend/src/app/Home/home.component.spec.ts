@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { REPUTATION_URL, REWARDS_URL } from '../services/reputation.service';
 import { capturesOf, copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
@@ -29,7 +29,7 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
     // The list of the Pokédex is asked for as soon as the page opens
     http
-      .match(FIRST_GENERATION_URL)
+      .match(POKEMON_LIST_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur')));
     // The page shows its content once the browser has rendered it
     fixture.detectChanges();

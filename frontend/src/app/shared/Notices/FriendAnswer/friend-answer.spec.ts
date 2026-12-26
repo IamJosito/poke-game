@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Notice } from '../../../models/notice.model';
-import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../../services/pokemon.service';
 import { FriendStore } from '../../../store/friend.store';
 import { BROCK, flushFriends } from '../../../testing/friends';
 import { snapshotHtml } from '../../../testing/html';
@@ -39,7 +39,7 @@ describe('FriendAnswerComponent', () => {
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('haunter', 'gengar'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('haunter', 'gengar'));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const text = () => element.querySelector('p')!.textContent!.trim();

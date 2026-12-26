@@ -1,12 +1,10 @@
+import { LEGENDARIES } from '../catalog/species';
 import { PokemonCopy } from '../models/capture.model';
 
 /** How many slots a Box has, the same as in the API */
 export const BOX_SIZE = 30;
 /** How many Boxes there are, the same as in the API */
 export const BOX_COUNT = 40;
-
-/** First generation legendary and mythical Pokémon: only one of each can be kept */
-const UNIQUE_POKEMON = [144, 145, 146, 150, 151];
 
 /** Place of a copy in the Boxes counting from the first slot of the first one; -1 in the team */
 export function boxPosition({ box, slot }: Pick<PokemonCopy, 'box' | 'slot'>): number {
@@ -48,7 +46,7 @@ export function takenPositions(copies: PokemonCopy[]): Set<number> {
  */
 export function addCopy(copies: PokemonCopy[], made: PokemonCopy): PokemonCopy[] | null {
   const { pokemonId } = made;
-  if (UNIQUE_POKEMON.includes(pokemonId) && copies.some((copy) => copy.pokemonId === pokemonId)) {
+  if (LEGENDARIES.includes(pokemonId) && copies.some((copy) => copy.pokemonId === pokemonId)) {
     return copies;
   }
   const position = firstFree(takenPositions(copies));

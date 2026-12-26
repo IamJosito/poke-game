@@ -1,4 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
+import { SPECIES_COUNT } from '../../catalog/species';
 import { FriendCard } from '../../models/friend.model';
 import { LanguageService } from '../../services/language.service';
 import { SessionStorageService } from '../../services/session-storage.service';
@@ -16,8 +17,6 @@ import {
 import { findSprite } from '../catalog/catalog';
 import { TeamMember, TrainerCardData } from './designs/card-design';
 
-/** The species of the first generation, the ones the Pokédex counts */
-const POKEDEX_SIZE = 151;
 const TEAM_SIZE = 6;
 
 /**
@@ -61,7 +60,7 @@ export class TrainerCardDataService {
       trainerId: String(user?.id ?? 0).padStart(6, '0'),
       money: this.wallet.wallet().pokedollars,
       caught: this.caughtIds().size,
-      total: POKEDEX_SIZE,
+      total: SPECIES_COUNT,
       startedAt: user?.createdAt ? this.formatDate(user.createdAt) : null,
       sprite: this.sprite(this.trainerStore.spriteId()),
       team: this.team(),
@@ -84,7 +83,7 @@ export class TrainerCardDataService {
       trainerId: String(card.id).padStart(6, '0'),
       money: null,
       caught: card.caught,
-      total: POKEDEX_SIZE,
+      total: SPECIES_COUNT,
       startedAt: this.formatDate(card.createdAt),
       sprite: this.sprite(card.trainerSprite ?? DEFAULT_SPRITE_ID),
       team: this.members(card.team),

@@ -28,7 +28,7 @@ import { GameArtComponent } from './GameArt/game-art';
 import { ArcadeRankingComponent } from './Ranking/arcade-ranking';
 
 /**
- * Every minigame to play for fun, with any of the 151 Pokémon. Nothing played here is kept:
+ * Every minigame to play for fun, with any Pokémon of the game. Nothing played here is kept:
  * the Pokédex only grows with the story mode.
  */
 @Component({

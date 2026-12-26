@@ -3,6 +3,7 @@ package dev.pokegame.database
 import dev.pokegame.support.startMigratedPostgres
 import dev.pokegame.support.startPostgres
 import org.flywaydb.core.Flyway
+import java.sql.SQLException
 import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -201,6 +202,7 @@ class MigrationTest {
                 pokemon_copies.from_reward boolean not null
                 pokemon_copies.from_friend boolean not null
                 pokemon_copies.held_item character varying null
+                pokemon_copies.legendary boolean not null
                 reputation.user_id bigint not null
                 reputation.level integer not null
                 reputation.points integer not null
@@ -425,6 +427,56 @@ class MigrationTest {
                         "FROM reputation JOIN users ON users.id = user_id ORDER BY username",
                 ),
             )
+        }
+    }
+
+    @Test
+    fun `nobody has two caught copies of a legendary, those from before included, but may repeat it otherwise`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            Flyway.configure().dataSource(database).target("50").load().migrate()
+            database.insertUser("Ash", "hash")
+            var slot = 0
+            fun add(species: Int, vararg marks: String) {
+                val columns = listOf("user_id", "pokemon_id", "box_number", "box_slot", "level", "nature", "ability", "moves")
+                val values = "id, $species, 1, ${slot++}, 5, 'hardy', 'pressure', 'tackle'" + ", TRUE".repeat(marks.size)
+                database.execute("INSERT INTO pokemon_copies (${(columns + marks).joinToString()}) SELECT $values FROM users")
+            }
+            val legendaries = listOf(144, 145, 146, 150, 151)
+            (legendaries + listOf(149, 25, 25)).forEach { add(it) }
+            add(150, "from_reward")
+
+            migrate(database)
+
+            assertEquals(
+                listOf("144", "145", "146", "150", "150", "151"),
+                database.queryRows("SELECT pokemon_id FROM pokemon_copies WHERE legendary ORDER BY pokemon_id"),
+            )
+            // Also one of a species turned on later, which the index knows nothing of
+            add(251, "legendary")
+            for (species in legendaries + 251) {
+                val error = assertFailsWith<SQLException> { add(species, "legendary") }
+                assertEquals("23505", error.sqlState)
+                add(species, "legendary", "from_reward")
+                add(species, "legendary", "from_friend")
+            }
+            add(25)
+        }
+    }
+
+    @Test
+    fun `the teams for the even battles take any species, the API being who tells which there are`() {
+        startPostgres().use { postgres ->
+            val database = postgres.postgresDatabase
+            migrate(database)
+            database.insertUser("Ash", "hash")
+            database.execute("INSERT INTO friend_teams (user_id) SELECT id FROM users")
+            fun add(species: Int) = database.execute(
+                "INSERT INTO friend_team_pokemon SELECT id, 0, $species, FALSE, 'hardy', 'pressure', " +
+                    "0, 0, 0, 0, 0, 0, 'tackle' FROM friend_teams",
+            )
+            assertEquals("23514", assertFailsWith<SQLException> { add(0) }.sqlState)
+            add(649)
         }
     }
 

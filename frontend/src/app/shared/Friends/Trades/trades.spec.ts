@@ -6,7 +6,7 @@ import { PokemonCopy } from '../../../models/capture.model';
 import { FriendInbox } from '../../../models/friend.model';
 import { CAPTURES_URL, COPIES_URL } from '../../../services/capture.service';
 import { FRIENDS_URL } from '../../../services/friend.service';
-import { FIRST_GENERATION_URL } from '../../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../../services/pokemon.service';
 import { loadHeldItems } from '../../../catalog/held-items';
 import { copyOf } from '../../../testing/captures';
 import {
@@ -75,7 +75,7 @@ describe('Trades with friends', () => {
     /** Answers what asks for the Pokémon, which only some screens do */
     const load = async (owned: PokemonCopy[] = copies) => {
       TestBed.tick();
-      for (const request of http.match(FIRST_GENERATION_URL)) {
+      for (const request of http.match(POKEMON_LIST_URL)) {
         request.flush({
           count: 151,
           next: null,

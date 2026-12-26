@@ -19,7 +19,7 @@ import { TranslatePipe } from '../shared/TranslatePipe/translate.pipe';
 import { POKEMON_TYPES } from '../shared/TypeLabel/type-style';
 import { PokemonStore } from '../store/pokemon.store';
 
-/** The filters that come first; the other types that some of the 151 has go after them */
+/** The filters that come first; the other types that some species has go after them */
 const FIRST_TYPES: readonly PokemonType[] = [
   'fire',
   'water',
@@ -40,7 +40,7 @@ function plain(text: string): string {
 }
 
 /**
- * Modal to choose any of the 151 for a place of a team, with a search by name or number and a
+ * Modal to choose any species for a place of a team, with a search by name or number and a
  * filter by type. Those already in the team show greyed out.
  */
 @Component({

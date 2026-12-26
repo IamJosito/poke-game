@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { PokemonStore } from './pokemon.store';
 
 const RESPONSE = {
@@ -38,7 +38,7 @@ describe('PokemonStore', () => {
     const { http, settle, state } = setup();
     expect(state()).toMatchSnapshot('loading');
 
-    http.expectOne(FIRST_GENERATION_URL).flush(RESPONSE);
+    http.expectOne(POKEMON_LIST_URL).flush(RESPONSE);
     await settle();
 
     expect(state()).toMatchSnapshot('loaded');
@@ -48,13 +48,13 @@ describe('PokemonStore', () => {
   it('exposes an error and recovers on reload', async () => {
     const { store, http, settle, state } = setup();
 
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await settle();
     expect(state()).toMatchSnapshot('failed');
 
     store.reload();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(RESPONSE);
+    http.expectOne(POKEMON_LIST_URL).flush(RESPONSE);
     await settle();
 
     expect(store.error()).toBeNull();

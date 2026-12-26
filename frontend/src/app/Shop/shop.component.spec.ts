@@ -10,7 +10,7 @@ import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { PRICES_URL } from '../services/price.service';
 import { ChangedPrice } from '../models/price.model';
 import { PriceStore } from '../store/price.store';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { capturesOf } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { WALLET_URL } from '../services/wallet.service';
@@ -72,7 +72,7 @@ describe('ShopComponent', () => {
     // The small copies of the designs show the captures of the player, as the card does
     http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([1])));
     http
-      .match(FIRST_GENERATION_URL)
+      .match(POKEMON_LIST_URL)
       .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
     http.expectOne(PRICES_URL).flush({ prices });
     await flushInventory(http, inventory);

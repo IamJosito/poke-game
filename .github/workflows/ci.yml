@@ -43,7 +43,7 @@ jobs:
           backend_data='backend/src/main/resources/pokedex/disabled-moves\.json$'
           app='frontend/src/app'
           frontend_data="$app/Trainer/catalog/|$app/Shop/ball-(prices|effects)\.json$"
-          frontend_data+="|$app/Minigames/CircleCatch/balls/ball-catalog\.ts$|$app/Minigames/species\.json$"
+          frontend_data+="|$app/Minigames/CircleCatch/balls/ball-catalog\.ts$|$app/catalog/species\.json$"
           frontend_data+="|$app/shared/Wallet/(berries|rewards)\.json$|$app/Workshop/workshop-catalog\.json$"
           changed frontend "$common|frontend/|scripts/|\.claude/.*\.mjs$|$backend_data"
           changed backend "$common|backend/|$frontend_data"

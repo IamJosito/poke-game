@@ -23,7 +23,7 @@
       />
       <h1 class="mt-2 text-[34px] md:text-[58px]">PokeGame</h1>
       <p class="hidden text-xl md:block" style="color: var(--soft)">
-        {{ 'auth.tagline' | translate }}
+        {{ 'auth.tagline' | translate: { total: speciesCount } }}
       </p>
       <div class="mt-[22px] hidden items-end justify-center gap-2.5 md:flex" aria-hidden="true">
         @for (url of greeters; track url) {

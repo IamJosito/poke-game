@@ -2,9 +2,10 @@
 // backend: the types and base stats of each species, the natures with the stat they raise and lower,
 // the abilities and the moves with their type, class, power, accuracy, PP and description, plus what
 // each species learns, by level and in any other way, and the abilities it can have. The moves nobody
-// can have yet are left out. Run it with `node scripts/pokedex-catalog.mjs` after
+// can have yet are left out. Also what the rest of the app needs without loading all that, in
+// species.json: how many species there are, the legendary ones and the capture rates. Run it with `node scripts/pokedex-catalog.mjs` after
 // `scripts/pokedex-data.mjs`, and whenever `disabled-moves.json` changes; then format the result with
-// `npx prettier --write src/app/catalog/pokedex-catalog.json` in `frontend/`.
+// `npx prettier --write src/app/catalog/{pokedex-catalog,species}.json` in `frontend/`.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
@@ -29,6 +30,9 @@ const LEARNABLE = fileURLToPath(
 );
 const OUTPUT = fileURLToPath(
   new URL("../frontend/src/app/catalog/pokedex-catalog.json", import.meta.url),
+);
+const SPECIES_OUTPUT = fileURLToPath(
+  new URL("../frontend/src/app/catalog/species.json", import.meta.url),
 );
 
 const pokedex = JSON.parse(await readFile(INPUT, "utf8"));
@@ -123,3 +127,15 @@ const catalog = {
 
 await writeFile(OUTPUT, `${JSON.stringify(catalog)}\n`);
 console.log(`Wrote ${OUTPUT}`);
+
+const species = {
+  count: pokedex.species.length,
+  // The legendary and the mythical ones, which nobody can catch twice
+  legendaries: pokedex.species
+    .filter(({ legendary }) => legendary)
+    .map(({ id }) => id),
+  // In the order of the Pokédex
+  captureRates: pokedex.species.map(({ captureRate }) => captureRate),
+};
+await writeFile(SPECIES_OUTPUT, `${JSON.stringify(species)}\n`);
+console.log(`Wrote ${SPECIES_OUTPUT}`);

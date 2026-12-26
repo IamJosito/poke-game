@@ -79,9 +79,6 @@ data class TrainingResponse(val copy: CopyResponse, val balance: WalletResponse)
 @Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
 
-/** The last Pokémon of the National Pokédex. */
-const val MAX_POKEMON_ID = 1025
-
 /** The most copies one request releases or moves: every slot of a hundred Boxes. */
 const val MAX_COPIES = 3000
 

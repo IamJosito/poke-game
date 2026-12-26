@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { loadCatalog } from '../catalog/pokedex-catalog';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { SoundService } from '../sound/sound.service';
 import { CaptureStore } from '../store/capture.store';
 import { snapshotHtml } from '../testing/html';
@@ -40,7 +40,7 @@ describe('PokedexComponent', () => {
     const button = (label: string) =>
       [...element.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
     const load = async (...names: string[]) => {
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
       // The types of the preview come with the catalog, which is loaded on demand
       await loadCatalog();
       await fixture.whenStable();
@@ -159,13 +159,13 @@ describe('PokedexComponent', () => {
   it('lets the user retry when the pokemon cannot be loaded', async () => {
     const { fixture, element, http } = setup();
 
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
 
     element.querySelector<HTMLButtonElement>('[data-retry]')!.click();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL);
+    http.expectOne(POKEMON_LIST_URL);
   });
 
   it('lets the user retry when the captures cannot be loaded, and log out', async () => {

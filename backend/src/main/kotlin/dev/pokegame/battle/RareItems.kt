@@ -1,5 +1,6 @@
 package dev.pokegame.battle
 
+import dev.pokegame.pokedex.Pokedex
 import kotlinx.serialization.Serializable
 
 private const val CHOSEN_BOOST = 1.5
@@ -29,30 +30,11 @@ internal const val EVERSTONE = "everstone"
 internal val CHOICE_ITEMS = setOf("choice-band", "choice-specs", "choice-scarf")
 
 /**
- * The species of the first generation that evolve into something in the official games, also into
- * those that came later and are not in this Pokédex, which are the ones apart. Taken from the
- * Pokédex of Pokémon Showdown. The evolutions of the regional forms, as those of the Mr. Mime and
- * the Farfetch'd of Galar, are not theirs.
+ * The species that evolve into something in the official games, also into those that are not in this
+ * Pokédex. The evolutions of the regional forms, as those of the Mr. Mime and the Farfetch'd of
+ * Galar, are not theirs.
  */
-internal val STILL_EVOLVING: Set<Int> = setOf(
-    1, 2, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 21, 23, 25, 27, 29, 30, 32, 33, 35, 37, 39, 41, 43, 44, 46, 48,
-    50, 52, 54, 56, 58, 60, 61, 63, 64, 66, 67, 69, 70, 72, 74, 75, 77, 79, 81, 84, 86, 88, 90, 92, 93, 96, 98, 100,
-    102, 104, 109, 111, 116, 118, 120, 129, 133, 138, 140, 147, 148,
-) + setOf(
-    42, // Golbat
-    57, // Primeape
-    82, // Magneton
-    95, // Onix
-    108, // Lickitung
-    112, // Rhydon
-    113, // Chansey
-    114, // Tangela
-    117, // Seadra
-    123, // Scyther
-    125, // Electabuzz
-    126, // Magmar
-    137, // Porygon
-)
+internal val STILL_EVOLVING: Set<Int> = Pokedex.species.filter { it.evolves }.mapTo(mutableSetOf()) { it.id }
 
 /** The [move] a choice [item] keeps its holder from leaving */
 @Serializable

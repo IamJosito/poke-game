@@ -39,7 +39,7 @@ export type AdminCurrency = 'pokedollars' | 'shinyTokens';
 export type AdminResource = {
   itemId?: string | null;
   currency?: AdminCurrency | null;
-  /** National Pokédex number, 1 to 151 */
+  /** National Pokédex number */
   pokemonId?: number | null;
   /** Only with a Pokémon */
   shiny?: boolean | null;

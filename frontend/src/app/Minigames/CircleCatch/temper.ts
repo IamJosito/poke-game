@@ -1,5 +1,4 @@
-/** First generation legendary and mythical Pokémon */
-export const LEGENDARIES = [144, 145, 146, 150, 151];
+import { LEGENDARIES } from '../../catalog/species';
 
 /** How much a wild Pokémon moves around, from least to most */
 export type Temper = 'calm' | 'restless' | 'wild' | 'legendary';

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { CAPTURES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { CaptureStore } from '../../store/capture.store';
 import { WalletStore } from '../../store/wallet.store';
 import { snapshotHtml } from '../../testing/html';
@@ -71,7 +71,7 @@ describe('StarterPackComponent', () => {
     });
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur'));
     TestBed.inject(HttpTestingController)
       .match(CAPTURES_URL)

@@ -7,7 +7,7 @@ import { PokemonCopy } from '../models/capture.model';
 import { AUTH_URL } from '../services/auth.service';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { GUEST_PROGRESS_KEY } from '../services/guest-progress.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { AuthStore } from '../store/auth.store';
 import { CaptureStore } from '../store/capture.store';
 import { SoundService } from '../sound/sound.service';
@@ -47,7 +47,7 @@ describe('BoxComponent', () => {
       http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
       http.expectOne(CAPTURES_URL).flush({ captures: [] });
       http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
       await fixture.whenStable();
     };
     const button = (label: string) =>
@@ -483,7 +483,7 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush('boom', { status: 500, statusText: 'Error' });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
@@ -502,13 +502,13 @@ describe('BoxComponent', () => {
     const { fixture, element, http, button } = setup();
     http.expectOne(CAPTURES_URL).flush({ captures: [] });
     http.expectOne(COPIES_URL).flush({ copies: COPIES, boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush('boom', { status: 500, statusText: 'Error' });
+    http.expectOne(POKEMON_LIST_URL).flush('boom', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
 
     expect(element.querySelector('[role="alert"]')).not.toBeNull();
     button('Retry')!.click();
     TestBed.tick();
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
 
     expect(element.querySelectorAll('[data-testid="slots"] button')).toHaveLength(3);
@@ -1231,7 +1231,7 @@ describe('BoxComponent', () => {
     const fixture = TestBed.createComponent(BoxComponent);
     TestBed.tick();
     TestBed.inject(HttpTestingController)
-      .expectOne(FIRST_GENERATION_URL)
+      .expectOne(POKEMON_LIST_URL)
       .flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;

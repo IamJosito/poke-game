@@ -11,7 +11,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
-import { LEGENDARIES } from '../Minigames/CircleCatch/temper';
+import { LEGENDARIES } from '../catalog/species';
 import {
   CaptureResult,
   CaughtItem,

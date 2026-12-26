@@ -129,8 +129,12 @@ let S: Frame,
   t: number,
   N: number,
   sd: number,
+  inside: boolean,
   PA: Body,
   PD: Body;
+
+/** What the outline of a figure and its bob take up, besides its radius */
+const EDGE = 4;
 
 const env = (a: number, b: number, i = 0.12, o = 0.2): number =>
   span(t, a, a + i) * (1 - span(t, b - o, b));
@@ -154,11 +158,20 @@ const foot = (w: Target): Spot =>
 const push = <M extends keyof Marks>(l: M, b: Side, v: Marks[M][number]): void =>
   void ((b ? S.back : S.front)[l] as Marks[M][number][]).push(v);
 const ang = (): number => Math.atan2(D.y - A.my, D.x - A.mx);
+/** The most an icon of radius [r] takes up while it pops and beats */
+const grown = (r: number, beats: boolean): number => r * 1.35 * (beats ? 1.14 : 1);
+
+/**
+ * How far down goes what reaches [reach] units over [y], for it not to be cut off by the top of the
+ * scene. Nothing where it fits, nor in the animations that are not `ofAbility`
+ */
+const lower = (y: number, reach: number): number => (inside ? Math.max(0, reach + EDGE - y) : 0);
 const PIECES = {
   env,
   pos,
   foot,
   ang,
+  lower,
   lz: (w: Target, p: Fuel, r = 120, a = 1): void => {
     const [x, y] = pos(w);
     light(S, x, y, r, LC[p], a);
@@ -916,9 +929,10 @@ const PIECES = {
   // icono grande sobre w
   icon(k: Figure, p: Material, t0: number, t1: number, o: PieceOptions = {}): void {
     const { w = 'D', r = 20, dx = 0, dy = 0, mode = 'pop', spin = 0, q = 0, fl = 1 } = o,
-      [x, y] = pos(w),
+      [x, high] = pos(w),
       e = env(t0, t1, 0.1, 0.15);
     if (e <= 0) return;
+    const y = high + lower(high, grown(r, mode === 'beat') - dy);
     const b = 1 + 0.35 * Math.sin(Math.PI * span(t, t0, t0 + 0.2)),
       f = mode === 'float' ? -22 * span(t, t0, t1) : mode === 'shake' ? 0 : Math.sin(t * 7) * 2;
     push('gl', 0, [
@@ -936,7 +950,8 @@ const PIECES = {
   // muro delante de w
   wall(p: Material, t0: number, t1: number, o: PieceOptions = {}): void {
     const { w = 'A', rows = 3, d = 58, k = 'hexa', r = 17, h = 1 } = o,
-      [x, y] = pos(w),
+      [x, high] = pos(w),
+      y = high + lower(high, r * (3 * h + 1.3) + 7),
       u = span(t, t0, t0 + 0.35),
       off = span(t, t1 - 0.25, t1),
       Z = w === 'A' ? z : -z;
@@ -1015,8 +1030,8 @@ const PIECES = {
   },
   /**
    * A weather or a terrain that comes with the animation, `e` of its strength: on the same place as
-   * `OwnField` draws it, which takes over once the animation is over. Only what the sun and the
-   * misty and psychic terrains are made of
+   * `OwnField` draws it, which takes over once the animation is over. Only what the sun, the
+   * rain, the sandstorm, the snow and the misty and psychic terrains are made of
    */
   sky(weather: Scenery, e: number): void {
     const [frame, now] = [S, t];
@@ -1027,10 +1042,10 @@ const PIECES = {
       [x, y] = [(S.w - sky.w * k) / 2, (S.h - sky.h * k) / 2];
     for (const [X, Y, r, a, q] of sky.front.sun)
       push('sun', 0, [x + X * k, y + Y * k, r * k, a, q]);
-    for (const [P, w, p, a] of sky.back.ln)
-      push('ln', 1, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
     for (const b of [0, 1]) {
       const marks = b ? sky.back : sky.front;
+      for (const [P, w, p, a] of marks.ln)
+        push('ln', b, [P.map(([X, Y]): Point => [x + X * k, y + Y * k]), w * k, p, a]);
       for (const [f, X, Y, r, ...rest] of marks.gl)
         push('gl', b, [f, x + X * k, y + Y * k, r * k, ...rest]);
       for (const [X, Y, r, ...rest] of marks.puff)
@@ -1038,6 +1053,7 @@ const PIECES = {
     }
     for (const [X, Y, r, c, a] of sky.light) light(S, x + X * k, y + Y * k, r * k, c, a);
     S.wash = sky.wash;
+    S.dim = Math.max(S.dim, sky.dim);
     S.wobble = Math.max(S.wobble, sky.wobble);
   },
   fade: (w: Target, a: number, t0: number, t1: number): void => {
@@ -1070,12 +1086,19 @@ type Rest<T> = T extends (s: Frame, ...rest: infer R) => void ? R : never;
  * An animation made with the pieces, as almost all of the design are. [seed] is what its chance
  * comes from: in the design, `place in its list * 137 + length of its id * 31`
  */
-export function ofPieces(duration: number, seed: number, sounds: Cue[], draw: Draw): OwnMove {
+export function ofPieces(
+  duration: number,
+  seed: number,
+  sounds: Cue[],
+  draw: Draw,
+  keepInside = false,
+): OwnMove {
   return {
     duration,
     sounds,
     draw(now, s, attacker, defender, dir) {
       [S, t, A, D, z, N, sd] = [s, now, attacker, defender, dir, duration, seed];
+      inside = keepInside;
       s.glow = 0.2;
       s.soft = true;
       PA = s.a;
@@ -1090,6 +1113,13 @@ export function ofPieces(duration: number, seed: number, sounds: Cue[], draw: Dr
     },
   };
 }
+
+/**
+ * One whose icons never go out through the top of the scene: over a rival they come down as much as
+ * they need, which the design does not do
+ */
+export const ofAbility = (duration: number, seed: number, sounds: Cue[], draw: Draw): OwnMove =>
+  ofPieces(duration, seed, sounds, draw, true);
 
 /**
  * A weather or a terrain made with the pieces that are drawn on any point of the scene: no Pokémon

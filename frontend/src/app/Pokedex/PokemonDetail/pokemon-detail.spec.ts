@@ -7,7 +7,7 @@ import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { LanguageService } from '../../services/language.service';
 import { POKEMON_URL } from '../../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { capturesOf } from '../../testing/captures';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
@@ -44,7 +44,7 @@ describe('PokemonDetailComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(`${AUTH_URL}/me`).flush({ id: 1, username: 'ash' });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('pichu', 'pikachu', 'raichu'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('pichu', 'pikachu', 'raichu'));
     // The lists arrive a turn after their requests are answered
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();

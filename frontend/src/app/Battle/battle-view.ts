@@ -1,6 +1,6 @@
 import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
-import { Battle, BattleMember, BattleStat, StatusId } from '../models/battle.model';
+import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
@@ -51,12 +51,25 @@ export function genderSign(member: BattleMember): string {
   return member.gender === 'male' ? '♂' : member.gender === 'female' ? '♀' : '';
 }
 
-/** What makes its holder leave the battle, for another one the player chooses */
-const EJECTING = ['eject-button', 'eject-pack'];
+/** What is asked while who takes the place of the one leaving is chosen */
+export function leavingText(team: BattleTeam): TranslationKey {
+  if (team.passing) {
+    return 'battle.passing';
+  }
+  if (team.leavingWith === 'teleport') {
+    return 'battle.teleported';
+  }
+  // Without a move of its own, it is an item or one given back that makes it leave
+  return team.leavingWith ? 'battle.leaving' : 'battle.ejected';
+}
 
-/** Whether it is an item, and not Teleport, that may have made it leave: what is told then is true of both */
-export function ejected({ spentItem }: BattleMember): boolean {
-  return EJECTING.includes(spentItem ?? '');
+/** The same, under the team */
+export function leavingNote(team: BattleTeam): TranslationKey {
+  return team.passing
+    ? 'battle.passNote'
+    : team.leavingWith === 'teleport'
+      ? 'battle.teleportNote'
+      : 'battle.ejectNote';
 }
 
 /** The colours of the tag of each status in the HP box, and the animation that shows it */

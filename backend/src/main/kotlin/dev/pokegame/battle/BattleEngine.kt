@@ -90,14 +90,15 @@ object BattleEngine {
     /**
      * The player chooses who comes out, which costs no turn. After a Teleport, a Baton Pass or
      * what makes an item go off, unless it was between two turns, the turn was not over, so what is left of it happens to the one coming in.
+     * After a Revival Blessing it is who is brought back that is chosen, and nobody comes out.
      */
     fun replace(state: BattleState, index: Int, random: Random = Random.Default): TurnResult {
         require(!state.rules.versus) { "Each side of a versus battle chooses for itself" }
         require(state.phase == Phase.REPLACING) { "There is nobody to replace" }
-        require(index in state.player.bench) { "That Pokémon cannot come out" }
+        require(index in state.choices(SideId.PLAYER)) { "That Pokémon cannot come out" }
         val halfway = !state.player.current.fainted && !state.turnOver
         val turn = BattleTurn(state.copy(phase = Phase.CHOOSING, turnOver = false), random)
-        turn.switchTo(SideId.PLAYER, index)
+        turn.place(SideId.PLAYER, index)
         turn.settleFaints(SideId.PLAYER)
         turn.goOn(halfway)
         return TurnResult(turn.state, turn.events)
@@ -121,7 +122,7 @@ object BattleEngine {
 
     private fun replaceVersus(state: BattleState, actions: Map<SideId, Action>, random: Random): TurnResult {
         val choices = actions.mapValues { (side, action) ->
-            require(action is Action.Switch && action.index in state.team(side).bench) {
+            require(action is Action.Switch && action.index in state.choices(side)) {
                 "That Pokémon cannot come out"
             }
             action.index
@@ -132,17 +133,21 @@ object BattleEngine {
         if (choices.size == 2) {
             turn.switchBoth(choices)
         } else {
-            choices.forEach { (side, index) -> turn.switchTo(side, index) }
+            choices.forEach { (side, index) -> turn.place(side, index) }
         }
         choices.keys.forEach { turn.settleFaints(it) }
         turn.goOn(halfway)
         return TurnResult(turn.state, turn.events)
     }
 
+    /** What [side] has chosen: who comes out, or who a Revival Blessing is for */
+    private fun BattleTurn.place(side: SideId, index: Int) =
+        if (side in state.reviving) bringBack(side, index) else switchTo(side, index)
+
     /** Whether [side], which has to be one of [BattleState.awaiting], may do [action] now in a versus battle */
     fun allows(state: BattleState, side: SideId, action: Action): Boolean {
         require(side in state.awaiting) { "That side has nothing to choose" }
-        if (state.phase == Phase.REPLACING) return action is Action.Switch && action.index in state.team(side).bench
+        if (state.phase == Phase.REPLACING) return action is Action.Switch && action.index in state.choices(side)
         return try {
             check(state, side, action)
             true
@@ -223,6 +228,7 @@ object BattleEngine {
                 expel()
                 settleFaints(side)
                 settleItems()
+                departing?.let { depart(it) }
             }
             if (state.phase == Phase.CHOOSING) continue
             // Over, or somebody is choosing who comes out after a Teleport, a Baton Pass or an item
@@ -241,8 +247,29 @@ object BattleEngine {
     }
 
     /**
-     * Whether [side], which has chosen to leave, gets to do it: a Pursuit hits it on its way out. Any
-     * move that also makes its user leave by itself, but for Baton Pass, is to go through here before
+     * The user of a move that makes it leave, but for Teleport and Baton Pass, does it once the move is
+     * over. As with those, whoever plays it then chooses who comes out, and the AI does it at once
+     */
+    private fun BattleTurn.depart(departure: Departure) {
+        departing = null
+        val side = departure.side
+        if (ended || active(side).fainted || side in dragged) return
+        if (state.phase == Phase.CHOOSING && departure.chased && !escapes(side)) return
+        when {
+            // Something the other one held may be making it leave too
+            state.rules.versus -> state = state.copy(phase = Phase.REPLACING, replacing = state.replacing + side)
+            side == SideId.PLAYER -> state = state.copy(phase = Phase.REPLACING)
+            else -> {
+                switchTo(side, BattleAi.replacement(state))
+                settleFaints(side)
+                settleItems()
+            }
+        }
+    }
+
+    /**
+     * Whether [side], which has chosen to leave or has used a move for it, gets to do it: a Pursuit hits
+     * it on its way out. It is of no use against Teleport, Baton Pass nor Shed Tail
      */
     private fun BattleTurn.escapes(side: SideId): Boolean {
         if (!chased(side)) return true
@@ -266,6 +293,7 @@ object BattleEngine {
             weatherResidual(side)
             settleFaints(side)
         }
+        SideId.entries.forEach(::fulfilWish)
         for (side in bySpeed()) {
             if (ended) return
             grassyHeal(side)
@@ -456,6 +484,8 @@ internal fun BattleTurn.finish(outcome: Outcome) {
         outcome = outcome,
         replacing = emptySet(),
         passing = emptySet(),
+        shedding = emptySet(),
+        reviving = emptySet(),
         pending = emptyMap(),
     )
     emit(BattleEvent.Ended(outcome))

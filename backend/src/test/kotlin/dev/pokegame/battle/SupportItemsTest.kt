@@ -219,13 +219,16 @@ class SupportItemsTest : DuelTest() {
     @Test
     fun `Power Herb saves the turn of getting ready, once`() {
         for ((move, told) in BattleConfig.CHARGING) {
-            val first = holder("power-herb", move).withPlayer { it.copy(lockTurns = 5) }.play(move)
+            // Neither immune to any of them nor too heavy to be taken up
+            val first = holder("power-herb", move, rival = plain(SQUIRTLE, "splash"))
+                .withPlayer { it.copy(lockTurns = 5) }.withRival { it.copy(hp = 999, stats = it.stats.copy(hp = 999)) }.play(move)
             assertEquals(1, first.all<MoveUsed>().count { it.side == me }, move)
             assertEquals(1, first.state.turn - 1, move)
             val at = first.events.indexOf(Item(me, MACHAMP, "power-herb", true))
-            assertEquals(Message(told, me), first.events[at - 1])
+            val warmsUp = first.events[at - 1] is BattleEvent.StatChanged
+            assertEquals(Message(told, me), first.events[if (warmsUp) at - 2 else at - 1], move)
             assertEquals(MoveUsed(me, move), first.events[at + 1])
-            assertEquals(1, first.dealt().size)
+            assertEquals(if (move == "geomancy") 0 else 1, first.dealt().size, move)
             assertEquals("power-herb", first.mine.spentItem)
             assertNull(first.mine.lock)
             // The next one takes its two turns

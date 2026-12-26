@@ -52,9 +52,9 @@ import { FATES, GAINED, showOf, sticksTo } from './item-shows';
 import {
   battleSprite,
   BerryView,
-  ejected,
   EvolutionView,
   expPercent,
+  leavingText,
   ResultView,
   STAT_NAMES,
   statRows,
@@ -71,6 +71,7 @@ const STOP = Symbol('stop');
 const TYPE_MS = 24;
 const READ_MS = 520;
 export const COINS = 7;
+const SIDES: SideId[] = ['PLAYER', 'RIVAL'];
 const STRUGGLE = 'struggle';
 /** How long the banner of an ability or an item stays, at x1 */
 const BANNER_MS = 3000;
@@ -105,6 +106,8 @@ const MESSAGE_EFFECTS: Partial<Record<MessageKey, EffectId>> = {
   SHIELDED: 'barrier:protect',
   QUICK_GUARD_HELD: 'barrier:protect',
   WIDE_GUARD_HELD: 'barrier:protect',
+  CRAFTY_SHIELD_HELD: 'barrier:protect',
+  MAT_BLOCK_HELD: 'barrier:protect',
   FELL_FOR_FEINT: 'barrier:ends',
   GUARD_BROKEN: 'barrier:ends',
   CANNOT_LEAVE: 'lasting:held',
@@ -172,6 +175,7 @@ const HURT_TEXTS = {
   CURSE: 'battle.curseHurts',
   SALT_CURE: 'battle.saltHurts',
   ITEM: 'battle.itemHurts',
+  SPIKY_SHIELD: 'battle.thornsHurt',
 } as const satisfies Partial<Record<DamageSource, TranslationKey>>;
 
 /** What is said of an item along with the stat it raises */
@@ -243,6 +247,8 @@ export class BattleDirector {
   /** What has already been seen with the animation of the ability that causes it */
   private readonly seen = new WeakSet<BattleEvent>();
   private readonly timers = new Set<() => void>();
+  /** The Substitutes on the scene */
+  private readonly dolls: Partial<Record<SideId, { stop: () => void }>> = {};
   /** The moves that take several turns */
   private readonly turns = new MoveTurns(
     this.animations,
@@ -258,6 +264,7 @@ export class BattleDirector {
   destroy(): void {
     this.abort.abort();
     this.turns.clear();
+    SIDES.forEach((side) => this.takeDoll(side));
     this.typing();
     this.timers.forEach((cancel) => cancel());
     this.stopMusic();
@@ -313,6 +320,7 @@ export class BattleDirector {
   /** The two Pokémon come out, each with its ball, box and HP */
   async intro(battle: Battle): Promise<void> {
     this.turns.clear();
+    SIDES.forEach((side) => this.takeDoll(side));
     this.gained = 0;
     this.busy.set(true);
     this.menu.set('none');
@@ -401,6 +409,7 @@ export class BattleDirector {
         await this.finish({ events: [], battle }, null, []);
         return;
       }
+      await this.hold(Promise.all(SIDES.map((side) => this.asItWas(side))));
       await this.ready();
     });
   }
@@ -432,6 +441,7 @@ export class BattleDirector {
       // The server is what counts: whatever the events did not tell is taken from it
       this.shown.set(battle);
       this.syncField(battle);
+      SIDES.filter((side) => !this.active(side).substitute).forEach((side) => this.takeDoll(side));
       await this.ready(asked);
     });
   }
@@ -491,24 +501,21 @@ export class BattleDirector {
   }
 
   /**
-   * After a fainted one, or after Teleport, Baton Pass or an item that makes it leave, which leave
-   * its moves behind the team
+   * After a fainted one, or after a move or an item that makes it leave, or a Revival Blessing, which
+   * leave its moves behind the team
    */
   private askReplacement(): void {
     const active = this.active('PLAYER');
-    const teleported = active.hp > 0;
-    this.menu.set(teleported ? 'moves' : 'none');
+    const leaving = active.hp > 0;
+    const team = this.shown()!.player;
+    this.menu.set(leaving ? 'moves' : 'none');
     this.party.set(true);
     this.message.set(
-      teleported
-        ? this.text(
-            this.shown()!.player.passing
-              ? 'battle.passing'
-              : ejected(active)
-                ? 'battle.ejected'
-                : 'battle.teleported',
-            { name: this.sideName('PLAYER') },
-          )
+      leaving
+        ? this.text(team.reviving ? 'battle.reviving' : leavingText(team), {
+            name: this.sideName('PLAYER'),
+            move: team.leavingWith ? this.moveName(team.leavingWith) : '',
+          })
         : this.text('battle.choose'),
     );
     this.busy.set(false);
@@ -627,6 +634,12 @@ export class BattleDirector {
         return 0;
       case 'switch':
         await this.switch(event);
+        return 0;
+      case 'substitute':
+        await this.substitute(event);
+        return 0;
+      case 'revived':
+        await this.revived(event);
         return 0;
       case 'experience':
         await this.experience(event, rest, answer.battle);
@@ -1265,6 +1278,11 @@ export class BattleDirector {
       const { lasting = [] } = this.active(side);
       this.patch(side, { lasting: lasting.filter(({ id }) => id !== 'HEAL_BLOCK') });
     }
+    if (key === 'WISH_FULFILLED' && (await this.playLeft('wish:hit', this.other(side)))) {
+      if (next?.type === 'heal') {
+        this.seen.add(next);
+      }
+    }
     if (key === 'SYRUP_SLOWS') {
       await this.playLeft('syrup-bomb:n', side);
     }
@@ -1339,6 +1357,75 @@ export class BattleDirector {
     return this.text(`battleStatNames.${STAT_NAMES[stat]}` as TranslationKey);
   }
 
+  /** The doll that takes the hits for a Pokémon comes out, takes one or breaks */
+  private async substitute({ side, phase }: EventOf<'substitute'>): Promise<void> {
+    if (phase === 'start') {
+      this.patch(side, { substitute: true });
+      await this.hold(this.putDoll(side));
+      await this.say('battle.substituteUp', { name: this.sideName(side) });
+      return;
+    }
+    const broken = phase === 'broken';
+    this.patch(side, { substitute: !broken });
+    // It takes the place of the one that stands there, and that one comes back after a hit
+    const standing = broken ? null : this.animations.stand('substitute:stands', this.stage(side));
+    const back = await this.hold(Promise.resolve(standing));
+    const effect = broken ? 'substitute:broken' : 'substitute:hit';
+    const seen = await this.hold(
+      this.animations.playEffect(effect, this.stage(side), this.abort.signal, {
+        shown: () => this.takeDoll(side),
+        over: () => {
+          if (back) {
+            this.dolls[side] = back();
+          }
+        },
+      }),
+    );
+    if (broken) {
+      this.takeDoll(side);
+    } else if (!this.dolls[side] && back) {
+      this.dolls[side] = back();
+    }
+    if (!seen) {
+      this.play('hit');
+    }
+    const key = broken ? 'battle.substituteBroken' : 'battle.substituteHit';
+    await this.say(key, { name: this.sideName(side) });
+  }
+
+  private async putDoll(side: SideId): Promise<void> {
+    const start = await this.animations.stand('substitute:stands', this.stage(side));
+    if (start && !this.abort.signal.aborted) {
+      this.takeDoll(side);
+      this.dolls[side] = start();
+    }
+  }
+
+  private takeDoll(side: SideId): void {
+    this.dolls[side]?.stop();
+    delete this.dolls[side];
+  }
+
+  /** After a reload, the doll in front of a Pokémon and whoever is out of sight */
+  private async asItWas(side: SideId): Promise<void> {
+    const { substitute, hiding } = this.active(side);
+    if (substitute) {
+      await this.putDoll(side);
+    }
+    if (hiding) {
+      await this.turns.resume(side, hiding);
+    }
+  }
+
+  /** A fainted one of the team has HP again, and stays where it was */
+  private async revived({ side, index, hp }: EventOf<'revived'>): Promise<void> {
+    this.shown.set(this.withMember(this.shown()!, side, index, { hp, status: null }));
+    const battle = this.shown()!;
+    const member = (side === 'PLAYER' ? battle.player : battle.rival).members[index];
+    this.play('statup');
+    await this.say('battle.revived', { name: this.name(member) });
+  }
+
   /** The arrows over the Pokémon, and then the chip in its box */
   private async showStat(event: EventOf<'statChange'>): Promise<void> {
     const { side, stat, change, stage } = event;
@@ -1391,7 +1478,8 @@ export class BattleDirector {
     battle: Battle,
   ): Promise<void> {
     const name = this.sideName(side);
-    this.patch(side, { hp: 0, stages: {}, lasting: [] });
+    this.takeDoll(side);
+    this.patch(side, { hp: 0, stages: {}, lasting: [], substitute: false });
     gsap.set(this.wrap(side), { overflow: 'hidden' });
     this.play('faint');
     await this.go(
@@ -1423,9 +1511,11 @@ export class BattleDirector {
     to,
     stages = {},
     confused = false,
+    substitute = false,
   }: EventOf<'switch'>): Promise<void> {
     const old = this.active(side);
     const trainer = this.trainerName();
+    this.takeDoll(side);
     if (old.hp > 0) {
       await (side === 'PLAYER'
         ? this.say('battle.comeBack', { name: this.name(old) })
@@ -1434,12 +1524,12 @@ export class BattleDirector {
       await this.slideBox(this.boxOf(side), side === 'RIVAL' ? -60 : 60, true);
     }
     // Whoever leaves the battle is itself again
-    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [] });
+    this.patch(side, { transformedInto: undefined, stages: {}, lasting: [], substitute: false });
     const battle = this.shown()!;
     const team = side === 'PLAYER' ? 'player' : 'rival';
     this.shown.set({ ...battle, [team]: { ...battle[team], active: to } });
-    // Baton Pass leaves some on the next one
-    this.patch(side, { stages, confused });
+    // Baton Pass leaves some on the next one, and Shed Tail its Substitute
+    this.patch(side, { stages, confused, substitute });
     const member = this.active(side);
     if (side === 'PLAYER') {
       this.exp.set(expPercent(member.experience, member.experienceToNext));
@@ -1454,6 +1544,9 @@ export class BattleDirector {
         ? this.say('battle.go', { name })
         : this.say(this.versus('sentOut'), { trainer, name }),
     );
+    if (substitute) {
+      await this.hold(this.putDoll(side));
+    }
   }
 
   /** The ball flies, opens, the Pokémon appears and its box slides in */

@@ -35,6 +35,8 @@ internal fun unaffected(move: Move, user: Combatant, target: Combatant): Boolean
     move.id == "endeavor" -> user.hp >= target.hp
     // It only resonates with those that share a type with its user
     move.id == SYNCHRONOISE -> user.types.none { it != NO_TYPE && it in target.types }
+    // It is taken up all the same, but being dropped does nothing to it
+    move.id == SKY_DROP -> "flying" in target.types
     else -> false
 }
 
@@ -79,7 +81,7 @@ internal fun variedPower(move: Move, user: Combatant, target: Combatant, speed: 
     }
 
 /** In hectograms, that of the Pokémon it has turned into if it has, as a move that [other] uses or takes finds it */
-private fun Combatant.weightFor(other: Combatant): Int {
+internal fun Combatant.weightFor(other: Combatant): Int {
     val weight = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight
     return lightened(if (abilityAgainst(other) == "light-metal") maxOf(weight / 2, 1) else weight)
 }

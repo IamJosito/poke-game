@@ -2194,6 +2194,19 @@
         "en": "The user acts bad and attacks the target. A wondrous wall of light is put up to weaken the power of the opposing Pokémon’s physical moves."
       }
     },
+    "baneful-bunker": {
+      "es": "Búnker",
+      "en": "Baneful Bunker",
+      "type": "poison",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Protege de los ataques y, al mismo tiempo, envenena al Pokémon que use un movimiento de contacto contra el usuario.",
+        "en": "In addition to protecting the user from attacks, this move also poisons any attacker that makes direct contact."
+      }
+    },
     "barb-barrage": {
       "es": "Mil Púas Tóxicas",
       "en": "Barb Barrage",
@@ -2610,6 +2623,19 @@
         "en": "The user attacks by unleashing the destructive power of a terrible explosive sound across a wide area."
       }
     },
+    "bounce": {
+      "es": "Bote",
+      "en": "Bounce",
+      "type": "flying",
+      "cls": "physical",
+      "power": 85,
+      "accuracy": 85,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario bota en el primer turno y golpea en el segundo. Puede paralizar al objetivo.",
+        "en": "The user bounces up high on the first turn, then drops onto the target on the next turn. This may also leave the target with paralysis."
+      }
+    },
     "bouncy-bubble": {
       "es": "Vapodrenaje",
       "en": "Bouncy Bubble",
@@ -2818,6 +2844,19 @@
         "en": "To inflict massive damage, the user burns itself out. After using this move, the user will no longer be Fire type."
       }
     },
+    "burning-bulwark": {
+      "es": "Llama Protectora",
+      "en": "Burning Bulwark",
+      "type": "fire",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Emplea su ardiente pelaje para protegerse de los ataques y causarle quemaduras al atacante si este usa un movimiento de contacto.",
+        "en": "The user’s intensely hot fur protects it from attacks and also burns any attacker that makes direct contact with it."
+      }
+    },
     "burning-jealousy": {
       "es": "Envidia Ardiente",
       "en": "Burning Jealousy",
@@ -2935,6 +2974,19 @@
         "en": "The user attacks targets by showering them with water that’s so cold it saps their power. This also lowers targets’ Attack stats for a short time."
       }
     },
+    "chilly-reception": {
+      "es": "Fría Acogida",
+      "en": "Chilly Reception",
+      "type": "ice",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario se cambia por otro Pokémon del equipo, pero antes cuenta un chiste que tiene una acogida tan fría que hace que nieve durante cinco turnos.",
+        "en": "The user tells a chillingly bad joke before switching places with a party Pokémon in waiting. This summons a snowstorm lasting five turns."
+      }
+    },
     "chip-away": {
       "es": "Guardia Baja",
       "en": "Chip Away",
@@ -2959,6 +3011,19 @@
       "desc": {
         "es": "El usuario concentra clorofila y la dispara en forma de rayo, pero también se hiere a sí mismo.",
         "en": "The user launches its amassed chlorophyll to inflict damage on the target. This also damages the user."
+      }
+    },
+    "circle-throw": {
+      "es": "Llave Giro",
+      "en": "Circle Throw",
+      "type": "fighting",
+      "cls": "physical",
+      "power": 60,
+      "accuracy": 90,
+      "pp": 10,
+      "desc": {
+        "es": "Lanza por los aires al objetivo y hace que salga otro Pokémon. Si es uno salvaje, acaba el combate.",
+        "en": "The target is thrown, and a different Pokémon is dragged out. In the wild, this ends a battle against a single Pokémon."
       }
     },
     "clamp": {
@@ -3271,6 +3336,19 @@
       "desc": {
         "es": "Golpea con fuerza con una pinza enorme. Suele asestar un golpe crítico.",
         "en": "The target is hammered with a large pincer. This move has a heightened chance of landing a critical hit."
+      }
+    },
+    "crafty-shield": {
+      "es": "Truco Defensa",
+      "en": "Crafty Shield",
+      "type": "fairy",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Usa unos misteriosos poderes para protegerse a sí mismo y a sus aliados de movimientos de estado, pero no de otro tipo de ataques.",
+        "en": "The user protects itself and its allies from status moves with a mysterious power. This does not stop moves that do damage."
       }
     },
     "cross-chop": {
@@ -4092,6 +4170,19 @@
         "en": "The user races forward at ultrafast speeds, piercing its target with futuristic electricity. This move’s power is boosted more than usual if it’s a supereffective hit."
       }
     },
+    "electro-shot": {
+      "es": "Electrorrayo",
+      "en": "Electro Shot",
+      "type": "electric",
+      "cls": "special",
+      "power": 130,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Acumula electricidad y aumenta su Ataque Especial en el primer turno y dispara una descarga de alto voltaje en el segundo. Si llueve, puede atacar en el primer turno.",
+        "en": "The user gathers electricity on the first turn, boosting its Sp. Atk stat, then fires a high-voltage shot on the next turn. The shot will be fired immediately in rain."
+      }
+    },
     "electroweb": {
       "es": "Electrotela",
       "en": "Electroweb",
@@ -4716,6 +4807,19 @@
         "en": "The user flings its held item at the target to attack. This move’s power and effects depend on the item."
       }
     },
+    "flip-turn": {
+      "es": "Viraje",
+      "en": "Flip Turn",
+      "type": "water",
+      "cls": "physical",
+      "power": 60,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Tras atacar, el usuario da paso a toda prisa a otro Pokémon del equipo.",
+        "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
+      }
+    },
     "floaty-fall": {
       "es": "Pikapicado",
       "en": "Floaty Fall",
@@ -4740,6 +4844,19 @@
       "desc": {
         "es": "Ataca al objetivo lanzándole un ramo de flores trucado. No falla nunca y siempre asesta un golpe crítico.",
         "en": "The user throws a rigged bouquet of flowers at the target. This attack never misses and always lands a critical hit."
+      }
+    },
+    "fly": {
+      "es": "Vuelo",
+      "en": "Fly",
+      "type": "flying",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 95,
+      "pp": 15,
+      "desc": {
+        "es": "El usuario vuela en el primer turno y ataca en el segundo.",
+        "en": "The user flies up into the sky on the first turn, then attacks on the next turn."
       }
     },
     "flying-press": {
@@ -4844,6 +4961,19 @@
       "desc": {
         "es": "Ataca al objetivo enfriándolo súbitamente. Puede congelar y es supereficaz contra Pokémon de tipo Agua.",
         "en": "The user attacks by rapidly lowering targets’ temperature. This move is super effective on Water-type Pokémon, and it may also leave targets frozen."
+      }
+    },
+    "freeze-shock": {
+      "es": "Rayo Gélido",
+      "en": "Freeze Shock",
+      "type": "ice",
+      "cls": "physical",
+      "power": 140,
+      "accuracy": 90,
+      "pp": 5,
+      "desc": {
+        "es": "El usuario carga un bloque de hielo con electricidad en el primer turno y ataca con él en el segundo. Puede paralizar.",
+        "en": "The turn after using this move, the user hits the target with electrically charged ice to inflict damage. This may also leave the target with paralysis."
       }
     },
     "freezing-glare": {
@@ -5013,6 +5143,19 @@
       "desc": {
         "es": "Rota dos engranajes de hierro sobre el objetivo. Golpea dos veces.",
         "en": "The user attacks by throwing steel gears at its target twice."
+      }
+    },
+    "geomancy": {
+      "es": "Geocontrol",
+      "en": "Geomancy",
+      "type": "fairy",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Concentra energía durante el primer turno, de forma que su Velocidad, Ataque Especial y Defensa Especial aumenten mucho en el segundo.",
+        "en": "The user absorbs energy and sharply raises its Sp. Atk, Sp. Def, and Speed stats on the next turn."
       }
     },
     "giga-drain": {
@@ -5808,6 +5951,19 @@
         "en": "The user attacks by shooting out a beam of icy-cold energy. This may also leave targets frozen."
       }
     },
+    "ice-burn": {
+      "es": "Llama Gélida",
+      "en": "Ice Burn",
+      "type": "ice",
+      "cls": "special",
+      "power": 140,
+      "accuracy": 90,
+      "pp": 5,
+      "desc": {
+        "es": "Ataca al objetivo en el segundo turno rodeándolo de un aire gélido. Puede causar quemaduras.",
+        "en": "The turn after using this move, the user surrounds the target with an ultracold, freezing wind to inflict damage. This may also leave the target with a burn."
+      }
+    },
     "ice-fang": {
       "es": "Colmillo Hielo",
       "en": "Ice Fang",
@@ -6118,6 +6274,19 @@
       "desc": {
         "es": "Dobla una cuchara para distraer al objetivo y bajar su nivel de Precisión.",
         "en": "The user distracts the target by bending a spoon. This lowers the target’s accuracy."
+      }
+    },
+    "kings-shield": {
+      "es": "Escudo Real",
+      "en": "King’s Shield",
+      "type": "steel",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario adopta una postura defensiva y se protege de cualquier daño. Reduce el Ataque de cualquier Pokémon con el que entre en contacto.",
+        "en": "The user takes a defensive stance while it protects itself from damage. It also lowers the Attack stat of any attacker that makes direct contact."
       }
     },
     "knock-off": {
@@ -6445,6 +6614,19 @@
         "en": "The user attacks by unleashing a peculiar light that even affects the mind. This also harshly lowers the target’s Sp. Def stat."
       }
     },
+    "lunar-dance": {
+      "es": "Danza Lunar",
+      "en": "Lunar Dance",
+      "type": "psychic",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario se debilita, pero cura los problemas de estado del Pokémon que lo sustituye y restaura sus PS y sus PP.",
+        "en": "The user faints. In return, the Pokémon taking its place will have its HP and PP restored and its status conditions cured."
+      }
+    },
     "lunge": {
       "es": "Plancha",
       "en": "Lunge",
@@ -6482,6 +6664,19 @@
       "desc": {
         "es": "Puñetazo de velocidad fulminante.",
         "en": "The user attacks by throwing a punch with blinding speed."
+      }
+    },
+    "magic-coat": {
+      "es": "Capa Mágica",
+      "en": "Magic Coat",
+      "type": "psychic",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 15,
+      "desc": {
+        "es": "Barrera capaz de devolver al agresor movimientos como Drenadoras y otros que alteran el estado o las características.",
+        "en": "Moves like Leech Seed and moves that inflict status conditions are blocked by a barrier and reflected back to the user of those moves."
       }
     },
     "magic-room": {
@@ -6612,6 +6807,19 @@
       "desc": {
         "es": "Apresa al objetivo con una cadena hecha de ponzoña que le inocula toxinas para minarle las fuerzas. Puede envenenar gravemente.",
         "en": "The user pours toxins into the target by wrapping them in a toxic, corrosive chain. This may also leave the target badly poisoned."
+      }
+    },
+    "mat-block": {
+      "es": "Escudo Tatami",
+      "en": "Mat Block",
+      "type": "fighting",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario usa un tatami para escudarse de los ataques enemigos. Protege también a los aliados. No funciona contra movimientos de estado.",
+        "en": "Using a pulled-up mat as a shield, the user protects itself and its allies from damaging moves. This does not stop status moves."
       }
     },
     "matcha-gotcha": {
@@ -6781,6 +6989,19 @@
       "desc": {
         "es": "El usuario agita violentamente su grueso puerro para atacar, pero el mareo que le provocan las sacudidas le impide moverse durante un breve período de tiempo.",
         "en": "The user attacks wildly with its thick leek. However, this also makes the user stagger, leaving it unable to move for a short time."
+      }
+    },
+    "meteor-beam": {
+      "es": "Rayo Meteórico",
+      "en": "Meteor Beam",
+      "type": "rock",
+      "cls": "special",
+      "power": 120,
+      "accuracy": 90,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario dedica el primer turno a aumentar su Ataque Especial acumulando energía cósmica y lanza su ofensiva contra el objetivo en el segundo.",
+        "en": "The user gathers energy from space and boosts its Sp. Atk stat on the first turn, then attacks on the next turn."
       }
     },
     "meteor-mash": {
@@ -7264,6 +7485,19 @@
         "en": "The user unleashes a wave of destruction to absorb HP from targets and restore the user’s own HP."
       }
     },
+    "obstruct": {
+      "es": "Obstrucción",
+      "en": "Obstruct",
+      "type": "dark",
+      "cls": "status",
+      "power": null,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Frena todos los ataques, pero puede fallar si se usa repetidamente. Reduce mucho la Defensa de quien ejecute un movimiento de contacto contra el usuario.",
+        "en": "This move enables the user to protect itself from all attacks. Its chance of failing rises if it is used in succession. Direct contact harshly lowers the attacker’s Defense stat."
+      }
+    },
     "octazooka": {
       "es": "Pulpocañón",
       "en": "Octazooka",
@@ -7368,6 +7602,19 @@
         "en": "The user attacks by unleashing a wave of electricity. The user’s HP will be restored by a portion of the damage dealt."
       }
     },
+    "parting-shot": {
+      "es": "Última Palabra",
+      "en": "Parting Shot",
+      "type": "dark",
+      "cls": "status",
+      "power": null,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "El usuario se cambia por otro Pokémon del equipo, pero antes intimida al objetivo y reduce su Ataque y su Ataque Especial.",
+        "en": "With a parting threat, the user lowers the target’s Attack and Sp. Atk stats. Then it switches places with a party Pokémon in waiting."
+      }
+    },
     "pay-day": {
       "es": "Día de Pago",
       "en": "Pay Day",
@@ -7444,6 +7691,19 @@
       "desc": {
         "es": "Ataca al objetivo lanzando pétalos tres veces seguidas y, al finalizar, el usuario se queda confuso.",
         "en": "The user attacks by scattering petals in three waves, one after another. The user then becomes confused."
+      }
+    },
+    "phantom-force": {
+      "es": "Golpe Fantasma",
+      "en": "Phantom Force",
+      "type": "ghost",
+      "cls": "physical",
+      "power": 90,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario desaparece en el primer turno y ataca a su objetivo en el segundo. Permite acertar aunque el objetivo esté protegiéndose.",
+        "en": "The user vanishes somewhere, then strikes the target on the next turn. This move hits even if the target protects itself."
       }
     },
     "photon-geyser": {
@@ -8161,6 +8421,19 @@
         "en": "The user cuts the target with sharp shells to inflict damage. This may also lower the target’s Defense stat."
       }
     },
+    "razor-wind": {
+      "es": "Viento Cortante",
+      "en": "Razor Wind",
+      "type": "normal",
+      "cls": "special",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Primero se prepara y en el segundo turno ataca al oponente con ráfagas de viento cortante. Alta probabilidad de ser crítico.",
+        "en": "In this two-turn attack, blades of wind hit opposing Pokémon on the second turn. Critical hits land more easily."
+      }
+    },
     "recover": {
       "es": "Recuperación",
       "en": "Recover",
@@ -8302,6 +8575,19 @@
       "desc": {
         "es": "Ataque desesperado que causa más daño cuantos menos PS tenga el usuario.",
         "en": "An all-out attack that becomes more powerful the less HP the user has."
+      }
+    },
+    "revival-blessing": {
+      "es": "Plegaria Vital",
+      "en": "Revival Blessing",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 1,
+      "desc": {
+        "es": "Pronuncia una benévola oración que revive a un Pokémon del equipo que se haya debilitado y restaura la mitad de sus PS máximos.",
+        "en": "The user bestows a loving blessing, reviving a party Pokémon that has fainted and restoring half that Pokémon’s max HP."
       }
     },
     "rising-voltage": {
@@ -8850,6 +9136,19 @@
         "en": "The user attacks by slashing with a sharp claw made from shadows. This move has a heightened chance of landing a critical hit."
       }
     },
+    "shadow-force": {
+      "es": "Golpe Umbrío",
+      "en": "Shadow Force",
+      "type": "ghost",
+      "cls": "physical",
+      "power": 120,
+      "accuracy": 100,
+      "pp": 5,
+      "desc": {
+        "es": "En el primer turno, desaparece. En el segundo, golpea al objetivo aunque se esté protegiendo.",
+        "en": "The user disappears on the first turn, then attacks on the next turn. This move hits even if the target protects itself."
+      }
+    },
     "shadow-punch": {
       "es": "Puño Sombra",
       "en": "Shadow Punch",
@@ -8887,6 +9186,19 @@
       "desc": {
         "es": "El perfil del usuario se hace más afilado y su Ataque mejora.",
         "en": "The user makes its edges more jagged, which raises its Attack stat."
+      }
+    },
+    "shed-tail": {
+      "es": "Autotomía",
+      "en": "Shed Tail",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario se cambia por otro Pokémon del equipo, pero antes utiliza parte de los PS propios para crear un sustituto para su relevo.",
+        "en": "The user creates a substitute for itself using its own HP before switching places with a party Pokémon in waiting."
       }
     },
     "sheer-cold": {
@@ -8993,6 +9305,19 @@
         "en": "The user attacks with a sinister beam of light. This may also confuse the target."
       }
     },
+    "silk-trap": {
+      "es": "Telatrampa",
+      "en": "Silk Trap",
+      "type": "bug",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Tiende una trampa sedosa que protege al usuario de los ataques al tiempo que reduce la Velocidad de cualquier Pokémon con el que entre en contacto.",
+        "en": "The user spins a silken trap, protecting itself from damage while lowering the Speed stat of any attacker that makes direct contact."
+      }
+    },
     "silver-wind": {
       "es": "Viento Plata",
       "en": "Silver Wind",
@@ -9045,6 +9370,19 @@
         "en": "The user skitters behind the target to attack. This also lowers the target’s Sp. Atk stat."
       }
     },
+    "skull-bash": {
+      "es": "Cabezazo",
+      "en": "Skull Bash",
+      "type": "normal",
+      "cls": "physical",
+      "power": 130,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario se prepara y sube su Defensa en el primer turno y en el segundo arremete con un cabezazo.",
+        "en": "The user tucks in its head to raise its Defense stat on the first turn, then rams the target on the next turn."
+      }
+    },
     "sky-attack": {
       "es": "Ataque Aéreo",
       "en": "Sky Attack",
@@ -9056,6 +9394,19 @@
       "desc": {
         "es": "Acumula energías y, luego, embiste al objetivo. Suele asestar un golpe crítico y puede amedrentar al objetivo. Este movimiento requiere tiempo para ejecutarse.",
         "en": "The user attacks with a powered-up dive. This move has a heightened chance of landing a critical hit and may also make targets flinch, but it takes some time to carry out."
+      }
+    },
+    "sky-drop": {
+      "es": "Caída Libre",
+      "en": "Sky Drop",
+      "type": "flying",
+      "cls": "physical",
+      "power": 60,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "Primer turno: lanza al objetivo al aire. Segundo turno: lo hace caer. Mientras está en el aire, no lo deja moverse.",
+        "en": "The user takes the target into the sky, then drops it during the next turn. The target cannot attack while in the sky."
       }
     },
     "sky-uppercut": {
@@ -9266,6 +9617,19 @@
         "en": "The user snarls incessantly at targets to lower their Sp. Atk stats for a short time."
       }
     },
+    "snatch": {
+      "es": "Robo",
+      "en": "Snatch",
+      "type": "dark",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Roba el efecto de los movimientos de curación o de cambio de características que se usen.",
+        "en": "The user steals the effects of any attempts to use a healing or stat-changing move."
+      }
+    },
     "snipe-shot": {
       "es": "Disparo Certero",
       "en": "Snipe Shot",
@@ -9342,6 +9706,19 @@
       "desc": {
         "es": "Absorbe mucha luz para atacar con un potente rayo de energía. Necesita algo de tiempo antes de poder atacar.",
         "en": "The user attacks by gathering a great deal of light and then shooting it at targets. This move takes some time to carry out."
+      }
+    },
+    "solar-blade": {
+      "es": "Cuchilla Solar",
+      "en": "Solar Blade",
+      "type": "grass",
+      "cls": "physical",
+      "power": 125,
+      "accuracy": 100,
+      "pp": 10,
+      "desc": {
+        "es": "El usuario dedica un turno a absorber energía lumínica y concentrarla en forma de cuchilla, con la que ataca al objetivo en el siguiente turno.",
+        "en": "The user gathers light on the first turn, then fills a blade with the light’s energy and attacks on the next turn."
       }
     },
     "sonic-boom": {
@@ -9459,6 +9836,19 @@
       "desc": {
         "es": "Lanza una trampa de púas delante de sí mismo que hiere a los rivales que la pisen.",
         "en": "The user lays a trap of sharp spikes in front of itself. The spikes will damage susceptible opposing Pokémon that make contact with them."
+      }
+    },
+    "spiky-shield": {
+      "es": "Barrera Espinosa",
+      "en": "Spiky Shield",
+      "type": "grass",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Protege al usuario de ataques e inflige daño a quien se los lance si entra en contacto con él.",
+        "en": "In addition to protecting the user from attacks, this move also damages any attacker that makes direct contact."
       }
     },
     "spin-out": {
@@ -9836,6 +10226,19 @@
       "desc": {
         "es": "El usuario se lanza al suelo con el oponente en brazos y también se hace un poco de daño.",
         "en": "The user grabs the target and recklessly dives for the ground. This also damages the user a little."
+      }
+    },
+    "substitute": {
+      "es": "Sustituto",
+      "en": "Substitute",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Utiliza parte de los PS propios para crear un sustituto que actúa como señuelo.",
+        "en": "The user creates a substitute for itself using some of its own HP. The substitute serves as the user’s decoy."
       }
     },
     "sucker-punch": {
@@ -10722,6 +11125,19 @@
         "en": "The user attacks by whipping up a vicious tornado to tear at targets. This may also make targets flinch."
       }
     },
+    "u-turn": {
+      "es": "Ida y Vuelta",
+      "en": "U-turn",
+      "type": "bug",
+      "cls": "physical",
+      "power": 70,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Tras atacar, el usuario vuelve a toda prisa para dar paso a otro Pokémon del equipo.",
+        "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
+      }
+    },
     "upper-hand": {
       "es": "Palma Rauda",
       "en": "Upper Hand",
@@ -10850,6 +11266,19 @@
       "desc": {
         "es": "El usuario ataca el último, pero no falla.",
         "en": "The user attacks last. In return, this throw move never misses."
+      }
+    },
+    "volt-switch": {
+      "es": "Voltiocambio",
+      "en": "Volt Switch",
+      "type": "electric",
+      "cls": "special",
+      "power": 70,
+      "accuracy": 100,
+      "pp": 20,
+      "desc": {
+        "es": "Tras atacar, el usuario vuelve a toda prisa para dar paso a otro Pokémon del equipo.",
+        "en": "After making its attack, the user rushes back to switch places with a party Pokémon in waiting."
       }
     },
     "volt-tackle": {
@@ -11097,6 +11526,19 @@
       "desc": {
         "es": "Extiende totalmente sus majestuosas alas para golpear al objetivo con ellas.",
         "en": "The user attacks by spreading its imposing wings wide and slamming them into targets."
+      }
+    },
+    "wish": {
+      "es": "Deseo",
+      "en": "Wish",
+      "type": "normal",
+      "cls": "status",
+      "power": null,
+      "accuracy": null,
+      "pp": 10,
+      "desc": {
+        "es": "Restaura en el siguiente turno la mitad de los PS máximos del usuario o se los pasa al Pokémon que lo sustituye.",
+        "en": "One turn after this move is used, the user’s or its replacement’s HP is restored by up to half the user’s max HP."
       }
     },
     "withdraw": {
@@ -13987,6 +14429,7 @@
         "snore",
         "solar-beam",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -14000,7 +14443,7 @@
         "work-up"
       ],
       "tutor": ["bind", "string-shot", "synthesis", "worry-seed"],
-      "egg": ["grass-whistle", "ingrain", "petal-dance", "sludge"]
+      "egg": ["grass-whistle", "ingrain", "petal-dance", "razor-wind", "skull-bash", "sludge"]
     },
     "2": {
       "level": {
@@ -14067,6 +14510,7 @@
         "snore",
         "solar-beam",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -14080,7 +14524,7 @@
         "work-up"
       ],
       "tutor": ["bind", "string-shot", "synthesis", "worry-seed"],
-      "egg": ["grass-whistle", "ingrain", "petal-dance", "sludge"]
+      "egg": ["grass-whistle", "ingrain", "petal-dance", "razor-wind", "skull-bash", "sludge"]
     },
     "3": {
       "level": {
@@ -14159,6 +14603,7 @@
         "solar-beam",
         "stomping-tantrum",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -14172,7 +14617,7 @@
         "work-up"
       ],
       "tutor": ["bind", "block", "string-shot", "synthesis", "terrain-pulse", "worry-seed"],
-      "egg": ["grass-whistle", "ingrain", "sludge"]
+      "egg": ["grass-whistle", "ingrain", "razor-wind", "skull-bash", "sludge"]
     },
     "4": {
       "level": {
@@ -14256,10 +14701,12 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -14357,10 +14804,12 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -14446,6 +14895,7 @@
         "flamethrower",
         "flare-blitz",
         "fling",
+        "fly",
         "focus-blast",
         "focus-punch",
         "frustration",
@@ -14484,12 +14934,15 @@
         "scorching-sands",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
+        "sky-drop",
         "sleep-talk",
         "snore",
         "solar-beam",
         "steel-wing",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -14540,6 +14993,7 @@
         "facade",
         "false-swipe",
         "fling",
+        "flip-turn",
         "focus-punch",
         "frustration",
         "gyro-ball",
@@ -14577,10 +15031,12 @@
         "scald",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -14644,6 +15100,7 @@
         "facade",
         "false-swipe",
         "fling",
+        "flip-turn",
         "focus-punch",
         "frustration",
         "gyro-ball",
@@ -14681,10 +15138,12 @@
         "scald",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -14758,6 +15217,7 @@
         "false-swipe",
         "fissure",
         "fling",
+        "flip-turn",
         "focus-blast",
         "focus-punch",
         "frustration",
@@ -14802,11 +15262,13 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -14896,6 +15358,7 @@
         "psywave",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -14909,6 +15372,7 @@
         "snore",
         "solar-beam",
         "struggle-bug",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -14917,6 +15381,7 @@
         "teleport",
         "thief",
         "toxic",
+        "u-turn",
         "venoshock",
         "whirlwind"
       ],
@@ -14999,11 +15464,13 @@
         "round",
         "secret-power",
         "silver-wind",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "solar-beam",
         "struggle-bug",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -15012,6 +15479,7 @@
         "take-down",
         "thief",
         "toxic",
+        "u-turn",
         "venoshock",
         "x-scissor"
       ],
@@ -15048,6 +15516,7 @@
         "double-team",
         "endure",
         "facade",
+        "fly",
         "frustration",
         "headbutt",
         "hidden-power",
@@ -15058,6 +15527,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -15068,12 +15538,14 @@
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
         "take-down",
         "thief",
         "toxic",
+        "u-turn",
         "whirlwind",
         "work-up"
       ],
@@ -15101,6 +15573,7 @@
         "double-team",
         "endure",
         "facade",
+        "fly",
         "frustration",
         "headbutt",
         "hidden-power",
@@ -15111,6 +15584,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -15121,12 +15595,14 @@
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
         "take-down",
         "thief",
         "toxic",
+        "u-turn",
         "whirlwind",
         "work-up"
       ],
@@ -15156,6 +15632,7 @@
         "double-team",
         "endure",
         "facade",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -15168,6 +15645,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -15177,12 +15655,14 @@
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
         "take-down",
         "thief",
         "toxic",
+        "u-turn",
         "whirlwind",
         "work-up"
       ],
@@ -15238,9 +15718,11 @@
         "secret-power",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -15251,6 +15733,7 @@
         "thunder-wave",
         "thunderbolt",
         "toxic",
+        "u-turn",
         "water-gun",
         "wild-charge",
         "work-up"
@@ -15332,10 +15815,12 @@
         "secret-power",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -15346,6 +15831,7 @@
         "thunder-wave",
         "thunderbolt",
         "toxic",
+        "u-turn",
         "water-gun",
         "wild-charge",
         "work-up"
@@ -15389,6 +15875,7 @@
         "endure",
         "facade",
         "false-swipe",
+        "fly",
         "frustration",
         "headbutt",
         "hidden-power",
@@ -15399,6 +15886,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "rest",
         "return",
         "roost",
@@ -15408,6 +15896,7 @@
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -15415,6 +15904,7 @@
         "thief",
         "toxic",
         "tri-attack",
+        "u-turn",
         "whirlwind",
         "work-up"
       ],
@@ -15450,6 +15940,7 @@
         "endure",
         "facade",
         "false-swipe",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -15461,6 +15952,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "rest",
         "return",
         "roost",
@@ -15469,6 +15961,7 @@
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -15476,6 +15969,7 @@
         "thief",
         "toxic",
         "tri-attack",
+        "u-turn",
         "whirlwind",
         "work-up"
       ],
@@ -15558,13 +16052,16 @@
         "secret-power",
         "seed-bomb",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
         "snarl",
+        "snatch",
         "snore",
         "spite",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -15652,14 +16149,17 @@
         "secret-power",
         "seed-bomb",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
         "snarl",
+        "snatch",
         "snore",
         "spite",
         "stomping-tantrum",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -15750,10 +16250,12 @@
         "secret-power",
         "seismic-toss",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -15768,6 +16270,7 @@
         "trailblaze",
         "upper-hand",
         "uproar",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
@@ -15780,7 +16283,7 @@
         "signal-beam",
         "volt-tackle"
       ],
-      "egg": ["bestow", "double-slap", "fake-out", "flail", "present", "tickle"]
+      "egg": ["bestow", "double-slap", "fake-out", "flail", "present", "tickle", "wish"]
     },
     "26": {
       "level": {
@@ -15866,10 +16369,12 @@
         "secret-power",
         "seismic-toss",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -15881,11 +16386,12 @@
         "trailblaze",
         "upper-hand",
         "uproar",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
       "tutor": ["counter", "covet", "laser-focus", "magnet-rise", "rising-voltage", "signal-beam"],
-      "egg": ["bestow", "double-slap", "flail", "present", "tickle"]
+      "egg": ["bestow", "double-slap", "flail", "present", "tickle", "wish"]
     },
     "27": {
       "level": {
@@ -15956,6 +16462,7 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -15965,6 +16472,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "super-fang",
         "swagger",
@@ -16058,6 +16566,7 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -16067,6 +16576,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "super-fang",
         "swagger",
@@ -16137,10 +16647,12 @@
         "secret-power",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -16211,11 +16723,13 @@
         "secret-power",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "stomping-tantrum",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -16332,6 +16846,7 @@
         "shadow-ball",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "smack-down",
@@ -16341,6 +16856,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -16413,11 +16929,13 @@
         "secret-power",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "smart-strike",
         "snore",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -16494,12 +17012,14 @@
         "secret-power",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "smart-strike",
         "snore",
         "stomping-tantrum",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -16622,6 +17142,7 @@
         "shadow-ball",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "smack-down",
@@ -16632,6 +17153,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "surf",
@@ -16680,6 +17202,7 @@
         "bide",
         "blizzard",
         "body-slam",
+        "bounce",
         "brick-break",
         "bubble-beam",
         "calm-mind",
@@ -16728,6 +17251,7 @@
         "magical-leaf",
         "mega-kick",
         "mega-punch",
+        "meteor-beam",
         "metronome",
         "mimic",
         "misty-explosion",
@@ -16758,13 +17282,16 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "stealth-rock",
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -16787,8 +17314,8 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "last-resort", "role-play", "signal-beam", "soft-boiled"],
-      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle"]
+      "tutor": ["covet", "last-resort", "magic-coat", "role-play", "signal-beam", "soft-boiled"],
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle", "wish"]
     },
     "36": {
       "level": {
@@ -16821,6 +17348,7 @@
         "bide",
         "blizzard",
         "body-slam",
+        "bounce",
         "brick-break",
         "bubble-beam",
         "calm-mind",
@@ -16870,6 +17398,7 @@
         "magical-leaf",
         "mega-kick",
         "mega-punch",
+        "meteor-beam",
         "mimic",
         "misty-explosion",
         "mud-slap",
@@ -16899,12 +17428,15 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "stealth-rock",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -16927,8 +17459,16 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "laser-focus", "last-resort", "role-play", "signal-beam", "soft-boiled"],
-      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle"]
+      "tutor": [
+        "covet",
+        "laser-focus",
+        "last-resort",
+        "magic-coat",
+        "role-play",
+        "signal-beam",
+        "soft-boiled"
+      ],
+      "egg": ["aromatherapy", "belly-drum", "heal-pulse", "present", "tickle", "wish"]
     },
     "37": {
       "level": {
@@ -16988,10 +17528,12 @@
         "round",
         "safeguard",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snarl",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17087,11 +17629,13 @@
         "scorching-sands",
         "secret-power",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snarl",
         "snore",
         "solar-beam",
         "stored-power",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17130,6 +17674,7 @@
         "blizzard",
         "body-press",
         "body-slam",
+        "bounce",
         "brick-break",
         "bubble-beam",
         "calm-mind",
@@ -17209,13 +17754,16 @@
         "self-destruct",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "stealth-rock",
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17239,8 +17787,8 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "last-resort", "role-play", "steel-roller"],
-      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment"]
+      "tutor": ["covet", "last-resort", "magic-coat", "role-play", "steel-roller"],
+      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment", "wish"]
     },
     "40": {
       "level": {
@@ -17274,6 +17822,7 @@
         "baton-pass",
         "blizzard",
         "body-press",
+        "bounce",
         "brick-break",
         "bubble-beam",
         "calm-mind",
@@ -17351,13 +17900,16 @@
         "self-destruct",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "stealth-rock",
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17381,8 +17933,8 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["laser-focus", "last-resort", "role-play", "steel-roller"],
-      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment"]
+      "tutor": ["laser-focus", "last-resort", "magic-coat", "role-play", "steel-roller"],
+      "egg": ["feint-attack", "heal-pulse", "perish-song", "present", "punishment", "wish"]
     },
     "41": {
       "level": {
@@ -17412,6 +17964,7 @@
         "double-team",
         "endure",
         "facade",
+        "fly",
         "frustration",
         "giga-drain",
         "headbutt",
@@ -17427,6 +17980,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "rest",
         "return",
         "roost",
@@ -17435,8 +17989,10 @@
         "shadow-ball",
         "sleep-talk",
         "sludge-bomb",
+        "snatch",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17444,6 +18000,7 @@
         "taunt",
         "thief",
         "toxic",
+        "u-turn",
         "uproar",
         "venoshock",
         "whirlwind",
@@ -17484,6 +18041,7 @@
         "double-team",
         "endure",
         "facade",
+        "fly",
         "frustration",
         "giga-drain",
         "giga-impact",
@@ -17501,6 +18059,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "rest",
         "return",
         "roost",
@@ -17509,8 +18068,10 @@
         "shadow-ball",
         "sleep-talk",
         "sludge-bomb",
+        "snatch",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -17518,6 +18079,7 @@
         "taunt",
         "thief",
         "toxic",
+        "u-turn",
         "uproar",
         "venoshock",
         "zen-headbutt"
@@ -17577,6 +18139,7 @@
         "sludge-bomb",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -17647,6 +18210,7 @@
         "sludge-bomb",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -17723,6 +18287,8 @@
         "sludge-bomb",
         "sludge-wave",
         "snore",
+        "solar-blade",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -17785,11 +18351,13 @@
         "rock-smash",
         "round",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "solar-beam",
         "struggle-bug",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -17878,11 +18446,13 @@
         "rock-smash",
         "round",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "solar-beam",
         "struggle-bug",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -17971,6 +18541,7 @@
         "sludge-bomb",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -18045,6 +18616,7 @@
         "psychic-noise",
         "psywave",
         "rage",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -18057,6 +18629,7 @@
         "sludge-wave",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -18067,6 +18640,7 @@
         "thief",
         "toxic",
         "toxic-spikes",
+        "u-turn",
         "venoshock",
         "zen-headbutt"
       ],
@@ -18136,6 +18710,7 @@
         "stealth-rock",
         "stomping-tantrum",
         "stone-edge",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -18228,6 +18803,7 @@
         "stealth-rock",
         "stomping-tantrum",
         "stone-edge",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -18315,10 +18891,13 @@
         "shadow-ball",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snarl",
+        "snatch",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -18332,6 +18911,7 @@
         "thunderbolt",
         "toxic",
         "trailblaze",
+        "u-turn",
         "uproar",
         "water-gun",
         "water-pulse",
@@ -18422,10 +19002,13 @@
         "shadow-claw",
         "shock-wave",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "snarl",
+        "snatch",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -18438,6 +19021,7 @@
         "thunderbolt",
         "toxic",
         "trailblaze",
+        "u-turn",
         "uproar",
         "water-gun",
         "water-pulse",
@@ -18482,6 +19066,7 @@
         "facade",
         "flash",
         "fling",
+        "flip-turn",
         "focus-punch",
         "frustration",
         "future-sight",
@@ -18527,10 +19112,12 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -18590,6 +19177,7 @@
         "facade",
         "flash",
         "fling",
+        "flip-turn",
         "focus-blast",
         "focus-punch",
         "frustration",
@@ -18642,10 +19230,12 @@
         "secret-power",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -18749,6 +19339,7 @@
         "seed-bomb",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -18757,6 +19348,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -18769,6 +19361,7 @@
         "thunder-punch",
         "thunderbolt",
         "toxic",
+        "u-turn",
         "uproar",
         "work-up"
       ],
@@ -18863,6 +19456,7 @@
         "seed-bomb",
         "seismic-toss",
         "shadow-claw",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -18872,6 +19466,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -18883,6 +19478,7 @@
         "thunder-punch",
         "thunderbolt",
         "toxic",
+        "u-turn",
         "uproar",
         "vacuum-wave",
         "work-up"
@@ -18940,10 +19536,12 @@
         "safeguard",
         "scary-face",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snarl",
         "snore",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -19028,11 +19626,13 @@
         "scary-face",
         "scorching-sands",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snarl",
         "snore",
         "solar-beam",
         "strength",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -19104,8 +19704,10 @@
         "round",
         "scald",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -19192,10 +19794,12 @@
         "scald",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -19219,6 +19823,7 @@
         "bubble": 1,
         "bubble-beam": 1,
         "bulk-up": 1,
+        "circle-throw": 1,
         "double-edge": 1,
         "double-slap": 1,
         "earth-power": 1,
@@ -19300,9 +19905,11 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
+        "substitute",
         "superpower",
         "surf",
         "swagger",
@@ -19382,9 +19989,12 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -19400,7 +20010,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["gravity", "knock-off", "role-play", "signal-beam"],
+      "tutor": ["gravity", "knock-off", "magic-coat", "role-play", "signal-beam"],
       "egg": ["barrier", "confusion"]
     },
     "64": {
@@ -19472,9 +20082,12 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -19490,7 +20103,14 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["expanding-force", "gravity", "knock-off", "role-play", "signal-beam"],
+      "tutor": [
+        "expanding-force",
+        "gravity",
+        "knock-off",
+        "magic-coat",
+        "role-play",
+        "signal-beam"
+      ],
       "egg": ["barrier"]
     },
     "65": {
@@ -19568,10 +20188,13 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "stored-power",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -19592,6 +20215,7 @@
         "gravity",
         "knock-off",
         "laser-focus",
+        "magic-coat",
         "role-play",
         "signal-beam"
       ],
@@ -19666,11 +20290,13 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -19752,12 +20378,14 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
         "stomping-tantrum",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -19847,6 +20475,7 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -19854,6 +20483,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -19925,6 +20555,7 @@
         "sludge-wave",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -20000,6 +20631,7 @@
         "sludge-wave",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -20089,6 +20721,7 @@
         "sludge-wave",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -20134,6 +20767,7 @@
         "double-team",
         "endure",
         "facade",
+        "flip-turn",
         "frustration",
         "giga-drain",
         "gunk-shot",
@@ -20166,10 +20800,12 @@
         "scald",
         "screech",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -20185,7 +20821,7 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["bind"],
+      "tutor": ["bind", "magic-coat"],
       "egg": [
         "acupressure",
         "aqua-ring",
@@ -20230,6 +20866,7 @@
         "double-team",
         "endure",
         "facade",
+        "flip-turn",
         "frustration",
         "giga-drain",
         "giga-impact",
@@ -20265,10 +20902,12 @@
         "screech",
         "secret-power",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -20285,7 +20924,7 @@
         "weather-ball",
         "whirlpool"
       ],
-      "tutor": ["bind", "corrosive-gas"],
+      "tutor": ["bind", "corrosive-gas", "magic-coat"],
       "egg": ["acupressure", "aqua-ring", "aurora-beam", "bubble", "rapid-spin", "tickle"]
     },
     "74": {
@@ -20359,6 +20998,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -20446,6 +21086,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -20539,6 +21180,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -20556,6 +21198,7 @@
         "agility",
         "bide",
         "body-slam",
+        "bounce",
         "charm",
         "confide",
         "curse",
@@ -20590,10 +21233,13 @@
         "return",
         "round",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "solar-beam",
+        "solar-blade",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -20626,6 +21272,7 @@
         "baton-pass",
         "bide",
         "body-slam",
+        "bounce",
         "charm",
         "confide",
         "curse",
@@ -20663,10 +21310,13 @@
         "return",
         "round",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "solar-beam",
+        "solar-blade",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -20753,11 +21403,13 @@
         "scald",
         "secret-power",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "snowscape",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -20778,7 +21430,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["aqua-tail", "block", "signal-beam"],
+      "tutor": ["aqua-tail", "block", "magic-coat", "signal-beam"],
       "egg": ["belch", "belly-drum", "me-first", "stomp"]
     },
     "80": {
@@ -20880,12 +21532,14 @@
         "secret-power",
         "seismic-toss",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "snowscape",
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -20905,7 +21559,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["aqua-tail", "block", "signal-beam"],
+      "tutor": ["aqua-tail", "block", "magic-coat", "signal-beam"],
       "egg": ["belch", "belly-drum", "me-first"]
     },
     "81": {
@@ -20967,6 +21621,7 @@
         "sleep-talk",
         "snore",
         "steel-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -20977,10 +21632,11 @@
         "thunder-wave",
         "thunderbolt",
         "toxic",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
-      "tutor": ["magnet-rise", "rising-voltage", "signal-beam"],
+      "tutor": ["magic-coat", "magnet-rise", "rising-voltage", "signal-beam"],
       "egg": []
     },
     "82": {
@@ -21046,6 +21702,7 @@
         "sleep-talk",
         "snore",
         "steel-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -21055,10 +21712,11 @@
         "thunder",
         "thunderbolt",
         "toxic",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
-      "tutor": ["magnet-rise", "rising-voltage", "signal-beam"],
+      "tutor": ["magic-coat", "magnet-rise", "rising-voltage", "signal-beam"],
       "egg": []
     },
     "83": {
@@ -21093,6 +21751,7 @@
         "endure",
         "facade",
         "false-swipe",
+        "fly",
         "focus-energy",
         "frustration",
         "headbutt",
@@ -21107,6 +21766,7 @@
         "protect",
         "psych-up",
         "rage",
+        "razor-wind",
         "reflect",
         "rest",
         "retaliate",
@@ -21115,9 +21775,12 @@
         "roost",
         "round",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "solar-blade",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -21126,6 +21789,7 @@
         "thief",
         "throat-chop",
         "toxic",
+        "u-turn",
         "uproar",
         "whirlwind",
         "work-up"
@@ -21184,6 +21848,7 @@
         "endure",
         "facade",
         "feather-dance",
+        "fly",
         "frustration",
         "headbutt",
         "hidden-power",
@@ -21203,10 +21868,12 @@
         "roost",
         "round",
         "secret-power",
+        "skull-bash",
         "sky-attack",
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -21261,6 +21928,7 @@
         "endure",
         "facade",
         "feather-dance",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -21284,11 +21952,13 @@
         "round",
         "scary-face",
         "secret-power",
+        "skull-bash",
         "sky-attack",
         "sleep-talk",
         "snore",
         "steel-wing",
         "stomping-tantrum",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -21337,6 +22007,7 @@
         "endure",
         "facade",
         "fling",
+        "flip-turn",
         "frustration",
         "haze",
         "hidden-power",
@@ -21360,11 +22031,13 @@
         "round",
         "safeguard",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
         "snowscape",
         "strength",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -21430,6 +22103,7 @@
         "endure",
         "facade",
         "fling",
+        "flip-turn",
         "frost-breath",
         "frustration",
         "giga-impact",
@@ -21457,11 +22131,13 @@
         "round",
         "safeguard",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
         "snowscape",
         "strength",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -21560,6 +22236,7 @@
         "sludge-wave",
         "snore",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -21669,6 +22346,7 @@
         "snore",
         "spite",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -21753,6 +22431,7 @@
         "snore",
         "snowscape",
         "spikes",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -21842,6 +22521,7 @@
         "smart-strike",
         "snore",
         "snowscape",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -21919,8 +22599,10 @@
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
+        "snatch",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "taunt",
@@ -21988,6 +22670,7 @@
         "natural-gift",
         "night-shade",
         "payback",
+        "phantom-force",
         "poison-jab",
         "poltergeist",
         "protect",
@@ -22008,8 +22691,10 @@
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
+        "snatch",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "taunt",
@@ -22093,6 +22778,7 @@
         "natural-gift",
         "night-shade",
         "payback",
+        "phantom-force",
         "poison-jab",
         "poltergeist",
         "power-up-punch",
@@ -22114,13 +22800,16 @@
         "shadow-ball",
         "shadow-claw",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
+        "snatch",
         "snore",
         "spite",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -22206,6 +22895,7 @@
         "screech",
         "secret-power",
         "self-destruct",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -22213,13 +22903,14 @@
         "stomping-tantrum",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
         "taunt",
         "toxic"
       ],
-      "tutor": ["ancient-power", "block", "rollout", "scorching-sands", "twister"],
+      "tutor": ["ancient-power", "block", "meteor-beam", "rollout", "scorching-sands", "twister"],
       "egg": ["defense-curl", "flail", "head-smash", "wide-guard"]
     },
     "96": {
@@ -22297,10 +22988,13 @@
         "secret-power",
         "seismic-toss",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "stored-power",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -22318,7 +23012,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["magic-room", "role-play", "signal-beam"],
+      "tutor": ["magic-coat", "magic-room", "role-play", "signal-beam"],
       "egg": ["barrier", "flatter", "guard-swap", "psycho-cut"]
     },
     "97": {
@@ -22405,10 +23099,13 @@
         "secret-power",
         "seismic-toss",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "stored-power",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -22426,7 +23123,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["magic-room", "role-play", "signal-beam"],
+      "tutor": ["magic-coat", "magic-room", "role-play", "signal-beam"],
       "egg": ["flatter", "guard-swap", "psycho-cut"]
     },
     "98": {
@@ -22489,6 +23186,7 @@
         "sleep-talk",
         "snore",
         "strength",
+        "substitute",
         "superpower",
         "surf",
         "swagger",
@@ -22571,6 +23269,7 @@
         "snore",
         "stomping-tantrum",
         "strength",
+        "substitute",
         "superpower",
         "surf",
         "swagger",
@@ -22634,6 +23333,7 @@
         "shock-wave",
         "sleep-talk",
         "snore",
+        "substitute",
         "swagger",
         "swift",
         "take-down",
@@ -22645,10 +23345,11 @@
         "thunder-wave",
         "thunderbolt",
         "toxic",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
-      "tutor": ["magnet-rise", "signal-beam", "sucker-punch"],
+      "tutor": ["magic-coat", "magnet-rise", "signal-beam", "sucker-punch"],
       "egg": ["recycle"]
     },
     "101": {
@@ -22702,8 +23403,10 @@
         "secret-power",
         "self-destruct",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "supercell-slam",
         "swagger",
         "swift",
@@ -22716,10 +23419,11 @@
         "thunder-wave",
         "thunderbolt",
         "toxic",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
-      "tutor": ["magnet-rise", "signal-beam", "sucker-punch"],
+      "tutor": ["magic-coat", "magnet-rise", "signal-beam", "sucker-punch"],
       "egg": ["recycle"]
     },
     "102": {
@@ -22783,6 +23487,7 @@
         "solar-beam",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -22878,6 +23583,7 @@
         "stomping-tantrum",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swords-dance",
@@ -22961,6 +23667,7 @@
         "screech",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -22968,6 +23675,7 @@
         "stomping-tantrum",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -23057,6 +23765,7 @@
         "sandstorm",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -23065,6 +23774,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -23099,6 +23809,7 @@
         "bide",
         "blaze-kick",
         "body-slam",
+        "bounce",
         "bulk-up",
         "bulldoze",
         "close-combat",
@@ -23147,12 +23858,14 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stomping-tantrum",
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -23244,11 +23957,13 @@
         "scary-face",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -23350,12 +24065,14 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "solar-beam",
         "stomping-tantrum",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -23431,6 +24148,7 @@
         "sludge-wave",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -23509,6 +24227,7 @@
         "sludge-wave",
         "snore",
         "spite",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -23600,6 +24319,7 @@
         "scorching-sands",
         "secret-power",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "smart-strike",
@@ -23608,6 +24328,7 @@
         "stomping-tantrum",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "supercell-slam",
         "superpower",
@@ -23697,6 +24418,7 @@
         "mega-kick",
         "mega-punch",
         "megahorn",
+        "meteor-beam",
         "mimic",
         "mud-shot",
         "mud-slap",
@@ -23728,6 +24450,7 @@
         "seismic-toss",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
@@ -23736,6 +24459,7 @@
         "stone-edge",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "supercell-slam",
         "superpower",
@@ -23854,7 +24578,9 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "snowscape",
         "soft-boiled",
@@ -23864,6 +24590,7 @@
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -23944,10 +24671,12 @@
         "secret-power",
         "seed-bomb",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "sludge-bomb",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "sweet-scent",
@@ -24052,11 +24781,13 @@
         "shadow-ball",
         "shadow-claw",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "solar-beam",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -24074,7 +24805,7 @@
         "zap-cannon"
       ],
       "tutor": ["aqua-tail", "covet", "endeavor", "spite", "sucker-punch", "terrain-pulse"],
-      "egg": ["crush-claw", "disable", "hammer-arm", "stomp", "trump-card"]
+      "egg": ["circle-throw", "crush-claw", "disable", "hammer-arm", "stomp", "trump-card"]
     },
     "116": {
       "level": { "bubble": 1, "leer": 1, "water-gun": 1, "smokescreen": 5, "laser-focus": 35 },
@@ -24082,6 +24813,7 @@
         "agility",
         "bide",
         "blizzard",
+        "bounce",
         "brine",
         "bubble-beam",
         "chilling-water",
@@ -24096,6 +24828,7 @@
         "endure",
         "facade",
         "flash-cannon",
+        "flip-turn",
         "focus-energy",
         "frustration",
         "headbutt",
@@ -24117,8 +24850,10 @@
         "scald",
         "scale-shot",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -24131,7 +24866,16 @@
         "whirlpool"
       ],
       "tutor": ["signal-beam", "twister"],
-      "egg": ["aurora-beam", "clear-smog", "disable", "dragon-rage", "flail", "octazooka", "splash"]
+      "egg": [
+        "aurora-beam",
+        "clear-smog",
+        "disable",
+        "dragon-rage",
+        "flail",
+        "octazooka",
+        "razor-wind",
+        "splash"
+      ]
     },
     "117": {
       "level": {
@@ -24147,6 +24891,7 @@
         "agility",
         "bide",
         "blizzard",
+        "bounce",
         "brine",
         "bubble-beam",
         "chilling-water",
@@ -24161,6 +24906,7 @@
         "endure",
         "facade",
         "flash-cannon",
+        "flip-turn",
         "focus-energy",
         "frustration",
         "giga-impact",
@@ -24185,9 +24931,11 @@
         "scale-shot",
         "scary-face",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "snowscape",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -24200,7 +24948,7 @@
         "whirlpool"
       ],
       "tutor": ["laser-focus", "signal-beam"],
-      "egg": ["aurora-beam", "dragon-rage", "flail", "octazooka", "splash"]
+      "egg": ["aurora-beam", "dragon-rage", "flail", "octazooka", "razor-wind", "splash"]
     },
     "118": {
       "level": {
@@ -24219,6 +24967,7 @@
         "bide",
         "blizzard",
         "body-slam",
+        "bounce",
         "bubble-beam",
         "confide",
         "curse",
@@ -24249,9 +24998,11 @@
         "round",
         "scald",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -24264,7 +25015,15 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "scale-shot", "signal-beam"],
+      "tutor": [
+        "aqua-tail",
+        "flip-turn",
+        "fury-cutter",
+        "knock-off",
+        "mud-slap",
+        "scale-shot",
+        "signal-beam"
+      ],
       "egg": ["acupressure", "haze", "psybeam"]
     },
     "119": {
@@ -24273,6 +25032,7 @@
         "poison-jab": 1,
         "psybeam": 1,
         "quick-attack": 1,
+        "skull-bash": 1,
         "supersonic": 1,
         "tail-whip": 1,
         "water-pulse": 1,
@@ -24287,6 +25047,7 @@
         "bide",
         "blizzard",
         "body-slam",
+        "bounce",
         "bubble-beam",
         "confide",
         "curse",
@@ -24321,6 +25082,7 @@
         "sleep-talk",
         "smart-strike",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -24332,7 +25094,15 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["aqua-tail", "fury-cutter", "knock-off", "mud-slap", "scale-shot", "signal-beam"],
+      "tutor": [
+        "aqua-tail",
+        "flip-turn",
+        "fury-cutter",
+        "knock-off",
+        "mud-slap",
+        "scale-shot",
+        "signal-beam"
+      ],
       "egg": ["acupressure", "haze"]
     },
     "120": {
@@ -24386,8 +25156,10 @@
         "round",
         "scald",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "surf",
         "swagger",
         "swift",
@@ -24404,7 +25176,7 @@
         "whirlpool",
         "zap-cannon"
       ],
-      "tutor": ["gravity", "rollout", "signal-beam", "twister"],
+      "tutor": ["flip-turn", "gravity", "magic-coat", "rollout", "signal-beam", "twister"],
       "egg": ["aurora-beam", "barrier", "supersonic"]
     },
     "121": {
@@ -24468,8 +25240,10 @@
         "round",
         "scald",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "swagger",
         "take-down",
         "teleport",
@@ -24485,7 +25259,16 @@
         "wonder-room",
         "zap-cannon"
       ],
-      "tutor": ["expanding-force", "gravity", "rollout", "signal-beam", "twister"],
+      "tutor": [
+        "expanding-force",
+        "flip-turn",
+        "gravity",
+        "magic-coat",
+        "meteor-beam",
+        "rollout",
+        "signal-beam",
+        "twister"
+      ],
       "egg": ["aurora-beam", "barrier", "supersonic"]
     },
     "122": {
@@ -24572,11 +25355,14 @@
         "seismic-toss",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "stored-power",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -24594,7 +25380,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "expanding-force", "role-play", "signal-beam"],
+      "tutor": ["covet", "expanding-force", "magic-coat", "role-play", "signal-beam"],
       "egg": [
         "confuse-ray",
         "fake-out",
@@ -24667,10 +25453,12 @@
         "secret-power",
         "silver-wind",
         "skitter-smack",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "steel-wing",
         "struggle-bug",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -24681,10 +25469,11 @@
         "thief",
         "toxic",
         "trailblaze",
+        "u-turn",
         "x-scissor"
       ],
       "tutor": ["counter", "knock-off", "laser-focus", "ominous-wind"],
-      "egg": ["feint", "night-slash", "quick-guard"]
+      "egg": ["feint", "night-slash", "quick-guard", "razor-wind"]
     },
     "124": {
       "level": {
@@ -24771,10 +25560,12 @@
         "secret-power",
         "seismic-toss",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stored-power",
         "submission",
+        "substitute",
         "swagger",
         "sweet-scent",
         "take-down",
@@ -24789,8 +25580,15 @@
         "wonder-room",
         "zen-headbutt"
       ],
-      "tutor": ["covet", "expanding-force", "role-play", "signal-beam", "triple-axel"],
-      "egg": ["fake-out", "lovely-kiss", "meditate", "wake-up-slap"]
+      "tutor": [
+        "covet",
+        "expanding-force",
+        "magic-coat",
+        "role-play",
+        "signal-beam",
+        "triple-axel"
+      ],
+      "egg": ["fake-out", "lovely-kiss", "meditate", "wake-up-slap", "wish"]
     },
     "125": {
       "level": { "charge": 1, "leer": 1, "quick-attack": 1, "thunder-shock": 1, "discharge": 34 },
@@ -24852,10 +25650,12 @@
         "secret-power",
         "seismic-toss",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "supercell-slam",
         "swagger",
         "swift",
@@ -24871,6 +25671,7 @@
         "toxic",
         "trailblaze",
         "uproar",
+        "volt-switch",
         "wild-charge",
         "zap-cannon"
       ],
@@ -24960,10 +25761,12 @@
         "screech",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -25045,6 +25848,7 @@
         "strength",
         "struggle-bug",
         "submission",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -25125,6 +25929,7 @@
         "secret-power",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
@@ -25132,6 +25937,7 @@
         "stomping-tantrum",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -25156,7 +25962,7 @@
     },
     "129": {
       "level": { "splash": 1, "tackle": 15, "flail": 25 },
-      "machine": ["hydro-pump"],
+      "machine": ["bounce", "hydro-pump"],
       "tutor": [],
       "egg": []
     },
@@ -25177,6 +25983,7 @@
         "bide",
         "blizzard",
         "body-slam",
+        "bounce",
         "brine",
         "brutal-swing",
         "bubble-beam",
@@ -25233,11 +26040,13 @@
         "scale-shot",
         "scary-face",
         "secret-power",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "spite",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -25336,12 +26145,14 @@
         "safeguard",
         "secret-power",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "smart-strike",
         "snore",
         "snowscape",
         "solar-beam",
         "strength",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -25411,9 +26222,11 @@
         "round",
         "secret-power",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stored-power",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -25425,7 +26238,7 @@
         "work-up"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": ["double-kick", "flail", "synchronoise", "tickle", "yawn"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle", "wish", "yawn"]
     },
     "134": {
       "level": {
@@ -25469,6 +26282,7 @@
         "endure",
         "facade",
         "fake-tears",
+        "flip-turn",
         "focus-energy",
         "frustration",
         "giga-impact",
@@ -25500,10 +26314,12 @@
         "scald",
         "secret-power",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -25517,7 +26333,7 @@
         "work-up"
       ],
       "tutor": ["aqua-tail", "laser-focus", "last-resort", "signal-beam"],
-      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle", "wish"]
     },
     "135": {
       "level": {
@@ -25590,10 +26406,12 @@
         "secret-power",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "tera-blast",
@@ -25603,13 +26421,14 @@
         "thunderbolt",
         "toxic",
         "trailblaze",
+        "volt-switch",
         "weather-ball",
         "wild-charge",
         "work-up",
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort", "magnet-rise", "rising-voltage", "signal-beam"],
-      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle", "wish"]
     },
     "136": {
       "level": {
@@ -25685,10 +26504,12 @@
         "scorching-sands",
         "secret-power",
         "shadow-ball",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "stored-power",
         "strength",
+        "substitute",
         "sunny-day",
         "superpower",
         "swagger",
@@ -25702,7 +26523,7 @@
         "zap-cannon"
       ],
       "tutor": ["laser-focus", "last-resort"],
-      "egg": ["double-kick", "flail", "synchronoise", "tickle"]
+      "egg": ["double-kick", "flail", "synchronoise", "tickle", "wish"]
     },
     "137": {
       "level": {
@@ -25763,9 +26584,11 @@
         "secret-power",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
         "solar-beam",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -25783,7 +26606,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["last-resort", "magnet-rise", "signal-beam"],
+      "tutor": ["last-resort", "magic-coat", "magnet-rise", "signal-beam"],
       "egg": []
     },
     "138": {
@@ -25845,6 +26668,7 @@
         "snore",
         "spikes",
         "stealth-rock",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -25856,7 +26680,7 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["ancient-power", "knock-off"],
+      "tutor": ["ancient-power", "knock-off", "meteor-beam"],
       "egg": [
         "aurora-beam",
         "bite",
@@ -25931,6 +26755,7 @@
         "scald",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -25938,6 +26763,7 @@
         "stealth-rock",
         "stone-edge",
         "submission",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -25949,7 +26775,7 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["ancient-power", "knock-off"],
+      "tutor": ["ancient-power", "knock-off", "meteor-beam"],
       "egg": ["aurora-beam", "bite", "haze", "reflect-type", "slam", "tickle", "wring-out"]
     },
     "140": {
@@ -26017,6 +26843,7 @@
         "snore",
         "stealth-rock",
         "stone-edge",
+        "substitute",
         "surf",
         "swagger",
         "take-down",
@@ -26027,7 +26854,7 @@
         "waterfall",
         "whirlpool"
       ],
-      "tutor": ["ancient-power", "knock-off", "mud-slap"],
+      "tutor": ["ancient-power", "knock-off", "meteor-beam", "mud-slap"],
       "egg": ["aurora-beam", "confuse-ray", "flail", "rapid-spin"]
     },
     "141": {
@@ -26091,6 +26918,7 @@
         "rage",
         "rain-dance",
         "razor-shell",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26106,12 +26934,14 @@
         "scald",
         "secret-power",
         "seismic-toss",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
         "stealth-rock",
         "stone-edge",
         "submission",
+        "substitute",
         "superpower",
         "surf",
         "swagger",
@@ -26125,7 +26955,7 @@
         "whirlpool",
         "x-scissor"
       ],
-      "tutor": ["ancient-power", "aqua-tail", "knock-off", "mud-slap"],
+      "tutor": ["ancient-power", "aqua-tail", "flip-turn", "knock-off", "meteor-beam", "mud-slap"],
       "egg": ["aurora-beam", "flail", "rapid-spin"]
     },
     "142": {
@@ -26163,6 +26993,7 @@
         "facade",
         "fire-blast",
         "flamethrower",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -26181,6 +27012,7 @@
         "psychic-fangs",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26196,6 +27028,7 @@
         "scary-face",
         "secret-power",
         "sky-attack",
+        "sky-drop",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -26203,6 +27036,7 @@
         "steel-wing",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -26217,6 +27051,7 @@
         "aqua-tail",
         "dual-wingbeat",
         "laser-focus",
+        "meteor-beam",
         "ominous-wind",
         "tailwind",
         "twister"
@@ -26323,6 +27158,7 @@
         "self-destruct",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "smack-down",
         "snore",
@@ -26330,6 +27166,7 @@
         "stomping-tantrum",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "supercell-slam",
         "superpower",
@@ -26351,7 +27188,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["steel-roller", "terrain-pulse"],
+      "tutor": ["snatch", "steel-roller", "terrain-pulse"],
       "egg": ["belch", "gastro-acid", "pursuit", "whirlwind"]
     },
     "144": {
@@ -26385,6 +27222,7 @@
         "endure",
         "facade",
         "feather-dance",
+        "fly",
         "frost-breath",
         "frustration",
         "giga-impact",
@@ -26405,6 +27243,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26415,10 +27254,12 @@
         "sandstorm",
         "secret-power",
         "sky-attack",
+        "sky-drop",
         "sleep-talk",
         "snore",
         "snowscape",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -26427,6 +27268,7 @@
         "tera-blast",
         "toxic",
         "triple-axel",
+        "u-turn",
         "water-gun",
         "water-pulse",
         "weather-ball",
@@ -26467,6 +27309,7 @@
         "endure",
         "facade",
         "flash",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -26483,6 +27326,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26494,9 +27338,11 @@
         "secret-power",
         "shock-wave",
         "sky-attack",
+        "sky-drop",
         "sleep-talk",
         "snore",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "supercell-slam",
         "swagger",
@@ -26507,6 +27353,8 @@
         "thunder",
         "thunderbolt",
         "toxic",
+        "u-turn",
+        "volt-switch",
         "weather-ball",
         "whirlwind",
         "wild-charge",
@@ -26546,6 +27394,7 @@
         "flame-charge",
         "flamethrower",
         "flare-blitz",
+        "fly",
         "frustration",
         "giga-impact",
         "headbutt",
@@ -26563,6 +27412,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26575,10 +27425,12 @@
         "scorching-sands",
         "secret-power",
         "sky-attack",
+        "sky-drop",
         "sleep-talk",
         "snore",
         "solar-beam",
         "steel-wing",
+        "substitute",
         "sunny-day",
         "swagger",
         "swift",
@@ -26587,6 +27439,7 @@
         "temper-flare",
         "tera-blast",
         "toxic",
+        "u-turn",
         "weather-ball",
         "whirlwind",
         "will-o-wisp"
@@ -26648,8 +27501,10 @@
         "scale-shot",
         "secret-power",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -26730,8 +27585,10 @@
         "scale-shot",
         "secret-power",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
         "snore",
+        "substitute",
         "sunny-day",
         "surf",
         "swagger",
@@ -26805,6 +27662,7 @@
         "fire-spin",
         "flamethrower",
         "fling",
+        "fly",
         "focus-blast",
         "focus-punch",
         "frustration",
@@ -26838,6 +27696,7 @@
         "protect",
         "rage",
         "rain-dance",
+        "razor-wind",
         "reflect",
         "rest",
         "return",
@@ -26852,6 +27711,8 @@
         "scary-face",
         "secret-power",
         "shock-wave",
+        "skull-bash",
+        "sky-drop",
         "sleep-talk",
         "snore",
         "snowscape",
@@ -26859,6 +27720,7 @@
         "stomping-tantrum",
         "stone-edge",
         "strength",
+        "substitute",
         "sunny-day",
         "superpower",
         "surf",
@@ -27004,7 +27866,9 @@
         "self-destruct",
         "shadow-ball",
         "shock-wave",
+        "skull-bash",
         "sleep-talk",
+        "snatch",
         "snore",
         "solar-beam",
         "spite",
@@ -27013,6 +27877,7 @@
         "stored-power",
         "strength",
         "submission",
+        "substitute",
         "sunny-day",
         "swagger",
         "take-down",
@@ -27034,7 +27899,7 @@
         "zap-cannon",
         "zen-headbutt"
       ],
-      "tutor": ["aqua-tail", "role-play", "signal-beam"],
+      "tutor": ["aqua-tail", "magic-coat", "role-play", "signal-beam"],
       "egg": []
     },
     "151": {
@@ -27068,6 +27933,7 @@
         "blizzard",
         "body-press",
         "body-slam",
+        "bounce",
         "brave-bird",
         "breaking-swipe",
         "brick-break",
@@ -27148,6 +28014,8 @@
         "flash",
         "flash-cannon",
         "fling",
+        "flip-turn",
+        "fly",
         "focus-blast",
         "focus-energy",
         "focus-punch",
@@ -27213,6 +28081,7 @@
         "megahorn",
         "metal-claw",
         "metal-sound",
+        "meteor-beam",
         "metronome",
         "misty-explosion",
         "mud-shot",
@@ -27227,6 +28096,7 @@
         "pay-day",
         "payback",
         "petal-blizzard",
+        "phantom-force",
         "pin-missile",
         "play-rough",
         "pluck",
@@ -27251,6 +28121,7 @@
         "rage",
         "rain-dance",
         "razor-shell",
+        "razor-wind",
         "recycle",
         "reflect",
         "rest",
@@ -27285,17 +28156,21 @@
         "shock-wave",
         "silver-wind",
         "skitter-smack",
+        "skull-bash",
         "sky-attack",
+        "sky-drop",
         "sleep-talk",
         "sludge-bomb",
         "sludge-wave",
         "smack-down",
         "smart-strike",
         "snarl",
+        "snatch",
         "snore",
         "snowscape",
         "soft-boiled",
         "solar-beam",
+        "solar-blade",
         "spikes",
         "spite",
         "stealth-rock",
@@ -27307,6 +28182,7 @@
         "strength",
         "struggle-bug",
         "submission",
+        "substitute",
         "sunny-day",
         "super-fang",
         "supercell-slam",
@@ -27336,10 +28212,12 @@
         "tri-attack",
         "trick",
         "triple-axel",
+        "u-turn",
         "upper-hand",
         "uproar",
         "vacuum-wave",
         "venoshock",
+        "volt-switch",
         "water-gun",
         "water-pledge",
         "water-pulse",
@@ -27366,6 +28244,7 @@
         "gastro-acid",
         "laser-focus",
         "last-resort",
+        "magic-coat",
         "magnet-rise",
         "ominous-wind",
         "rising-voltage",

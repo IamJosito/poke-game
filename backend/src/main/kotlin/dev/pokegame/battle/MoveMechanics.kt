@@ -47,16 +47,6 @@ internal fun BattleTurn.failsNow(side: SideId, move: Move, firstTurn: Boolean): 
         Pokedex.move(action.move).damageClass == "status"
 }
 
-/** The move of [target] that keeps it out of reach, if it is hiding underground or under water */
-private fun hidingMove(target: Combatant): String? =
-    target.lock?.takeIf { it.kind == LockKind.CHARGE && it.move in BattleConfig.HIDING }?.move
-
-/** Underground or under water, where neither sand nor terrain reach */
-internal fun hidden(target: Combatant): Boolean = hidingMove(target) != null
-
-internal fun reaches(move: Move, target: Combatant): Boolean =
-    hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } ?: true
-
 /** The type chart, with the exceptions of Freeze-Dry and of a Flying type brought down */
 internal fun multiplierOf(move: Move, user: Combatant, target: Combatant, weather: Weather? = null): Double {
     if (target.shotDown(move)) return 1.0
@@ -111,7 +101,7 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
         }
         "acrobatics", "knock-off" -> armedPower(move, power, user, target)
         in BattleConfig.STOMPING -> doubled(Volatile.MINIMIZED in target.volatiles)
-        else -> if (hidingMove(target)?.let { move.id in BattleConfig.HIDING.getValue(it) } == true) {
+        else -> if (hidden(target) && move.id in BattleConfig.HARDER_ON_HIDDEN && reaches(move, target)) {
             power * 2
         } else {
             changedPower(move, power, user, target, conditions, state.team(side))
@@ -123,10 +113,10 @@ internal fun BattleTurn.powerOf(side: SideId, move: Move, boost: Double = 1.0): 
     return (hastened * ability * itemPower(side, move) * boost * fieldPower(move, user, target)).toInt()
 }
 
-/** Solar Beam loses half its power in any weather that hides the sun */
+/** Solar Beam and Solar Blade lose half their power in any weather that hides the sun */
 private fun BattleTurn.fieldPower(move: Move, user: Combatant, target: Combatant): Double {
     val weather = conditions.over(user)
-    val dimmed = move.id == "solar-beam" && weather != null && !weather.sunny && weather != Weather.STRONG_WINDS
+    val dimmed = move.id in SUNLIT && weather != null && !weather.sunny && weather != Weather.STRONG_WINDS
     val softened = conditions.terrain == Terrain.GRASSY && move.id in GROUND_SHAKING && target.grounded
     return (if (dimmed) 0.5 else 1.0) * (if (softened) 0.5 else 1.0)
 }
@@ -142,28 +132,11 @@ private fun BattleTurn.echoedPower(power: Int): Int {
     return minOf(power * (echo + 1), MAX_ECHO_POWER)
 }
 
-/** The first turn of the moves that need two; false for the rest */
-internal fun BattleTurn.startCharging(side: SideId, id: String): Boolean {
-    if (id == BIDE) {
-        startBiding(side)
-        return true
-    }
-    val key = BattleConfig.CHARGING[id] ?: return false
-    // The sun charges Solar Beam at once
-    if (id == "solar-beam" && conditions.over(active(side))?.sunny == true) return false
-    message(key, side)
-    insistCharging(side, id)
-    if (active(side).carries("power-herb")) {
-        activateItem(side, spent = true)
-        return false
-    }
-    update(side) { it.copy(lock = Lock(LockKind.CHARGE, id), usedMoves = it.usedMoves + id) }
-    return true
-}
-
 /** It could not move, so whatever it was doing is over */
 internal fun BattleTurn.interrupt(side: SideId) {
-    if (hidingMove(active(side)) != null) message(MessageKey.SURFACED, side)
+    val hiding = active(side).takeUnless { it.aloft }?.let(::hidingMove)
+    if (hiding == SKY_DROP) letFall(side.other)
+    if (hiding != null) message(returnOf(hiding), side)
     update(side) { it.copy(lock = null, bide = 0, furyCutter = 0, lastFailed = true) }
     countInsistence(side, worked = false)
 }
@@ -228,7 +201,8 @@ internal fun BattleTurn.giveHalf(side: SideId) = hurt(side, (active(side).stats.
 internal fun BattleTurn.transform(side: SideId): Boolean {
     val user = active(side)
     val target = active(side.other)
-    if (user.transformed != null || target.transformed != null) {
+    // Not even an Infiltrator sees who is behind a Substitute
+    if (user.transformed != null || target.transformed != null || target.substitute > 0) {
         message(MessageKey.FAILED, side)
         return false
     }
@@ -304,8 +278,12 @@ internal fun BattleTurn.leaveMark(side: SideId, move: Move) {
     if (mark == Volatile.CHARGED) message(MessageKey.CHARGED, side)
 }
 
-/** What some damaging moves do besides what PokeAPI says of them */
-internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
+/**
+ * What some damaging moves do besides what PokeAPI says of them. When the hit has not been [direct],
+ * as a Substitute has taken it, only what is not for the target
+ */
+internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int, direct: Boolean = true) {
+    if (!direct && !worksOnSubstitute(move)) return
     val target = side.other
     val user = active(side)
     // Sheer Force gives up the additional effects, and Shield Dust and Covert Cloak stop them
@@ -335,10 +313,11 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
         "fell-stinger" -> if (active(target).fainted) raiseAttack(side)
         FINAL_GAMBIT -> faintFrom(side, move)
         "smack-down", THOUSAND_ARROWS -> if (!active(target).fainted && active(target).fallsTo(move)) {
+            bringDown(target)
             update(target) { it.copy(volatiles = it.volatiles + Volatile.GROUNDED, levitating = 0) }
             message(MessageKey.GROUNDED, target)
         }
-        "dragon-tail" -> dragOut(target)
+        in THROWING_OUT -> dragOut(target)
         "smelling-salts" -> if (active(target).status == Status.PARALYSIS && !active(target).fainted) cure(target)
         "wake-up-slap" -> if (active(target).status == Status.SLEEP && !active(target).fainted) cure(target)
         BURN_UP -> burnOut(side)
@@ -354,8 +333,8 @@ internal fun BattleTurn.specialEffect(side: SideId, move: Move, dealt: Int) {
 }
 
 /** Whether [move] brings it down to the ground, which Thousand Arrows also does to those that levitate */
-private fun Combatant.fallsTo(move: Move): Boolean = !carries(IRON_BALL) &&
-    ("flying" in types || levitating > 0 || (move.id == THOUSAND_ARROWS && ability == "levitate" && !pulledDown))
+private fun Combatant.fallsTo(move: Move): Boolean = flyingUp || (!carries(IRON_BALL) &&
+    ("flying" in types || levitating > 0 || (move.id == THOUSAND_ARROWS && ability == "levitate" && !pulledDown)))
 
 private fun BattleTurn.trap(side: SideId) {
     if (active(side).fainted || active(side).trapTurns > 0) return
@@ -410,8 +389,13 @@ internal fun BattleTurn.futureSight(side: SideId) {
     val boost = seer?.let { itemPower(it, move) } ?: 1.0
     val power = (checkNotNull(move.power) * boost).toInt()
     val barrier = state.barrierAgainst(side.other, physical = false)
-    val byItem = softenedByItem(side, Strike(user, target, move.type, false, multiplier, conditions.weather)) *
-        itemHit(user, multiplier)
+    val covered = behindSubstitute(move, user, target)
+    val softened = if (covered) {
+        1.0
+    } else {
+        softenedByItem(side, Strike(user, target, move.type, false, multiplier, conditions.weather))
+    }
+    val byItem = softened * itemHit(user, multiplier)
     val amount = damage(
         user,
         target,
@@ -424,6 +408,12 @@ internal fun BattleTurn.futureSight(side: SideId) {
         byItem = byItem,
     )
     barrier?.let { holds(it, side) }
+    if (covered) {
+        val taken = hitSubstitute(side, amount)
+        if (multiplier != 1.0) emit(Effectiveness(side, multiplier))
+        seer?.let { payOrb(it, taken) }
+        return
+    }
     // It is no longer the move of anybody, so Destiny Bond takes nobody along
     if (amount >= target.hp) update(side) { it.copy(bonded = false) }
     val dealt = hurt(side, clung(side, braced(side, amount)), DamageSource.MOVE)

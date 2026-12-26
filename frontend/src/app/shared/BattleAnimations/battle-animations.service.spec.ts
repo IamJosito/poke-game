@@ -82,6 +82,25 @@ describe('BattleAnimationsService', () => {
       expect(stage.root.querySelector('.own-front')).toBeNull();
     });
 
+    it.each([false, true])('leaves a picture that touches nobody, still or not', async (still) => {
+      const { service, sound } = setup({ still });
+      const stage = battleStage();
+      const before = stage.root.outerHTML;
+
+      const doll = (await service.stand('substitute:stands', stage))!();
+      expect(stage.root.querySelector('.own-standing')).not.toBeNull();
+      expect(stage.attacker.getAttribute('style')).toBeNull();
+      expect(sound.playMove).not.toHaveBeenCalled();
+
+      doll.stop();
+      expect(stage.root.outerHTML).toBe(before);
+    });
+
+    it('leaves nothing without its files', async () => {
+      const { service } = setup({ offline: true });
+      expect(await service.stand('substitute:stands', battleStage())).toBeNull();
+    });
+
     it('is only the sound of a blow without its file, and the battle goes on', async () => {
       const { service, sound } = setup({ offline: true });
       const stage = battleStage();

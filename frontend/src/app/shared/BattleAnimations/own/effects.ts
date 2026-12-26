@@ -21,6 +21,7 @@ const {
   ln,
   lz,
   orbit,
+  pf,
   pos,
   rain,
   rings,
@@ -88,6 +89,19 @@ function arrows(t: number, A: Fighter, n: number, dir: 1 | -1, p: Material, k = 
 /** The Pokémon trembles where it is, as with an electric shock */
 function shudder(t: number, s: Frame, until: number, much: number): void {
   if (t < until) s.a.x += Math.floor(t * 14) % 2 ? much : -much;
+}
+
+/** The doll of a Substitute, in front of who is behind it; `k` is its size, from 0 to 1 */
+function doll(x: number, foot: number, k: number): void {
+  gl('bola', x, foot - 26, 27 * k, 0, 'cura');
+  gl('bola', x, foot - 66, 24 * k, 0, 'cura');
+}
+
+function dollFace(x: number, foot: number, k: number): void {
+  for (const side of [-1, 1]) {
+    gl('semilla', x + side * 15, foot - 92, 10 * k, side * 0.3, 'cura', 1, 1);
+    gl('bola', x + side * 9, foot - 68, 3.5 * k, 0, 'oscuro');
+  }
 }
 
 /** A hit stopped by what is in front of the attacker */
@@ -581,6 +595,35 @@ export const EFFECTS = {
       });
     },
   ),
+  // The Substitute: how it stays there, how it takes a hit and how it breaks
+  'substitute:stands': ofPieces(1, 9043, [], (_t, _s, A, _D, z) => {
+    const x = A.x + z * 34;
+    doll(x, A.foot, 1);
+    dollFace(x, A.foot, 1);
+  }),
+  'substitute:hit': ofPieces(1, 9043, [[0.18, 'holdBack']], (t, _s, A, _D, z) => {
+    const x = A.x + z * 34 - z * 14 * Math.sin(Math.PI * span(t, 0.18, 0.5));
+    doll(x, A.foot, 1);
+    dollFace(x, A.foot, 1);
+    hit(0.18, 'luz', { w: [x + z * 20, A.foot - 50], n: 0, star: 46, ring: 60, sp: 12, shake: 3 });
+  }),
+  'substitute:broken': ofPieces(1.1, 9177, [[0.15, 'shatter']], (t, _s, A, _D, z) => {
+    const x = A.x + z * 34,
+      q = A.foot;
+    if (t < 0.16) doll(x, q, 1);
+    hit(0.15, 'luz', { w: [x, q - 50], n: 0, star: 60, ring: 80, sp: 14, shake: 5 });
+    for (let i = 0; i < 9; i++) {
+      const u = span(t, 0.15, 0.9);
+      if (u > 0 && u < 1)
+        pf(
+          x + Math.cos(i * 0.7) * 90 * u,
+          q - 50 + Math.sin(i * 0.7) * 60 * u,
+          14 * (1 - u),
+          1,
+          i % 2 ? 'luz' : 'cura',
+        );
+    }
+  }),
   'barrier:ends': ofPieces(0.9, 9308, [[0.1, 'shatter']], (t, _s, A, _D, z) => {
     const u = span(t, 0.1, 0.8);
     for (let i = 0; i < 14; i++)

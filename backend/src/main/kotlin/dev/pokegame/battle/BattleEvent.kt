@@ -185,6 +185,45 @@ enum class MessageKey {
     /** With the move it was about to use and cannot */
     SILENCE_STOPS,
     HEAL_BLOCK_STOPS,
+    /** The first turn of the moves that need two, each one with its own, as the screen knows them by it */
+    SPRANG_UP,
+    FLEW_UP,
+    VANISHED_PHANTOM,
+    VANISHED_SHADOW,
+    CHARGING_ELECTRO_SHOT,
+    CHARGING_FREEZE_SHOCK,
+    CHARGING_GEOMANCY,
+    CHARGING_ICE_BURN,
+    CHARGING_METEOR_BEAM,
+    CHARGING_RAZOR_WIND,
+    CHARGING_SOLAR_BLADE,
+    TUCKED_HEAD,
+    /** Of who takes the one in front up with a Sky Drop */
+    TAKEN_UP,
+    /** Too heavy to be taken up */
+    TOO_HEAVY,
+    /** Up in the air it can do nothing */
+    HELD_ALOFT,
+    /** Whoever had it up in the air is no longer able to drop it */
+    LET_GO,
+    /** As [SURFACED], from the air and from nowhere */
+    CAME_DOWN,
+    REAPPEARED,
+    CRAFTY_SHIELD_UP,
+    CRAFTY_SHIELD_HELD,
+    MAT_BLOCK_UP,
+    MAT_BLOCK_HELD,
+    /** Magic Coat, and with the move it gives back */
+    COAT_UP,
+    GIVEN_BACK,
+    /** Snatch, and with the move it steals */
+    LYING_IN_WAIT,
+    SNATCHED,
+    /** The one of Chilly Reception */
+    JOKE,
+    WISH_FULFILLED,
+    /** Who comes out finds the Lunar Dance danced for it */
+    MOON_GRANTED,
 }
 
 @Serializable
@@ -212,6 +251,8 @@ enum class DamageSource {
     ITEM,
     /** What it holds itself */
     OWN_ITEM,
+    /** The thorns of who it has touched */
+    SPIKY_SHIELD,
 }
 
 /** What may happen to an item besides going off, by who it is told of: who holds it until then, or who does from then on */
@@ -415,7 +456,19 @@ sealed interface BattleEvent {
         /** What Baton Pass has left it, if anything */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val stages: Map<Stat, Int>? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val confused: Boolean = false,
+        /** It comes out behind the Substitute of the one it replaces */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val substitute: Boolean = false,
     ) : BattleEvent
+
+    /** Something happens to the Substitute in front of the Pokémon of [side] */
+    @Serializable
+    @SerialName("substitute")
+    data class SubstituteChanged(val side: SideId, val phase: SubstitutePhase) : BattleEvent
+
+    /** The member of [side] at [index], who had fainted, has [hp] again */
+    @Serializable
+    @SerialName("revived")
+    data class Revived(val side: SideId, val index: Int, val hp: Int) : BattleEvent
 
     /** [experience] is what it has inside [level] afterwards. [side] is only told when it is the rival. */
     @Serializable

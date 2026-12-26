@@ -590,6 +590,10 @@ describe('parts of the battle screen', () => {
     expect(element.querySelector('[data-close]')).toBeNull();
 
     fixture.componentRef.setInput('teleporting', 'ABRA');
+    fixture.componentRef.setInput('team', {
+      ...fixture.componentInstance.team(),
+      leavingWith: 'teleport',
+    });
     await fixture.whenStable();
     expect(snapshotHtml(element.querySelector('p')!)).toMatchSnapshot();
   });

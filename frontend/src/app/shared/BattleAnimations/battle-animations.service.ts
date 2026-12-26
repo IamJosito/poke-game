@@ -52,6 +52,9 @@ const LANDINGS = new Set<MoveSound>([
 const BUZZES = { big: [25, 30, 40], small: [30] };
 const BIG_BLOWS = new Set<MoveSound>(['criticalHit', 'superEffective']);
 
+/** What takes the other Pokémon out of sight too until the next turn */
+const TAKING_UP = new Set(['sky-drop:wait']);
+
 /** Milliseconds a file is waited for: the battle goes on without the ones that do not arrive */
 const PATIENCE = 3000;
 
@@ -224,10 +227,36 @@ export class BattleAnimationsService {
   }
 
   /** An own effect. Gives false when it cannot be shown, as with `playOwn` */
-  async playEffect(id: EffectId, stage: Stage, signal?: AbortSignal): Promise<boolean> {
+  async playEffect(
+    id: EffectId,
+    stage: Stage,
+    signal?: AbortSignal,
+    links: Pick<PartLinks, 'shown' | 'over'> = {},
+  ): Promise<boolean> {
     const animation = await this.own(id);
     const felt = id.startsWith('blow:') ? animation?.sounds[0][1] : undefined;
-    return !!animation && this.playAnimation(animation, stage, signal, { felt });
+    return !!animation && this.playAnimation(animation, stage, signal, { ...links, felt });
+  }
+
+  /**
+   * Leaves in front of `stage.attacker` the picture of an effect, which does not move, so it is also
+   * seen without motion. Nothing when it cannot be painted
+   */
+  async stand(id: EffectId, stage: Stage): Promise<(() => Pick<Wait, 'stop'>) | null> {
+    const animation = await this.own(id);
+    const painter = animation && (await arrived(this.loadScene()));
+    if (!painter) {
+      return null;
+    }
+    return () =>
+      this.drawnAgain(stage, () =>
+        new painter.OwnScene(stage, animation, {
+          calm: this.calmMotion(),
+          sound: () => () => undefined,
+          waiting: true,
+          standing: true,
+        }).stand(),
+      );
   }
 
   /**
@@ -337,33 +366,43 @@ export class BattleAnimationsService {
         calm: this.calmMotion(),
         sound: () => () => undefined,
         waiting: true,
+        both: TAKING_UP.has(id),
       }).loop();
     return () => {
-      let current = start();
-      // The player may take long to choose, and turn the phone meanwhile
-      const size = () => `${stage.root.clientWidth} ${stage.root.clientHeight}`;
-      let drawn = size();
-      const Observer = this.document.defaultView?.ResizeObserver;
-      const observer =
-        Observer &&
-        new Observer(() => {
-          if (size() !== drawn) {
-            drawn = size();
-            current.stop();
-            current = start();
-          }
-        });
-      observer?.observe(stage.root);
+      let current: Wait;
+      const drawn = this.drawnAgain(stage, () => (current = start()));
       return {
         settled: () => {
-          observer?.disconnect();
+          drawn.settle();
           return current.settled();
         },
-        stop: () => {
-          observer?.disconnect();
-          current.stop();
-        },
+        stop: drawn.stop,
       };
+    };
+  }
+
+  /** The player may take long to choose, and turn the phone meanwhile: what waits starts again then */
+  private drawnAgain(stage: Stage, start: () => Pick<Wait, 'stop'>) {
+    let current = start();
+    const size = () => `${stage.root.clientWidth} ${stage.root.clientHeight}`;
+    let drawn = size();
+    const Observer = this.document.defaultView?.ResizeObserver;
+    const observer =
+      Observer &&
+      new Observer(() => {
+        if (size() !== drawn) {
+          drawn = size();
+          current.stop();
+          current = start();
+        }
+      });
+    observer?.observe(stage.root);
+    return {
+      settle: () => observer?.disconnect(),
+      stop: () => {
+        observer?.disconnect();
+        current.stop();
+      },
     };
   }
 

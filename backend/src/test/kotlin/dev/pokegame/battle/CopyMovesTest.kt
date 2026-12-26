@@ -58,6 +58,8 @@ class CopyMovesTest : DuelTest() {
             "hyperspace-fury", "hyperspace-hole", "me-first", "moongeist-beam", "order-up", "plasma-fists", "salt-cure",
             "sappy-seed", "shell-trap", "sparkly-swirl", "spectral-thief", "sunsteel-strike", "thousand-arrows",
             "thousand-waves",
+            "baneful-bunker", "chilly-reception", "crafty-shield", "freeze-shock", "ice-burn", "kings-shield", "mat-block",
+            "obstruct", "revival-blessing", "shed-tail", "silk-trap", "snatch", "spiky-shield",
         )
         assertTrue(METRONOME_MOVES.none { it in exceptions })
         assertEquals((Pokedex.moveIds - Pokedex.disabledMoves - exceptions.toSet()).size, METRONOME_MOVES.size)
@@ -421,7 +423,7 @@ class CopyMovesTest : DuelTest() {
             steps = 0
             while (story.phase != Phase.ENDED && steps++ < 2000) {
                 story = if (story.phase == Phase.REPLACING) {
-                    BattleEngine.replace(story, story.player.bench.random(random), random).state
+                    BattleEngine.replace(story, story.choices(me).random(random), random).state
                 } else {
                     val own = story.usableMoves(me).randomOrNull(random)?.id ?: BattleConfig.STRUGGLE
                     BattleEngine.playTurn(story, Action.UseMove(own), BattleAi.action(story, random), random).state

@@ -27,7 +27,7 @@ const GHOSTS = 6;
  * What a tremor moves, besides the picture behind and the effects. The plain layers of a weather
  * stay, or they would show their edge
  */
-const TREMBLING = '.pg-plat, .cb-mon, canvas.own-field';
+const TREMBLING = '.pg-plat, .cb-mon, canvas.own-field, canvas.own-standing';
 /** The most the hot air moves the scene to a side, in units */
 const WAVE = 4;
 /** The length of a wave of hot air, in units */
@@ -46,6 +46,10 @@ export interface OwnSceneOptions {
    * the place of the attacker, as its sprite is moved by whatever happens to it meanwhile
    */
   waiting?: boolean;
+  /** While it waits, the defender is out of sight too, as with Sky Drop */
+  both?: boolean;
+  /** It is only a picture that stays in front of the attacker, whose place it does not touch */
+  standing?: boolean;
 }
 
 /** What is seen on the scene between two turns of a move, once and again */
@@ -113,12 +117,15 @@ export class OwnScene {
     this.attackerBox = this.box(stage.attacker);
     this.filters = this.svg('svg', { width: '0', height: '0', 'aria-hidden': 'true' });
     Object.assign(this.filters.style, { position: 'absolute', pointerEvents: 'none' });
+    // Nobody else may be moving what a picture that stays leaves alone
+    const element = (image: HTMLElement, held?: boolean) =>
+      options.standing ? this.document.createElement('i') : (held && image.parentElement) || image;
     this.attacker = this.actor(
-      (options.waiting && stage.attacker.parentElement) || stage.attacker,
+      element(stage.attacker, options.waiting),
       this.fighter(stage.attacker, stage.attackerIsRival),
     );
     this.defender = this.actor(
-      stage.defender,
+      element(stage.defender, options.both),
       this.fighter(stage.defender, !stage.attackerIsRival),
     );
     this.place = {
@@ -258,6 +265,13 @@ export class OwnScene {
     };
   }
 
+  /** Leaves its first instant on the scene, until it is taken away */
+  stand(): Pick<Wait, 'stop'> {
+    this.show(0);
+    this.front?.canvas.classList.add('own-standing');
+    return { stop: () => this.remove() };
+  }
+
   /** Shows an instant, as many times a second as there are pictures */
   private drawer(): (t: number) => void {
     let last = -1;
@@ -277,8 +291,10 @@ export class OwnScene {
     this.paintLights(this.backLight, s, 0.55);
     this.paintBack(s.back);
     this.pose(this.attacker, s.a);
-    if (!this.options.waiting) {
+    if (!this.options.waiting || this.options.both) {
       this.pose(this.defender, s.d);
+    }
+    if (!this.options.waiting) {
       this.trail(s.ghost);
     }
     if (this.front) {

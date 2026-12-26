@@ -57,7 +57,7 @@ describe('pokedex catalog', () => {
     expect(way(26, 5, 'flail')).toEqual({ id: 'flail', method: 'egg', level: null });
     // Neither what it never learns nor what is disabled, unless it knows it
     expect(way(1, 100, 'surf')).toBeUndefined();
-    expect(way(1, 100, 'skull-bash')).toBeUndefined();
+    expect(way(1, 100, 'attract')).toBeUndefined();
     expect(way(1, 5, 'surf', ['surf'])).toEqual({ id: 'surf', method: null, level: null });
     expect(way(1, 5, 'sleep-powder', ['sleep-powder'])?.level).toBe(15);
     expect(learnableMoves(catalog, 999999, 50)).toEqual([]);

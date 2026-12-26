@@ -1,4 +1,6 @@
 {
+  "burning-bulwark": {"power":null,"accuracy":null},
+  "chilly-reception": {"power":null},
   "comeuppance": {"power":null},
   "frustration": {"power":102},
   "hard-press": {"power":null},
@@ -6,8 +8,11 @@
   "matcha-gotcha": {"target":"all-opponents"},
   "pika-papow": {"power":102},
   "return": {"power":102},
+  "revival-blessing": {"power":null,"target":"user"},
   "ruination": {"power":null},
+  "shed-tail": {"power":null},
   "shelter": {"power":null},
+  "silk-trap": {"power":null},
   "spicy-extract": {"power":null},
   "tachyon-cutter": {"accuracy":null},
   "tera-starstorm": {"target":"selected-pokemon"},

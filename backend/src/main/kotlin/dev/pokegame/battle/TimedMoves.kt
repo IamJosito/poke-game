@@ -25,7 +25,7 @@ internal val RETURNING = setOf("metal-burst", "comeuppance")
 internal val NOT_TWICE = setOf("blood-moon", "gigaton-hammer")
 
 /** Only the first turn after coming out */
-internal val OPENING = setOf("fake-out", FIRST_IMPRESSION)
+internal val OPENING = setOf("fake-out", FIRST_IMPRESSION, MAT_BLOCK)
 
 /** Those Me First cannot get ahead of */
 private val NOT_BY_ME_FIRST = setOf(
@@ -102,6 +102,8 @@ private fun BattleTurn.upcoming(side: SideId): String? {
 internal fun BattleTurn.mistimed(side: SideId, move: Move): Boolean = when (move.id) {
     in RETURNING -> struck[side] == null
     BIDE -> active(side).bide == 0
+    // The one it had taken up is no longer there
+    SKY_DROP -> !active(side.other).aloft
     SHELL_TRAP -> Volatile.TRAP_SPRUNG !in active(side).volatiles
     THUNDERCLAP -> upcoming(side.other).let {
         it == null || (it != BattleConfig.STRUGGLE && it != ME_FIRST && Pokedex.move(it).damageClass == "status")
@@ -130,9 +132,10 @@ internal fun BattleTurn.chased(side: SideId): Boolean =
 /** The power of a Present, or null when it heals */
 internal fun BattleTurn.unwrap(): Int? = PRESENT_POWERS.getOrNull(random.nextInt(PRESENT_ODDS) - HEALING_PRESENTS)
 
-/** A Present that heals a quarter of the HP. False when there is nothing to heal */
-internal fun BattleTurn.healWithPresent(target: SideId): Boolean =
-    heal(target, maxOf((active(target).stats.hp + 2) / 4, 1)).also { if (!it) message(MessageKey.NO_EFFECT, target) }
+/** A Present that heals a quarter of the HP. False when there is nothing to heal, or a Substitute in the way */
+internal fun BattleTurn.healWithPresent(side: SideId, target: SideId, move: Move): Boolean =
+    (!covered(side, move) && heal(target, maxOf((active(target).stats.hp + 2) / 4, 1)))
+        .also { if (!it) message(MessageKey.NO_EFFECT, target) }
 
 private fun Combatant.attacks(): List<Move> = moves.map { Pokedex.move(it.id) }.filter { it.damageClass != "status" }
 
@@ -148,6 +151,7 @@ internal fun pointlessByTime(state: BattleState, move: Move): Boolean {
         ME_FIRST -> !faster || foe.attacks().none { it.id !in NOT_BY_ME_FIRST }
         UPPER_HAND -> foe.attacks().none { it.usedBy(foe, self, state.conditions()).rushing }
         FIRST_IMPRESSION -> self.acted
+        MAT_BLOCK -> self.acted || !faster || foe.attacks().isEmpty()
         DOOM_DESIRE -> SideId.PLAYER in state.futures
         STEEL_ROLLER -> state.terrain == null
         else -> false

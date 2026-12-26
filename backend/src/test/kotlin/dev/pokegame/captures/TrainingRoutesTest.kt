@@ -119,7 +119,7 @@ class TrainingRoutesTest {
             val before = copy(ash, id)
             assertEquals(listOf("surf", "tackle"), before.movesOf())
 
-            for (move in listOf("thunderbolt", "sleep-powder", "razor-wind", "skull-bash")) {
+            for (move in listOf("thunderbolt", "sleep-powder", "attract", "captivate")) {
                 val answer = train(
                     ash, id, "[0,0,0,0,0,0]", moves("tackle", move), before.string("nature"), before.string("ability"),
                 )

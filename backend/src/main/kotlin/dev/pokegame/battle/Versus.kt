@@ -18,6 +18,7 @@ import dev.pokegame.battle.BattleEvent.LevelUp
 import dev.pokegame.battle.BattleEvent.Message
 import dev.pokegame.battle.BattleEvent.Missed
 import dev.pokegame.battle.BattleEvent.MoveUsed
+import dev.pokegame.battle.BattleEvent.Revived
 import dev.pokegame.battle.BattleEvent.Rewards
 import dev.pokegame.battle.BattleEvent.RoomChanged
 import dev.pokegame.battle.BattleEvent.StagesSet
@@ -25,6 +26,7 @@ import dev.pokegame.battle.BattleEvent.StatChanged
 import dev.pokegame.battle.BattleEvent.StatusActive
 import dev.pokegame.battle.BattleEvent.StatusApplied
 import dev.pokegame.battle.BattleEvent.StatusCured
+import dev.pokegame.battle.BattleEvent.SubstituteChanged
 import dev.pokegame.battle.BattleEvent.Switched
 import dev.pokegame.battle.BattleEvent.TerrainChanged
 import dev.pokegame.battle.BattleEvent.Transformed
@@ -51,7 +53,7 @@ val BattleState.awaiting: Set<SideId>
 /** What [side] does when its time runs out: any move it can use, Struggle with none, or who comes out */
 fun BattleState.randomAction(side: SideId, random: Random = Random.Default): Action {
     require(side in awaiting) { "That side has nothing to choose" }
-    if (phase == Phase.REPLACING) return Action.Switch(team(side).bench.random(random))
+    if (phase == Phase.REPLACING) return Action.Switch(choices(side).random(random))
     return Action.UseMove(usableMoves(side).randomOrNull(random)?.id ?: BattleConfig.STRUGGLE)
 }
 
@@ -120,6 +122,10 @@ internal fun BattleState.mirrored(): BattleState = copy(
     flinched = flinched.map { it.other }.toSet(),
     struck = struck.mapKeys { it.key.other },
     wishes = wishes.map { it.other }.toSet(),
+    moonlit = moonlit.map { it.other }.toSet(),
+    made = made.mapKeys { it.key.other },
+    shedding = shedding.map { it.other }.toSet(),
+    reviving = reviving.map { it.other }.toSet(),
     weather = weather?.run { copy(extendedBy = extendedBy?.other) },
     terrain = terrain?.run { copy(extendedBy = extendedBy?.other) },
 )
@@ -164,6 +170,8 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is Fainted -> copy(side = side.other)
     is Transformed -> copy(side = side.other)
     is Switched -> copy(side = side.other)
+    is SubstituteChanged -> copy(side = side.other)
+    is Revived -> copy(side = side.other)
     is Experience -> copy(side = side.other)
     is LevelUp -> copy(side = side.other)
     is Evolved -> copy(side = side.other)

@@ -173,9 +173,16 @@ internal fun BattleTurn.armWith(side: SideId, move: Move) {
     }
 }
 
-/** What a hit of [move] does with the items at once, before anything answers to it */
-internal fun BattleTurn.handleItems(side: SideId, move: Move) {
+/**
+ * What a hit of [move] does with the items at once, before anything answers to it. When it has not been
+ * [direct], as a Substitute has taken it, what is thrown is lost and nothing else happens
+ */
+internal fun BattleTurn.handleItems(side: SideId, move: Move, direct: Boolean) {
     val target = side.other
+    if (!direct) {
+        if (move.id == FLING) letGo(side)
+        return
+    }
     when (move.id) {
         in BITING -> stealBite(side)
         "incinerate" -> if (active(target).heldItem.run { isBerry || this?.endsWith("-gem") == true }) {

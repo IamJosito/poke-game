@@ -62,6 +62,16 @@ object BattleAi {
         return bench.maxBy { matchup(state.rival.members[it], state.player.current, state) }
     }
 
+    /** Who the rival brings back with a Revival Blessing, chosen as who it sends out */
+    fun revived(state: BattleState): Int = state.known().run {
+        val fallen = choices(SideId.RIVAL)
+        if (rules.difficulty <= Difficulty.NORMAL) {
+            fallen.first()
+        } else {
+            fallen.maxBy { matchup(rival.members[it], player.current, this) }
+        }
+    }
+
     /** The damage [move] can be expected to do, counting how often it hits */
     private fun expected(move: Move, user: Combatant, foe: Combatant, state: BattleState): Int {
         val self = user.wielding(move)
@@ -98,7 +108,9 @@ object BattleAi {
                 }
             }
         val taken = if (move.id == HOLD_BACK) minOf(amount, foe.hp - 1) else amount
-        return taken * (hitChance(move, self, foe, conditions) ?: 100) / 100
+        // It does not get to the foe in this turn, however strong it is
+        val left = if (behindSubstitute(move, self, foe)) minOf(taken, foe.substitute, foe.hp - 1) else taken
+        return discounted(move, left * (hitChance(move, self, foe, conditions) ?: 100) / 100, self, conditions)
     }
 
     /** Whether what [move] costs would knock it out */
@@ -136,7 +148,7 @@ object BattleAi {
                                 it.id !in ITEM_MOVES &&
                                 it.id !in SELF_MOVES && foe.status == null && foe.confusion == 0
                             ) ||
-                        (it.effect.statChanges.isNotEmpty() && self.stages.isEmpty() && foe.stages.isEmpty())
+                        (it.effect.statChanges.isNotEmpty() && it.id != PARTING_SHOT && self.stages.isEmpty() && foe.stages.isEmpty())
                     )
         }
         val farewells = moves.filter { it.id == "destiny-bond" || (it.id in PARTING_MOVES && it.id != FINAL_GAMBIT) }

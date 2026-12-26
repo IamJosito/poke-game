@@ -423,6 +423,13 @@ class OwnMovesTest : DuelTest() {
             "memento" to { s -> s },
             "rest" to { s -> s },
             "swallow" to { s -> s.withRival { it.copy(stockpile = 2) } },
+            "lunar-dance" to { s -> s.withRival { it.copy(hp = 1) } },
+            "magic-coat" to { s -> s },
+            "revival-blessing" to { s -> s },
+            "shed-tail" to { s -> s.withRival { it.copy(substitute = 1) } },
+            "snatch" to { s -> s },
+            "substitute" to { s -> s.withRival { it.copy(substitute = 1) } },
+            "wish" to { s -> s.copy(made = mapOf(foe to MadeWish(1, s.turn))) },
         )
         assertEquals(SELF_MOVES, done.keys)
         for ((move, set) in done) for (difficulty in listOf(Difficulty.EASY, Difficulty.HARD)) {

@@ -105,16 +105,36 @@ enum class HazardPhase {
     END,
 }
 
-/** What a Pokémon, or its side, does to get through a turn; [falters] when repeating it may fail */
-internal enum class Guard(val falters: Boolean, val up: MessageKey, val held: MessageKey) {
+/**
+ * What a Pokémon, or its side, does to get through a turn; [falters] when repeating it may fail, and it
+ * [counts] for that when anything else is used next
+ */
+internal enum class Guard(
+    val falters: Boolean,
+    val up: MessageKey,
+    val held: MessageKey,
+    val counts: Boolean = true,
+) {
     PROTECT(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
     ENDURE(true, MessageKey.BRACED, MessageKey.ENDURED),
     QUICK(false, MessageKey.QUICK_GUARD_UP, MessageKey.QUICK_GUARD_HELD),
     WIDE(false, MessageKey.WIDE_GUARD_UP, MessageKey.WIDE_GUARD_HELD),
+
+    /** As good as [PROTECT], but they make who touches it pay. But for the first two, they let status moves through */
+    BUNKER(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    SPIKY_SHIELD(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    BULWARK(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    KINGS_SHIELD(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    OBSTRUCT(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+    SILK_TRAP(true, MessageKey.SHIELD_UP, MessageKey.SHIELDED),
+
+    /** Only from status moves, and only from the rest */
+    CRAFTY(false, MessageKey.CRAFTY_SHIELD_UP, MessageKey.CRAFTY_SHIELD_HELD, counts = false),
+    MAT(false, MessageKey.MAT_BLOCK_UP, MessageKey.MAT_BLOCK_HELD, counts = false),
     ;
 
     /** Only of who used it, so it leaves with them */
-    val personal: Boolean get() = this == PROTECT || this == ENDURE
+    val personal: Boolean get() = falters
 }
 
 internal val BARRIER_MOVES = mapOf(
@@ -137,7 +157,24 @@ internal val GUARD_MOVES = mapOf(
     "endure" to Guard.ENDURE,
     "quick-guard" to Guard.QUICK,
     "wide-guard" to Guard.WIDE,
+    "baneful-bunker" to Guard.BUNKER,
+    "spiky-shield" to Guard.SPIKY_SHIELD,
+    "burning-bulwark" to Guard.BULWARK,
+    "kings-shield" to Guard.KINGS_SHIELD,
+    "obstruct" to Guard.OBSTRUCT,
+    "silk-trap" to Guard.SILK_TRAP,
+    "crafty-shield" to Guard.CRAFTY,
+    MAT_BLOCK to Guard.MAT,
 )
+
+internal const val MAT_BLOCK = "mat-block"
+
+/** Those that hurt or weaken who touches their user */
+private val PUNISHING =
+    setOf(Guard.BUNKER, Guard.SPIKY_SHIELD, Guard.BULWARK, Guard.KINGS_SHIELD, Guard.OBSTRUCT, Guard.SILK_TRAP)
+
+/** Part of its maximum HP a Spiky Shield takes from who touches it */
+private const val THORNS_PART = 8
 
 /** They reach a whole field or their own user, never the Pokémon in front */
 internal fun isSideMove(move: Move): Boolean = move.id == BattleConfig.HAZE || move.id == BattleConfig.BATON_PASS ||
@@ -185,7 +222,8 @@ private fun BattleTurn.open(room: Room): Boolean {
     state = state.copy(rooms = state.rooms + (room to ROOM_TURNS))
     emit(RoomChanged(room, FieldPhase.START))
     if (room == Room.GRAVITY) {
-        val fallen = SideId.entries.filter { active(it).floating }
+        val fallen = SideId.entries.filter { active(it).floating || active(it).flyingUp }
+        SideId.entries.forEach(::bringDown)
         SideId.entries.forEach(::weighDown)
         fallen.forEach { message(MessageKey.GROUNDED, it) }
     }
@@ -229,21 +267,40 @@ private fun BattleTurn.guard(side: SideId, guard: Guard): Boolean {
     repeat(streak) { odds *= 3 }
     if (guard.falters && streak > 0 && random.nextInt(odds) != 0) return false
     guards[side] = guard
-    update(side) { it.copy(guardStreak = minOf(streak + 1, MAX_GUARD_STREAK)) }
+    if (guard.counts) update(side) { it.copy(guardStreak = minOf(streak + 1, MAX_GUARD_STREAK)) }
     message(guard.up, side)
     return true
 }
 
 /** What [target] does this turn to stop [move], if it does stop it */
 internal fun BattleTurn.guardAgainst(target: SideId, move: Move): Guard? {
+    val guard = guards[target] ?: return null
+    val status = move.damageClass == "status"
+    // Nothing of that kind goes past it
+    if (guard == Guard.CRAFTY) return guard.takeIf { status }
     if (move.id in BattleConfig.UNPROTECTED) return null
-    return guards[target]?.takeIf {
+    return guard.takeIf {
         when (it) {
-            Guard.PROTECT -> true
+            Guard.PROTECT, Guard.BUNKER, Guard.SPIKY_SHIELD -> true
+            Guard.BULWARK, Guard.KINGS_SHIELD, Guard.OBSTRUCT, Guard.SILK_TRAP, Guard.MAT -> !status
             Guard.QUICK -> move.priority > 0
             Guard.WIDE -> move.spread
-            Guard.ENDURE -> false
+            Guard.ENDURE, Guard.CRAFTY -> false
         }
+    }
+}
+
+/** What the [guard] of the other side does to [attacker], whose [move] it has just stopped, if it has touched it */
+internal fun BattleTurn.punish(guard: Guard, attacker: SideId, move: String) {
+    if (guard !in PUNISHING || !touches(active(attacker), move)) return
+    val from = attacker.other
+    when (guard) {
+        Guard.BUNKER -> inflict(attacker, Status.POISON, from)
+        Guard.BULWARK -> inflict(attacker, Status.BURN, from)
+        Guard.KINGS_SHIELD -> boost(attacker, listOf(Stat.ATTACK to -1), from)
+        Guard.OBSTRUCT -> boost(attacker, listOf(Stat.DEFENSE to -2), from)
+        Guard.SILK_TRAP -> boost(attacker, listOf(Stat.SPEED to -1), from)
+        else -> hurt(attacker, maxOf(active(attacker).stats.hp / THORNS_PART, 1), DamageSource.SPIKY_SHIELD)
     }
 }
 
@@ -297,6 +354,7 @@ internal fun Combatant.receiving(passer: Combatant): Combatant = copy(
     embargo = passer.embargo,
     silenced = passer.silenced,
     healBlock = passer.healBlock,
+    substitute = passer.substitute,
 )
 
 /** Roar and Whirlwind: another one of the target comes out or, against a wild Pokémon, the battle ends */
@@ -401,7 +459,11 @@ internal fun Combatant.tooHeavyFor(move: String): Boolean =
 internal fun pointless(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
-    if (pointlessNow(state, move)) return true
+    if (pointlessNow(state, move) || pointlessBySubstitute(state, move) || pointlessToReach(state, move) ||
+        pointlessToTake(state, move) || pointlessToLeave(state, move)
+    ) {
+        return true
+    }
     if (move.id in FOE_EFFECT_MOVES) return pointlessOnFoe(state, move)
     if (pointlessForItself(state, move) || pointlessToCopy(state, move) || pointlessWithItems(state, move)) return true
     BARRIER_MOVES[move.id]?.let { return it in state.side(SideId.RIVAL).barriers }
@@ -412,7 +474,8 @@ internal fun pointless(state: BattleState, move: Move): Boolean {
     GUARD_MOVES[move.id]?.let { guard ->
         val foes = foe.moves.map { Pokedex.move(it.id) }
         return self.guardStreak > 0 ||
-            (guard == Guard.QUICK && foes.none { it.priority > 0 }) || (guard == Guard.WIDE && foes.none { it.spread })
+            (guard == Guard.QUICK && foes.none { it.priority > 0 }) || (guard == Guard.WIDE && foes.none { it.spread }) ||
+            (guard == Guard.CRAFTY && foes.none { it.damageClass == "status" && it.aimed })
     }
     return when (move.id) {
         BattleConfig.HAZE -> foe.stages.values.sum() <= 0 && self.stages.values.sum() >= 0
@@ -429,6 +492,7 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
     val foe = state.player.current
     if (move.id in FOE_EFFECT_MOVES) return worthwhileOnFoe(state, move)
     if (move.id in SELF_MOVES) return worthwhileForItself(state, move)
+    if (move.id == PARTING_SHOT || move.id == CHILLY_RECEPTION) return worthwhileToLeave(state, move)
     if (move.id in COPY_MOVES || move.id in CALLING_MOVES) return worthwhileToCopy(state, move)
     if (move.id in ITEM_MOVES || move.id == MAGIC_ROOM || move.id == TEATIME) return worthwhileWithItems(state, move)
     fun Combatant.hitsPhysically() = stats.attack >= stats.specialAttack
@@ -451,7 +515,11 @@ internal fun worthwhile(state: BattleState, move: Move): Boolean {
         // The foe loses HP meanwhile
         "protect", "detect" ->
             foe.trapTurns > 0 || foe.status in setOf(Status.BURN, Status.POISON, Status.BAD_POISON)
-        BattleConfig.BATON_PASS -> self.stages.values.sum() >= 2
+        "crafty-shield" -> foe.lastUsed?.takeIf { it != BattleConfig.STRUGGLE }
+            ?.let { Pokedex.move(it).run { damageClass == "status" && aimed } } == true
+        MAT_BLOCK -> true
+        in GUARD_MOVES -> GUARD_MOVES.getValue(move.id) in PUNISHING && (hasTouched(foe) || foe.wearsOut)
+        BattleConfig.BATON_PASS -> self.stages.values.sum() >= 2 || self.substitute > 0
         in BattleConfig.DRIVING_OUT ->
             foe.stages.values.sum() >= 2 || state.side(SideId.PLAYER).hazards.isNotEmpty()
         else -> false

@@ -12,7 +12,7 @@
 >
   <header>
     <h2 class="min-w-0 flex-1">
-      {{ (closable() ? 'battle.team' : 'battle.chooseHeading') | translate }}
+      {{ heading() | translate }}
     </h2>
     @if (closable()) {
       <button
@@ -39,7 +39,7 @@
             slot.labelKey
               | translate: { name: slot.name, hp: slot.member.hp, max: slot.member.maxHp }
           "
-          [disabled]="slot.state !== 'ready' || disabled()"
+          [disabled]="!slot.pickable || disabled()"
           (click)="picked.emit(slot.index)"
         >
           <span class="w-[46px] shrink-0 text-center">
@@ -82,7 +82,7 @@
             <span
               class="pg-tag"
               [class.pg-gold]="slot.state === 'current'"
-              [class.pg-gr]="slot.state === 'ready'"
+              [class.pg-gr]="slot.pickable"
               [class.pg-rd]="slot.state === 'fainted'"
               >{{ slot.noteKey | translate }}</span
             >

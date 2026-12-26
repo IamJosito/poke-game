@@ -14,6 +14,7 @@ describe('navigation', () => {
     expect(tabOf('/minigames')).toBe('adventure');
     expect(tabOf('/idle/mine')).toBe('adventure');
     expect(tabOf('/battle?mode=story')).toBe('adventure');
+    expect(tabOf('/battles/wild')).toBe('adventure');
     expect(tabOf('/box')).toBe('pokemon');
     expect(tabOf('/card')).toBe('pokemon');
     expect(tabOf('/workshop')).toBe('resources');

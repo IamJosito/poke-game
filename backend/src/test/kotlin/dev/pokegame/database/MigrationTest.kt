@@ -221,6 +221,8 @@ class MigrationTest {
                 rescue_balls.given integer not null
                 seen_effects.user_id bigint not null
                 seen_effects.effect character varying not null
+                seen_zones.user_id bigint not null
+                seen_zones.zone character varying not null
                 sessions.id bigint not null
                 sessions.user_id bigint not null
                 sessions.token_hash character varying not null

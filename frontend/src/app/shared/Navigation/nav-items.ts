@@ -82,7 +82,7 @@ export function tabOf(url: string): TabId | null {
     return 'home';
   }
   const inside = (items: readonly NavItem[]) => items.some(({ path }) => isInside(url, path));
-  if (inside(ADVENTURE_ITEMS) || isInside(url, '/battle')) {
+  if (inside(ADVENTURE_ITEMS) || ['/battle', '/battles'].some((path) => isInside(url, path))) {
     return 'adventure';
   }
   if (inside(POKEMON_ITEMS)) {

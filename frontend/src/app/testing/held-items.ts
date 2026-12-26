@@ -3,7 +3,7 @@ import { PokemonCopy } from '../models/capture.model';
 import { OwnedHeldItem } from '../models/held-item.model';
 import { CAPTURES_URL, COPIES_URL } from '../services/capture.service';
 import { HELD_ITEMS_URL } from '../services/held-item.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { copyOf } from './captures';
 import { pokemonListResponse } from './pokemon';
 
@@ -36,7 +36,7 @@ export function flushHeldItems(
   bag: Record<string, number> = {},
 ): void {
   http
-    .match(FIRST_GENERATION_URL)
+    .match(POKEMON_LIST_URL)
     .forEach((request) => request.flush(pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur')));
   http.match(CAPTURES_URL).forEach((request) => request.flush({ captures: [] }));
   http

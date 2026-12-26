@@ -113,8 +113,10 @@ private suspend fun ApplicationCall.receiveTeam(): List<TeamPokemon>? {
 
 /** Why it cannot be in a team, or null. Its level holds back no move the species learns. */
 private fun TeamPokemonBody.error(): CodedErrorResponse? {
-    val species = Pokedex.species.find { it.id == pokemonId }
-        ?: return CodedErrorResponse("pokemonId must be from 1 to ${Pokedex.species.size}", "INVALID_TEAM")
+    if (!Pokedex.has(pokemonId)) {
+        return CodedErrorResponse("pokemonId must be from 1 to ${Pokedex.species.size}", "INVALID_TEAM")
+    }
+    val species = Pokedex.species(pokemonId)
     trainingError(TrainingRequest(points, moves, nature, ability))?.let {
         return CodedErrorResponse(it, "INVALID_TEAM")
     }

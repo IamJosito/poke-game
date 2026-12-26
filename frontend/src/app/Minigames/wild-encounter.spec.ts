@@ -4,7 +4,7 @@ import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ARCADE_URL } from '../services/arcade.service';
 import { CAPTURES_URL } from '../services/capture.service';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { capturesOf, captureResultOf, copyOf, flushEncounter } from '../testing/captures';
 import { pokemonListResponse } from '../testing/pokemon';
 import { flushPokemonDetail } from '../testing/pokemon-detail';
@@ -67,7 +67,7 @@ describe('WildEncounter', () => {
       const { arcade } = TestBed.inject(GameActivity);
       TestBed.tick();
       http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([])));
-      http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur'));
+      http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur'));
       await settle();
       if (mode === 'story') {
         encounter.search();
@@ -93,7 +93,7 @@ describe('WildEncounter', () => {
     const { encounter, http } = setup('story');
     TestBed.tick();
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await settle();
     encounter.search();
     await flushEncounter(http, { pokemonId: 1 });
@@ -125,7 +125,7 @@ describe('WildEncounter', () => {
     const { encounter, http } = setup('story');
     TestBed.tick();
     http.expectOne(CAPTURES_URL).flush(capturesOf([]));
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
     await settle();
     const refresh = vi.spyOn(TestBed.inject(HeldItemStore), 'refresh').mockResolvedValue();
     const catchHolding = async (heldItem: CaughtItem | null) => {

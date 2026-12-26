@@ -11,6 +11,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
+import { SPECIES_COUNT } from '../catalog/species';
 import { FRIEND_TEAM_SIZE, TeamPokemon } from '../models/friend-team.model';
 import { MAX_LEARN_LEVEL, TOTAL_POINTS_MAX } from '../models/training.model';
 import { LanguageService } from '../services/language.service';
@@ -45,7 +46,7 @@ import {
 
 /**
  * The editor of a team for the even battles, at /friends/teams/:teamId (`new` for another one):
- * the training zone without its cost, for three Pokémon of the 151 at level 50. Nothing is sent
+ * the training zone without its cost, for three Pokémon of any species at level 50. Nothing is sent
  * until «Save team», and leaving with changes that are not saved asks first.
  */
 @Component({
@@ -70,6 +71,7 @@ import {
 export class TeamEditorPageComponent implements CanLeave {
   protected readonly authStore = inject(AuthStore);
   protected readonly store = inject(FriendTeamStore);
+  protected readonly speciesCount = SPECIES_COUNT;
   private readonly pokemonStore = inject(PokemonStore);
   private readonly language = inject(LanguageService);
   private readonly toasts = inject(ToastService);
@@ -180,10 +182,11 @@ export class TeamEditorPageComponent implements CanLeave {
   protected readonly pickerMessage = computed(() => {
     const leaving = this.leaving();
     return leaving === null
-      ? this.language.translate('teams.anyone')
+      ? this.language.translate('teams.anyone', { total: SPECIES_COUNT })
       : this.language.translate('teams.replaces', {
           name: this.speciesNames().get(leaving) ?? '',
           team: this.name(),
+          total: SPECIES_COUNT,
         });
   });
 

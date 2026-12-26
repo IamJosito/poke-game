@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { loadCatalog } from '../catalog/pokedex-catalog';
-import { FIRST_GENERATION_URL } from '../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../services/pokemon.service';
 import { snapshotHtml } from '../testing/html';
 import { pokemonListResponse } from '../testing/pokemon';
 import { SpeciesPickerComponent } from './species-picker';
@@ -23,7 +23,7 @@ describe('SpeciesPickerComponent', () => {
     fixture.componentInstance.picked.subscribe(picked);
     fixture.componentInstance.closed.subscribe(closed);
     TestBed.tick();
-    const request = TestBed.inject(HttpTestingController).expectOne(FIRST_GENERATION_URL);
+    const request = TestBed.inject(HttpTestingController).expectOne(POKEMON_LIST_URL);
     const list = pokemonListResponse('bulbasaur', 'ivysaur', 'venusaur', 'charmander');
     if (answer) {
       request.flush(list);

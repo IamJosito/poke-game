@@ -1,5 +1,6 @@
 package dev.pokegame.admin
 
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.catchWild
 import dev.pokegame.support.TEST_PASSWORD
@@ -207,7 +208,10 @@ class AdminResourcesTest {
         assertEquals(moneyError, money(ash, 2, "shinyTokens", 1000, "give"))
         assertEquals(moneyError, money(ash, 2, "gold", 1, "give"))
         assertEquals("""400 {"error":"operation must be give or remove"}""", money(ash, 2, "pokedollars", 1, "x"))
-        assertEquals("""400 {"error":"pokemonId must be between 1 and 151"}""", pokemon(ash, 2, 152, false))
+        val last = Pokedex.species.size
+        listOf(0, last + 1).forEach {
+            assertEquals("""400 {"error":"pokemonId must be between 1 and $last"}""", pokemon(ash, 2, it, false))
+        }
         val levelError = """400 {"error":"level must be between 2 and 100"}"""
         assertEquals(levelError, pokemon(ash, 2, 25, false, level = null))
         assertEquals(levelError, pokemon(ash, 2, 25, false, level = 1))
@@ -275,6 +279,8 @@ class AdminResourcesTest {
         val given = copies["copies"]!!.jsonArray.map { it.jsonObject }
         assertEquals(listOf(1, 2), given.map { it["id"]!!.jsonPrimitive.int })
         assertEquals(listOf(25, 150), given.map { it["pokemonId"]!!.jsonPrimitive.int })
+        // What the index that keeps the legendary ones unique looks at
+        assertEquals("false, true", query(dataSource, "SELECT legendary::text FROM pokemon_copies ORDER BY pokemon_id"))
         assertEquals(listOf(5, 70), given.map { it["level"]!!.jsonPrimitive.int })
         assertEquals(listOf(true, false), given.map { it["shiny"]!!.jsonPrimitive.boolean })
         assertEquals(listOf(0, 1), given.map { it["slot"]!!.jsonPrimitive.int })

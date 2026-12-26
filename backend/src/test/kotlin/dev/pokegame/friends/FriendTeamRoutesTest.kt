@@ -3,6 +3,7 @@ package dev.pokegame.friends
 import dev.pokegame.battle.AWAITING_THEIR_POKEMON
 import dev.pokegame.battle.REWARD_ITEMS
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.pokedex.Pokedex
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -140,7 +141,7 @@ class FriendTeamRoutesTest {
             team(charizard, mewtwo, pikachu, snorlax) to "INVALID_TEAM",
             team(charizard, mewtwo, charizard) to "REPEATED_POKEMON",
             with(pokemon(0, "blaze")) to "INVALID_TEAM",
-            with(pokemon(152, "overgrow")) to "INVALID_TEAM",
+            with(pokemon(Pokedex.species.size + 1, "overgrow")) to "INVALID_TEAM",
             // Points: over the most of a stat, over the total, below zero and not six
             with(pokemon(143, "immunity", points = "33,0,0,0,0,0")) to "INVALID_TEAM",
             with(pokemon(143, "immunity", points = "32,32,3,0,0,0")) to "INVALID_TEAM",

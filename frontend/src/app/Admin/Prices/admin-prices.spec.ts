@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { ItemPrice } from '../../models/price.model';
 import { AUTH_URL } from '../../services/auth.service';
 import { CAPTURES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { ADMIN_PRICES_URL } from '../../services/price.service';
 import { ToastService } from '../../shared/Toast/toast.service';
 import { capturesOf } from '../../testing/captures';
@@ -46,7 +46,7 @@ describe('AdminPricesComponent', () => {
       http.match(`${AUTH_URL}/me`);
       http.match(CAPTURES_URL).forEach((request) => request.flush(capturesOf([1])));
       http
-        .match(FIRST_GENERATION_URL)
+        .match(POKEMON_LIST_URL)
         .forEach((request) => request.flush(pokemonListResponse('bulbasaur')));
       await settle();
       await settle();

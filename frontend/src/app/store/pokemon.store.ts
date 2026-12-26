@@ -6,7 +6,7 @@ import { PokemonService } from '../services/pokemon.service';
 export const PokemonStore = signalStore(
   { providedIn: 'root' },
   withProps(() => ({
-    _resource: inject(PokemonService).firstGenerationResource(),
+    _resource: inject(PokemonService).listResource(),
   })),
   withComputed(({ _resource }) => ({
     // Reading value() of a failed resource throws, so check hasValue() first

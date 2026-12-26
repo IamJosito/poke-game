@@ -29,8 +29,8 @@
           type="search"
           class="pg-inp !pl-[38px]"
           autocomplete="off"
-          [placeholder]="'friends.search' | translate"
-          [attr.aria-label]="'friends.search' | translate"
+          [placeholder]="'friends.search' | translate: { total: speciesCount }"
+          [attr.aria-label]="'friends.search' | translate: { total: speciesCount }"
           (input)="search.set(field.value)"
           data-testid="species-search"
         />

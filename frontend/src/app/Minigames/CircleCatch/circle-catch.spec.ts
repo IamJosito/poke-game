@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { snapshotHtml } from '../../testing/html';
 import { pokemonListResponse } from '../../testing/pokemon';
 import {
@@ -121,7 +121,7 @@ describe('CircleCatchComponent', () => {
       ['poke-ball', 'master-ball'],
       [{ ballType: 'great-ball', effectId: 'master-ball' }],
     );
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
     // The arcade spends no ball, so it does not ask for them
     if (mode === 'story') {
       await flushInventory(http, inventory);

@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { SPECIES_COUNT } from '../../../catalog/species';
 import { TranslationKey } from '../../../i18n/translations';
 import { PokemonCopy } from '../../../models/capture.model';
 import { Friend } from '../../../models/friend.model';
@@ -40,6 +41,7 @@ import { SpeciesNames } from './trade-names';
 export class TradeDialogComponent {
   private readonly friends = inject(FriendStore);
   private readonly pokemons = inject(PokemonStore).pokemons;
+  protected readonly speciesCount = SPECIES_COUNT;
   protected readonly names = inject(SpeciesNames);
   protected readonly phone = inject(PHONE_SCREEN)();
 

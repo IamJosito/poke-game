@@ -7,7 +7,7 @@ import { provideRouter, Router } from '@angular/router';
 import { User } from '../../models/auth.model';
 import { PokemonCopy } from '../../models/capture.model';
 import { CAPTURES_URL, COPIES_URL } from '../../services/capture.service';
-import { FIRST_GENERATION_URL } from '../../services/pokemon.service';
+import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { TRAINER_URL } from '../../services/trainer.service';
 import { WALLET_URL } from '../../services/wallet.service';
 import { capturesOf, copyOf } from '../../testing/captures';
@@ -79,7 +79,7 @@ describe('TrainerCardComponent', () => {
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(CAPTURES_URL).flush(capturesOf(captured));
     http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
-    http.expectOne(FIRST_GENERATION_URL).flush(pokemonListResponse(...names));
+    http.expectOne(POKEMON_LIST_URL).flush(pokemonListResponse(...names));
     await flushInventory(http, { cosmetics });
     await settle();
     http.expectOne(WALLET_URL).flush({ pokedollars, shinyTokens: 0 });

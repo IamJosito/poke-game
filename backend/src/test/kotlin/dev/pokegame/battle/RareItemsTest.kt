@@ -348,6 +348,8 @@ class RareItemsTest : DuelTest() {
         assertEquals(here, STILL_EVOLVING - later)
         assertEquals(beyond.toSet(), later.map { Pokedex.species(it).name.lowercase() }.toSet())
         assertEquals(83, STILL_EVOLVING.size)
+        // Only their forms of Galar evolve
+        assertEquals(emptySet(), STILL_EVOLVING intersect setOf(83, 122))
 
         fun taken(id: Int, move: String, item: String?) = duel(plain(charizard, move), plain(id, "splash").holding(item)).play(move)
         for (move in listOf("slash", "flamethrower")) {

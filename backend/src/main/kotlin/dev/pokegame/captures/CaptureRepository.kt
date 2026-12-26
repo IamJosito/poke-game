@@ -44,10 +44,10 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * First generation legendary and mythical Pokémon: a user can only have one of each, apart from the
- * ones of a reputation reward or sent by a friend.
+ * The legendary and mythical Pokémon: a user can only have one of each, apart from the ones of a
+ * reputation reward or sent by a friend. The database keeps it too, by [PokemonCopies.legendary].
  */
-val UNIQUE_POKEMON = setOf(144, 145, 146, 150, 151)
+val UNIQUE_POKEMON: Set<Int> = Pokedex.species.filter { it.legendary }.mapTo(mutableSetOf()) { it.id }
 
 /** How many Pokémon fit in one Box of the Box screen: 6 columns by 5 rows. */
 const val BOX_SIZE = 30
@@ -72,6 +72,9 @@ private object PokemonCopies : Table("pokemon_copies") {
     val id = long("id").autoIncrement()
     val userId = long("user_id")
     val pokemonId = integer("pokemon_id")
+
+    /** One of [UNIQUE_POKEMON]: what the index that keeps them unique looks at. None evolves, nor comes from evolving */
+    val legendary = bool("legendary")
     val capturedAt = registerColumn("captured_at", InstantColumnType()).databaseGenerated()
     val boxNumber = integer("box_number").nullable()
     val boxSlot = integer("box_slot").nullable()
@@ -789,6 +792,7 @@ private fun lock(userId: Long): String =
 private fun UpdateBuilder<*>.fill(userId: Long, pokemon: NewPokemon, position: Int?) {
     this[PokemonCopies.userId] = userId
     this[PokemonCopies.pokemonId] = pokemon.pokemonId
+    this[PokemonCopies.legendary] = pokemon.pokemonId in UNIQUE_POKEMON
     this[PokemonCopies.boxNumber] = position?.let { it / BOX_SIZE + 1 }
     this[PokemonCopies.boxSlot] = position?.let { it % BOX_SIZE }
     this[PokemonCopies.shiny] = pokemon.shiny

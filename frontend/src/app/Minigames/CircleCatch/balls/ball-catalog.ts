@@ -28,8 +28,8 @@ function moves(
 const text = (value: string) => ({ text: value });
 
 /**
- * Every Poké Ball of the game, in the order the picker shows them. They all catch the same: what
- * changes is how they look and move. A new one only needs an entry here, with its PokeAPI item id
+ * Every Poké Ball of the game, in the order the picker shows them. They all catch the same but for
+ * the {@link SURE_BALL}: what changes is how they look and move. A new one only needs an entry here, with its PokeAPI item id
  * and name: the ball dialog and the animations take it from this list.
  */
 export const BALLS: readonly BallDefinition[] = [
@@ -264,6 +264,9 @@ export const BALLS: readonly BallDefinition[] = [
 ];
 
 export const DEFAULT_BALL = BALLS[0];
+
+/** It never misses nor lets a Pokémon out */
+export const SURE_BALL = BALLS.find(({ name }) => name === 'master-ball')!;
 
 /** How the Poké Ball is thrown, which is how every ball is until it is given another effect */
 export const DEFAULT_THROW: BallAnimation = { ...DEFAULT_BALL.animation, trail: true };

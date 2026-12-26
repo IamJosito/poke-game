@@ -22,7 +22,8 @@ export function throwQuality(ring: number): ThrowQuality {
 
 /**
  * Chance of catching, from 0 to 1. The species sets the chance of a plain throw, and the quality
- * of the throw counts like that many attempts in one. Every ball catches the same.
+ * of the throw counts like that many attempts in one. Every ball catches the same, but for the
+ * Master Ball, which does not need any chance.
  */
 export function catchChance(captureRate: number, throwBonus = 1): number {
   const base = EASIEST_CHANCE * (captureRate / 255) ** 0.75;

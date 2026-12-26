@@ -492,6 +492,33 @@ describe('CircleCatchComponent', () => {
     expect(ball().disabled).toBe(false);
   });
 
+  it('always catches with a Master Ball, however bad the throw is', async () => {
+    localStorage.setItem(LAST_BALL_KEY, 'master-ball');
+    const { http, animator, meet, flick, sounds, encounter } = await setup(
+      [],
+      undefined,
+      'story',
+      0,
+      { pokeballs: [{ id: 'master-ball', quantity: 1 }] },
+    );
+    const capture = vi.spyOn(encounter, 'capture');
+    await meet();
+    // Away from the Pokémon, and with the worst luck
+    animator.gap.x = 500;
+    vi.mocked(Math.random).mockReturnValue(0.99);
+
+    await flick(400);
+    expect(http.expectOne(`${INVENTORY_URL}/throws`).request.body).toEqual({ ball: 'master-ball' });
+
+    await vi.waitFor(() => expect(capture).toHaveBeenCalledWith(1, 'master-ball'));
+    // It flies to where the Pokémon is, from where it was let go
+    expect(animator.fly.mock.calls[0][3]).toEqual({ x: 500, y: -20 });
+    expect(animator.motion.pause).toHaveBeenCalled();
+    expect(animator.miss).not.toHaveBeenCalled();
+    expect(animator.breakOut).not.toHaveBeenCalled();
+    expect(sounds()).not.toContain('miss');
+  });
+
   it('draws the ring in front of the pokemon, as wide as the white circle', async () => {
     const { find, meet } = await setup();
     await meet();

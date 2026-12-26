@@ -1,14 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
 import { InventoryStore } from '../../store/inventory.store';
-import { BALLS, DEFAULT_BALL } from './balls/ball-catalog';
+import { BALLS, DEFAULT_BALL, SURE_BALL } from './balls/ball-catalog';
 import { BallDefinition } from './balls/ball.model';
 
 export const LAST_BALL_KEY = 'pokegame.lastBall';
 
 /**
- * The Poké Balls of the trainer, as the minigame shows them. They all catch the same; how many of
- * each there are is kept by the server, in the inventory.
+ * The Poké Balls of the trainer, as the minigame shows them. They all catch the same but the
+ * Master Ball, which always does; how many of each there are is kept by the server, in the inventory.
  */
 @Injectable({ providedIn: 'root' })
 export class BallInventoryService {
@@ -21,10 +21,13 @@ export class BallInventoryService {
     return BALLS.filter(({ name }) => (balls.get(name) ?? 0) > 0);
   });
 
-  /** In the arcade nothing is spent: the basic ball and every ball the trainer has */
+  /**
+   * In the arcade nothing is spent: the basic ball and every ball the trainer has. Not the Master
+   * Ball, as one that never runs out would catch, and pay, without end
+   */
   readonly free = computed((): readonly BallDefinition[] => [
     DEFAULT_BALL,
-    ...this.owned().filter((ball) => ball !== DEFAULT_BALL),
+    ...this.owned().filter((ball) => ball !== DEFAULT_BALL && ball !== SURE_BALL),
   ]);
 
   readonly counts = this.store.balls;

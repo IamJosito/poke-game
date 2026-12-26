@@ -1,0 +1,28 @@
+// The scenes of the zones, shared with the game frame
+@use '../shared/GameFrame/scene';
+
+.zone-picture {
+  background-position: center;
+  background-size: cover;
+  image-rendering: pixelated;
+}
+.zone-locked {
+  filter: grayscale(1) brightness(0.55);
+}
+.zone-scene-locked {
+  filter: grayscale(1) brightness(0.6);
+}
+
+@media (min-width: 768px) {
+  // The frame of `pg-scene`, which phones do without
+  .zone-scene {
+    border: 3px solid #fff;
+    border-radius: var(--r4);
+    box-shadow: 0 0 0 3px var(--edge);
+  }
+}
+@media (max-width: 767.98px) {
+  .zone-card::before {
+    content: none;
+  }
+}

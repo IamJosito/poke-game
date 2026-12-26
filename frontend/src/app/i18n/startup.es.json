@@ -22,7 +22,9 @@
     "training": "Entrenamiento | PokeGame",
     "box": "Caja Pokémon | PokeGame",
     "card": "Tarjeta de entrenador | PokeGame",
-    "reputation": "Reputación | PokeGame"
+    "reputation": "Reputación | PokeGame",
+    "tallGrass": "Hierba alta | PokeGame",
+    "trainers": "Entrenadores | PokeGame"
   },
   "loading": {
     "heading": "Cargando",

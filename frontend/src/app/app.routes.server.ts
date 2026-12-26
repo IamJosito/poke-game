@@ -16,6 +16,11 @@ export const serverRoutes: ServerRoute[] = [
     path: 'battle',
     renderMode: RenderMode.Client,
   },
+  // Which zones are open depends on the account, which only the browser knows
+  {
+    path: 'battles/**',
+    renderMode: RenderMode.Client,
+  },
   // Its guard asks for a session, which only the browser has
   {
     path: 'reputation',

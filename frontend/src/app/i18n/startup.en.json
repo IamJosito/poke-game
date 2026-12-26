@@ -22,7 +22,9 @@
     "training": "Training | PokeGame",
     "box": "Pokémon Box | PokeGame",
     "card": "Trainer card | PokeGame",
-    "reputation": "Reputation | PokeGame"
+    "reputation": "Reputation | PokeGame",
+    "tallGrass": "Tall Grass | PokeGame",
+    "trainers": "Trainers | PokeGame"
   },
   "loading": {
     "heading": "Loading",

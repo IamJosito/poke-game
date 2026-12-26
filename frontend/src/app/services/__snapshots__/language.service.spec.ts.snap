@@ -2860,6 +2860,7 @@ exports[`LanguageService > has the same texts and placeholders in every language
   "battles.seeTournament: ",
   "battles.guestTitle: ",
   "battles.guestText: ",
+  "battles.wildFirst: ",
 ]
 `;
 

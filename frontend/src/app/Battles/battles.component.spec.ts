@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { PokemonCopy } from '../models/capture.model';
 import { BattleRare } from '../models/battle.model';
 import { BattleZones } from '../models/battle-zone.model';
 import { BATTLES_URL } from '../services/battle.service';
@@ -12,7 +13,7 @@ import { INVENTORY_URL } from '../services/inventory.service';
 import { MEDALS_WON } from '../services/medals';
 import { accessNavigation } from '../testing/access';
 import { battleZones } from '../testing/battle-zones';
-import { capturesOf } from '../testing/captures';
+import { capturesOf, copyOf } from '../testing/captures';
 import { snapshotHtml } from '../testing/html';
 import { inventoryOf, settle } from '../testing/inventory';
 import { ASH_SESSION, storeSession } from '../testing/session';
@@ -29,6 +30,7 @@ describe('BattlesComponent', () => {
     zones = battleZones(22, ['costa']) as BattleZones | null,
     medals = 0,
     choice = undefined as BattleRare['choice'],
+    copies = [copyOf()] as PokemonCopy[] | 'failed' | 'pending',
   } = {}) {
     storeSession(loggedIn ? ASH_SESSION : null);
     TestBed.configureTestingModule({
@@ -58,16 +60,25 @@ describe('BattlesComponent', () => {
       await settle();
       const answers: Record<string, object> = {
         [CAPTURES_URL]: capturesOf([]),
-        [COPIES_URL]: { copies: [], boxSize: 30, boxes: 40 },
         [INVENTORY_URL]: inventoryOf({
           activeBerry: { id: 'occa-berry', endsAt: '2026-12-07T10:03:00Z', secondsLeft: 95 },
         }),
       };
+      if (copies === 'failed') {
+        http.expectOne(COPIES_URL).flush('boom', { status: 500, statusText: 'Error' });
+      } else if (copies !== 'pending') {
+        http.expectOne(COPIES_URL).flush({ copies, boxSize: 30, boxes: 40 });
+      }
       for (const [url, body] of Object.entries(answers)) {
         http.match(url).forEach((request) => request.flush(body));
       }
     }
-    await stable();
+    if (copies === 'pending') {
+      await settle();
+      fixture.detectChanges();
+    } else {
+      await stable();
+    }
     const element = fixture.nativeElement as HTMLElement;
     const find = <T extends HTMLElement>(selector: string) => element.querySelector<T>(selector);
     const text = (selector: string) => find(selector)?.textContent?.replace(/\s+/g, ' ').trim();
@@ -136,6 +147,23 @@ describe('BattlesComponent', () => {
     });
     expect(find('[data-rare-pending]')).toBeNull();
   });
+
+  it('takes an account with no Pokémon to catch its first one with the minigames', async () => {
+    const { find, link, text } = await setup({ copies: [] });
+
+    expect(link('wild')).toBe('/minigames');
+    expect(text('[data-option="wild"] [data-go]')).toBe('Catch');
+    expect(text('[data-option="wild"] .pg-mut')).toContain('Catch your first Pokémon here');
+    expect(find('[data-option="wild"] [data-tag]')).toBeNull();
+  });
+
+  it.each(['pending', 'failed'] as const)(
+    'leads to the zones while the Pokémon of the account are %s',
+    async (copies) => {
+      const { link } = await setup({ copies });
+      expect(link('wild')).toBe('/battles/wild');
+    },
+  );
 
   it('only lets a visitor catch, and offers an account', async () => {
     const { element, find, http, link } = await setup({ loggedIn: false });

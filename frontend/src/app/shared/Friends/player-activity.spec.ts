@@ -36,6 +36,8 @@ describe('PlayerActivity', () => {
     expect(activity.current()).toBeNull();
     expect(await at('/battle?mode=arcade')).toBe('battle');
     expect(await at('/battles/wild')).toBe('story');
+    // Catching the first Pokémon of an account
+    expect(await at('/minigames')).toBe('story');
     expect(await at('/arcade')).toBeNull();
     arcade.set('circle');
     expect(activity.current()).toBe('circle');

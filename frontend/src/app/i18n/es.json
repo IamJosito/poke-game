@@ -790,6 +790,27 @@
     "heading": "Notas del parche",
     "updated": "¡PokeGame se ha actualizado a la versión {version}! Esto es lo que ha cambiado."
   },
+  "release160": {
+    "date": "26 de diciembre de 2026",
+    "battleTitle": "Combates",
+    "battleMoves": "Más de 800 movimientos funcionan con sus reglas oficiales, y cada especie aprende los que le tocan oficialmente.",
+    "battleAnimations": "Todos los movimientos, habilidades, estados, climas y campos tienen una animación nueva en pixel art con su propio sonido.",
+    "battleTactics": "Barreras, trampas, Sustituto, movimientos de dos turnos y otros que cambian o copian abren nuevas formas de ganar.",
+    "itemsTitle": "Objetos equipados",
+    "itemsEquip": "Tus Pokémon pueden llevar uno de más de 200 objetos y bayas, que actúan en combate.",
+    "itemsGet": "Cómpralos en la tienda, captura Pokémon salvajes que lleven uno o elige los raros con tu reputación.",
+    "itemsRivals": "Los rivales también los llevan, y ganar combates de Historia en muy difícil puede darte objetos raros.",
+    "friendsTitle": "Amigos",
+    "friendsPanel": "Añade amigos, ordénalos en grupos y mira qué están haciendo o cuándo se conectaron por última vez.",
+    "friendsTrades": "Intercambia Pokémon en directo o por solicitud, y envía regalos.",
+    "friendsBattles": "Lucha en directo contra tus amigos con tu equipo, o en modo Igualado con equipos que preparas gratis.",
+    "lookTitle": "Aspecto y sonido",
+    "lookStyle": "Un estilo nuevo en todas las pantallas, del móvil a los monitores grandes, con cuatro temas más.",
+    "lookSound": "Música y sonidos nuevos, grabados, con tres estilos de sonido.",
+    "generalTitle": "Y además",
+    "generalMasterBall": "La Master Ball ya no falla nunca en la Historia. En el Arcade, donde las Balls no se gastan, ya no se ofrece.",
+    "generalAdmin": "Los administradores pueden dar objetos, poner sus precios y dar un Pokémon que ya lleve uno."
+  },
   "release150": {
     "date": "20 de diciembre de 2026",
     "battleTitle": "Combates",

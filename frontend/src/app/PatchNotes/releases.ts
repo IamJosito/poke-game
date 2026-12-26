@@ -9,6 +9,40 @@ export type Release = {
 /** What each version brought, newest first */
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0',
+    dateKey: 'release160.date',
+    sections: [
+      {
+        titleKey: 'release160.battleTitle',
+        itemKeys: [
+          'release160.battleMoves',
+          'release160.battleAnimations',
+          'release160.battleTactics',
+        ],
+      },
+      {
+        titleKey: 'release160.itemsTitle',
+        itemKeys: ['release160.itemsEquip', 'release160.itemsGet', 'release160.itemsRivals'],
+      },
+      {
+        titleKey: 'release160.friendsTitle',
+        itemKeys: [
+          'release160.friendsPanel',
+          'release160.friendsTrades',
+          'release160.friendsBattles',
+        ],
+      },
+      {
+        titleKey: 'release160.lookTitle',
+        itemKeys: ['release160.lookStyle', 'release160.lookSound'],
+      },
+      {
+        titleKey: 'release160.generalTitle',
+        itemKeys: ['release160.generalMasterBall', 'release160.generalAdmin'],
+      },
+    ],
+  },
+  {
     version: '1.5.0',
     dateKey: 'release150.date',
     sections: [

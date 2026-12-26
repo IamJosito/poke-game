@@ -790,6 +790,27 @@
     "heading": "Patch notes",
     "updated": "PokeGame was updated to version {version}! This is what changed."
   },
+  "release160": {
+    "date": "December 26, 2026",
+    "battleTitle": "Battles",
+    "battleMoves": "Over 800 moves work, with their official rules, and every species learns the ones it officially can.",
+    "battleAnimations": "Every move, ability, status, weather and terrain has a new pixel art animation with its own sound.",
+    "battleTactics": "Barriers, hazards, Substitute, two-turn moves and moves that switch or copy open up new ways to win.",
+    "itemsTitle": "Held items",
+    "itemsEquip": "Your Pokémon can hold one of more than 200 items and berries, which work in battle.",
+    "itemsGet": "Buy them in the shop, catch wild Pokémon that hold one, or choose rare ones with your reputation.",
+    "itemsRivals": "Rivals hold items too, and winning Story battles at very hard can give you rare ones.",
+    "friendsTitle": "Friends",
+    "friendsPanel": "Add friends, put them in groups and see what they are doing or when they were last online.",
+    "friendsTrades": "Trade Pokémon live or by request, and send gifts.",
+    "friendsBattles": "Battle your friends live with your own team, or in Even mode with teams you prepare for free.",
+    "lookTitle": "Looks and sound",
+    "lookStyle": "A new style on every screen, from phones to big monitors, with four more themes.",
+    "lookSound": "New recorded music and sounds, with three sound styles.",
+    "generalTitle": "And also",
+    "generalMasterBall": "The Master Ball now never fails in the Story. It is no longer offered in the Arcade, where balls are not spent.",
+    "generalAdmin": "Admins can give items, set their prices and give a Pokémon already holding one."
+  },
   "release150": {
     "date": "December 20, 2026",
     "battleTitle": "Battles",

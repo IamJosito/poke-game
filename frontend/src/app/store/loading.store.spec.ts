@@ -15,7 +15,6 @@ import { capturesOf } from '../testing/captures';
 describe('LoadingStore', () => {
   afterEach(() => {
     localStorage.clear();
-    vi.unstubAllGlobals();
   });
 
   function setup({ automatic = true, maximumMs = 5000, providers = [] as Provider[] } = {}) {
@@ -57,9 +56,9 @@ describe('LoadingStore', () => {
     http.verify();
   });
 
-  it('loads every image of a logged in user before opening the app, each one once', async () => {
+  it('loads the images of a logged in user but the artworks, each one once', async () => {
     storeSession();
-    const { store, flushList, flushCaptures, ready, names } = setup();
+    const { store, flushList, flushCaptures, ready, names, urls } = setup();
 
     flushList();
     TestBed.tick();
@@ -69,6 +68,8 @@ describe('LoadingStore', () => {
 
     expect(names()).toMatchSnapshot();
     expect(new Set(names()).size).toBe(names().length);
+    expect(urls().filter((url) => url.includes('artwork'))).toEqual([]);
+    expect(store.progress()).toBe(100);
   });
 
   it('loads the landscapes and the type labels of the minigame', async () => {
@@ -79,18 +80,6 @@ describe('LoadingStore', () => {
 
     expect(urls()).toContain('assets/backgrounds/volcano.svg');
     expect(urls()).toContain(typeIconUrl('fire'));
-  });
-
-  it('spares the data of users who ask for it', async () => {
-    vi.stubGlobal('navigator', { connection: { saveData: true } });
-    storeSession();
-    const { flushList, flushCaptures, ready, names } = setup();
-
-    flushList();
-    flushCaptures();
-    await ready();
-
-    expect(names()).not.toContain('other/official-artwork/2.png');
   });
 
   it('shows up again after logging in, but not after logging out', async () => {

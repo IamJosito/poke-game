@@ -1,11 +1,9 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`LoadingStore > loads every image of a logged in user before opening the app, each one once 1`] = `
+exports[`LoadingStore > loads the images of a logged in user but the artworks, each one once 1`] = `
 [
   "1.png",
   "2.png",
-  "other/official-artwork/1.png",
-  "other/official-artwork/2.png",
 ]
 `;
 

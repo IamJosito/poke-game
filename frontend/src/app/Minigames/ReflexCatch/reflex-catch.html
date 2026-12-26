@@ -147,6 +147,8 @@
         {{ 'capture.fled' | translate }}
       } @else if (phase() === 'landed') {
         {{ (saving ? 'capture.saving' : 'capture.notSaved') | translate }}
+      } @else if (drawing()) {
+        {{ 'detail.loading' | translate }}
       } @else {
         {{ 'reflex.appeared' | translate: { name: pokemon.displayName } }}
       }

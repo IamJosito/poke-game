@@ -1,0 +1,776 @@
+{
+  "leaders": [
+    {
+      "id": "brock",
+      "region": "kanto",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Brock",
+        "en": "Brock"
+      },
+      "sprite": "brock"
+    },
+    {
+      "id": "misty",
+      "region": "kanto",
+      "medal": 2,
+      "type": "water",
+      "name": {
+        "es": "Misty",
+        "en": "Misty"
+      },
+      "sprite": "misty"
+    },
+    {
+      "id": "lt-surge",
+      "region": "kanto",
+      "medal": 3,
+      "type": "electric",
+      "name": {
+        "es": "Lt. Surge",
+        "en": "Lt. Surge"
+      },
+      "sprite": "ltsurge"
+    },
+    {
+      "id": "erika",
+      "region": "kanto",
+      "medal": 4,
+      "type": "grass",
+      "name": {
+        "es": "Erika",
+        "en": "Erika"
+      },
+      "sprite": "erika"
+    },
+    {
+      "id": "koga",
+      "region": "kanto",
+      "medal": 5,
+      "type": "poison",
+      "name": {
+        "es": "Koga",
+        "en": "Koga"
+      },
+      "sprite": "koga"
+    },
+    {
+      "id": "sabrina",
+      "region": "kanto",
+      "medal": 6,
+      "type": "psychic",
+      "name": {
+        "es": "Sabrina",
+        "en": "Sabrina"
+      },
+      "sprite": "sabrina"
+    },
+    {
+      "id": "blaine",
+      "region": "kanto",
+      "medal": 7,
+      "type": "fire",
+      "name": {
+        "es": "Blaine",
+        "en": "Blaine"
+      },
+      "sprite": "blaine"
+    },
+    {
+      "id": "giovanni",
+      "region": "kanto",
+      "medal": 8,
+      "type": "ground",
+      "name": {
+        "es": "Giovanni",
+        "en": "Giovanni"
+      },
+      "sprite": "giovanni"
+    },
+    {
+      "id": "falkner",
+      "region": "johto",
+      "medal": 1,
+      "type": "flying",
+      "name": {
+        "es": "Pegaso",
+        "en": "Falkner"
+      },
+      "sprite": "falkner"
+    },
+    {
+      "id": "bugsy",
+      "region": "johto",
+      "medal": 2,
+      "type": "bug",
+      "name": {
+        "es": "Antón",
+        "en": "Bugsy"
+      },
+      "sprite": "bugsy"
+    },
+    {
+      "id": "whitney",
+      "region": "johto",
+      "medal": 3,
+      "type": "normal",
+      "name": {
+        "es": "Blanca",
+        "en": "Whitney"
+      },
+      "sprite": "whitney"
+    },
+    {
+      "id": "morty",
+      "region": "johto",
+      "medal": 4,
+      "type": "ghost",
+      "name": {
+        "es": "Morti",
+        "en": "Morty"
+      },
+      "sprite": "morty"
+    },
+    {
+      "id": "chuck",
+      "region": "johto",
+      "medal": 5,
+      "type": "fighting",
+      "name": {
+        "es": "Aníbal",
+        "en": "Chuck"
+      },
+      "sprite": "chuck"
+    },
+    {
+      "id": "jasmine",
+      "region": "johto",
+      "medal": 6,
+      "type": "steel",
+      "name": {
+        "es": "Yasmina",
+        "en": "Jasmine"
+      },
+      "sprite": "jasmine"
+    },
+    {
+      "id": "pryce",
+      "region": "johto",
+      "medal": 7,
+      "type": "ice",
+      "name": {
+        "es": "Fredo",
+        "en": "Pryce"
+      },
+      "sprite": "pryce"
+    },
+    {
+      "id": "clair",
+      "region": "johto",
+      "medal": 8,
+      "type": "dragon",
+      "name": {
+        "es": "Débora",
+        "en": "Clair"
+      },
+      "sprite": "clair"
+    },
+    {
+      "id": "roxanne",
+      "region": "hoenn",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Petra",
+        "en": "Roxanne"
+      },
+      "sprite": "roxanne"
+    },
+    {
+      "id": "brawly",
+      "region": "hoenn",
+      "medal": 2,
+      "type": "fighting",
+      "name": {
+        "es": "Marcial",
+        "en": "Brawly"
+      },
+      "sprite": "brawly"
+    },
+    {
+      "id": "wattson",
+      "region": "hoenn",
+      "medal": 3,
+      "type": "electric",
+      "name": {
+        "es": "Erico",
+        "en": "Wattson"
+      },
+      "sprite": "wattson"
+    },
+    {
+      "id": "flannery",
+      "region": "hoenn",
+      "medal": 4,
+      "type": "fire",
+      "name": {
+        "es": "Candela",
+        "en": "Flannery"
+      },
+      "sprite": "flannery"
+    },
+    {
+      "id": "norman",
+      "region": "hoenn",
+      "medal": 5,
+      "type": "normal",
+      "name": {
+        "es": "Norman",
+        "en": "Norman"
+      },
+      "sprite": "norman"
+    },
+    {
+      "id": "winona",
+      "region": "hoenn",
+      "medal": 6,
+      "type": "flying",
+      "name": {
+        "es": "Alana",
+        "en": "Winona"
+      },
+      "sprite": "winona"
+    },
+    {
+      "id": "tate-liza",
+      "region": "hoenn",
+      "medal": 7,
+      "type": "psychic",
+      "name": {
+        "es": "Vito y Leti",
+        "en": "Tate & Liza"
+      },
+      "sprite": "tateandliza-gen6"
+    },
+    {
+      "id": "wallace",
+      "region": "hoenn",
+      "medal": 8,
+      "type": "water",
+      "name": {
+        "es": "Plubio",
+        "en": "Wallace"
+      },
+      "sprite": "wallace"
+    },
+    {
+      "id": "roark",
+      "region": "sinnoh",
+      "medal": 1,
+      "type": "rock",
+      "name": {
+        "es": "Roco",
+        "en": "Roark"
+      },
+      "sprite": "roark"
+    },
+    {
+      "id": "gardenia",
+      "region": "sinnoh",
+      "medal": 2,
+      "type": "grass",
+      "name": {
+        "es": "Gardenia",
+        "en": "Gardenia"
+      },
+      "sprite": "gardenia"
+    },
+    {
+      "id": "maylene",
+      "region": "sinnoh",
+      "medal": 3,
+      "type": "fighting",
+      "name": {
+        "es": "Brega",
+        "en": "Maylene"
+      },
+      "sprite": "maylene"
+    },
+    {
+      "id": "crasher-wake",
+      "region": "sinnoh",
+      "medal": 4,
+      "type": "water",
+      "name": {
+        "es": "Mananti",
+        "en": "Crasher Wake"
+      },
+      "sprite": "crasherwake"
+    },
+    {
+      "id": "fantina",
+      "region": "sinnoh",
+      "medal": 5,
+      "type": "ghost",
+      "name": {
+        "es": "Fantina",
+        "en": "Fantina"
+      },
+      "sprite": "fantina"
+    },
+    {
+      "id": "byron",
+      "region": "sinnoh",
+      "medal": 6,
+      "type": "steel",
+      "name": {
+        "es": "Acerón",
+        "en": "Byron"
+      },
+      "sprite": "byron"
+    },
+    {
+      "id": "candice",
+      "region": "sinnoh",
+      "medal": 7,
+      "type": "ice",
+      "name": {
+        "es": "Inverna",
+        "en": "Candice"
+      },
+      "sprite": "candice"
+    },
+    {
+      "id": "volkner",
+      "region": "sinnoh",
+      "medal": 8,
+      "type": "electric",
+      "name": {
+        "es": "Lectro",
+        "en": "Volkner"
+      },
+      "sprite": "volkner"
+    },
+    {
+      "id": "cheren",
+      "region": "unova",
+      "medal": 1,
+      "type": "normal",
+      "name": {
+        "es": "Cheren",
+        "en": "Cheren"
+      },
+      "sprite": "cheren-gen5bw2"
+    },
+    {
+      "id": "roxie",
+      "region": "unova",
+      "medal": 2,
+      "type": "poison",
+      "name": {
+        "es": "Hiedra",
+        "en": "Roxie"
+      },
+      "sprite": "roxie"
+    },
+    {
+      "id": "burgh",
+      "region": "unova",
+      "medal": 3,
+      "type": "bug",
+      "name": {
+        "es": "Camus",
+        "en": "Burgh"
+      },
+      "sprite": "burgh"
+    },
+    {
+      "id": "elesa",
+      "region": "unova",
+      "medal": 4,
+      "type": "electric",
+      "name": {
+        "es": "Camila",
+        "en": "Elesa"
+      },
+      "sprite": "elesa-gen5bw2"
+    },
+    {
+      "id": "clay",
+      "region": "unova",
+      "medal": 5,
+      "type": "ground",
+      "name": {
+        "es": "Yakón",
+        "en": "Clay"
+      },
+      "sprite": "clay"
+    },
+    {
+      "id": "skyla",
+      "region": "unova",
+      "medal": 6,
+      "type": "flying",
+      "name": {
+        "es": "Gerania",
+        "en": "Skyla"
+      },
+      "sprite": "skyla"
+    },
+    {
+      "id": "drayden",
+      "region": "unova",
+      "medal": 7,
+      "type": "dragon",
+      "name": {
+        "es": "Lirio",
+        "en": "Drayden"
+      },
+      "sprite": "drayden"
+    },
+    {
+      "id": "marlon",
+      "region": "unova",
+      "medal": 8,
+      "type": "water",
+      "name": {
+        "es": "Ciprián",
+        "en": "Marlon"
+      },
+      "sprite": "marlon"
+    }
+  ],
+  "eliteFour": [
+    {
+      "id": "lorelei",
+      "region": "kanto",
+      "name": {
+        "es": "Lorelei",
+        "en": "Lorelei"
+      },
+      "sprite": "lorelei-lgpe"
+    },
+    {
+      "id": "bruno",
+      "region": "kanto",
+      "name": {
+        "es": "Bruno",
+        "en": "Bruno"
+      },
+      "sprite": "bruno"
+    },
+    {
+      "id": "agatha",
+      "region": "kanto",
+      "name": {
+        "es": "Agatha",
+        "en": "Agatha"
+      },
+      "sprite": "agatha-lgpe"
+    },
+    {
+      "id": "lance",
+      "region": "kanto",
+      "name": {
+        "es": "Lance",
+        "en": "Lance"
+      },
+      "sprite": "lance"
+    },
+    {
+      "id": "will",
+      "region": "johto",
+      "name": {
+        "es": "Mento",
+        "en": "Will"
+      },
+      "sprite": "will"
+    },
+    {
+      "id": "koga",
+      "region": "johto",
+      "name": {
+        "es": "Koga",
+        "en": "Koga"
+      },
+      "sprite": "koga"
+    },
+    {
+      "id": "bruno",
+      "region": "johto",
+      "name": {
+        "es": "Bruno",
+        "en": "Bruno"
+      },
+      "sprite": "bruno"
+    },
+    {
+      "id": "karen",
+      "region": "johto",
+      "name": {
+        "es": "Karen",
+        "en": "Karen"
+      },
+      "sprite": "karen"
+    },
+    {
+      "id": "sidney",
+      "region": "hoenn",
+      "name": {
+        "es": "Sixto",
+        "en": "Sidney"
+      },
+      "sprite": "sidney"
+    },
+    {
+      "id": "phoebe",
+      "region": "hoenn",
+      "name": {
+        "es": "Fátima",
+        "en": "Phoebe"
+      },
+      "sprite": "phoebe-gen6"
+    },
+    {
+      "id": "glacia",
+      "region": "hoenn",
+      "name": {
+        "es": "Nívea",
+        "en": "Glacia"
+      },
+      "sprite": "glacia"
+    },
+    {
+      "id": "drake",
+      "region": "hoenn",
+      "name": {
+        "es": "Dracón",
+        "en": "Drake"
+      },
+      "sprite": "drake-gen3"
+    },
+    {
+      "id": "aaron",
+      "region": "sinnoh",
+      "name": {
+        "es": "Alecrán",
+        "en": "Aaron"
+      },
+      "sprite": "aaron"
+    },
+    {
+      "id": "bertha",
+      "region": "sinnoh",
+      "name": {
+        "es": "Gaia",
+        "en": "Bertha"
+      },
+      "sprite": "bertha"
+    },
+    {
+      "id": "flint",
+      "region": "sinnoh",
+      "name": {
+        "es": "Fausto",
+        "en": "Flint"
+      },
+      "sprite": "flint"
+    },
+    {
+      "id": "lucian",
+      "region": "sinnoh",
+      "name": {
+        "es": "Delos",
+        "en": "Lucian"
+      },
+      "sprite": "lucian"
+    },
+    {
+      "id": "shauntal",
+      "region": "unova",
+      "name": {
+        "es": "Anís",
+        "en": "Shauntal"
+      },
+      "sprite": "shauntal"
+    },
+    {
+      "id": "grimsley",
+      "region": "unova",
+      "name": {
+        "es": "Aza",
+        "en": "Grimsley"
+      },
+      "sprite": "grimsley"
+    },
+    {
+      "id": "caitlin",
+      "region": "unova",
+      "name": {
+        "es": "Catleya",
+        "en": "Caitlin"
+      },
+      "sprite": "caitlin"
+    },
+    {
+      "id": "marshal",
+      "region": "unova",
+      "name": {
+        "es": "Lotto",
+        "en": "Marshal"
+      },
+      "sprite": "marshal"
+    }
+  ],
+  "champions": [
+    {
+      "id": "blue",
+      "region": "kanto",
+      "name": {
+        "es": "Azul",
+        "en": "Blue"
+      },
+      "sprite": "blue"
+    },
+    {
+      "id": "lance",
+      "region": "johto",
+      "name": {
+        "es": "Lance",
+        "en": "Lance"
+      },
+      "sprite": "lance"
+    },
+    {
+      "id": "steven",
+      "region": "hoenn",
+      "name": {
+        "es": "Máximo",
+        "en": "Steven"
+      },
+      "sprite": "steven"
+    },
+    {
+      "id": "cynthia",
+      "region": "sinnoh",
+      "name": {
+        "es": "Cintia",
+        "en": "Cynthia"
+      },
+      "sprite": "cynthia"
+    },
+    {
+      "id": "iris",
+      "region": "unova",
+      "name": {
+        "es": "Iris",
+        "en": "Iris"
+      },
+      "sprite": "iris-gen5bw2"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "YOUNGSTER",
+      "name": {
+        "es": "Joven",
+        "en": "Youngster"
+      },
+      "sprites": [
+        "youngster"
+      ]
+    },
+    {
+      "id": "BUG_CATCHER",
+      "name": {
+        "es": "Cazabichos",
+        "en": "Bug Catcher"
+      },
+      "sprites": [
+        "bugcatcher"
+      ]
+    },
+    {
+      "id": "HIKER",
+      "name": {
+        "es": "Montañero",
+        "en": "Hiker"
+      },
+      "sprites": [
+        "hiker"
+      ]
+    },
+    {
+      "id": "BLACK_BELT",
+      "name": {
+        "es": "Karateka",
+        "en": "Black Belt"
+      },
+      "sprites": [
+        "blackbelt"
+      ]
+    },
+    {
+      "id": "EXPERT",
+      "name": {
+        "es": "Anciano/a",
+        "en": "Expert"
+      },
+      "sprites": [
+        "expert-gen6",
+        "expertf-gen6"
+      ]
+    },
+    {
+      "id": "POLICEMAN",
+      "name": {
+        "es": "Policía",
+        "en": "Policeman"
+      },
+      "sprites": [
+        "policeman"
+      ]
+    },
+    {
+      "id": "ROUGHNECK",
+      "name": {
+        "es": "Macarra",
+        "en": "Roughneck"
+      },
+      "sprites": [
+        "roughneck"
+      ]
+    },
+    {
+      "id": "VETERAN",
+      "name": {
+        "es": "Veterano",
+        "en": "Veteran"
+      },
+      "sprites": [
+        "veteran"
+      ]
+    },
+    {
+      "id": "RISING_STAR",
+      "name": {
+        "es": "Joven Promesa",
+        "en": "Rising Star"
+      },
+      "sprites": [
+        "risingstar-gen6"
+      ]
+    },
+    {
+      "id": "BURGLAR",
+      "name": {
+        "es": "Ladrón",
+        "en": "Burglar"
+      },
+      "sprites": [
+        "burglar"
+      ]
+    }
+  ]
+}

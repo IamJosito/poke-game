@@ -1,0 +1,47 @@
+import {
+  GymLeader,
+  LeagueRival,
+  NpcRival,
+  RivalRegion,
+  RivalSprite,
+} from '../../models/trainer.model';
+import { TRAINER_SPRITES_URL, trainerSpriteUrl } from '../../transformer/trainer.transformer';
+import rivalSprites from './rival-sprites.json';
+import rivals from './rivals.json';
+
+/**
+ * Who can be fought and the sprite each one is drawn with. Kept apart from the catalog of what a
+ * trainer can wear, so nothing here reaches the shop or the character picker.
+ */
+export const RIVAL_SPRITES: readonly RivalSprite[] = rivalSprites.sprites as RivalSprite[];
+/** The 40 gym leaders: by region, and by badge in each one */
+export const GYM_LEADERS: readonly GymLeader[] = rivals.leaders as GymLeader[];
+/** The four of each region, in the order they are fought in the games */
+export const ELITE_FOUR: readonly LeagueRival[] = rivals.eliteFour as LeagueRival[];
+export const CHAMPIONS: readonly LeagueRival[] = rivals.champions as LeagueRival[];
+/** The classes of nameless trainers, with the names of `TrainerCategory` in the API */
+export const NPC_RIVALS: readonly NpcRival[] = rivals.npcs;
+
+const rivalOnly = new Set(RIVAL_SPRITES.map(({ id }) => id));
+
+/** Where the sprite [id] of a rival is: some are also worn by the players, in their own folder */
+export function rivalSpriteUrl(id: string): string {
+  return rivalOnly.has(id) ? `${TRAINER_SPRITES_URL}/rivals/${id}.png` : trainerSpriteUrl(id);
+}
+
+export function findGymLeader(id: string): GymLeader | undefined {
+  return GYM_LEADERS.find((leader) => leader.id === id);
+}
+
+/** [region] is needed: Bruno is in the Elite Four of two */
+export function findEliteFour(region: RivalRegion, id: string): LeagueRival | undefined {
+  return ELITE_FOUR.find((member) => member.region === region && member.id === id);
+}
+
+export function findChampion(region: RivalRegion): LeagueRival | undefined {
+  return CHAMPIONS.find((champion) => champion.region === region);
+}
+
+export function findNpc(id: string): NpcRival | undefined {
+  return NPC_RIVALS.find((npc) => npc.id === id);
+}

@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`artistCredits > credits every artist with all their sprites, those of the rivals too 1`] = `
+[
+  "Brumirage: 12",
+  "kyledove: 10",
+  "Beliot419: 7",
+  "hyo-oppa: 2",
+  "Gnomowladny: 1",
+  "Grapo: 1",
+]
+`;

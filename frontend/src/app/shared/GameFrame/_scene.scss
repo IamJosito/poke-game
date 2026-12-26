@@ -18,6 +18,26 @@
 .pg-noc {
   background-image: url(/assets/ui/noche.png);
 }
+// The zones of the battles, by the name of their picture: the meadow and the forest are the ones
+// of `pg-com` and `pg-noc`
+$zones: (
+  pradera: combate,
+  bosque: noche,
+  costa: costa,
+  cueva: cueva,
+  ruinas: ruinas,
+  nieve: nieve,
+  volcan: volcan,
+  dragon: dragon,
+  gimnasio: gimnasio,
+  torneo: torneo,
+  liga: liga,
+);
+@each $zone, $picture in $zones {
+  .pg-#{$zone} {
+    background-image: url(/assets/ui/#{$picture}.png);
+  }
+}
 .pg-plat {
   position: absolute;
   border-radius: 50%;

@@ -42,7 +42,7 @@ export class GameFrameComponent {
   /** The «Back» button asks for it with `back` instead of going to `backLink` */
   readonly backAction = input(false);
   readonly back = output<void>();
-  /** Background of the scene: `pg-com` (battle), `pg-noc` (night), `pg-dia` or `pg-min` */
+  /** Background of the scene: `pg-com` (battle), `pg-noc` (night), `pg-dia`, `pg-min` or a zone (`_scene.scss`) */
   readonly scene = input('pg-com');
   /** Where the picture of the scene is held, as a CSS `background-position` */
   readonly scenePosition = input<string | null>(null);

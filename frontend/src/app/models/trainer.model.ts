@@ -1,12 +1,43 @@
 import { Language } from '../i18n/translations';
+import { PokemonType } from './pokemon-detail.model';
+
+/**
+ * What a character is in the games: `leader`, anyone of a Pokémon League (gym leaders, Elite Four
+ * and champions); `npc`, a nameless trainer; `main`, the rest of the characters with a name.
+ */
+export type TrainerSpriteCategory = 'leader' | 'npc' | 'main';
 
 export type TrainerSprite = {
   /** File name in the Pokémon Showdown trainer sprites */
   id: string;
+  category: TrainerSpriteCategory;
   /** Who has to be credited; `null` when the source names nobody */
   artist: string | null;
   /** Cost in the shop; 0 is available to everyone */
   price: number;
+};
+
+/** A sprite only the rivals wear: with no price, it is neither sold nor chosen */
+export type RivalSprite = Omit<TrainerSprite, 'price'>;
+
+export type RivalRegion = 'kanto' | 'johto' | 'hoenn' | 'sinnoh' | 'unova';
+
+/** Someone of a Pokémon League, and the sprite they are drawn with */
+export type LeagueRival = {
+  id: string;
+  region: RivalRegion;
+  name: Record<Language, string>;
+  sprite: string;
+};
+
+/** A gym leader, with the badge they give (1 to 8) and the type of their gym */
+export type GymLeader = LeagueRival & { medal: number; type: PokemonType };
+
+/** A class of nameless trainers; with several sprites, any of them will do */
+export type NpcRival = {
+  id: string;
+  name: Record<Language, string>;
+  sprites: string[];
 };
 
 /** The designs of the trainer card, each one drawn by its own component */

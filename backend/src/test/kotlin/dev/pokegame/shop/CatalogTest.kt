@@ -20,6 +20,10 @@ class CatalogTest {
             .associate { it.getValue("id").jsonPrimitive.content to it.getValue("price").jsonPrimitive.int.toLong() }
             .filterValues { it > 0 }
 
+    private fun idsOf(file: String, list: String): List<String> =
+        Json.parseToJsonElement(catalogs.resolve(file).readText()).jsonObject.getValue(list).jsonArray
+            .map { it.jsonObject.getValue("id").jsonPrimitive.content }
+
     @Test
     fun `card style prices are the ones of the frontend`() {
         assertEquals(pricesOf("card-styles.json", "styles"), CosmeticCatalog.CARD_STYLE_PRICES)
@@ -44,6 +48,16 @@ class CatalogTest {
     @Test
     fun `trainer sprite prices are the ones of the frontend`() {
         assertEquals(pricesOf("trainer-sprites.json", "sprites"), CosmeticCatalog.TRAINER_SPRITE_PRICES)
+    }
+
+    @Test
+    fun `trainers can wear the sprites of the frontend and none of the rivals`() {
+        assertEquals(idsOf("trainer-sprites.json", "sprites"), CosmeticCatalog.TRAINER_SPRITES.keys.toList())
+        assertEquals(40, CosmeticCatalog.TRAINER_SPRITES.size)
+
+        val rivals = idsOf("rival-sprites.json", "sprites")
+        assertTrue(rivals.isNotEmpty())
+        assertEquals(emptyList(), rivals.filter { it in CosmeticCatalog.TRAINER_SPRITES })
     }
 
     @Test

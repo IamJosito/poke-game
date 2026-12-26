@@ -1,5 +1,5 @@
 import { TranslationKey } from '../i18n/translations';
-import { Battle, TrainerCategory } from '../models/battle.model';
+import { Battle } from '../models/battle.model';
 import { PokemonType } from '../models/pokemon-detail.model';
 import type { LanguageService } from '../services/language.service';
 import { findNpc, rivalSpriteUrl } from '../Trainer/catalog/rivals';
@@ -31,18 +31,33 @@ export type TrainerPresentation = {
   scene: string;
 };
 
-/** The story has one class of trainer for each difficulty, which the server does not tell */
-const DIFFICULTIES: Partial<Record<TrainerCategory, TranslationKey>> = {
-  YOUNGSTER: 'battleDifficulty.EASY',
-  BUG_CATCHER: 'battleDifficulty.NORMAL',
-  HIKER: 'battleDifficulty.HARD',
-  VETERAN: 'battleDifficulty.VERY_HARD',
+/** The class with a man and a woman has a name for each, by the sprite drawn */
+const NAMES: Partial<Record<string, { es: string; en: string }>> = {
+  'expert-gen6': { es: 'Anciano', en: 'Expert' },
+  'expertf-gen6': { es: 'Anciana', en: 'Expert' },
 };
+/** Those the texts speak of as women */
+const WOMEN: ReadonlySet<string> = new Set(['expertf-gen6']);
+
+/** The sprite of the trainer that is fought, always the same one in a battle; null without any */
+function spriteOf({ id, trainer }: Battle): string | null {
+  const sprites = trainer ? findNpc(trainer)?.sprites : null;
+  return sprites?.length ? sprites[pick(id, sprites.length)] : null;
+}
+
+/** What is said of a trainer, with the article they take */
+export type TrainerText = 'versus' | 'challenge' | 'sentOut' | 'withdraws' | 'beaten';
+
+export function trainerText<T extends TrainerText>(battle: Battle | null, key: T) {
+  const sprite = battle && spriteOf(battle);
+  return sprite && WOMEN.has(sprite) ? (`battleWoman.${key}` as const) : (`battle.${key}` as const);
+}
 
 /** The name of the class of trainer that is fought, or null when it is not one with a sprite */
-export function npcName({ trainer }: Battle, language: LanguageService): string | null {
-  const npc = trainer && findNpc(trainer);
-  return npc ? npc.name[language.language()].toLocaleUpperCase() : null;
+export function npcName(battle: Battle, language: LanguageService): string | null {
+  const name =
+    NAMES[spriteOf(battle) ?? ''] ?? (battle.trainer && findNpc(battle.trainer)?.name) ?? null;
+  return name && name[language.language()].toLocaleUpperCase();
 }
 
 /** How the trainer of a battle is introduced, or null when nobody is */
@@ -50,19 +65,20 @@ export function presentationOf(
   battle: Battle,
   language: LanguageService,
 ): TrainerPresentation | null {
-  const sprites = battle.trainer ? findNpc(battle.trainer)?.sprites : null;
+  const sprite = spriteOf(battle);
   const name = npcName(battle, language);
-  if (!sprites?.length || !name) {
+  if (!sprite || !name) {
     return null;
   }
-  const difficulty = DIFFICULTIES[battle.trainer!];
+  const { difficulty, zone, zoneLevels } = battle;
   return {
     name,
-    sprite: rivalSpriteUrl(sprites[pick(battle.id, sprites.length)]),
-    detail: difficulty ? language.translate(difficulty) : '',
+    sprite: rivalSpriteUrl(sprite),
+    detail: difficulty ? language.translate(`battleDifficulty.${difficulty}`) : '',
     pokemon: battle.rival.members.length,
-    phrase: language.translate('battle.challenge', { trainer: name }),
-    scene: BATTLE_SCENE,
+    ...(zoneLevels ? { levels: zoneLevels } : {}),
+    phrase: language.translate(trainerText(battle, 'challenge'), { trainer: name }),
+    scene: zone ? `pg-${zone}` : BATTLE_SCENE,
   };
 }
 

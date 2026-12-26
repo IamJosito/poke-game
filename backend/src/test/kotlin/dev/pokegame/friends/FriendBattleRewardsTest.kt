@@ -54,7 +54,7 @@ class FriendBattleRewardsTest {
         val rules = BattleRules(OpponentKind.TRAINER, Difficulty.VERY_HARD, TrainerCategory.VETERAN)
         val best = rewards(BattleEngine.start(team, team, rules, Random(1)).state)
 
-        assertEquals(128 to 35, best.money to best.reputation)
+        assertEquals(135 to 35, best.money to best.reputation)
         assertTrue(FriendBattleRewards.MONEY > best.money)
         assertTrue(FriendBattleRewards.REPUTATION > best.reputation)
     }

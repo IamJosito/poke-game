@@ -16,7 +16,7 @@ import { ASH_SESSION, storeSession } from '../testing/session';
 import { BattleComponent, ONGOING_KEY } from './battle.component';
 import { BattleDirector } from './battle-director';
 import { TrainerIntroComponent } from './trainer-intro';
-import { presentationOf, TrainerPresentation } from './trainer-presentation';
+import { presentationOf, TrainerPresentation, trainerText } from './trainer-presentation';
 
 const LEADER: TrainerPresentation = {
   name: 'MISTY',
@@ -69,11 +69,58 @@ describe('presentationOf', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient()] }));
 
   it('introduces each class of trainer of the story', () => {
-    const trainers = (['YOUNGSTER', 'BUG_CATCHER', 'HIKER', 'VETERAN'] as const).map((trainer) =>
-      present({ trainer }),
-    );
+    const trainers = (
+      [
+        ['YOUNGSTER', 'EASY'],
+        ['BUG_CATCHER', 'NORMAL'],
+        ['HIKER', 'HARD'],
+        ['VETERAN', 'VERY_HARD'],
+      ] as const
+    ).map(([trainer, difficulty]) => present({ trainer, difficulty }));
 
     expect(trainers).toMatchSnapshot();
+  });
+
+  it('introduces those of a zone with its background, its levels and how hard it is', () => {
+    const presented = present({
+      trainer: 'YOUNGSTER',
+      zone: 'cueva',
+      zoneLevels: { min: 27, max: 35 },
+      difficulty: 'NORMAL',
+    });
+
+    expect(presented).toMatchObject({
+      name: 'YOUNGSTER',
+      detail: 'Normal difficulty',
+      levels: { min: 27, max: 35 },
+      scene: 'pg-cueva',
+    });
+  });
+
+  it('calls each expert by the one that is drawn, also in Spanish', () => {
+    // The id of the battle picks the sprite
+    const expert = (id: number) => battleOf({ id, trainer: 'EXPERT' });
+    const spanish = {
+      language: () => 'es',
+      translate: (key: string, params?: { trainer: string }) => `${key} ${params?.trainer ?? ''}`,
+    } as unknown as LanguageService;
+    const told = [2, 3].map((id) => {
+      const { name, sprite, phrase } = presentationOf(expert(id), spanish)!;
+      return { name, sprite, phrase, beaten: trainerText(expert(id), 'beaten') };
+    });
+
+    expect(told).toContainEqual({
+      name: 'ANCIANO',
+      sprite: expect.stringContaining('expert-gen6'),
+      phrase: 'battle.challenge ANCIANO',
+      beaten: 'battle.beaten',
+    });
+    expect(told).toContainEqual({
+      name: 'ANCIANA',
+      sprite: expect.stringContaining('expertf-gen6'),
+      phrase: 'battleWoman.challenge ANCIANA',
+      beaten: 'battleWoman.beaten',
+    });
   });
 
   it('introduces nobody without a sprite, nor a wild one or a friend', () => {

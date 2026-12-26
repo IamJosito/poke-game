@@ -18,6 +18,8 @@ export type ThrowHooks = {
   /** The base speed of its species, which sets the pace it moves at */
   speed: (member: BattleMember) => number;
   throwAt: Thrower;
+  scene: () => string;
+  place: () => string | null;
   /** The throw has been seen to its end, so the battle goes on */
   done: () => void;
 };
@@ -70,6 +72,8 @@ export class BattleThrow implements CatchEncounter, BattleThrowTarget {
     const member = this.rival();
     return member ? { left: member.hp, max: member.maxHp } : { left: 1, max: 1 };
   });
+  readonly scene = computed(() => this.hooks!.scene());
+  readonly place = computed(() => this.hooks!.place());
   readonly level = computed(() => this.rival()?.level ?? null);
   readonly wildShiny = computed(() => !!this.rival()?.shiny);
   readonly wild = computed((): Pokemon | null => {

@@ -41,6 +41,9 @@ export type BattleThrowTarget = {
   readonly image: Signal<string>;
   readonly hp: Signal<{ left: number; max: number }>;
   readonly ball: Signal<BallDefinition | null>;
+  /** The background of the battle, and what is said under the title of the place it is in, if any */
+  readonly scene: Signal<string>;
+  readonly place: Signal<string | null>;
   /** Another ball is being chosen, over the throw */
   readonly picking: WritableSignal<boolean>;
   /** Tells the server how the throw went, once; `null` when it could not be thrown */

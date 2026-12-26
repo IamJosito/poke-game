@@ -89,6 +89,7 @@ class BattleZonesTest {
         refuses("bosque can never be opened", listOf(zone, second.copy(reputation = 101)), legendariesFrom = 1)
         refuses("pradera has an unknown type", listOf(zone.copy(types = listOf("light"))), legendariesFrom = 1)
         refuses("pradera has no trainers", listOf(zone.copy(trainers = emptyList())), legendariesFrom = 1)
+        refuses("pradera has an unknown trainer", listOf(zone.copy(trainers = listOf("ACE"))), legendariesFrom = 1)
         refuses("pradera has an invalid team", listOf(zone.copy(maxPokemon = 7)), legendariesFrom = 1)
     }
 

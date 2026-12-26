@@ -74,7 +74,13 @@ import {
   WildView,
 } from './battle-view';
 import { MoveTurns } from './move-turns';
-import { BATTLE_SCENE, npcName, presentationOf, TrainerPresentation } from './trainer-presentation';
+import {
+  BATTLE_SCENE,
+  npcName,
+  presentationOf,
+  TrainerPresentation,
+  trainerText,
+} from './trainer-presentation';
 import { pageCenter } from '../shared/page-zoom';
 
 export type BattleMenu = 'none' | 'main' | 'moves' | 'over';
@@ -640,7 +646,8 @@ export class BattleDirector {
 
   /** What is said of who is fought, as a friend is called by their name */
   private versus<T extends 'challenge' | 'sentOut' | 'withdraws' | 'beaten'>(key: T) {
-    return this.shown()?.friend ? (`friendBattle.${key}` as const) : (`battle.${key}` as const);
+    const battle = this.shown();
+    return battle?.friend ? (`friendBattle.${key}` as const) : trainerText(battle, key);
   }
 
   private moveName(id: string): string {

@@ -401,7 +401,7 @@ describe('BattleComponent against a wild Pokémon', () => {
 
     expect(find('[data-caught]')).toBeNull();
     expect(snapshotHtml(find('app-wild-result')!)).toMatchSnapshot();
-    expect(find<HTMLAnchorElement>('[data-exit]')!.getAttribute('href')).toBe('/minigames');
+    expect(find<HTMLAnchorElement>('[data-exit]')!.getAttribute('href')).toBe('/battles/wild');
   });
 
   it('leaves once it has fled, and tells a defeat with its own way out', async () => {
@@ -418,7 +418,7 @@ describe('BattleComponent against a wild Pokémon', () => {
       battle: wildBattle({ ...ENDED, outcome: 'FLED' }),
       wallet: WALLET,
     });
-    expect(go).toHaveBeenCalledWith('/minigames');
+    expect(go).toHaveBeenCalledWith('/battles/wild');
     TestBed.resetTestingModule();
 
     const lost = await started();

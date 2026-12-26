@@ -42,6 +42,7 @@ export function battleOf(changes: Partial<Battle> = {}): Battle {
     turn: 1,
     phase: 'CHOOSING',
     canFlee: false,
+    difficulty: 'EASY',
     trainer: 'YOUNGSTER',
     streak: 2,
     runWins: 0,

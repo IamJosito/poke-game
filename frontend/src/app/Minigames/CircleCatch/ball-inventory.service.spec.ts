@@ -5,14 +5,14 @@ import { TestBed } from '@angular/core/testing';
 import { InventoryStore } from '../../store/inventory.store';
 import { flushInventory } from '../../testing/inventory';
 import { storeSession } from '../../testing/session';
-import { BallInventoryService, LAST_BALL_KEY } from './ball-inventory.service';
+import { ballCount, BallInventoryService, LAST_BALL_KEY } from './ball-inventory.service';
 import { BALLS } from './balls/ball-catalog';
 
 describe('BallInventoryService', () => {
   afterEach(() => localStorage.clear());
 
-  function setup(platform = 'browser') {
-    storeSession();
+  function setup(platform = 'browser', loggedIn = true) {
+    storeSession(loggedIn ? undefined : null);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -89,5 +89,15 @@ describe('BallInventoryService', () => {
     expect(inventory.lastThrown().name).toBe('poke-ball');
     inventory.remember(BALLS[1]);
     expect(localStorage.getItem(LAST_BALL_KEY)).toBe('dusk-ball');
+  });
+
+  it('gives a visitor the basic ball only, without end', () => {
+    const inventory = setup('browser', false);
+
+    expect(inventory.unlimited()).toBe(true);
+    expect(inventory.owned().map(({ name }) => name)).toEqual(['poke-ball']);
+    expect(inventory.free().map(({ name }) => name)).toEqual(['poke-ball']);
+    expect(ballCount(inventory.counts().get('poke-ball')!)).toBe('∞');
+    expect(ballCount(3)).toBe('3');
   });
 });

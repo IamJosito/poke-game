@@ -70,13 +70,6 @@ class BallEffectsRoutesTest {
         assertEquals(listOf("poke-ball", "great-ball", "ultra-ball"), owned)
     }
 
-    @Test
-    fun `a visitor cannot buy an effect`() = withApi {
-        val response = postJson("/api/guest-wallet/checkout", """{"items":${effect("great-ball")}}""")
-
-        assertEquals("""400 {"error":"throw effects need an account"}""", response.describe())
-    }
-
     private fun effect(id: String) = """[{"kind":"effect","id":"$id","quantity":1}]"""
 
     private suspend fun ApplicationTestBuilder.effects(token: String) =

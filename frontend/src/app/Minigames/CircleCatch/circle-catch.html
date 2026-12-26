@@ -221,8 +221,9 @@
         />
         <span class="text-left leading-[1.1]">
           {{ ball().label[language()] }}
-          @if (ballsLeft() !== null) {
-            <span data-balls-left>×{{ ballsLeft() }}</span>
+          @let left = ballsLeft();
+          @if (left !== null) {
+            <span data-balls-left>×{{ ballCount(left) }}</span>
           }
           <br />
           <span class="text-sm font-semibold text-[var(--mut)]">{{

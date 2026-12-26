@@ -5,8 +5,6 @@ import { TestBed } from '@angular/core/testing';
 import { WildEncounter } from '../Minigames/wild-encounter';
 import { Ranking } from '../models/arcade.model';
 import { ARCADE_URL } from '../services/arcade.service';
-import { GuestProgressService } from '../services/guest-progress.service';
-import { GUEST_WALLET_URL } from '../services/wallet.service';
 import { SessionStorageService } from '../services/session-storage.service';
 import { Earnings } from '../models/wallet.model';
 import { storeSession } from '../testing/session';
@@ -109,34 +107,19 @@ describe('ArcadeStore', () => {
     http.verify();
   });
 
-  it('pays each capture of a guest at once, counting the game again after an escape', async () => {
+  it('lets a guest play for nothing, asking the server for nothing', async () => {
     const { store, http } = setup({ session: false });
-    const capture = async (nth: number, token: string | null, total: number) => {
-      const done = store.registerCapture(25);
-      const pay = http.expectOne(`${GUEST_WALLET_URL}/arcade`);
-      expect(pay.request.body).toEqual({ captures: nth, ...(token ? { token } : {}) });
-      pay.flush({
-        earned: { pokedollars: 50, shinyTokens: 0, firstCaptureBonus: 0, arcade: true },
-        wallet: { pokedollars: total, shinyTokens: 0 },
-        token: 'signed',
-      });
-      await done;
-    };
 
     await store.load();
-    await store.finishGame();
-    await capture(1, null, 50);
-    await capture(2, 'signed', 100);
+    await store.startGame('circle');
+    expect(await store.registerCapture(25)).toBeUndefined();
+    expect(await store.registerCapture(4)).toBeUndefined();
     expect(store.gameCaptures()).toBe(2);
-    // The server is not told about the escape of a guest, but the next game starts from one
     await store.registerEscape();
-    await capture(1, 'signed', 150);
+    expect(store.summary()).toMatchObject({ captures: 2, position: null, personalBest: null });
+    await store.finishGame();
 
-    expect(TestBed.inject(GuestProgressService).wallet()).toEqual({
-      pokedollars: 150,
-      shinyTokens: 0,
-      token: 'signed',
-    });
+    expect(TestBed.inject(WalletStore).wallet()).toEqual({ pokedollars: 0, shinyTokens: 0 });
     http.verify();
   });
 

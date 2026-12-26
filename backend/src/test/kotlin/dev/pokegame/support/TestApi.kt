@@ -2,14 +2,15 @@ package dev.pokegame.support
 
 import dev.pokegame.admin.IconDownloader
 import dev.pokegame.admin.IconUnavailableException
+import dev.pokegame.captures.addRewardCopies
 import dev.pokegame.captures.newPokemon
 import dev.pokegame.config.DatabaseConfig
 import dev.pokegame.configureApi
 import dev.pokegame.database.createDataSource
 import dev.pokegame.friends.LiveTimes
 import dev.pokegame.idle.Farm
-import dev.pokegame.wallet.SealedCopy
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -20,17 +21,20 @@ import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.time.Clock
-import java.time.Instant
-import java.util.concurrent.atomic.AtomicLong
 import javax.sql.DataSource
 import kotlin.random.Random
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 
 /** The mailbox of the API that is running, read by [registerAndGetToken]. */
 private var currentMailbox = TestMailbox()
+
+/** The database of the API that is running, where [giveCopies] puts them. */
+private lateinit var currentDataSource: DataSource
 
 /**
  * The API on a migrated, throwaway database, telling the time with [clock]. Its emails stay in
@@ -48,12 +52,12 @@ fun withApi(
     currentMailbox = mailbox
     startMigratedPostgres().use { postgres ->
         createDataSource(DatabaseConfig(postgres.jdbcUrl(), "postgres", "postgres")).use { dataSource ->
+            currentDataSource = dataSource
             testApplication {
                 application {
                     configureApi(
                         dataSource,
                         testEmailHasher,
-                        testGuestWallets,
                         mailbox,
                         testCodes,
                         clock,
@@ -108,12 +112,17 @@ suspend fun ApplicationTestBuilder.registerAndGetToken(username: String): String
     return valueOf("token", session)
 }
 
-private val sealedAt = AtomicLong()
-
-/** The body that imports a visitor's copies of those species, in order */
-fun importBody(pokemonIds: List<Int>): String = pokemonIds.joinToString(",", """{"copies":[""", "]}") {
-    val copy = SealedCopy.of(newPokemon(it, false, 5), Instant.ofEpochMilli(sealedAt.incrementAndGet()), false)
-    """{"seal":"${testGuestWallets.seal(copy)}"}"""
+/**
+ * Puts level 5 copies of those species in the first free slots of the account, in order, as if they
+ * had been caught, and answers every copy. Unique Pokémon are not looked at.
+ */
+suspend fun ApplicationTestBuilder.giveCopies(token: String, pokemonIds: List<Int>): JsonObject {
+    val userId = client.get("/api/auth/me") { bearerAuth(token) }.jsonObject().long("id")
+    transaction(Database.connect(currentDataSource)) {
+        addRewardCopies(userId, pokemonIds.map { newPokemon(it, false, 5) })
+        exec("UPDATE pokemon_copies SET from_reward = FALSE WHERE user_id = $userId")
+    }
+    return client.get("/api/captures/copies") { bearerAuth(token) }.jsonObject()
 }
 
 /**

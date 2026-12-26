@@ -8,7 +8,6 @@ import dev.pokegame.pokedex.StatBlock
 import dev.pokegame.prices.PriceRepository
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import dev.pokegame.wallet.GuestWalletSigner
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.Rewards
 import dev.pokegame.wallet.WalletRepository
@@ -80,39 +79,6 @@ data class TrainingResponse(val copy: CopyResponse, val balance: WalletResponse)
 @Serializable
 data class CopyListResponse(val copies: List<CopyResponse>, val boxSize: Int, val boxes: Int)
 
-/** Every copy, and how many of the imported ones did not fit in the Boxes. */
-@Serializable
-data class ImportResponse(
-    val copies: List<CopyResponse>,
-    val boxSize: Int,
-    val boxes: Int,
-    val notStored: Int,
-    /** The seals of the ones not stored, for the browser to keep */
-    val notStoredSeals: List<String>,
-)
-
-/**
- * A copy a visitor caught, as the server sealed it, and what they did with it: protect it, give it a
- * nickname or put it in their team.
- */
-@Serializable
-data class ImportCopyRequest(
-    val seal: String,
-    @SerialName("protected") val isProtected: Boolean = false,
-    val nickname: String? = null,
-    val teamSlot: Int? = null,
-)
-
-/** The Pokémon a visitor caught without an account, in the order of their Boxes. */
-@Serializable
-data class ImportRequest(val copies: List<ImportCopyRequest>)
-
-/** The most Pokémon one import takes, so a request cannot fill the database. */
-const val MAX_IMPORT = 3000
-
-/** The last Pokémon of the National Pokédex. */
-const val MAX_POKEMON_ID = 1025
-
 /** The most copies one request releases or moves: every slot of a hundred Boxes. */
 const val MAX_COPIES = 3000
 
@@ -124,7 +90,6 @@ fun Route.captureRoutes(
     captures: CaptureRepository,
     sessions: SessionRepository,
     wallets: WalletRepository,
-    signer: GuestWalletSigner,
     prices: PriceRepository,
 ) {
     /** Releasing pays what the configuration says, which is nothing for now */
@@ -146,40 +111,6 @@ fun Route.captureRoutes(
         get("/copies") {
             val userId = call.requireUserId(sessions) ?: return@get
             call.respond(captures.copyList(userId))
-        }
-
-        // Adds what a visitor caught before logging in or signing up, and answers with every copy like
-        // the list does, plus which ones could not be stored
-        post("/import") {
-            val userId = call.requireUserId(sessions) ?: return@post
-            val request = call.receive<ImportRequest>()
-            if (request.copies.size > MAX_IMPORT) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse("copies must be at most $MAX_IMPORT"))
-                return@post
-            }
-            // The same copy sent twice is one copy
-            val copies = request.copies.distinctBy { it.seal }.map { sent ->
-                val sealed = signer.open(sent.seal)
-                    ?: return@post call.respond(
-                        HttpStatusCode.BadRequest,
-                        ErrorResponse("seal is not a Pokémon signed by this server"),
-                    )
-                val nickname = cleanNickname(sent.nickname)
-                if (nickname != null && !isValidNickname(nickname)) {
-                    return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse(BAD_NICKNAME))
-                }
-                if (sent.teamSlot != null && sent.teamSlot !in 0 until TEAM_SIZE) {
-                    return@post call.respond(
-                        HttpStatusCode.BadRequest,
-                        ErrorResponse("teamSlot must be between 0 and ${TEAM_SIZE - 1}"),
-                    )
-                }
-                ImportedCopy(sent.seal, sealed, sent.isProtected, nickname, sent.teamSlot)
-            }
-
-            val leftOut = captures.importCopies(userId, copies)
-            val list = captures.copyList(userId)
-            call.respond(ImportResponse(list.copies, list.boxSize, list.boxes, leftOut.size, leftOut))
         }
 
         // Sets the whole team and answers with every copy like the list does; 404 when a copy is not the

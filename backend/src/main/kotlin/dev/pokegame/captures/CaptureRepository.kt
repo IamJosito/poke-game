@@ -16,10 +16,8 @@ import dev.pokegame.shop.itemsOf
 import dev.pokegame.shop.setItem
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
-import dev.pokegame.wallet.SealedCopy
 import dev.pokegame.wallet.addToWallet
 import dev.pokegame.wallet.lockWallet
-import dev.pokegame.wallet.starterCopiesOwed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -35,13 +33,11 @@ import org.jetbrains.exposed.v1.jdbc.batchInsert
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
-import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
-import java.util.UUID
 
 /**
  * The legendary and mythical Pokémon: a user can only have one of each, apart from the ones of a
@@ -60,13 +56,6 @@ const val TEAM_SIZE = 6
 
 /** Box number a copy waits in for a moment while two copies swap places: no real Box gets that far. */
 private const val SWAP_BOX = Int.MAX_VALUE
-
-/** The visitors' copies already in an account */
-private object ImportedCopies : Table("imported_copies") {
-    val uid = varchar("uid", 64)
-
-    override val primaryKey = PrimaryKey(uid)
-}
 
 private object PokemonCopies : Table("pokemon_copies") {
     val id = long("id").autoIncrement()
@@ -179,15 +168,6 @@ sealed interface HoldResult {
     data object Repeated : HoldResult
 }
 
-/** A copy of a visitor to import, with its place in their team when it had one. */
-data class ImportedCopy(
-    val seal: String,
-    val copy: SealedCopy,
-    val isProtected: Boolean,
-    val nickname: String? = null,
-    val teamSlot: Int? = null,
-)
-
 /** A slot of a Box. */
 data class BoxPosition(val box: Int, val slot: Int)
 
@@ -253,70 +233,6 @@ class CaptureRepository(private val database: Database) {
 
     /** Every copy: the team in its order and then the Boxes in theirs. */
     suspend fun findCopies(userId: Long): List<PokemonCopy> = query { copiesOf(userId) }
-
-    /**
-     * Adds the copies a visitor caught before having an account, in the order given and in the first
-     * free slots, those of their team into the team when the account has none, and answers the seals of the ones it could not store: no room, a unique Pokémon the
-     * user already has, or one of a starting batch whose wallet is not claimed yet. One imported
-     * before, or of a starting batch the user was not owed, is skipped without saying.
-     */
-    suspend fun importCopies(userId: Long, copies: List<ImportedCopy>): List<String> = query {
-        val trainer = lock(userId)
-        val free = freePositions(userId)
-        val uniqueOwned = uniqueOwnedBy(userId).toMutableSet()
-        var teamRoom = if (teamOf(userId).isEmpty()) TEAM_SIZE else 0
-
-        val imported = ImportedCopies
-            .select(ImportedCopies.uid)
-            .where { ImportedCopies.uid inList copies.map { it.copy.uid } }
-            .mapTo(mutableSetOf()) { it[ImportedCopies.uid] }
-
-        val leftOut = mutableListOf<String>()
-        for ((seal, sealed, isProtected, nickname, wantedTeamSlot) in copies) {
-            val pokemon = sealed.pokemon
-            if (sealed.uid in imported) {
-                continue
-            }
-            if (sealed.starterOf != null) {
-                val owed = starterCopiesOwed(userId, UUID.fromString(sealed.starterOf))
-                if (owed == null) {
-                    leftOut += seal
-                }
-                if (owed != true) {
-                    continue
-                }
-            }
-            val unique = pokemon.pokemonId in UNIQUE_POKEMON
-            val teamSlot = wantedTeamSlot.takeIf { teamRoom > 0 }
-            if ((teamSlot == null && free.isEmpty()) || (unique && pokemon.pokemonId in uniqueOwned)) {
-                leftOut += seal
-                continue
-            }
-            // Also taken when another request imports it at the same time
-            val taken = ImportedCopies.insertIgnore { it[uid] = sealed.uid }.insertedCount == 0
-            imported += sealed.uid
-            if (taken) {
-                continue
-            }
-            uniqueOwned += pokemon.pokemonId
-            val position = if (teamSlot == null) free.removeFirst() else null
-            if (teamSlot != null) {
-                teamRoom--
-            }
-            PokemonCopies.insert {
-                it.fill(userId, pokemon, position)
-                it[PokemonCopies.teamSlot] = teamSlot
-                it[PokemonCopies.nickname] = nickname
-                it[PokemonCopies.isProtected] = isProtected
-                it[capturedAt] = Instant.ofEpochMilli(sealed.capturedAt)
-                it[originalTrainer] = trainer.takeUnless { sealed.fromAdmin }
-                it[fromAdmin] = sealed.fromAdmin
-            }
-        }
-        // Some of the team may have been left out
-        compactTeam(userId)
-        leftOut
-    }
 
     /** Releases that copy only, unless it is protected, working on the farm or reserved. */
     suspend fun releaseCopy(userId: Long, copyId: Long): ReleaseCopyResult = query {

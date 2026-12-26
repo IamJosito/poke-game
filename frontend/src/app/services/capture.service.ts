@@ -2,14 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, httpResource, HttpResourceRef } from '@angular/common/http';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { Observable } from 'rxjs';
-import {
-  Capture,
-  CaptureList,
-  CaptureResult,
-  CopyList,
-  Encounter,
-  ImportResult,
-} from '../models/capture.model';
+import { Capture, CaptureList, CaptureResult, CopyList, Encounter } from '../models/capture.model';
 
 export const CAPTURES_URL = '/api/captures';
 export const COPIES_URL = `${CAPTURES_URL}/copies`;
@@ -60,35 +53,15 @@ export class CaptureService {
     );
   }
 
-  /**
-   * Adds what the trainer caught without an account to the one that just logged in, by the seal the
-   * server gave each copy. The token goes along because the session is not stored yet.
-   */
-  importCopies(
-    token: string,
-    copies: {
-      seal: string;
-      protected: boolean;
-      nickname?: string | null;
-      teamSlot?: number | null;
-    }[],
-  ): Observable<ImportResult> {
-    return this.http.post<ImportResult>(
-      `${CAPTURES_URL}/import`,
-      { copies },
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
+  /** The server makes the wild Pokémon; [guestId] is the one of a visitor who has met others */
+  encounter(guestId: string | null): Observable<Encounter> {
+    return this.http.post<Encounter>(ENCOUNTERS_URL, guestId ? { guestId } : {});
   }
 
-  /** The server makes the wild Pokémon; [wallet] is the signed one of a visitor */
-  encounter(wallet: string | null): Observable<Encounter> {
-    return this.http.post<Encounter>(ENCOUNTERS_URL, wallet ? { token: wallet } : {});
-  }
-
-  /** Catches that encounter, which the server pays for */
-  capture(encounterId: string, wallet: string | null, ball?: string): Observable<CaptureResult> {
+  /** Catches that encounter, which the server pays an account for; a visitor says their [guestId] */
+  capture(encounterId: string, guestId: string | null, ball?: string): Observable<CaptureResult> {
     return this.http.put<CaptureResult>(`${CAPTURES_URL}/encounter/${encounterId}`, {
-      ...(wallet ? { token: wallet } : {}),
+      ...(guestId ? { guestId } : {}),
       ...(ball ? { ball } : {}),
     });
   }

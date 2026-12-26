@@ -1,76 +1,96 @@
 <app-screen [heading]="'idle.heading' | translate" backLink="/">
   <div class="flex flex-col gap-4 p-3 md:px-6 md:pb-5 md:pt-3">
-    <p class="pg-mut m-0">{{ 'idle.offline' | translate }}</p>
-    <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
-      <li class="flex">
-        <div class="pg-card flex w-full flex-col !p-0">
+    @if (!authStore.isLoggedIn()) {
+      <section
+        class="pg-panel flex min-h-[244px] flex-col items-center justify-center gap-3 text-center"
+        data-guest
+      >
+        <p class="m-0 font-bold">{{ 'idle.guest' | translate }}</p>
+        <button type="button" class="pg-btn" (click)="authStore.openLogin()">
+          {{ 'common.logIn' | translate }}
+        </button>
+      </section>
+    } @else {
+      <p class="pg-mut m-0">{{ 'idle.offline' | translate }}</p>
+      <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+        <li class="flex">
+          <div class="pg-card flex w-full flex-col !p-0">
+            <div
+              class="pg-dia relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
+              style="
+                background-size: cover;
+                background-position: center;
+                image-rendering: pixelated;
+              "
+            >
+              @if (farm.loaded()) {
+                <span class="pg-tag pg-gr absolute right-3 top-3 !text-sm" data-ready>{{
+                  'idle.farmReady'
+                    | translate: { count: farm.readyCount(), total: farm.trees().length }
+                }}</span>
+              }
+              <picture>
+                <source
+                  [attr.media]="motion.stillMedia()"
+                  srcset="assets/apricorn/red-apricorn.png"
+                />
+                <img
+                  src="assets/apricorn/red-apricorn-no-bg.gif"
+                  alt=""
+                  width="75"
+                  height="104"
+                  class="pg-pixel h-[84px] w-auto md:h-[190px]"
+                />
+              </picture>
+            </div>
+            <div class="flex flex-1 flex-col gap-2 p-3.5">
+              <h2 class="m-0">{{ 'idle.farm' | translate }}</h2>
+              <p class="pg-mut m-0 flex-1">{{ 'idle.farmDescription' | translate }}</p>
+              <a routerLink="/idle/farm" class="pg-btn pg-full" data-zone="farm">{{
+                'idle.goFarm' | translate
+              }}</a>
+            </div>
+          </div>
+        </li>
+        <li class="flex">
+          <div class="pg-card flex w-full flex-col !p-0">
+            <div
+              class="pg-min relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
+              style="
+                background-size: cover;
+                background-position: center;
+                image-rendering: pixelated;
+              "
+            >
+              @if (mine.loaded()) {
+                <span class="pg-tag pg-gold absolute right-3 top-3 !text-sm" data-energy>{{
+                  'idle.mineEnergy'
+                    | translate: { energy: mine.energy(), max: mine.mine()!.maxEnergy }
+                }}</span>
+              }
+            </div>
+            <div class="flex flex-1 flex-col gap-2 p-3.5">
+              <h2 class="m-0">{{ 'idle.mine' | translate }}</h2>
+              <p class="pg-mut m-0 flex-1">{{ 'idle.mineDescription' | translate }}</p>
+              <a routerLink="/idle/mine" class="pg-btn pg-full" data-zone="mine">{{
+                'idle.goMine' | translate
+              }}</a>
+            </div>
+          </div>
+        </li>
+        <li class="flex">
           <div
-            class="pg-dia relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
-            style="background-size: cover; background-position: center; image-rendering: pixelated"
+            class="pg-panel pg-off flex min-h-[150px] w-full flex-col items-center justify-center gap-2 text-center"
+            style="opacity: 1"
+            data-zone="hunt"
           >
-            @if (authStore.isLoggedIn() && farm.loaded()) {
-              <span class="pg-tag pg-gr absolute right-3 top-3 !text-sm" data-ready>{{
-                'idle.farmReady'
-                  | translate: { count: farm.readyCount(), total: farm.trees().length }
-              }}</span>
-            }
-            <picture>
-              <source
-                [attr.media]="motion.stillMedia()"
-                srcset="assets/apricorn/red-apricorn.png"
-              />
-              <img
-                src="assets/apricorn/red-apricorn-no-bg.gif"
-                alt=""
-                width="75"
-                height="104"
-                class="pg-pixel h-[84px] w-auto md:h-[190px]"
-              />
-            </picture>
+            <app-pg-icon name="lock" [size]="40" />
+            <h2 class="m-0">{{ 'idle.hunt' | translate }}</h2>
+            <p class="pg-mut m-0">{{ 'idle.huntDescription' | translate }}</p>
+            <span class="pg-tag pg-dk">{{ 'idle.soon' | translate }}</span>
           </div>
-          <div class="flex flex-1 flex-col gap-2 p-3.5">
-            <h2 class="m-0">{{ 'idle.farm' | translate }}</h2>
-            <p class="pg-mut m-0 flex-1">{{ 'idle.farmDescription' | translate }}</p>
-            <a routerLink="/idle/farm" class="pg-btn pg-full" data-zone="farm">{{
-              'idle.goFarm' | translate
-            }}</a>
-          </div>
-        </div>
-      </li>
-      <li class="flex">
-        <div class="pg-card flex w-full flex-col !p-0">
-          <div
-            class="pg-min relative flex h-[130px] items-end justify-center pb-3.5 md:h-[calc(430px+var(--tall))]"
-            style="background-size: cover; background-position: center; image-rendering: pixelated"
-          >
-            @if (authStore.isLoggedIn() && mine.loaded()) {
-              <span class="pg-tag pg-gold absolute right-3 top-3 !text-sm" data-energy>{{
-                'idle.mineEnergy'
-                  | translate: { energy: mine.energy(), max: mine.mine()!.maxEnergy }
-              }}</span>
-            }
-          </div>
-          <div class="flex flex-1 flex-col gap-2 p-3.5">
-            <h2 class="m-0">{{ 'idle.mine' | translate }}</h2>
-            <p class="pg-mut m-0 flex-1">{{ 'idle.mineDescription' | translate }}</p>
-            <a routerLink="/idle/mine" class="pg-btn pg-full" data-zone="mine">{{
-              'idle.goMine' | translate
-            }}</a>
-          </div>
-        </div>
-      </li>
-      <li class="flex">
-        <div
-          class="pg-panel pg-off flex min-h-[150px] w-full flex-col items-center justify-center gap-2 text-center"
-          style="opacity: 1"
-          data-zone="hunt"
-        >
-          <app-pg-icon name="lock" [size]="40" />
-          <h2 class="m-0">{{ 'idle.hunt' | translate }}</h2>
-          <p class="pg-mut m-0">{{ 'idle.huntDescription' | translate }}</p>
-          <span class="pg-tag pg-dk">{{ 'idle.soon' | translate }}</span>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    }
   </div>
 </app-screen>

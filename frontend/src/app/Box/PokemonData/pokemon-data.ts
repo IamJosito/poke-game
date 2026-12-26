@@ -19,7 +19,6 @@ import {
 import { map } from 'rxjs';
 import { TranslationKey } from '../../i18n/translations';
 import { NICKNAME_MAX, PokemonCopy, StatValues } from '../../models/capture.model';
-import { PokemonType } from '../../models/pokemon-detail.model';
 import { Pokemon } from '../../models/pokemon.model';
 import { cleanNickname, setNickname } from '../../services/guest-team';
 import { LanguageService } from '../../services/language.service';
@@ -88,7 +87,7 @@ export class PokemonDataComponent {
   readonly pokemon = input.required<Pokemon>();
 
   protected readonly nicknameMax = NICKNAME_MAX;
-  /** Visitors have no items to hold */
+  /** Visitors have no items to hold, and give no nicknames */
   protected readonly isLoggedIn = inject(AuthStore).isLoggedIn;
   protected readonly phone = inject(PHONE_SCREEN)();
   protected readonly typeColor = typeColor;

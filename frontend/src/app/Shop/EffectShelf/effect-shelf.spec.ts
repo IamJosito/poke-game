@@ -52,12 +52,6 @@ describe('EffectShelfComponent', () => {
     return { element, find, click, state, animator, cart: TestBed.inject(CartStore) };
   }
 
-  it('asks visitors to log in', async () => {
-    const { element } = await setup({ loggedIn: false });
-
-    expect(snapshotHtml(element)).toMatchSnapshot();
-  });
-
   it('shows each effect as it can be had, owned or in use', async () => {
     const { element, state } = await setup({
       owned: ['poke-ball', 'master-ball', 'dusk-ball'],

@@ -5,7 +5,7 @@ import dev.pokegame.captures.NewPokemon
 import dev.pokegame.support.bool
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.int
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
@@ -1009,7 +1009,7 @@ class BattleRoutesTest {
 
     /** Imports level 5 copies of those species and makes them the team */
     private suspend fun ApplicationTestBuilder.team(token: String, species: List<Int>) {
-        postJson("/api/captures/import", importBody(species), token)
+        giveCopies(token, species)
         val ids = copies(token).map { it.long("id") }
         client.put("/api/captures/team") {
             bearerAuth(token)

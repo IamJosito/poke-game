@@ -1,14 +1,10 @@
 package dev.pokegame.wallet
 
-import dev.pokegame.ErrorResponse
 import dev.pokegame.sessions.SessionRepository
 import dev.pokegame.sessions.requireUserId
-import io.ktor.http.HttpStatusCode
-import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.serialization.Serializable
 
@@ -32,96 +28,20 @@ data class EarningsResponse(
     val effectBonus: Long = 0,
 )
 
-/** The wallet a visitor earned money in, as the token this server signed. */
-@Serializable
-data class ImportWalletRequest(val token: String)
-
-/** What was added to the account and how much it has now. */
-@Serializable
-data class RewardResponse(val earned: EarningsResponse, val wallet: WalletResponse)
-
-/** A visitor caught a Pokémon in the arcade: the [captures] of the game so far, this one included. */
-@Serializable
-data class GuestArcadeRequest(val captures: Int, val token: String? = null)
-
-/**
- * The visitor's wallet after the reward, the new token to keep it in their browser and what the
- * next capture of the game pays.
- */
-@Serializable
-data class GuestRewardResponse(
-    val earned: EarningsResponse,
-    val wallet: WalletResponse,
-    val token: String,
-    val nextReward: Long,
-)
-
-/** The most captures a visitor's arcade game counts: far beyond the last one that pays. */
-const val MAX_GUEST_ARCADE_CAPTURES = 1000
-
 fun Money.toResponse() = WalletResponse(pokedollars, shinyTokens)
 
 fun Earnings.toResponse() =
     EarningsResponse(total.pokedollars, total.shinyTokens, firstCaptureBonus, rarity?.name?.lowercase(), arcade, berryBonus, effectBonus)
 
 /**
- * The wallet of each user and of visitors without an account. The browser only says what happened;
- * every amount comes from [RewardConfig].
+ * The wallet of each user; a visitor has none. The browser only says what happened; every amount
+ * comes from [RewardConfig].
  */
-fun Route.walletRoutes(
-    wallets: WalletRepository,
-    sessions: SessionRepository,
-    signer: GuestWalletSigner,
-) {
+fun Route.walletRoutes(wallets: WalletRepository, sessions: SessionRepository) {
     route("/api/wallet") {
         get {
             val userId = call.requireUserId(sessions) ?: return@get
             call.respond(wallets.balance(userId).toResponse())
         }
-
-        // Adds the money a visitor earned before logging in or signing up; each wallet only once (409)
-        post("/import") {
-            val userId = call.requireUserId(sessions) ?: return@post
-            val wallet = signer.read(call.receive<ImportWalletRequest>().token)
-            if (wallet == null) {
-                call.respond(HttpStatusCode.BadRequest, ErrorResponse(INVALID_TOKEN))
-                return@post
-            }
-
-            when (val result = wallets.claimGuestWallet(userId, wallet)) {
-                is ClaimResult.Claimed -> call.respond(RewardResponse(result.earned.toResponse(), result.balance.toResponse()))
-                ClaimResult.AlreadyClaimed ->
-                    call.respond(HttpStatusCode.Conflict, ErrorResponse("That wallet was already added to an account"))
-            }
-        }
-    }
-
-    // Visitors have no account to keep money in: the server works out the reward and signs the result
-    route("/api/guest-wallet") {
-        post("/arcade") {
-            val request = call.receive<GuestArcadeRequest>()
-            if (request.captures !in 1..MAX_GUEST_ARCADE_CAPTURES) {
-                call.respond(
-                    HttpStatusCode.BadRequest,
-                    ErrorResponse("captures must be between 1 and $MAX_GUEST_ARCADE_CAPTURES"),
-                )
-                return@post
-            }
-            val wallet = readOrStart(request.token, signer) ?: return@post call.respond(
-                HttpStatusCode.BadRequest,
-                ErrorResponse(INVALID_TOKEN),
-            )
-
-            val earned = Rewards.arcadeCapture(request.captures)
-            val next = wallet.copy(money = wallet.money.plusCapped(earned.total))
-            val nextReward = Rewards.arcadeCapture(request.captures + 1).total.pokedollars
-            call.respond(GuestRewardResponse(earned.toResponse(), next.money.toResponse(), signer.sign(next), nextReward))
-        }
     }
 }
-
-private const val INVALID_TOKEN = "token is not a wallet signed by this server"
-
-/** A new wallet without a token; null when the token is not valid. */
-private fun readOrStart(token: String?, signer: GuestWalletSigner): GuestWallet? =
-    if (token == null) GuestWallet.empty() else signer.read(token)

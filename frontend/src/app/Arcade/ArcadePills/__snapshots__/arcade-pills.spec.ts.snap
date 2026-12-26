@@ -1,3 +1,3 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`ArcadePillsComponent > tells the streak, the next payment and the record in the arcade 1`] = `"<span data-pill="streak" class="pg-tag pg-gold">Streak ×3</span><span data-pill="next" class="pg-tag pg-dk"> Next: ₽40 <!--container--><!--container--></span><span data-pill="record" class="pg-tag pg-dk">Record 5</span><!--container--><!--container-->"`;
+exports[`ArcadePillsComponent > tells the streak, the next payment and the record in the arcade 1`] = `"<span data-pill="streak" class="pg-tag pg-gold">Streak ×3</span><span data-pill="next" class="pg-tag pg-dk"> Next: ₽40 <!--container--><!--container--></span><!--container--><span data-pill="record" class="pg-tag pg-dk">Record 5</span><!--container--><!--container-->"`;

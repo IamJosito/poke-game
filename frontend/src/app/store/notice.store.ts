@@ -148,7 +148,7 @@ export const NoticeStore = signalStore(
       if (!store._browser) {
         return;
       }
-      // Visitors have no stream, but they buy too
+      // Visitors have no stream, but they see prices too
       void store._prices.load();
       // The stream belongs to the session: opened with each login, closed with the logout
       effect((onCleanup) => {

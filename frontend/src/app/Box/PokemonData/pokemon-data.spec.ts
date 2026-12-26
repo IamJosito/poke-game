@@ -48,7 +48,6 @@ const COPY: PokemonCopy = copyOf({
   },
   originalTrainer: 'ash',
   currentTrainer: 'ash',
-  seal: 'seal-7',
 });
 
 describe('PokemonDataComponent', () => {
@@ -91,7 +90,7 @@ describe('PokemonDataComponent', () => {
   }
 
   it('shows everything about the copy, with the arrows of its nature, and plays its cry', async () => {
-    const { element, cry } = await setup();
+    const { element, cry } = await setup({ loggedIn: true });
 
     expect(element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!.value).toBe(
       'Bulbasaur',
@@ -151,23 +150,14 @@ describe('PokemonDataComponent', () => {
     expect(snapshotHtml(element)).toMatchSnapshot();
   });
 
-  it('changes the nickname of a visitor, up to 20 letters, and says so', async () => {
-    const { fixture, element } = await setup({ phone: true });
+  it('shows a visitor the name of their Pokémon, which only an account changes', async () => {
+    for (const phone of [true, false]) {
+      const { element } = await setup({ phone });
 
-    const input = element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!;
-    expect(input.maxLength).toBe(20);
-    expect(input.value).toBe('Bulbasaur');
-    input.value = '  Leafy  ';
-    input.dispatchEvent(new Event('input'));
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    await fixture.whenStable();
-
-    expect(TestBed.inject(CaptureStore).copies()[0].nickname).toBe('Leafy');
-    expect(
-      TestBed.inject(ToastService)
-        .toasts()
-        .map(({ message }) => message),
-    ).toEqual(['Nickname saved']);
+      expect(element.querySelector('h2')!.textContent!.trim()).toBe('Bulbasaur');
+      expect(element.querySelector('[data-testid="nickname-input"]')).toBeNull();
+      TestBed.resetTestingModule();
+    }
   });
 
   it('sends the nickname of an account, and Escape leaves what was written', async () => {
@@ -175,7 +165,8 @@ describe('PokemonDataComponent', () => {
     const store = TestBed.inject(CaptureStore);
 
     const input = element.querySelector<HTMLInputElement>('[data-testid="nickname-input"]')!;
-    input.value = 'Leafy';
+    expect(input.maxLength).toBe(20);
+    input.value = '  Leafy  ';
     input.dispatchEvent(new Event('input'));
     element.querySelector<HTMLButtonElement>('[data-testid="nickname-save"]')!.click();
     let request!: ReturnType<HttpTestingController['expectOne']>;
@@ -185,6 +176,13 @@ describe('PokemonDataComponent', () => {
     expect(request.request.body).toEqual({ nickname: 'Leafy' });
     request.flush({ ...COPY, nickname: 'Leafy' });
     await vi.waitFor(() => expect(store.copies()[0].nickname).toBe('Leafy'));
+    await vi.waitFor(() =>
+      expect(
+        TestBed.inject(ToastService)
+          .toasts()
+          .map(({ message }) => message),
+      ).toEqual(['Nickname saved']),
+    );
 
     input.value = 'Other';
     input.dispatchEvent(new Event('input'));

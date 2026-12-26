@@ -5,7 +5,7 @@ import dev.pokegame.promoteLocalAdmins
 import dev.pokegame.support.TEST_PASSWORD
 import dev.pokegame.support.copies
 import dev.pokegame.support.describe
-import dev.pokegame.support.importBody
+import dev.pokegame.support.giveCopies
 import dev.pokegame.support.jsonObject
 import dev.pokegame.support.long
 import dev.pokegame.support.postJson
@@ -268,7 +268,7 @@ class TrainingRoutesTest {
         val token = registerAndGetToken("ash")
         promoteLocalAdmins(dataSource, "ash")
         valueOf("expiresAt", postJson("/api/admin/confirm", """{"password":"$TEST_PASSWORD"}""", token).bodyAsText())
-        postJson("/api/captures/import", importBody(listOf(species)), token)
+        giveCopies(token, listOf(species))
         return token
     }
 

@@ -7,6 +7,11 @@
 >
   <h1>{{ 'common.logIn' | translate }}</h1>
   <p class="pg-mut" data-testid="auth-benefit">{{ 'auth.benefit' | translate }}</p>
+  @if (authStore.guestPokemon(); as count) {
+    <p class="text-sm font-bold text-[#b3261e]" role="status" data-testid="guest-loss">
+      {{ 'auth.loginLoss' | translate: { count } }}
+    </p>
+  }
 
   <label class="pg-fld">
     {{ 'auth.username' | translate }}

@@ -2,6 +2,10 @@ package dev.pokegame.battle
 
 import dev.pokegame.CodedErrorResponse
 import dev.pokegame.ErrorResponse
+import dev.pokegame.captures.CaughtItemResponse
+import dev.pokegame.captures.CopyResponse
+import dev.pokegame.captures.KeptCatch
+import dev.pokegame.captures.toResponse
 import dev.pokegame.items.ItemGain
 import dev.pokegame.items.REPEATED_RARE_PAY
 import dev.pokegame.pokedex.Pokedex
@@ -223,7 +227,19 @@ data class ChosenBattleRareResponse(
 @Serializable
 data class AbandonResponse(val berries: List<EatenBerryResponse>)
 
-/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items] and [rare] only come with the one that ends the battle */
+/**
+ * The wild Pokémon caught: its [copy], null when it was not kept, how many of its species there are, the
+ * reputation it gave and the item it held
+ */
+@Serializable
+data class CaughtResponse(
+    val copy: CopyResponse?,
+    val quantity: Int,
+    val reputationGained: Int,
+    val heldItem: CaughtItemResponse?,
+)
+
+/** What a turn did; [wallet], [reputation], [berries] and, if there is any, [items], [rare] and [caught] only come with the one that ends the battle */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class TurnResponse(
@@ -234,6 +250,7 @@ data class TurnResponse(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val berries: List<EatenBerryResponse>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val items: List<WonItemResponse>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val rare: RareResponse? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val caught: CaughtResponse? = null,
 )
 
 /** The battles of an account, played on the server: the browser only says what the player does. */
@@ -242,7 +259,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, p
         post {
             val userId = call.requireUserId(sessions) ?: return@post
             val mode = runCatching { call.receive<StartBattleRequest>().mode }.getOrNull()?.let(BattleMode::of)
-                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
+                ?: return@post call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade or wild"))
             val battle = battles.start(userId, mode) ?: return@post call.respondCoded(
                 HttpStatusCode.Conflict,
                 "You need a team to battle",
@@ -254,7 +271,7 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, p
         get("/current") {
             val userId = call.requireUserId(sessions) ?: return@get
             val mode = call.request.queryParameters["mode"]?.let(BattleMode::of)
-                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story or arcade"))
+                ?: return@get call.respond(HttpStatusCode.BadRequest, ErrorResponse("mode must be story, arcade or wild"))
             val battle = battles.current(userId, mode) ?: return@get call.respondNotFound()
             call.respond(battle.toResponse())
         }
@@ -305,6 +322,8 @@ fun Route.battleRoutes(battles: BattleRepository, sessions: SessionRepository, p
                 PlayResult.Stale ->
                     call.respondCoded(HttpStatusCode.Conflict, "That battle has moved on", "STALE_VERSION")
                 PlayResult.Invalid -> call.respondInvalidAction()
+                PlayResult.NoBall ->
+                    call.respondCoded(HttpStatusCode.Conflict, "There is none of that ball left", "NO_BALL")
             }
         }
     }
@@ -328,7 +347,11 @@ private fun PlayResult.Played.toResponse() =
         berries?.map { it.toResponse() },
         items?.ifEmpty { null }?.map { WonItemResponse(it.index, it.itemId, it.money) },
         rare?.let { it.standing.toResponse(it.won) },
+        caught?.toResponse(),
     )
+
+private fun KeptCatch.toResponse() =
+    CaughtResponse(copy?.toResponse(), quantity, reputationGained, heldItem?.let { CaughtItemResponse(it.itemId, it.money) })
 
 private fun RareStanding.toResponse(won: ItemGain? = null) = RareResponse(
     RareProgressResponse(wins, WINS_PER_RARE),

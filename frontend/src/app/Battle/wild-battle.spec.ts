@@ -1,0 +1,474 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { CaptureAnimator } from '../Minigames/CircleCatch/capture-animator';
+import { Battle, BattleEvent, TurnResponse } from '../models/battle.model';
+import { ALL_POKEMON_URL, BATTLES_URL } from '../services/battle.service';
+import { INVENTORY_URL } from '../services/inventory.service';
+import { CONFETTI, VIBRATE } from '../shared/Feedback/effects-tokens';
+import { PHONE_SCREEN } from '../shared/phone-screen';
+import { CALM_MOTION, NO_MOTION } from '../shared/reduced-motion';
+import { ToastService } from '../shared/Toast/toast.service';
+import { battleOf, memberOf } from '../testing/battle';
+import { copyOf } from '../testing/captures';
+import { finishAnimations } from '../testing/game-speed';
+import { snapshotHtml } from '../testing/html';
+import { inventoryOf } from '../testing/inventory';
+import { pokemonListResponse } from '../testing/pokemon';
+import { ASH_SESSION, storeSession } from '../testing/session';
+import { BattleComponent, ONGOING_KEY } from './battle.component';
+import { BattleDirector } from './battle-director';
+
+const TURN = `${BATTLES_URL}/7/turn`;
+
+/** Against a wild Ivysaur, with 8 of its 32 HP left */
+function wildBattle(changes: Partial<Battle> = {}, rival: Parameters<typeof memberOf>[0] = {}) {
+  return battleOf({
+    mode: 'wild',
+    trainer: null,
+    canFlee: true,
+    streak: 0,
+    rival: {
+      active: 0,
+      members: [
+        memberOf({
+          pokemonId: 2,
+          types: ['grass', 'poison'],
+          level: 12,
+          hp: 8,
+          maxHp: 32,
+          moves: [],
+          ...rival,
+        }),
+      ],
+    },
+    ...changes,
+  });
+}
+
+const ENDED = { version: 2, phase: 'ENDED' } as const;
+const WALLET = { pokedollars: 500, shinyTokens: 0 };
+
+const thrown = (caught: boolean, shakes: number): BattleEvent => ({
+  type: 'ball',
+  ball: 'poke-ball',
+  shakes,
+  caught,
+});
+
+describe('BattleComponent against a wild Pokémon', () => {
+  // As in the spec of the rest of the battles: the pauses add up to seconds
+  beforeEach(() => {
+    const later = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((done: () => void) =>
+      later(done)) as typeof setTimeout);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) => (element as HTMLElement).style,
+    );
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  async function settle(fixture: ComponentFixture<BattleComponent>) {
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+  }
+
+  /** Moves at once; `gap` is how far from the Pokémon the ball lands */
+  function fakeAnimator() {
+    const move = () => vi.fn(() => Promise.resolve());
+    const gap = { x: 0, y: 0 };
+    return {
+      gap,
+      startRing: vi.fn(() => ({ size: () => 0.5, stop: vi.fn() })),
+      startMovement: vi.fn(() => ({ pause: vi.fn(), resume: vi.fn(), stop: vi.fn() })),
+      offset: vi.fn((_: Element, to: Element) =>
+        to.hasAttribute('data-anchor') ? { x: 0, y: -200 } : { ...gap },
+      ),
+      drag: vi.fn(),
+      snapBack: move(),
+      fly: move(),
+      miss: move(),
+      impact: move(),
+      absorb: move(),
+      shake: vi.fn((..._: unknown[]) => Promise.resolve()),
+      celebrate: move(),
+      breakOut: move(),
+      rest: vi.fn(),
+      reset: vi.fn(),
+    };
+  }
+
+  async function started({ phone = false, battle = wildBattle(), balls = 3 } = {}) {
+    storeSession(ASH_SESSION);
+    const animator = fakeAnimator();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({ mode: 'wild' }) } },
+        },
+        { provide: CaptureAnimator, useValue: animator },
+        { provide: CALM_MOTION, useValue: () => true },
+        { provide: NO_MOTION, useValue: () => true },
+        { provide: PHONE_SCREEN, useValue: () => phone },
+        { provide: VIBRATE, useValue: vi.fn() },
+        { provide: CONFETTI, useValue: { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(BattleComponent);
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    const element = fixture.nativeElement as HTMLElement;
+    const director = fixture.debugElement.injector.get(BattleDirector);
+    const find = <T extends HTMLElement>(selector: string) => element.querySelector<T>(selector);
+    const play = async () => {
+      await finishAnimations(
+        (async () => {
+          do {
+            await new Promise((resolve) => setTimeout(resolve, 20));
+          } while (director.busy());
+        })(),
+      );
+      await settle(fixture);
+    };
+    const start = http.expectOne(BATTLES_URL);
+    expect(start.request.body).toEqual({ mode: 'wild' });
+    start.flush(battle);
+    http.expectOne(ALL_POKEMON_URL).flush(pokemonListResponse('bulbasaur', 'ivysaur'));
+    http.expectOne(INVENTORY_URL).flush(
+      inventoryOf({
+        pokeballs: balls
+          ? [
+              { id: 'poke-ball', quantity: balls },
+              { id: 'net-ball', quantity: 1 },
+            ]
+          : [],
+      }),
+    );
+    await play();
+    const click = async (selector: string) => {
+      find(selector)!.click();
+      await settle(fixture);
+    };
+    const told: string[] = [];
+    const set = director.message.set.bind(director.message);
+    director.message.set = (text: string) => {
+      told.push(text);
+      set(text);
+    };
+    /** Takes a ball and throws it straight; the request is left for the test to answer */
+    const throwBall = async (ball = 'poke-ball') => {
+      await click('[data-balls]');
+      await click(`[data-ball="${ball}"]`);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await settle(fixture);
+      await settle(fixture);
+      return http.expectOne(TURN);
+    };
+    /** What a turn gave, once it is told */
+    const answer = async (
+      request: ReturnType<typeof http.expectOne>,
+      changes: Partial<TurnResponse>,
+    ) => {
+      request.flush({ events: [], battle: wildBattle({ version: 2 }), ...changes });
+      for (let ticks = 0; ticks < 6; ticks++) {
+        await settle(fixture);
+      }
+      await play();
+    };
+    return {
+      fixture,
+      http,
+      element,
+      director,
+      find,
+      click,
+      play,
+      told,
+      throwBall,
+      answer,
+      animator,
+    };
+  }
+
+  const main = (element: HTMLElement) => element.querySelector<HTMLElement>('.bt-root')!;
+
+  it('puts the balls in the menu, with how many there are, and the way out in the header', async () => {
+    const { element, find } = await started();
+
+    expect(find('[data-balls]')!.textContent).toMatch(/Poké Balls\s+×4/);
+    expect(find('app-battle-menu [data-flee]')).toBeNull();
+    expect(find('.pg-gh [data-flee]')!.textContent).toContain('Run');
+    expect(find('.pg-title')!.textContent).toBe('Tall grass');
+    // Without what the animation of the buttons and the framework leave, which depend on the moment
+    expect(
+      [...element.querySelectorAll('.pg-act > .pg-btn')].map(({ textContent }) =>
+        textContent!.replace(/\s+/g, ' ').trim(),
+      ),
+    ).toEqual(['Fight', 'Poké Balls ×4', 'Pokémon', 'Stats']);
+    expect(main(element).querySelector('app-circle-catch')).toBeNull();
+  });
+
+  it('turns the balls off when there are none, or when the wild one cannot be seen', async () => {
+    const none = await started({ balls: 0 });
+    expect(none.find('[data-balls]')!.getAttribute('aria-disabled')).toBe('true');
+    expect(none.find('[data-ball-count]')!.textContent).toContain('None left');
+    await none.click('[data-balls]');
+    expect(none.find('app-ball-picker')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const hidden = await started({ battle: wildBattle({}, { hiding: 'dig' }) });
+    expect(hidden.find('[data-ball-count]')!.textContent).toContain('Out of sight');
+    await hidden.click('[data-balls]');
+    expect(hidden.find('app-ball-picker')).toBeNull();
+  });
+
+  it('moves the wild one at the pace of its species while a ball is in hand', async () => {
+    const { animator, click } = await started();
+
+    await click('[data-balls]');
+    await click('[data-ball="poke-ball"]');
+
+    // The base speed of Ivysaur, the last thing the movement is told
+    const calls = animator.startMovement.mock.calls as unknown[][];
+    expect(calls.at(-1)?.at(-1)).toBe(60);
+  });
+
+  it('lets a ball be chosen, changed and put back without spending anything', async () => {
+    const { element, http, find, click } = await started();
+
+    await click('[data-balls]');
+    expect(snapshotHtml(find('app-ball-picker')!)).toMatchSnapshot();
+    expect(find('[data-wild]')!.textContent).toContain('IVYSAUR · 25% HP');
+    expect(find<HTMLButtonElement>('[data-ball="great-ball"]')!.disabled).toBe(true);
+
+    await click('[data-ball="net-ball"]');
+    expect(find('app-ball-picker')).toBeNull();
+    expect(find('app-circle-catch [data-message]')!.textContent).toContain(
+      'Throw the ball at IVYSAUR!',
+    );
+    expect(find('app-circle-catch [data-hp]')!.textContent).toBe('25% HP');
+    expect(find('app-circle-catch [data-temper]')).toBeNull();
+    expect(element.querySelector('app-circle-catch app-hp-box')).not.toBeNull();
+    // The battle is still there behind, as it was
+    expect(find('app-game-frame')!.classList.contains('hidden')).toBe(true);
+
+    await click('[data-change-ball]');
+    await click('[data-close-x]');
+    expect(find('[data-change-ball]')!.textContent).toContain('Net Ball');
+    await click('[data-to-battle]');
+    expect(find('app-circle-catch')).toBeNull();
+    expect(find('[data-ball-count]')!.textContent).toContain('×4');
+
+    await click('[data-balls]');
+    await click('[data-back-to-battle]');
+    expect(find('app-ball-picker')).toBeNull();
+    http.expectNone(TURN);
+  });
+
+  it('loses the ball and the turn when the wild one gets out', async () => {
+    const { throwBall, answer, find, told, animator, director } = await started();
+
+    const request = await throwBall();
+    expect(request.request.body).toEqual({
+      version: 1,
+      action: { type: 'ball', ball: 'poke-ball', throw: 'great' },
+    });
+    const spent = vi.spyOn(director.brokeOut, 'set');
+    await answer(request, {
+      events: [
+        thrown(false, 2),
+        { type: 'move', side: 'RIVAL', move: 'tackle' },
+        { type: 'damage', side: 'PLAYER', amount: 5, hp: 36, source: 'MOVE' },
+      ],
+    });
+
+    expect(animator.shake.mock.calls[0][2]).toBe(2);
+    expect(animator.breakOut).toHaveBeenCalled();
+    expect(told).toContain('Oh no! It broke free from the ball.');
+    expect(told.some((text) => text.includes('IVYSAUR used'))).toBe(true);
+    expect(spent).toHaveBeenCalledWith({ ball: 'Poké Ball', missed: false });
+    expect(find('app-circle-catch')).toBeNull();
+    expect(find('[data-ball-count]')!.textContent).toContain('×3');
+    expect(director.menu()).toBe('main');
+    expect(director.hint()).toBe('');
+    // A reload would go on after the throw
+    expect(sessionStorage.getItem(ONGOING_KEY)).toContain('"mode":"wild"');
+  });
+
+  it('also loses them with a ball that does not touch it', async () => {
+    const { throwBall, answer, told, animator } = await started();
+    animator.gap.x = 500;
+
+    const request = await throwBall();
+    expect(request.request.body.action.throw).toBe('missed');
+    await answer(request, { events: [thrown(false, 0)] });
+
+    expect(animator.miss).toHaveBeenCalled();
+    expect(animator.absorb).not.toHaveBeenCalled();
+    expect(told).toContain('You missed! The ball did not touch the Pokémon.');
+  });
+
+  it.each([
+    ['a wide screen', false],
+    ['a phone', true],
+  ])('ends with the wild one caught, on %s', async (_, phone) => {
+    const { throwBall, answer, find, animator, director, http } = await started({ phone });
+
+    await answer(await throwBall(), {
+      events: [
+        thrown(true, 3),
+        { type: 'experience', index: 0, amount: 10, level: 15, experience: 95 },
+        { type: 'end', outcome: 'CAUGHT' },
+      ],
+      battle: wildBattle({ ...ENDED, outcome: 'CAUGHT' }),
+      wallet: WALLET,
+      caught: {
+        copy: copyOf({ pokemonId: 2 }),
+        quantity: 1,
+        reputationGained: 22,
+        heldItem: { id: 'leftovers', money: null },
+      },
+    });
+
+    expect(animator.celebrate).toHaveBeenCalled();
+    expect(director.menu()).toBe('over');
+    expect(find('[data-stamp]')!.textContent).toBe('Caught!');
+    expect(find('[data-rarity]')!.textContent).toBe('Rare');
+    expect(find('[data-flee]')).toBeNull();
+    expect(snapshotHtml(find('app-wild-result')!)).toMatchSnapshot();
+    expect(sessionStorage.getItem(ONGOING_KEY)).toBeNull();
+
+    find('[data-again]')!.click();
+    http.expectOne(BATTLES_URL);
+  });
+
+  it('tells a catch that was not kept, and one of a species that was already there', async () => {
+    const first = await started();
+    const events: BattleEvent[] = [thrown(true, 3), { type: 'end', outcome: 'CAUGHT' }];
+    const battle = wildBattle({ ...ENDED, outcome: 'CAUGHT' });
+    await first.answer(await first.throwBall(), {
+      events,
+      battle,
+      wallet: WALLET,
+      caught: { copy: null, quantity: 2, reputationGained: 11, heldItem: null },
+    });
+    expect(first.find('[data-cell="copy"]')!.textContent).toContain('Boxes full');
+    expect(first.find('[data-cell="pokedex"]')!.textContent).toContain('Registered');
+    TestBed.resetTestingModule();
+
+    const second = await started();
+    await second.answer(await second.throwBall(), {
+      events,
+      battle,
+      wallet: WALLET,
+      caught: {
+        copy: copyOf({ pokemonId: 2 }),
+        quantity: 3,
+        reputationGained: 11,
+        heldItem: { id: 'leftovers', money: 10_000 },
+      },
+    });
+    expect(second.find('[data-cell="copy"]')!.textContent).toContain('no. 3');
+    expect(second.find('[data-berries]')!.textContent).toContain('repeated');
+  });
+
+  it('says that one knocked out can no longer be caught, without any money', async () => {
+    const { click, http, answer, find } = await started();
+
+    await click('[data-fight]');
+    await click('[data-move="scratch"]');
+    await answer(http.expectOne(TURN), {
+      events: [
+        { type: 'move', side: 'PLAYER', move: 'scratch' },
+        { type: 'damage', side: 'RIVAL', amount: 8, hp: 0, source: 'MOVE' },
+        { type: 'fainted', side: 'RIVAL' },
+        { type: 'rewards', reputation: 10, money: 0 },
+        { type: 'end', outcome: 'WON' },
+      ],
+      battle: wildBattle({ ...ENDED, outcome: 'WON' }, { hp: 0 }),
+      wallet: WALLET,
+    });
+
+    expect(find('[data-caught]')).toBeNull();
+    expect(snapshotHtml(find('app-wild-result')!)).toMatchSnapshot();
+    expect(find<HTMLAnchorElement>('[data-exit]')!.getAttribute('href')).toBe('/minigames');
+  });
+
+  it('leaves once it has fled, and tells a defeat with its own way out', async () => {
+    const fled = await started();
+    const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await fled.click('[data-flee]');
+    const flight = fled.http.expectOne(TURN);
+    expect(flight.request.body.action).toEqual({ type: 'flee' });
+    await fled.answer(flight, {
+      events: [
+        { type: 'message', key: 'FLED', side: 'PLAYER' },
+        { type: 'end', outcome: 'FLED' },
+      ],
+      battle: wildBattle({ ...ENDED, outcome: 'FLED' }),
+      wallet: WALLET,
+    });
+    expect(go).toHaveBeenCalledWith('/minigames');
+    TestBed.resetTestingModule();
+
+    const lost = await started();
+    await lost.click('[data-fight]');
+    await lost.click('[data-move="scratch"]');
+    await lost.answer(lost.http.expectOne(TURN), {
+      events: [{ type: 'end', outcome: 'LOST' }],
+      battle: wildBattle({ ...ENDED, outcome: 'LOST' }),
+      wallet: WALLET,
+    });
+    expect(lost.find('[data-again]')!.textContent).toContain('Look for another');
+    expect(lost.find('[data-story]')!.textContent).toContain('Back');
+  });
+
+  it('keeps the ball in the hand when the throw could not be sent', async () => {
+    const { throwBall, find, fixture, director } = await started();
+    const told = vi.spyOn(TestBed.inject(ToastService), 'error');
+
+    (await throwBall()).flush('', { status: 500, statusText: 'Server Error' });
+    await settle(fixture);
+    await settle(fixture);
+
+    expect(told).toHaveBeenCalledWith('The battle could not be reached.');
+    expect(find('app-circle-catch')).not.toBeNull();
+    expect(find('[data-change-ball]')!.textContent).toContain('×3');
+    expect(director.busy()).toBe(false);
+  });
+
+  it('goes back to the battle, with the real count, when the server says there was none', async () => {
+    const { throwBall, find, fixture, http, play } = await started();
+
+    (await throwBall()).flush(
+      { error: 'no', code: 'NO_BALL' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await settle(fixture);
+    http.expectOne(INVENTORY_URL).flush(inventoryOf({ pokeballs: [] }));
+    await play();
+
+    expect(find('app-circle-catch')).toBeNull();
+    expect(find('[data-error]')).toBeNull();
+    expect(find('[data-ball-count]')!.textContent).toContain('None left');
+  });
+
+  it('asks before leaving, telling that the wild one will get away', async () => {
+    const { fixture, find } = await started();
+
+    void fixture.componentInstance.canLeave();
+    await settle(fixture);
+
+    expect(find('app-leave-dialog')!.textContent).toContain('the wild Pokémon will get away');
+  });
+});

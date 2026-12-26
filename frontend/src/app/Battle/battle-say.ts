@@ -46,6 +46,8 @@ const REASONS: BlockReason[] = [
 })
 export class BattleSayComponent {
   readonly message = input.required<string>();
+  /** Under the message, smaller */
+  readonly hint = input('');
   readonly menu = input.required<BattleMenu>();
   readonly moves = input.required<BattleMoveSlot[]>();
   readonly catalog = input.required<CommonCatalog | null>();

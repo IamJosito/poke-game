@@ -75,6 +75,7 @@ export const PG_ICONS = {
   search: [{ circle: [11, 11, 6.5] }, { path: 'M20 20l-4.300-4.300' }],
   eye: [{ path: 'M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z' }, { circle: [12, 12, 3] }],
   back: [{ path: 'M20 12H5M11 6l-6 6 6 6' }],
+  ball: [{ circle: [12, 12, 9] }, { path: 'M3 12h6M15 12h6' }, { circle: [12, 12, 3] }],
   fight: [{ path: 'M14.500 17.500L3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4' }],
   close: [{ path: 'M6 6l12 12M18 6L6 18' }],
   arrow: [{ path: 'M4 12h15M13 6l6 6-6 6' }],

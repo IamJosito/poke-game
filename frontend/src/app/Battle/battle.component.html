@@ -1,23 +1,54 @@
 <ng-template #content>
   <div #root class="bt-root" [style.--bt-speed]="store.speed()">
+    <!-- Only hidden while a ball is thrown, so everything on the scene stays as it was -->
     <app-game-frame
-      [heading]="'battle.headingShort' | translate"
+      [class.hidden]="!!throws.ball()"
+      [heading]="(wild ? 'battle.tallGrass' : 'battle.headingShort') | translate"
       [subtitle]="subtitle()"
       [phone]="phone"
       [backLink]="exitLink"
       [label]="'battle.heading' | translate"
     >
+      <!-- Each block has a single node, or it would not reach its place in the header -->
       @if (phone) {
-        <app-speed-selector frameEnd />
-      } @else {
+        <app-speed-selector frameEnd [class.hidden]="!!caught()" />
+      } @else if (!wild) {
         <button type="button" frameEnd class="pg-btn pg-sec pg-s" data-abandon (click)="exit()">
           {{ 'battle.leave' | translate }}
+        </button>
+      } @else if (fleeing(); as way) {
+        <button
+          type="button"
+          frameEnd
+          class="pg-btn pg-sec pg-s"
+          [class.pg-zz]="!way.open"
+          [attr.aria-disabled]="way.ready ? null : 'true'"
+          data-flee
+          (click)="flee()"
+        >
+          {{ 'battle.flee' | translate }}
         </button>
       }
 
       <div frameScene class="contents">
         @if (view(); as view) {
           <app-battle-scene [player]="view.player" [rival]="view.rival" [phone]="phone" />
+          @if (caught(); as mon) {
+            <div class="bt-caught pg-com" data-bt="caught" data-caught>
+              <div class="bt-caught-mon">
+                <span class="pg-rays" aria-hidden="true"></span>
+                <img class="pg-pixel pg-flota" [src]="mon.image" [alt]="mon.name" />
+              </div>
+              <span
+                class="pg-tag pg-gold absolute bottom-[26px] left-1/2 -translate-x-1/2 text-[22px] font-extrabold shadow-[0_4px_0_#8a5a05] [padding:5px_22px]"
+                data-stamp
+                >{{ 'roundEnd.caught' | translate }}</span
+              >
+              <span class="pg-tag absolute left-1/2 top-4 -translate-x-1/2 text-base" data-rarity>{{
+                rarityKey(mon.caught!.rarity) | translate
+              }}</span>
+            </div>
+          }
         } @else if (authStore.isLoggedIn() && !store.error()) {
           <div class="bt-wait" data-loading>
             <img
@@ -58,8 +89,18 @@
         @if (director.stats(); as stats) {
           <app-stats-card [stats]="stats" [phone]="phone" />
         } @else if (director.result(); as result) {
-          @if (!director.evolution()) {
+          @if (!director.evolution() && result.wild) {
+            <app-wild-result
+              [result]="result"
+              [wild]="result.wild"
+              [exitLink]="exitLink"
+              [ready]="director.menu() === 'over'"
+              [phone]="phone"
+              (again)="start()"
+            />
+          } @else if (!director.evolution()) {
             <app-result-card
+              [wild]="wild"
               [result]="result"
               [ending]="view.ending"
               [trainerName]="director.trainerLabel()"
@@ -74,6 +115,7 @@
         @if (!director.stats() && (!director.result() || director.evolution())) {
           <app-battle-say
             [message]="director.message()"
+            [hint]="director.hint()"
             [menu]="director.menu()"
             [moves]="view.player.moves"
             [catalog]="director.catalog()"
@@ -96,6 +138,8 @@
             [attr.inert]="view.battle.phase === 'REPLACING' ? '' : null"
             [disabled]="director.busy()"
             [canFlee]="view.battle.canFlee"
+            [balls]="balls()"
+            (throwBall)="throws.picking.set(true)"
             (fight)="director.openMoves()"
             (party)="director.openParty()"
             (stats)="director.openStats('PLAYER')"
@@ -121,6 +165,32 @@
         </div>
       }
     </app-game-frame>
+
+    @if (throws.ball()) {
+      @if (view(); as view) {
+        <app-circle-catch>
+          <app-hp-box
+            throwScene
+            class="foebox"
+            [member]="view.rival"
+            [name]="director.name(view.rival)"
+            [phone]="phone"
+            [disabled]="true"
+          />
+        </app-circle-catch>
+      }
+    }
+    @if (throws.picking()) {
+      @if (view(); as view) {
+        <app-ball-picker
+          [rival]="view.rival"
+          [name]="director.name(view.rival)"
+          (picked)="throws.aim(view.battle, $event)"
+          (closed)="throws.picking.set(false)"
+          (toBattle)="throws.stop()"
+        />
+      }
+    }
 
     @if (director.party(); as party) {
       @if (view(); as view) {
@@ -167,7 +237,11 @@
       <app-battle-rares [won]="wonRare()" (closed)="raresShown.set(false)" />
     }
     @if (leaving()) {
-      <app-leave-dialog (left)="abandon()" (stayed)="stay()" />
+      <app-leave-dialog
+        [text]="wild ? ('battle.leaveWild' | translate) : null"
+        (left)="abandon()"
+        (stayed)="stay()"
+      />
     }
   </div>
 </ng-template>
@@ -178,7 +252,10 @@
     <ng-container [ngTemplateOutlet]="content" />
   </div>
 } @else {
-  <app-screen [heading]="'battle.headingShort' | translate" [guestNotice]="false">
+  <app-screen
+    [heading]="(wild ? 'battle.tallGrass' : 'battle.headingShort') | translate"
+    [guestNotice]="false"
+  >
     <ng-container [ngTemplateOutlet]="content" />
   </app-screen>
 }

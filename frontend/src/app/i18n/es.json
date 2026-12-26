@@ -1919,7 +1919,9 @@
   },
   "battleWon": {
     "kept": "{item}, que ha conseguido {name}: va a tu Mochila.",
-    "paid": "{item}, que ha conseguido {name}: repetido, +₽{count}."
+    "paid": "{item}, que ha conseguido {name}: repetido, +₽{count}.",
+    "held": "{item}, que llevaba {name}: va a tu Mochila.",
+    "heldPaid": "{item}, que llevaba {name}: repetido, +₽{count}."
   },
   "battlePanel": {
     "title": "Cambios de stats",
@@ -2082,7 +2084,30 @@
     "itemHurts": "¡El objeto de {rival} ha hecho daño a {name}!",
     "saltHurts": "¡Salazón hace daño a {name}!",
     "nightmareHurts": "¡{name} es presa de una pesadilla!",
-    "hailHurts": "¡El granizo golpea a {name}!"
+    "hailHurts": "¡El granizo golpea a {name}!",
+    "tallGrass": "Hierba alta",
+    "balls": "Poké Balls",
+    "noBalls": "No te quedan",
+    "outOfSight": "No está a la vista",
+    "hpLeft": "{name} · {percent} % de PS",
+    "weakerNote": "Cuantos menos PS le queden, más fácil será capturarlo.",
+    "backToBattle": "Volver al combate",
+    "toBattle": "Al combate",
+    "throwShort": "Lanza la ball",
+    "throwAt": "¡Lanza la ball a {name}!",
+    "hpTag": "{percent} % de PS",
+    "turnSpent": "Has gastado el turno: ahora ataca {name}.",
+    "ballSpent": "−1 {ball}",
+    "wildFainted": "{name} se debilitó",
+    "cannotCatch": "Ya no se puede capturar.",
+    "copyLabel": "Copia",
+    "copyNumber": "n.º {count}",
+    "newEntry": "¡Nuevo!",
+    "knownEntry": "Registrado",
+    "boxesFull": "Cajas llenas",
+    "leaveWild": "Si sales ahora, el Pokémon salvaje se escapará.",
+    "ballLabel": "{name}, quedan {count}",
+    "notKept": "No se guarda"
   },
   "battleBlock": {
     "DISABLED": "{move} está anulado durante {count} turnos.",
@@ -2627,7 +2652,8 @@
   "battleOver": {
     "WON": "¡Has ganado el combate!",
     "LOST": "Te has quedado sin Pokémon…",
-    "FLED": "¡Has escapado sin problemas!"
+    "FLED": "¡Has escapado sin problemas!",
+    "CAUGHT": "¡Pokémon capturado!"
   },
   "musicShop": {
     "listeningTo": "Escuchando {name}",

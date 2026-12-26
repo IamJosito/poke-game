@@ -25,11 +25,15 @@ import { SessionStorageService } from '../services/session-storage.service';
 import { AuthStore } from './auth.store';
 import { CaptureStore } from './capture.store';
 import { HeldItemStore } from './held-item.store';
+import { InventoryStore } from './inventory.store';
 import { ReputationStore } from './reputation.store';
 import { WalletStore } from './wallet.store';
 
-/** `noTeam`: nobody to fight with; `gone`: this battle is over for the server; `failed`: retry */
-export type BattleError = 'noTeam' | 'gone' | 'failed';
+/**
+ * `noTeam`: nobody to fight with; `noBall`: none of the ball to throw; `gone`: this battle is
+ * over for the server; `failed`: retry
+ */
+export type BattleError = 'noTeam' | 'noBall' | 'gone' | 'failed';
 
 export const BATTLE_SPEED_KEY = 'pokegame.battleSpeed';
 export const BATTLE_SPEEDS = [1, 1.5, 2] as const;
@@ -70,6 +74,9 @@ function errorOf(failure: unknown): BattleError {
   if (code === 'NO_TEAM') {
     return 'noTeam';
   }
+  if (code === 'NO_BALL') {
+    return 'noBall';
+  }
   return failure.status === 404 || failure.status === 409 ? 'gone' : 'failed';
 }
 
@@ -82,6 +89,7 @@ export const BattleStore = signalStore(
     _reputation: inject(ReputationStore),
     _captures: inject(CaptureStore),
     _heldItems: inject(HeldItemStore),
+    _inventory: inject(InventoryStore),
     _auth: inject(AuthStore),
     _session: inject(SessionStorageService),
     _browser: isPlatformBrowser(inject(PLATFORM_ID)),
@@ -213,7 +221,16 @@ export const BattleStore = signalStore(
         const answer = await ask(() =>
           firstValueFrom(store._service.turn(battle.id, battle.version, action)),
         );
+        if (store.error() === 'noBall') {
+          // The server knows best: its count comes back
+          void store._inventory.load();
+        }
         if (answer) {
+          for (const event of answer.events) {
+            if (event.type === 'ball') {
+              store._inventory.ballSpent(event.ball);
+            }
+          }
           patchState(store, {
             battle: answer.battle,
             ...(answer.rare ? { rare: answer.rare } : {}),
@@ -228,7 +245,7 @@ export const BattleStore = signalStore(
                 event.type === 'itemMoved') &&
               isHeldBerry(event.item),
           );
-          if (eaten || answer.berries?.length || answer.items?.length) {
+          if (eaten || answer.berries?.length || answer.items?.length || answer.caught?.heldItem) {
             berriesChanged();
           }
         }

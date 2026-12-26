@@ -12,6 +12,7 @@ import {
   Barriers,
   BattleStat,
   DamageSource,
+  BattleCatch,
   EatenBerry,
   FieldState,
   Hazards,
@@ -26,7 +27,12 @@ import {
   WeatherId,
   WonItem,
 } from '../models/battle.model';
+import { CaughtItem } from '../models/capture.model';
 import { PokemonType } from '../models/pokemon-detail.model';
+import { BALLS } from '../Minigames/CircleCatch/balls/ball-catalog';
+import { rarityOf } from '../Minigames/rarity';
+import { CELEBRATIONS } from '../Minigames/RoundEnd/victory-animator';
+import { captureRateOf } from '../Minigames/wild-weights';
 import { LanguageService } from '../services/language.service';
 import {
   BattleAnimationsService,
@@ -63,6 +69,7 @@ import {
   statRows,
   StatsView,
   STATUS_STYLES,
+  WildView,
 } from './battle-view';
 import { MoveTurns } from './move-turns';
 import { pageCenter } from '../shared/page-zoom';
@@ -253,6 +260,10 @@ export class BattleDirector {
   readonly stats = signal<StatsView | null>(null);
   readonly result = signal<ResultView | null>(null);
   readonly evolution = signal<EvolutionView | null>(null);
+  /** Under the message, while it is there */
+  readonly hint = signal('');
+  /** The ball the wild one has got out of, or that has `missed` it, while it is told */
+  readonly brokeOut = signal<{ ball: string; missed: boolean } | null>(null);
   /** What a healing move gives back, told over the box of HP while it fills */
   readonly heal = signal<{ side: SideId; amount: number } | null>(null);
   readonly catalog = signal<CommonCatalog | null>(null);
@@ -283,6 +294,8 @@ export class BattleDirector {
   private readonly used: Partial<Record<SideId, string>> = {};
   /** Whether how the next blow is has already been seen with its move */
   private struck = false;
+  /** Whether the ball of this turn did not touch the wild one, which only the throw knows */
+  private missed = false;
   /** Whether how the last blow was has been seen, and heard, with an own effect */
   private ownBlow = false;
   /** What has already been seen with the animation of the ability that causes it */
@@ -371,6 +384,8 @@ export class BattleDirector {
     this.stats.set(null);
     this.evolution.set(null);
     this.heal.set(null);
+    this.hint.set('');
+    this.brokeOut.set(null);
     this.banners.set([]);
     this.itemBanner.set(null);
     this.actingItem.set(null);
@@ -456,8 +471,9 @@ export class BattleDirector {
     });
   }
 
-  /** Tells the events of a turn over what is shown */
-  async playTurn(answer: TurnResponse): Promise<void> {
+  /** Tells the events of a turn over what is shown; a ball thrown in it may have [missed] */
+  async playTurn(answer: TurnResponse, missed = false): Promise<void> {
+    this.missed = missed;
     this.busy.set(true);
     this.menu.set('none');
     this.party.set(false);
@@ -681,6 +697,9 @@ export class BattleDirector {
         return 0;
       case 'revived':
         await this.revived(event);
+        return 0;
+      case 'ball':
+        await this.ballThrown(event);
         return 0;
       case 'experience':
         await this.experience(event, rest, answer.battle);
@@ -1600,6 +1619,32 @@ export class BattleDirector {
     }
   }
 
+  /** How it flew has been seen in the throw: what is left is the wild one gone, or out again */
+  private async ballThrown({ ball, caught }: EventOf<'ball'>): Promise<void> {
+    const name = this.sideName('RIVAL');
+    if (caught) {
+      this.takeDoll('RIVAL');
+      this.hide(['foe', 'foebox']);
+      await this.say('capture.caught', { name });
+      return;
+    }
+    const label = BALLS.find((known) => known.name === ball)?.label[this.language.language()];
+    this.brokeOut.set({ ball: label ?? ball, missed: this.missed });
+    this.hint.set(this.text('battle.turnSpent', { name }));
+    this.render();
+    const said = this.say(this.missed ? 'capture.missed' : 'capture.brokeFree');
+    said.catch(ignoreStop);
+    if (!this.missed) {
+      await this.go(
+        gsap.timeline().fromTo(this.image('RIVAL'), { opacity: 0 }, { opacity: 1, duration: 0.25 }),
+      );
+    }
+    await said;
+    await this.wait(900);
+    this.hint.set('');
+    this.brokeOut.set(null);
+  }
+
   private async fainted(
     { side, cause }: EventOf<'fainted'>,
     rest: BattleEvent[],
@@ -1799,7 +1844,9 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const outcome = battle.outcome ?? 'FLED';
-    if (outcome === 'WON') {
+    if (outcome === 'CAUGHT') {
+      await this.showResult(answer, null);
+    } else if (outcome === 'WON') {
       await this.showResult(answer, rewards);
     } else {
       if (outcome === 'LOST') {
@@ -1842,7 +1889,8 @@ export class BattleDirector {
   ): Promise<void> {
     const { battle } = answer;
     const won = battle.outcome === 'WON';
-    if (answer.berries?.length || answer.items?.length) {
+    const { caught } = answer;
+    if (answer.berries?.length || answer.items?.length || caught?.heldItem) {
       // Their names are in it
       await this.hold(loadHeldItems().catch(() => []));
     }
@@ -1852,13 +1900,14 @@ export class BattleDirector {
         ...this.eatenBerry(eaten, battle.player.members[eaten.index]),
       })),
       ...(answer.items ?? []).map((won) => this.wonItem(won, battle.player.members[won.index])),
+      ...(caught?.heldItem ? [this.heldByCaught(caught.heldItem, battle)] : []),
     ];
     const trainer = !!battle.trainer;
     const view: ResultView = {
-      outcome: won ? 'WON' : 'LOST',
+      outcome: caught ? 'CAUGHT' : won ? 'WON' : 'LOST',
       trainer,
       experience: this.gained,
-      reputation: rewards?.reputation ?? 0,
+      reputation: caught?.reputationGained ?? rewards?.reputation ?? 0,
       money: rewards?.money ?? 0,
       // The streak starts as it was and jumps once the coins are in
       streak: won ? Math.max(0, battle.streak - 1) : battle.streak,
@@ -1868,6 +1917,7 @@ export class BattleDirector {
         ? { rare: { ...answer.rare.progress, wins: answer.rare.progress.wins - 1 } }
         : {}),
       ...(lines.length ? { berries: lines } : {}),
+      ...(battle.mode === 'wild' && (won || caught) ? { wild: this.wildView(battle, caught) } : {}),
     };
     this.result.set(view);
     this.render();
@@ -1882,7 +1932,10 @@ export class BattleDirector {
         ),
     );
     this.play('stamp');
-    if (won) {
+    if (caught) {
+      this.celebrate(view.wild!);
+      this.settle(answer);
+    } else if (won) {
       await this.pay(answer, card, view.money);
       if (trainer) {
         this.result.set({
@@ -1935,6 +1988,54 @@ export class BattleDirector {
         count: (money ?? 0).toLocaleString(this.language.language()),
       },
     };
+  }
+
+  /** The same of the item the wild one held as it was caught */
+  private heldByCaught({ id, money }: CaughtItem, battle: Battle): BerryView {
+    return {
+      item: id,
+      key: money === null ? 'battleWon.held' : 'battleWon.heldPaid',
+      params: {
+        item: this.itemName(id),
+        name: this.species(battle.rival.members[battle.rival.active].pokemonId),
+        count: (money ?? 0).toLocaleString(this.language.language()),
+      },
+    };
+  }
+
+  /** The wild one as it came, whatever the moves did to it */
+  private wildView(battle: Battle, caught?: BattleCatch): WildView {
+    const { pokemonId, shiny, level, types } = battle.rival.members[battle.rival.active];
+    const species = this.species(pokemonId);
+    const { copy, quantity, reputationGained } = caught ?? {};
+    return {
+      pokemonId,
+      name: caught ? species : species.toLocaleUpperCase(),
+      image: battleSprite(pokemonId, { shiny }),
+      shiny,
+      level,
+      types: this.catalog()?.species[pokemonId] ?? types,
+      ...(caught && {
+        caught: {
+          rarity: rarityOf(pokemonId, captureRateOf(pokemonId) ?? 0),
+          isNew: !!copy && quantity === 1,
+          copy: copy ? quantity! : null,
+          // A unique one that is already owned gives nothing
+          full: !copy && !!reputationGained,
+        },
+      }),
+    };
+  }
+
+  private celebrate({ shiny, caught }: WildView): void {
+    this.play(CELEBRATIONS[caught!.rarity].jingle);
+    if (shiny) {
+      this.play('shiny');
+    }
+    const scene = this.el('caught');
+    if (scene) {
+      this.burst(scene, 'sides', ['#ffd84a', '#ffffff', '#f2b942'], 0.7);
+    }
   }
 
   /** The coins fly to the wallet of the title bar, which counts them as they land */

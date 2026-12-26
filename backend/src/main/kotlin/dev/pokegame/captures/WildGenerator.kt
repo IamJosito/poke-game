@@ -66,7 +66,8 @@ private const val BERRY_TYPE_WEIGHT = 4
 /**
  * A wild Pokémon within the [limits] of a trainer, never one of [excluded]. The limits pick the rarity,
  * a rarity [berry] makes uncommon and rare ones likelier and a type berry favours its type inside
- * the rarity. [alwaysShiny] skips the roll.
+ * the rarity. [alwaysShiny] skips the roll. With a [level] it is of that one, whatever the cap is, and
+ * knows some move.
  */
 fun generateWild(
     limits: WildLimits,
@@ -74,10 +75,13 @@ fun generateWild(
     excluded: Set<Int> = emptySet(),
     alwaysShiny: Boolean = false,
     random: Random = Random.Default,
+    level: Int? = null,
 ): NewPokemon {
-    val (tier, cap) = limits
+    val tier = limits.tier
+    val cap = level ?: limits.levelCap
     val byRarity = Pokedex.species
         .filter { it.id !in excluded && Pokedex.minLevel(it.id) <= cap }
+        .filter { level == null || Pokedex.movesAt(it.id, level).isNotEmpty() }
         .groupBy { rarityOf(it.id) }
 
     val rarer = berry?.effect == BerryEffect.HIGHER_RARITY
@@ -96,7 +100,7 @@ fun generateWild(
     val chance = if (berry?.effect == BerryEffect.MORE_SHINIES) BERRY_SHINY_CHANCE else SHINY_CHANCE
     val shiny = alwaysShiny || random.nextDouble() < chance
     val lowest = maxOf(MIN_WILD_LEVEL, Pokedex.minLevel(species.id))
-    return newPokemon(species.id, shiny, random.nextInt(lowest, cap + 1), random)
+    return newPokemon(species.id, shiny, level ?: random.nextInt(lowest, cap + 1), random)
 }
 
 /** One of the list, each as likely as its [weight] says */

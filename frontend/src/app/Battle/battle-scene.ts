@@ -16,6 +16,7 @@ import { EvolutionLayerComponent } from './evolution-layer';
 import { HpBoxComponent, ItemState } from './hp-box';
 import { ItemBannerComponent } from './item-banner';
 import { SpeedSelectorComponent } from './speed-selector';
+import { TrainerIntroComponent } from './trainer-intro';
 
 /** Transform only changes what is seen */
 function spriteOf(member: BattleMember, back = false): string {
@@ -39,6 +40,7 @@ function spriteOf(member: BattleMember, back = false): string {
     HpBoxComponent,
     ItemBannerComponent,
     SpeedSelectorComponent,
+    TrainerIntroComponent,
     TranslatePipe,
   ],
   host: { class: 'contents' },

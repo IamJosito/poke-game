@@ -18,6 +18,7 @@ import { firstValueFrom } from 'rxjs';
 import { loadHeldItems } from '../catalog/held-items';
 import { loadCatalog, PokedexCatalog } from '../catalog/pokedex-catalog';
 import {
+  Battle,
   BattleAction,
   BattleMember,
   BattleMode,
@@ -223,11 +224,21 @@ export class BattleComponent implements CanLeave {
     if (!battle.trainer) {
       return null;
     }
+    return `${this.language.translate('battle.versus', { trainer: this.director.trainerLabel() })} · ${this.streak(battle)}`;
+  });
+
+  /** The same on a phone, in fewer words */
+  protected readonly phoneSubtitle = computed(() => {
+    const battle = this.director.shown();
+    if (!battle?.trainer) {
+      return null;
+    }
+    const language = this.language.language();
     const trainer = this.director
       .trainerLabel()
-      .toLocaleLowerCase(this.language.language())
-      .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase(this.language.language()));
-    return `${this.language.translate('battle.versus', { trainer })} · ${this.language.translate('battle.streak')} ×${battle.streak}`;
+      .toLocaleLowerCase(language)
+      .replace(/(^|\s)\S/g, (letter) => letter.toLocaleUpperCase(language));
+    return `${trainer} · ${this.streak(battle)}`;
   });
 
   constructor() {
@@ -269,6 +280,10 @@ export class BattleComponent implements CanLeave {
       this.forget();
       this.answerLeave(false);
     });
+  }
+
+  private streak({ streak }: Battle): string {
+    return `${this.language.translate('battle.streak')} ×${streak}`;
   }
 
   protected teamNames(): string[] {

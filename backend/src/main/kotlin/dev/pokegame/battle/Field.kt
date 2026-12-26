@@ -143,12 +143,12 @@ internal val Combatant.pulledDown: Boolean
 /** Neither its type nor its ability keep it in the air */
 internal val Combatant.broughtDown: Boolean get() = pulledDown || carries(IRON_BALL)
 
-/** Magnet Rise keeps it out of reach of the Ground moves */
-internal val Combatant.floating: Boolean get() = levitating > 0 && !broughtDown
+/** Magnet Rise, or a Telekinesis, keeps it out of reach of the Ground moves */
+internal val Combatant.floating: Boolean get() = (levitating > 0 || lifted > 0) && !broughtDown
 
 /** Whether terrains reach it */
 internal val Combatant.grounded: Boolean
-    get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0 && !ballooned)
+    get() = broughtDown || ("flying" !in types && ability != "levitate" && levitating == 0 && lifted == 0 && !ballooned)
 
 /** Whether a move against [target] fails because of the weather or the terrain, or for want of one */
 internal fun Conditions.stops(move: Move, target: Combatant): Boolean {

@@ -53,6 +53,29 @@
         </li>
       }
     </ul>
+    @if (changed()) {
+      <div class="pg-well bp-changed" data-panel-changed>
+        @if (ability(); as ability) {
+          <span class="flex items-center gap-1.5">
+            <span class="pg-mut">{{ 'battlePanel.ability' | translate }}</span>
+            <b>{{ ability }}</b>
+          </span>
+        }
+        @for (change of altered(); track change.stat) {
+          <span class="flex items-center gap-1.5" [attr.data-altered]="change.stat">
+            <span class="pg-mut">{{ change.nameKey | translate }}</span>
+            @if (change.to !== undefined) {
+              <b>{{ change.from }} → {{ change.to }}</b>
+            } @else {
+              <b>{{ 'battlePanel.altered' | translate }}</b>
+            }
+          </span>
+        }
+        @if (!ability() && !altered().length) {
+          <span>{{ 'battlePanel.unchanged' | translate }}</span>
+        }
+      </div>
+    }
     <div class="pg-well bp-item" data-panel-item>
       @if (item(); as item) {
         <span class="bp-icon" [class.spent]="item.spent">

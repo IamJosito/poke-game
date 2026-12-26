@@ -222,6 +222,34 @@ describe('parts of the battle screen', () => {
     );
   });
 
+  it('tells the ability and the stats a move has changed, without the numbers of the rival', async () => {
+    const catalog = await loadCatalog();
+    const { element, fixture } = await render(BattlePanelComponent, {
+      player: memberOf({
+        ability: 'intimidate',
+        altered: [{ stat: 'ATTACK', from: 120, to: 95 }],
+      }),
+      rival: memberOf({ ability: 'simple', altered: [{ stat: 'DEFENSE' }] }),
+      playerName: 'CHARMANDER',
+      rivalName: 'RATTATA',
+      side: 'PLAYER',
+      catalog,
+    });
+    const told = () =>
+      element.querySelector('[data-panel-changed]')?.textContent.replace(/\s+/g, ' ').trim();
+    expect(told()).toBe('Ability now:IntimidateAttack120 → 95');
+    fixture.componentRef.setInput('side', 'RIVAL');
+    await fixture.whenStable();
+    expect(told()).toBe('Ability now:SimpleDefensechanged');
+    // Its place is there while either of the two has something to tell
+    fixture.componentRef.setInput('rival', memberOf());
+    await fixture.whenStable();
+    expect(told()).toBe('With its usual Ability and stats.');
+    fixture.componentRef.setInput('player', memberOf());
+    await fixture.whenStable();
+    expect(told()).toBeUndefined();
+  });
+
   it('shows a chip per changed stat, beside the HP of the player and under the rival’s', async () => {
     const member = memberOf({
       status: 'PARALYSIS',
@@ -539,9 +567,10 @@ describe('parts of the battle screen', () => {
         block(scratch, { reason: 'RECENT' }),
         block(growl, { reason: 'SILENCED', turns: 2 }),
         block(ember, { reason: 'HEALING', turns: 1 }),
+        block(ember, { reason: 'TORMENTED' }),
       ]),
     ).toBe(
-      'Arañazo no puede usarse dos veces seguidas. CHARIZARD no puede usar ataques de sonido durante 2 turnos. CHARIZARD no puede usar ataques que recuperan PS durante 1 turno.',
+      'Arañazo no puede usarse dos veces seguidas. CHARIZARD no puede usar ataques de sonido durante 2 turnos. CHARIZARD no puede usar ataques que recuperan PS durante 1 turno. CHARIZARD no puede usar Ascuas dos veces seguidas por Tormento.',
     );
 
     // The card takes the place of all that on a wide screen, and nothing of it is there after

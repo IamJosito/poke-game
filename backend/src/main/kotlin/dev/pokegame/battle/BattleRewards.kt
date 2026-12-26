@@ -23,9 +23,13 @@ fun experienceFor(
 private fun Combatant.restated(): Combatant {
     val own = Pokedex.stats(pokemon.pokemonId, pokemon.level, pokemon.nature, pokemon.points)
     val left = if (fainted) 0 else hp + own.hp - stats.hp
-    // While transformed it keeps the copied stats, and only its HP grows
-    val copied = transformed ?: return copy(stats = own, hp = left)
-    return copy(stats = stats.copy(hp = own.hp), hp = left, transformed = copied.copy(stats = own))
+    // While transformed it keeps the copied stats, and only its HP grows; so it does with those a move has altered
+    val fighting = stats.copy(hp = own.hp)
+    return when {
+        transformed != null -> copy(stats = fighting, hp = left, transformed = transformed.copy(stats = own))
+        naturalStats != null -> copy(stats = fighting, hp = left, naturalStats = own)
+        else -> copy(stats = own, hp = left)
+    }
 }
 
 /** The ability of [ability] in [from] once it is a [to]: the same one, or else the one in its slot */

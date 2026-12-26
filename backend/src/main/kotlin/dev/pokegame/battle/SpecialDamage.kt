@@ -37,7 +37,7 @@ internal fun unaffected(move: Move, user: Combatant, target: Combatant): Boolean
     move.id == SYNCHRONOISE -> user.types.none { it != NO_TYPE && it in target.types }
     // It is taken up all the same, but being dropped does nothing to it
     move.id == SKY_DROP -> "flying" in target.types
-    else -> false
+    else -> outOfReach(move, user, target)
 }
 
 /** The HP taken by the moves that do not use the formula; null for the rest. [struck] is the hit to give back */
@@ -80,9 +80,13 @@ internal fun variedPower(move: Move, user: Combatant, target: Combatant, speed: 
         else -> powerByNeed(move, user, target)
     }
 
-/** In hectograms, that of the Pokémon it has turned into if it has, as a move that [other] uses or takes finds it */
+/** In hectograms, that of the Pokémon it has turned into if it has, without what Autotomize has taken away */
+internal val Combatant.fullWeight: Int
+    get() = maxOf(Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight - shed, 1)
+
+/** [fullWeight] as a move that [other] uses or takes finds it */
 internal fun Combatant.weightFor(other: Combatant): Int {
-    val weight = Pokedex.species(transformed?.pokemonId ?: pokemon.pokemonId).weight
+    val weight = fullWeight
     return lightened(if (abilityAgainst(other) == "light-metal") maxOf(weight / 2, 1) else weight)
 }
 

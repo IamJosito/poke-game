@@ -51,6 +51,8 @@ class AbilitiesTest {
         val unused = setOf(
             "drizzle", "sand-stream", "snow-warning", "primordial-sea", "desolate-land", "delta-stream",
             "electric-surge", "grassy-surge", "misty-surge", "psychic-surge", "light-metal",
+            // For Gear Up, and what Simple Beam gives
+            "plus", "minus", "simple",
         )
         assertEquals(emptySet(), ABILITIES.keys - catalog - unused)
         assertTrue(catalog.containsAll(WITHOUT_EFFECT))

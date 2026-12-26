@@ -28,6 +28,7 @@ const REASONS: BlockReason[] = [
   'RECENT',
   'SILENCED',
   'HEALING',
+  'TORMENTED',
 ];
 
 /**

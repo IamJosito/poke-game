@@ -38,7 +38,7 @@ private val WALLING = mapOf("baddy-bad" to Barrier.REFLECT, "glitzy-glow" to Bar
 /** Ends of turn each one lasts, counting that of the turn it is set in */
 private const val SYRUP_TURNS = 3
 private const val SILENCE_TURNS = 2
-private const val NOISE_TURNS = 2
+internal const val NOISE_TURNS = 2
 
 /** Parts of the maximum HP Salt Cure takes, the most from those of [BRINY] */
 private const val SALT_PART = 8
@@ -49,7 +49,27 @@ private const val EERIE_PP = 3
 
 /** What a move has left on a Pokémon that is out, for the screen */
 @Serializable
-enum class Lasting { SALT_CURE, SYRUP_BOMB, THROAT_CHOP, HEAL_BLOCK, GLAIVE_RUSH }
+enum class Lasting {
+    SALT_CURE, SYRUP_BOMB, THROAT_CHOP, HEAL_BLOCK, GLAIVE_RUSH,
+    ATTRACT, TORMENT, NIGHTMARE, OCTOLOCK, HELD, NO_RETREAT, FORESIGHT, MIRACLE_EYE, TAR_SHOT, TELEKINESIS,
+    LOCK_ON, GRUDGE, ELECTRIFY, POWDER, POWER_TRICK, AUTOTOMIZE,
+}
+
+/** The marks that are told as they are */
+private val MARKED = mapOf(
+    Volatile.EXPOSED to Lasting.GLAIVE_RUSH,
+    Volatile.TORMENTED to Lasting.TORMENT,
+    Volatile.HAVING_NIGHTMARES to Lasting.NIGHTMARE,
+    Volatile.OCTOLOCKED to Lasting.OCTOLOCK,
+    Volatile.CORNERED to Lasting.NO_RETREAT,
+    Volatile.IDENTIFIED to Lasting.FORESIGHT,
+    Volatile.EYED to Lasting.MIRACLE_EYE,
+    Volatile.TARRED to Lasting.TAR_SHOT,
+    Volatile.GRUDGING to Lasting.GRUDGE,
+    Volatile.ELECTRIFIED to Lasting.ELECTRIFY,
+    Volatile.POWDERED to Lasting.POWDER,
+    Volatile.TRICKED to Lasting.POWER_TRICK,
+)
 
 /** What is left on it now, with the ends of turn it will still last if they are known */
 internal val Combatant.lasting: Map<Lasting, Int?>
@@ -58,7 +78,12 @@ internal val Combatant.lasting: Map<Lasting, Int?>
         if (syrup > 0) put(Lasting.SYRUP_BOMB, syrup)
         if (silenced > 0) put(Lasting.THROAT_CHOP, silenced)
         if (healBlock > 0) put(Lasting.HEAL_BLOCK, healBlock)
-        if (Volatile.EXPOSED in volatiles) put(Lasting.GLAIVE_RUSH, null)
+        MARKED.forEach { (mark, left) -> if (mark in volatiles) put(left, null) }
+        if (infatuated) put(Lasting.ATTRACT, null)
+        if (held) put(Lasting.HELD, null)
+        if (lifted > 0) put(Lasting.TELEKINESIS, lifted)
+        if (lockTurns > 0) put(Lasting.LOCK_ON, null)
+        if (shed > 0) put(Lasting.AUTOTOMIZE, null)
     }
 
 /** What keeps a hurt throat, or one that cannot recover HP, from using [move] */

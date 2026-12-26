@@ -12,6 +12,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { heldItem } from '../catalog/held-items';
+import { PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { BattleMember, BattleStat, SideId, StatusId } from '../models/battle.model';
 import { LanguageService } from '../services/language.service';
@@ -52,6 +53,7 @@ export class BattlePanelComponent {
   /** Whose changes are shown */
   readonly side = model.required<SideId>();
   readonly phone = input(false);
+  readonly catalog = input<PokedexCatalog | null>(null);
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
@@ -107,6 +109,30 @@ export class BattlePanelComponent {
       does: itemSummary(id, language) ?? known?.description[language] ?? '',
     };
   });
+
+  /** Something of either of the two is not as it was, so there is a place to tell it */
+  protected readonly changed = computed(() =>
+    [this.player(), this.rival()].some(({ ability, altered }) => ability || altered?.length),
+  );
+
+  /** The ability a move has given it */
+  protected readonly ability = computed(() => {
+    const id = this.member().ability;
+    const known = id && this.catalog()?.abilities[id]?.[this.translations.language()];
+    return id === 'simple'
+      ? this.translations.translate('battleAbilityNames.simple')
+      : known || id?.replaceAll('-', ' ');
+  });
+
+  /** The stats a move has swapped or shared: what they were and what they are now, if it is told */
+  protected readonly altered = computed(() =>
+    (this.member().altered ?? []).map(({ stat, from, to }) => ({
+      stat,
+      nameKey: `battlePanel.${STAT_NAMES[stat]}` as TranslationKey,
+      from,
+      to,
+    })),
+  );
 
   protected readonly problems = computed(() => {
     const { status, confused } = this.member();

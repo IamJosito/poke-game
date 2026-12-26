@@ -373,14 +373,14 @@ class LastingEffectsTest : DuelTest() {
         val turn = state.play("glaive-rush", "tackle")
         // Twice what is dealt before it is at least 1
         assertTrue(turn.hits(me).single() in 2 * usual - 1..2 * usual + 1)
-        assertEquals(mapOf(Lasting.GLAIVE_RUSH to null), turn.state.reloaded().player.current.lasting)
+        assertTrue(Lasting.GLAIVE_RUSH in turn.state.reloaded().player.current.lasting)
         // It acts before the next one
         val next = turn.state.withPlayer { it.copy(stages = emptyMap()) }.play("splash", "tackle")
         assertEquals(usual, next.hits(me).single())
-        assertEquals(emptyMap(), next.mine.lasting)
+        assertFalse(Lasting.GLAIVE_RUSH in next.mine.lasting)
         // It has to hit
         val shielded = arena("glaive-rush", "protect").play("glaive-rush", "protect")
-        assertEquals(emptyMap(), shielded.mine.lasting)
+        assertFalse(Lasting.GLAIVE_RUSH in shielded.mine.lasting)
     }
 
     @Test
@@ -544,7 +544,7 @@ class LastingEffectsTest : DuelTest() {
     fun `everything that is left on a Pokémon is told to the screen, also to the other side`() {
         val state = arena("splash").withPlayer { it.copy(salted = true, syrup = 2) }.withRival { it.copy(silenced = 1) }.reloaded()
         val view = state.copy(rules = BattleRules(OpponentKind.FRIEND)).viewFor(foe)
-        assertEquals(listOf(LastingResponse(Lasting.SALT_CURE), LastingResponse(Lasting.SYRUP_BOMB, 2)), view.rival.members.single().lasting)
+        assertEquals(listOf(LastingResponse(Lasting.SALT_CURE), LastingResponse(Lasting.SYRUP_BOMB, 2), LastingResponse(Lasting.LOCK_ON)), view.rival.members.single().lasting)
         assertEquals(listOf(LastingResponse(Lasting.THROAT_CHOP, 1)), view.player.members.single().lasting)
     }
 

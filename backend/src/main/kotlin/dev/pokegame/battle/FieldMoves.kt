@@ -47,6 +47,9 @@ internal fun BattleState.outspeeds(side: SideId): Boolean = if (reversed) {
     speedOf(side) > speedOf(side.other)
 }
 
+/** Whether the rival would use [move] before the foe does anything, unless it hurries too */
+internal fun BattleState.getsAhead(move: Move): Boolean = move.priority > 0 || outspeeds(SideId.RIVAL)
+
 /** False when it does nothing */
 internal fun BattleTurn.useOnWholeField(side: SideId, move: Move): Boolean = when (move.id) {
     COURT_CHANGE -> changeCourts(side)
@@ -149,10 +152,10 @@ internal fun worthwhileOnField(state: BattleState, move: Move): Boolean? {
         FAIRY_LOCK -> foe.wearsOut || foe.perish > 0
         HAIL -> state.thrivesInHail(self) && !state.thrivesInHail(foe)
         ION_DELUGE -> effectiveness("electric", self.types) == 0.0 || self.ability in setOf("volt-absorb", "lightning-rod", "motor-drive")
-        LUCKY_CHANT -> foe.focused || foe.laserTurns > 0 || foe.knows { it.effect.critRate > 0 }
+        LUCKY_CHANT -> foe.focused || (foe.rules?.critRate ?: 0) > 0 || foe.laserTurns > 0 || foe.knows { it.effect.critRate > 0 }
         "misty-terrain" -> (self.grounded && self.status == null && foe.knows { it.damageClass == "status" && it.effect.ailment != null }) ||
             (self.grounded && foe.attacksWith("dragon"))
-        "psychic-terrain" -> (self.grounded && self.attacksWith("psychic")) || (self.grounded && foe.knows { it.priority > 0 && it.aimed })
+        "psychic-terrain" -> (self.grounded && self.attacksWith("psychic")) || (self.grounded && foe.knows { it.usedBy(foe, self, state.conditions()).priority > 0 && it.aimed })
         MUD_SPORT -> foe.attacksWith("electric") && effectiveness("electric", self.types) > 1
         WATER_SPORT -> foe.attacksWith("fire") && effectiveness("fire", self.types) > 1
         STICKY_WEB -> !state.reversed && state.player.bench.any { state.player.members[it].grounded }

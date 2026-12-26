@@ -111,7 +111,7 @@ private fun BattleTurn.digest(side: SideId) = heal(side, maxOf(active(side).stat
 internal fun BattleTurn.payOrb(side: SideId, dealt: Int) {
     val user = active(side)
     if (dealt <= 0 || !user.carries(LIFE_ORB) || user.fainted || user.ability == "magic-guard") return
-    if (expelled == side && !user.rooted) return
+    if (expelled == side && !user.staysPut(user)) return
     activateItem(side, spent = false)
     hurt(side, maxOf(user.stats.hp / ORB_PART, 1), DamageSource.OWN_ITEM)
 }

@@ -775,7 +775,7 @@ class VariableMovesTest : DuelTest() {
         assertEquals("splash", choice(SNORLAX, "dark-void", "splash"))
         assertEquals("splash", choice(SNORLAX, "decorate", "splash"))
         assertEquals("splash", choice(BULBASAUR, "cotton-spore", "splash"))
-        val damp = { s: BattleState -> s.withPlayer { it.copy(abilityOverride = "damp") } }
+        val damp = { s: BattleState -> s.withPlayer { it.copy(abilityOverride = "damp") }.read() }
         assertEquals("mind-blown", choice(SNORLAX, "mind-blown", "tackle"))
         assertEquals("tackle", choice(SNORLAX, "mind-blown", "tackle", change = damp))
     }

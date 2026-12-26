@@ -297,7 +297,7 @@ internal fun pointlessWithItems(state: BattleState, move: Move): Boolean {
         "corrosive-gas" -> holdsOn || foe.knownEmpty
         "embargo" -> foe.embargo > 0 || foe.knownEmpty
         "recycle" -> self.heldItem != null || self.usedItem == null
-        STUFF_CHEEKS -> !self.heldItem.isBerry || !self.canRaise(Stat.DEFENSE)
+        STUFF_CHEEKS -> !self.heldItem.isBerry || !self.gains(Stat.DEFENSE)
         TEATIME -> !self.heldItem.isBerry && !foe.heldItem.isBerry
         MAGIC_ROOM -> self.heldItem != null || foe.knownEmpty
         FLING, NATURAL_GIFT, POLTERGEIST, BELCH -> lacksItem(move, self, foe)

@@ -35,13 +35,13 @@ internal fun BattleTurn.retreat(side: SideId) {
     if (!active(side).fainted && ejected != side.other) leaveWith(side)
 }
 
-/** It only leaves if it has lowered something */
+/** It only leaves if it has moved some stat, which a Contrary raises */
 internal fun BattleTurn.partingShot(side: SideId, target: SideId, lower: () -> Unit): Boolean {
     val told = events.size
     lower()
-    val lowered = events.drop(told).any { it is StatChanged && it.side == target && it.change < 0 }
-    if (lowered) leaveWith(side)
-    return lowered
+    val moved = events.drop(told).any { it is StatChanged && it.side == target && it.change != 0 }
+    if (moved) leaveWith(side)
+    return moved
 }
 
 /** The snow comes even if nobody can take its place, and the other way round */
@@ -127,7 +127,7 @@ internal fun pointlessToLeave(state: BattleState, move: Move): Boolean {
     val alone = state.rival.bench.isEmpty()
     return when (move.id) {
         CHILLY_RECEPTION -> alone && (state.weather?.id == Weather.SNOW || state.weather?.id?.extreme == true)
-        PARTING_SHOT -> foe.ability == "clear-body" || foe.carries(CLEAR_AMULET) ||
+        PARTING_SHOT -> foe.unshakeable(self) ||
             listOf(Stat.ATTACK, Stat.SPECIAL_ATTACK).all { foe.stage(it) <= -BattleConfig.MAX_STAGE }
         REVIVAL_BLESSING -> state.rival.fallen.isEmpty()
         LUNAR_DANCE -> state.rival.bench.none { state.rival.members[it].needsMoon() }

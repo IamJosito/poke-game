@@ -2,9 +2,11 @@ package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.ItemMoved
 import dev.pokegame.items.HeldItemCatalog
+import dev.pokegame.pokedex.Move
 
 private const val HARVEST_CHANCE = 50
 internal const val STICKY_HOLD = "sticky-hold"
+internal const val PICKPOCKET = "pickpocket"
 
 internal val String?.isBerry: Boolean get() = this != null && HeldItemCatalog.isBerry(this)
 
@@ -105,6 +107,19 @@ internal fun BattleTurn.steal(side: SideId) {
     if (active(side).fainted || active(side).heldItem != null || holdsOn(side.other)) return
     pass(side.other, side)
     tellMoved(side, item, ItemFate.STOLEN, emptied = side.other)
+}
+
+/**
+ * The Pickpocket of [side], with its hands empty, takes what who has touched it with [move] holds, unless
+ * one of the two is on its way out. Protective Pads are of no use against it, as they do not stop it in the games
+ */
+internal fun BattleTurn.pickPocket(side: SideId, move: Move) {
+    val victim = side.other
+    val holder = active(side)
+    if (holder.ability != PICKPOCKET || holder.fainted || holder.heldItem != null || active(victim).heldItem == null) return
+    if (!makesContact(active(victim), move.id) || ejected == side || expelled == victim || holdsOn(victim)) return
+    announce(side)
+    steal(side)
 }
 
 /** [side] eats at once the berry the other one holds */

@@ -194,7 +194,7 @@ fun damage(
     if (physical && attacker.status == Status.BURN && own != "guts" && move != FACADE) total /= 2
     if (!plain) {
         total = (total * fieldBoost(type, attacker, defender, conditions, steams = move == HYDRO_STEAM)).toInt()
-        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker))
+        val strike = Strike(attacker, defender, type, physical, multiplier, conditions.over(attacker), move)
         total = (total * (ABILITIES[own]?.attack?.invoke(strike) ?: 1.0)).toInt()
         total = (total * (ABILITIES[other]?.taken?.invoke(strike) ?: 1.0)).toInt()
         if (own == "tinted-lens" && multiplier < 1) total *= 2

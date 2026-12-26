@@ -18,8 +18,18 @@ internal fun moveOf(id: String): Move = Pokedex.move(id)
 /** Tells that the ability of the active Pokémon of [side] goes off */
 internal fun BattleTurn.announce(side: SideId) {
     val holder = active(side)
+    learn(side)
     emit(BattleEvent.Ability(side, holder.pokemon.pokemonId, holder.ability))
 }
+
+/** The other side gets to know that the active Pokémon of [side] has, or had, [ability] */
+internal fun BattleTurn.learn(side: SideId, ability: String = active(side).ability) {
+    if (ability == NO_ABILITY || ability in active(side).seenAbilities) return
+    update(side) { it.copy(seenAbilities = it.seenAbilities + ability) }
+}
+
+/** As it would be without its ability, which is how it looks to who has not seen it yet */
+internal fun Combatant.unread(): Combatant = copy(abilityOverride = NO_ABILITY)
 
 /** The entry abilities of both sides at the start, the gas first and then the faster one */
 internal fun BattleTurn.enterAll() {
@@ -94,6 +104,22 @@ internal fun BattleTurn.releaseGas(side: SideId) {
     }
 }
 
+/** The sides whose ability does something at the end of the turn. The speed is only looked at when both have one */
+internal fun BattleTurn.abilityTurnEnds(): List<SideId> {
+    val sides = SideId.entries.filter { !active(it).fainted && active(it).rules?.turnEnd != null }
+    return if (sides.size == 2) bySpeed() else sides
+}
+
+/** Moody raises one stat a lot and lowers another one a bit, neither accuracy nor evasion */
+internal fun BattleTurn.swing(side: SideId) {
+    val stats = Stat.entries - Stat.ACCURACY - Stat.EVASION
+    fun any(of: List<Stat>) = if (of.isEmpty()) null else of[random.nextInt(of.size)]
+    val up = any(stats.filter { active(side).canChange(it, 1) })
+    val down = any(stats.filter { it != up && active(side).canChange(it, -1) })
+    announce(side)
+    boost(side, listOfNotNull(up?.let { it to 2 }, down?.let { it to -1 }), side)
+}
+
 /** What the abilities that live off the weather do at the end of a turn */
 internal fun BattleTurn.weatherAbility(side: SideId, weather: Weather) {
     val holder = active(side)
@@ -149,7 +175,7 @@ internal fun BattleTurn.boost(
     for ((stat, change) in changes) {
         val target = active(side)
         val against = if (laid) target.ability else target.abilityAgainst(active(from))
-        val delta = if (against == SIMPLE) change * 2 else change
+        val delta = change * (ABILITIES[against]?.stages ?: 1)
         val misty = if (laid) Barrier.MIST in state.side(side).barriers else shelters(Barrier.MIST, side, from)
         if (delta < 0 && misty) {
             misted = true
@@ -168,6 +194,8 @@ internal fun BattleTurn.boost(
         val after = (before + delta).coerceIn(-BattleConfig.MAX_STAGE, BattleConfig.MAX_STAGE)
         update(side) { it.copy(stages = it.stages + (stat to after)) }
         emit(BattleEvent.StatChanged(side, stat, after - before, after))
+        // What goes the other way round, or twice as far, gives it away
+        if (delta != change && after != before) learn(side)
         if (after < before) lowered = true
         if (after > before) rose = true
         if (after > before && !mirrored) raised[stat] = after - before
@@ -256,7 +284,7 @@ internal fun BattleTurn.aftermath(side: SideId, hit: Hit) {
 
 internal fun BattleTurn.intimidate(side: SideId) {
     val other = side.other
-    val attack = active(other).stage(Stat.ATTACK)
+    val moves = active(other).canChange(Stat.ATTACK, -1)
     announce(side)
     if (active(other).substitute > 0) {
         message(MessageKey.NO_EFFECT, other)
@@ -265,12 +293,12 @@ internal fun BattleTurn.intimidate(side: SideId) {
     if (active(other).rules?.blocksIntimidate == true) {
         announce(other)
         message(MessageKey.STAT_NOT_LOWERED, other)
-        rouse(other, attack)
+        rouse(other, moves)
         return
     }
     boost(other, listOf(Stat.ATTACK to -1), side)
     if (active(other).ability == "rattled") trigger(other, Stat.SPEED, 1)
-    rouse(other, attack)
+    rouse(other, moves)
 }
 
 internal fun BattleTurn.download(side: SideId) {
@@ -288,6 +316,7 @@ internal fun BattleTurn.trace(side: SideId) {
     if (ability in UNTRACEABLE || ability !in ABILITIES || shieldsAbility(side)) return
     announce(side)
     update(side) { it.copy(abilityOverride = ability) }
+    SideId.entries.forEach { learn(it, ability) }
     emit(BattleEvent.Message(MessageKey.TRACED, side, ability = ability))
     cureImmune(side)
     runEntry(side)

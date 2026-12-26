@@ -294,6 +294,7 @@ class SpecialDamageTest : DuelTest() {
         assertEquals(Action.UseMove("fissure"), BattleAi.action(state, Unlucky()))
         val higher = state.withPlayer { it.atLevel(60) }
         val sturdy = state.withPlayer { it.copy(abilityOverride = "sturdy") }
+            .read().let { it.copy(rules = it.rules.copy(difficulty = Difficulty.HARD)) }
         for (one in listOf(higher, sturdy)) repeat(20) {
             assertEquals(Action.UseMove("splash"), BattleAi.action(one, kotlin.random.Random(it)))
         }

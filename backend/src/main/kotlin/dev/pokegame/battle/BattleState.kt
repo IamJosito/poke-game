@@ -84,6 +84,9 @@ enum class Volatile {
     /** It has got ahead of another one with Me First, so what it uses is stronger */
     HASTENED,
 
+    /** It is a Prankster and has chosen a status move, which the Dark types see coming */
+    EAGER,
+
     /** Neither its Ghost type, or its Dark one, nor its evasion protect it any more */
     IDENTIFIED,
     EYED,
@@ -113,7 +116,7 @@ enum class Volatile {
     ;
 
     /** Only there while a move is being used */
-    val passing: Boolean get() = this == PIERCING || this == TOUCHING || this == HASTENED
+    val passing: Boolean get() = this == PIERCING || this == TOUCHING || this == HASTENED || this == EAGER
 
     /** Only there until its holder moves */
     val readying: Boolean get() = this == HEATED || this == TRAP_SET || this == TRAP_SPRUNG
@@ -239,6 +242,11 @@ data class Combatant(
     val itemOwner: ItemOwner? = null,
     /** The other side knows what it holds, or that it holds nothing */
     val itemSeen: Boolean = false,
+    /**
+     * The abilities the other side has seen in this one, which it remembers for the whole battle. The one it has
+     * now is known if it is among them
+     */
+    val seenAbilities: Set<String> = emptySet(),
     /** The last item it has spent in this battle, which both sides have seen */
     val spentItem: String? = null,
     /** The one it could get back with Recycle or Harvest, which stays when it leaves */
@@ -483,6 +491,8 @@ data class BattleState(
     /** What the sides in [pending] have been through in that turn: who flinched, and the last hit they took */
     val flinched: Set<SideId> = emptySet(),
     val struck: Map<SideId, Struck> = emptyMap(),
+    /** Sides that had sent somebody out before that turn was stopped */
+    val arrived: Set<SideId> = emptySet(),
     /** Who comes out is chosen between two turns, although the one leaving has not fainted */
     val turnOver: Boolean = false,
     /** Sides where the next one hurt that comes out is healed by a Healing Wish */

@@ -30,6 +30,12 @@ private const val WILD_AIM = 85
 /** HP few enough for the 10 of an Oran Berry to be worth it */
 private const val FEW_HP = 60
 
+/** Those that raise a stat, or bring back the ones that have been lowered */
+private val STAT_ITEMS = setOf(
+    "weakness-policy", "white-herb", "throat-spray", "salac-berry", "liechi-berry", "petaya-berry", "starf-berry",
+    "ganlon-berry", "apicot-berry", "kee-berry", "maranga-berry",
+)
+
 private val HARVESTED = setOf("sitrus-berry", "lum-berry")
 
 /** The berries that confuse whoever dislikes their flavour, by the stat the nature lowers then */
@@ -85,6 +91,8 @@ internal fun suitableItems(pokemon: NewPokemon): Map<String, Int> = with(Holder(
         species(this@with)
         berries(this@with)
         if (ability == "harvest") HARVESTED.forEach { put(it, getValue(it) + 30) }
+        // They would do the opposite, or undo what it is glad of
+        if (ability == "contrary") STAT_ITEMS.forEach(::remove)
     }
 }
 
@@ -121,7 +129,7 @@ private fun Suits.strengtheners(holder: Holder) = with(holder) {
     if (special > 1) put("wise-glasses", 30)
     if (strikes.any { MoveFlags.has(it.id, "punch") }) put("punching-glove", 32)
     if (ability != "skill-link" && strikes.any { it.effect.run { minHits == 2 && maxHits == 5 } }) put("loaded-dice", 40)
-    if (strikes.any { it.effect.critRate > 0 } || (ability == "sniper" && strikes.isNotEmpty())) {
+    if (strikes.any { it.effect.critRate > 0 } || ((ability == "sniper" || ability == "super-luck") && strikes.isNotEmpty())) {
         listOf("scope-lens", "razor-claw").forEach { put(it, 32) }
     }
     val risky = moves.count { move -> move.accuracy?.let { it <= WILD_AIM } == true && !move.knocksOut }

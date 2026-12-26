@@ -216,14 +216,14 @@ private fun BattleTurn.sapStrength(side: SideId): Boolean {
     val foe = active(target)
     if (foe.stage(Stat.ATTACK) <= -BattleConfig.MAX_STAGE) return false
     boost(target, listOf(Stat.ATTACK to -1), side)
-    val lowered = active(target).stage(Stat.ATTACK) < foe.stage(Stat.ATTACK)
+    val moved = active(target).stage(Stat.ATTACK) != foe.stage(Stat.ATTACK)
     val amount = fed(side, foe.strength)
     if (foe.ability == "liquid-ooze") {
         announce(target)
         hurt(side, amount, DamageSource.ABILITY)
         return true
     }
-    return heal(side, amount) || lowered
+    return heal(side, amount) || moved
 }
 
 private val Combatant.blooming: Boolean get() = !fainted && "grass" in types
@@ -241,7 +241,7 @@ internal fun BattleTurn.tendPlants(side: SideId, move: Move): Boolean {
 }
 
 private fun Move.raises(self: Combatant): Boolean =
-    effect.statChanges.any { change -> self.canRaise(Stat.entries.first { it.id == change.stat }) }
+    effect.statChanges.any { change -> self.gains(Stat.entries.first { it.id == change.stat }) }
 
 private val Combatant.attacks: List<Move> get() = moves.map { Pokedex.move(it.id) }.filter { it.damageClass != "status" }
 
@@ -250,8 +250,9 @@ private val Combatant.hitsPhysically: Boolean get() = attacks.any { it.damageCla
 private val StatBlock.toughness: Int get() = defense + specialDefense
 private val StatBlock.power: Int get() = attack + specialAttack
 
-/** Whether nothing can lower the stats of [foe] */
-private fun unshakeable(foe: Combatant): Boolean = foe.ability == "clear-body" || foe.carries(CLEAR_AMULET)
+/** Whether nothing [by] does can lower the stats of this one, which with Contrary even go up */
+internal fun Combatant.unshakeable(by: Combatant): Boolean =
+    ability == "clear-body" || carries(CLEAR_AMULET) || (rulesAgainst(by)?.stages ?: 1) < 0
 
 /** Whether there is no use at all in the rival using [move], one of this file, now */
 internal fun pointlessToAlter(state: BattleState, move: Move): Boolean {
@@ -259,7 +260,7 @@ internal fun pointlessToAlter(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
     return outOfReach(move, self, foe) || when (move.id) {
-        CAPTIVATE -> foe.stage(Stat.SPECIAL_ATTACK) <= -BattleConfig.MAX_STAGE || unshakeable(foe) || foe.ability == "oblivious"
+        CAPTIVATE -> foe.stage(Stat.SPECIAL_ATTACK) <= -BattleConfig.MAX_STAGE || foe.unshakeable(self) || foe.ability == "oblivious"
         CLANGOROUS_SOUL -> !self.canGiveUp(SOUL_COST) || !move.raises(self)
         FILLET_AWAY -> !self.canGiveUp(FILLET_COST) || !move.raises(self)
         FLOWER_SHIELD -> !self.blooming || !move.raises(self)
@@ -270,13 +271,13 @@ internal fun pointlessToAlter(state: BattleState, move: Move): Boolean {
         TAKE_HEART -> self.status == null && !move.raises(self)
         TIDY_UP -> !state.untidy() && !move.raises(self)
         TOPSY_TURVY -> foe.stages.values.sum() <= 0
-        VENOM_DRENCH -> foe.status !in POISONED || unshakeable(foe)
+        VENOM_DRENCH -> foe.status !in POISONED || foe.unshakeable(self)
         GUARD_SPLIT -> foe.stats.toughness <= self.stats.toughness
         POWER_SPLIT -> foe.stats.power <= self.stats.power
         SPEED_SWAP -> if (state.reversed) foe.stats.speed >= self.stats.speed else foe.stats.speed <= self.stats.speed
         PAIN_SPLIT -> foe.hp <= self.hp
         STRENGTH_SAP -> foe.stage(Stat.ATTACK) <= -BattleConfig.MAX_STAGE || foe.ability == "liquid-ooze"
-        AUTOTOMIZE -> !self.canRaise(Stat.SPEED)
+        AUTOTOMIZE -> !self.gains(Stat.SPEED)
         // Its strongest side has to be the other one
         else -> self.stats.defense <= self.stats.attack || !self.hitsPhysically
     }

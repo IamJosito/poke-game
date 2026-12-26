@@ -212,7 +212,7 @@ internal fun BattleTurn.wearOffLasting(side: SideId) {
 internal fun leavesMore(state: BattleState, move: Move): Boolean {
     val self = state.rival.current
     val foe = state.player.current
-    if (getsAway(state, move)) return true
+    if (getsAway(state, move) || growsBy(move, self)) return true
     if (behindSubstitute(move, self, foe) && !worksOnSubstitute(move)) return false
     fun knows(flag: String) = foe.moves.any { MoveFlags.has(it.id, flag) }
     fun hitsAs(damageClass: String) = foe.lastUsed?.takeIf { it != BattleConfig.STRUGGLE }

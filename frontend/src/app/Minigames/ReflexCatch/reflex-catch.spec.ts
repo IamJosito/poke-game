@@ -6,6 +6,7 @@ import { CAPTURES_URL } from '../../services/capture.service';
 import { POKEMON_URL, SPECIES_URL } from '../../services/pokemon-detail.service';
 import { POKEMON_LIST_URL } from '../../services/pokemon.service';
 import { SoundService } from '../../sound/sound.service';
+import { fakeImages } from '../../testing/image';
 import { pokemonListResponse } from '../../testing/pokemon';
 import { flushPokemonDetail } from '../../testing/pokemon-detail';
 import { storeSession } from '../../testing/session';
@@ -30,9 +31,14 @@ describe('ReflexCatchComponent', () => {
   /** Only the timeouts of the game: the rest of the clock keeps going, so Angular does too */
   const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
-  async function setup({ reducedMotion = false, captured = [] as number[] } = {}) {
+  async function setup({
+    reducedMotion = false,
+    captured = [] as number[],
+    automatic = true,
+  } = {}) {
     storeSession();
     vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { images, provider } = fakeImages({ automatic });
     const confetti = { fire: vi.fn(), clear: vi.fn(), textShape: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -40,6 +46,7 @@ describe('ReflexCatchComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         WildEncounter,
+        provider,
         { provide: CONFETTI, useValue: confetti },
         { provide: NO_MOTION, useValue: () => reducedMotion },
       ],
@@ -72,6 +79,11 @@ describe('ReflexCatchComponent', () => {
       }
       flushPokemonDetail(http, id);
       await fixture.whenStable();
+      // The artworks arrive a few promises later, even with the timers of the game faked
+      for (let turn = 0; turn < 10; turn++) {
+        await Promise.resolve();
+      }
+      TestBed.tick();
     };
     const wait = (milliseconds: number) => {
       vi.advanceTimersByTime(milliseconds);
@@ -123,7 +135,7 @@ describe('ReflexCatchComponent', () => {
     const sounds = () => play.mock.calls.flat().filter((effect) => effect !== 'select');
 
     return {
-      ...{ fixture, element, http, confetti, encounter, find, click, meet, wait, resume },
+      ...{ images, fixture, element, http, confetti, encounter, find, click, meet, wait, resume },
       ...{ start, target, inSight, pointer, catchIt, key, message, says, attempts, marks, sounds },
     };
   }
@@ -164,6 +176,27 @@ describe('ReflexCatchComponent', () => {
     game.wait(WAIT);
     game.key('Enter');
     expect(game.marks()).toBe(2);
+  });
+
+  it('waits for the artworks to start, as the Pokémon is only in sight for a moment', async () => {
+    const game = await setup({ automatic: false });
+    await game.meet();
+    const button = () => game.find<HTMLButtonElement>('[data-start]')!;
+
+    expect(game.images.map(({ src }) => src.split('/').at(-1))).toEqual(['1.png', '100.png']);
+    expect(button().disabled).toBe(true);
+    expect(game.message()).toBe('Loading details...');
+
+    game.images[0].load();
+    await game.fixture.whenStable();
+    expect(button().disabled).toBe(true);
+
+    game.images[1].load();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(button().disabled).toBe(false);
+    });
+    expect(game.message()).toContain('Bulbasaur');
   });
 
   it('retries failed requests', async () => {

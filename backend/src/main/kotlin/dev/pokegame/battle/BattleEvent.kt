@@ -550,6 +550,11 @@ sealed interface BattleEvent {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val side: SideId = SideId.PLAYER,
     ) : BattleEvent
 
+    /** The player has thrown a [ball] at the wild Pokémon, which shook [shakes] times */
+    @Serializable
+    @SerialName("ball")
+    data class BallThrown(val ball: String, val shakes: Int, val caught: Boolean) : BattleEvent
+
     @Serializable
     @SerialName("rewards")
     data class Rewards(val reputation: Int, val money: Int) : BattleEvent

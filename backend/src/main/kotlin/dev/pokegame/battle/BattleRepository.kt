@@ -1,9 +1,12 @@
 package dev.pokegame.battle
 
 import dev.pokegame.arcade.saveBattleRun
+import dev.pokegame.captures.KeptCatch
 import dev.pokegame.captures.NewPokemon
 import dev.pokegame.captures.PokemonCopy
 import dev.pokegame.captures.holdAnother
+import dev.pokegame.captures.keepCatch
+import dev.pokegame.captures.meetWild
 import dev.pokegame.captures.restoreBerry
 import dev.pokegame.captures.saveBattleProgress
 import dev.pokegame.captures.spendBerry
@@ -16,7 +19,9 @@ import dev.pokegame.reputation.battleStreakOf
 import dev.pokegame.reputation.raiseBattleStreak
 import dev.pokegame.reputation.reputationOf
 import dev.pokegame.reputation.resetBattleStreak
+import dev.pokegame.shop.Shop
 import dev.pokegame.shop.itemsOf
+import dev.pokegame.shop.setItem
 import dev.pokegame.users.Users
 import dev.pokegame.wallet.Money
 import dev.pokegame.wallet.addToWallet
@@ -35,6 +40,7 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Clock
 import kotlin.random.Random
 
 private object Battles : Table("battles") {
@@ -53,6 +59,9 @@ private object Battles : Table("battles") {
 enum class BattleMode(val id: String) {
     STORY("story"),
     ARCADE("arcade"),
+
+    /** Against a wild Pokémon that can be caught */
+    WILD("wild"),
     ;
 
     companion object {
@@ -61,8 +70,8 @@ enum class BattleMode(val id: String) {
 }
 
 /**
- * A saved battle. [streak] counts the story battles won in a row, 0 in an arcade one; [runWins]
- * the arcade battles won in a row in its series, 0 in a story one.
+ * A saved battle. [streak] counts the story battles won in a row and [runWins] the arcade ones of
+ * its series; each is 0 in the other modes.
  */
 data class Battle(
     val id: Long,
@@ -93,12 +102,17 @@ sealed interface PlayResult {
         val items: List<WonItem>? = null,
         /** Only when it was won and [givesRares] */
         val rare: RareWin? = null,
+        /** Only when the wild Pokémon was caught */
+        val caught: KeptCatch? = null,
     ) : PlayResult
 
     data object NotFound : PlayResult
     data object Ended : PlayResult
     data object Stale : PlayResult
     data object Invalid : PlayResult
+
+    /** The user has none of the ball to throw */
+    data object NoBall : PlayResult
 }
 
 /** A copy as it goes into a battle, with the item it holds */
@@ -114,7 +128,11 @@ fun dropBattle(userId: Long) {
 }
 
 /** Keeps the battle of each user and saves what it gave once it is over */
-class BattleRepository(private val database: Database, private val random: Random = Random.Default) {
+class BattleRepository(
+    private val database: Database,
+    private val random: Random = Random.Default,
+    private val clock: Clock = Clock.systemUTC(),
+) {
     /**
      * Starts a battle with the team of the user, in the place of the one they had; leaving a story
      * one halfway loses the streak, and the berries eaten in either are replaced first. Null when
@@ -145,7 +163,11 @@ class BattleRepository(private val database: Database, private val random: Rando
                 saveBattleRun(userId, before[Battles.runWins])
             }
         }
-        val rival = rivalFor(mode, team, reputationOf(userId).level, streakOf(userId, mode), random)
+        val rival = if (mode == BattleMode.WILD) {
+            wildRival(team, random) { level -> meetWild(userId, clock.instant(), random, level) }
+        } else {
+            rivalFor(mode, team, reputationOf(userId).level, streakOf(userId, mode), random)
+        }
         val (state, events) = BattleEngine.start(team, rival.team, rival.rules, random)
         dropBattle(userId)
         val id = Battles.insert {
@@ -181,10 +203,9 @@ class BattleRepository(private val database: Database, private val random: Rando
         if (row.state().phase == Phase.ENDED) {
             emptyList()
         } else {
-            if (row[Battles.mode] == BattleMode.STORY.id) {
-                resetBattleStreak(userId)
-            } else {
-                saveBattleRun(userId, row[Battles.runWins])
+            when (row[Battles.mode]) {
+                BattleMode.STORY.id -> resetBattleStreak(userId)
+                BattleMode.ARCADE.id -> saveBattleRun(userId, row[Battles.runWins])
             }
             dropBattle(userId)
             replaceBerries(userId, row.copyIds(), row.state())
@@ -192,7 +213,8 @@ class BattleRepository(private val database: Database, private val random: Rando
     }
 
     /**
-     * Plays [action] on that battle, which must be at [version]. The berries eaten in it are gone
+     * Plays [action] on that battle, which must be at [version]. A ball thrown is spent, whatever comes of
+     * it, and with a catch the copy is kept as any other capture, but for no money. The berries eaten in it are gone
      * at once, and back as soon as they are had back. When it ends, the experience, levels and
      * evolutions of the team, the money, the reputation, the rare items and the streak are saved in the same
      * transaction, with what was taken from a wild Pokémon, paid at the [prices] of now when the
@@ -217,8 +239,12 @@ class BattleRepository(private val database: Database, private val random: Rando
         if (row[Battles.version] != version) {
             return@query PlayResult.Stale
         }
-        val result = turn(state, action)?.let { it.copy(state = settleBerries(userId, row.copyIds(), it.state)) }
-            ?: return@query PlayResult.Invalid
+        val played = turn(state, action) ?: return@query PlayResult.Invalid
+        if (action is Action.ThrowBall) {
+            val left = Shop.throwBall(itemsOf(userId), action.ball) ?: return@query PlayResult.NoBall
+            setItem(userId, action.ball, left.getValue(action.ball))
+        }
+        val result = played.copy(state = settleBerries(userId, row.copyIds(), played.state))
 
         val mode = checkNotNull(BattleMode.of(row[Battles.mode]))
         var runWins = row[Battles.runWins]
@@ -236,6 +262,7 @@ class BattleRepository(private val database: Database, private val random: Rando
         var berries: List<EatenBerry>? = null
         var items: List<WonItem>? = null
         var rare: RareWin? = null
+        var caught: KeptCatch? = null
         if (result.state.phase == Phase.ENDED) {
             saveTeam(userId, row.copyIds(), result)
             berries = replaceBerries(userId, row.copyIds(), result.state)
@@ -246,6 +273,11 @@ class BattleRepository(private val database: Database, private val random: Rando
                 rare = winRare(userId, prices, random)
             }
             val rewards = result.events.filterIsInstance<BattleEvent.Rewards>().singleOrNull()
+            if (result.state.outcome == Outcome.CAUGHT) {
+                val ranked = checkNotNull(result.state.rules.catching).ranked
+                val wild = result.state.rival.current.pokemon
+                caught = keepCatch(userId, wild, ranked, result.state.itemOfCaught(), prices)
+            }
             balance = addToWallet(userId, Money(rewards?.money?.toLong() ?: 0))
             reputation = rewards?.let { awardReputation(userId, it.reputation) } ?: reputationOf(userId)
             if (mode == BattleMode.STORY) {
@@ -257,7 +289,7 @@ class BattleRepository(private val database: Database, private val random: Rando
             }
         }
         val battle = Battle(battleId, mode, version + 1, result.state, streakOf(userId, mode), runWins)
-        PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare)
+        PlayResult.Played(battle, result.events, balance, reputation, berries, items, rare, caught)
     }
 
     /** The rare item to choose, if there is one pending, and how far the next one is */

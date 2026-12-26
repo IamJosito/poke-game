@@ -95,6 +95,7 @@ internal fun BattleTurn.evolve(side: SideId) {
 }
 
 /**
+ * A wild Pokémon that can be caught pays no money at all, not even what a move finds.
  * Reputation, ceil((8 + 0.15 · N) · D), and money, ceil((B + 0.5 · N) · D), with N the average level
  * of the rival. An Amulet Coin doubles the money, with that of the Pay Days, and so does a Happy Hour. Worked out with whole numbers, so nothing is rounded up by the errors of decimals.
  */
@@ -106,6 +107,7 @@ fun rewards(state: BattleState): BattleEvent.Rewards {
     val money = state.rules.trainer?.let {
         ceil((2 * it.money * count + levels) * state.rules.difficulty.money, 200 * count)
     }
+    if (state.rules.catching != null) return BattleEvent.Rewards(reputation, 0)
     val times = (if (state.prizeDoubled) 2 else 1) * (if (state.happyHour) 2 else 1)
     return BattleEvent.Rewards(reputation, ((money ?: 0) + state.coins) * times)
 }

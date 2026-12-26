@@ -32,7 +32,8 @@ import { BallDialogComponent } from './BallDialog/ball-dialog';
 import { QuickShopComponent } from './QuickShop/quick-shop';
 import { ballCount, BallInventoryService } from './ball-inventory.service';
 import { ballSpriteUrl, SURE_BALL, throwAnimation } from './balls/ball-catalog';
-import { BallDefinition } from './balls/ball.model';
+import { BallAnimation, BallDefinition } from './balls/ball.model';
+import { BATTLE_THROW, BattleThrowTarget, CatchEncounter } from './battle-target';
 import { CaptureAnimator, Motion, Ring, Stage, TENSION_SECONDS } from './capture-animator';
 import { VIBRATE } from '../../shared/Feedback/effects-tokens';
 import { FeedbackService } from '../../shared/Feedback/feedback.service';
@@ -55,6 +56,7 @@ import {
   THROW_FEEDBACK,
   throwPitch,
   throwQuality,
+  weaknessBonus,
 } from './capture-rules';
 import { WildEncounter } from '../wild-encounter';
 import { ArcadeStore } from '../../store/arcade.store';
@@ -89,6 +91,23 @@ const ALMOST_SHAKES = 3;
 const BREAK_VIBRATION = [60];
 /** Pixels past a ring that still count as inside it: a bit of help that is not drawn */
 const RING_MARGIN = 16;
+
+/** In a battle, where the box of HP is on top of the scene */
+const BATTLE_LAYOUTS = {
+  wide: {
+    wild: { top: '45%', box: 230, art: 183, plat: { top: '62%', width: 330, height: 76 } },
+    won: { top: '46%', box: 380, art: 183, plat: { top: '62%', width: 330, height: 76 } },
+  },
+  phone: {
+    wild: { top: '44%', box: 180, art: 108, plat: { top: '58%', width: 230, height: 58 } },
+    won: { top: '46%', box: 300, art: 108, plat: { top: '58%', width: 230, height: 58 } },
+  },
+};
+
+/** Out of 100, and never 0 while there is any HP left */
+function percentOf({ left, max }: { left: number; max: number }): number {
+  return Math.max(1, Math.round((left / max) * 100));
+}
 
 const RING_COLORS: Record<Difficulty, string> = {
   easy: '#2ecc71',
@@ -152,7 +171,9 @@ export class CircleCatchComponent {
   private readonly overlay = viewChild<ElementRef<HTMLElement>>('overlay');
   private readonly ringElement = viewChild<ElementRef<HTMLElement>>('ring');
 
-  protected readonly encounter = inject(WildEncounter);
+  protected readonly encounter: CatchEncounter = inject(WildEncounter);
+  /** The battle it is played in the middle of, if any: the server decides what each throw does */
+  protected readonly battle = inject(BATTLE_THROW, { optional: true });
   private readonly arcade = inject(ArcadeStore);
   /** In the arcade the balls are not spent */
   protected readonly free = this.encounter.mode === 'arcade';
@@ -163,20 +184,23 @@ export class CircleCatchComponent {
    * Where everything hangs in the scene, as fractions of it and in pixels of the design, which are
    * the same for the Pokémon, the platform and the ring on any size of the scene
    */
-  protected readonly layouts = this.phone
-    ? {
-        wild: { top: '36%', box: 180, art: 105, plat: { top: '52%', width: 230, height: 58 } },
-        won: { top: '46%', box: 240, art: 136, plat: { top: '52%', width: 230, height: 58 } },
-      }
-    : {
-        wild: { top: '42%', box: 230, art: 135, plat: { top: '58%', width: 330, height: 76 } },
-        won: { top: '46%', box: 380, art: 215, plat: { top: '58%', width: 330, height: 76 } },
-      };
+  protected readonly layouts = this.battle
+    ? BATTLE_LAYOUTS[this.phone ? 'phone' : 'wide']
+    : this.phone
+      ? {
+          wild: { top: '36%', box: 180, art: 105, plat: { top: '52%', width: 230, height: 58 } },
+          won: { top: '46%', box: 240, art: 136, plat: { top: '52%', width: 230, height: 58 } },
+        }
+      : {
+          wild: { top: '42%', box: 230, art: 135, plat: { top: '58%', width: 330, height: 76 } },
+          won: { top: '46%', box: 380, art: 215, plat: { top: '58%', width: 330, height: 76 } },
+        };
   /** The balls that can be picked */
   protected readonly offered = computed(() =>
     this.free ? this.inventory.free() : this.inventory.owned(),
   );
-  private readonly chosen = signal(this.inventory.lastThrown());
+  private readonly picked = signal(this.inventory.lastThrown());
+  private readonly chosen = computed(() => this.battle?.ball() ?? this.picked());
   /** The ball in the hand: the one chosen while there is any left, or else the first one left */
   protected readonly ball = computed(() => {
     const chosen = this.chosen();
@@ -189,7 +213,11 @@ export class CircleCatchComponent {
   );
   /** Not a ball left in the story mode, so a rescue ball is asked for */
   protected readonly outOfBalls = computed(
-    () => !this.free && this.inventoryStore.loaded() && this.inventoryStore.ballCount() === 0,
+    () =>
+      !this.free &&
+      !this.battle &&
+      this.inventoryStore.loaded() &&
+      this.inventoryStore.ballCount() === 0,
   );
   /** What came of the last rescue: once today's are spent, it is time for the arcade */
   protected readonly rescue = signal<RescueOutcome | 'asking' | null>(null);
@@ -211,6 +239,9 @@ export class CircleCatchComponent {
   /** What went wrong and, if it can be asked again, how */
   protected readonly problem = computed(
     (): { text: TranslationKey; retry: (() => void) | null } | null => {
+      if (this.battle) {
+        return null;
+      }
       const loadError = this.captureStore.loadError();
       if (loadError) {
         return { text: loadError, retry: () => this.captureStore.reload() };
@@ -250,6 +281,10 @@ export class CircleCatchComponent {
     return id !== undefined && this.captureStore.savingIds().includes(id);
   });
   protected readonly choosing = signal(false);
+  /** Some dialog to choose the ball is open, here or over the battle */
+  private readonly inDialog = computed(() => this.choosing() || !!this.battle?.picking());
+  /** What is left of the HP of the one in the battle, from 1 to 100 */
+  protected readonly hpPercent = computed(() => (this.battle ? percentOf(this.battle.hp()) : null));
   /** The quick shop over the minigame, to buy balls without leaving it */
   protected readonly shopping = signal(false);
   /**
@@ -296,7 +331,8 @@ export class CircleCatchComponent {
   /** How hard the next catch is before aiming, which colours the ring */
   protected readonly difficulty = computed(() => {
     const detail = this.wildDetail();
-    return detail ? difficulty(catchChance(detail.captureRate)) : null;
+    const bonus = this.battle ? weaknessBonus(this.battle.hp()) : 1;
+    return detail ? difficulty(catchChance(detail.captureRate, bonus)) : null;
   });
   protected readonly ringColor = computed(() => RING_COLORS[this.difficulty() ?? 'easy']);
   protected readonly rarity = computed((): Rarity | null => {
@@ -341,17 +377,19 @@ export class CircleCatchComponent {
   constructor() {
     this.effects.show();
     this.encounter.arrived.pipe(takeUntilDestroyed()).subscribe(() => this.meet());
-    // The tune of the throws, more epic the longer the streak
-    const releaseMusic = this.sound.holdMusic('throw');
-    effect(() => {
-      // In the arcade the streak of the game counts, the one of the minigames without throws too
-      const intensity = streakIntensity(this.free ? this.arcade.gameCaptures() : this.streak());
-      untracked(() => this.sound.setIntensity(intensity));
-    });
-    this.destroyRef.onDestroy(() => {
-      this.sound.setIntensity(0);
-      releaseMusic();
-    });
+    // The tune of the throws, more epic the longer the streak; that of the battle goes on
+    if (!this.battle) {
+      const releaseMusic = this.sound.holdMusic('throw');
+      effect(() => {
+        // In the arcade the streak of the game counts, the one of the minigames without throws too
+        const intensity = streakIntensity(this.free ? this.arcade.gameCaptures() : this.streak());
+        untracked(() => this.sound.setIntensity(intensity));
+      });
+      this.destroyRef.onDestroy(() => {
+        this.sound.setIntensity(0);
+        releaseMusic();
+      });
+    }
     if (!this.free) {
       this.inventoryStore.show();
     }
@@ -395,7 +433,7 @@ export class CircleCatchComponent {
     afterRenderEffect(() => {
       const button = this.ballButton()?.nativeElement;
       const ready =
-        !!this.wildDetail() && this.phase() === 'aiming' && !this.choosing() && !this.searching();
+        !!this.wildDetail() && this.phase() === 'aiming' && !this.inDialog() && !this.searching();
       const focused = document.activeElement;
       if (button && ready && (focused === document.body || focused?.matches('[data-another]'))) {
         button.focus({ preventScroll: true });
@@ -439,7 +477,9 @@ export class CircleCatchComponent {
 
   /** Without balls the quick shop opens, as there is nothing to choose from */
   protected changeBall(): void {
-    if (this.outOfBalls()) {
+    if (this.battle) {
+      this.battle.picking.set(true);
+    } else if (this.outOfBalls()) {
       this.shopping.set(true);
     } else {
       this.choosing.set(true);
@@ -447,8 +487,15 @@ export class CircleCatchComponent {
   }
 
   protected choose(ball: BallDefinition): void {
-    this.chosen.set(ball);
+    this.picked.set(ball);
     this.choosing.set(false);
+  }
+
+  /** The way back: to the battle, unless a ball is on its way, or to the list of minigames */
+  protected leave(): void {
+    if (!this.battle || (this.phase() === 'aiming' && !this.drag)) {
+      this.encounter.stop();
+    }
   }
 
   protected grab(event: PointerEvent): void {
@@ -518,7 +565,7 @@ export class CircleCatchComponent {
       target instanceof Element &&
       !this.ballElement()?.nativeElement.contains(target) &&
       !!target.closest('a, button, input, select, textarea, summary, dialog, [tabindex]');
-    if (elsewhere || this.choosing() || this.drag || !this.canThrow()) {
+    if (elsewhere || this.inDialog() || this.drag || !this.canThrow()) {
       return;
     }
     // Space would scroll the page
@@ -569,7 +616,7 @@ export class CircleCatchComponent {
       ? { x: aim.x + from.x, y: aim.y + from.y }
       : landingPoint(from, velocity, -(aim.y + from.y));
     this.inventory.remember(ball);
-    if (!this.free && !this.inventory.unlimited()) {
+    if (!this.free && !this.battle && !this.inventory.unlimited()) {
       void this.inventoryStore.throwBall(ball.name);
       const rescue = this.rescue();
       if (rescue !== 'asking' && rescue?.status === 'granted') {
@@ -594,7 +641,12 @@ export class CircleCatchComponent {
       this.streak.set(0);
       this.sound.play('miss');
       this.vibrate(MISS_VIBRATION);
+      const told = this.battle?.throwAt(ball, 'missed');
       await this.animator.miss(stage, landing);
+      if (await told) {
+        this.battle?.done();
+        return;
+      }
       this.animator.rest(stage.ball);
       this.feedback.set('missed');
       this.phase.set('aiming');
@@ -604,6 +656,10 @@ export class CircleCatchComponent {
     const ringSize = this.ring?.size() ?? 1;
     const insideRing = distance <= ringSize * ringRadius + RING_MARGIN;
     const quality = throwQuality(insideRing ? ringSize : 1);
+    if (this.battle) {
+      await this.throwInBattle(this.battle, stage, ball, landing, quality);
+      return;
+    }
     const streak = streakAfter(this.streak(), quality.name);
     this.streak.set(streak);
     const bonus = quality.bonus * streakBonus(streak);
@@ -622,16 +678,7 @@ export class CircleCatchComponent {
 
     await this.animator.impact(stage, animation, quality.name);
     await this.animator.absorb(stage, animation, landing);
-    await this.animator.shake(
-      stage,
-      animation,
-      outcome.shakes,
-      () => this.sound.play('shake'),
-      () => {
-        this.sound.hush(TENSION_SECONDS);
-        this.sound.play('heartbeat');
-      },
-    );
+    await this.shake(stage, animation, outcome.shakes);
 
     if (outcome.caught) {
       // No celebration for a player who has left, but the Pokémon is still theirs
@@ -672,6 +719,71 @@ export class CircleCatchComponent {
     this.motion?.resume();
     this.feedback.set('brokeFree');
     this.phase.set('aiming');
+  }
+
+  /**
+   * The same throw in the middle of a battle, where good throws in a row count nothing. The server is
+   * asked as soon as the ball hits, so leaving halfway does not undo it, and what came of it is acted
+   * out. If it could not be asked nothing has happened, and the ball is back in the hand.
+   */
+  private async throwInBattle(
+    battle: BattleThrowTarget,
+    stage: Stage,
+    ball: BallDefinition,
+    landing: Point,
+    quality: ThrowQuality,
+  ): Promise<void> {
+    const animation = throwAnimation(ball, this.effects.effectFor(ball.name));
+    const told = battle.throwAt(ball, quality.name);
+    this.motion?.pause();
+    this.lastQuality.set(quality.name);
+    this.phase.set('catching');
+    this.sound.play('hit');
+    this.vibrate(THROW_FEEDBACK[quality.name].vibration);
+    if (quality.name !== 'normal') {
+      this.sound.play('goodThrow', throwPitch(quality.name, 1));
+    }
+    await this.animator.impact(stage, animation, quality.name);
+    await this.animator.absorb(stage, animation, landing);
+    const outcome = await told;
+    if (this.destroyed) {
+      return;
+    }
+    if (!outcome) {
+      this.animator.reset(stage);
+      this.motion?.resume();
+      this.lastQuality.set(null);
+      this.phase.set('aiming');
+      return;
+    }
+    await this.shake(stage, animation, outcome.shakes);
+    if (this.destroyed) {
+      return;
+    }
+    if (outcome.caught) {
+      if (this.rarity() === 'legendary') {
+        this.vibrate(LEGENDARY_VIBRATION);
+      }
+      await this.animator.celebrate(stage, animation);
+    } else {
+      this.sound.play('breakOut');
+      await this.animator.breakOut(stage);
+    }
+    battle.done();
+  }
+
+  /** The ball on the ground, with the Pokémon inside */
+  private async shake(stage: Stage, animation: BallAnimation, times: number): Promise<void> {
+    await this.animator.shake(
+      stage,
+      animation,
+      times,
+      () => this.sound.play('shake'),
+      () => {
+        this.sound.hush(TENSION_SECONDS);
+        this.sound.play('heartbeat');
+      },
+    );
   }
 
   private stage(): Stage | null {

@@ -420,6 +420,8 @@ data class BattleRules(
     val experience: ExperienceMultipliers = ExperienceMultipliers(),
     /** Without it nobody gains experience, and so nobody evolves */
     val givesExperience: Boolean = true,
+    /** Balls can be thrown at the rival; null where they cannot */
+    val catching: CatchRules? = null,
 ) {
     /** Both sides are played by people, so nothing is decided for the rival */
     val versus: Boolean get() = opponent == OpponentKind.FRIEND
@@ -439,7 +441,7 @@ enum class Phase { CHOOSING, REPLACING, ENDED }
 
 /** For the player */
 @Serializable
-enum class Outcome { WON, LOST, FLED }
+enum class Outcome { WON, LOST, FLED, CAUGHT }
 
 @Serializable
 data class BattleState(
@@ -526,4 +528,9 @@ sealed interface Action {
     @Serializable
     @SerialName("flee")
     data object Flee : Action
+
+    /** Only at a wild Pokémon that can be caught; [quality] is what the browser says of the throw */
+    @Serializable
+    @SerialName("ball")
+    data class ThrowBall(val ball: String, @SerialName("throw") val quality: ThrowQuality) : Action
 }

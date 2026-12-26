@@ -1,6 +1,7 @@
 package dev.pokegame.battle
 
 import dev.pokegame.battle.BattleEvent.Ability
+import dev.pokegame.battle.BattleEvent.BallThrown
 import dev.pokegame.battle.BattleEvent.BarrierChanged
 import dev.pokegame.battle.BattleEvent.Boost
 import dev.pokegame.battle.BattleEvent.Critical
@@ -148,6 +149,7 @@ private fun Outcome.mirrored(): Outcome = when (this) {
     Outcome.WON -> Outcome.LOST
     Outcome.LOST -> Outcome.WON
     Outcome.FLED -> Outcome.FLED
+    Outcome.CAUGHT -> Outcome.CAUGHT
 }
 
 internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
@@ -180,5 +182,5 @@ internal fun BattleEvent.mirrored(): BattleEvent = when (this) {
     is Ended -> copy(outcome = outcome.mirrored())
     is WeatherChanged -> copy(extendedBy = extendedBy?.other)
     is TerrainChanged -> copy(extendedBy = extendedBy?.other)
-    is RoomChanged, is Rewards -> this
+    is RoomChanged, is BallThrown, is Rewards -> this
 }

@@ -2,6 +2,8 @@ import { movesUpTo, PokedexCatalog } from '../catalog/pokedex-catalog';
 import { TranslationKey } from '../i18n/translations';
 import { Battle, BattleMember, BattleStat, BattleTeam, StatusId } from '../models/battle.model';
 import { StatValues } from '../models/capture.model';
+import { PokemonType } from '../models/pokemon-detail.model';
+import { Rarity } from '../Minigames/rarity';
 import { BattleStatus } from '../shared/BattleAnimations/battle-animations.service';
 
 const SPRITES_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites';
@@ -34,6 +36,11 @@ export function likelyAbilities({ player, rival }: Battle, catalog: PokedexCatal
   return [...player.members, ...rival.members].flatMap(
     ({ pokemonId }) => catalog.speciesAbilities[pokemonId] ?? [],
   );
+}
+
+/** Out of 100, and never 0 while there is any left */
+export function hpPercent({ hp, maxHp }: BattleMember): number {
+  return hp > 0 ? Math.max(1, Math.round((hp / maxHp) * 100)) : 0;
 }
 
 /** Green, yellow from half and red from a fifth of the HP: the class of the bar */
@@ -122,8 +129,20 @@ export type BerryView = {
   params: { item: string; name: string; count: number | string };
 };
 
+/** The wild Pokémon a battle was with, once it is over */
+export type WildView = {
+  pokemonId: number;
+  name: string;
+  image: string;
+  shiny: boolean;
+  types: PokemonType[];
+  level: number;
+  /** Only when it was caught; `copy` is which one of its species, or null when it was not kept */
+  caught?: { rarity: Rarity; isNew: boolean; copy: number | null; full: boolean };
+};
+
 export type ResultView = {
-  outcome: 'WON' | 'LOST';
+  outcome: 'WON' | 'LOST' | 'CAUGHT';
   trainer: boolean;
   experience: number;
   reputation: number;
@@ -133,6 +152,8 @@ export type ResultView = {
   runWins?: number;
   /** The wins counted for the next rare item to choose; only in the story at very hard */
   rare?: { wins: number; of: number };
+  /** Only against a wild one that could be caught, unless it won */
+  wild?: WildView;
   /** Those eaten in it and, after them, the items taken from a wild one, if there are any */
   berries?: BerryView[];
 };

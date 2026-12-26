@@ -1908,7 +1908,9 @@
   },
   "battleWon": {
     "kept": "{item}, taken by {name}: it goes to your Bag.",
-    "paid": "{item}, taken by {name}: repeated, +₽{count}."
+    "paid": "{item}, taken by {name}: repeated, +₽{count}.",
+    "held": "{item}, held by {name}: it goes to your Bag.",
+    "heldPaid": "{item}, held by {name}: repeated, +₽{count}."
   },
   "battlePanel": {
     "title": "Stat changes",
@@ -2071,7 +2073,30 @@
     "itemHurts": "{name} was hurt by {rival}’s item!",
     "saltHurts": "{name} is being hurt by Salt Cure!",
     "nightmareHurts": "{name} is locked in a nightmare!",
-    "hailHurts": "{name} is buffeted by the hail!"
+    "hailHurts": "{name} is buffeted by the hail!",
+    "tallGrass": "Tall grass",
+    "balls": "Poké Balls",
+    "noBalls": "None left",
+    "outOfSight": "Out of sight",
+    "hpLeft": "{name} · {percent}% HP",
+    "weakerNote": "The less HP it has left, the easier it is to catch.",
+    "backToBattle": "Back to the battle",
+    "toBattle": "To the battle",
+    "throwShort": "Throw the ball",
+    "throwAt": "Throw the ball at {name}!",
+    "hpTag": "{percent}% HP",
+    "turnSpent": "That took your turn: now {name} attacks.",
+    "ballSpent": "−1 {ball}",
+    "wildFainted": "{name} fainted",
+    "cannotCatch": "It can no longer be caught.",
+    "copyLabel": "Copy",
+    "copyNumber": "no. {count}",
+    "newEntry": "New!",
+    "knownEntry": "Registered",
+    "boxesFull": "Boxes full",
+    "leaveWild": "If you leave now, the wild Pokémon will get away.",
+    "ballLabel": "{name}, {count} left",
+    "notKept": "Not kept"
   },
   "battleBlock": {
     "DISABLED": "{move} is disabled for {count} turns.",
@@ -2616,7 +2641,8 @@
   "battleOver": {
     "WON": "You won the battle!",
     "LOST": "You are out of Pokémon…",
-    "FLED": "Got away safely!"
+    "FLED": "Got away safely!",
+    "CAUGHT": "Pokémon caught!"
   },
   "musicShop": {
     "listeningTo": "Listening to {name}",

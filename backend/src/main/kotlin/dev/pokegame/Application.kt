@@ -185,7 +185,7 @@ fun Application.configureApi(
             sessions,
             prices,
         )
-        battleRoutes(BattleRepository(database, random), sessions, prices)
+        battleRoutes(BattleRepository(database, random, clock), sessions, prices)
         authRoutes(users, emails, sessions, registration)
         accountRoutes(users, emails, sessions, registration, AccountCodeRepository(database), LoginLimiter(clock))
         trainerRoutes(users, sessions, inventories)

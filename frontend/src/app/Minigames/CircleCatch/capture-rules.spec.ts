@@ -14,6 +14,7 @@ import {
   streakBonus,
   throwPitch,
   throwQuality,
+  weaknessBonus,
 } from './capture-rules';
 
 describe('capture rules', () => {
@@ -95,5 +96,18 @@ describe('capture rules', () => {
     expect(rollShiny(0, () => 0)).toBe(false);
     expect(rollShiny(1, () => 0.99)).toBe(true);
     expect(typeof rollShiny()).toBe('boolean');
+  });
+
+  it('gets easier the fewer HP are left in a battle, with the same numbers as the server', () => {
+    const percents = (captureRate: number) =>
+      [100, 50, 10, 1].map(
+        (left) =>
+          Math.round(catchChance(captureRate, weaknessBonus({ left, max: 100 })) * 1000) / 10,
+      );
+
+    // Those of `CatchingTest` of the backend: common, rare and legendary
+    expect(percents(190)).toEqual([32.1, 68.7, 83.1, 85.3]);
+    expect(percents(45)).toEqual([10.9, 29.2, 41.2, 43.6]);
+    expect(percents(3)).toEqual([1.4, 4.2, 6.4, 6.9]);
   });
 });

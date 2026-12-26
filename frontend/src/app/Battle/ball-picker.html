@@ -1,0 +1,68 @@
+<!-- Without `showModal` the dialog still has to be visible, hence the fixed position -->
+<dialog
+  #dialog
+  aria-labelledby="ball-picker-title"
+  class="pg-dlg fixed inset-0 z-50 h-fit max-h-[min(560px,calc(var(--svh)-1rem))] w-[min(520px,calc(var(--vw)-1rem))] overflow-hidden max-md:!inset-x-0 max-md:!bottom-0 max-md:!top-auto max-md:!m-0 max-md:!w-full max-md:!rounded-b-none max-md:!rounded-t-[24px] max-md:pb-[max(34px,env(safe-area-inset-bottom))]"
+  (cancel)="cancel($event)"
+>
+  <header>
+    <h2 id="ball-picker-title" class="min-w-0 flex-1">{{ 'capture.chooseBall' | translate }}</h2>
+    <button
+      type="button"
+      class="pg-icb"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="closed.emit()"
+      data-close-x
+    >
+      <app-pg-icon name="close" [size]="20" />
+    </button>
+  </header>
+  <div class="min-h-0 flex-1">
+    <div class="pg-well flex items-center gap-3" data-wild>
+      <img
+        [src]="image()"
+        alt=""
+        width="40"
+        height="49"
+        class="pg-pixel h-[49px] w-10 shrink-0 object-contain"
+      />
+      <div class="min-w-0 flex-1">
+        <b>{{ 'battle.hpLeft' | translate: { name: name(), percent: percent() } }}</b>
+        <p class="pg-mut m-0 text-[13px]">{{ 'battle.weakerNote' | translate }}</p>
+      </div>
+    </div>
+    <ul class="m-0 flex list-none flex-col gap-2 p-0">
+      @for (row of rows(); track row.ball.id) {
+        <li>
+          <button
+            type="button"
+            class="pg-li !min-h-[58px]"
+            [class.pg-off]="!row.left"
+            [disabled]="!row.left"
+            [attr.data-ball]="row.ball.name"
+            [attr.aria-label]="
+              row.left
+                ? ('battle.ballLabel'
+                  | translate: { name: row.ball.label[language()], count: row.left })
+                : null
+            "
+            (click)="picked.emit(row.ball)"
+          >
+            <span class="flex w-11 shrink-0 justify-center">
+              <img [src]="row.image" alt="" width="36" height="36" class="pg-pixel h-9 w-9" />
+            </span>
+            <b class="min-w-0 flex-1 truncate text-[17px]">{{ row.ball.label[language()] }}</b>
+            <b class="shrink-0 tabular-nums">{{
+              row.left ? '×' + row.left : ('battle.noBalls' | translate)
+            }}</b>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+  <footer class="max-md:[&>*]:min-h-[44px] max-md:[&>*]:flex-1">
+    <button type="button" class="pg-btn pg-lt" (click)="toBattle.emit()" data-back-to-battle>
+      {{ 'battle.backToBattle' | translate }}
+    </button>
+  </footer>
+</dialog>

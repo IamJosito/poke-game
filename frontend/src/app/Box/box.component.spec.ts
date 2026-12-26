@@ -235,6 +235,27 @@ describe('BoxComponent', () => {
     expect(play.mock.calls.flat()).toEqual(Array(9).fill('cursor'));
   });
 
+  it.each([
+    ['a field', '<input />', 'input'],
+    ['the search of the friends panel', '<dialog open><input /></dialog>', 'input'],
+    ['a button of a dialog', '<dialog open><button></button></dialog>', 'button'],
+  ])('leaves the keys pressed in %s alone', async (_, html, selector) => {
+    const { fixture, load, boxName } = setup();
+    await load();
+    const outside = document.createElement('div');
+    outside.innerHTML = html;
+    document.body.append(outside);
+
+    for (const key of ['a', 'A', 'd', 'D', 'ArrowLeft', 'ArrowRight']) {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true });
+      outside.querySelector(selector)!.dispatchEvent(event);
+      await fixture.whenStable();
+      expect(event.defaultPrevented).toBe(false);
+      expect(boxName()).toBe('1 / 40');
+    }
+    outside.remove();
+  });
+
   it('always has the forty boxes to go round', async () => {
     const { load, button, boxName, press } = setup();
     await load([copy(1, 1, 1, 0)]);
